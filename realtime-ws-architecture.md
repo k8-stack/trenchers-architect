@@ -265,9 +265,13 @@ cursor invalid ⇒ snapshot through the adoption gates). Conditions:
    the rule (rev 5.1, DECIDED):** (a) the leader module's wall-clock
    *fallback* (used when the `INCR` itself fails) is not a term — the
    publisher idles under it (`fallback_term_windows_total`) and never
-   re-enters or accepts a lower term (`epoch_refused_total`); (b) the counter
-   lives in Redis RAM (AOF off), so after a Redis restart a later leader can
-   hold a numerically LOWER term. Therefore consumers do **not** order by
+   re-enters the term it last published under (`epoch_refused_total`);
+   (b) the counter lives in Redis RAM (AOF off), so after a Redis restart a
+   later leader — **including the same process re-acquiring the lock in a
+   single-replica deployment** — holds a numerically LOWER term; the
+   publisher accepts it as a new era (`epoch_era_resets_total`; rev 5.2,
+   Phase 1 review P1-1 — refusing it left the sole leader dark until pod
+   restart). Therefore consumers do **not** order by
    epoch alone; they apply the **era-takeover rule** (normative
    `board_publisher::epoch_decision`): a higher epoch is adopted only from a
    `ready` snapshot; a lower epoch is adopted only from a `ready` snapshot
