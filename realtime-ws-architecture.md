@@ -259,9 +259,25 @@ a pure function of snapshot + ticks), and a clean epoch switch (new epoch ⇒
 cursor invalid ⇒ snapshot through the adoption gates). Conditions:
 1. **`epoch` is fenced, not a clock.** Today `epoch` = boot millis and the
    leader publishes unfenced (CODE); clock skew can interleave two leaders'
-   epochs unorderably. The epoch becomes the **leader lease term** (monotonic
-   by construction, as st-botd's fenced lease already is). Relays accept only
-   `epoch ≥ adopted` and adopt a higher epoch only through a gated warm-up.
+   epochs unorderably. The epoch becomes the **leader lease term** — the
+   Redis `INCR` term `leader.rs` mints at acquisition (CODE, Phase 1) — and
+   every publish is Lua-fenced on the lock. **Two facts about that term bind
+   the rule (rev 5.1, DECIDED):** (a) the leader module's wall-clock
+   *fallback* (used when the `INCR` itself fails) is not a term — the
+   publisher idles under it (`fallback_term_windows_total`) and never
+   re-enters or accepts a lower term (`epoch_refused_total`); (b) the counter
+   lives in Redis RAM (AOF off), so after a Redis restart a later leader can
+   hold a numerically LOWER term. Therefore consumers do **not** order by
+   epoch alone; they apply the **era-takeover rule** (normative
+   `board_publisher::epoch_decision`): a higher epoch is adopted only from a
+   `ready` snapshot; a lower epoch is adopted only from a `ready` snapshot
+   **and** only once the held epoch has been silent ≥ `ERA_TAKEOVER_SILENCE`
+   (5 s = 5 keepalives); while the held epoch is live, lower-epoch frames are
+   stale in-flight frames and ignored. Sound because the fence guarantees a
+   single publisher: a lower term publishing while the higher is silent can
+   only mean the counter went backwards. *Durable monotonic epochs* were
+   considered and rejected — they require Redis persistence or a new store
+   for one integer, whereas the takeover rule is one consumer check.
 2. **One clock per table group**; a session's cursor is `{group → (epoch, tick)}`.
 3. **HTTP pages carry the same clock.** `/pulse/*` responses are built from
    the same board state at a tick boundary and stamp `(epoch, tick)`, so an
@@ -378,9 +394,11 @@ per mint) is not a warm-up source (no order, no clock).
 - "The market is empty" is never inferred from a rebuilding registry: a COLD
   relay with a not-ready registry stays COLD (not k8s-Ready); a warm relay
   keeps last-good.
-- Epoch monotonicity with a fenced epoch (§8.4) makes split-brain publishers
-  harmless: frames from a lower epoch are ignored; a higher epoch is adopted
-  at most once per 10 s.
+- The fenced term plus the era-takeover rule (§8.4) make split-brain
+  publishers harmless: only the lock holder can publish at all; frames from a
+  lower epoch are ignored while the held epoch is live and adopted only from a
+  ready snapshot after 5 s of silence; a higher epoch is adopted at most once
+  per 10 s.
 
 ## 14. Snapshot / tick race safety (invariants)
 1. Ticks and snapshots for a group come from one publisher on one channel;
@@ -545,6 +563,11 @@ publisher window → hop → relay apply → session send (or catch-up) → beac
   either way). **Open:** `st-api /ws` client count (verify before removal).
 - Discipline: the ring must remain a coalescing ring with snapshot fallback.
   If it ever becomes an event log, this is the design rev 4 rejected.
+- **Resolved (rev 5.1):** epoch monotonicity across a Redis restart / `INCR`
+  failure — see §8.4 (era-takeover rule; fallback terms never published).
+  Phase 1 review findings P1-A (pages behind `ST_BOARD_PAGES`, watermark at
+  sample time), P1-B (publisher on the read runtime) and P1-C are implemented
+  in PR #1681; `board_shadow` is the shadow consumer for §24 step 1.
 
 ## 26. Revision history and superseded concepts
 | Rev | Model | Why superseded |
