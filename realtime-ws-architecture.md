@@ -508,6 +508,16 @@ beacons: tick receive → apply → render, `visibilityState`, worker vs main.
 Never a mint/user/session label in Prometheus. **Attribution of "why late":**
 publisher window → hop → relay apply → session send (or catch-up) → beacon.
 
+
+> **Shipped names (2026-08-30 observability pass) supersede the sketch above.** The
+> implemented metric set lives in `solana-terminal/crates/st-common/src/metrics_rev5.rs`
+> (`st_indexer_board_stage_seconds{stage}`, `st_indexer_board_window_class_total`,
+> `ws_pulse_stage_seconds{stage}`, `ws_pulse_snapshot_mismatch_total{reason}`,
+> `client_pulse_stage_seconds*`, …) and is catalogued hop-by-hop in
+> [rev5-observability.md](rev5-observability.md), together with the `(epoch,tick)` +
+> `diag`-frame trace, the mismatch classifier, the bench plan and the dashboard/alerts.
+> `board_tick_gap_total` is `ws_pulse_frames_total{outcome="tick_gap"}`; the "client
+> beacons" are the bucket-count `POST /telemetry/pulse` reports.
 ## 22. Failure matrix (final)
 | Failure | Detect | Board | Rooms / facts / state | Loss? | Stale visible? |
 | --- | --- | --- | --- | --- | --- |
