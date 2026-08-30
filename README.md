@@ -38,6 +38,15 @@ single code repo live here, outside `solana-terminal/`.
   `chpoole4`, the namespace-quota raise, and the **25%→100% prod-tee** flip.
   **Status: done, healthy (PR #1581 merged to dev).**
 
+### Realtime (Rev 5)
+- **[rev5-observability.md](rev5-observability.md)** — the Rev 5 realtime
+  **observability pass** (2026-08-30): the 24 decisions, the T0→T9 trace and
+  `diag` frame, the full metric catalogue by hop (`metrics_rev5.rs`), the
+  snapshot-mismatch classifier, overhead/memory evidence plan, the A–J bench
+  ladder with the pre-P1 staging baseline, dashboard rows + the 12 inert-guarded
+  alerts, and the honest gap list. **Status: instrumentation in progress on
+  four working trees, monitoring PR #1699 open.**
+
 ### Alerting
 - **[azure-alerting.md](azure-alerting.md)** — the 2026-08-23 Azure-native
   alerting build-out: the phone-call pager (2 Action Groups, 16 rules), the
