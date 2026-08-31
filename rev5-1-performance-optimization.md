@@ -190,6 +190,41 @@ on screen: the Trenches age is rendered by `TokenAgeCell` from `age_anchor` via
 anchor, where it is 0 either way. `VERIFIED` by reading `token-age-cell.tsx`
 and every consumer of `row.age_secs`.
 
+### C-4 — The age filter got an explicit clock (found by review, not by me)
+
+Preserving row identity removed something the age filter had been relying on
+**by accident**. `filterTrenchesDisplayRows` is called from a `useMemo` keyed on
+the column's row array; before this work that array's identity changed every
+second (because `age_secs` churned every row), so an age bound was
+re-evaluated at ~1 Hz for free. With identity preserved, a quiet board would
+never re-run it — a token could cross "younger than 5 m" and stay on screen.
+
+Two halves, both required:
+
+1. **`matchesAgeRange` now reads a live age**, derived from the fixed
+   `age_anchor` plus a caller-supplied `nowSec`, instead of the row's
+   `age_secs` field. This is *strictly more correct than before*, not merely a
+   repair: `age_secs` is a snapshot written when `pulseStateToRow` last ran, so
+   the filter was **already** comparing a stale number against a live
+   threshold, bounded only by how often the row happened to be rebuilt.
+2. **The three column sections pass a clock that advances**, gated on
+   `hasActiveAgeBound` so it costs nothing when unused:
+   `useNowSeconds(hasActiveAgeBound(stageFilters))`. With no age bound set —
+   the common case — nothing subscribes to the shared 1 Hz ticker.
+   `useNowSeconds` re-renders at most once a second and only when the second
+   changes, is visibility-aware, and skips ticks while a route transition is
+   committing, so it cannot reintroduce the notify storm the coalescers exist
+   to prevent.
+
+This was caught by automated review (Greptile P1), not by my own analysis. It
+is worth recording as a general lesson: **an accidental invalidation can be
+load-bearing.** Making a memo correctly stable exposed a consumer that had been
+depending on it being incorrectly unstable. The two other merge sites
+(`upsert`, `reconcileAll`) had the same exposure, and all three are covered
+because the fix is in the filter and its trigger rather than in any one merge —
+reverting the merges would have cost the measured win without addressing the
+fact that the filter was reading a stale snapshot to begin with.
+
 ---
 
 ## 3. Before → after latency
@@ -377,9 +412,16 @@ contribution is now 8.7× smaller.
    trackers wallet list). More accurate equality can only cause *more* reuse,
    never stale data: if two objects are structurally equal they are
    interchangeable for rendering.
-4. **A row's `age_secs` field may be stale in the store.** Safe and verified:
-   nothing renders it in Trenches (the age ticks from `age_anchor` at the
-   leaf); the fallback path applies only to rows with no anchor, where it is 0.
+4. **A row's `age_secs` field may be stale in the store.** Verified safe for
+   every consumer: nothing renders it in Trenches (the age ticks from
+   `age_anchor` at the leaf) and the fallback path applies only to rows with no
+   anchor, where it is 0. The one consumer that *did* read it meaningfully —
+   the age FILTER — now derives from `age_anchor` instead (C-4). That audit is
+   the reason the trade-off is acceptable rather than merely plausible.
+5. **A 1 Hz re-render while an age bound is set.** Only then, only once per
+   second, only when the second changes, and never in a hidden tab or during a
+   route commit. This restores an invalidation that previously ran
+   unconditionally for every user whether or not they had an age filter.
 
 ---
 
@@ -439,7 +481,7 @@ the client.
 
 | Gate | Result |
 |---|---|
-| `npx vitest run` | **371 files, 5,008 tests, all passing** |
+| `npx vitest run` | **371 files, 5,017 tests, all passing** |
 | `npx tsc -p tsconfig.app.json` | clean |
 | `pnpm lint` | 0 errors (334 pre-existing warnings) |
 | `pnpm build` | clean; all bundle guards pass |
@@ -465,6 +507,12 @@ New regression tests:
 * `trenches-store-pulse-plane.test.ts` (2) — row identity kept when only the
   clock-derived age moved, and when a nested field was merely rebuilt; still
   replaced on a real change.
+* `apply-trenches-stage-filters.test.ts` (8) — the exact age regression (the
+  same row object matching at one `nowSec` and not matching ten minutes later,
+  with nothing about the row changed), the minimum-age direction, the anchor
+  beating a stale `age_secs`, the no-anchor fallback, no-bound pass-through,
+  and `hasActiveAgeBound` defaulting to false so the ticker stays
+  unsubscribed.
 
 ### How to confirm the projection once merged
 
