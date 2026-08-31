@@ -34,7 +34,15 @@ That distinction is the correction at the heart of this revision. Rev 1 measured
 
 ### The five things that matter
 
-1. **Two genuinely slow Postgres queries are live in production**, both on `bot_notifications` — a 7,054 ms mean index walk and a 1,075 ms `Sort`-before-`Limit`. Both were diagnosed and fixed during this work (TRE-1851, TRE-1849); **both migrations are merged to `dev` and absent from `main`.** The action is a deploy, not a design.
+1. **~~Two genuinely slow Postgres queries are live in production~~ — SHIPPED AND VERIFIED 2026-08-31 20:19 UTC.** All four `bot_notifications` migrations applied to prod (PR #1753, image `fe287fe6`, all pods confirmed on it). Measured on production after deploy:
+
+   | Query | Before | **After** | Gain |
+   |---|---|---|---|
+   | `DISTINCT ON (mint)` token identity | 7,054 ms | **0.468 ms** | **~15,000×** |
+   | Unread count per bot | 2,261 ms | **83.9 ms** | 27× |
+   | Unread count total | 750 ms | **85.4 ms** | 8.8× |
+
+   All four indexes are `indisvalid`/`indisready`; **0 invalid indexes** in `public`. **Caveat: `pg_stat_statements` has not been reset in 77 days, so the dashboards still display the old 7,054 ms mean.** Until reset, the fix is invisible to everyone reading the stats.
 2. **`tracked_wallet_trades` is 48 % of the entire database** (1,743 MB of 3,651 MB) **and the fastest-growing table at 150,468 rows/day** — 7× what rev 2 estimated. It is first on the retention list by both size and growth.
 3. **Indexes are 49 % of the database**, and **~260 MB** of index is effectively unused — led by a **141 MB index serving 189 scans** and an **80 MB primary key serving 0**. Both sit on `tracked_wallet_trades`, which takes 150 k inserts/day.
 4. **There is no Postgres latency metric of any kind.** No histogram, no DB spans, no slow-query log. That absence is *why* finding 1 went unseen for months.
@@ -724,8 +732,8 @@ Every change is a deploy, a measurement, or a deletion. **Nothing new enters the
 
 ### DO NOW
 
-1. **Deploy `dev` → `main`.** Migrations `20260831000001` and `20260831000004` fix a 7,054 ms and a 1,075 ms live query. They are merged to `dev` and absent from production. This is the highest-value action in the document and it requires no new work.
-2. **`SELECT pg_stat_statements_reset();`** — one minute; precondition for everything else.
+1. ~~**Deploy `dev` → `main`.**~~ **DONE 2026-08-31 20:19 UTC** — PR #1753, all pods on `fe287fe6`, all four migrations applied and valid, 7,054 ms → 0.468 ms verified on prod.
+2. **`SELECT pg_stat_statements_reset();`** — **now the single most valuable minute available.** Stats are **77 days** stale, so they still show the 7,054 ms mean for a query that now runs in 0.468 ms. Every dashboard and every future audit reads these numbers.
 3. **Answer the `cost_lamports` question — do not ship TRE-1850 as written.** Rev 2 said "drop the dead index"; that reclaims 8 kB and removes **zero** sequential scans (§I3). The decision is whether transaction costs *should* be charged. Populating the column lowers every bot's free balance (real money); deleting SubPlan 3 removes 70 % of a 14.9-CPU-hour query outright. **One question to finance/product unblocks the second-most-expensive statement in the database.**
 4. **Read the existing lock-wait logs.** `log_lock_waits` is already `on` — the identity of the transaction causing 113-second `FOR UPDATE` waits (§11) is sitting in Loki now. Zero risk, zero config change, answers a standing UNKNOWN.
 5. **Set `log_temp_files = 0`.** One setting; attributes **59 GB / ~596 MB-per-day** of anonymous temp spill to named queries (§Q1).
@@ -799,8 +807,8 @@ Every change is a deploy, a measurement, or a deletion. **Nothing new enters the
 
 ## 25. Final Prioritized Action List
 
-1. **Deploy `dev` to `main`.** Two indexes fixing a 7,054 ms and a 1,075 ms live query are merged and undeployed. No new work required.
-2. **Reset `pg_stat_statements`.** One minute; stops the team optimising queries fixed a week ago.
+1. ~~**Deploy `dev` to `main`.**~~ **DONE 2026-08-31** — verified end to end: migrations applied, indexes valid, pods on `fe287fe6`, 15,000× measured gain.
+2. **Reset `pg_stat_statements`.** One minute. Stats are 77 days stale and still report 7,054 ms for a query now measured at 0.468 ms — the team cannot see its own fix.
 3. **Decide whether `cost_lamports` should be charged** (§I3). Not "ship TRE-1850" — that fixes nothing. This one answer unblocks 14.9 CPU-hours of query time *and* resolves a live accounting gap.
 4. **Read the lock-wait logs already in Loki** (§11). Free; closes a standing UNKNOWN.
 5. **Set `log_temp_files = 0`** (§Q1). One setting; names the queries behind 59 GB of spill.
