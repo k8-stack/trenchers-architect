@@ -69,7 +69,13 @@ not equivalent to the normative one" was wrong, and next-required-work item #1 i
 document was chasing a bug that does not exist.
 
 **F4 — the publisher runs on the indexer's only read worker. PROVEN CORRECT, and it is the most
-important operational finding in the review.** `runtime.rs:147`:
+important operational finding in the review.** (The *thread-placement* half is proven. The review's
+accompanying cost claim — that `page_migrated_served` "scans the entire migrated index, unbounded,
+10x per second" — turned out to be **INCORRECT** when implementing R4: the scan is a lazy iterator
+chain ending in `.take(n)`, so it stops at the 60th survivor and measures **0.077 ms at 500 k
+cards**. I repeated that claim in §3 and §7-R4 below without verifying the laziness, and it was
+wrong. The genuine registry-coupled cost was the About-to-Migrate accumulator; see the addendum
+at the end of this document.) `runtime.rs:147`:
 `read = (cpus / 4).clamp(1, MAX_READ_THREADS)` → **1** read worker at both 2 cpus (staging) and
 7 cpus (production). The publisher is spawned on `read_rt` (`bin/st-indexerd.rs:6609`) and
 `compute_with_prev` is synchronous. At sample p50 79 ms / p95 209 ms per 100 ms window it occupies
@@ -464,3 +470,47 @@ from filtered indices rather than the raw registry; and the publisher never on a
 - **Independent review:** `architect/rev5-architecture-review.md`
 - **Evidence / handoff:** `architect/rev5-implementation-and-benchmark-evidence.md`
 - **Raw benchmark:** `solana-terminal/bench/results/2026-08-30-REPORT.md`
+
+
+---
+
+## 11. Addendum — corrections from implementing Rev 5.1 (2026-08-31)
+
+Implementation is the last reviewer. Three things changed once the fixes were built and measured.
+
+**C1 — the migrated-column scan was never the problem. (Correction to the review's §6.1, and to my
+own §3/§7-R4 which repeated it.)** `page_migrated_served` does receive `cap = index_len`, but the
+scan is a **lazy** chain terminated by `.take(n)`: it stops at the 60th survivor and costs
+**0.077 ms at 500 k cards**, and does not grow with the registry. No anchored-migrated index was
+built — it would have been an index maintained across ten write sites to speed up a 77 µs read.
+Both the review and this document asserted an unbounded scan from the `cap` value without following
+the iterator. The lesson is narrow and worth keeping: *a cap is not a cost*.
+
+**C2 — the real registry-coupled term was the About-to-Migrate accumulator**, which built a
+~25 000-entry vector of candidates, applied the gates across all of them, sorted the survivors, and
+sorted again after the OnCurve merge — twice per 100 ms window, for a 60-card column. Fixed by
+running the gates inline during collection and trimming both accumulators to the page's top `n`
+(exactness argued from stable-sort tie preservation and from "ranked ≥ n in a subset ⇒ ranked ≥ n in
+any superset", and pinned by equivalence tests against the unbounded page at
+n ∈ {1, 7, 60, 180, 1 000, 5 000}).
+
+**C3 — the coupling is reduced, not removed.** Sample p50 at 500 k cards: **86.78 → 52.32 ms
+(−40 %)**; 73 k → 500 k growth falls from 2.53× to 1.91×. A bounded early exit on the FinalStretch
+walk would make it O(60 + rejects), but only if the index *key* may be trusted as the rank — and the
+page deliberately re-ranks on the card's live `bonding_curve_pct` because the key is a copy written
+by another path and can be stale. Trusting it would make the index a second ranking authority, which
+is the defect Rev 5 exists to remove. **So R4 is partially complete by design**, and the residual
+~52 ms at 500 k is the honest reason the 100 ms cadence stays a stopgap question rather than a
+settled one (R3).
+
+**C4 — the frontend tests asserted the bug.** `pulse-board.test.ts` contained
+`expect("phase" in a).toBe(false)` — the delete-on-null behaviour was not merely untested, it was
+**pinned by a passing test in both languages**. That is a stronger statement of the process defect
+(§4 M2) than "no conformance vectors existed", and it is why the vectors are mutation-checked in
+both repos rather than merely added.
+
+**C5 — a second 360 kB copy existed that no review found.** Beyond the per-session
+`Message::Text(text.into())`, `RelayFrame::new` also did `Arc::from(raw: &str)` on the Redis payload,
+copying the whole snapshot once per ingested frame and discarding it immediately. Both are gone;
+frames are now `bytes::Bytes` shared by refcount, verified by pointer identity across 32 real
+sockets.
