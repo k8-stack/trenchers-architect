@@ -104,6 +104,25 @@ single-worker runtime, so 37.6 ms × 9.93/s = **~0.40 cores = a 40 % duty cycle
 on one thread**, and its p99 (91.6 ms) sits just under the 100 ms window.
 0.86 % of windows already exceed 100 ms.
 
+**Where the 38 ms goes, and the finding underneath it.**
+`page_about_to_migrate_in_sources` (`registry/mod.rs:9833`) is ~95 % of the
+stage; the other two page functions are noise (0.15 ms and 0.11 ms). The cost
+is the OnCurve half: a walk of the first `FILTER_SCAN_CAP = 30_000` entries of
+`new_by_recency` with one `by_mint` DashMap lookup each — so the complexity is
+`O(min(N, 30 000))` per window to produce K = 60 cards, **proportional to the
+index, not the board**. Per entry: DashMap lookup ~255 ns (three dependent
+cache misses), `seen` probe ~96 ns, gates ~66 ns, walk + key copy ~56 ns.
+
+**The load-bearing part: the existing prune had never fired in production.**
+Rev 5 P1 added a `floor` to prune this scan, but seeded it only from surviving
+*FinalStretch* cards and only once 60 had survived. Read off the live services
+on 2026-09-01 (`GET /pulse/final_stretch?limit=200`): only **27** rows on prod
+and **33** on staging sit at or above the 75 % band, against the 60 a full page
+needs. `floor` was therefore permanently `None` in **both** environments and
+every one of the 30,000 entries paid the full gate chain. The optimization
+existed and had never once engaged — a good reminder that an optimization is a
+hypothesis until something measures it firing.
+
 ### RC-4 — `redis_hop` is mostly clock skew, not latency `MEASURED`
 
 `redis_hop` reported 18.0 ms p50 with **zero samples below 10 ms** — the
@@ -384,7 +403,19 @@ but **not proven to be the cause**:
   each evaluating its module graph on the main thread. ~11 discrete tasks, which
   fits the bulk of the mid-size population.
 
-**Why it cannot be closed today:** the instrumentation records
+**Now instrumented (fe#3032 + st#1775, pending merge):** `long-animation-frame`
+alongside `longtask` with feature detection, `buffered: true` so boot-window
+tasks stop being invisible, `entry.startTime` retained for correlation, a
+`longtask_blocking` stage, and `performance.measure` bands around all three
+suspects. Attribution folds `sourceURL` to a **closed set of nine buckets**
+(`privy-island`, `charting-library`, `terminal-chart`, `route-chunk`, `vendor`,
+`app`, `third-party`, `render`, `unknown`) — the URL is dropped before anything
+is stored or sent, and the server rejects any key outside the twin array, which
+is the only thing between a browser-supplied string and a Prometheus label.
+`render` (an empty `scripts[]`) is broken out deliberately: it means style and
+layout blocked the frame, not script eval, which is a completely different fix.
+
+**Why it could not be closed before:** the instrumentation recorded
 `entry.duration` **only** — no start time, no attribution, no `buffered: true`,
 and the observer installs late (on Trenches mount), so all boot-time work is
 invisible. Work is in flight to adopt `long-animation-frame` (LoAF), whose
@@ -427,10 +458,25 @@ contribution is now 8.7× smaller.
 
 ## 9. Remaining bottlenecks, in order
 
-1. **`sample` — 38.2 ms p50, 66 % of the server path.** A 40 % duty cycle on a
-   single dedicated thread with a p99 (91.6 ms) already brushing the 100 ms
-   window. This is the next thing worth fixing and is under active
-   investigation.
+1. **`sample` — 38.2 ms p50, 66 % of the server path.** ADDRESSED, pending
+   merge: `perf/board-sample-topk` (st#1776) makes the two page passes share
+   one accumulator and ratchets the floor off it, so the prune actually
+   engages. Byte-identical by construction and pinned by three independent
+   oracles (a frozen pre-change body, the frozen pre-hardening body, and the
+   wholly unpruned computation) over both the stale-key registry and a new
+   seed reproducing the sparse-FinalStretch production shape.
+   **Benchmarked −22 % to −28 % across four runs at live-shaped scale**
+   (measured index sizes, venue mix, bonding-% distribution, 44-char base58
+   mints). Projected: `sample` p50 38.2 → ~29 ms, p95 55.4 → ~42 ms, p99 91.6
+   → ~70 ms; duty cycle 0.40 → ~0.30 cores; p99 headroom under the 100 ms
+   window ~8 ms → ~30 ms.
+   What remains is the 30,000 `by_mint` lookups the scan cannot avoid — the
+   floor prunes *after* the lookup because `bonding_curve_pct` lives on the
+   card. Going further means changing the candidate set (the 30,000-entry
+   recency head **is** the product definition of About-to-Migrate) or the
+   primary index (inline fixed-size key, or a bonding-%-ordered OnCurve index
+   maintained on the ingest hot path). Both are recorded in
+   `docs/architecture/st-indexerd.md`, neither belongs on a perf branch.
 2. **The 100 ms server coalescing window** — ~50 ms of average latency by
    construction. Shrinking it multiplies `sample` cost linearly, so it is
    gated on fixing (1) first. **These two are coupled: fix `sample`, and
