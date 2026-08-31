@@ -39,14 +39,32 @@ single code repo live here, outside `solana-terminal/`.
   **Status: done, healthy (PR #1581 merged to dev).**
 
 ### Realtime (Rev 5)
+- **[realtime-ws-architecture.md](realtime-ws-architecture.md)** — the **normative
+  design** (rev 5 / 5.1): the indexer-owned board broadcast (`board_tick` +
+  `board_snapshot` on a fenced `(epoch, tick)` clock), WS pods as relays, the
+  dedicated `/pulse` socket in a Web Worker, the separate Session socket with
+  per-plane loss contracts, and the §F Final Decision.
 - **[rev5-observability.md](rev5-observability.md)** — the Rev 5 realtime
-- [rev5-implementation-and-benchmark-evidence.md](rev5-implementation-and-benchmark-evidence.md) — evidence/handoff: what was wrong, what Rev 5 changed, what the 2026-08-30 staging benchmark proved, what is still broken, what must happen before Phase 5
   **observability pass** (2026-08-30): the 24 decisions, the T0→T9 trace and
   `diag` frame, the full metric catalogue by hop (`metrics_rev5.rs`), the
   snapshot-mismatch classifier, overhead/memory evidence plan, the A–J bench
   ladder with the pre-P1 staging baseline, dashboard rows + the 12 inert-guarded
-  alerts, and the honest gap list. **Status: instrumentation in progress on
-  four working trees, monitoring PR #1699 open.**
+  alerts, and the honest gap list.
+- **[rev5-implementation-and-benchmark-evidence.md](rev5-implementation-and-benchmark-evidence.md)**
+- [rev5-1-architecture-decision.md](rev5-1-architecture-decision.md) — adjudicates the independent review against code/benchmark: what it got right (null sentinel, shadow policy, read-thread risk), what it got wrong (bandwidth, memory causality), what it missed (ring margin, untested TS applier), and the Rev 5.1 P0/P1/P2 plan
+  — evidence/handoff: what was wrong, what Rev 5 changed, what the 2026-08-30
+  staging benchmark proved, what is still broken, and what must happen before
+  Phase 5. **Status: Phases 1–4 live on staging, all prod flags OFF.**
+- **[rev5-architecture-review.md](rev5-architecture-review.md)** — **independent
+  adversarial review** of Rev 5 as *built* (2026-08-31). Verdict **B — keep Rev 5
+  + specific architectural changes**; **Phase 5: NO**, 12 conditions listed.
+  Finds the `card_cells` root cause (`null` in `cells` is overloaded — the
+  publisher means "value is null", both appliers mean "delete the key"),
+  corrects three conclusions in the evidence doc (the 26.5 % shadow rate is
+  repair policy, not an applier defect; the 500-client OOM is likely allocator
+  retention; the 100 ms window is a net loss), and flags two architectural
+  weaknesses: repair is all-or-nothing (one card ⇒ 360 kB to every session) and
+  the frontend still re-sorts the board client-side. Score **6.5/10**.
 
 ### Alerting
 - **[azure-alerting.md](azure-alerting.md)** — the 2026-08-23 Azure-native
