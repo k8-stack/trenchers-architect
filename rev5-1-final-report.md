@@ -261,6 +261,54 @@ the only safety net for the product's primary screen, and items 3–5 are still 
 
 ---
 
+---
+
+## 11. Addendum — post-merge verification (2026-09-01)
+
+**Everything merged.** `dev` head `cb0e7523`; every fix commit verified present:
+null sentinel, WS `Bytes`+ring, publisher runtime + R4 sampling, H1 sampling, the WS O(N²) fix,
+replay instrumentation, and the `st-bench` test fix. Staging runs the merged build with the capacity
+that #1770 made permanent (indexer 3 cores, st-ws 1 Gi x 2 replicas) and all fixes confirmed live
+(`board_runtime_workers=1`, ring 116 entries, relay `ready`, **shadow mismatch 0**).
+
+### Sampling speedup — verified, not taken on trust
+The hardening numbers were first measured on a box under load 35-45, and an independent run of mine
+**contradicted** them. Re-measured with interleaved before/after rounds on a quiet machine (load 5.3):
+
+| round | `about_to_migrate` | whole-sample p50 |
+|---|---|---|
+| 1 | 58.9 -> 31.7 ms | 65.6 -> 50.7 ms |
+| 2 | 50.6 -> 25.2 ms | 61.8 -> 42.1 ms |
+| 3 | 40.0 -> 27.3 ms | 56.8 -> 44.3 ms |
+| **mean** | **49.9 -> 28.1 ms (-44 %)** | **61.4 -> 45.7 ms (-26 %)** |
+
+The AFTER arm won every round; the claimed -38 % holds and was conservative. My contradicting figure
+was load I was generating myself (leaked `scrape-staging.sh` loops shelling out to `kubectl` every
+cycle) - a reminder that a benchmark on a shared box is a measurement of the box.
+
+### The second measurement lesson of this cycle
+The first was §5 (250 ms measured worse than 100 ms, disproving my own recommendation). The second is
+sharper: **`delivery` and `send_queue_wait` are survivorship-biased** - recorded only on the live
+path, so a session that falls behind is counted in neither. I read those histograms as "the relay is
+innocent" while an O(N**2) `sessions_behind` scan was actively degrading it. A metric that excludes
+the failing population cannot exonerate the system.
+
+### Two PRs merged below the bar
+**#1744 and #1769 merged at Greptile 4/5 with one unresolved P2 each** - the same finding, and a
+correct one: shared `st-common` wire semantics changed without updating
+`docs/architecture/st-common.md`. Per CLAUDE.md that requires a follow-up, opened as **#1772**
+(docs-only): the cells `null` contract, why the overloading broke the central invariant, how
+`project_card` totality removes the ambiguity at the source, and the replay-vs-live rule.
+
+### Still open after the merge
+Unchanged from §6: the 100 ms target is **not met** (15 % -> ~10-13 % projected); staging's p50
+growth at 500-1000 clients is unexplained and does not reproduce in-process; multi-pod is still
+unexercised (`sessionAffinity: ClientIP` pins a single-pod load generator to one relay); browser
+T5->T9 needs a test account; H / B / C / facts / jemalloc need approval; `registry:snapshot` will
+refill Redis again. **Phase 5 remains gated.**
+
+---
+
 ## Source of Truth
 
 - **Architecture:** `architect/realtime-ws-architecture.md`
