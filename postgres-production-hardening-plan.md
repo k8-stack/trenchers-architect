@@ -9,6 +9,30 @@
 
 ---
 
+## 0. Execution Status (added 2026-09-01)
+
+This plan has been **executed**. See
+`postgres-production-hardening-execution-report.md` for what shipped, the
+evidence, and what is still pending. Eight commits on `anand/pg-hardening`,
+PR **#1777** → `dev`.
+
+**Three conclusions in this document were overturned during execution.** They
+are left in place below rather than edited away, so the correction is auditable:
+
+| § | Claim here | Corrected by execution |
+|---|---|---|
+| §13, §17 | `bot_gate_stats` has **zero readers** ("verified across the repo") | **False.** The search was scoped to `*.rs` and missed a Python consumer: st-ai's `_GATE_STATS_SQL` reads it. The Rust `recent_for_bot()` is genuinely uncalled, but the conclusion drawn from that was wrong. The real reader is clamped to 168 h, which is what turned a guessed retention window into a **derived** one. |
+| §16, §20 | `bot_gate_stats` needs `autovacuum_vacuum_scale_factor = 0.05` | **Not supported.** Measured: 780 autovacuums, 2,385 autoanalyzes, last run minutes before sampling, dead tuples oscillating 5–14 %. Autovacuum is keeping up. No tuning applied. |
+| §7, §8 | st-indexerd has a main pool via `st_db::create_pool` | **False.** It is the only service that never calls `create_pool` and has **no main pool at all**. This is why the boot-seed pools were bounded rather than consolidated — there is nothing to consolidate into. |
+
+One further correction, to the fix itself: §12 recommended adding a covering
+index on `bot_tx_attempts`. **Not needed.** Adding `AND cost_lamports > 0` to
+the query makes the *existing* partial index usable — no new index, no schema
+change. Verified on production: SubPlan 3 `Seq Scan` cost 3,161 → `Index Scan`
+cost 2.23; whole statement 4,506 → 1,360.
+
+---
+
 ## 1. Executive Summary
 
 **The single most expensive thing in this database is fixed by adding four words to one query.**
