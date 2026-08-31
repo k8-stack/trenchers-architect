@@ -491,6 +491,58 @@ contribution is now 8.7× smaller.
 
 ---
 
+## 8a. DEPLOYED AND VERIFIED — staging, 2026-09-01 `MEASURED`
+
+Image `3a325b5a` (merge of st#1776) rolled to the `staging` namespace at 23:02 UTC;
+all three services confirmed on that SHA, pods healthy. Measured over an 8-minute
+window after the roll:
+
+### Board publisher `sample` — the server's dominant cost
+
+| | Before (`cb0e7523`, n=11,926) | After (`3a325b5a`, 8 min) | Δ |
+|---|---|---|---|
+| **p50** | 38.2 ms | **19.8 ms** | **−48 %** |
+| p95 | 55.4 ms | **47.5 ms** | −14 % |
+| p99 | 91.6 ms | **84.4 ms** | −8 % |
+
+Window class distribution:
+
+| class | Before | After |
+|---|---|---|
+| under_50ms | 90.5 % | **94.6 %** |
+| 50–100 ms | 8.6 % | 5.0 % |
+| 100–200 ms | 0.71 % | 0.20 % |
+| over_200ms | 0.155 % | 0.067 % |
+| **windows over the 100 ms budget** | **0.86 %** | **0.27 %** — 3.2× fewer |
+
+### The comparison is fair, and conservative
+
+`st_indexer_card_count` is **604,643** now against **595,394** at the baseline —
+the registry is **1.6 % LARGER**, not smaller. The halving of `sample` is
+therefore not an artefact of a shrinking index; if anything the true improvement
+is slightly understated.
+
+### Contract safety — byte-identity confirmed under real traffic
+
+`st_indexer_board_shadow_mismatch_total` and `ws_pulse_snapshot_mismatch_total`:
+**0** over the window. Publish cadence unchanged at **9.96 windows/s**. The
+byte-identity argument that was made analytically and pinned by three offline
+oracles now also holds against live production-shaped traffic.
+
+### On the benchmark under-predicting
+
+The offline benchmark projected −24 %; production measured **−48 % at p50**. The
+tail moved much less (−8 % at p99). That shape is consistent with the running
+floor engaging on the common case — where cards accumulate early and prune most
+of the scan — while the worst windows are still dominated by the 30,000
+`by_mint` lookups the floor cannot avoid (it prunes *after* the lookup, because
+`bonding_curve_pct` lives on the card). The benchmark's synthetic registry
+evidently under-represented how often the floor engages. **Reported as measured;
+the discrepancy is in the benchmark's favour and is not evidence the model was
+right.**
+
+---
+
 ## 9a. Scaling — the ladder to 10,000 clients `MEASURED`
 
 Run in-cluster on staging (the existing `st-bench` images are **amd64-only** and
