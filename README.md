@@ -52,6 +52,7 @@ single code repo live here, outside `solana-terminal/`.
   alerts, and the honest gap list.
 - **[rev5-implementation-and-benchmark-evidence.md](rev5-implementation-and-benchmark-evidence.md)**
 - [rev5-1-architecture-decision.md](rev5-1-architecture-decision.md) — adjudicates the independent review against code/benchmark: what it got right (null sentinel, shadow policy, read-thread risk), what it got wrong (bandwidth, memory causality), what it missed (ring margin, untested TS applier), and the Rev 5.1 P0/P1/P2 plan
+- [rev5-1-final-report.md](rev5-1-final-report.md) — FINAL: what was fixed, before/after staging numbers (mismatch 69%->0%, 500-client OOM -> 1000 clients, publisher 40.5%->15.0% over 100ms), what is still open, errors made, and the Phase 5 gate
   — evidence/handoff: what was wrong, what Rev 5 changed, what the 2026-08-30
   staging benchmark proved, what is still broken, and what must happen before
   Phase 5. **Status: Phases 1–4 live on staging, all prod flags OFF.**
