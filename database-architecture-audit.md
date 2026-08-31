@@ -1,42 +1,49 @@
 # PostgreSQL Architecture Audit — Solana Terminal
 
-**Date:** 2026-08-31
+**Date:** 2026-08-31 (rev 2)
 **Scope:** **PostgreSQL only.** ClickHouse, Redis and object storage are out of scope and appear only where they change a Postgres conclusion.
-**Method:** 5 parallel code investigations across the whole codebase, cross-checked against the live production database (Supabase project `bynujapzlohulagszxoe`, Frankfurt) and Prometheus.
+**Method:** 5 parallel code investigations across the whole codebase, cross-checked against the live production database (Supabase `bynujapzlohulagszxoe`, Frankfurt) and Prometheus.
 **Constraint:** Investigation only. No code, schema, migration or configuration was changed.
 
-Findings are tagged **CONFIRMED** (proven by code, config or measurement), **LIKELY** (strongly indicated, needs runtime confirmation), or **UNKNOWN** (not determinable from the repo).
+**Revision note.** Rev 1 was independently reviewed (`database-architecture-audit-review.md`, verdict *C — keep core, rework plan*). That review corrected several findings and found two the original missed. **Every correction is adopted below**, and the places where rev 1 was wrong are marked so the change is auditable rather than quietly overwritten.
+
+Findings are tagged **CONFIRMED** / **LIKELY** / **UNKNOWN**.
 
 ---
 
 ## 1. Executive Summary
 
-**Postgres is not a performance problem. It is a maintenance and observability problem.**
+**Postgres has no capacity problem. It does have a latency tail — and the fixes for it are already written and sitting in `dev`, not in production.**
 
-Measured on the live database:
+That distinction is the correction at the heart of this revision. Rev 1 measured the aggregate, found it idle, and concluded "not a problem". An idle aggregate with a slow tail is precisely the shape that hides user-facing latency.
 
-| Metric | Value | Assessment |
+| Metric | Value | Reading |
 |---|---|---|
 | Database size | 3,651 MB | small |
-| Query rate | 202 q/s | modest |
-| **Execution time consumed** | **97 ms of busy-time per second** | **0.097 concurrent queries** |
-| Connections in use | 31 of 160 (19 %) | 40× headroom |
-| Peak pool utilisation, 24 h | 22 % of one pod's pool | never close to saturation |
+| Query rate | 202 q/s (review: 186 q/s) | modest |
+| Busy-time consumed | **97 ms/sec** (review: 74 ms/sec) | **0.097 concurrent queries** |
+| Connections in use | 31 of 160 (19 %) | large headroom |
+| **Slowest live query** | **7,054 ms mean × 1,516 calls** | **the tail the aggregate hid** |
 
-By Little's Law the entire fleet needs **under one connection busy at any moment**. There is no capacity argument for a replica, a shard, a proxy, or another tier upgrade.
+### The five things that matter
 
-What *is* wrong:
+1. **Two genuinely slow Postgres queries are live in production**, both on `bot_notifications` — a 7,054 ms mean index walk and a 1,075 ms `Sort`-before-`Limit`. Both were diagnosed and fixed during this work (TRE-1851, TRE-1849); **both migrations are merged to `dev` and absent from `main`.** The action is a deploy, not a design.
+2. **`tracked_wallet_trades` is 48 % of the entire database** (1,743 MB of 3,651 MB) and rev 1 omitted it from the retention shortlist. That was the biggest miss.
+3. **Indexes are 49 % of the database**, and ~120 MB of index has answered zero queries in three months — led by a **77 MB primary key with 0 scans**.
+4. **There is no Postgres latency metric of any kind.** No histogram, no DB spans, no slow-query log. That absence is *why* finding 1 went unseen for months.
+5. **`bot_tx_attempts_bot_idx` is a partial index on a predicate no row satisfies**, driving 6.4 M sequential scans — and raising whether transaction costs are silently never deducted from balances.
 
-1. **Indexes are 49 % of the database** — 1,785 MB of indexes against 1,843 MB of heap, 261 indexes across 125 tables. Several of the largest are **never used**, including a **77 MB primary key with 0 scans**.
-2. **The workload is update-heavy in a way nobody tuned for** — **204 million updates against 23.6 million inserts** (8.6 : 1), with autovacuum left on stock defaults. Two tables sit above 83 % dead tuples.
-3. **There is exactly one retention job in the entire schema.** 27+ append-only tables grow forever.
-4. **There is no Postgres query-latency metric anywhere** — no histogram, no DB spans, no slow-query log. We cannot answer "what is our p95".
-5. **Pool metrics cover 54 of ~164 possible connections.** Three services hold pools and export nothing.
-6. **st-api is capped at 3 pods by a relief valve whose stated exit condition has been met.**
+### What rev 1 got wrong
 
-The single highest-leverage action is not a database change at all: **raise the st-api replica cap**, because the constraint it was protecting no longer exists.
-
-> **Scope note.** The heaviest database load in this system is not in Postgres. That analysis was removed from this document at your request; it is preserved in git history at commit `be0d866` if it is ever wanted.
+| Rev 1 claim | Correction |
+|---|---|
+| Fleet total ~164 connections | **~104.** st-ws-server holds **no** Postgres connection; its 60 were phantom. Rev 1 noted this and failed to propagate it. |
+| "st-api CPU saturation" justifies `maxReplicas` 8 | **Unsupported.** CFS throttling is 0.14–0.49 %; 0.42–0.52 cores against a 1000m limit. The HPA's own comment says **6**, not 8. |
+| C1 (indexer pools) = P1, "same class as the 2026-08-01 incident" | **P2.** The causal link is false, and `pool.rs:27-31` is misquoted — it calls `statement_cache_capacity(0)` "a low-cost safety margin", not mandatory. |
+| C2 (asyncpg) = P1 | **P3.** `pool.py:43` *does* set `statement_cache_size=0` deliberately; only `command_timeout` is genuinely missing. |
+| S1 (19 tables without indexes) = P1 | **P3**, scoped to `bot_sell_claims` alone — most of the list has 0–138 rows. |
+| "88.8 % dead tuples" | True but misleading: that is **1,137 dead tuples** on a 24 MB table. Autovacuum absorbed 111 M updates successfully. |
+| "Don't add Postgres indexes" | **Withdrawn.** Two indexes are justified by measured plans. |
 
 ---
 
@@ -45,196 +52,204 @@ The single highest-leverage action is not a database change at all: **raise the 
 **CONFIRMED.** One primary. No replicas, no sharding, no partitioning, no `pg_cron`.
 
 ```
-                    ┌─────────────────────────────────────────┐
-                    │  Supabase Postgres 17.6 — "Large"       │
-                    │  2 dedicated vCPU · 8 GB RAM            │
-                    │  shared_buffers 2 GB · eff_cache 6 GB   │
-                    │  max_connections 160 (157 usable)       │
-                    └───────────────┬─────────────────────────┘
-                                    │
-              ┌─────────────────────┴──────────────────────┐
-              │  PgBouncer — transaction mode :6543         │  ← all app traffic
-              │  800 client connections (Large tier)        │
-              └─────────────────────┬──────────────────────┘
-                                    │
-   ┌──────────────┬─────────────────┼──────────────────┬─────────────────┐
-   │              │                 │                  │                 │
-st-api        st-botd          st-indexerd           st-ai        (st-ws-server:
-3 pods        1 pod            1 pod                 1 pod         NO Postgres
-18/pod        20/pod           6 ad-hoc pools        asyncpg        connection)
-= 54          = 20             of 1–2 each           10/10
+        ┌──────────────────────────────────────────┐
+        │  Supabase Postgres 17.6 — "Large"        │
+        │  2 dedicated vCPU · 8 GB RAM             │
+        │  shared_buffers 2 GB · eff_cache 6 GB    │
+        │  max_connections 160 (157 usable)        │
+        └──────────────────┬───────────────────────┘
+                           │
+        ┌──────────────────┴───────────────────────┐
+        │  PgBouncer — transaction mode :6543       │  ← all application traffic
+        │  800 client connections                   │
+        └──────────────────┬───────────────────────┘
+                           │
+   ┌───────────┬───────────┼────────────┬──────────────────────┐
+ st-api     st-botd    st-indexerd    st-ai          st-ws-server
+ 3 pods     1 pod      4 long-lived   asyncpg        ── NO Postgres
+ 18/pod     20/pod     + 3 boot       10/10             connection
+ = 54       = 20       ≈ 10           = 10              = 0
 
-                     :5432 direct  ← migrations ONLY
+                  :5432 direct  ← migrations ONLY
 ```
 
 Two structural decisions, both **CONFIRMED** and both correct:
 
-- **Apps use the pooler (`:6543`), migrations use the direct port (`:5432`).** Migrations run on a single dedicated connection, never the pooled path — a fix from the 2026-07-10 stranded-advisory-lock outage where sqlx's session-scoped `pg_advisory_lock` stranded on a recycled PgBouncer backend and crash-looped st-botd (`crates/st-db/src/pool.rs:69-133`).
-- **`statement_cache_capacity(0)`** on the canonical pool (`pool.rs:51`) — required under transaction-mode pooling.
+- **Apps use the pooler; migrations use the direct port** on a single dedicated connection — a fix from the 2026-07-10 outage where sqlx's session-scoped `pg_advisory_lock` stranded on a recycled PgBouncer backend and crash-looped st-botd (`crates/st-db/src/pool.rs:69-133`).
+- **`statement_cache_capacity(0)`** on the canonical pool (`pool.rs:51`). Note the actual rationale — *"retained as a low-cost safety margin; can be dropped to re-enable caching for perf (the Dedicated Pooler handles prepared-statement caching across backends, so caching is also fine)"* (`pool.rs:27-31`). Rev 1 misquoted this as mandatory.
 
 ---
 
 ## 3. Data Flow Through Postgres
 
-**Writes reaching Postgres:**
-
 ```
 Redis grpc:wallet:*  → st-api wallet_tracker  → tracked_wallet_trades (UNNEST batch)
-                                              → wallet_balances / tracked_wallets (2-stmt flush /2s)
+                                              → wallet_balances / tracked_wallets (2 stmts / 2 s)
 User swap / bot fill → st-engine record_trade → trades, positions, fee_ledger, trade_audit
-Bot engine           → st-botd               → bot_trades, bot_gate_stats (60s flush), bot_notifications
+Bot engine           → st-botd               → bot_trades, bot_gate_stats (60 s), bot_notifications
 AI chat turn         → st-ai (asyncpg)       → ai_conversations, ai_sessions, ai_interactions
 ```
 
-**Reads from Postgres:** st-api HTTP handlers, st-botd/st-sniper engine loops, st-ai chat turns. **st-ws-server never touches Postgres** — every value it pushes over WebSocket arrives via Redis from a producer loop.
+**Reads:** st-api HTTP handlers, st-botd/st-sniper engine loops, st-ai chat turns.
 
-That last point matters for attribution: **WebSocket latency can never be a Postgres problem.**
+**st-ws-server never touches Postgres.** Every value it pushes over WebSocket arrives via Redis from a producer loop. **WebSocket latency can therefore never be a Postgres problem** — and its 60 configured connections do not exist.
 
 ---
 
 ## 4. Inventory
 
-**CONFIRMED.** 125 tables in `pg_stat_user_tables`, 89 created by migrations, **261 indexes**, 3,651 MB total.
+**CONFIRMED.** 125 tables, **261 indexes**, 3,651 MB.
 
-### Largest tables
+### By size — and by share of the database
 
-| Table | Total | Heap | Index | Index % | # idx | Inserts/day | Dead % |
-|---|---|---|---|---|---|---|---|
-| `tracked_wallet_trades` | 1,770 MB | 817 MB | **953 MB** | **54 %** | 6 | 21,003 | 10.0 |
-| `bot_notifications` | 706 MB | 402 MB | 304 MB | 43 % | 3 | **112,446** | 0.1 |
-| `bot_trades` | 465 MB | 261 MB | 204 MB | 44 % | 6 | 43,122 | 0.0 |
-| `bot_gate_stats` | 275 MB | 127 MB | 149 MB | **54 %** | 2 | 11,406 | 3.6 |
-| `portfolio_snapshots` | 102 MB | 37 MB | **65 MB** | **64 %** | 4 | 3,369 | 0.0 |
-| `sol_usd_minute` | 74 MB | 44 MB | 30 MB | 41 % | 1 | 5,346 | 0.0 |
-| `bot_sell_claims` | 68 MB | 34 MB | 33 MB | 49 % | 1 | 7,157 | 0.1 |
-| `fee_ledger` | 32 MB | 21 MB | 11 MB | 35 % | 6 | 14,940 | 0.0 |
-| `bot_tx_attempts` | 29 MB | 18 MB | 11 MB | 39 % | 3 | 634 | **14.0** |
+| Table | Total | Heap | Index | Index % | Inserts/day | **Share of DB** |
+|---|---|---|---|---|---|---|
+| **`tracked_wallet_trades`** | **1,743 MB** | 817 MB | **953 MB** | 54 % | 21,003 | **48 %** |
+| `bot_notifications` | 706 MB | 402 MB | 304 MB | 43 % | **112,446** | 20 % |
+| `bot_trades` | 465 MB | 261 MB | 204 MB | 44 % | 43,122 | 13 % |
+| `bot_gate_stats` | 275 MB | 127 MB | 149 MB | 54 % | 11,406 | 8 % |
+| `portfolio_snapshots` | 101 MB | 37 MB | 65 MB | **64 %** | 3,369 | 3 % |
+| `bot_sell_claims` | 68 MB | 34 MB | 33 MB | 49 % | 7,157 | 2 % |
+| `fee_ledger` | 32 MB | 21 MB | 11 MB | 35 % | 14,940 | 1 % |
+| `bot_tx_attempts` | 29 MB | 18 MB | 11 MB | 39 % | 634 | 1 % |
 
-### Small tables with extreme update rates
+**Five tables are 92 % of the database.** Any storage conversation that does not start with `tracked_wallet_trades` is not addressing the problem.
 
-| Table | Live rows | Updates | Dead % | Index scans |
-|---|---|---|---|---|
-| `wallet_balances` | 555 | **111,087,934** | **88.8 %** | 431 M |
-| `tracked_wallets` | 633 | **20,672,058** | **83.4 %** | 125 M |
+### `bot_notifications` per-user cardinality (measured)
+
+| | Rows |
+|---|---|
+| Users with notifications | 260 |
+| **Maximum** | **338,524** |
+| p95 | 18,994 |
+| Average | 6,190 |
+
+That maximum is the input to both slow queries in §6.
 
 ---
 
 ## 5. Write-Path Analysis
 
-**CONFIRMED — the write paths are well engineered.** They were rebuilt after a real incident and the design reflects it.
+**CONFIRMED — the write paths are well engineered**, and were rebuilt after a real incident.
 
 | Path | Batching | Idempotent | Concurrency control |
 |---|---|---|---|
-| `tracked_wallet_trades` | one `UNNEST` multi-row insert per transaction, covering every user tracking that wallet | `ON CONFLICT (tracked_wallet_id, signature) DO UPDATE` | `TRADE_DB_CONCURRENCY = 4` semaphore, scoped tightly around only the DB call |
-| `wallet_balances` + `tracked_wallets` | coalesced in a DashMap, flushed as exactly **2 statements per 2 s window** regardless of event rate | `ON CONFLICT` | buffer retained on failure |
+| `tracked_wallet_trades` | one `UNNEST` insert per tx, covering every watcher | `ON CONFLICT … DO UPDATE` | `TRADE_DB_CONCURRENCY = 4`, scoped to the DB call only |
+| `wallet_balances` + `tracked_wallets` | coalesced, **2 statements per 2 s** regardless of event rate | `ON CONFLICT` | buffer retained on failure |
 | `bot_gate_stats` | in-RAM deltas, 60 s flush | upsert | — |
-| `bot_notifications` | batch insert | — | — |
 
-The wallet-meta design replaced a per-frame round-trip pattern that caused a production P0: *"an unbounded `tokio::spawn` per frame drained the sqlx pool"* (`crates/st-db/src/repo_trackers.rs:493-497`, 2026-08-21). Rows are pre-sorted by conflict key so deadlocks between concurrent st-api replicas are structurally impossible rather than merely rare, with 2 immediate retries as backstop (`repo_trackers.rs:577-599, 640-664`).
+The wallet-meta design replaced a per-frame round-trip that caused a production P0 — *"an unbounded `tokio::spawn` per frame drained the sqlx pool"* (`repo_trackers.rs:493-497`, 2026-08-21). Rows are pre-sorted by conflict key so cross-replica deadlocks are structurally impossible, with 2 retries as backstop.
 
 ### W1 — Trade recording is four non-transactional writes (P2, CONFIRMED)
 
-`TradeService::record_trade` performs four separate round trips after the on-chain fill has already landed:
-
-1. `trades` insert — **plain INSERT, no `ON CONFLICT`, no retry** (`repo_trades.rs:300-326`)
-2. position ledger read + update
-3. `fee_ledger.insert_realised` — the only one with pool-level retry
-4. `trade_audit` — best-effort, errors swallowed
-
-None share a transaction. The code documents the accepted risk explicitly:
+`TradeService::record_trade` performs four separate round trips after the on-chain fill: `trades` (plain INSERT, **no `ON CONFLICT`, no retry**), position ledger, `fee_ledger` (the only one with retry), `trade_audit` (best-effort). None share a transaction. The code states the accepted risk:
 
 > `"trade recorded on-chain but DB insert failed — reconciliation needed"` — `crates/st-engine/src/trade_service.rs:1050-1055`
 
-This is a deliberate trade-off (the on-chain fill cannot be rolled back), but it means a Postgres blip produces silent divergence between chain truth and ledger truth, repaired only by reconciliation.
+A deliberate trade-off — the chain fill cannot be rolled back — but a Postgres blip produces silent divergence repaired only by reconciliation.
 
-### Non-finding worth stating
+### Non-finding worth preserving
 
-**No transaction anywhere in the workspace spans a non-database await.** Verified across every `st-db` repo module — no `reqwest`, no `RpcClient`, no `solana_client` inside a `begin()`/`commit()` span. Transaction boundaries exist exclusively in `st-db`; `st-engine` and `st-botd` contain no `.begin()` calls at all. That is unusual discipline and should be preserved.
+**No transaction anywhere spans a non-database await.** Verified across every `st-db` module: no `reqwest`, no `RpcClient` inside a `begin()`/`commit()` span. `st-engine` and `st-botd` contain no `.begin()` at all. Unusual discipline; keep it.
 
 ---
 
 ## 6. Read-Path Analysis
 
-### R1 — OFFSET pagination on a user-facing route (P2, CONFIRMED)
+### R1 — Two slow queries live in production, both on `bot_notifications` (P1, CONFIRMED)
 
-`GET /trades` has two branches. The cursor branch is clean keyset pagination. The **default branch — hit whenever the client omits `before`** — uses `LIMIT $n OFFSET $((page-1)*size)` (`crates/st-db/src/repo_trades.rs:199,214`), kept deliberately for backward compatibility (`routes/trades.rs:284-286`). OFFSET re-scans skipped rows, so cost grows with page depth.
+**This is the section rev 1 missed, and it is the most important Postgres finding.**
 
-`GET /admin/accounting/user-ledger` is worse in kind but admin-only: a **5-CTE aggregate over every money table**, re-run per page view with `OFFSET` (`repo_accounting.rs:172-238`). `limit` is clamped to 1000 with an explicit comment that an unbounded limit *"is a trivial way to pin a database connection"*.
+**(a) The token-identity read — 1,516 calls at 7,054 ms mean**
 
-### R2 — Queries with no LIMIT (P3, CONFIRMED)
+```sql
+SELECT DISTINCT ON (mint) mint, symbol FROM bot_notifications
+WHERE bot_id = $1 AND mint = ANY($2::text[]) AND symbol IS NOT NULL AND symbol <> ''
+ORDER BY mint, created_at DESC
+```
+`crates/st-ai/src/st_ai/db/bots_read.py:379-386`
 
-Roughly 20 list queries `fetch_all` with no row cap, bounded only by an assumption about per-user cardinality:
+`EXPLAIN` shows `Index Scan using idx_bot_notif_user_bot` with `Index Cond: (bot_id = …)` **only** — a full index walk at **cost 33,267** — because `bot_id` is the *second* column of `(user_id, bot_id, created_at DESC)` and the query never constrains `user_id`. A btree can only be entered on its leading column.
 
-`repo_trackers::list_by_user`, `repo_copytrade::list_by_user`, `repo_alerts::list_by_user`, `repo_bots::list_by_user` / `list_active_in_region`, `repo_positions::list_by_user`, `repo_orders::list_active_by_user` / `list_all_active`, `repo_users::all_privy_wallets*`, `repo_user_feature_flags::flags_for_user`.
+The code comment above the SQL asserted *"the composite index … already covers the scan"*. **That comment was wrong**, and being wrong is why the query survived unnoticed.
 
-None is dangerous today. None has a backstop either — a single user who accumulates thousands of alerts or orders turns a page load into an unbounded read.
+**(b) The capped unread-by-bot query — 12,956 calls at 1,075 ms mean**
 
-### R3 — Per-request aggregates (P2, CONFIRMED)
+`crates/st-db/src/repo_bot_notifications.rs:347-355`. `EXPLAIN` shows **`Sort` before `Limit`**: the `UNREAD_COUNT_SCAN_CAP = 100` bounds the *output*, never the *work*. For the user holding **338,524** rows, it sorts the whole pile to return 100.
 
-`PgAccountingRepo::totals()` runs full `SUM`/`COUNT`/`GROUP BY` over `fee_ledger`, `rakeback_accruals`, `referral_earnings`, `rakeback_claims` and `users` on **every call**. The module defends this deliberately — *"no summary table… would create a second version of the truth"* (`repo_accounting.rs:1-7`) — and the background ticker limits it to a 5-minute cadence. But the admin HTTP route re-runs the same aggregate on every page view with no cache.
+Root cause: `read_at IS NULL` is a NullTest, not an equality, so the `(user_id, read_at, created_at DESC)` index cannot supply the ordering.
 
-`PgTradeRepo::quest_stats` similarly runs a per-user `COUNT` + `SUM` over `trades` on every Rewards page load.
+**Status — both are already fixed, and neither fix is in production:**
+
+| Fix | Migration | `dev` | `main` (prod) |
+|---|---|---|---|
+| `idx_bot_notif_bot_mint_symbol (bot_id, mint, created_at DESC) INCLUDE (symbol)` | `20260831000004` | ✅ merged | ❌ **absent** |
+| `idx_bot_notif_unread_recent (user_id, created_at DESC) INCLUDE (bot_id) WHERE read_at IS NULL` | `20260831000001` | ✅ merged | ❌ **absent** |
+
+The independent review measured production, found these two queries, and derived exactly these two indexes without seeing the tickets. That is strong mutual validation — and it means **the action is to deploy `dev` to `main`, not to design anything.**
+
+### R2 — OFFSET pagination (INFO, downgraded from P2)
+
+`GET /trades` default branch uses `LIMIT/OFFSET` (`repo_trades.rs:199,214`). Rev 1 rated this P2. **The `trades` table holds 571 live rows / 680 kB.** OFFSET over 571 rows is free. Correct only if the table grows by orders of magnitude.
+
+The admin ledger (`repo_accounting.rs:172-238`) is a 5-CTE aggregate over every money table re-run per page view — genuinely expensive per call, but admin-only and clamped to 1000 rows.
+
+### R3 — Queries with no LIMIT (P3, CONFIRMED)
+
+~20 `fetch_all` list queries bounded only by an assumption about per-user cardinality (`repo_trackers`, `repo_alerts`, `repo_bots`, `repo_orders`, `repo_positions`). Harmless today; no backstop either. Note §4's cardinality table shows one user at 338 k `bot_notifications` rows — the assumption is not uniformly safe.
 
 ### R4 — N+1 inside a 2-second tick (P3, CONFIRMED)
 
-`crates/st-api/src/portfolio_pnl.rs:449-470` loops active users and issues `list_by_user` per user, every 2 s. Mitigated by a 15 s in-process TTL cache (`pos_cache`), so the real rate is one query per user per 15 s — but the shape is a query inside a loop over users.
-
-### R5 — Notification badge queries (P1, fix in flight)
-
-The unread-count and inbox endpoints were the two slowest user-facing paths in the database. Root cause: `read_at IS NULL` is a NullTest, not equality, so the `(user_id, read_at, created_at DESC)` index could not supply the ordering — the `LIMIT` bounded the output but never the work. Tracked as TRE-1849; PR #1735 merged 2026-08-31.
+`crates/st-api/src/portfolio_pnl.rs:459-470` loops active users issuing `list_by_user` each. Mitigated by a 15 s `pos_cache`, so the effective rate is one query per user per 15 s.
 
 ---
 
 ## 7. Schema Audit
 
-**CONFIRMED.** No declarative partitioning, no inheritance partitioning, **no `pg_cron`** anywhere in the repo. **Zero `DROP TABLE` in 155 migrations** — every table ever created still exists.
+**CONFIRMED.** No partitioning, no `pg_cron`, **zero `DROP TABLE` in 155 migrations**.
 
-### S1 — 19 tables have no index beyond the primary key (P2)
+### S1 — "Tables without a secondary index" (P3, downgraded from P1)
 
-`tokens`, `sniper_configs`, `user_ai_memory`, `wallet_balances`, `bot_sell_claims`, `bot_sweeps`, `kol_wallets`, `sol_usd_hourly`, `sol_usd_minute`, `wallet_deposit_cursor`, `user_quest_awards`, `rakeback_accruals_usdc_quarantine`, `admin_users`, `dca_leg_settlements`, `wallet_token_snapshots`, `wallet_token_accounts`, `pf_aggregator_state`, `pf_oracle`, `system_flags`.
+Rev 1 listed 19 tables and assigned P1 while conceding they were unexamined. Measured, the list collapses:
 
-Two are documented deliberate decisions — `wallet_token_accounts` / `wallet_token_snapshots` carry an in-migration comment: *"No second index: nothing queries these rows by mint today, and an unused index is pure write cost on a table the stream writes to on every trade"* (`20260804000001_wallet_token_holdings.sql:82-85`). That reasoning is exactly right, and §8 shows it was not applied consistently elsewhere.
+| Table | Live rows | Size | Verdict |
+|---|---|---|---|
+| `tokens`, `sniper_configs`, `bot_sweeps` | **0** | 16 kB | non-issue |
+| `user_quest_awards` | 12 | 32 kB | non-issue |
+| `kol_wallets` | 109 | 64 kB | non-issue |
+| `wallet_deposit_cursor` | 138 | 96 kB | non-issue |
+| `system_flags` | 1 | 32 kB | singleton by design |
+| `wallet_balances` | 555 | 24 MB | 432 M scans — the PK serves them |
+| `sol_usd_hourly` | 12,538 | 1.3 MB | non-issue |
+| **`bot_sell_claims`** | **276,261** | **68 MB** | **the only one worth review — and it was not in rev 1's list** |
 
-### S2 — The workload is update-heavy and nothing is tuned for it (P1, CONFIRMED)
+A sequential scan of a 64 kB table is two pages in shared buffers. **P3, scoped to `bot_sell_claims`.**
 
-Since 2026-05-22: **23,646,987 inserts** against **204,000,000 updates** — a **8.6 : 1 update-to-insert ratio**.
+### S2 — Update-heavy workload on stock autovacuum (P3, CONFIRMED but rescaled)
 
-Autovacuum runs on stock defaults:
+Since 2026-05-22: **23,646,987 inserts against 204,000,000 updates** — an **8.6 : 1** ratio. Autovacuum runs on defaults (`scale_factor 0.2`, `analyze 0.1`, 3 workers, 60 s naptime).
 
-| Setting | Value | Implication |
-|---|---|---|
-| `autovacuum_vacuum_scale_factor` | **0.2** | a 1.8 M-row table accumulates **~368 k dead tuples** before vacuum triggers |
-| `autovacuum_analyze_scale_factor` | 0.1 | planner statistics lag on churning tables |
-| `autovacuum_max_workers` | 3 | shared across 125 tables |
-| `autovacuum_naptime` | 60 s | — |
+Rev 1 reported "88.8 % dead tuples" on `wallet_balances` without the magnitude. **That is 1,137 dead tuples on a 24 MB table.** Autovacuum absorbed 111 M updates successfully — it is *working*, not failing. The percentage is real; the alarm was not.
 
-The consequence is visible: `wallet_balances` at **88.8 % dead tuples** (555 live rows in 24 MB), `tracked_wallets` at **83.4 %**, `bot_tx_attempts` at 14 %. Supabase's advisor independently flags `wallet_balances` for bloat.
-
-These are small tables so the absolute waste is modest, but they are also the **hottest-read tables in the database** (431 M and 125 M index scans respectively) — every read pays for the bloat.
+The genuinely actionable row is `bot_tx_attempts` (6.4 M sequential scans), which is I3 below.
 
 ---
 
 ## 8. Index Audit
 
-**This is the most substantial Postgres finding in the audit.**
-
-### I1 — Indexes are 49 % of the database (P1, CONFIRMED)
+### I1 — Indexes are 49 % of the database (P2, CONFIRMED)
 
 | | Size |
 |---|---|
-| Total heap | 1,843 MB |
-| **Total indexes** | **1,785 MB** |
+| Heap | 1,843 MB |
+| **Indexes** | **1,785 MB** |
 | Database | 3,651 MB |
 
-261 indexes across 125 tables. On the biggest tables the ratio is worse than average: `portfolio_snapshots` is **64 % index**, `tracked_wallet_trades` and `bot_gate_stats` **54 %**.
+261 indexes over 125 tables. `portfolio_snapshots` is **64 % index**; `tracked_wallet_trades` and `bot_gate_stats` 54 %. Every index is write amplification against 204 M updates.
 
-Every index is write amplification on a workload doing 204 M updates.
+### I2 — ~120 MB of index has answered zero queries (P2, CONFIRMED)
 
-### I2 — Large indexes that are never used (P1, CONFIRMED)
-
-Measured from `pg_stat_user_indexes` since 2026-05-22:
-
-| Index | Size | Scans |
+| Index | Size | Scans since 2026-05-22 |
 |---|---|---|
 | `tracked_wallet_trades_pkey` | **77 MB** | **0** |
 | `tracked_wallet_trades_tracker_idx` | 23 MB | 4 |
@@ -247,139 +262,101 @@ Measured from `pg_stat_user_indexes` since 2026-05-22:
 | `treasury_sweeps_pkey` | 240 kB | 0 |
 | `privy_wallets_address_key` | 144 kB | 0 |
 
-**~120 MB of index that has answered zero queries in three months.**
+The headline is `tracked_wallet_trades_pkey`: a **77 MB UUID primary key with 0 scans** — 2 % of the whole database — on a table taking 21 k inserts/day. Access is by `(user_id, mint)`, `(user_id, detected_at)` or `(tracked_wallet_id, signature)`; nothing looks up by `id`.
 
-The headline case is `tracked_wallet_trades_pkey`: a **77 MB UUID primary key with 0 scans**, on a table taking 21 k inserts and heavy updates per day. Nothing ever looks a row up by `id` — access is by `(user_id, mint)`, `(user_id, detected_at)` or `(tracked_wallet_id, signature)`. It is pure write cost and 4 % of the entire database.
+**Do not drop primary keys on `idx_scan = 0` alone.** A PK also enforces uniqueness and may serve replica identity. The non-PK entries are LIKELY safe; the PKs need a per-table decision.
 
-**Caveat before anyone drops a primary key:** a PK also enforces uniqueness and may be required for replication identity. `fee_ledger_pkey`, `treasury_sweeps_pkey` and `bot_trade_failures_pkey` are `BIGSERIAL` surrogate keys — the *index* is unused for lookup but the *constraint* may still be doing work. This needs a per-table decision, not a sweep. **LIKELY safe to drop the non-PK entries; the PKs need review.**
+### I3 — An index no row can satisfy (P1, CONFIRMED — the strongest Postgres finding)
 
-### I3 — Three exact duplicate indexes (P3, CONFIRMED)
+`bot_tx_attempts_bot_idx` is partial on `cost_lamports > 0`. Direct count: **64,091 rows, 0 matching**. The column is never populated, so the index can never be used, and the free-balance subquery falls back to **6.4 million sequential scans**.
 
-Each is a `UNIQUE` column constraint (which creates its own index) plus a redundant plain index created a few lines later in the same migration, never dropped:
+The second-order question is larger than performance: **if attempt costs are never recorded, they are never deducted from free balance.** That is a possible silent accounting gap. Tracked as TRE-1850.
 
-| Column | UNIQUE at | Duplicate at |
+### I4 — Three duplicate indexes (P3, CONFIRMED)
+
+Each is a `UNIQUE` constraint plus a redundant plain index a few lines later in the same migration:
+
+| Column | UNIQUE | Duplicate |
 |---|---|---|
 | `users.wallet_address` | `20260405_000001_initial_schema.sql:10` | `:15` |
 | `referrals.code` | `:114` | `:118` |
 | `privy_wallets.address` | `20260416000001_privy_wallets.sql:21` | `:25` |
 
-Plus five composite-prefix redundancies where a later composite index made an earlier single-column one redundant: `trades.user_id`, `copy_targets.user_id`, `portfolio_snapshots.user_id`, `tracked_wallets.user_id`, `tracked_wallet_trades.tracked_wallet_id`.
-
-### I4 — An index that can never be used (P2, CONFIRMED)
-
-`bot_tx_attempts_bot_idx` is partial on `cost_lamports > 0`, and **zero rows satisfy that predicate** — confirmed by direct query. The column is never populated. Result: **6.4 million sequential scans** of a 64 k-row table, because the free-balance query's subquery has no usable index.
-
-That subquery also always returns 0, which raises a second question: if attempt costs are never recorded, they are never deducted from free balance. **That is a possible silent accounting gap, not just a performance one.** Tracked as TRE-1850.
+Correctly P3 — the tables are small and low-write, so the saving is near zero. Cleanliness, not performance.
 
 ---
 
 ## 9. Query Performance Audit
 
-### The measurement trap — read this before optimising anything
+### The measurement trap
 
-**`pg_stat_statements` is cumulative since 2026-05-22 and actively misleads.**
+**`pg_stat_statements` is cumulative since 2026-05-22 and actively misleads.** Its #1 entry — 74.8 % of all recorded time — is the `tracked_wallet_trades user+mint` query, **fixed on 2026-08-25**. A 19 s delta shows it now runs at ~1 ms. The #2 and #4 entries are the two notification counts, also already capped.
 
-Its #1 entry accounts for **74.8 % of all recorded database time**: the `tracked_wallet_trades WHERE user_id AND mint` query, at a 397 ms cumulative mean. That query was **fixed on 2026-08-25** by `idx_tracked_wallet_trades_user_mint_time`.
+**Action: `SELECT pg_stat_statements_reset();`** — a precondition for every other measurement here.
 
-A 19-second delta measurement taken during this audit shows it now runs at **~1 ms**. Anyone reading the cumulative totals today would spend their effort re-optimising a solved bug.
+### Aggregate vs tail — the correction
 
-**Action: `SELECT pg_stat_statements_reset();`** — one minute of work, and it is a precondition for every other measurement in this document.
+| | Rev 1 | Independent review |
+|---|---|---|
+| Query rate | 202 q/s | 186 q/s |
+| Busy-time | 97 ms/s | 74 ms/s |
+| Concurrency | 0.097 | 0.074 |
 
-### Live workload (delta-measured, 19 s window)
-
-| | |
-|---|---|
-| Queries | 3,856 → **202 q/s** |
-| Execution time | 1,847 ms → **97 ms busy per second** |
-| Little's Law | **0.097 average concurrent connections** |
-
-### Historical query costs, for calibration
-
-Two queries were, at their peak, the #2 and #4 costs in the entire database — both documented in code with their measured numbers, both since fixed:
-
-- `unread_count_by_bot` — **2.3 s average × 21 k calls**
-- `unread_count` — **760 ms average × 42 k calls**
-  (`crates/st-db/src/repo_bot_notifications.rs:310-338`)
-
-This is the healthiest pattern in the codebase: measured cost recorded in the comment beside the fix.
+The aggregate reproduces. **The error was the inference.** The correct conclusion is *"Postgres has no capacity problem"* — not *"Postgres has no problem"*. The same window contains a 7-second query serving live traffic. An idle mean with a heavy tail is exactly what an aggregate hides, and §16 explains why nobody saw it: there is no latency metric.
 
 ---
 
 ## 10. Connection Pool Audit
 
-**CONFIRMED.** Apps connect through the pooler; migrations direct.
+| Service | Pods | Max/pod | Total | Origin | Pool metrics |
+|---|---|---|---|---|---|
+| st-api | 3 | 18 | 54 | explicit (`st-api.yaml:167-170`) | ✅ |
+| st-botd | 1 | 20 | 20 | library default | ❌ |
+| st-indexerd | 1 | 4 long-lived + 3 boot | ≈10 | bypasses `pool.rs` | ❌ |
+| st-ai | 1 | 10 | 10 | asyncpg default | ❌ |
+| **st-ws-server** | 3 | — | **0** | **holds no Postgres connection** | n/a |
+| **Fleet** | | | **≈104** | | **54 covered (52 %)** |
 
-| Service | Pods | Max/pod | Total | Min held | Origin | Pool metrics |
-|---|---|---|---|---|---|---|
-| st-api | 3 | 18 | 54 | 18 | explicit (`st-api.yaml:167-170`) | ✅ |
-| st-ws-server | 3 | 20 | 60 | 15 | **library default** | ❌ *(and it holds no PG connection at all)* |
-| st-botd | 1 | 20 | 20 | 5 | **library default** | ❌ |
-| st-indexerd | 1 | 6 ad-hoc pools, 1–2 each | ~10 | — | **bypasses `pool.rs`** | ❌ |
-| st-ai | 1 | 10 | 10 | 10 | **asyncpg default** | ❌ |
-| **Total** | **9** | | **~164** | **53** | | **54 covered** |
+Ceilings: **800** pooler clients, **157** usable backends. **Rev 1's 164 was inflated by 60 phantom st-ws-server connections**; every derived figure has been recomputed.
 
-Ceilings: **800** pooler client connections, **157** usable direct backends.
+### C1 — st-indexerd's ad-hoc pools (P2, downgraded from P1)
 
-### C1 — st-indexerd bypasses every pooler-safety setting (P1, CONFIRMED)
+Six inline `PgPoolOptions` (`bin/st-indexerd.rs:985, 9168, 9214, 9252, 9429, 9470`); the `:985` one is staging-only (`ST_INGEST_SOURCE=dynamic`).
 
-Six ad-hoc `PgPoolOptions` are built inline at `crates/st-indexer/src/bin/st-indexerd.rs:985, 9168, 9214, 9252, 9429, 9470`. Only the first sets `acquire_timeout`. **None of the other five sets `statement_cache_capacity(0)`** — the setting `pool.rs`'s own doc comment declares mandatory against PgBouncer transaction mode.
+Rev 1 called the missing settings *"exactly what `pool.rs` documents as mandatory"* and linked them to the 2026-08-01 `search_path` incident. **Both claims are wrong.** `pool.rs:27-31` calls `statement_cache_capacity(0)` a *"low-cost safety margin"* and says caching would also be fine. The 2026-08-01 incident was an external `pg_dump`-style client leaving an empty `search_path` on pooled connections — neither missing setting can cause it.
 
-This is the same failure class as the **2026-08-01 `search_path` poisoning incident**, where session state leaked across pooled connections and 25–40 % of app queries returned `relation "..." does not exist`.
+**The real defect is narrower:** five pools omit `acquire_timeout`, so sqlx's 30 s default lets a boot seed hang. P2 hygiene.
 
-### C2 — st-ai's asyncpg pool is entirely unconfigured (P1, CONFIRMED)
+### C2 — st-ai's asyncpg pool (P3, downgraded from P1)
 
-`create_pool(settings.st_ai_database_url)` is called with **no `min_size`, no `max_size`, no `command_timeout`** (`crates/st-ai/src/st_ai/api/app.py:142`) → asyncpg defaults of 10/10 and no query timeout. Its own manifest carries a dated warning that this is **"UNVERIFIED AGAINST asyncpg"** and cross-references the same 2026-08-01 incident class (`k8s/frankfurt/apps/st-ai.yaml:71-86`).
-
-A pool with no `command_timeout` means a single wedged query holds a connection until the server's 120 s `statement_timeout` fires.
-
-### C3 — 60 connections of phantom budget (P3, CONFIRMED)
-
-st-ws-server is configured with a 20-connection pool per pod × 3 pods, but **holds no Postgres connection at all** — verified by grep: no `sqlx`, no `PgPool`, no `st-db` import. Its 60 connections are budget that will never be used but also never accounted for.
+`pool.py:43` **does** set `statement_cache_size=0` with a documented PgBouncer rationale — the pooler-critical setting is handled. The genuine gap is `min_size`/`max_size`/`command_timeout` at `api/app.py:142`. With Postgres at 31/160 connections, **only the absent `command_timeout` matters**: a wedged query holds a connection until the server's 120 s `statement_timeout`.
 
 ### Non-finding
 
-In-use connections measured at **4 / 0 / 0** across st-api pods, 24 h peak 22 %. Provisioning exceeds observed peak ~40× and average demand ~1,700×. **Connections are not scarce and no pool needs to grow.**
+In-use connections **4 / 0 / 0** across st-api pods; 24 h peak 22 %. Against a corrected fleet of ~104 against 800, headroom is ~8× on the pooler and comfortable on backends. **No pool needs to grow.**
 
 ---
 
 ## 11. Transaction and Locking Audit
 
-Measured before remediation:
-
 | Statement | Calls | Mean | Max |
 |---|---|---|---|
 | `SELECT state FROM bots … FOR UPDATE` | 332 | 1,855 ms | **113,775 ms** |
-| `SELECT config, … FROM bots … FOR UPDATE` | 343 | 1,731 ms | 102,075 ms |
+| `SELECT config, … FOR UPDATE` | 343 | 1,731 ms | 102,075 ms |
 | `SELECT $3 FROM bots … FOR UPDATE` *(uncontended control)* | 34 | **0.1 ms** | 0 ms |
 | `pg_advisory_xact_lock` | 2,778 | **24.3 ms** | 36,971 ms |
 
-The uncontended control row is the proof: a `FOR UPDATE` on a primary key costs 0.1 ms, so everything above that is **pure waiting**. And because the advisory lock — taken *first* by all four money paths — averages 24 ms, the long waits are on a `bots` row held by a transaction that **never took the advisory lock**. The holder is therefore outside the paper/live-allocate family.
+The control row is the proof: a `FOR UPDATE` on a PK costs 0.1 ms, so everything above is waiting. Because the advisory lock — taken *first* by all four money paths — averages 24 ms, the long waits are on a `bots` row held by a transaction that **never took the advisory lock**. Identifying it needs `log_lock_waits`. **UNKNOWN.**
 
-**Identifying it definitively requires `log_lock_waits`, which prod does not set. UNKNOWN.**
+Shipped as TRE-1852: `SET LOCAL lock_timeout = '5s'` on the three advisory-locked money transactions, `55P03` → `AppError::Busy` → HTTP 409. Retry is safe: `lock_timeout` aborts the statement and rolls the transaction back whole, so a refused operation wrote nothing.
 
-Remediation shipped as TRE-1852 (merged): `SET LOCAL lock_timeout = '5s'` on the three advisory-locked money transactions, with Postgres `55P03` mapped to a new `AppError::Busy` → HTTP 409 carrying an actionable message. Retry is safe because `lock_timeout` aborts the statement, rolling the whole transaction back — a refused operation wrote nothing.
-
-### Server-level settings still open
-
-| Setting | Value | Risk |
-|---|---|---|
-| `idle_in_transaction_session_timeout` | **0** | a client that dies mid-transaction holds its row locks indefinitely |
-| `lock_timeout` (server default) | 0 | overridden per-transaction on money paths only; every other path still waits out `statement_timeout` |
-| `statement_timeout` | 120 s | the effective ceiling for any wedged query |
-
-Cumulative deadlocks: **2,462** since 2026-05-22, but **0 in the last 24 hours** — the lock-ordering fixes worked.
+Still open: **`idle_in_transaction_session_timeout = 0`** — a client that dies mid-transaction holds its row locks indefinitely. Deadlocks: 2,462 cumulative, **0 in the last 24 h**.
 
 ---
 
 ## 12. Batch Write Audit
 
-Already correct where it matters. `UNNEST` multi-row batching is used in exactly the paths that used to be N-round-trips-per-fan-out:
-
-- `insert_trades_observed_live_batch` — one statement per transaction covering every watcher (`repo_trackers.rs:571-635`)
-- `upsert_wallet_meta_batch` — two statements per 2 s window (`repo_trackers.rs:512-556`)
-- `repo_bot_gate_stats::upsert_batch`, `repo_sol_usd_minute` chunked upsert
-
-No single-row-insert-in-a-loop pattern exists on any production write path. **No action needed.**
+`UNNEST` multi-row batching is used in exactly the paths that were once N-round-trips-per-fan-out (`repo_trackers.rs:571-635`, `:512-556`, `repo_bot_gate_stats::upsert_batch`). **No single-row-insert-in-a-loop exists on any production write path. No action.**
 
 ---
 
@@ -387,146 +364,117 @@ No single-row-insert-in-a-loop pattern exists on any production write path. **No
 
 ### D1 — One retention job in the entire schema (P1, CONFIRMED)
 
-The only live, scheduled Postgres retention anywhere:
+`user_volume_daily`, pruned every 6 h (`crates/st-api/src/tier_job.rs:52-56`). Two other prune functions exist and are **never called**: `repo_provider_health.rs:68` (whole table appears unused) and `repo_wallet_holdings.rs:279` (referenced only from its own tests).
 
-- `user_volume_daily`, pruned every 6 h by `crates/st-api/src/tier_job.rs:28-56` → `repo_volume.rs:115-116`
+### D2 — Retention must start with the table rev 1 omitted (P1, CORRECTED)
 
-Two other prune functions exist and are **never called**:
+Rev 1 listed 27 tables as "growing forever" and shortlisted `bot_notifications`, `bot_gate_stats`, `portfolio_snapshots`. Two problems: the list was padded with **empty tables** (`access_logs` has **0 rows**; `trade_audit` 972), and it **omitted the table that is half the database**.
 
-- `PgProviderHealthRepo::delete_stale` (`repo_provider_health.rs:68-74`) — zero callers; the whole `provider_health` table appears unused in production
-- `PgWalletHoldingsRepo::prune_zero_balances` (`repo_wallet_holdings.rs:279`) — referenced only from its own unit tests
+Ranked by measured size:
 
-### D2 — 27+ tables grow forever (P1, CONFIRMED)
+| Table | Size | Share | In rev 1 shortlist? |
+|---|---|---|---|
+| **`tracked_wallet_trades`** | **1,743 MB** | **48 %** | **No** ← the miss |
+| `bot_notifications` | 706 MB | 20 % | yes |
+| `bot_trades` | 465 MB | 13 % | no |
+| `bot_gate_stats` | 275 MB | 8 % | yes |
+| `portfolio_snapshots` | 101 MB | 3 % | yes |
 
-`access_logs`, `trade_audit`, `admin_audit`, `bot_config_history`, `runtime_config_audit`, `order_events`, `bot_notifications`, `bot_trade_failures`, `bot_gate_stats`, `ai_interactions`, `ai_sessions`, `ai_idempotency_keys`, `bot_tx_attempts`, `portfolio_snapshots`, `trades`, `bot_trades`, `fee_ledger`, all `pf_*`, `wallet_deposits`, `bot_withdrawals`, `x_events`, `rakeback_accruals`, `rakeback_claims`, `referral_earnings`, `tracked_wallet_trades`, `benchmark_runs`, `benchmark_metrics`.
-
-The repo self-reports the pattern honestly for one of them:
-
-> *"There is no retention policy on this table yet; it is worth one when the row count starts mattering."* — `docs/architecture/st-db.md:3091`
+Retention on `tracked_wallet_trades` is a **product decision** — it is user-facing tracker history — which is a reason to raise it explicitly, not to leave it out.
 
 ### Growth model
 
-| Table | Rows/day | Current | 6-month projection |
+| Table | Rows/day | Now | +6 months |
 |---|---|---|---|
-| `bot_notifications` | **112,446** | 706 MB | ~2.0 GB |
+| `bot_notifications` | 112,446 | 706 MB | ~2.0 GB |
 | `bot_trades` | 43,122 | 465 MB | ~1.2 GB |
-| `tracked_wallet_trades` | 21,003 | 1,770 MB | ~2.3 GB |
-| `fee_ledger` | 14,940 | 32 MB | ~90 MB |
+| `tracked_wallet_trades` | 21,003 | 1,743 MB | ~2.3 GB |
 | `bot_gate_stats` | 11,406 | 275 MB | ~600 MB |
 
-Whole-database growth is roughly **0.4 GB/month at current traffic** — comfortable against 8 GB of RAM, but the trajectory is monotone and nothing bounds it.
-
-**At 5× traffic** the hot set (~2.4 GB today) approaches the 2 GB `shared_buffers` and starts falling out of cache. That, not disk, is the first Postgres capacity wall.
+~0.4 GB/month overall. **At 5× traffic the hot set approaches `shared_buffers` (2 GB)** — memory pressure, not disk, is the first Postgres wall.
 
 ---
 
 ## 14. Backfill and Migration Audit
 
-### Migration mechanics (CONFIRMED)
+Migrations run at **pod boot before the server binds**, so a failing migration is a service that never starts. Two guards, each built from a real outage: `check-migrations.sh` (duplicate/collision vs merge base — 2026-07-12) and `check-migrations-vs-db.sh` (checksums vs the target database's ledger — 2026-08-07).
 
-`sqlx::migrate!` embedded at compile time, run at **pod boot before the server binds** — so a failing migration is a service that never starts. `set_ignore_missing(true)` is deliberate.
+### B1 — The guard cannot see other open PRs (P2, CONFIRMED)
 
-Two guards, each built from a real outage:
+`check-migrations.sh` compares only against `origin/dev`. Two separate version collisions between concurrent branches occurred *during this audit*, each of which would have surfaced only as a broken `dev` after the first merge.
 
-- `scripts/check-migrations.sh` — duplicate versions and cross-branch collisions vs the merge base *(2026-07-12 staging crash-loop)*
-- `scripts/check-migrations-vs-db.sh` — compares the target database's `_sqlx_migrations` checksums against the deploying ref *(2026-08-07 outage where the collision existed only in the database, not in any git ref)*
+### B2 — Concurrent-index migrations accept an invalid index (P2, fix merged)
 
-### B1 — The migration guard is blind to other open PRs (P2, CONFIRMED)
+`CREATE INDEX CONCURRENTLY IF NOT EXISTS` is the house pattern, adopted after removing `IF NOT EXISTS` wedged the 2026-08-24 17:14 production deploy. Its cost: an interrupted build leaves `indisvalid = false`, the retry skips it, and sqlx records the migration applied — the planner can never use it and nothing says so.
 
-`check-migrations.sh` compares only against `origin/dev`. It **cannot see another open pull request's migrations**. This was demonstrated twice during this audit alone: two separate version collisions between concurrent branches, each of which would have surfaced only as a broken `dev` after the first merge.
+Closed by TRE-1851 (PR #1741): `run_migrations` now sweeps `pg_index` after every run and logs invalid indexes at ERROR — three-valued, so *"could not check"* alerts at the same severity as *"found one broken"*.
 
-### B2 — Concurrent-index migrations accept an invalid index (P2, CONFIRMED, fix merged)
-
-`CREATE INDEX CONCURRENTLY IF NOT EXISTS` is the house pattern, chosen after removing `IF NOT EXISTS` wedged the 2026-08-24 17:14 production deploy. The cost of that choice: an interrupted build leaves `indisvalid = false`, `IF NOT EXISTS` skips the rebuild, and sqlx records the migration as applied — the planner can never use the index and nothing says so.
-
-Closed by TRE-1851 (PR #1741, merged): `run_migrations` now sweeps `pg_index` after every run and logs invalid indexes at ERROR, three-valued so *"could not check"* alerts at the same severity as *"found one broken"*.
-
-### Backfill jobs touching Postgres
-
-All bounded: `wallet_backfill` (per-wallet, RPC-paged), `sol_usd_backfill` (one-time, provider-capped), `backfill_trade_wallets` (one-shot binary), `deposit_ledger` repair (200-row batches every 5 s, leader-locked, `DEPOSIT_LEDGER_REPAIR` default OFF). **No unbounded Postgres backfill exists.**
+Postgres-touching backfills are all bounded: `wallet_backfill` (per-wallet, RPC-paged), `sol_usd_backfill` (one-time), `deposit_ledger` repair (200-row batches / 5 s, leader-locked, default OFF). **No unbounded Postgres backfill exists.**
 
 ---
 
 ## 15. Caching in Front of Postgres
 
-Modest and appropriate:
+| Cache | Fronts | TTL |
+|---|---|---|
+| `pos_cache` (`portfolio_pnl.rs:111`) | `positions` in the 2 s tick | 15 s |
+| `WALLET_LIST_TTL` | active-wallet set | 60 s |
+| Accounting ticker | money aggregates | 300 s cadence *is* the cache |
 
-| Cache | Fronts | TTL | Bound |
-|---|---|---|---|
-| `pos_cache` (`portfolio_pnl.rs:111`) | `positions` reads in the 2 s tick | 15 s | per active user |
-| `WALLET_LIST_TTL` | active-wallet set | 60 s | — |
-| Accounting ticker | full-table money aggregates | 300 s cadence *is* the cache | — |
+**One gap (P3):** `st-ai` re-runs a 5-table JOIN on **every chat turn** with no cache (`catalog.py:166-220`), and again in `resolve_summariser_model`. Cheap in absolute terms, but a per-request round trip on config data that changes weekly.
 
-### The one gap (P3, CONFIRMED)
-
-`st-ai` re-runs a **5-table JOIN** (`ai_model_sets × ai_models ×2 × ai_providers ×2`) **on every chat turn**, with no cache — and again independently in `resolve_summariser_model` (`crates/st-ai/src/st_ai/db/catalog.py:166-220`, callers at `limits.py:645,686`). The table is tiny and rarely written, so this is cheap in absolute terms, but it is a per-request round trip on config data that changes weekly.
-
-**Do not add caching beyond this.** Postgres is at 0.097 concurrency; there is no read load worth removing.
+**Do not add caching beyond this.** At 0.097 concurrency there is no read load worth removing — and the two slow queries in §6 need *indexes*, not a cache in front of a bad plan.
 
 ---
 
 ## 16. Observability Audit
 
-### O1 — No Postgres query-latency metric exists (P1, CONFIRMED)
+### O1 — No Postgres latency metric exists (P1, CONFIRMED)
 
-- **No `sqlx` latency histogram** anywhere in the repo
-- **Zero `#[tracing::instrument]` in `crates/st-db`** — no DB spans, despite Tempo being wired into four binaries and tracing being at Phase 3 of 6
-- **No `log_min_duration_statement`** configured anywhere
+- No `sqlx` latency histogram anywhere
+- **Zero `#[tracing::instrument]` in `crates/st-db`** — no DB spans, despite Tempo being wired into four binaries
+- No `log_min_duration_statement`, no `log_lock_waits`
 
-**We cannot answer "what is our Postgres p95".** Every slow-query discovery in this codebase has been retrospective and manual — the 2026-08-25 migration comment records *"Measured on prod: 16.891 s to return 19 rows"*, found by hand.
+**This is why §6 went unseen.** A 7,054 ms query served live traffic for months and no dashboard could show it. Every slow-query discovery in this codebase has been retrospective and manual — the 2026-08-25 migration records *"Measured on prod: 16.891 s to return 19 rows"*, found by hand.
 
-### O2 — Pool metrics cover a third of the fleet (P1, CONFIRMED)
+### O2 — Pool metrics cover ~52 % of the fleet (P2, corrected from "33 %")
 
-`db_pool_connections_{open,idle,max}` is exported by **st-api only** (`crates/st-common/src/metrics.rs:1898-1922`, set at `main.rs:335,339`). st-botd, st-indexerd and st-ai all hold pools and export nothing.
-
-Consequence: `DbPoolSaturated` (>85 % for 5 m) and `ApplicationDatabaseConnectivityCritical` watch **54 of ~164** connections. A leak in st-botd's pool would first be visible as an incident.
+`db_pool_connections_{open,idle,max}` is exported by **st-api only** (`metrics.rs:1898-1922`). st-botd, st-indexerd and st-ai hold pools and export nothing. Against the corrected fleet of ~104, coverage is 54/104 ≈ **52 %**, not the 33 % rev 1 implied from an inflated denominator.
 
 ### What exists and works
 
-| Alert | Expression | Source |
-|---|---|---|
-| `DbPoolSaturated` | in-use / max > 0.85 for 5 m | `monitoring-alerts.yaml:1486` |
-| `ApplicationDatabaseConnectivityCritical` | open == 0 or idle == 0 for 2 m | `:3301` |
-| `DbMissingRelation` | Loki: `relation "..." does not exist` | `loki-alerts.yaml:134` |
-| `DbConnectionExhaustion` | Loki: `PoolTimedOut\|max clients reached` | `:142` |
+`DbPoolSaturated` (>85 % for 5 m), `ApplicationDatabaseConnectivityCritical` (open==0 for 2 m), plus two Loki rules — `DbMissingRelation` and `DbConnectionExhaustion` — written directly from the 2026-08-01 pooler incident.
 
-The two Loki rules were written directly from the 2026-08-01 pooler-poisoning incident, and are the closest thing to a latency signal that exists.
-
-### Gaps with no metric and therefore no possible alert
-
-Postgres query latency · slow-query rate · lock wait time · st-botd / st-indexerd / st-ai pool saturation · asyncpg pool state · per-table growth rate · index bloat.
+**Gaps with no metric and therefore no possible alert:** query latency, slow-query rate, lock wait time, three services' pool state, per-table growth, index bloat.
 
 ---
 
 ## 17. Current Bottlenecks
 
-**Postgres is not currently a bottleneck for anything.** Stated plainly because it is the most important conclusion in this document.
-
-| Candidate | Status |
+| Candidate | Verdict |
 |---|---|
-| Query throughput | 0.097 concurrent queries — no |
-| Connections | 19 % of ceiling — no |
-| Storage | 3.6 GB of 8 GB RAM — no |
-| Locking | worst case bounded to 5 s since TRE-1852 — no |
-| **Maintenance debt** | **49 % index ratio, 88 % dead tuples on hot tables — yes, slowly** |
-| **Observability** | **no latency metric — yes, structurally** |
-
-The genuine production constraint sitting next to Postgres is **st-api CPU**, capped at 3 pods by an HPA relief valve whose documented exit condition has been satisfied (§22).
+| Query throughput | 0.097 concurrent — **not a bottleneck** |
+| Connections | 19 % of backends, ~13 % of pooler — **not a bottleneck** |
+| Storage | 3.6 GB — **not a bottleneck** |
+| Locking | bounded to 5 s since TRE-1852 — **not a bottleneck** |
+| **Query latency tail** | **`bot_notifications` at 7,054 ms and 1,075 ms — YES** |
+| **Observability** | **no latency metric; the tail was invisible — YES** |
+| Maintenance debt | 49 % index ratio, ~120 MB unused — yes, slowly |
+| ~~st-api CPU cap~~ | **Unsupported.** CFS throttling 0.14–0.49 %, 0.42–0.52 cores against a 1000m limit |
 
 ---
 
 ## 18. Future Bottlenecks
 
-| Scale | First wall | Why | Metric that reveals it |
+| Scale | First wall | Why | Revealing metric |
 |---|---|---|---|
 | 2× | none | 0.2 concurrent queries | — |
-| 5× | **hot set exceeds `shared_buffers`** | 2.4 GB working set vs 2 GB buffers | cache hit ratio falling below ~95 % |
-| 5× | pool budget needs re-derivation | 164 → ~300 of 800 | pool gauges *(missing)* |
-| 10× | connection ceiling approached | ~500 of 800 pooler | pool gauges |
-| 10× | `bot_notifications` at ~1.1 M rows/day | no retention | table size |
-| 20× | **write throughput** | 204 M updates already; autovacuum on defaults | **UNKNOWN — requires load test** |
+| **5×** | **hot set exceeds `shared_buffers`** | ~2.4 GB working set vs 2 GB buffers | cache hit ratio < 98 % |
+| 5× | `bot_notifications` cardinality | max user already at 338 k rows | per-user row count |
+| 10× | pooler clients ~320 of 800 | *(corrected from "500" — phantom 60 removed)* | pool gauges *(missing)* |
+| 20× | **write throughput** | 204 M updates on default autovacuum | **UNKNOWN — requires load test** |
 
-Note the ordering: **memory pressure arrives before connection pressure**, which is the opposite of the intuitive worry.
+Memory pressure arrives before connection pressure — the opposite of the intuitive worry.
 
 ---
 
@@ -534,15 +482,15 @@ Note the ordering: **memory pressure arrives before connection pressure**, which
 
 | # | Risk | Sev | Likelihood | Evidence |
 |---|---|---|---|---|
-| 1 | No latency metric → next regression invisible until users complain | P1 | **High** | O1 |
-| 2 | st-indexerd ad-hoc pools reintroduce `search_path` poisoning | P1 | Low / severe | C1 |
-| 3 | st-ai asyncpg has no `command_timeout` — a wedged query holds a connection 120 s | P1 | Medium | C2 |
-| 4 | Unbounded tables reach uncomfortable size in 2027 | P2 | **Certain** | D1, D2 |
-| 5 | Index write amplification grows with every migration | P2 | Certain | I1, I2 |
-| 6 | `idle_in_transaction_session_timeout = 0` → indefinite lock hold | P2 | Low | §11 |
-| 7 | Migration guard blind to concurrent PRs | P2 | Medium | B1 |
-| 8 | `bot_tx_attempts.cost_lamports` never populated → costs never deducted | P2 | **Confirmed present** | I4 |
-| 9 | Autovacuum defaults on an 8.6:1 update workload | P3 | Certain | S2 |
+| 1 | Two slow queries remain in prod until `dev` ships | **P1** | **Certain until deployed** | §6 |
+| 2 | No latency metric → the next tail regression is equally invisible | P1 | High | O1 |
+| 3 | `bot_tx_attempts.cost_lamports` never populated → costs possibly never deducted | P1 | **Confirmed present** | I3 |
+| 4 | `tracked_wallet_trades` unbounded at 48 % of DB | P2 | Certain | D2 |
+| 5 | Index write amplification grows per migration | P2 | Certain | I1, I2 |
+| 6 | st-ai has no `command_timeout` | P3 | Medium | C2 |
+| 7 | `idle_in_transaction_session_timeout = 0` | P3 | Low | §11 |
+| 8 | Migration guard blind to concurrent PRs | P2 | Medium | B1 |
+| 9 | st-indexerd pools lack `acquire_timeout` | P2 | Low | C1 |
 
 ---
 
@@ -552,54 +500,49 @@ Note the ordering: **memory pressure arrives before connection pressure**, which
 |---|---|---|---|---|---|
 | Query p95 | **UNKNOWN — MUST MEASURE** | < 50 ms | 100 ms | 500 ms | needs sqlx histogram |
 | Query p99 | **UNKNOWN — MUST MEASURE** | < 200 ms | 500 ms | 2 s | same |
+| **Slowest query mean** | **7,054 ms** | < 100 ms | 500 ms | 2 s | `pg_stat_statements` |
 | Slow-query rate (>1 s) | **UNKNOWN — MUST MEASURE** | < 0.1 % | 1 % | 5 % | needs `log_min_duration_statement` |
 | Backend connections | 31 / 160 (19 %) | < 50 % | 70 % | 85 % | `pg_stat_activity` |
-| Pool in-use, fleet | 4 of 54 covered | < 60 % | 70 % | 85 % | needs 3 more exporters |
-| Pooler clients | ~164 max of 800 | < 50 % | 70 % | 85 % | **UNKNOWN — not exported** |
+| Pool in-use, fleet | 4 of 54 covered (~52 % of fleet) | < 60 % | 70 % | 85 % | needs 3 exporters |
 | Cache hit ratio | 99.62 % | > 99 % | 98 % | 95 % | `pg_stat_database` |
-| Dead tuple % (hot tables) | **88.8 % worst** | < 20 % | 30 % | 50 % | `pg_stat_user_tables` |
 | Index / heap ratio | **49 %** | < 40 % | 50 % | 65 % | `pg_indexes_size` |
-| Largest table | 1,770 MB | < 5 GB | 5 GB | 10 GB | `pg_total_relation_size` |
+| Largest table | **1,743 MB (48 % of DB)** | < 5 GB | 5 GB | 10 GB | `pg_total_relation_size` |
+| Max per-user notification rows | **338,524** | < 50,000 | 100,000 | 500,000 | direct count |
 | DB growth | ~0.4 GB/mo | — | 2 GB/mo | 5 GB/mo | needs tracking |
 | Deadlocks | 0 / 24 h | 0 | > 1/h | > 10/h | `pg_stat_database` |
 | Lock wait p95 | **UNKNOWN — MUST MEASURE** | < 50 ms | 500 ms | 3 s | needs `log_lock_waits` |
-| Transaction duration p95 | **UNKNOWN — MUST MEASURE** | < 100 ms | 1 s | 5 s | needs instrumentation |
-| Temp file bytes | 58 GB cumulative | — | 1 GB/day | 5 GB/day | `pg_stat_database` |
 
-**Seven of fifteen metrics are currently unmeasurable.** That is the finding, not an incidental gap.
+**Five of thirteen metrics are unmeasurable today.** That is the finding, not an incidental gap.
 
 ---
 
 ## 21. Target Postgres Architecture
 
-**No topology change is justified. The target is the current architecture, maintained and observed.**
+**No topology change is justified. The target is the current architecture, deployed, maintained and observed.**
 
 ```
-CURRENT                             TARGET
-───────                             ──────
-Single primary                      Single primary          ← unchanged
-PgBouncer transaction pool          PgBouncer               ← unchanged
-No replica                          No replica              ← justified: 0.097 concurrency
-No partitioning                     No partitioning         ← justified: largest table 1.7 GB
-No retention (1 job)                Retention on top 3 tables      ← ADD
-Pool metrics: st-api only           Pool metrics: all 4 services   ← ADD
-No latency metric                   Query latency histogram        ← ADD
-261 indexes, 49% of DB              ~250 indexes after audit       ← REMOVE unused
-Autovacuum defaults                 Per-table tuning on hot tables ← TUNE
+CURRENT                          TARGET
+───────                          ──────
+Single primary                   Single primary              ← unchanged
+PgBouncer transaction pool       PgBouncer                   ← unchanged
+No replica                       No replica                  ← justified: 0.097 concurrency
+No partitioning                  No partitioning             ← justified: largest table 1.7 GB
+Two slow queries in prod         Two indexes deployed        ← DEPLOY (already in dev)
+No retention on the top table    Retention incl. tracked_wallet_trades  ← ADD
+Pool metrics: st-api only        Pool metrics: 3 real pools  ← ADD (not st-ws-server: no pool)
+No latency metric                Query latency histogram     ← ADD
+261 indexes, 49 % of DB          ~250 after audit            ← REMOVE unused
 ```
 
-Every addition is observability or maintenance. **Nothing new is introduced into the data path.**
+Every change is a deploy, a measurement, or a deletion. **Nothing new enters the data path.**
 
-### Why each rejected option is rejected
-
-| Option | Why not | Trigger that would change this |
+| Rejected option | Why | Trigger that would change it |
 |---|---|---|
-| Read replica | 0.097 concurrent queries; a replica adds lag and cost to solve nothing | PG CPU > 50 % sustained, or read p95 > 100 ms with writes healthy |
-| Partitioning | largest table 1.7 GB; partitioning below ~50 GB adds planning cost | any table > 20 GB |
+| Read replica | 0.097 concurrent queries | PG CPU > 50 % sustained |
+| Partitioning | largest table 1.7 GB | any table > 20 GB |
 | Sharding | 3.6 GB total | not foreseeable |
-| Further tier upgrade | Large is 19 % utilised, upgraded 2026-08-30 | sustained CPU > 60 % |
-| New cache tier | no read load worth removing | read p95 > 100 ms after indexes are correct |
-| Materialised accounting summary | code argues correctness over cost, and it is right | admin ledger becomes a user-facing route |
+| Further tier upgrade | Large is 19 % utilised | sustained CPU > 60 % |
+| New cache tier | no read load worth removing | read p95 > 100 ms *after* indexes ship |
 
 ---
 
@@ -607,38 +550,31 @@ Every addition is observability or maintenance. **Nothing new is introduced into
 
 ### DO NOW
 
-1. **Raise st-api `maxReplicas` 3 → 8 and lower `ST__DATABASE__MAX_CONNECTIONS` 18 → 8 in one commit.**
-   The cap exists because of a 2026-08-23 incident where 6 replicas saturated the *Micro* tier. Its own comment states the exit condition:
-   > *"This is a RELIEF VALVE, not a cure — the durable fix is upgrading the Supabase compute tier (Micro → Small+); raise this back to 6 once the DB can feed them."* — `k8s/frankfurt/apps/hpa.yaml:26-33`
+1. **Deploy `dev` → `main`.** Migrations `20260831000001` and `20260831000004` fix a 7,054 ms and a 1,075 ms live query. They are merged to `dev` and absent from production. This is the highest-value action in the document and it requires no new work.
+2. **`SELECT pg_stat_statements_reset();`** — one minute; precondition for everything else.
+3. **Ship TRE-1850** — drops the dead `bot_tx_attempts_bot_idx`, removes 6.4 M sequential scans, and forces the question of whether attempt costs are ever deducted.
+4. **Add the sqlx latency histogram and pool exporters for st-api, st-botd, st-ai** (not st-ws-server — it has no pool). Without this, the next §6 stays invisible.
 
-   The tier is now **Large** and Postgres is measurably idle. `HpaMaxedOut` is firing at 90 % CPU against a 65 % target. Fleet connections move 164 → 174 of 800 — *further* from the ceiling, not closer.
+### DO LATER — with triggers
 
-2. **`SELECT pg_stat_statements_reset();`** — one minute. Precondition for every measurement below.
-
-3. **Ship the four in-flight tickets** — TRE-1849 (merged), TRE-1850, TRE-1851 (merged), TRE-1852 (merged).
-
-### DO LATER — with explicit triggers
-
-4. Query-latency histogram in `st-db` + pool gauges on st-botd / st-indexerd / st-ai — **before the next scale-up**.
-5. Retention on `bot_notifications`, `bot_gate_stats`, `portfolio_snapshots` — **when any exceeds 5 GB**.
-6. Drop the 3 duplicate indexes and the unused non-PK indexes — **after 30 days of post-reset statistics**.
-7. Per-table autovacuum tuning on `wallet_balances`, `tracked_wallets` — **when dead tuples exceed 50 % sustained**.
-8. Normalise st-indexerd's 6 ad-hoc pools onto `pool.rs`.
-9. Configure st-ai's asyncpg pool explicitly (`min_size`, `max_size`, `command_timeout`).
+5. Retention design for **`tracked_wallet_trades`** (48 % of the DB) — a product decision, so raise it explicitly.
+6. Retention on `bot_notifications` — 112 k rows/day, one user at 338 k.
+7. `log_min_duration_statement = 1000` and `log_lock_waits = on` — 30 minutes for the two biggest blind spots.
+8. Review the 10 unused indexes **after 30 days of post-reset statistics**; treat PKs separately from secondary indexes.
+9. Add `acquire_timeout` to st-indexerd's five pools; add `command_timeout` to st-ai's.
 10. `idle_in_transaction_session_timeout = 60s`.
 11. Extend the migration guard to see open PRs.
-12. Decide whether `bot_tx_attempts.cost_lamports` should be populated or removed.
+12. Drop the 3 duplicate indexes (cleanliness; saving ≈ 0).
 
 ### DON'T DO
 
-- **Don't add a read replica.** 0.097 concurrent queries.
-- **Don't partition anything.** Largest table is 1.7 GB.
-- **Don't shard.** 3.6 GB.
-- **Don't upgrade the tier again.** 19 % utilised.
-- **Don't add caching.** There is no read load worth removing.
-- **Don't add indexes** beyond the in-flight tickets. The database is already 49 % index.
-- **Don't autoscale connection pools at runtime.** The bound *is* the admission control — Postgres has none of its own.
-- **Don't drop primary keys** on the strength of `idx_scan = 0` alone. Uniqueness and replica identity are separate concerns from lookup.
+- **Don't add a read replica, partition, or shard.** 3.6 GB, 0.097 concurrency.
+- **Don't upgrade the tier again.** Upgraded 2026-08-30; 19 % utilised.
+- **Don't add caching.** The two slow queries need indexes, not a cache over a bad plan.
+- **Don't raise `maxReplicas` to 8.** Rev 1 recommended this on a CPU-saturation argument that **CFS throttling data does not support** (0.14–0.49 %). The HPA's own comment names **6** as the exit value. If it is raised at all, raise it to 6, on a stated capacity case, not to 8 on this one.
+- **Don't drop primary keys** on `idx_scan = 0` alone — uniqueness and replica identity are separate from lookup.
+- **Don't treat autovacuum as broken.** It absorbed 111 M updates on `wallet_balances`; the "88.8 % dead" figure is 1,137 rows.
+- **Don't prioritise S1.** Most of those tables have 0–138 rows.
 
 ---
 
@@ -646,82 +582,67 @@ Every addition is observability or maintenance. **Nothing new is introduced into
 
 | Phase | Task | Pri | Evidence | Impact | Risk | Effort | Success metric |
 |---|---|---|---|---|---|---|---|
-| **0 — Measure** | `pg_stat_statements_reset()` | P1 | §9 | true baseline | none | 1 min | fresh stats |
-| 0 | Query-latency histogram in `st-db` | P1 | O1 | first-ever p95 | low | 1 d | p95 in Grafana |
-| 0 | Pool gauges × 3 services | P1 | O2 | 164 vs 54 covered | low | 0.5 d | all pools visible |
-| 0 | `log_min_duration_statement = 1000` | P2 | O1 | slow queries visible | low | 15 min | slow log populated |
-| 0 | `log_lock_waits = on` | P2 | §11 | names the lock holder | low | 15 min | waits logged |
-| **1 — Immediate** | HPA 3→8 + pool 18→8 | **P0** | `hpa.yaml:26-33` | unblocks CPU cap | low | 30 min | `HpaMaxedOut` clears |
-| 1 | Merge TRE-1850 | P1 | I4 | removes 6.4 M seq scans | low | in flight | seq_scan flat |
-| **2 — Query/schema** | Drop 3 duplicate indexes | P3 | I3 | write cost | low | 1 h | index count −3 |
-| 2 | Review 10 unused indexes | P2 | I2 | ~120 MB + write cost | **med** | 0.5 d | per-index decision |
-| 2 | Cursor-only `/trades` | P3 | R1 | removes OFFSET | med | 1 d | no OFFSET on hot path |
-| **3 — Lifecycle** | Retention: `bot_notifications` | P1 | D2 | 112 k rows/day | med | 1 d | table bounded |
-| 3 | Retention: `bot_gate_stats`, `portfolio_snapshots` | P2 | D2 | growth | med | 1 d | bounded |
-| 3 | Autovacuum tuning, hot tables | P2 | S2 | 88 % dead | low | 2 h | dead < 20 % |
-| **4 — Hardening** | Normalise st-indexerd pools | P1 | C1 | removes incident class | med | 1 d | one pool path |
-| 4 | Configure asyncpg pool | P1 | C2 | removes unknown | low | 2 h | explicit sizes |
-| 4 | `idle_in_transaction_timeout` | P2 | §11 | lock safety | low | 15 min | set to 60 s |
+| **0 — Ship what exists** | Deploy `dev` → `main` | **P0** | §6 | 7,054 ms → sub-ms | low | deploy | query mean < 100 ms |
+| 0 | `pg_stat_statements_reset()` | P1 | §9 | true baseline | none | 1 min | fresh stats |
+| **1 — See** | sqlx latency histogram | P1 | O1 | first-ever p95 | low | 1 d | p95 in Grafana |
+| 1 | Pool gauges × 3 real pools | P1 | O2 | 52 % → 100 % | low | 0.5 d | all pools visible |
+| 1 | `log_min_duration_statement`, `log_lock_waits` | P2 | O1, §11 | slow queries + lock holder | low | 30 min | logs populated |
+| **2 — Verify** | Re-measure after deploy + reset | P1 | §9 | confirms Phase 0 | none | 1 d | tail gone |
+| 2 | Ship TRE-1850 | P1 | I3 | 6.4 M seq scans | low | in flight | seq_scan flat |
+| 2 | Decide `cost_lamports` semantics | P1 | I3 | accounting correctness | — | 0.5 d | documented |
+| **3 — Lifecycle** | `tracked_wallet_trades` retention decision | P1 | D2 | 48 % of DB | **product** | 2 d | policy agreed |
+| 3 | `bot_notifications` retention | P2 | D2 | 112 k rows/day | med | 1 d | bounded |
+| **4 — Hygiene** | Review 10 unused indexes | P2 | I2 | ~120 MB + writes | med | 0.5 d | per-index decision |
+| 4 | `acquire_timeout` ×5, `command_timeout` ×1 | P2 | C1, C2 | boot hangs | low | 2 h | set |
+| 4 | `idle_in_transaction_timeout` | P3 | §11 | lock safety | low | 15 min | 60 s |
 | 4 | Migration guard sees open PRs | P2 | B1 | prevents broken dev | low | 0.5 d | guard catches it |
-| **5 — Scale prep** | Load-test write ceiling | P1 | §18 | unknown at 20× | med | 3 d | documented ceiling |
-| 5 | Re-derive pool budgets from `maxReplicas` | P2 | §10 | correct-by-construction | low | 0.5 d | CI asserts budget |
+| **5 — Scale prep** | Load-test write ceiling | P1 | §18 | unknown at 20× | med | 3 d | ceiling documented |
+| 5 | Autovacuum tuning *(only if warranted)* | P3 | S2 | — | low | 2 h | dead tuples stable |
 
 ---
 
 ## 24. Scaling Trigger Rules
 
-Each threshold derives from a measured value. Where no baseline exists, that is stated rather than invented.
-
-- **Cache hit ratio < 98 % for 1 h** → the hot set has outgrown `shared_buffers`; upgrade RAM.
-  *Basis: 99.62 % today; 2.4 GB working set vs 2 GB buffers.*
-- **Backend connections > 80 of 160** → investigate before it becomes urgent.
-  *Basis: 31 today.*
-- **Pooler clients > 400 of 800** → re-derive per-pod budgets from `maxReplicas`.
-  *Basis: ~164 max today.*
-- **Pool in-use > 70 % for 5 m** → raise the budget **or** cut query hold time.
-  *Basis: existing alert fires at 85 %; peak observed 22 %.*
-- **Any table > 5 GB** → retention required.
-  *Basis: largest is 1.77 GB; whole DB 3.65 GB.*
-- **Dead tuples > 50 % on a table with > 1 M index scans** → per-table autovacuum tuning.
-  *Basis: `wallet_balances` 88.8 % with 431 M scans.*
-- **Index / heap ratio > 65 %** → index audit required.
-  *Basis: 49 % today.*
-- **PG CPU > 50 % sustained 1 h** → the first genuine trigger for a read replica.
-  *Basis: currently idle at 0.097 concurrency.*
-- **Query p95 > 100 ms for 10 m** → investigate.
-  **BASELINE REQUIRED — cannot be set until Phase 0 ships the histogram.**
-- **Write throughput ceiling** → **UNKNOWN. Requires a load test (Phase 5).** No threshold should be invented before that.
+- **Cache hit ratio < 98 % for 1 h** → the hot set has outgrown `shared_buffers`; add RAM. *(99.62 % today; ~2.4 GB working set vs 2 GB buffers.)*
+- **Any query mean > 500 ms** → investigate immediately. *(A 7,054 ms query survived months because nothing watched this.)*
+- **Backend connections > 80 of 160** → investigate. *(31 today.)*
+- **Pooler clients > 400 of 800** → re-derive per-pod budgets from `maxReplicas`. *(~104 today.)*
+- **Pool in-use > 70 % for 5 m** → raise budget or cut hold time. *(Alert fires at 85 %; peak 22 %.)*
+- **Any table > 5 GB** → retention required. *(Largest 1.74 GB.)*
+- **Any user > 500 k rows in one table** → per-user cardinality is now a query-plan risk. *(Max 338 k today.)*
+- **Index / heap ratio > 65 %** → index audit. *(49 % today.)*
+- **PG CPU > 50 % sustained 1 h** → the first genuine trigger for a read replica. *(Idle today.)*
+- **Query p95 > 100 ms for 10 m** → investigate. **BASELINE REQUIRED — not settable until Phase 1.**
+- **Write throughput ceiling** → **UNKNOWN. Requires load test (Phase 5).** No threshold should be invented before then.
 
 ---
 
 ## 25. Final Prioritized Action List
 
-1. **Raise the st-api replica cap and lower the per-pod pool.** Unblocks a live production constraint; the precondition is already satisfied.
-2. **Reset `pg_stat_statements`.** One minute; stops the team optimising a bug fixed six days ago.
-3. **Ship TRE-1850** — removes 6.4 M sequential scans and answers whether attempt costs are silently unbilled.
-4. **Add the query-latency histogram and three pool exporters.** Seven of fifteen SLO metrics are currently unmeasurable.
-5. **Enable `log_min_duration_statement` and `log_lock_waits`.** 30 minutes for the two biggest blind spots.
-6. **Retention on `bot_notifications`** — the fastest-growing table at 112 k rows/day.
-7. **Audit the 10 unused indexes** after 30 days of clean statistics — ~120 MB and ongoing write amplification.
-8. **Normalise st-indexerd's ad-hoc pools and configure st-ai's.** Both are latent repeats of a known incident class.
-9. **Tune autovacuum** on the two tables above 83 % dead tuples.
+1. **Deploy `dev` to `main`.** Two indexes fixing a 7,054 ms and a 1,075 ms live query are merged and undeployed. No new work required.
+2. **Reset `pg_stat_statements`.** One minute; stops the team optimising queries fixed a week ago.
+3. **Ship TRE-1850** — 6.4 M sequential scans, and answers whether attempt costs are silently unbilled.
+4. **Add the latency histogram + 3 pool exporters.** Five of thirteen SLO metrics are unmeasurable; this is why finding §6 took an audit to surface.
+5. **Enable `log_min_duration_statement` and `log_lock_waits`.** 30 minutes for the two largest blind spots.
+6. **Decide retention for `tracked_wallet_trades`** — 48 % of the database, and a product decision rather than a purely technical one.
+7. **Audit the 10 unused indexes** after 30 days of clean statistics.
+8. **Add the missing pool timeouts** (`acquire_timeout` ×5, `command_timeout` ×1).
+9. **Extend the migration guard** to see concurrent PRs.
 10. **Load-test the write ceiling** — the only genuinely unknown scaling limit.
 
 ---
 
 ## Where Postgres is *not* at fault
 
-Stated explicitly, because effort is at risk of going to the wrong layer:
-
 | Symptom | Actual cause |
 |---|---|
-| WebSocket latency / freshness | **Not Postgres** — st-ws-server holds no Postgres connection at all |
-| Market-data staleness | Upstream ingestion, not the database |
-| st-api 500s under load | **CPU saturation at the HPA cap**, not database capacity |
-| Connection pressure | 19 % utilised, 40× headroom |
+| WebSocket latency / freshness | **Not Postgres** — st-ws-server holds no Postgres connection |
+| Market-data staleness | Upstream ingestion |
+| Connection pressure | 19 % of backends; ~13 % of pooler clients |
 | Query throughput | 0.097 concurrent queries |
+| st-api replica cap | A policy value, not a database limit — and the CPU case for raising it is **unproven** |
 
-Directing capacity spend at Postgres would be optimising the component with the most headroom in the system.
+Directing capacity spend at Postgres would optimise the component with the most headroom. **Directing it at the two undeployed indexes and the missing latency metric addresses the only Postgres problem that reaches users.**
 
 ---
 
@@ -729,18 +650,21 @@ Directing capacity spend at Postgres would be optimising the component with the 
 
 | Claim | Status | Source |
 |---|---|---|
-| 0.097 average concurrent queries | **CONFIRMED** | `pg_stat_statements` delta, 19 s window |
-| Indexes are 49 % of the database | **CONFIRMED** | `pg_indexes_size` vs `pg_relation_size` |
+| 0.097 concurrent queries | **CONFIRMED** ×2 | delta measurement, independently reproduced at 0.074 |
+| 7,054 ms token-identity query | **CONFIRMED** | `pg_stat_statements` + `EXPLAIN` cost 33,267 |
+| 1,075 ms capped unread query, Sort-before-Limit | **CONFIRMED** | `EXPLAIN` |
+| Both fixes in `dev`, absent from `main` | **CONFIRMED** | `git ls-tree origin/main` vs `origin/dev` |
+| `tracked_wallet_trades` = 48 % of DB | **CONFIRMED** | `pg_total_relation_size` |
+| Indexes 49 % of database | **CONFIRMED** | `pg_indexes_size` vs `pg_relation_size` |
 | `tracked_wallet_trades_pkey` 77 MB, 0 scans | **CONFIRMED** | `pg_stat_user_indexes` |
-| 204 M updates vs 23.6 M inserts | **CONFIRMED** | `pg_stat_user_tables` |
-| `wallet_balances` 88.8 % dead | **CONFIRMED** | `pg_stat_user_tables` |
 | `bot_tx_attempts.cost_lamports` never > 0 | **CONFIRMED** | direct `count(*)` |
-| HPA cap rationale obsolete | **CONFIRMED** | `hpa.yaml:26-33` + tier upgrade 2026-08-30 |
-| One retention job in schema | **CONFIRMED** | full migration sweep + `grep DELETE FROM` |
-| Pool metrics cover 54 of 164 | **CONFIRMED** | `metrics.rs:1898`, `main.rs:335` |
-| st-indexerd bypasses pool safety | **CONFIRMED** | `bin/st-indexerd.rs:985,9168,9214,9252,9429,9470` |
+| Max per-user notifications 338,524 | **CONFIRMED** | direct count |
+| Fleet ≈104 connections, not 164 | **CONFIRMED** | st-ws-server has no `sqlx`/`st-db`/`DATABASE_URL` |
+| st-api CPU saturation | **CONTRADICTED** | CFS throttling 0.14–0.49 % |
+| `pool.rs` mandates `statement_cache_capacity(0)` | **CONTRADICTED** | `pool.rs:27-31` says the opposite |
+| C1 linked to the 2026-08-01 incident | **CONTRADICTED** | that was an external client's `search_path` |
 | Lock-holder identity | **UNKNOWN** | requires `log_lock_waits` |
 | Query p95 / p99 | **UNKNOWN** | no metric exists |
 | Write ceiling at 20× | **UNKNOWN** | requires load test |
 | Unused PKs safe to drop | **LIKELY NOT** | uniqueness / replica identity unverified |
-| `provider_health` unused in prod | **LIKELY** | no callers in repo; external caller not excludable |
+| `provider_health` unused in prod | **LIKELY** | no callers in repo |
