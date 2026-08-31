@@ -491,6 +491,159 @@ contribution is now 8.7× smaller.
 
 ---
 
+## 9a. Scaling — the ladder to 10,000 clients `MEASURED`
+
+Run in-cluster on staging (the existing `st-bench` images are **amd64-only** and
+staging is all-arm64, so a zero-dependency Node generator was used instead),
+connecting **directly to st-ws pod IPs** so placement was controlled, with
+generators pinned to nodes not hosting the pod under test. Every session count
+below was verified against per-pod `ws_pulse_sessions`, never the generator's
+own count. **0 frame gaps and 0 duplicates at every rung.**
+
+| Sessions | Pods × limits | Client latency p50/p95/p99 | CPU/pod | Mem/pod | behind | slot_full / sent |
+|---|---|---|---|---|---|---|
+| 100 | 1 × 500m/1Gi | 84 / 93 / 161 ms | 64–77 m | 129 Mi | 0 | 0 / 167 k |
+| 300 | 1 × 500m/1Gi | 53 / 60 / 90 ms | 69–78 m | 229 Mi | 0 | 0 / 530 k |
+| 500 | 1 × 500m/1Gi | 50 / 61 / 126 ms | 92–114 m | 329 Mi | 0 | 0 / 785 k |
+| 1 000 | 1 × 500m/1Gi | 63 / 76 / 93 ms | 137–176 m | 576 Mi | 0 | 0 / 1.64 M |
+| 2 000 | 1 × 500m/**1Gi** | **OOMKilled** (exit 137) at ~1 946 | — | hit 1 Gi | — | 1 906 sessions dropped |
+| 2 000 | 1 × 500m/**4Gi** | 74 / 92 / 114 ms | 184–243 m | 995 Mi | 0 | 0 / 3.47 M |
+| 4 000 | 1 × **500m**/4Gi | **155 / 425 / 455 ms** | 483 m (**capped**) | 1 996 Mi | **2 452** | **3.97 M / 2.75 M** |
+| 4 000 | 1 × **2000m**/4Gi | 99 / 136 / 215 ms | 559–759 m | 1 996 Mi | 0 | 6.6 k / 7.13 M |
+| 5 000 | 2 × 2000m/4Gi | 61 / 98 / 172 ms | 255–439 m | 1 274 Mi | 0 | 0 / 8.85 M |
+| **10 008** | 3 × 2000m/4Gi | **76 / 135 / 196 ms** | 397–729 m | 1 644–1 974 Mi | 0 † | 3–4 k / 6.1 M |
+
+† on the two uncontended pods; the third shared a node with generator pods and
+showed 943 behind — harness contamination, not an architectural limit.
+
+### The scaling function
+
+Fit against a fresh pod (25 MiB / ~50 m at 0 sessions):
+
+* **Memory = 25 MiB + 0.49 MiB × sessions.** Near-perfect fit across three
+  independent points (0.487 / 0.501 / 0.491). Nothing per-session is buffered
+  beyond the one-slot mailbox — this is socket buffers plus task state.
+* **CPU ≈ 50 m + 0.10 m × sessions** to ~2 000/pod, rising to ~0.13 m × sessions
+  in the 3 000–4 000 band. **Fan-out itself is exactly linear at 0.35 µs per
+  session** (0.69 ms at 2 000, 1.40 ms at 4 000) — the mild superlinearity is in
+  the per-session writer task, not the relay.
+* **Egress ≈ 55 KB/s per session** (49.6–73.6 across rungs, board-size
+  dependent) ≈ **200 MB/hour per browser**.
+
+**Per 1 000 concurrent users: ~0.10 vCPU, ~0.5 GiB RAM, 55 MB/s egress.**
+
+### Publisher independence — verified, not assumed
+
+`ws_pulse_bytes_total{ingress}` was **95 KB/s on every pod, identical at 0
+sessions and at 3 336 sessions**, on all three pods simultaneously. The indexer
+held 9.85–9.96 windows/s and 93 % under-50 ms from 0 to 10 008 clients; Redis
+stayed at 45–90 m CPU and 1.06–1.10 GB throughout. **The board is built once per
+window regardless of how many browsers are connected** — the property that
+makes this architecture scale, now measured rather than argued.
+
+### Bottlenecks, in order
+
+**1. `sessionAffinity: ClientIP` — the first thing that breaks, ahead of any
+resource.** `svc/st-ws-server` carries `sessionAffinity: ClientIP` with a
+10 800 s timeout and `externalTrafficPolicy: Cluster`. The unit of balancing is
+the **source IP**, not the connection, and real users arrive behind a small set
+of Cloudflare edge IPs. Measured three ways:
+
+* 3 generator pods, 3 distinct source IPs, 20 clients each → **40 / 20**, not 30/30.
+* 12 connections through `wss://ws-dev.trenchers.ai` → **11 on one pod, 1 on the other**.
+* 1 000 clients from 2 generator pods via the ClusterIP Service → **1000 / 0**.
+
+Worse on failure: force-deleting the pod holding all 1 000 sessions moved all
+1 000 onto the **surviving** pod within 3 s, and the replacement pod stayed at
+**0 sessions** — affinity re-pins to the survivor and does not rebalance for
+3 hours. **A "2-replica" fleet is a 1-replica fleet.**
+
+**This applies to production**: `trenchers/st-ws-server` has the same
+`sessionAffinity: ClientIP` / 10 800 s with 3 replicas.
+
+**2. st-ws memory at the 1 Gi limit — ~2 040 sessions/pod.** Predicted
+(1024 − 25)/0.49 = 2 038; measured OOMKill at ~1 946, confirmed by
+`lastState.terminated{exitCode:137, reason:OOMKilled}`. RSS also **ratchets**:
+after sessions dropped to 0 the pod still held 992 MiB, so the limit must be
+sized for peak, never average.
+
+**3. st-ws CPU at the 500 m limit — ~3 460 sessions/pod.** The 4 000-client rung
+at 500 m vs 2000 m is a clean controlled experiment: `slot_full` 3 970 878 →
+**6 601**; sessions behind 2 452 → **0**; ticks/s/client 5.93 → 9.13; replay
+frames 2.26 M → 10; p50/p95 155/425 → 99/136 ms. More CPU is **not a fix** — it
+identifies the constraint. Note the relay degrades *gracefully* under starvation
+(mark-behind → ring catch-up → replay) and **loses no data: 0 gaps even at
+collapse**.
+
+**4. Egress bandwidth and its cost**, which dominates everything above ~2 000
+users (see below).
+
+**Not bottlenecks:** the publisher (constant ingest from 0 → 10 008 clients) and
+fan-out (linear, 0.35 µs/session).
+
+### Sizing and cost
+
+`DEFAULT_MAX_SESSIONS = 4096` is a **hard compile-time constant**
+(`crates/st-ws/src/pulse_relay.rs:193`), not env-configurable; over it `/pulse`
+returns 503. Never reached in testing (max 4 000/pod), so that limit is read
+from code, not observed.
+
+* **1 000 users:** fits one pod (~180 m, ~515 MiB) at today's limits. Keep 2
+  replicas for failure tolerance, not capacity.
+* **10 000 users:** ≥3 pods by the code cap alone. Measured working config was
+  3 × (2000m, 4Gi) at 3 336 each. Recommended: **4 × (1 vCPU, 2 GiB)** at 2 500
+  each, which survives one pod loss at 3 333 each.
+* **Compute cost is negligible** — 4 vCPU / 8 GiB is a fraction of one D4ps_v6
+  (~$60/mo). **Egress is not**: 10 000 × 55 KB/s = 550 MB/s = **4.4 Gbit/s
+  sustained ≈ 1.4 PB/month, roughly $70–120 k/month** of Azure egress. Even
+  1 000 users is ~145 TB/month. **Egress, not compute, is what makes this
+  architecture expensive at scale**, and it is the strongest argument for the
+  payload work in §9 (snapshots are 41 % of bytes for 1 % of frames).
+
+### Reconnect and storm behaviour
+
+Force-killing the pod holding 1 000 sessions: **1 000/1 000 recovered**,
+client-observed outage p50 1 006 ms / p95 1 608 ms / max 1 695 ms (n=1000),
+including the generator's own 250–750 ms backoff, so true server recovery is
+~250–950 ms. 6 888 ring-replay frames, **0 gaps**.
+
+Connection storm (2 000 at once vs ramped): connect p50 34 → 826 ms, p95 102 →
+1 663 ms, but **nothing fails and no session is left behind**.
+
+### What the ladder could NOT measure
+
+* Transient connect-burst memory above steady state (15 s sampling floor, and
+  reused pods had already ratcheted their allocator).
+* The 4 096 hard cap — never reached; refusal behaviour read from code.
+* Browser stages T5→T9 (no browser in the loop).
+* Absolute latency: `redis_hop` drifted 20 → 64 ms **identically on loaded and
+  zero-session pods** during the session, so several tens of ms of every client
+  number are upstream. Only cross-rung comparisons are safe. Notably latency did
+  **not** grow monotonically with sessions (84 ms @100, 53 ms @300, 61 ms
+  @5 000) — the earlier 11 → 37 → 185 ms ladder does not reproduce when clients
+  are pinned to a known pod with a non-saturated generator.
+* Long soak — rungs were 3–4 minutes; this says nothing about hours or churn.
+* `st-ws-server` exports neither `process_resident_memory_bytes` nor
+  `process_cpu_seconds_total`, and cAdvisor drops staging pods, so memory/CPU
+  had to be read from `/sys/fs/cgroup` via `kubectl exec`. **Worth adding to the
+  exporter.**
+
+### Infrastructure changed and reverted
+
+| Object | Before | During | After (verified by me) |
+|---|---|---|---|
+| nodepool `stagingarm` | 1 node | 3 then 4 | **1** |
+| `staging/st-ws-server` limits | 500m / 1Gi | 2000m / 4Gi | **500m / 1Gi** |
+| `staging/st-ws-server` replicas | 2 | 3 | **2** |
+| ResourceQuota `staging-memory` | 52Gi / 34Gi | 96Gi / 48Gi | **52Gi / 34Gi** |
+| ConfigMap `pulse-gen`, 20 `pg-*` Jobs | absent | created | **deleted** |
+
+Not touched: production, prod flags, application code, the Service spec, Redis
+config. I re-verified every row above directly. Redis was watched every rung and
+never moved from 1.06–1.10 GiB against its 1.5 GiB cap.
+
+---
+
 ## 10. Did the Rev 5 architecture itself need changing?
 
 **No.** `MEASURED`, and this is a real finding rather than a default answer.
