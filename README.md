@@ -40,6 +40,7 @@ single code repo live here, outside `solana-terminal/`.
 
 ### Realtime (Rev 5)
 - **[rev5-observability.md](rev5-observability.md)** — the Rev 5 realtime
+- [rev5-implementation-and-benchmark-evidence.md](rev5-implementation-and-benchmark-evidence.md) — evidence/handoff: what was wrong, what Rev 5 changed, what the 2026-08-30 staging benchmark proved, what is still broken, what must happen before Phase 5
   **observability pass** (2026-08-30): the 24 decisions, the T0→T9 trace and
   `diag` frame, the full metric catalogue by hop (`metrics_rev5.rs`), the
   snapshot-mismatch classifier, overhead/memory evidence plan, the A–J bench
