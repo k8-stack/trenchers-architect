@@ -27,12 +27,17 @@ rather than quietly corrected.
 | 4 | `bot_gate_stats` retention (30 d, derived) | Lifecycle | committed |
 | 5 | `st_db_pool_connections` metric | Observability | committed |
 | 6 | Plan/retention tests wired into both gates | Reliability | committed |
-| 7 | `idle_in_transaction_session_timeout = 60s` | Reliability | **BLOCKED — needs approval** |
+| 7 | Architecture docs for all four crates | Reliability | committed |
+| 8 | `idle_in_transaction_session_timeout = 60s` | Reliability | **BLOCKED — needs approval** |
 
-**Honest status: nothing in this report is in production yet.** PR #1777 is open
-against `dev` and had not merged when this was written, so every "after" number
-below is marked *pending*. The before-numbers are real and were captured on a
-clean baseline.
+**Status: CI-green, awaiting a required human review.** All checks on PR #1777
+pass — including the three new database tests, which **ran against a real
+Postgres 17 in CI and passed**. The merge is blocked only by
+`REVIEW_REQUIRED` on `dev`. That is a deployment safeguard and was not
+bypassed (`--admin` was available and deliberately not used).
+
+**Nothing is in production yet**, so every "after" number below is marked
+*pending*. The before-numbers are real and were captured on a clean baseline.
 
 ---
 
@@ -212,6 +217,25 @@ violates `bots_signer_payload` (a local signer requires
 a paper bot, as the sibling plan suites do. Paper vs live is irrelevant to the
 assertion — the plan under test never reads `bots`.
 
+### CI verification against a real database
+
+The three new `#[ignore]` tests executed in CI (run `33443846773`) against its
+`postgres:17-alpine` service:
+
+```
+test attempt_cost_scan_uses_the_partial_index ... ok
+test without_the_predicate_the_partial_index_is_unusable ... ok
+test repo_bot_gate_stats::tests::prune_keeps_everything_a_reader_can_still_request ... ok
+```
+
+The middle line is what makes the first meaningful: the pre-fix shape provably
+**cannot** reach the partial index, so the passing assertion above it is
+evidence rather than a tautology. The third confirms a bucket at exactly the
+reader's 168 h clamp survives a 30-day prune.
+
+`gate-check` reports SUCCESS, and the `EXPECTED_SCHEMA_TESTS` counter (3 → 4)
+confirms the retention test was actually executed rather than filtered to zero.
+
 **Docker is broken on the authoring machine** (`runc create failed: namespace
 does not exist`), so the `#[ignore]` DB tests could not be run locally. They run
 in CI against its `postgres:17-alpine` service, and the plan itself was verified
@@ -236,7 +260,13 @@ directly against production via `EXPLAIN`.
 
 ## 6. Human Decisions Required
 
-### 6.1 `idle_in_transaction_session_timeout = 60s` — BLOCKED, needs approval
+### 6.1 Merge approval for PR #1777 — REVIEW_REQUIRED
+
+All checks are green. `dev` requires a human review approval; `--admin` was
+available and deliberately not used, since §2 forbids bypassing deployment
+safeguards. **This is the only thing standing between the work and staging.**
+
+### 6.2 `idle_in_transaction_session_timeout = 60s` — BLOCKED, needs approval
 
 I completed the safety analysis the plan asked for and it came back clean:
 
@@ -263,7 +293,7 @@ ALTER ROLE postgres RESET idle_in_transaction_session_timeout;
 migrations and admin all connect as `postgres` (19 of 25 backends), so this
 cannot be scoped to the application alone. Takes effect on new sessions only.
 
-### 6.2 `tracked_wallet_trades` history requirement *(product)*
+### 6.3 `tracked_wallet_trades` history requirement *(product)*
 
 How far back must user-facing tracker history go? Note the honest framing: 96.1 %
 of rows are under 90 days old, so a 90-day policy reclaims **~3.9 % (~67 MB)**.
@@ -275,7 +305,7 @@ complete history (cost basis, P&L since inception) is **not established** and
 must be answered before any deletion — a cost basis that loses its earliest buys
 produces wrong numbers, not missing ones.
 
-### 6.3 Is `bot_gate_stats` wanted at all? *(engineering/product)*
+### 6.4 Is `bot_gate_stats` wanted at all? *(engineering/product)*
 
 It is now bounded at 30 days, so this is no longer urgent. But it takes the
 highest-frequency write in the database to serve one AI tool clamped to 7 days.
@@ -339,9 +369,13 @@ now. The trigger to revisit is bot deletion becoming a routine user action, or
 | T+6 min | 213.9 | 117.2 ms/s | 0.117 | 0 | — | — |
 | **T+56 min** | 177.2 | 85.4 ms/s | 0.085 | **0** | **53.1 %** | — |
 | **T+76 min** | 180.9 | 86.6 ms/s | 0.087 | **0** | **52.4 %** | **10.39 ms** |
+| **T+90 min** | 181.4 | 88.7 ms/s | 0.089 | **0** | **51.6 %** | **10.41 ms** |
 
-`FREE_BALANCE` share is **stable at 52–53 %** across a 38× widening of the
-window. That is the number the §2.1 fix targets.
+`FREE_BALANCE` share is **stable at 51.6–53.1 %** across a 45× widening of the
+window, and its mean is flat at **10.39–10.41 ms**. That stability is what makes
+it a trustworthy before-number: the §2.1 fix targets exactly this.
+
+Connections held at **26 of 160 (16.3 %)** throughout.
 
 ### After — PENDING
 
@@ -369,8 +403,9 @@ reset exists to eliminate.
 
 ## 10. Remaining Risks
 
-1. **Nothing is deployed.** PR #1777 is open against `dev`; every improvement is
-   potential until it merges, soaks on staging, and reaches `main`.
+1. **Nothing is deployed.** PR #1777 is CI-green but awaiting a required review;
+   every improvement is potential until it merges, soaks on staging, and reaches
+   `main`.
 2. **The `FREE_BALANCE` change touches a money query.** The arithmetic is
    identical and the existing semantic test
    (`should_subtract_settled_tx_costs_from_free_balance`) is unchanged and must
@@ -436,5 +471,6 @@ regression.**
 | `d4c1bbac` | `feat(botd): bound bot_gate_stats with a derived retention window` |
 | `38940616` | `feat(db): export sqlx pool occupancy as st_db_pool_connections` |
 | `39ea22e7` | `ci: run the bot_gate_stats retention test in both gates` |
+| `0aa182a4` | `docs(architecture): record the pool, plan and reseed contracts` |
 
 PR **#1777** → `dev`. Report and evidence live in `TrenchersAI/architect`.
