@@ -12,6 +12,11 @@ WebSocket → Worker → main thread → store → React → paint.
 > `NOT MEASURED` = an open gap, called out as such. Nothing here is an estimate
 > presented as a measurement.
 
+> **Production cutover:** see `rev5-production-cutover.md` for the complete
+> environment reference (all four Rev 5 phases, backend + Vercel), the ordered
+> rollout steps, the pairings that must move together, and where the work
+> currently stands.
+
 ---
 
 ## 1. Root causes discovered
