@@ -1,6 +1,7 @@
 # Rev 5 — the master checklist
 
-**Last updated:** 2026-09-02, after the 15 h production soak and Scenario H.
+**Last updated:** 2026-09-02, after the production soak, Scenario H, and the
+multi-pod migration test.
 **Legend:** ✅ done and verified · 🟡 partial / in progress · ⬜ not started ·
 🔒 deliberately gated
 
@@ -21,7 +22,7 @@ net for the product's primary screen.
 | Phase | What | Staging | Production |
 |---|---|---|---|
 | **P1 Board** | Pulse tables via `/pulse` broadcast | ✅ ON | ✅ **ON (2026-09-01)** |
-| **P2 Token room** | bars, stats, cohorts, trades tape | ✅ served | ⬜ FE flag off |
+| **P2 Token room** | bars, stats, cohorts, trades tape | ✅ **ON** (`VITE_ROOM_TAPE=1`) | ⬜ FE flag off |
 | **P3 User facts** | orders, bot trades, balances | ✅ ON | ⬜ off |
 | **P4 User state** | positions, watch, PnL, bot isolation | ✅ ON | ⬜ off |
 | **P5 Legacy removal** | delete the old path | 🔒 gated | 🔒 gated |
@@ -144,8 +145,9 @@ traffic.
 - [x] Room actor, per-room `seq`, bounded 200-row tape window
 - [x] `dropped_n` gap detection + bounded rehydrate
 - [x] Terminal rooms served (`VITE_TERMINAL_ROOMS` default **true**)
+- [x] `VITE_ROOM_TAPE=1` **on staging** — verified 2026-09-02
 - [ ] `VITE_ROOM_TAPE=1` in production
-- [ ] **No backend flag needed** — the server always serves rooms
+- [x] **No backend flag needed** — the server always serves rooms
 
 **Risk:** lowest of the three. Frontend-only, no backend change, no ordering
 constraint. **Not measured** — no numbers behind it.
@@ -158,10 +160,15 @@ constraint. **Not measured** — no numbers behind it.
 - [x] Monotonic per-user `fact_id`; client keeps `last_fact_id`
 - [x] `…/notifications?since_id=` bounded rehydrate
 - [x] Overflow sends `user_resync` instead of the 4008 kick
-- [ ] `VITE_USER_FACTS=1` (frontend) — **do this FIRST**
-- [ ] `WS_USER_RESYNC=1` (backend) — **do this SECOND**
+- [x] `VITE_USER_FACTS=1` (frontend) — **already set on staging**
+- [x] `WS_USER_RESYNC=1` (backend) — **already set on staging**, correct order
+- [ ] `VITE_USER_FACTS=1` then `WS_USER_RESYNC=1` in **production**
 - [ ] One staging order exercised end-to-end through the facts path
-      *(also Phase 5 gate item 6)*
+      *(also Phase 5 gate item 6)* — **NOT closeable by a manual buy/sell**:
+      `is_order_fact()` matches only `OrderFilled | OrderFailed`, which come
+      from limit/stop/BOT orders. A manual `/trade/swap` takes a different
+      route and correctly records nothing. Verified 2026-09-02 with a real
+      trade: `st_api_order_fact_steps_total` stayed at 0, which is right.
 
 **⚠️ Ordering: FRONTEND FIRST.** Backend-first means the server sends a
 `user_resync` frame the client ignores — instead of recovering, it sits stale.
@@ -221,7 +228,7 @@ screen.
 | 3 | **Multi-pod exercised**, incl. a client migrating between relays | ✅ **PASSED 2026-09-02** — see below |
 | 4 | **Scenario H** — indexer restart / era takeover | ✅ **PASSED 2026-09-02** — see below |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
-| 6 | One staging order exercised through the facts path | ⬜ not done |
+| 6 | One staging order exercised through the facts path | ⬜ needs a BOT or LIMIT order — a manual swap does not touch this path (verified 2026-09-02) |
 | 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **structural drops = 0 PROVEN** over 15 h (0 shadow, 0 snapshot mismatch, 0 unservable catch-ups). But the window was an overnight trough at 1–6 sessions — **still needs a real peak** |
 | 13 | Cross-language conformance vectors green in both CI suites | ✅ done |
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | ✅ **both done** — ring 226; `RealtimeRecoveryFailures` alerts on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, verified LOADED in prod Prometheus alongside 10 more `Realtime*` rules, 0 firing |
