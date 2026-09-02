@@ -218,7 +218,7 @@ screen.
 |---|---|---|
 | 1 | #1744 reviewed 5/5 and merged | ✅ done |
 | 2 | **Mismatch = 0 across a full staging day** | ✅ **0 over 24 h, across 8,335 shadow checks** |
-| 3 | **Multi-pod exercised**, incl. a client migrating between relays | 🟡 scale ladder ran 3 pods to 10k clients and killed a pod (1000/1000 recovered, p50 1,006 ms, 0 gaps) on **staging**. Production now adds: 3 pods with `sessionAffinity: None` and topology spread, **106 catch-ups over 15 h all served from the ring, 0 unservable**. A deliberate client-migration test is still not run. |
+| 3 | **Multi-pod exercised**, incl. a client migrating between relays | ✅ **PASSED 2026-09-02** — see below |
 | 4 | **Scenario H** — indexer restart / era takeover | ✅ **PASSED 2026-09-02** — see below |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
 | 6 | One staging order exercised through the facts path | ⬜ not done |
@@ -227,7 +227,40 @@ screen.
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | ✅ **both done** — ring 226; `RealtimeRecoveryFailures` alerts on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, verified LOADED in prod Prometheus alongside 10 more `Realtime*` rules, 0 firing |
 | 15 | The browser measured at all | ✅ done |
 
-**Verdict: 1 fully open (6), 2 partial (3, 7).** Legacy stays.
+**Verdict: 1 fully open (6), 1 partial (7 — needs real peak traffic).** Legacy stays.
+
+### Item 3 — multi-pod + client migration, PASSED (2026-09-02)
+
+**Distribution.** Eight clients from a SINGLE source IP split **6 / 3 across two
+relays**. Before st#1779 removed `sessionAffinity: ClientIP` they would all have
+pinned to one pod — this is the affinity fix measured, not assumed.
+
+**Migration.** Killed the pod holding 6 of 9 sessions:
+
+| | |
+|---|---|
+| Converged to the same tick | ✅ **all 8 at tick 7534** |
+| Migrated (saw a close) | 5 of 8 |
+| **Gaps** | **0** |
+| **Foreign-epoch frames** | **0** |
+| Reconnect | **782–1,124 ms** |
+| Max silence | **930–1,403 ms** |
+| Boards after | all full 60/60/60 |
+
+Each migrating client took **2 snapshots** — one at original connect, one from
+the new relay. That is the contract exactly: a client arrives at a pod that
+cannot serve its cursor from its own ring, and gets a snapshot, which is always
+adopted. Sub-1.5 s outage, zero data loss, and every migrated client ended
+byte-identical to the ones that never moved.
+
+**Behaviour worth knowing, not a defect:** all 9 sessions landed on the
+SURVIVOR and the replacement pod stayed at 0. Clients reconnect within ~1 s,
+before the replacement is ready, and nothing migrates an established WebSocket
+afterwards. So after a pod loss the fleet is **temporarily unbalanced until
+sessions naturally churn**. Irrelevant at current scale; at thousands of
+sessions one pod carries the load until reconnects spread it. This is a
+property of long-lived WebSockets, not of the affinity setting — it reproduced
+with affinity already removed.
 
 ### Alerting, confirmed live (2026-09-02)
 
