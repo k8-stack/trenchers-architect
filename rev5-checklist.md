@@ -224,10 +224,28 @@ screen.
 | 6 | One staging order exercised through the facts path | ⬜ not done |
 | 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **structural drops = 0 PROVEN** over 15 h (0 shadow, 0 snapshot mismatch, 0 unservable catch-ups). But the window was an overnight trough at 1–6 sessions — **still needs a real peak** |
 | 13 | Cross-language conformance vectors green in both CI suites | ✅ done |
-| 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | 🟡 ring re-derived to 226; alerting not confirmed |
+| 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | ✅ **both done** — ring 226; `RealtimeRecoveryFailures` alerts on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, verified LOADED in prod Prometheus alongside 10 more `Realtime*` rules, 0 firing |
 | 15 | The browser measured at all | ✅ done |
 
-**Verdict: 2 of 11 conditions fully open** (6, plus 3/7/14 partial). Legacy stays.
+**Verdict: 1 fully open (6), 2 partial (3, 7).** Legacy stays.
+
+### Alerting, confirmed live (2026-09-02)
+
+Eleven `Realtime*` rules are loaded in production Prometheus and currently
+0 firing: `RealtimeSnapshotMismatch`, `RealtimeTickGapsPersistent`,
+`RealtimePublisherWindowP95High`, `RealtimePublisherOverrunsSustained`,
+`RealtimeRedisPublishSlow`, `RealtimeRedisPublishErrors`,
+`RealtimeClientsBehindRising`, `RealtimeRecoveryFailures`,
+`RealtimeRelayStale`, `RealtimeBotDropRateElevated`,
+`RealtimeFactPersistFailures`.
+
+`RealtimeRecoveryFailures` is the `servable()==false` alert item 14 asks for —
+it fires on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, the
+same counter that read 0 across 106 production catch-ups.
+
+**Scenario H validated `RealtimeRelayStale`'s threshold empirically.** Its
+`for: 10m` against the takeover's 39 s of stale means an indexer deploy will
+never page, while a genuinely dead publisher still will.
 
 ### Scenario H — era takeover, PASSED (2026-09-02)
 
