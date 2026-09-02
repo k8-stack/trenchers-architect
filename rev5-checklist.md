@@ -23,7 +23,7 @@ net for the product's primary screen.
 | Phase | What | Staging | Production |
 |---|---|---|---|
 | **P1 Board** | Pulse tables via `/pulse` broadcast | ✅ ON | ✅ **ON (2026-09-01)** |
-| **P2 Token room** | bars, stats, cohorts, trades tape | ✅ **ON** (`VITE_ROOM_TAPE=1`) | ⬜ FE flag off |
+| **P2 Token room** | bars, stats, cohorts, trades tape | ✅ ON | ✅ **ON (2026-09-02)** |
 | **P3 User facts** | orders, bot trades, balances | ✅ ON | ⬜ off |
 | **P4 User state** | positions, watch, PnL, bot isolation | ✅ ON | ⬜ off |
 | **P5 Legacy removal** | delete the old path | 🔒 gated | 🔒 gated |
@@ -173,17 +173,60 @@ with five review findings behind it earns a rehearsal, not a veto.
 
 ---
 
-## 2. P2 — Token room ⬜ built, not enabled in production
+## 2. P2 — Token room ✅ LIVE IN PRODUCTION (2026-09-02)
 
 - [x] Room actor, per-room `seq`, bounded 200-row tape window
 - [x] `dropped_n` gap detection + bounded rehydrate
 - [x] Terminal rooms served (`VITE_TERMINAL_ROOMS` default **true**)
 - [x] `VITE_ROOM_TAPE=1` **on staging** — verified 2026-09-02
-- [ ] `VITE_ROOM_TAPE=1` in production
+- [x] `VITE_ROOM_TAPE=1` **in production** — 2026-09-02, verified baked into
+      `env-BJsispBt.js` alongside `VITE_PULSE_PLANE` and `VITE_PULSE_ENC_DEFLATE`
 - [x] **No backend flag needed** — the server always serves rooms
 
 **Risk:** lowest of the three. Frontend-only, no backend change, no ordering
-constraint. **Not measured** — no numbers behind it.
+constraint.
+
+### Measured — and the correction that produced these numbers
+
+I had repeatedly called P2 "not measured" while still recommending it as the
+lowest-risk next step, which is inconsistent. It was not that P2 *could not* be
+measured — it had been running on staging for weeks with the metrics right
+there. I simply had not looked. Anand pushed back on exactly that.
+
+**Staging, 24 h:**
+
+| | |
+|---|---|
+| Room frames `ok` | **23,981,456** (~277/s) |
+| Duplicates suppressed | 1,613,393 (6.3 %) |
+| `dropped_n` (server signalled a drop) | **75** — 0.0003 % |
+| **`ws_room_seq_gap_total`** | **0** |
+| Frame size p95 | 985 bytes |
+
+**Production, first hour after enabling:**
+
+| | |
+|---|---|
+| Room frames `ok` | **3,134,677** (~870/s) |
+| Duplicates suppressed | 39,700 |
+| `dropped_n` | **21** |
+| **`ws_room_seq_gap_total`** | **0** |
+
+The property that matters, in both environments: drops occur, **every one is
+signalled** via `dropped_n` so the client can run a bounded rehydrate, and
+**no client ever detected an unexplained hole in its `seq` chain**. Same shape
+as P1's recovery result (166 fell behind, 0 unservable).
+
+**Still not measured:** the browser-side benefit — whether room-scoping reduces
+what a tab receives versus the global `terminal_trade` firehose. That needs a
+logged-in browser with diag flags, the same blocker as T0→T9. Note that the
+larger part of that win is already live independently: `WS_SCOPE_TERMINAL_TRADE`
+defaults ON and was measured at 76 % of bytes / ~70 frames/s to a browser with
+no terminal open. `VITE_ROOM_TAPE` changes the tape SOURCE; the firehose cut
+already happened.
+
+**Lesson for P3 and P4:** both have been soaking on staging for weeks too. Read
+their metrics before calling either one unmeasured.
 
 ---
 
