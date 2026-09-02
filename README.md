@@ -67,6 +67,20 @@ single code repo live here, outside `solana-terminal/`.
   weaknesses: repair is all-or-nothing (one card ⇒ 360 kB to every session) and
   the frontend still re-sorts the board client-side. Score **6.5/10**.
 
+### Ingest
+- **[laserstream-region-failover.md](laserstream-region-failover.md)** — **design
+  proposal** (2026-09-02, nothing built): make the `st-indexerd` LaserStream
+  region a **runtime decision** instead of a boot-time env var. Written after the
+  2026-09-02 09:38 UTC Helius degradation cost **28 min of dead feed, 100 % live
+  bot-trade failure and 2 manual pod restarts**, while **6 of 9 regions were
+  healthy throughout** (measured table inside). Key finding: `supervise_laserstream()`
+  is *already* a failover engine — it rebuilds the subscription every iteration
+  and calls `build_request()` fresh each time; only the endpoint is frozen. Also
+  documents two live defects: the `sg` region code **does not resolve** (should be
+  `sgp`) yet passes `region_is_known()`, and the compiled-in default region is
+  `ewr`, one of the two that flapped. Five phases, shadow mode first.
+  **Status: proposal, awaiting decisions in §10.**
+
 ### Alerting
 - **[azure-alerting.md](azure-alerting.md)** — the 2026-08-23 Azure-native
   alerting build-out: the phone-call pager (2 Action Groups, 16 rules), the
