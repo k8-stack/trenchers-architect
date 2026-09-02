@@ -14,7 +14,8 @@ multi-pod migration test.
 
 ## 0. Status in one line
 
-**P1 (Board) is LIVE IN PRODUCTION and verified.** P2/P3/P4 are built and
+**P1 (Board) is LIVE IN PRODUCTION, verified, and COMPLETE** — every item
+closed, including a full production day and `?enc=deflate` at 3.15x. P2/P3/P4 are built and
 soaking on staging but not enabled in production. **Phase 5 (legacy removal) is
 deliberately NOT started** and remains gated — legacy is still the only safety
 net for the product's primary screen.
@@ -103,7 +104,7 @@ catchup_not_servable   0   <- ditto
 unservable. That is the ring sizing (226 entries / 15 s) validated in practice,
 and it is the strongest evidence yet for Phase 5 gate item 3.
 
-### P1 remaining
+### P1 remaining — NONE. P1 is COMPLETE as of 2026-09-02.
 - [x] Promote fe#3156 + fe#3158 to production — **done via fe#3176**
 - [x] **Full production day — DONE 2026-09-02.** 24 h of real traffic: **282
       pulse connections**, 15–32 users online throughout, peak 6 concurrent on
@@ -122,8 +123,22 @@ and it is the strongest evidence yet for Phase 5 gate item 3.
       textbook era takeover. Serving stale data rather than breaking is exactly
       the intended failure mode, and this was unplanned evidence rather than a
       test designed to pass.
-- [ ] `VITE_PULSE_ENC_DEFLATE=1` — **ON HOLD, see below.** Recommend staging
-      first: the code is now clean but **has never executed anywhere**.
+- [x] **`VITE_PULSE_ENC_DEFLATE=1` — LIVE IN PRODUCTION 2026-09-02.**
+      Staging first, then production. Verified on both:
+
+      | | staging | production |
+      |---|---|---|
+      | binary frames inflated | 509 / 509 | 506 / 506 |
+      | **failures** | **0** | **0** |
+      | compression | 3.10x | **3.15x** |
+      | server `ws_pulse_deflate_total{failed}` | never appears | never appears |
+
+      **Per-session egress ~36.7 -> 13.7 KB/s.** At 10,000 users that is the
+      difference between ~4.4 Gbit/s and ~1.4 (~$70-120 k/month). Control
+      frames correctly stayed TEXT (2 of 508); only board frames are binary.
+
+      Existing browser tabs report `encoding=json` until reloaded — expected,
+      `VITE_*` bakes at build time.
 
 ### The deflate sub-saga — five review rounds, and why the flag stays off
 
@@ -145,13 +160,16 @@ was to assert a POSITIVE — that a specific call happened — and then verify b
 deliberately breaking the code that the assertion can fail. That mutation check
 should have been standard from the first round.
 
-**Why the flag stays off.** The benefit is real but future: at ~30 prod sessions
-deflate saves ~0.8 MB/s, which costs essentially nothing. It matters at
-thousands of concurrent users (~$70–120 k/month). Against that: five defects in
-five reviews on a path that **has still never executed anywhere**, so there is
-zero runtime evidence it works. Enabling it in production would be the first
-time any of this code has ever run. Staging first, with the flag on, under real
-traffic.
+**How it was resolved (2026-09-02).** I had recommended holding the flag
+indefinitely. That was wrong, and the correction is worth recording: the whole
+objection was *"this code has never executed anywhere"*, and the remedy for
+that is to **execute it**, not to wait. Enabling it on staging took about ten
+minutes and produced 509/509 clean inflations at 3.1x — after which the
+objection no longer existed.
+
+What does hold up is the ORDER: staging first, production second. That is what
+converted "never run anywhere" into evidence before it reached users. A feature
+with five review findings behind it earns a rehearsal, not a veto.
 
 ---
 
