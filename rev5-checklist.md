@@ -1,6 +1,6 @@
 # Rev 5 — the master checklist
 
-**Last updated:** 2026-09-02, after the first 15 h of production soak.
+**Last updated:** 2026-09-02, after the 15 h production soak and Scenario H.
 **Legend:** ✅ done and verified · 🟡 partial / in progress · ⬜ not started ·
 🔒 deliberately gated
 
@@ -219,7 +219,7 @@ screen.
 | 1 | #1744 reviewed 5/5 and merged | ✅ done |
 | 2 | **Mismatch = 0 across a full staging day** | ✅ **0 over 24 h, across 8,335 shadow checks** |
 | 3 | **Multi-pod exercised**, incl. a client migrating between relays | 🟡 scale ladder ran 3 pods to 10k clients and killed a pod (1000/1000 recovered, p50 1,006 ms, 0 gaps) on **staging**. Production now adds: 3 pods with `sessionAffinity: None` and topology spread, **106 catch-ups over 15 h all served from the ring, 0 unservable**. A deliberate client-migration test is still not run. |
-| 4 | **Scenario H** — indexer restart / era takeover | ⬜ **not run** |
+| 4 | **Scenario H** — indexer restart / era takeover | ✅ **PASSED 2026-09-02** — see below |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
 | 6 | One staging order exercised through the facts path | ⬜ not done |
 | 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **structural drops = 0 PROVEN** over 15 h (0 shadow, 0 snapshot mismatch, 0 unservable catch-ups). But the window was an overnight trough at 1–6 sessions — **still needs a real peak** |
@@ -227,7 +227,40 @@ screen.
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | 🟡 ring re-derived to 226; alerting not confirmed |
 | 15 | The browser measured at all | ✅ done |
 
-**Verdict: 3 of 11 conditions still open** (4, 6, 7 in progress). Legacy stays.
+**Verdict: 2 of 11 conditions fully open** (6, plus 3/7/14 partial). Legacy stays.
+
+### Scenario H — era takeover, PASSED (2026-09-02)
+
+Four real clients held across a live `rollout restart` of staging st-indexerd:
+
+| | |
+|---|---|
+| Epoch | **106 → 107** — fenced `INCR` took a NEW era, not a reuse |
+| How clients learned | **via snapshot** (`106->107@snapshot`), the contract's own mechanism |
+| Gaps / duplicates | **0 / 0** |
+| **Foreign-epoch frames** | **0** — the relay never leaked one dead-era tick |
+| **Socket closes** | **0** — no client was disconnected |
+| Board after | full 60/60/60, 1,725 ticks applied |
+| Shadow mismatches | 0 |
+
+Relay side: `stale` ×1 → `ready` ×2. It detected the dead publisher, marked
+itself stale and re-armed on the new era, never dropping to `cold` or
+`warming` — it kept its board throughout.
+
+**The finding worth carrying forward: ~39 s of complete silence** (38.7–39.3 s
+across the four clients) while the old pod terminated and the new one
+cold-started.
+
+This is **inherent, not a bug**. The fenced-epoch design REQUIRES the old
+publisher to be gone before the new one takes the lease; two concurrent
+publishers would be far worse than a gap. So a rolling deploy cannot fix it.
+
+But it means **every st-indexerd deploy freezes the board for ~40 s for every
+user**, in production, as of the P1 cutover. Correctness is untouched and
+recovery is automatic — the feed visibly stops, it does not break. Two options
+if that becomes a problem: surface the relay's `stale` state in the UI so it
+reads as "reconnecting" rather than frozen, or shorten the indexer cold start.
+Neither is urgent; the point is that nobody should be surprised by it mid-deploy.
 
 ---
 
