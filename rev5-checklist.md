@@ -1,6 +1,6 @@
 # Rev 5 — the master checklist
 
-**Last updated:** 2026-09-01, after the P1 production cutover.
+**Last updated:** 2026-09-02, after the first 15 h of production soak.
 **Legend:** ✅ done and verified · 🟡 partial / in progress · ⬜ not started ·
 🔒 deliberately gated
 
@@ -75,12 +75,67 @@ net for the product's primary screen.
 - [x] Scaling curve to 10,008 clients; `WS_PULSE_MAX_SESSIONS` configurable
 - [x] `process_*` metrics for all 4 Rust services; dead `ack` stage removed
 
+### Production soak — first 15 h (2026-09-01 17:35 → 2026-09-02 08:35 UTC)
+
+| | |
+|---|---|
+| **Shadow mismatches** | **0** across **5,370 checks** |
+| **Relay snapshot mismatches** | **0** |
+| Pod restarts | **0** on all 4 pods |
+| Frames sent | **924,417** |
+| `slot_full` | 516 (**0.056 %**) |
+| CPU | 298–330 m (~30 % of the 1-core limit) |
+| Memory | **21–47 MiB, flat** — no creep over 15 h |
+| Sessions | peaked 6, trough 0 (02:00–03:30 UTC) |
+
+**Recovery worked exactly as designed.** 106 sessions fell behind, and:
+
+```
+marked_behind        106
+catchup_started      106
+catchup_ticks        106
+catchup_snapshot       0   <- metric never even appears
+catchup_not_servable   0   <- ditto
+```
+
+**Every one recovered from the ring** — none needed a full snapshot, none was
+unservable. That is the ring sizing (226 entries / 15 s) validated in practice,
+and it is the strongest evidence yet for Phase 5 gate item 3.
+
 ### P1 remaining
-- [ ] `VITE_PULSE_ENC_DEFLATE=1` in production — **3.38× egress**, measured
-      36.7 KB/s/session on prod today
-- [ ] Promote fe#3156 + fe#3158 to production (chunk fix + render fixes are on
-      `dev` only; prod FE still predates them)
-- [ ] Watch a full peak day (this is also Phase 5 gate item 7)
+- [x] Promote fe#3156 + fe#3158 to production — **done via fe#3176**
+- [ ] **Watch a full PEAK day** — 15 h done and healthy, but this window was an
+      overnight trough (1–6 sessions). Needs real load before item 7 is ticked.
+- [ ] `VITE_PULSE_ENC_DEFLATE=1` — **ON HOLD, see below.** Recommend staging
+      first: the code is now clean but **has never executed anywhere**.
+
+### The deflate sub-saga — five review rounds, and why the flag stays off
+
+`?enc=deflate` took five Greptile findings to settle, each real and each one
+level deeper than the last:
+
+| PR | Finding | What it actually was |
+|---|---|---|
+| fe#3200 | Unbounded backlog | Serial inflation retained every queued buffer |
+| fe#3204 | Cap self-perpetuated | Drop left the budget consumed ⇒ **reconnect loop**, strictly worse than the unbounded growth it replaced |
+| fe#3211 | Reset left in-flight stream alive | Abandoning a `.then` chain does not cancel the work inside it |
+| fe#3277 | **The cancel could not fire** | `new Response(stream).text()` LOCKS the readable; `readable.cancel()` rejects with "locked" and the catch swallowed it — so fe#3211 fixed nothing |
+| fe#3279 | The guard test asserted nothing | Cleared `inflateCancel` before `stop()`, plus a literally always-true assertion |
+
+**Five of the tests written for this feature passed against broken code.** The
+common cause: this environment settles streams that ought to hang, so any
+assertion shaped like *"it did not finish"* passes by default. The fix each time
+was to assert a POSITIVE — that a specific call happened — and then verify by
+deliberately breaking the code that the assertion can fail. That mutation check
+should have been standard from the first round.
+
+**Why the flag stays off.** The benefit is real but future: at ~30 prod sessions
+deflate saves ~0.8 MB/s, which costs essentially nothing. It matters at
+thousands of concurrent users (~$70–120 k/month). Against that: five defects in
+five reviews on a path that **has still never executed anywhere**, so there is
+zero runtime evidence it works. Enabling it in production would be the first
+time any of this code has ever run. Staging first, with the flag on, under real
+traffic.
 
 ---
 
@@ -163,11 +218,11 @@ screen.
 |---|---|---|
 | 1 | #1744 reviewed 5/5 and merged | ✅ done |
 | 2 | **Mismatch = 0 across a full staging day** | ✅ **0 over 24 h, across 8,335 shadow checks** |
-| 3 | **Multi-pod exercised**, incl. a client migrating between relays | 🟡 scale ladder ran 3 pods to 10k clients and killed a pod (1000/1000 recovered, p50 1,006 ms, 0 gaps) — but that was **staging**, and `sessionAffinity` was only removed afterwards |
+| 3 | **Multi-pod exercised**, incl. a client migrating between relays | 🟡 scale ladder ran 3 pods to 10k clients and killed a pod (1000/1000 recovered, p50 1,006 ms, 0 gaps) on **staging**. Production now adds: 3 pods with `sessionAffinity: None` and topology spread, **106 catch-ups over 15 h all served from the ring, 0 unservable**. A deliberate client-migration test is still not run. |
 | 4 | **Scenario H** — indexer restart / era takeover | ⬜ **not run** |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
 | 6 | One staging order exercised through the facts path | ⬜ not done |
-| 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **started 2026-09-01** — needs a full day |
+| 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **structural drops = 0 PROVEN** over 15 h (0 shadow, 0 snapshot mismatch, 0 unservable catch-ups). But the window was an overnight trough at 1–6 sessions — **still needs a real peak** |
 | 13 | Cross-language conformance vectors green in both CI suites | ✅ done |
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | 🟡 ring re-derived to 226; alerting not confirmed |
 | 15 | The browser measured at all | ✅ done |
@@ -241,9 +296,10 @@ peaks at ~30 sessions ≈ 40 MiB — capacity is a non-issue at current scale.
 
 ## 10. Recommended next order
 
-1. **`VITE_PULSE_ENC_DEFLATE=1`** — biggest win, lowest risk, one variable
-2. **Promote fe#3156/#3158 to production** — chunk + render fixes
-3. **Soak a full peak day** — closes Phase 5 gate item 7
+1. **Soak a full peak day** — closes Phase 5 gate item 7; needs only time
+2. ~~Promote fe#3156/#3158~~ — **done** (fe#3176)
+3. **`VITE_PULSE_ENC_DEFLATE=1` on STAGING first** — then production once it has
+   run somewhere for real. Not the "lowest risk" item any more; see the saga above
 4. **P2** (`VITE_ROOM_TAPE=1`) — frontend-only, no ordering constraint
 5. **P4** — biggest efficiency win, but money-path and needs the two-stage
    producer→consumer deploy
