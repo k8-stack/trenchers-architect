@@ -93,6 +93,18 @@ single code repo live here, outside `solana-terminal/`.
 > `servearm`, `dataarm`, `chpoolarm`, and `obsarm` pools were all migrated away
 > and deleted — the docs above are their record.
 
+### Database (Postgres / Supabase)
+- **[db-pool-timeout-sell-path-diagnosis.md](db-pool-timeout-sell-path-diagnosis.md)** —
+  end-to-end diagnosis of the `sell-intent claim failed … pool timed out` signal
+  (2026-09-02). **Retracts the triage claim that prompted it**: those lines were
+  *staging*, not prod (un-namespaced Loki selector). The real prod event is the
+  **56 s Postgres restart during the Small→Large resize on 08-30**, where
+  PgBouncer's cached `server_login_retry` made failures arrive **2.4× faster
+  after** recovery than during the outage. 868 failed ops; no sell lost, ~3 min
+  delayed. Also maps who really holds a DB pool (st-ws-server holds **none**
+  despite its env vars) and that `with_pool_retry` covers **~1.3%** of query
+  sites. **Status: diagnosis only, nothing applied.**
+
 ## Related (in the code repo)
 - `solana-terminal/k8s/frankfurt/NODEPOOL-MIGRATION.md` — node-pool migration runbooks
 - `solana-terminal/k8s/frankfurt/provision-azure.sh` — how the pools are created
