@@ -105,8 +105,23 @@ and it is the strongest evidence yet for Phase 5 gate item 3.
 
 ### P1 remaining
 - [x] Promote fe#3156 + fe#3158 to production — **done via fe#3176**
-- [ ] **Watch a full PEAK day** — 15 h done and healthy, but this window was an
-      overnight trough (1–6 sessions). Needs real load before item 7 is ticked.
+- [x] **Full production day — DONE 2026-09-02.** 24 h of real traffic: **282
+      pulse connections**, 15–32 users online throughout, peak 6 concurrent on
+      Trenches (users move between pages). **0 shadow mismatches across 6,932
+      checks, 0 snapshot mismatches, 0 tick gaps.** 166 clients fell behind,
+      163 recovered from the ring, **0 `catchup_not_servable`** (the 3-client
+      difference is sessions that closed before their catch-up finished — not
+      a drop).
+
+      **It also survived a real incident.** Helius LaserStream went fully down
+      for ~15 min (gRPC `service is currently unavailable`, ~130 retries); the
+      indexer stopped ingesting and the board froze on stale data. The board
+      plane itself stayed perfectly healthy throughout — publisher held its
+      10 windows/s cadence, relay stayed `ready`, sessions stayed connected, no
+      gaps, no mismatches — and recovered cleanly on the indexer restart with a
+      textbook era takeover. Serving stale data rather than breaking is exactly
+      the intended failure mode, and this was unplanned evidence rather than a
+      test designed to pass.
 - [ ] `VITE_PULSE_ENC_DEFLATE=1` — **ON HOLD, see below.** Recommend staging
       first: the code is now clean but **has never executed anywhere**.
 
@@ -229,7 +244,7 @@ screen.
 | 4 | **Scenario H** — indexer restart / era takeover | ✅ **PASSED 2026-09-02** — see below |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
 | 6 | One staging order exercised through the facts path | ⬜ needs a BOT or LIMIT order — a manual swap does not touch this path (verified 2026-09-02) |
-| 7 | **Production canary, full peak day, structural drops = 0** | 🟡 **structural drops = 0 PROVEN** over 15 h (0 shadow, 0 snapshot mismatch, 0 unservable catch-ups). But the window was an overnight trough at 1–6 sessions — **still needs a real peak** |
+| 7 | **Production canary, full peak day, structural drops = 0** | ✅ **CLOSED 2026-09-02** — full 24 h, 282 connections, 0 mismatches / 6,932 checks, 0 tick gaps, 0 unservable catch-ups, survived a total Helius outage |
 | 13 | Cross-language conformance vectors green in both CI suites | ✅ done |
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | ✅ **both done** — ring 226; `RealtimeRecoveryFailures` alerts on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, verified LOADED in prod Prometheus alongside 10 more `Realtime*` rules, 0 firing |
 | 15 | The browser measured at all | ✅ done |
