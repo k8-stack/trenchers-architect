@@ -14,12 +14,13 @@
 
 ## 0. Status in one line
 
-**P1 and P2 are LIVE IN PRODUCTION and verified.** **P4 is now VERIFIED ON
+**P1 and P2 are LIVE IN PRODUCTION and verified. All four phases now have
+evidence on staging** — the programme no longer rests on any unmeasured claim. **P4 is now VERIFIED ON
 STAGING with numbers** (dual-publish exact, zero aggregate ingest, guard never
 tripped) but stays off in production because it is the money path and needs the
-two-stage producer-first deploy. **P3 is the one phase with NO evidence at all**
-— its flags are on in staging but its metrics have never registered, meaning the
-code path has literally never run. **Phase 5 (legacy removal) is deliberately
+two-stage producer-first deploy. **P3 is now VERIFIED END-TO-END on
+staging** (2026-09-03) — a real order drove persist → publish → socket delivery
+→ client resync, with durable-first ordering visible in the timings. **Phase 5 (legacy removal) is deliberately
 NOT started** and remains gated — legacy is still the only safety net for the
 product's primary screen.
 
@@ -27,7 +28,7 @@ product's primary screen.
 |---|---|---|---|
 | **P1 Board** | Pulse tables via `/pulse` broadcast | ✅ ON | ✅ **ON (2026-09-01)** |
 | **P2 Token room** | bars, stats, cohorts, trades tape | ✅ ON | ✅ **ON (2026-09-02)** |
-| **P3 User facts** | orders, bot trades, balances | 🟡 ON but **never exercised** | ⬜ off |
+| **P3 User facts** | orders, bot trades, balances | ✅ **ON + verified e2e (09-03)** | ⬜ off |
 | **P4 User state** | positions, watch, PnL, bot isolation | ✅ **ON + measured (09-03)** | ⬜ off |
 | **P5 Legacy removal** | delete the old path | 🔒 gated | 🔒 gated |
 
@@ -275,7 +276,7 @@ suppression.
 
 ---
 
-## 3. P3 — User facts 🟡 built, flags ON in staging, NEVER EXERCISED
+## 3. P3 — User facts ✅ VERIFIED END-TO-END ON STAGING (2026-09-03)
 
 - [x] Durable-first: Postgres row committed **before** publish
 - [x] Monotonic per-user `fact_id`; client keeps `last_fact_id`
@@ -284,14 +285,49 @@ suppression.
 - [x] `VITE_USER_FACTS=1` (frontend) — **already set on staging**
 - [x] `WS_USER_RESYNC=1` (backend) — **already set on staging**, correct order
 - [ ] `VITE_USER_FACTS=1` then `WS_USER_RESYNC=1` in **production**
-- [ ] One staging order exercised end-to-end through the facts path
-      *(also Phase 5 gate item 6)* — **NOT closeable by a manual buy/sell**:
+- [x] **One staging order exercised end-to-end through the facts path**
+      *(also Phase 5 gate item 6)* — **CLOSED 2026-09-03**, see below.
+      **NOT closeable by a manual buy/sell**:
       `is_order_fact()` matches only `OrderFilled | OrderFailed`, which come
       from limit/stop/BOT orders. A manual `/trade/swap` takes a different
       route and correctly records nothing. Verified 2026-09-02 with a real
       trade: `st_api_order_fact_steps_total` stayed at 0, which is right.
 
-### Measured 2026-09-03 — the metrics have never registered
+### Exercised 2026-09-03 — the whole chain fired, in the right order
+
+A real order was placed on staging. Every hop of the facts path registered,
+and the ordering the design depends on is visible in the timings:
+
+| hop | metric | result |
+|---|---|---|
+| 1. persist | `st_api_order_fact_steps_total{step="persist",outcome="ok"}` | **1** — 2.549 ms |
+| 2. publish | `st_api_order_fact_steps_total{step="publish",outcome="ok"}` | **1** — 0.188 ms |
+| 3. deliver | `ws_user_fact_delivered_total{kind="with_id"}` | **2** |
+| 4. client | `client_pulse_events_total{event="fact_resync"}` | **2** |
+| resync | `st_api_order_fact_resync_total{outcome="ok"}` | **2** — ~2 ms each |
+
+Zero `outcome="err"` anywhere.
+
+Three things this proves that a code read cannot:
+
+- **Durable-first holds.** `persist` (2.549 ms) is 13x `publish` (0.188 ms) and
+  runs before it — the Postgres row is committed before anything is announced,
+  which is the entire guarantee of this phase.
+- **`kind="with_id"`** — the fact carried a monotonic `fact_id`. That label is
+  the basis of the `since_id` rehydrate contract; `without_id` would mean the
+  client could not track `last_fact_id` and the bounded rehydrate would be
+  inert.
+- **The browser actually acted on it.** `client_pulse_events_total{event=
+  "fact_resync"}` is FE telemetry, so the client received and handled the
+  resync rather than the server merely sending one into the void — which is
+  precisely the failure mode the frontend-first ordering exists to prevent.
+
+Only one of the two ws pods recorded delivery, which is correct: facts are
+user-scoped and route to the pod holding that session.
+
+**Closes Phase 5 gate item 6.**
+
+### The prior state, for the record — the metrics had never registered
 
 Read directly off the staging `st-api` metrics endpoint (staging is not
 Prometheus-scraped, so this is `curl localhost:9090/metrics` inside the pod).
@@ -309,9 +345,10 @@ worse than a zero counter. Flags confirmed ON inside all three staging pods
 (`WS_USER_RESYNC=1` on st-api, st-ws-server and st-botd), so this is not a
 configuration problem — nothing has produced a qualifying order.
 
-**This is the only Rev 5 phase with no evidence of any kind.** P1 has a
-production soak, P2 has 24 h of staging plus production, P4 now has staging
-numbers. P3 has the code, the flags, and nothing else.
+*(That was the state until the order above was placed. It is preserved because
+the DIAGNOSTIC is reusable: these are `Lazy` statics, so an absent series proves
+a path has never run, which is a stronger signal than a zero counter — worth
+reaching for whenever a phase looks "on" but suspiciously quiet.)*
 
 **⚠️ Ordering: FRONTEND FIRST.** Backend-first means the server sends a
 `user_resync` frame the client ignores — instead of recovering, it sits stale.
@@ -595,16 +632,16 @@ peaks at ~30 sessions ≈ 40 MiB — capacity is a non-issue at current scale.
 All phases get verified on staging first; fixes go to production directly later,
 in one deliberate pass. So everything below is staging work.
 
-1. **Exercise P3** — place ONE limit/stop/bot order on staging. It is the only
-   phase with zero evidence, and the same action closes Phase 5 gate item 6. A
-   manual swap does NOT count (`is_order_fact()` matches only
-   `OrderFilled | OrderFailed`). Facts run through st-api's order executor, so
-   the st-botd shedding above cannot interfere.
-2. **Re-read P4's volumes** now that st-botd is unthrottled — the structural
-   result is sound, the throughput numbers behind it were taken at ~1.4% of real
-   load.
-3. **Firehose flags** — both change live delivery, neither is gated.
-4. **Phase 5** — only when all 11 conditions are green. Not started, gated.
+1. **Firehose flags** (§5) — both change live delivery, neither is gated. The
+   only Rev 5-adjacent work left that is not blocked on a decision.
+2. **Production cutover for P3 + P4**, when the standing staging-first hold is
+   lifted. Order is not negotiable: P3 frontend-first, P4 producers-first.
+3. **Phase 5** — only when all 11 conditions are green. Not started, gated.
+
+~~Exercise P3~~ — **done 2026-09-03**, closed Phase 5 gate item 6.
+~~Re-read P4's volumes~~ — **done**: dual-publish still exact at 5,348,301 on
+both channels (35x the first sample), consumer 2,818,277 per-user / 0 aggregate,
+guard 0, shedding down to 2.3%.
 
 ### Done since the last revision
 
@@ -617,8 +654,9 @@ in one deliberate pass. So everything below is staging work.
 
 **Caveat, updated.** The old version of this line said "every measurement in this
 programme was P1 only". That is no longer true: P2 has 24 h of staging plus
-production, and P4 now has staging numbers. **P3 is the only phase still resting
-entirely on the architecture doc and the code.** Two live corrections are worth
+production, and P4 now has staging numbers. **As of 2026-09-03 no phase rests on
+the architecture doc alone** — P1 has a production soak, P2 production traffic,
+P3 a real order end-to-end, P4 numbers at genuine load. Two live corrections are worth
 carrying forward: staging `dup` rates quoted before st#1834 were inflated by
 room restarts and are not duplicate suppression, and staging bot-event volumes
 quoted before st#1879 were taken at roughly a fiftieth of real load.
