@@ -469,13 +469,35 @@ screen.
 | 3 | **Multi-pod exercised**, incl. a client migrating between relays | ✅ **PASSED 2026-09-02** — see below |
 | 4 | **Scenario H** — indexer restart / era takeover | ✅ **PASSED 2026-09-02** — see below |
 | 5 | **Browser T5→T9 measured** | ✅ browser pipeline 352.1 → 35.7 ms measured |
-| 6 | One staging order exercised through the facts path | ⬜ needs a BOT or LIMIT order — a manual swap does not touch this path (verified 2026-09-02) |
+| 6 | One staging order exercised through the facts path | ✅ **CLOSED 2026-09-03** — a real order drove persist (2.549 ms) → publish (0.188 ms) → `ws_user_fact_delivered_total{kind="with_id"}` → FE `fact_resync`, 0 errors. Durable-first visible in the ordering. See §3 |
 | 7 | **Production canary, full peak day, structural drops = 0** | ✅ **CLOSED 2026-09-02** — full 24 h, 282 connections, 0 mismatches / 6,932 checks, 0 tick gaps, 0 unservable catch-ups, survived a total Helius outage |
 | 13 | Cross-language conformance vectors green in both CI suites | ✅ done |
 | 14 | `RING_MAX_LEN` re-derived + `servable()==false` alerting live | ✅ **both done** — ring 226; `RealtimeRecoveryFailures` alerts on `ws_pulse_behind_events_total{event="catchup_not_servable"}`, verified LOADED in prod Prometheus alongside 10 more `Realtime*` rules, 0 firing |
 | 15 | The browser measured at all | ✅ done |
 
-**Verdict: 1 fully open (6), 1 partial (7 — needs real peak traffic).** Legacy stays.
+**Verdict as of 2026-09-03: every condition LISTED here is green.** Item 6
+closed today, item 7 closed 2026-09-02.
+
+> ### ⚠️ DO NOT read that as "Phase 5 is unblocked"
+>
+> The table is **not self-consistent** and must be reconciled before anyone acts
+> on it:
+>
+> - The numbering runs `1-7, 13, 14, 15` — **10 rows with 8-12 missing.**
+> - §10 says "all **11** conditions", which matches neither 10 rows nor a 1-15
+>   range.
+>
+> Those five numbers were not found anywhere in this repo's docs (searched
+> 2026-09-03), so either they were dropped when this table was assembled, or the
+> numbering was inherited from a review whose IDs were never fully carried over.
+> **Unknown which**, and the difference matters: the first case means there are
+> five unevaluated conditions standing between here and legacy removal.
+>
+> Phase 5 deletes the only safety net for the product's primary screen. An
+> all-green table with holes in it is exactly the kind of thing that gets read
+> as permission. **Resolve the numbering before treating this gate as passed.**
+
+Legacy stays.
 
 ### Item 3 — multi-pod + client migration, PASSED (2026-09-02)
 
@@ -636,7 +658,10 @@ in one deliberate pass. So everything below is staging work.
    only Rev 5-adjacent work left that is not blocked on a decision.
 2. **Production cutover for P3 + P4**, when the standing staging-first hold is
    lifted. Order is not negotiable: P3 frontend-first, P4 producers-first.
-3. **Phase 5** — only when all 11 conditions are green. Not started, gated.
+3. **Phase 5** — still gated, still not starting. Every condition LISTED in §6
+   is now green, but that table has gaps (numbering `1-7, 13-15`, and a "11
+   conditions" claim that matches neither). Reconcile the list before reading
+   the gate as passed — see the warning in §6.
 
 ~~Exercise P3~~ — **done 2026-09-03**, closed Phase 5 gate item 6.
 ~~Re-read P4's volumes~~ — **done**: dual-publish still exact at 5,348,301 on
