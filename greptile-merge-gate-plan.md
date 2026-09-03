@@ -303,3 +303,124 @@ rules[type=pull_request].parameters.required_review_thread_resolution = true
 ```
 
 **Phases 4–5** — the same two edits on `protect-main`, then on `trenchers_fe` after its ruleset is split.
+
+---
+
+# Research Round 2 — 2026-09-04
+
+Deeper research before building Phase 1. It found a live incident, two cases of documented-vs-actual drift,
+and four traps that would have made a naive implementation wrong.
+
+## R2.1 The break-glass risk is not hypothetical — it is currently firing
+
+`main-flow-guard.yml`'s own header states:
+
+> *"The GitHub Actions app has ruleset bypass on protect-dev so sync-dev's fast-forward push is allowed."*
+
+**It does not.** `bypass_actors` is `[]` on both rulesets, verified against the API. The consequence, from
+the failing job's log:
+
+```
+remote: error: GH013: Repository rule violations found for refs/heads/dev.
+  - Changes must be made through a pull request.
+! [remote rejected]   origin/main -> dev (push declined due to repository rule violations)
+```
+
+`sync-dev` has failed on **every** push to main since at least 2026-08-31 (5/5 consecutive runs). The
+invariant it exists to maintain is broken: `main` and `dev` are **diverged — main ahead 3, behind 7**.
+
+> This is the §5 risk playing out in production, unnoticed, for four days: a rule was tightened, the
+> automation that depended on a bypass was never granted it, and the failure was silent because nothing
+> watches that workflow. **Grant the bypass actor before Phase 2, not after.**
+
+This is a real bug independent of the gate work. It should be fixed on its own.
+
+## R2.2 Documented-vs-actual ruleset drift
+
+| Claim in `main-flow-guard.yml` | Live reality |
+|---|---|
+| "gate-check is a REQUIRED status check on dev" | **False.** `protect-dev` requires no status checks |
+| "The GitHub Actions app has ruleset bypass on protect-dev" | **False.** No bypass actors on either ruleset |
+
+The first is now stale-by-design (see R2.3), but the comment was never updated. Worth correcting in the same
+PR that fixes R2.1.
+
+## R2.3 CI was deliberately removed from `dev` PRs one day before this plan
+
+`ci.yml` (2026-09-03, PR #1877) narrowed `pull_request` to `branches: [main]`. Their stated reasoning:
+
+> *"a run on a `dev` PR was advisory — it could not block a merge — yet still paid for a full workspace
+> compile on the billed 16-core arm runner, on every PR, at roughly 21 merges/day into dev."*
+
+**This is the single most important finding for where the gate belongs.** Two things follow:
+
+1. **The gate must still go on `dev` PRs.** Greptile reviews feature→dev PRs; that is the only place the
+   5/5 signal exists. The dev→main promotion PR is the whole of `dev` in one diff — routinely over the
+   100-file limit, so Greptile skips it entirely. A gate on `main` would gate a PR that was never reviewed.
+2. **Their cost objection does not transfer.** It was about a *full workspace compile on a billed
+   16-core runner*. This gate is a string match: seconds, on a standard runner, on included minutes.
+
+   > **Trap avoided:** copying house style and writing `runs-on: ${{ vars.CI_RUNNER }}` would put a
+   > five-second grep on the billed 16-core arm machine, ~1,481 times a month. Pin `ubuntu-24.04`.
+
+The decision to put *any* required check back on `protect-dev` is still Anand's — it reverses part of a
+deliberate 2026-09-03 choice. The argument for it is that the cost shape is completely different.
+
+## R2.4 The `merge_group` trap — documented by us, applies to us
+
+From `ci.yml`:
+
+> *"A required check that does not run on `merge_group` never reports, so every queued PR sits until it
+> times out and gets ejected. Do not remove this without disabling the merge_queue rule first."*
+
+Neither ruleset has a `merge_queue` rule today, so it fires for nothing — but the trap is silent if a queue
+is enabled later. The gate therefore declares `merge_group:` and **passes trivially** there: on
+`merge_group` there is no `github.event.pull_request`, and the review already happened at PR time. Guarding
+the step with `if: github.event_name == 'pull_request'` makes the job report success without evaluating.
+
+## R2.5 `cancel-in-progress` is wrong for a required check
+
+The draft in §3 carried `concurrency: cancel-in-progress: true`, copied from `ci.yml`. A cancelled run
+reports `cancelled`, which is **not** success — so for a required check it can leave a PR blocked with no
+run to replace it. `ci.yml` can afford it because it cancels *superseded compiles*; this job takes seconds
+and there is nothing to save. **Dropped from the design.**
+
+## R2.6 The design's one real dependency: does `edited` fire?
+
+The gate re-evaluates when Greptile writes its score into the PR description, via `pull_request: edited`.
+That holds because Greptile is a **separate GitHub App** acting with its own installation token — GitHub
+suppresses workflow re-triggering only for events raised by the repo's own `GITHUB_TOKEN`.
+
+Confirmed that Greptile does edit the body as the App (st#1837's `updated_at` moved to 17:50:25Z when the
+summary landed). **Not yet confirmed that this fires the event.** `UNKNOWN` until observed.
+
+> **This is exactly what Phase 1 measures.** If `edited` does not fire, the gate goes red on `opened` and
+> never recovers, which will be obvious within one PR. Fallback if so: bounded polling for the block on
+> `opened`/`synchronize`, at the cost of runner minutes.
+
+## R2.7 Skip-condition coupling — a future feature can break this gate
+
+Anything that makes Greptile *not* review a PR leaves no block in the body, and the gate then blocks that PR
+forever. Today nothing does. But three queued/available features would:
+
+| Feature | Effect on the gate |
+|---|---|
+| `excludeAuthors` for bots (queued next) | Bot PRs never reviewed → permanently blocked |
+| `disabledLabels` | Labelled PRs never reviewed → permanently blocked |
+| `skipReview: "AUTOMATIC"` | Nothing auto-reviewed → everything blocked |
+
+**Rule going forward: every skip condition added to `.greptile/config.json` must be mirrored as a skip
+condition in the gate, in the same PR.** Recorded here so it is not rediscovered the hard way.
+
+## R2.8 Revised recommendation
+
+Order changed. R2.1 now comes first, because it is a live bug and it is the prerequisite for Phase 2 anyway.
+
+| # | Action | Why now |
+|---|---|---|
+| **0** | **Fix `sync-dev`**: grant the GitHub Actions app bypass on `protect-dev`, and correct the two stale claims in `main-flow-guard.yml` | Live bug, `main`/`dev` diverged for 4 days. Also the break-glass prerequisite for any required check |
+| 1 | Land `greptile-gate.yml` on `solana-terminal`, **not required** | Measures the false-fail rate and settles R2.6 |
+| 2 | Confirm plan + last month's invoice | Gate raises fix→push cycles on an already-4,340/month run-rate |
+| 3 | Add `greptile 5/5` to `protect-dev` required checks | Reverses part of the 2026-09-03 decision — Anand's call |
+| 4 | `required_review_thread_resolution: true` on `protect-dev` | Native enforcement of the no-open-comments rule |
+| 5 | Extend to `protect-main`, then `trenchers_fe` after splitting its ruleset | |
