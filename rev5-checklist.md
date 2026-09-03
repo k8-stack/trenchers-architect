@@ -1,7 +1,7 @@
 # Rev 5 — the master checklist
 
-**Last updated:** 2026-09-02, after the production soak, Scenario H, and the
-multi-pod migration test.
+**Last updated:** 2026-09-03, after P2 went live in production, the room-seq
+`reset` fix (st#1834), and the first real measurement of P3/P4 on staging.
 **Legend:** ✅ done and verified · 🟡 partial / in progress · ⬜ not started ·
 🔒 deliberately gated
 
@@ -14,18 +14,21 @@ multi-pod migration test.
 
 ## 0. Status in one line
 
-**P1 (Board) is LIVE IN PRODUCTION, verified, and COMPLETE** — every item
-closed, including a full production day and `?enc=deflate` at 3.15x. P2/P3/P4 are built and
-soaking on staging but not enabled in production. **Phase 5 (legacy removal) is
-deliberately NOT started** and remains gated — legacy is still the only safety
-net for the product's primary screen.
+**P1 and P2 are LIVE IN PRODUCTION and verified.** **P4 is now VERIFIED ON
+STAGING with numbers** (dual-publish exact, zero aggregate ingest, guard never
+tripped) but stays off in production because it is the money path and needs the
+two-stage producer-first deploy. **P3 is the one phase with NO evidence at all**
+— its flags are on in staging but its metrics have never registered, meaning the
+code path has literally never run. **Phase 5 (legacy removal) is deliberately
+NOT started** and remains gated — legacy is still the only safety net for the
+product's primary screen.
 
 | Phase | What | Staging | Production |
 |---|---|---|---|
 | **P1 Board** | Pulse tables via `/pulse` broadcast | ✅ ON | ✅ **ON (2026-09-01)** |
 | **P2 Token room** | bars, stats, cohorts, trades tape | ✅ ON | ✅ **ON (2026-09-02)** |
-| **P3 User facts** | orders, bot trades, balances | ✅ ON | ⬜ off |
-| **P4 User state** | positions, watch, PnL, bot isolation | ✅ ON | ⬜ off |
+| **P3 User facts** | orders, bot trades, balances | 🟡 ON but **never exercised** | ⬜ off |
+| **P4 User state** | positions, watch, PnL, bot isolation | ✅ **ON + measured (09-03)** | ⬜ off |
 | **P5 Legacy removal** | delete the old path | 🔒 gated | 🔒 gated |
 
 ---
@@ -227,10 +230,52 @@ already happened.
 
 **Lesson for P3 and P4:** both have been soaking on staging for weeks too. Read
 their metrics before calling either one unmeasured.
+*(Applied 2026-09-03: P4 duly turned out to have numbers. P3 turned out to have
+none at all — see §3.)*
+
+### The `dup` metric was lying — st#1834 (2026-09-02)
+
+Found while verifying P2 in production: one of three ws pods reported a **3.2%
+`dup` rate against its two peers' 0.0075%**, decaying 9% → 4% → 0% over an hour.
+All three read the same Redis channel, so the per-pod asymmetry ruled out a
+producer cause.
+
+`RoomSeqTracker` classified `seq == last` (a real duplicate) and `seq < last`
+(a room-instance RESTART) with one `seq <= last` arm — and that arm never
+updated the watermark. After any restart, every legitimate frame read as `dup`
+until the new instance out-ran the stale high-water mark.
+
+Delivery was never affected (the frame is forwarded whatever the verdict), and
+the FRONTEND tracker already split `stale` from `reset` after Phase 4 review
+P1-2, where the same conflation froze the tape. The relay never got the matching
+half. **The defect was confined to the gauge** — but a gauge that turns every
+restart into a wall of `dup` would also bury a genuine duplicate-delivery fault
+in the same noise, so it could not have warned us.
+
+Fixed: `dup` (`== last`) leaves the watermark alone, new verdict `reset`
+(`< last`) moves it down. `reset` is deliberately NOT counted in
+`ws_room_seq_gap_total` — that counter answers "did a client see an undetected
+hole", and a restart is self-announcing.
+
+**Verified live on staging 2026-09-02**, image `ac8a2f48` confirmed to be the
+merge commit of st#1834:
+
+| | |
+|---|---|
+| `ok` | 341,443 |
+| **`reset`** | **223** — the new verdict firing on real traffic |
+| **`dup`** | **0** — across all 341,443 frames |
+| `ws_room_seq_gap_total` | never incremented |
+
+Room restarts are not rare: ~2,300/day per pod, every one of them previously
+mislabelled as duplicate delivery. **Consequence for this document:** any `dup`
+figure recorded before this fix — including P2's "6.3% duplicates suppressed"
+above — is inflated by room restarts and must not be read as duplicate
+suppression.
 
 ---
 
-## 3. P3 — User facts ⬜ built, not enabled in production
+## 3. P3 — User facts 🟡 built, flags ON in staging, NEVER EXERCISED
 
 - [x] Durable-first: Postgres row committed **before** publish
 - [x] Monotonic per-user `fact_id`; client keeps `last_fact_id`
@@ -246,6 +291,28 @@ their metrics before calling either one unmeasured.
       route and correctly records nothing. Verified 2026-09-02 with a real
       trade: `st_api_order_fact_steps_total` stayed at 0, which is right.
 
+### Measured 2026-09-03 — the metrics have never registered
+
+Read directly off the staging `st-api` metrics endpoint (staging is not
+Prometheus-scraped, so this is `curl localhost:9090/metrics` inside the pod).
+**Zero** fact or resync series exist — not "at 0", ABSENT:
+
+| grep | result |
+|---|---|
+| `fact` | *(no series)* |
+| `resync` | *(no series)* |
+| total series on the endpoint | 1,076 — so the endpoint is healthy |
+
+These are `Lazy` statics: a series only registers on FIRST use. Absence is
+therefore proof the code path has never run **once**, which is stronger and
+worse than a zero counter. Flags confirmed ON inside all three staging pods
+(`WS_USER_RESYNC=1` on st-api, st-ws-server and st-botd), so this is not a
+configuration problem — nothing has produced a qualifying order.
+
+**This is the only Rev 5 phase with no evidence of any kind.** P1 has a
+production soak, P2 has 24 h of staging plus production, P4 now has staging
+numbers. P3 has the code, the flags, and nothing else.
+
 **⚠️ Ordering: FRONTEND FIRST.** Backend-first means the server sends a
 `user_resync` frame the client ignores — instead of recovering, it sits stale.
 
@@ -254,16 +321,17 @@ of polling every 15 s.
 
 ---
 
-## 4. P4 — User state + bot isolation ⬜ built, not enabled in production
+## 4. P4 — User state + bot isolation ✅ VERIFIED ON STAGING (2026-09-03)
 
 - [x] `BotPositionTick` / `BotWatchUpdate` latest-by-`bot:mint`
 - [x] `UserPositionTick` merged by position key (conflatable, off the reliable lane)
 - [x] Per-user `bots:events:{user_id}` channels
 - [x] Consumer refuses per-user-only ingest unless the same pod carries the
       producer flag (raises `ws_bot_per_user_refused`)
-- [ ] `BOTS_PER_USER_CHANNELS=1` on **st-botd AND st-api** — **FIRST**
-- [ ] Verify dual-publish is live
-- [ ] `WS_BOT_PER_USER=1` on st-ws-server — **SECOND**
+- [x] `BOTS_PER_USER_CHANNELS=1` on **st-botd AND st-api** — **FIRST** — on in staging
+- [x] **Verify dual-publish is live** — done 2026-09-03, see below
+- [x] `WS_BOT_PER_USER=1` on st-ws-server — **SECOND** — on in staging
+- [ ] The same three, in that order, in **production**
 
 **⚠️ Ordering: PRODUCERS FIRST, and this is the dangerous one.** Consumer-first
 means the pod subscribes to channels nobody publishes to and **every bot event
@@ -274,6 +342,66 @@ so this ordering is on the operator.
 **Biggest efficiency win of the three:** today **88 % of 12.7 MB/s per pod** is
 deserialised and discarded. P4 makes ingest proportional to *connected users*
 rather than platform-wide bot count.
+
+### Measured on staging 2026-09-03 — dual-publish exact, aggregate ingest ZERO
+
+Producer side (`st-botd`, `bot_events_publish_total`):
+
+| channel | count |
+|---|---|
+| `aggregate` | 154,182 |
+| `per_user` | **154,182** — identical, so nothing is being missed |
+| `critical` | 258 |
+
+Zero `outcome="err"` and zero `outcome="skipped_no_user"`.
+
+Consumer side (`st-ws-server`, `bot_events_received_total` summed by channel):
+
+| channel | count |
+|---|---|
+| `per_user` | **1,097,935** |
+| `aggregate` | **0** — no such series exists |
+
+`ws_bot_per_user_refused` = **0**: the producer/consumer ordering guard never
+tripped once.
+
+That is exactly the designed cutover state — producers write both channels, the
+consumer reads only the per-user one — and it means the aggregate channel is
+provably dark on the consumer side, which is the precondition for the Phase 5
+item that stops publishing it.
+
+### ⚠️ The volume behind those numbers was not real (st-botd was starved)
+
+Found while taking the measurement above: staging `st-botd` was running at
+**501m against a 500m CPU limit** — pinned at the ceiling and throttled — and
+474Mi against 512Mi. The resources comment still claimed `# real use ~19-25Mi`,
+roughly 19x under actual, and that stale note is what kept the sizing there.
+
+Effect over 11 h: `botd_events_lagged_total` 940,974 and
+`dropped{queue_full}` 62,906 against only 154,182 published.
+
+Fixed 2026-09-03 (`kubectl patch` on the live deployment + PR st#1879 for the
+manifest): requests 200m/128Mi → **500m/512Mi**, limits 500m/512Mi →
+**1500m/1Gi**. Patch, not `apply -f`: `kubectl diff` showed the repo pins
+`image: :staging` while the cluster runs the sha CI deployed, so a full apply
+would have rolled the image back as a side effect.
+
+Result: lag 940,974 → **526**, drops 62,906 → **0**, publish rate ~3.9/s →
+**~2,000/s**. st-ws-server absorbed the 500x rise at 73m → 199m CPU.
+
+**The correction that matters.** The first read of this was "staging is running
+at 14% event throughput" — that was the SHED rate, and it understated the
+problem by about 10x. Throttling did not only drop events, it slowed st-botd's
+own bot evaluation loops: total generation was ~28/s before and ~2,000/s after.
+Staging was producing about **1.4%** of real event volume. So P4's structural
+result above (exact dual-publish, zero aggregate, guard clean) holds, but its
+VOLUMES were taken against a workload running at a fiftieth of true rate and
+should be re-read now that real load flows.
+
+**Production st-botd was checked and is fine** — requests 3 CPU/4Gi, limits
+4/6Gi, actual 1493m and 1375Mi, not throttled. Its 23% lag across 1.04 B
+published events is the `shed_first` class absorbing bursts by design, a
+different mechanism from starvation. No production change needed.
 
 ---
 
@@ -463,18 +591,34 @@ peaks at ~30 sessions ≈ 40 MiB — capacity is a non-issue at current scale.
 
 ## 10. Recommended next order
 
-1. **Soak a full peak day** — closes Phase 5 gate item 7; needs only time
-2. ~~Promote fe#3156/#3158~~ — **done** (fe#3176)
-3. **`VITE_PULSE_ENC_DEFLATE=1` on STAGING first** — then production once it has
-   run somewhere for real. Not the "lowest risk" item any more; see the saga above
-4. **P2** (`VITE_ROOM_TAPE=1`) — frontend-only, no ordering constraint
-5. **P4** — biggest efficiency win, but money-path and needs the two-stage
-   producer→consumer deploy
-6. **P3** — smallest change, fixes an edge case
-7. **Firehose flags** — both change live delivery, neither is gated
-8. **Scenario H + facts-path exercise** — closes Phase 5 gate items 4 and 6
-9. **Phase 5** — only when all 11 conditions are green
+**Standing decision (2026-09-03):** no more promotions to production for now.
+All phases get verified on staging first; fixes go to production directly later,
+in one deliberate pass. So everything below is staging work.
 
-**Caveat worth repeating:** every measurement in this programme was **P1 only**.
-P2, P3 and P4 have a staging soak but no numbers. Claims about them rest on the
-architecture doc and the code.
+1. **Exercise P3** — place ONE limit/stop/bot order on staging. It is the only
+   phase with zero evidence, and the same action closes Phase 5 gate item 6. A
+   manual swap does NOT count (`is_order_fact()` matches only
+   `OrderFilled | OrderFailed`). Facts run through st-api's order executor, so
+   the st-botd shedding above cannot interfere.
+2. **Re-read P4's volumes** now that st-botd is unthrottled — the structural
+   result is sound, the throughput numbers behind it were taken at ~1.4% of real
+   load.
+3. **Firehose flags** — both change live delivery, neither is gated.
+4. **Phase 5** — only when all 11 conditions are green. Not started, gated.
+
+### Done since the last revision
+
+- **P2 live in production** (2026-09-02) — `VITE_ROOM_TAPE=1`
+- **`VITE_PULSE_ENC_DEFLATE=1`** — live, 3.15x
+- **Room-seq `reset` fix** (st#1834) — see §2
+- **P4 verified on staging** with numbers (§4)
+- **staging st-botd resized** (st#1879) — §4, and it invalidated earlier staging
+  volume figures
+
+**Caveat, updated.** The old version of this line said "every measurement in this
+programme was P1 only". That is no longer true: P2 has 24 h of staging plus
+production, and P4 now has staging numbers. **P3 is the only phase still resting
+entirely on the architecture doc and the code.** Two live corrections are worth
+carrying forward: staging `dup` rates quoted before st#1834 were inflated by
+room restarts and are not duplicate suppression, and staging bot-event volumes
+quoted before st#1879 were taken at roughly a fiftieth of real load.
