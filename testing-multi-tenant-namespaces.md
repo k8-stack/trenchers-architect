@@ -2,7 +2,7 @@
 
 **Date:** 2026-09-04
 **Scope:** the `testing` AKS cluster (`staging` in rg `trenchers-testing`). No change to production, staging, or the `trenchers`/`staging` namespaces in the production cluster, except the two additive items called out in §5 and §6.
-**Status:** **Proposal — nothing built.** Every number below is measured on the live cluster, not estimated; the measurement is named wherever it appears.
+**Status:** **Phases 1 and 3 BUILT and live (2026-09-04).** Phases 2, 4, 5, 6 not started. Every number below is measured on the live cluster, not estimated; the measurement is named wherever it appears.
 **Predecessor:** the single-namespace testing environment built 2026-09-02/03 (`solana-terminal/k8s/testing/`).
 
 ---
@@ -353,6 +353,37 @@ janitor's 48-hour ceiling is what prevents drifting into it.
 ## 11. Build order
 
 Each phase is independently useful and independently revertible.
+
+> **BUILD LOG — 2026-09-04.** Phase 1 and Phase 3 are done and verified on the
+> live cluster.
+>
+> * `tenants` node pool added: `D8ps_v6`, User mode, **autoscale 0–2, currently
+>   0 nodes**, tainted `workload=tenant`. The cluster can now idle without a
+>   tenant node, which §1.1 said was impossible. The system-pool SKU shrink was
+>   **skipped** — AKS cannot change a pool's VM size in place, so it would mean
+>   adding and draining a replacement pool for $7/month. Not worth the risk.
+> * ResourceQuota `limits.memory` 5Gi → **6Gi**, fixing §1.3.
+> * `ingress-nginx` 4.13.3 installed on the **system** pool, one LoadBalancer
+>   (`48.201.225.136`), Cloudflare source ranges, 3600s proxy timeouts for
+>   WebSockets. The `testing` namespace now routes through it.
+> * **The wildcard plan in §7 does not work and was replaced.** `*.t.trenchers.ai`
+>   was created, and every host under it failed TLS — including a deliberately
+>   nonexistent one, which is what proved it was the certificate rather than
+>   routing. The zone's only cert is Universal SSL over `trenchers.ai` and
+>   `*.trenchers.ai`: **a single level**. Two-level hosts need Total TLS or ACM,
+>   a paid add-on on this Pro zone.
+>
+>   Hosts are therefore `t-<svc>-<ns>.trenchers.ai` — one level, covered by the
+>   existing cert, **$0**. The `t-` prefix lets the zone's flexible-SSL rule
+>   match `starts_with(http.host, "t-")` once and cover every future tenant.
+>   The cost is two DNS records per namespace, created and deleted by the spawn
+>   controller, instead of none. **Buying Total TLS (~$10/mo) would restore the
+>   wildcard and remove per-namespace DNS entirely** — a fair trade if spawn
+>   ever feels slow, and the only reason it was not taken is that it spends
+>   money nobody authorised.
+>
+> Verified: `https://t-api-testing.trenchers.ai/health/live` → **200** through
+> Cloudflare → ingress → pod. An unrouted tenant host returns 530.
 
 ### Phase 1 — Unblock the topology *(no new features)*
 Add the `tenants` user pool (`D8ps_v6`, autoscale 0–2, tainted). Shrink the
