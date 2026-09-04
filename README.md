@@ -67,6 +67,24 @@ single code repo live here, outside `solana-terminal/`.
   weaknesses: repair is all-or-nothing (one card ⇒ 360 kB to every session) and
   the frontend still re-sorts the board client-side. Score **6.5/10**.
 
+### Testing environment
+- **[testing-multi-tenant-namespaces.md](testing-multi-tenant-namespaces.md)** —
+  **design proposal** (2026-09-04, nothing built): turn the single always-on
+  `testing` namespace into **3–6 ephemeral, per-developer namespaces** (`pt-*`
+  partial / `ft-*` full) that idle at near-zero cost. Names three verified
+  blockers in what exists today: the node pool is `mode=System` so it **cannot
+  scale to 0**, there is **no ingress** (3 public IPs for one namespace), and
+  the ResourceQuota has **288Mi of headroom** so every rollout fails-and-retries.
+  Key finding: `kube-system` costs **867m CPU per node and is near-fixed**, so
+  one `D8ps_v6` gives **65% more usable CPU than four `D2ps_v6` at the same
+  price** — hence one big tenant node on `min=0` autoscale. Also: cross the VNet
+  peering **once** and fan the pulse feed out in-cluster (~$20/mo regardless of
+  tenant count, vs ~$20 each), and give `ft` its own tee from **staging** rather
+  than production so no tenant can ever reach prod. ~$129/mo for six
+  environments vs ~$93 for today's one. Six phases; §12 lists what is still
+  unresolved, including the frontend-per-namespace problem and the shared Privy
+  app. **Status: proposal, awaiting decisions in §12.**
+
 ### Ingest
 - **[laserstream-region-failover.md](laserstream-region-failover.md)** — **design
   proposal** (2026-09-02, nothing built): make the `st-indexerd` LaserStream
@@ -104,6 +122,21 @@ single code repo live here, outside `solana-terminal/`.
   delayed. Also maps who really holds a DB pool (st-ws-server holds **none**
   despite its env vars) and that `with_pool_retry` covers **~1.3%** of query
   sites. **Status: diagnosis only, nothing applied.**
+
+### Cost
+- **[vercel-cost-optimization.md](vercel-cost-optimization.md)** — the 2026-09-03 Vercel
+  spend audit (invoices `AIAVVZG0-0017/0018/0019` + 1,765 deployment records). The next
+  invoice projects to **$319.62**, up from $143.81, because build usage nearly doubled *and*
+  seats silently went **4 → 6** (`quantity: 6` vs `highestQuantity: 4` = +$40/cycle already
+  locked in). Four ranked moves take it to **$141.96/cycle (−56%, $2,132/yr)**: kill
+  feature-branch previews but keep `dev` (−$88.49), reclaim 2 non-developer seats (−$40),
+  drop Speed Insights + Web Analytics (−$11.69), and — the only estimate — proxy the frontend
+  through Cloudflare (−$37.47). Key findings: **every push builds** (1,747 SHAs → 1,764
+  deploys, ratio 1.01), **~70% of each build's cost is fixed overhead** so only *fewer* builds
+  help (not faster ones), and `dev.trenchers.ai` has been serving **`arena-platform`**, not
+  `dev`. Corrects an earlier "elastic build machine" theory (it is a standard 4-core box) and
+  records that **`grep -qv` returns the wrong exit code on this box**.
+  **Status: investigation complete, nothing applied.**
 
 ## Related (in the code repo)
 - `solana-terminal/k8s/frankfurt/NODEPOOL-MIGRATION.md` — node-pool migration runbooks
