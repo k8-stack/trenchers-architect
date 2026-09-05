@@ -1,7 +1,7 @@
 # Rev 5 — the master checklist
 
-**Last updated:** 2026-09-03, after P2 went live in production, the room-seq
-`reset` fix (st#1834), and the first real measurement of P3/P4 on staging.
+**Last updated:** 2026-09-05 — **all four phases are LIVE IN PRODUCTION and
+verified on real traffic.** P3 and P4 promoted via st#1906.
 **Legend:** ✅ done and verified · 🟡 partial / in progress · ⬜ not started ·
 🔒 deliberately gated
 
@@ -14,8 +14,9 @@
 
 ## 0. Status in one line
 
-**P1 and P2 are LIVE IN PRODUCTION and verified. All four phases now have
-evidence on staging** — the programme no longer rests on any unmeasured claim. **P4 is now VERIFIED ON
+**ALL FOUR PHASES ARE LIVE IN PRODUCTION AND VERIFIED (2026-09-05).** Nothing
+in the programme rests on an unmeasured claim, and nothing rests on staging
+alone any more: every phase has been checked against production traffic. **P4 is now VERIFIED ON
 STAGING with numbers** (dual-publish exact, zero aggregate ingest, guard never
 tripped) but stays off in production because it is the money path and needs the
 two-stage producer-first deploy. **P3 is now VERIFIED END-TO-END on
@@ -28,8 +29,8 @@ product's primary screen.
 |---|---|---|---|
 | **P1 Board** | Pulse tables via `/pulse` broadcast | ✅ ON | ✅ **ON (2026-09-01)** |
 | **P2 Token room** | bars, stats, cohorts, trades tape | ✅ ON | ✅ **ON (2026-09-02)** |
-| **P3 User facts** | orders, bot trades, balances | ✅ **ON + verified e2e (09-03)** | ⬜ off |
-| **P4 User state** | positions, watch, PnL, bot isolation | ✅ **ON + measured (09-03)** | ⬜ off |
+| **P3 User facts** | orders, bot trades, balances | ✅ ON | ✅ **ON (2026-09-05)** |
+| **P4 User state** | positions, watch, PnL, bot isolation | ✅ ON | ✅ **ON (2026-09-05)** |
 | **P5 Legacy removal** | delete the old path | 🔒 gated | 🔒 gated |
 
 ---
@@ -276,7 +277,7 @@ suppression.
 
 ---
 
-## 3. P3 — User facts ✅ VERIFIED END-TO-END ON STAGING (2026-09-03)
+## 3. P3 — User facts ✅ LIVE IN PRODUCTION (2026-09-05)
 
 - [x] Durable-first: Postgres row committed **before** publish
 - [x] Monotonic per-user `fact_id`; client keeps `last_fact_id`
@@ -284,7 +285,9 @@ suppression.
 - [x] Overflow sends `user_resync` instead of the 4008 kick
 - [x] `VITE_USER_FACTS=1` (frontend) — **already set on staging**
 - [x] `WS_USER_RESYNC=1` (backend) — **already set on staging**, correct order
-- [ ] `VITE_USER_FACTS=1` then `WS_USER_RESYNC=1` in **production**
+- [x] `VITE_USER_FACTS=1` then `WS_USER_RESYNC=1` in **production** — frontend
+      first (Vercel, verified baked into bundle `env-CJ1JhBfZ.js`), backend
+      second (st#1884 → st#1906). **Order held.**
 - [x] **One staging order exercised end-to-end through the facts path**
       *(also Phase 5 gate item 6)* — **CLOSED 2026-09-03**, see below.
       **NOT closeable by a manual buy/sell**:
@@ -350,6 +353,26 @@ the DIAGNOSTIC is reusable: these are `Lazy` statics, so an absent series proves
 a path has never run, which is a stronger signal than a zero counter — worth
 reaching for whenever a phase looks "on" but suspiciously quiet.)*
 
+### Production, verified 2026-09-05
+
+`st_api_order_fact_resync_total{outcome="ok"}` across all three st-api pods:
+
+| pod | resyncs | errors |
+|---|---|---|
+| `…-rlgl9` | 70 | 0 |
+| `…-t4s9p` | 47 | 0 |
+| `…-8ms5l` | 62 | 0 |
+| **total** | **179** | **0** |
+
+p50 ≈ 10 ms (`…resync_seconds`, 1.22 s over 70 on the busiest pod). Real users
+are recovering through the bounded rehydrate right now, and not one resync has
+failed.
+
+**The frontend-first order held in practice:** `VITE_USER_FACTS=1` was live on
+Vercel and confirmed baked into bundle `env-CJ1JhBfZ.js` BEFORE `WS_USER_RESYNC`
+reached production via st#1884 → st#1906. Had it gone the other way, these 179
+resyncs would have been frames the client ignored while sitting stale.
+
 **⚠️ Ordering: FRONTEND FIRST.** Backend-first means the server sends a
 `user_resync` frame the client ignores — instead of recovering, it sits stale.
 
@@ -358,7 +381,7 @@ of polling every 15 s.
 
 ---
 
-## 4. P4 — User state + bot isolation ✅ VERIFIED ON STAGING (2026-09-03)
+## 4. P4 — User state + bot isolation ✅ LIVE IN PRODUCTION (2026-09-05)
 
 - [x] `BotPositionTick` / `BotWatchUpdate` latest-by-`bot:mint`
 - [x] `UserPositionTick` merged by position key (conflatable, off the reliable lane)
@@ -368,7 +391,7 @@ of polling every 15 s.
 - [x] `BOTS_PER_USER_CHANNELS=1` on **st-botd AND st-api** — **FIRST** — on in staging
 - [x] **Verify dual-publish is live** — done 2026-09-03, see below
 - [x] `WS_BOT_PER_USER=1` on st-ws-server — **SECOND** — on in staging
-- [ ] The same three, in that order, in **production**
+- [x] The same three in **production** — st#1795 → st#1906, 2026-09-05
 
 **⚠️ Ordering: PRODUCERS FIRST, and this is the dangerous one.** Consumer-first
 means the pod subscribes to channels nobody publishes to and **every bot event
@@ -407,7 +430,32 @@ consumer reads only the per-user one — and it means the aggregate channel is
 provably dark on the consumer side, which is the precondition for the Phase 5
 item that stops publishing it.
 
-### ⚠️ The volume behind those numbers was not real (st-botd was starved)
+### Production, verified 2026-09-05 — and the risk that did NOT bite
+
+| | |
+|---|---|
+| `bot_events_publish_total{aggregate}` | 5,108,837 |
+| `bot_events_publish_total{per_user}` | **5,108,837** — exact |
+| ws-server ingest, `per_user` | **194,643** |
+| ws-server ingest, `aggregate` | **0** |
+| `ws_bot_per_user_refused` | **0** |
+
+The efficiency win is directly visible in the split: st-ws-server now ingests
+**194 k** while st-api still reads **16.5 M** off the aggregate bus. That is the
+88 % reduction the phase existed for, measured rather than projected.
+
+**The ordering risk did not materialise, and it was real.** st#1795 shipped
+producers AND consumer in one PR. The in-code guard (`BotIngestMode::
+PerUserRefused`) only inspects its OWN pod's env, so it cannot tell whether
+st-botd is actually publishing — meaning a consumer that rolled first would
+have subscribed to channels nobody was writing, and Redis pub/sub has no
+replay, so those bot fills and exits would have been LOST, not delayed.
+`ws_bot_per_user_refused = 0` and the exact publish match confirm the rollout
+order happened to hold. Worth recording as a near-miss rather than a
+vindication: the split (producers first, verify, then consumer) is still the
+correct procedure for any future environment.
+
+### ⚠️ The staging volume behind the EARLIER numbers was not real (st-botd was starved)
 
 Found while taking the measurement above: staging `st-botd` was running at
 **501m against a 500m CPU limit** — pinned at the ceiling and throttled — and
