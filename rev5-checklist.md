@@ -269,6 +269,17 @@ merge commit of st#1834:
 | **`dup`** | **0** — across all 341,443 frames |
 | `ws_room_seq_gap_total` | never incremented |
 
+**Confirmed in PRODUCTION 2026-09-05**, both pods:
+
+| | pod A | pod B |
+|---|---|---|
+| `ok` | 4,596,434 | 4,592,470 |
+| **`reset`** | **1** | **1** |
+| **`dup`** | **absent (0)** | **absent (0)** |
+
+The new verdict fires on live production traffic and `dup` is zero across
+9.19 M frames.
+
 Room restarts are not rare: ~2,300/day per pod, every one of them previously
 mislabelled as duplicate delivery. **Consequence for this document:** any `dup`
 figure recorded before this fix — including P2's "6.3% duplicates suppressed"
@@ -698,23 +709,39 @@ peaks at ~30 sessions ≈ 40 MiB — capacity is a non-issue at current scale.
 
 ## 10. Recommended next order
 
-**Standing decision (2026-09-03):** no more promotions to production for now.
-All phases get verified on staging first; fixes go to production directly later,
-in one deliberate pass. So everything below is staging work.
+**Rev 5 is COMPLETE (2026-09-05).** All four phases are live in production and
+verified on real traffic. The 2026-09-03 staging-first hold served its purpose
+and is now spent — every phase was proven on staging before promotion.
 
-1. **Firehose flags** (§5) — both change live delivery, neither is gated. The
-   only Rev 5-adjacent work left that is not blocked on a decision.
-2. **Production cutover for P3 + P4**, when the standing staging-first hold is
-   lifted. Order is not negotiable: P3 frontend-first, P4 producers-first.
-3. **Phase 5** — still gated, still not starting. Every condition LISTED in §6
+What remains is adjacent, not Rev 5 itself:
+
+1. **Firehose flags** (§5) — `WS_ENFORCE_VIEWPORT_DEFAULT` and
+   `WS_LIFECYCLE_REPLAY` in production. Neither is frontend-gated, so both
+   change live delivery the moment pods restart.
+2. **Phase 5** — still gated, still not starting. Every condition LISTED in §6
    is now green, but that table has gaps (numbering `1-7, 13-15`, and a "11
    conditions" claim that matches neither). Reconcile the list before reading
    the gate as passed — see the warning in §6.
 
-~~Exercise P3~~ — **done 2026-09-03**, closed Phase 5 gate item 6.
-~~Re-read P4's volumes~~ — **done**: dual-publish still exact at 5,348,301 on
-both channels (35x the first sample), consumer 2,818,277 per-user / 0 aggregate,
-guard 0, shedding down to 2.3%.
+~~Exercise P3~~ — done 2026-09-03, closed Phase 5 gate item 6.
+~~Re-read P4's volumes~~ — done.
+~~Production cutover for P3 + P4~~ — **done 2026-09-05** (st#1884, st#1795 →
+st#1906). Both orderings held.
+
+### Production issues found while verifying — NOT Rev 5
+
+Recorded here because they surfaced during this work and could easily be
+mistaken for it. Verified against `main`: none of this programme's code was in
+production when either began. Both are pre-existing and load-driven.
+
+- **TRE-2558 (High)** — `bot_log` is classed `Critical` in st-botd and arrives
+  at **619/s** against a queue sized for "tens per second", so the protected
+  lane overflows and can evict a genuine `bot_trade_closed`. 720 critical
+  drops/hour. One-line fix: reclassify as `ShedFirst`.
+- **TRE-2559 (Medium)** — bots whose wallet holds 0 SOL retry an impossible
+  sell every ~15 min forever with no backoff. Amplifies TRE-2558 (every retry
+  emits `bot_log`) and pages `critical` continuously on a condition only the
+  user can resolve.
 
 ### Done since the last revision
 
@@ -725,11 +752,12 @@ guard 0, shedding down to 2.3%.
 - **staging st-botd resized** (st#1879) — §4, and it invalidated earlier staging
   volume figures
 
-**Caveat, updated.** The old version of this line said "every measurement in this
+**Caveat, twice updated.** The original line said "every measurement in this
 programme was P1 only". That is no longer true: P2 has 24 h of staging plus
-production, and P4 now has staging numbers. **As of 2026-09-03 no phase rests on
-the architecture doc alone** — P1 has a production soak, P2 production traffic,
-P3 a real order end-to-end, P4 numbers at genuine load. Two live corrections are worth
+production, and P4 now has staging numbers. **As of 2026-09-05 every phase is
+verified against PRODUCTION traffic** — P1 a full-day soak, P2 9.19 M frames
+with the `reset` fix live, P3 179 successful user resyncs with zero failures,
+P4 exact dual-publish with zero guard refusals. Two live corrections are worth
 carrying forward: staging `dup` rates quoted before st#1834 were inflated by
 room restarts and are not duplicate suppression, and staging bot-event volumes
 quoted before st#1879 were taken at roughly a fiftieth of real load.
