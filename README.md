@@ -7,8 +7,17 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
-- **[multi-chain-data-platform-architecture.md](multi-chain-data-platform-architecture.md)**
-  — **rev 1 (2026-09-10), plan of record** for the multi-chain / multi-region
+- **[multi-chain-data-platform-final-architecture.md](multi-chain-data-platform-final-architecture.md)**
+  — **ARCHITECTURE OF RECORD (2026-09-11).** Reconciles rev 1 against the independent review and
+  against `origin/main` @ `ad3eb1213` + production: correctness before durability (height-independent
+  event ids, per-height status markers, `SlotGate` confirmed/provisional views, field-class apply),
+  bot money safety via Postgres order intents + resolver, paper/live split, Redpanda 3×RF3 after the
+  adapter is correct, ClickHouse on the confirmed view, rev 5 real-time plane kept, CDN fan-out and
+  regions on measured gates. P0–P3 roadmap with a step-by-step migration and scaling triggers.
+- [multi-chain-data-platform-independent-review.md](multi-chain-data-platform-independent-review.md)
+  — independent red-team review of rev 1 (2026-09-10); verified and adjudicated in the final doc §4–§6.
+- [multi-chain-data-platform-architecture.md](multi-chain-data-platform-architecture.md)
+  — rev 1 (2026-09-10), **superseded**; kept as the audit trail. Was the plan of record for the multi-chain / multi-region
   pipeline: durable normalized-event log (Redpanda) per chain home-region for
   ClickHouse/bots/notifications; rev 5 real-time plane kept on Redis Pub/Sub
   with relayed edges; one ClickHouse cluster per region with a DB family per VM

@@ -1,3 +1,8 @@
+> **SUPERSEDED (2026-09-11)** by [`multi-chain-data-platform-final-architecture.md`](multi-chain-data-platform-final-architecture.md),
+> the architecture of record. This rev 1 is kept unmodified below as the audit trail. It read a tree
+> 1,138 commits behind `origin/main`; its decoder-vs-registry emission point, bot money-safety claim,
+> single-broker plan, NATS rejection and Phase 0 are corrected in the final document §6.2.
+
 # Multi-Chain Data Platform — Target Architecture (rev 1)
 
 **Date:** 2026-09-10 · **Author:** architecture review requested by Anand
