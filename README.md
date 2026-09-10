@@ -6,6 +6,16 @@ single code repo live here, outside `solana-terminal/`.
 
 ## Docs
 
+### Platform architecture
+- **[multi-chain-data-platform-architecture.md](multi-chain-data-platform-architecture.md)**
+  — **rev 1 (2026-09-10), plan of record** for the multi-chain / multi-region
+  pipeline: durable normalized-event log (Redpanda) per chain home-region for
+  ClickHouse/bots/notifications; rev 5 real-time plane kept on Redis Pub/Sub
+  with relayed edges; one ClickHouse cluster per region with a DB family per VM
+  type; Redis demoted from the indexer's persistence; six-phase migration from
+  the code as it is. Evaluates Kafka/Redpanda/NATS/Redis Streams against the
+  measured workload.
+
 ### Node pools (one per production node pool — what runs there, why, and the migration record)
 - **[apparm.md](apparm.md)** — app-tier node (`apparm`, D4pls_v6, 4c/8GB ARM,
   **System**, autoscale 1→3): runs st-api / st-ws-server / st-ai. The 2026-08-22
