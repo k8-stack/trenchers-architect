@@ -1,28 +1,52 @@
-# ADR-008: Query routing and serving
+# ADR-008: Serving and query routing
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14). Replaces rev 1's per-chain `st-serve-{chain}`.
 
 ## Context
-Three serving surfaces (st-api, st-indexerd HTTP, evm-api) with different auth/CORS/rate-limit postures; the FE holds four base URLs; board/terminal are served by the singleton ingest process (60–90 s blackout per deploy); the EVM board is a chain-wide query per poll; three services read ClickHouse directly with inconsistent guards; the AI relay forwards model SQL uninspected; no freshness headers.
+Four serving surfaces with different contracts exist (C §1):
+- **st-api:** HPA 2–3, no timeouts or load-shedding, a Postgres check on every authenticated request.
+- **st-indexerd HTTP:** singleton, 26 routes, no concurrency limit, per-call ClickHouse clients, uncached Helius RPC per request on `/holders` and `/top-traders`; binds only after leadership plus hydrate plus DDL, so every deploy is a 60–90 s outage.
+- **evm-api:** one chain per process, no auth, `CORS: Any`, no rate limit, several uncached ClickHouse routes, and a Redis writer.
+- **st-ws-server:** relays; guest downgrade; no Origin or per-IP limits.
+
+The FE holds 4–5 first-party base URLs, and on ft-1 picks the chain by address shape. Every ClickHouse reader shares one user and a 56-query-per-user cap. Terminal HTTP doubled in two days (D §8).
 
 ## Decision
-- **One gateway shape** `/{chain}/…` (Solana aliases kept), path-routed at Cloudflare/nginx to `st-serve-{chain}`; a chain registry check at the gateway; chain-neutral wire fields.
-- **Serving out of the ingest process**: `st-serve-{chain}` (stateless) answers board/card/snapshot/search from the builder's snapshot and history through chproxy; `evm-api` merges into it; `st-api` keeps users/money/bots with reads regionalizable and writes home-only; `st-ws-server` unchanged (per-chain subscriptions).
-- **chproxy in front of every ClickHouse reader**: per-consumer users, quotas, `KILL` on overrun, replica selection (sink vs read replica), response cache; workload classes `interactive`/`background`/`ai`; every statement guarded.
-- **Freshness headers** on every serving response (`X-Data-Height`, `X-Data-Age-Ms`, `X-Board-Epoch/Tick`, `X-Settled-Through`) and per-chain SLOs.
-- **Caching by data class**: board/cards/aligned candles at Cloudflare and in serve (seconds); per-user data never.
-- Read-path debts (mint-first `trades_v2`, decimals-aware `trader_pnl_daily`, candle MV trust boundary, `creates(creator)` index, bounded `wt.fills`) closed as part of Stage 5.
+1. **`st-market`: one stateless, multi-chain read service per region**, horizontally scaled.
+   - It replaces st-indexerd HTTP and evm-api.
+   - Routes: `/chains`, `/{chain}/pulse/*`, `/{chain}/terminal/{token}/*`, `/{chain}/search`, `/{chain}/tokens/{token}`. Solana aliases (`/pulse/*`, `/terminal/{mint}/*`) are kept for one FE release.
+   - It holds **replicated per-chain read models**: snapshot from `st-state` at boot plus `rt.{chain}` deltas (in-region bus at home, `rt` topic at edges), with an epoch/tick consistency check and resync.
+   - A process may serve a subset of chains (`CHAINS=`); **Solana runs in its own pool from day one**.
+   - Each chain has a registry `read_model_budget_bytes`; the read model must fit it.
+   - Bootstrap: in Stage 1 from an indexer snapshot RPC plus the existing Redis bus deltas (no broker needed); from Stage 3 from the `st-state` Blob checkpoint mirror (never a thundering herd on the leader). Pod ready ≤ 30 s is a gate.
+   - Every response carries `X-Tick: {epoch}.{tick}`; reads are monotonic per client (sticky routing by client id, or refuse to serve a tick older than the client's last). CDN caching applies only to tick-independent or settled responses.
+2. **One public read hostname with the chain in the path**, e.g. `market.*`, plus `ws.*` and `api.*`. Cloudflare and ingress route by host and path. The FE derives every URL from `/chains` and an explicit route chain (`/{chain}/terminal/{token}`).
+3. **History queries** go st-market / st-api → chproxy → ClickHouse read replica, under per-workload users, deadlines and concurrency limits. Uncached raw scans are forbidden on public routes: each public query shape must hit a rollup, projection or bounded window, and must have a cache or single-flight gate.
+4. **CDN caching is part of the contract.** Settled candle windows, token metadata, images and `/chains` carry `s-maxage`, and Cloudflare cache rules are managed as code.
+5. **Point lookups** (tx by signature, wallet history) are served from Postgres or an indexed KV table, not from ClickHouse scans (ADR-005 §9).
+6. **Paid RPC never sits on a public request path** without a cache, per-chain budget and circuit breaker. Balances and funding come from the state builder or a bounded enrichment job.
+7. **Every server:**
+   - request timeouts and load-shedding (429/503 with reason);
+   - per-IP and per-user limits at the edge and origin;
+   - Origin checks on ws;
+   - `/metrics` on an internal port;
+   - `ST__SERVER__ENVIRONMENT` set explicitly per environment.
+8. **st-api authentication stops hitting Postgres per request:** a short-TTL session/auth cache (Stage 0.9), which is also the prerequisite for regional read-only st-api.
 
 ## Alternatives considered
-- A new unified gateway service in Rust: unnecessary; the three origins share a query grammar and path routing suffices.
-- Keep serving inside the adapter for RAM locality: the builder's snapshot is the RAM; serve reads a copy; the blackout and coupling are not worth the locality.
-- Direct ClickHouse access with per-service guards: today's shape; three unguarded statements exist; rejected.
+- **`st-serve-{chain}` per chain** (rev 1). Rejected: N deployments, N sets of alerts and N release trains for identical code.
+- **A unified gateway service** (new binary). Rejected: host/path routing already exists at Cloudflare and ingress.
+- **GraphQL layer** (Bitquery-style). Rejected: no consumer needs arbitrary queries; public query shapes must be fixed and cacheable.
+- **Keep serving in the ingest process with a warm standby.** Rejected: reads cannot scale independently, and deploys still couple.
 
 ## Why
-Users must never notice an ingest deploy; a chain must be addressable by name, not by address shape; ClickHouse must be protected from its readers as a policy, not per query.
+Serving capacity and regions become a pod count, and ingest deploys stop being user-visible. Per-chain isolation on the read side is achieved with bulkheads and optional `CHAINS=` pools instead of per-chain services.
 
 ## Consequences
-`st-serve` per chain; FE on `/chains`; chproxy as a required component; evm-api retired; Cloudflare rate rules in the repo.
+- `st-state` must expose a snapshot RPC and publish deltas with a monotonic `(epoch, tick)` per chain.
+- The FE chain registry and explicit chain routes are needed before chain #3.
+- evm-api and st-indexerd HTTP are deleted after parity.
 
 ## Revisit when
-Serve-side merges across sharded builders are needed (elephant chain trigger).
+- A single chain's read model exceeds ~50 % of a st-market pod's memory: dedicated `CHAINS=` pool.
+- A public API product for third parties is launched: an API gateway with keys and quotas.

@@ -1,0 +1,167 @@
+Row 1:
+──────
+h:          16185160524313124973
+n:          10888
+avg_ms:     8848
+p95_ms:     60008
+max_ms:     69270
+avg_rows:   29.61 million
+avg_rbytes: 2.27 GiB
+max_mem:    419.93 MiB
+exc:        950
+total_s:    96333
+q:          SELECT groupUniqArray(trader) AS buyers FROM pulse.trades WHERE mint = 'y8f9WhcWuaYoXfNGkaRCp3DunfygQoWGHjRooVGpump' AND side = 'buy' GROUP BY slot HAVING uniqExact(signature) >= 4 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333,
+
+Row 2:
+──────
+h:          1463800501460644792
+n:          26535
+avg_ms:     1796
+p95_ms:     5564
+max_ms:     61001
+avg_rows:   15.20 million
+avg_rbytes: 854.63 MiB
+max_mem:    3.73 GiB
+exc:        945
+total_s:    47645
+q:          SELECT toUInt64(count()) AS tx_count, toUInt64(countIf(side='buy')) AS buy_count, toUInt64(countIf(side='sell')) AS sell_count, toUInt64(sum(sol_amount_lamports)) AS vol_lamports, toUInt64(sum( multiIf( fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.10)), toUInt6
+
+Row 3:
+──────
+h:          5225078199918366947
+n:          25154
+avg_ms:     708
+p95_ms:     1091
+max_ms:     6350
+avg_rows:   15.27 million
+avg_rbytes: 775.15 MiB
+max_mem:    27.47 MiB
+exc:        339
+total_s:    17800
+q:          SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHERE mint = 'H1QFMafZBuGZJyYsU7ehAhLUJ2qC4Z1U5PL2eViFkr2T' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usa
+
+Row 4:
+──────
+h:          5363766953546551016
+n:          2875
+avg_ms:     2505
+p95_ms:     9748
+max_ms:     60663
+avg_rows:   17.95 million
+avg_rbytes: 939.32 MiB
+max_mem:    33.03 MiB
+exc:        5
+total_s:    7201
+q:          SELECT max(if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0, if(venue IN ('boop', 'daos
+
+Row 5:
+──────
+h:          6873843323199776468
+n:          1568
+avg_ms:     2789
+p95_ms:     20357
+max_ms:     60054
+avg_rows:   17.98 million
+avg_rbytes: 1.64 GiB
+max_mem:    441.88 MiB
+exc:        38
+total_s:    4373
+q:          SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now(
+
+Row 6:
+──────
+h:          12971740819102548762
+n:          12999
+avg_ms:     190
+p95_ms:     200
+max_ms:     12374
+avg_rows:   48.35 thousand
+avg_rbytes: 5.71 MiB
+max_mem:    37.56 MiB
+exc:        0
+total_s:    2464
+q:          SELECT creator, create_slot, anchored, snipers, bundlers, insiders FROM pulse.cohorts WHERE mint = 'y8f9WhcWuaYoXfNGkaRCp3DunfygQoWGHjRooVGpump' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, ma
+
+Row 7:
+──────
+h:          9927770314005195264
+n:          47407
+avg_ms:     46
+p95_ms:     28
+max_ms:     6986
+avg_rows:   125.06 thousand
+avg_rbytes: 6.41 MiB
+max_mem:    3.03 MiB
+exc:        210
+total_s:    2181
+q:          SELECT toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot, toUInt64(sum(trades)) AS cnt FROM pulse.mint_daily WHERE mint = 'DNUrU646mTtFaodmxAXTp78xQQ1RSHV8CQu5JqT2rFsj' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 
+
+Row 8:
+──────
+h:          9111481843616717644
+n:          25507
+avg_ms:     75
+p95_ms:     118
+max_ms:     13173
+avg_rows:   1.08 million
+avg_rbytes: 54.50 MiB
+max_mem:    7.49 MiB
+exc:        0
+total_s:    1921
+q:          SELECT max(high) AS max_high, toUnixTimestamp(min(ts)) AS min_ts_unix FROM pulse.candles_1s WHERE mint = 'yhbVAGBYsoNGgq1MffQrtSTqZmhrifVy4ZbP8aVpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000
+
+Row 9:
+───────
+h:          17689815652264087025
+n:          1820
+avg_ms:     883
+p95_ms:     2099
+max_ms:     7941
+avg_rows:   13.74 million
+avg_rbytes: 693.06 MiB
+max_mem:    16.42 MiB
+exc:        0
+total_s:    1606
+q:          SELECT min(slot) AS slot FROM pulse.trades WHERE mint = '41HaQZ7n9tSp9moEaAbkxtH9EJC5CmtmHbFk2jd2pump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_e
+
+Row 10:
+───────
+h:          17769221098148179448
+n:          278
+avg_ms:     4493
+p95_ms:     19695
+max_ms:     60831
+avg_rows:   21.43 million
+avg_rbytes: 1.26 GiB
+max_mem:    63.67 MiB
+exc:        4
+total_s:    1249
+q:          SELECT groupUniqArray(trader) AS buyers FROM pulse.trades WHERE mint = 'AYXEP8UhLoUThJ1GPTNpmjXfag3fPKKzvpjQoHuamoon' AND side = 'buy' AND venue = 'moonshot' GROUP BY slot HAVING uniqExact(signature) >= 4 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_ext
+
+Row 11:
+───────
+h:          8493800323328751251
+n:          2102
+avg_ms:     568
+p95_ms:     75
+max_ms:     39059
+avg_rows:   125.48 thousand
+avg_rbytes: 6.35 MiB
+max_mem:    3.02 MiB
+exc:        0
+total_s:    1195
+q:          SELECT toUInt64(min(min_slot)) AS slot FROM pulse.mint_daily WHERE mint = '41HaQZ7n9tSp9moEaAbkxtH9EJC5CmtmHbFk2jd2pump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_fil
+
+Row 12:
+───────
+h:          7270960775032832221
+n:          1831
+avg_ms:     504
+p95_ms:     952
+max_ms:     9010
+avg_rows:   15.07 million
+avg_rbytes: 872.86 MiB
+max_mem:    122.82 MiB
+exc:        21
+total_s:    924
+q:          SELECT trader, sumIf(sol_amount_lamports, side = 'buy') / 1e9 AS bought_sol, sumIf(sol_amount_lamports, side = 'sell') / 1e9 AS sold_sol, sumIf(token_ui, side = 'buy') AS bought_tokens, sumIf(token_ui, side = 'sell') AS sold_tokens, countIf(side = 'buy') AS buy_count, countIf(side = 'sell') AS sell_

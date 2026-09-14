@@ -1,100 +1,80 @@
-# External research — synthesis
+# External research: synthesis (rev 2)
 
-*Three primary-source research reports were produced for this package on 2026-09-12. This file is the synthesis: what the researched systems do (**FACT**), what we learn (**INFERENCE**), what we adopt (**RECOMMENDATION**). Every FACT below is cited in the underlying report; nothing here is asserted about a competitor beyond what its own material or first-hand observation supports.*
-
-| Report | Scope |
-|---|---|
-| [`competitors-and-data-infra.md`](competitors-and-data-infra.md) | Axiom, GMGN, BullX, Padre, Nova, Trojan, Photon, Bloom, Maestro; Helius LaserStream, Yellowstone, Shyft, Firehose/Substreams, Goldsky, SQD, Envio, Dune, Nansen, Allium, Bitquery, QuickNode Streams, Alchemy, Ponder |
-| [`clickhouse-distributed-patterns.md`](clickhouse-distributed-patterns.md) | ClickHouse sharding/replication, multi-region, tiering/object storage, write patterns, schema, multi-tenancy, routing, backups, Keeper, blockchain case studies (CryptoHouse, Goldsky, Coinhall) |
-| [`streaming-redis-multiregion-ingestion.md`](streaming-redis-multiregion-ingestion.md) | Kafka, Redpanda, NATS JetStream, Redis Streams, Event Hubs, Pulsar, WarpStream/AutoMQ; Redis at scale; multi-region patterns (AWS, Google SRE, Cloudflare post-mortem, Slack cells, Figma, Netflix); blockchain ingestion semantics (Firehose, Solana commitments, EVM finality, Robinhood Chain docs, Alchemy); capacity numbers; Azure prices from the retail API |
-
-Also: [`prior-work.md`](prior-work.md) (the three earlier architecture docs and the verified facts carried forward) and the four code traces (`code-trace-*.md`, `code-audit-clickhouse-schema.md`, `code-inventory-redis.md`).
+*2026-09-14. Synthesis of `competitors-and-indexers.md` (E) and `infra-building-blocks.md` (F), both primary-source reports with a URL on every fact. This file keeps the three categories the brief asked for strictly apart: **FACT** (what the researched system actually does, with the report section holding the citation), **INFERENCE** (what that teaches us), **RECOMMENDATION** (what we build, with a pointer to the ADR). If a competitor claim could not be substantiated, it is listed as such and not used.*
 
 ---
 
-## 1. Competitor terminals
+## 1. Trading terminals (our direct competitors)
 
-**FACT**
-- No trading terminal publishes anything about its data stores; zero evidence for ClickHouse/Postgres/Redis/Kafka at Axiom, GMGN, BullX, Photon, Padre, Nova. Trojan's job posts are the only stack disclosure in the category (TypeScript/Bun, Postgres + ClickHouse + Redis + Opensearch, Kafka/Redpanda, AWS EKS, self-run Solana RPC/indexing nodes; no Rust).
-- Axiom: nine `cluster-gcp-*` WebSocket regions (user-selectable), uWebSockets serving tier, Next.js on Vercel behind Cloudflare, per-chain service fleets replicated by name (`*-base`, `*-bnb`, `*-eth`, `*-robinhood`), a **write path on a separate apex on bare EC2 in Singapore with no CDN**, and a browser client that health-pings five relays (Jito, Nozomi, 0slot, Astralane, Helius Sender) and routes by measured latency; Turnkey for keys; durable nonce accounts.
-- GMGN: one anycast Cloudflare hostname, Envoy upstream, "multi-region deployment… order submission under 0.3 seconds end-to-end" as the only infra claim; a public Ed25519-signed API with leaky-bucket weights; supports `sol/bsc/base/eth/robinhood/arc/stable`.
-- BullX: six named edges (Tokyo, Frankfurt, Amsterdam, London, US-W, US-E) gated behind a fee tier; API Gateway + CloudFront backend. Padre: on-chain arbitration of fan-out submission (a program finalizes the fastest, discards the rest). Bloom: EU1/US1 routing, seven chains incl. Robinhood and Arc. Maestro: twelve chains. Photon: effectively Solana-only now.
-- Robinhood Chain and Arc appear in GMGN, Bloom, Maestro and Axiom's CT records — a convergent, very recent chain addition.
-- Nobody publishes a latency number; the relay vendors do (Nozomi "same-slot at median", Jito "50 ms ticks").
+| System | FACT | INFERENCE | RECOMMENDATION |
+|---|---|---|---|
+| **Axiom** | Its own Rust Engineer job post (Austin, ~2026-09-01) names Postgres, Redis, Kafka and ClickHouse; Solana and EVM real-time indexing "where ten milliseconds is a product difference"; 100 k+ lines of Rust; Geyser/gRPC ingest; WebSocket fanout (E §1.1). First-hand network observation: regional `cluster-gcp-*` ws origins behind Cloudflare, a non-CDN transaction host on AWS ap-southeast-1, per-chain fleets by DNS name including Robinhood, BNB, ETH and Base (E §1.1). | Our component *classes* match the category leader; the gap is operating model (per-chain fleets, regional ws, a separate write path), not technology choice. Their public latency bar is 10 ms per hop. | Keep Rust + Redis + ClickHouse; adopt a Kafka-protocol log (ADR-004); separate the write hostname from regional read/ws hostnames (ADR-007). Do **not** copy per-chain fleets (ADR-006). Measure per-hop latency against a stated budget (`observability.md`). |
+| **GMGN** | README claims "multi-region deployment, millisecond response — order submission under 0.3 seconds end-to-end"; chain list includes sol/bsc/base/eth/robinhood; `openapi.gmgn.ai` shows Envoy behind Cloudflare (E §1.2). | Envoy suggests Kubernetes; no data-store disclosure. | Nothing architecture-specific to adopt beyond confirming Robinhood is a contested chain. |
+| **Trojan** | Job posts: TypeScript (Bun), Postgres and/or ClickHouse; an EVM backend role (E §1.3). | ClickHouse is common in this category. | — |
+| **DEX Screener, Birdeye, Mobula, Photon, BullX, Padre** | Custom indexers; no storage/streaming/reorg disclosures found (E §1.4–1.8). | Little to learn from public material. | Not used as evidence. |
+| **Codex** (data API) | Commitment is a per-subscription parameter: `Preprocessed` (Solana only), `Processed`, `Confirmed`; "on Base, `Processed` streams unconfirmed Flashblocks"; reorg-aware candles recompute; stable `eventId` for idempotent delivery (E §1.6). | Commitment as a first-class tier lets one pipeline serve trading UIs (earliest signal) and storage (confirmed). | `ChainEvent.commitment` + `FinalityGate` views (ADR-009); stable `event_id` (ADR-014); candles recompute on correction. |
+| **Moralis** | Streams send two payloads per event: unconfirmed then confirmed, possibly out of order; only confirmed is billed (E §1.7). | Double delivery with upsert on stable id is simple and robust. | Consumers upsert/dedupe by `event_id`; provisional → confirmed is a state transition, not a second fact. |
 
-**INFERENCE**
-- Multi-chain at the incumbents is fan-out-by-copy (Axiom's DNS shows it), not a chain-agnostic pipeline; it works for them at their team size and is exactly the trajectory our EVM lane is on.
-- Region selection is a product decision: Axiom exposes it, GMGN hides it. Both split the CDN-fronted read path from a bare-metal write path near the leader.
-- The category's competitive surface is chain count, region count and relay set — all three are deployment patterns, which is what this package makes cheap.
+**Unsubstantiated and not used:** internal architectures of Codex, Birdeye, DEX Screener, Mobula, Chainbase, Token Terminal (E §5).
 
-**RECOMMENDATION**
-- Adopt the read/write split at the DNS level when execution latency becomes a product feature (out of scope here; noted in `multi-region-architecture.md`).
-- Do not copy per-chain fleets; make chain an instance of a platform (ADR-006).
-- Start with geo steering (GMGN's model); user-selectable regions only if measured insufficient (ADR-007).
+## 2. Blockchain data infrastructure with published architecture
 
-## 2. Data-infrastructure comparables
+| System | FACT | INFERENCE | RECOMMENDATION |
+|---|---|---|---|
+| **StreamingFast Firehose / Substreams** | Merged-block files (dbin, 100 blocks) in object storage (S3/GCS/Azure/Ceph); `ForkStep {NEW, UNDO, FINAL}`; opaque cursors; `final_blocks_only`; clients must persist cursors (E §2.1). | Durable log = object storage; live tail in memory; reorgs are stream steps. | Raw spool in Blob with height bundles (ADR-013); `HeightMarker{Undo,Final}` (ADR-009); cursor-based checkpoints (ADR-014). |
+| **Coinbase ChainStorage / ChainNode** | Raw blocks as blob objects + KV metadata (S3 + DynamoDB); reorgs as a strictly ordered +/- event log with monotonic sequence, canonical = highest sequence per height; ingestion separated from parsing; 1,000–1,500 blocks/s. Later **carved Solana out** of the 60-chain generic design ("lowest common denominator"; Geyser + parallel RPC into a dedicated Kafka cluster; 12× throughput) (E §2.2). | Keep raw data so parsers can be re-run; a single generic abstraction for all VMs fails at Solana's rate. | Separate raw spool from decode (ADR-013); Solana keeps a dedicated adapter under the shared contract (ADR-006). |
+| **Goldsky** | 2023: Redpanda + Flink + ClickHouse `ReplacingMergeTree`. 2026 (CTO post): Turbo on DataFusion reads history from a ClickHouse data lake, then switches to WarpStream at the tip; backfill 50 k → 600 k rows/s by moving from per-message Avro to Arrow batches; at-least-once with two-phase checkpointing; reorgs as DELETE markers (E §2.5). | Brokers are for the tip; backfill belongs to columnar storage; Goldsky left self-run Redpanda for an object-store Kafka. | Backfill from raw spool / ClickHouse in batches, never through the broker (ADR-003, ADR-004); at-least-once + idempotent sinks. |
+| **Allium** | Reorg detection by parent-hash mismatch and walkback; "Default" (post-confirmation) vs "Latest" tiers; four consumer rules (store hash, write idempotently, recompute derived state, set depth by exposure); published confirmation table (Ethereum 12, Base 15, Arbitrum 300, BSC 15, Polygon 50, Solana 1 slot at `confirmed`) (E §2.4). | Depth is per chain and per exposure. | Registry finality depths seeded from this table, then measured (ADR-009). |
+| **Dune** | Parquet + Delta Lake + Trino; raw data minutes after finality; curated hourly (E §2.3). Iceberg-internally claim **not substantiated**. | A lake fits hourly analytics, not a trading terminal's live path. | No lake now (target §8). |
+| **Bitquery** | Kafka proto streams, 4-hour retention, duplicates possible, no ordering guarantee; ClickHouse over 40 chains (E §2.6). | Commercial feeds push dedupe to consumers. | Consumers never assume exactly-once. |
+| **Nansen; CryptoHouse** | Nansen: > 100 TB, BigQuery → ClickHouse Cloud. CryptoHouse: Solana `transactions` 581.6 B rows / 166 TiB compressed; `ReplacingMergeTree` for at-least-once; MVs turn 1.8 s scans into 7 ms (E §2.7–2.8). | Full raw Solana history is two orders of magnitude beyond what a terminal needs; MVs are the read-cost lever. | Store decoded facts + rollups, not raw ledger, in ClickHouse (ADR-005). |
+| **Helius** | LaserStream: ~24 h replay, ~20 min fork-true in memory, finalized-only beyond; no rollback notifications; 9 regional endpoints; connects to multiple nodes and dedupes. Archive: memory (minutes) → Postgres (~2 weeks) → ClickHouse, then **replaced ClickHouse with RocksDB for point lookups** (~60 disk I/Os per signature lookup; p95 350 → 30 ms; storage 330 → 190 TB) (E §2.9). | Provider replay is a latency tool, not recovery. ClickHouse is wrong for random-key lookups, right for scans and aggregates. | Own raw spool (ADR-013); point lookups off ClickHouse (ADR-005 §9, ADR-008). |
+| **Triton (Old Faithful, Fumarole)** | Old Faithful: CAR archives on disk/Ceph/S3/HTTP with signature and slot indexes, ~500 GB per epoch. Fumarole: 4-day retention, server-side cursor per subscriber, at-least-once, multi-node timeline, independent regional clusters whose cursors do not replicate; $0.08/GB (E §2.10). | A provider-side durable cursor product now exists for Solana; regional cursors are not portable. | Chain-native cursors (ADR-014); Fumarole is a revisit trigger for ADR-013. |
+| **reth ExEx, cryo, Alchemy, QuickNode, Base, Arbitrum feed** | ExEx notifications `ChainCommitted/Reorged/Reverted`; Alchemy re-emits reorged logs with `removed:true`; QuickNode detects parent-hash mismatch; Base: Flashblocks ~200 ms (<0.001 % reorg), L2 block ~2 s, L1 final ~20 min; Arbitrum feed carries `sequenceNumber` and soft finality (E §2.12). | EVM finality is a stack of tiers; `removed:true` is a free signal we currently ignore. | Honour `removed`; parent-hash tracker; sequencer/Flashblock feeds as provisional tier (ADR-009, `ingestion-architecture.md`). |
+| **Robinhood Chain** | Arbitrum Orbit L2, DA on Ethereum, BoLD with whitelisted validators, 6d 8h challenge, "not even Stage 0", mainnet 2026-07-01; chain id 4663; public sequencer feed `wss://feed.mainnet.chain.robinhood.com`. Measured: 101.5 ms blocks, ~145 tx/s, 4.63 logs/tx, ~750 logs/s, feed ~120 KB/s JSON (E §2.13). "Runs Reth" **not substantiated**. | It produces blocks faster than Solana produces slots; per-block RPC round-trips will not scale; soft finality depends on one sequencer. | Sequencer feed as hot path + receipts walk as truth; depth + L1 posting as tiers; no per-block RPC on the live path (ADR-006, ADR-009). |
 
-**FACT**
-- Helius LaserStream: replay ≤ 24 h, **fork-true only for the last ~20 min**, finalized-only beyond; "Geyser does not send explicit rollback notifications for forked-away updates"; nine regions; zstd opt-in (70–80 % reduction); Shyft's lookback is 150 slots.
-- Firehose/Substreams: opaque cursors that survive forks; `STEP_NEW/UNDO/FINAL`; `BlockUndoSignal{last_valid_block, last_valid_cursor}` watermark; ForkDB; merged blocks in object storage; "atomically delete reversible data AND persist last_valid_cursor together".
-- Goldsky Turbo: parent-hash walkback at ingest → `_gs_op` CDC changelog to sinks; at-least-once; ClickHouse sinks as `ReplacingMergeTree(insert_time, is_deleted)`; Redpanda + Flink internally at up to 500 k events/s.
-- Allium: two stream tiers (Default post-confirmation-depth; Latest may include reorged data); **Solana ingested at `confirmed`, 1 slot**; rules: store the block hash, make writes idempotent, recompute derived state rather than incrementing it, set confirmation by exposure.
-- Alchemy: `removed:true` on logs is tri-state (absent ≠ false); `newHeads` re-emits duplicate heights with no undo flag.
-- CryptoHouse: Solana transactions 79 TiB compressed; live 6 k rows/s; backfill 500 k rows/s. Coinhall: 23 chains, 10 bn rows, 4 years, 325 GB, 4 vCPU/16 GB, 20 ms candles. Nansen: ClickHouse > 100 TB, from BigQuery. Dune: Trino over Parquet + Delta, deliberate ingest delay on reorg-prone chains, Solana curated tables every 6 h.
-- Solana fork semantics are undocumented at Goldsky, SQD, Dune, QuickNode, Bitquery; only Allium states a Solana policy.
+## 3. Infrastructure building blocks
 
-**INFERENCE**
-- The mature designs agree on the shape: a sequenced, fork-aware fact stream with consumer-owned cursors, corrections as first-class records, and side effects made idempotent rather than rolled back. They differ on mechanism (undo steps vs changelog vs re-streamed blocks vs confirmed/latest tiers).
-- On Solana, whoever consumes a processed-level stream owns fork reconciliation; the 20-minute fork-true boundary is the edge that bites a resume-from-slot design.
-- Trade facts compress so hard that the platform's storage is dominated by whatever raw data it chooses to keep — keep facts, not frames.
+| Topic | FACT | INFERENCE | RECOMMENDATION |
+|---|---|---|---|
+| **ClickHouse scaling** | Vertical first, then replicas (≥ 3, or 2 with durable disks), shard last — resharding is expensive; parallel replicas experimental and disabled with `FINAL`; zero-copy replication "not recommended for production"; Keeper needs ≤ ~20 ms RTT (Altinity); multi-region only within "two-digit" ms (F §1.1–1.2, §1.8). | Our write path (~275 KB/s) is nowhere near the case for sharding; replicas are for HA and read/write split; regions need independent clusters. | ADR-005. |
+| **ClickHouse correctness** | Insert dedup window = 10,000 blocks / 3,600 s (replicated), 0 for non-replicated MergeTree; lightweight UPDATE Beta, skips projections, small updates only; VersionedCollapsingMergeTree accepts any order with parallel writers; `do_not_merge_across_partitions_select_final` speeds `FINAL` (F §1.3–1.5). | Replay safety cannot rely on dedup tokens; reorg retraction via mutations is wrong for frequent small corrections. | Deterministic versions from `event_id`; confirmed-only sink; VersionedCollapsing for deep corrections (ADR-005, ADR-009). |
+| **ClickHouse ops** | Workload scheduling (CPU, IO, concurrency) exists in OSS; chproxy is MIT, HTTP-only, not official; ClickHouse Inc. ships an official Apache-2.0 operator; native `BACKUP` to Azure Blob; Blob Hot LRS $0.018–0.0196/GB-month in GWC (F §1.8–1.9). | Isolation and backups are achievable without new vendors. | chproxy + per-workload users + backups to a separate account (ADR-005, ADR-010). |
+| **NATS JetStream** | Jepsen 2.12.1 (2025-12-08): default fsync every 2 min with immediate ack; lost 131,418 of 930,005 acked writes on coordinated crash; persistent split-brain (#7567); Synadia keeps default, recommends `sync_interval: always`; async-nats buffers bounded by count only (F §2.3). | Not a system-of-record log without fsync-always and our own benchmark. | Rejected as the canonical log (ADR-004). |
+| **Redpanda** | 26.2: tiered storage, remote read replicas, Shadowing (DR), Iceberg, RBAC are Enterprise; Community is BSL; NVMe preferred (F §2.2). | Community fits as a self-hosted fallback without tiering or DR. | ADR-004 fallback. |
+| **Kafka** | 4.x KRaft-only; tiered storage has no built-in RemoteStorageManager and no compacted topics; share groups GA in 4.2; diskless topics (KIP-1150) accepted, not shipped (F §2.1). | Self-run Kafka is heavier than we need. | Use the protocol, not the self-run cluster (ADR-004). |
+| **Azure Event Hubs** | Premium ~$1.336/PU-hour (~$975/month), ~5–10 MB/s per PU, 90-day retention, 1 TB/PU included, Kafka protocol, geo-replication (sync/async) on Premium and Dedicated with consumer offsets; Kafka transactions preview; gzip only (F §2.4). | Managed, AZ-redundant, geo-replicable log at our volume for less than the cost of running one. Latency undocumented. | Default broker behind a bake-off gate (ADR-004). |
+| **WarpStream** | Azure Premium Blob p50/p99 < 100 ms with lightning topics; BYOC pricing per GiB written/stored; Confluent-owned (F §2.5). | Cheapest option at ~20 MB/s; vendor dependency. | Revisit trigger at > 4 PUs (ADR-004). |
+| **Redis** | Pub/sub at-most-once; `client-output-buffer-limit pubsub 32mb 8mb 60`; AOF `everysec` may lose ~1 s; replication async, `WAIT` not CP; Sentinel needs a majority; Redis 8 adds AGPLv3; Valkey 9 BSD (F §3). | Redis is right for disposable fan-out, caches, rate limits and short-lived coordination; wrong for logs and sole copies. | Split by durability class (ADR-002). |
+| **Stream correctness** | Exactly-once across heterogeneous sinks is not practical; store offsets with output; transactional outbox requires idempotent consumers; Flink credit-based backpressure; Firehose cursors survive forks (F §4). | Effectively-once = at-least-once + idempotent sinks + checkpoint-with-data. | ADR-014; `reliability-and-failure-model.md`. |
+| **Multi-region** | AWS static stability and cell guidance; xDS keeps last-known-good config; Cloudflare 2023 data plane survived control-plane loss; Cloudflare geo steering on all plans; Azure Front Door ws: 2 h max, 3,000 concurrent connections/profile; Supabase read replicas: REST `GET` only, auth on primary (F §5.1–5.4). | Control plane must not be on the request path; ws edge stays Cloudflare; Postgres-backed auth needs a regional session cache. | ADR-007, ADR-016. |
+| **Azure network pricing** | Inter-AZ transfer free (2024; legacy retail meters still list $0.01 — confirm on invoice); inter-region $0.02/GB within Europe or North America, $0.05/GB Europe → other continents, $0.08/GB from Asia; GWC → East US 94 ms, → Central India 139 ms, → Southeast Asia 166 ms (F §5.5–5.6). | Shipping derived frames is cheap; shipping firehoses is not. | Only `rt.{chain}` crosses regions (ADR-007). |
+| **Pipeline observability** | Google SRE: end-to-end freshness and correctness SLOs; Burrow lag-evaluation state machine; OTel messaging spans with links (Development status) (F §6). | Offset lag alone lies; measure time lag and chain-head vs pipeline freshness separately. | `observability.md`. |
 
-**RECOMMENDATION**
-- Per-height markers + `SlotGate` for SVM; parent-hash `UndoRange` for EVM; confirmed view for storage (ADR-003, ADR-009).
-- Treat the 20-minute boundary explicitly: beyond it, emit `FINAL` from finalized replay (`ingestion-architecture.md` §2.1).
-- Store the block hash on every EVM event; never key on block number alone; `removed` handled as tri-state.
-- No raw-frame lake (ADR-010); Parquet cold of facts.
-- Enable LaserStream compression (Stage 0).
+## 4. Patterns that recur across serious platforms (and whether we adopt them)
 
-## 3. ClickHouse
+| # | Pattern (E §3) | Adopt? | Where |
+|---|---|---|---|
+| 1 | Raw data in object storage; broker carries only the tip | **Yes** | ADR-013, ADR-004 |
+| 2 | Reorgs as append-only correction stream with cursor/sequence | **Yes** | ADR-009, ADR-014 |
+| 3 | Commitment exposed as a tier | **Yes** | target §4, ADR-009 |
+| 4 | At-least-once + idempotent sinks | **Yes** | ADR-014 |
+| 5 | Multiple upstream nodes, dedupe, race | **Yes** (≥ 2 providers per chain; race where cost allows) | `ingestion-architecture.md` |
+| 6 | Hot/warm/cold serving tiers with engine chosen by access pattern | **Yes** (read model / ClickHouse / Postgres-KV for point lookups) | ADR-005, ADR-008 |
+| 7 | Solana gets a dedicated lane | **Yes**, under a shared contract | ADR-006 |
+| 8 | Per-chain fleets (terminals) vs chain-agnostic pipelines (vendors) | **Vendor model** | ADR-006 |
+| 9 | Region-local stateful clusters + client failover; no cross-region consensus | **Yes** | ADR-007 |
 
-**FACT** (vendor docs, Altinity)
-- "Use the largest server available to prevent having to re-shard"; scale vertically, then replicate; ≥ 3 replicas per shard recommended.
-- Keeper must live in one low-latency region (two-digit ms); cross-region = independent clusters fed by a bus, or active/passive DR with a Keeper observer.
-- Batch 10k–100k rows, ~1 insert/s/table; never Buffer tables; Kafka engine is at-least-once with consumers that cannot scale independently; `insert_deduplication_token` for idempotent batches; MVs are insert triggers that never see updates/deletes/backfills; avoid mutations and `OPTIMIZE FINAL`.
-- Partition by month, < 1,000 partitions; `LowCardinality` pays under ~10 k values; `ORDER BY` low-cardinality first.
-- Tiering: TTL TO VOLUME/DISK (OSS only), cache disk, zero-copy replication experimental and not recommended, no bucket lifecycle policies; object storage cost is per operation; Parquet + `DROP PARTITION` evicts parts from Keeper.
-- Multi-tenancy: shared table + tenant key for moderate volumes; separate databases scale to tens of tenants; compute-compute separation is Cloud-only (OSS equivalent = replicas + router); workload scheduling and quotas exist in OSS; chproxy provides per-user limits, `KILL`, caching, replica selection.
-- Three dedicated Keeper nodes, 4 GB RAM, fast disk; Keeper slowness is a symptom of too many parts/tiny inserts.
+## 5. Prior research corrected in rev 2
 
-**INFERENCE** — chain is a natural placement key; chain groups, not chain-per-cluster; replicate before sharding; the write path is never the first bottleneck here; the read path and Keeper hygiene are.
+- Axiom **does** disclose its stack (job post), contrary to the 2026-09-12 report.
+- Goldsky's "Redpanda + Flink" is the 2023 state; 2026 is ClickHouse lake + WarpStream.
+- NATS JetStream is not "strongly durable within a cluster" by default (Jepsen).
+- Event Hubs geo-replication is available on Premium, not preview/Dedicated-only.
+- Inter-region pricing is $0.05–0.08/GB across continents, not $0.02; inter-AZ is free.
+- `insert_deduplication_token` does not make old replays idempotent.
+- Blob Hot LRS in GWC is ~$0.018–0.0196/GB-month, not ~$0.045.
+- Robinhood Chain DA/finality are documented (L2BEAT, Robinhood docs); block time measured at 101.5 ms.
+- Solana slot time is in flight (~316 ms measured, target 200 ms) and Alpenglow is scheduled for 2026-09-28; Jito ShredStream shut down 2026-09-05.
 
-**RECOMMENDATION** — ADR-005 in full: cluster per home region, DB per family, `chain` first in keys and never in partitions, replica + Keeper + chproxy, chain placement, monthly partitions, sink with dedup tokens, Parquet cold.
-
-## 4. Streaming brokers and Redis
-
-**FACT**
-- Kafka: KRaft-only since 4.0; production floor 3 controllers + 3 brokers; tiered storage GA in 3.9 with **no built-in plugin** (Azure Blob via Aiven/LinkedIn third-party); EOS is end-to-end only with transaction-aware sinks.
-- Redpanda: single binary, Raft per partition; **tiered storage, remote read replicas, shadowing are Enterprise**; Community is BSL; k8s needs dedicated NVMe-class nodes, requests=limits, 2.22 GiB/core.
-- NATS JetStream: Raft R1/R3/R5; mirrors/sources/leaf nodes/gateways for cross-region (eventual across clusters); byte-bounded pull consumers; official `async-nats`; Helm is the supported k8s path; **no object-storage tiering**; 1 MiB default payload.
-- Redis Streams: PEL/XAUTOCLAIM; AOF everysec ≤ 1 s loss; async replication loses acked writes; single-key-per-shard; no tiering.
-- Event Hubs: Standard 7-day cap, per-event billing (~$1,451/mo per chain at 20 k ev/s), 40-TU cap; Premium PU ~$975/mo; geo-DR replicates metadata only.
-- Redis pub/sub is at-most-once; `client-output-buffer-limit pubsub 32mb 8mb 60`; classic-cluster PUBLISH broadcasts to all nodes; sharded pub/sub in 7.0; single-threaded command execution; no official statement "don't use Redis as a system of record" — the case is built from the durability facts.
-- Azure: inter-region $0.02/GB; **global VNet peering $0.07/GB**; inter-AZ $0.01/GB each way; D4ps_v6 ~$123/mo; P20 = 2,300 IOPS / 150 MB/s (the real broker ceiling); Blob 40 k req/s per account.
-
-**INFERENCE** — at 2–100 MB/s per chain every option is far from its ceiling; the decision is ops surface, licence, Rust client boundedness and cross-region primitives. Redis is fast, not durable; making it faster does not make it a log.
-
-**RECOMMENDATION** — ADR-004 (JetStream behind a trait), ADR-002 (Redis as a leaf), never carry cross-region traffic over global VNet peering.
-
-## 5. Multi-region patterns
-
-**FACT** — AWS: control plane vs data plane, static stability, ~50 % overcapacity for zone loss, cell-based architecture with the thinnest router; Cloudflare 2023: nominal active/active anchored by one facility, the network kept serving because the data plane did not depend on the control plane; Slack: AZs as cells with per-AZ drain in seconds; Figma: a small fixed set of sharding keys; Netflix: region evacuation < 10 min, cost-neutral hot standby; Cloudflare LB geo/proximity steering vs Traffic Manager (DNS-only); EU Data Boundary / GDPR: on-chain public facts likely not personal data, user accounts joined to wallet activity likely are.
-
-**INFERENCE** — the ownership key here is the chain; a region is a consumer; the control plane must not be a runtime dependency; the sharding keys are `chain`, `token`, `user`.
-
-**RECOMMENDATION** — ADR-007; the edge kit; the placement map as the steering config; residency review before user-data replicas at edges.
-
-## 6. Capacity references
-
-**FACT** — Solana ~1.3–3.8 k non-vote TPS, 317 ms blocks, 12.8 s finality; Base 2 s blocks (200 ms flashblocks), ~90 TPS current / 2.5 k max; BNB 450 ms / 650 ms finality; Arbitrum 250 ms; Robinhood Chain: chain id 4663, ETH gas, FCFS sequencer, official sequencer feed `wss://feed.mainnet.chain.robinhood.com`, **block time/finality/DA undocumented**; HyperEVM numbers unavailable; ClickHouse single node ~4 M rows/s; Kafka 3 brokers 605 MB/s; Redis SET ~180 k/s unpipelined; no public DEX-events/s figure for any chain.
-
-**RECOMMENDATION** — the capacity model uses our own measured per-chain rates for classes A and C and an explicit ASSUMPTION for class B; measure, never cite, DEX events/s.
+Full citations: `competitors-and-indexers.md` §6 and `infra-building-blocks.md` bibliography.

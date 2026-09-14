@@ -1,20 +1,22 @@
-# Architecture decision records
+# Architecture decisions (index)
 
-One file per decision in `adr/`. Each has Context, Decision, Alternatives considered, Why, Consequences, Revisit-when.
+*Rev 2, 2026-09-14, amended after the independent review (`architecture-review.md`). Each ADR has context, decision, alternatives, rationale, consequences, and revisit triggers. ADRs 001–012 were rewritten against the rev-2 evidence; 013–016 are new.*
 
-| ADR | Decision | One line |
+| ADR | Decision (one line) | Changed vs rev 1 |
 |---|---|---|
-| [ADR-001](adr/ADR-001-source-of-truth.md) | Source of truth | One owner per layer (provider → adapter/log → gate → builder → frames → Postgres for money); Redis owns none |
-| [ADR-002](adr/ADR-002-redis-role.md) | Redis role | In-region leaf: pub/sub of derived frames, scalar state, fenced locks, control stream, caches; never the fold's persistence, never a durable transport, never cross-region; bounded consumers, AOF, ACLs |
-| [ADR-003](adr/ADR-003-durable-ingestion-boundary.md) | Durable ingestion boundary | At the decoder, after identity + dedupe, with per-height markers; consumers read through `SlotGate`; correctness before durability |
-| [ADR-004](adr/ADR-004-streaming-architecture.md) | Streaming architecture | NATS JetStream R3 behind an `EventLog` trait; Kafka-protocol broker is the documented swap (reverses the prior Redpanda choice on licence, ops and multi-region grounds) |
-| [ADR-005](adr/ADR-005-clickhouse-topology.md) | ClickHouse topology | One cluster per home region; DB per VM family; `chain` first in every key, never in the partition; chain as placement unit; replicate + Keeper before anything; no sharding |
-| [ADR-006](adr/ADR-006-multi-chain-isolation.md) | Multi-chain isolation | Registry-driven; adapter per VM family, one process per chain; everything downstream chain-agnostic keyed by `chain`; add a chain = registry row + decoders + instances |
-| [ADR-007](adr/ADR-007-multi-region-strategy.md) | Multi-region strategy | Home region per chain; edge = a kit of derived-frame consumers; control plane global and static; egress work before the first edge |
-| [ADR-008](adr/ADR-008-query-routing.md) | Query routing and serving | `/{chain}/…` gateway shape; `st-serve-{chain}` out of the ingest process; chproxy + workload classes in front of ClickHouse; freshness headers |
-| [ADR-009](adr/ADR-009-reorg-handling.md) | Reorg and finality | Registry-configured finality; SVM markers, EVM `UndoRange`; confirmed view for storage, provisional + undo for state and bots; `CorrectionRange` runbook for deep reorgs |
-| [ADR-010](adr/ADR-010-data-retention.md) | Retention and tiering | Log 7 d; facts hot → warm → Parquet cold, never deleted; derived deleted; monthly partitions; verified backups |
-| [ADR-011](adr/ADR-011-state-builder-persistence.md) | State builder persistence | One builder per chain, out of process, field-class apply, redb checkpoint + cursor, standby; `registry:snapshot` deleted |
-| [ADR-012](adr/ADR-012-scaling-triggers.md) | Scale by trigger | Every capacity step bound to an alert rule; only the safety floor, contract, boundary, Redis demotion, process split and replica/proxy/backups are built without one |
-
-Superseded decisions from the prior plan of record are listed in `research/prior-work.md` with the reason each was re-opened.
+| [ADR-001](adr/ADR-001-source-of-truth.md) Source of truth | Raw spool (ours) → canonical events (adapter) → derived state (`st-state`) → ClickHouse confirmed view → Postgres money; Redis holds only expiring or re-derivable coordination | adds raw spool; checkpoints off Redis explicitly |
+| [ADR-002](adr/ADR-002-redis-role.md) Redis role | Redis is a disposable per-region real-time tier (`redis-rt`) only; leadership → Kubernetes `Lease`; fencing epochs, `botcmd`, intents → Postgres; snapshots, sole-copy checkpoints and the aggregate `bots:events` publish removed | disposable only (was one leaf; rev-2 draft's `redis-coord` dropped after review) |
+| [ADR-003](adr/ADR-003-durable-ingestion-boundary.md) Durable ingestion boundary | At the adapter, after decode/dedupe/finality, before any fold: raw spool + canonical log | adds raw spool |
+| [ADR-004](adr/ADR-004-streaming-architecture.md) Broker | Kafka protocol behind `EventLog`; Azure Event Hubs, Standard vs Premium by bake-off (bot lane, latency, cost, quotas); partitions A = 8 / B = 4 / C = 2; Redpanda Community fallback | **reverses NATS JetStream** (Jepsen) |
+| [ADR-005](adr/ADR-005-clickhouse-topology.md) ClickHouse | One cluster per home region, 1 shard × 2 replicas + 3 Keeper; DB per VM family, `chain` first in keys; chain = placement unit; query-shaped storage and backups first; chproxy + per-workload users; no point lookups at scale | data-model fixes and backups ahead of replica |
+| [ADR-006](adr/ADR-006-multi-chain-isolation.md) Multi-chain | Registry; one binary per VM family, one process per chain; venue decoder plugins; Solana dedicated adapter; `(chain, address)` identity everywhere | Solana carve-out explicit |
+| [ADR-007](adr/ADR-007-multi-region-strategy.md) Multi-region | Home region per chain; global control plane pushed last-known-good; edge = kit consuming `rt.{chain}`; Cloudflare steering; writes home; standby home on trigger | corrected costs; Supabase/Front Door constraints |
+| [ADR-008](adr/ADR-008-query-routing.md) Serving & query routing | One multi-chain `st-market` with replicated read models; chain in path; chproxy; CDN cache contract; no paid RPC on public paths | **replaces `st-serve-{chain}`** |
+| [ADR-009](adr/ADR-009-reorg-handling.md) Reorgs & finality | Adapter emits height markers; FinalityGate views per consumer; ClickHouse confirmed-only on every chain; range-rewrite runbook for deep corrections | confirmed-only for EVM too |
+| [ADR-010](adr/ADR-010-data-retention.md) Retention & tiering | Raw spool 7 d hot/30 d cool; log 7 d; CH SSD 30 d → Blob 180 d → Parquet; system logs 3–7 d; backups to separate account | adds spool, system-log TTLs |
+| [ADR-011](adr/ADR-011-state-builder-persistence.md) State persistence | PVC checkpoint keyed by chain cursor, Blob mirror, leader + warm standby, explicit card eviction; holder/cohort state in `st-state` not ClickHouse | holder amplification finding |
+| [ADR-012](adr/ADR-012-scaling-triggers.md) Scaling triggers | Every scale step bound to metric + threshold + action; three triggers already fired | updated with measured fires |
+| [ADR-013](adr/ADR-013-raw-spool.md) Raw spool | Height-bundled provider frames in Blob per chain, written from the socket tap | **new** (rev 1 rejected) |
+| [ADR-014](adr/ADR-014-event-identity.md) Event identity & completeness | `event_id` (tx- and account-derived, with ordinals) + chain cursor are identity; per-height per-partition completeness markers; pending/committed checkpoints; per-partition epoch rule | **new** |
+| [ADR-015](adr/ADR-015-single-trunk-multi-chain.md) Single trunk | No long-lived chain branches; Robinhood reconciled onto main in Stage 0; migration layout that cannot collide | **new** |
+| [ADR-016](adr/ADR-016-control-plane-distribution.md) Control-plane distribution | `chains.toml` in git → generated manifests + ConfigMaps now; signed bundle / GitOps pull with last-known-good from region #2 | **new** |

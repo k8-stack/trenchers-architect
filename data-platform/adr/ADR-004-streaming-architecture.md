@@ -1,27 +1,67 @@
-# ADR-004: Streaming architecture (the broker behind the log)
+# ADR-004: The broker behind the canonical log
 
-**Status:** Accepted 2026-09-12 — **reverses the prior plan's Redpanda choice**
+**Status:** Accepted, rev 2 (2026-09-14), amended after independent review (tier by bake-off, partition plan, quotas, bot lane). **Reverses rev 1 (NATS JetStream).**
 
 ## Context
-Workload: Rust, arm64 AKS, ≤ 10 people; per chain 0.2–0.6 MB/s today, 6–15 MB/s at 25 chains × 10×; ~300 B events; per-token order; ≤ 7 d replay; consumers = one sink + one builder + bot shards per chain; cross-region need = derived-frame mirrors to edges. Research (`research/streaming-redis-multiregion-ingestion.md` §A): Kafka production floor is 6 stateful pods (3 controllers + 3 brokers) plus a third-party tiering plugin on Azure; **Redpanda tiered storage, remote read replicas and cross-region shadowing are Enterprise-licensed**, Community is BSL, and its k8s requirements are dedicated NVMe nodes, requests=limits, 2.22 GiB/core (~$735–1,821/mo); NATS JetStream is a single binary with Helm, Raft R3, byte-bounded pull consumers, an official pure-Rust client, and native leaf nodes/mirrors/gateways for cross-region — but no object-storage tiering and manual partitioning; Redis Streams and Event Hubs Standard are structurally unfit; object-storage Kafka has 400–600 ms p99 produce.
+**Workload** (`scaling-and-capacity-model.md`):
+- canonical events of ~0.2–0.5 MB/s today, ~1.5 MB/s at 25 chains, ~15 MB/s at 25 chains × 10×;
+- ordered per token key within a chain;
+- 7-day replay by cursor;
+- consumers: one sink group, one state group, bot shards, edge relays and testing environments per chain;
+- Rust services on arm64 AKS in Germany West Central, team under 10.
+
+**Research** (F §2):
+- **NATS JetStream 2.12.1 (Jepsen, 2025-12):**
+  - fsyncs every 2 min but acks immediately, and lost 131,418 of 930,005 acknowledged writes on coordinated crash;
+  - persistent split-brain issue #7567 unresolved at publication;
+  - Synadia keeps the default and recommends `sync_interval: always`;
+  - async-nats subscriber buffers are bounded by message count only.
+- **Redpanda 26.2:** tiered storage, remote read replicas and Shadowing (cross-region DR) require the Enterprise licence; Community is BSL; NVMe preferred.
+- **Kafka 4.x:** Apache-2.0 and KRaft-only, with a production floor of 6 stateful pods. Tiered storage has no built-in Azure plugin. Diskless topics are accepted but not shipped.
+- **Azure Event Hubs:**
+  - Premium: ~$975/month per PU (~5–10 MB/s ingress), 90-day retention with 1 TB included, Kafka protocol, geo-replication (sync or async) with consumer offsets, AZ redundancy.
+  - Standard: cheap but 7-day retention, 32 partitions, no geo-replication.
+  - Kafka transactions are preview.
+- **WarpStream:** documents <100 ms p99 on Azure Premium Blob; commercial.
+
+The category leader states "Push Postgres, Redis, Kafka, and ClickHouse hard" (E §1.1).
 
 ## Decision
-**NATS JetStream, R3, behind the `EventLog` trait in `st-events`.** One stream per chain (`evt.{chain}.v1`; global order within the stream satisfies per-key order), `ctl.{chain}.v1`, `evt.{chain}.backfill.v1`; 7-day disk retention sized per chain; pull consumers with `max_bytes`; mirrors/leaf nodes carry `rt.{chain}.*` to edges and `evt.*` mirrors to testing clusters. Three small pods co-located on existing nodes with anti-affinity and PVCs.
-
-The `EventLog` trait (`produce`, `subscribe(topic, group, start)`, `commit`) is the architectural decision; the broker is a capacity/ops decision. A Kafka-protocol broker (Redpanda or Event Hubs Premium) is the documented swap.
+1. **The contract is the Kafka protocol** behind the `EventLog` trait in `st-events`. Topics are `evt.{chain}.v1`, `ctl.{chain}.v1`, `rt.{chain}.v1` and one `dlq.{chain}.v1` (consumer name in a header). Keys are the token or market, salted to `token#k` for hot tokens flipped by the registry (per-token sequence restores order); ctl is keyed by height. **Partitions:** `evt` A = 8, B = 4, C = 2; `rt` 1–2; `ctl` 1; `dlq` 1. Partitions exist for per-token ordering and future parallelism; completeness across them is ADR-014's height markers. Idempotent producers use `acks=all`. Consumers commit **chain cursors** in their own store; broker offsets are a hint (ADR-014).
+2. **The deployment is Azure Event Hubs in the home region, tier chosen by the bake-off.**
+   - **Standard** (≈ $120–250/month at S1–S2; 1 MB/s per TU, 7-day retention, 32 partitions per hub, **10 event hubs per namespace**) is the default candidate while the chain count fits the hub quota. At 4 topics per chain that is 2 chains per namespace, so beyond that, multiple namespaces or Premium.
+   - **Premium** (~$975/PU-month; 100 hubs and 200 partitions per PU; geo-replication) becomes required when hub or partition quotas, retention > 7 d, or a standby home with geo-replication demand it.
+   - Quotas are modelled per scenario in `scaling-and-capacity-model.md` (T6).
+3. **Bake-off gate before production use (migration Stage 2):**
+   - run on **both** Standard and Premium;
+   - **bot lane:** adapter → log → bot consumer p99 ≤ 25 ms at today's peak. If it fails, the direct in-region provisional lane (item 5) is built and the log stays authoritative;
+   - produce p99 ≤ 50 ms and end-to-end consume lag p99 ≤ 250 ms at 5× today's peak canonical rate (≈ 6.6 MB/s DERIVED from ~1.32 MB/s peak), measured in Germany West Central on **2 PUs** (1 PU is rated ~5–10 MB/s, so 1 PU is the steady-state sizing and 2 PUs the burst test);
+   - zero loss under producer and broker failover drills;
+   - cost within 1.5× of the table in `scaling-and-capacity-model.md`.
+   - **If the gate fails:** self-hosted Redpanda Community, 3 brokers, RF3 across AZs (inter-AZ traffic is free, F §5.6), same trait, same topics.
+4. The ingest process keeps a **local producer spool** (bounded disk) so broker unavailability never blocks the provider socket and never loses events; the raw spool is the second line.
+5. **Latency-critical fast paths do not depend on the broker.** Today's ingest lag p50 is 1.57 s, dominated by provider and fold, so a broker hop is noise. If a pre-execution (shred/preprocessed) signal lane is built, it runs adapter → in-region `redis-rt` → bots, and the log remains the authoritative stream.
 
 ## Alternatives considered
-- **Redpanda Community 3×RF3** (prior plan): automatic consumer-group partition assignment and `rdkafka` maturity are real advantages, but not needed while consumers are one-per-chain; the tiering the design would want is Enterprise; dedicated NVMe nodes and a C dependency in arm64 builds; no native cross-region without Enterprise.
-- **Kafka/Strimzi**: heaviest ops; third-party Azure tiering; rejected.
-- **Redis Streams**: RAM-bound, lossy failover; rejected.
-- **Azure Event Hubs**: Standard unfit (40-TU cap, 7 d, per-event billing); Premium ~$975/PU is the zero-ops fallback if the team refuses to run brokers.
-- **WarpStream/AutoMQ**: produce p99 too high for the bot path; rejected as the only bus.
+- **NATS JetStream R3** (rev 1). Rejected as the system-of-record log: default durability loses acknowledged writes, fsync-always throughput is unbenchmarked, and split-brain is open. Its mirrors and leaf nodes remain attractive for edge fan-out, but `rt.{chain}` over the Kafka protocol is sufficient at our volumes.
+- **Redpanda Community.** Fallback. The lowest self-hosted ops cost, but DR and tiering need Enterprise.
+- **Kafka on Strimzi.** More pods and no Azure tiering plugin for our retention needs.
+- **WarpStream.** Viable and cheap at 20 MB/s but commercial, plus a vendor dependency; revisit at high scale.
+- **Redis Streams.** RAM-bound and lossy on failover.
 
 ## Why
-Lowest operational surface for this team; pure-Rust bounded client (the OOM class); native multi-region primitives that the edge kit needs; cost. The one weakness (manual partition parallelism) matters only when a single consumer cannot keep up with a chain, which is the same trigger that shards the state builder.
+- A managed, AZ-redundant, geo-replicable Kafka-protocol log removes the one stateful cluster we would otherwise have to learn to operate.
+- The protocol keeps every alternative a configuration change.
+- At our volumes the price is below the cost of the engineering time to run a broker well.
 
 ## Consequences
-Run JetStream in the testing cluster first; sizing is disk (7 d × bytes/s per chain); a swap to Kafka protocol is a trait implementation + topic/partition creation, not a consumer rewrite.
+- `rdkafka` (librdkafka C dependency) enters arm64 builds.
+- Kafka-endpoint limits recorded: 1,000 consumer groups per namespace (bounds testing tenants × chains × consumers), Standard partition counts fixed at creation, transactions preview, gzip-only broker compression.
+- Event Hubs specifics: SAS/Entra auth on the Kafka endpoint, partition count fixed per hub on Standard, gzip-only compression. Payloads are compressed in-message with zstd if needed.
+- Testing tenants read prod's canonical log through dedicated consumer groups with read-only credentials (retiring the plaintext tee).
 
 ## Revisit when
-A consumer group needs partition-parallel instances (a Solana-class chain at ~10×); licence-free tiering beyond 7 d is required; `async-nats` regresses; or the team chooses a managed Kafka-protocol service.
+- Sustained > 4 PUs (~$3.9 k/month), whether from throughput **or object quotas**, where WarpStream or Redpanda economics win.
+- The latency gate fails.
+- An exactly-once Kafka-to-Kafka processing need appears (Event Hubs transactions are preview).
+- Kafka diskless topics ship and Strimzi supports them on Azure Blob.

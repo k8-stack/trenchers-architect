@@ -1,28 +1,61 @@
 # ADR-009: Reorg and finality handling
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14).
 
 ## Context
-Solana: `processed` commitment, no un-apply, forked rows permanent in `pulse.trades` (no `ver`/`is_deleted`), fork rate unmeasured (J7 miscalibrated). EVM: `safe_depth=8` walk lag, `removed` skipped on arrival (tri-state: absent ≠ false), block hash parsed but never compared, `build_tombstone` never called, candle MVs cannot unfold. Providers: Helius "Geyser does not send explicit rollback notifications"; fork-true replay ~20 min, finalized-only beyond; Alchemy `newHeads` gives duplicate heights, no undo. Robinhood Chain finality is undocumented; generic Orbit semantics apply.
+- **Solana:**
+  - Folds at `processed` with no un-apply.
+  - `pulse.trades` has no `ver`/`is_deleted`.
+  - Phantom rows are measured (11,879 in 7 d via `recount`) but never retracted.
+  - The LaserStream SDK replays 31 slots on clean reconnects, with no boot band armed.
+  - `SlotGate` exists only in documents (B §5).
+- **Robinhood EVM:**
+  - The only defence is walking 8 blocks behind head.
+  - `block_hash` is dropped, `removed:true` logs are ignored, and `build_tombstone` has no caller.
+  - Socket-seen trades from orphaned blocks persist in `trades`, the candle MVs and pushed frames.
+  - The insert-once key `(block_number, log_index)` lacks `tx_hash` (A §7–8).
+- **ClickHouse:** block dedup covers only 10 k blocks or 1 h; lightweight UPDATE is Beta and skips projections (F §1.3–1.5).
+- **Upcoming chain changes:**
+  - Solana Alpenglow is scheduled for 2026-09-28: ~150 ms finality, no vote transactions.
+  - Solana slots are moving to 200 ms.
+  - Base Flashblocks carry a documented <0.001 % reorg probability (E §2.12, §0.3).
+- **Industry patterns:** reorgs as an append-only correction stream with a sequence or cursor (Firehose NEW/UNDO/FINAL, ChainStorage +/-, Goldsky DELETE markers); commitment exposed as a tier (E §3.2–3.3).
 
 ## Decision
-- **Per-chain finality mapping is registry config**: provisional / confirmed (depth) / final labels and the reversible tail bound.
-- **SVM**: slot-status subscription → per-height `CONFIRMED`/`DEAD`/`FINAL` markers on the stream; not-ancestor detection via the parent chain; `UNKNOWN` resolved against finalized replay; identity without height (`signature`, `ix_path`, `sub`) so re-landings are the same fact.
-- **EVM**: parent-hash tracker on every header; `UndoRange(from, to)` on mismatch, then canonical re-emission from the walk; `safe`/`finalized` polled and recorded; identity `(tx_hash, log_index, sub)`; the walk remains truth.
-- **Consumers choose a `SlotGate` view**: ClickHouse, notifications, analytics, wallet writer take the **confirmed** view (no forked Solana row ever lands; no tombstones/MV repair); state builder and bots take the **provisional** view with a precise undo (field-class apply: latest-wins restore, additive discard, structural evict; clients see `corrected`).
-- **Deep reorgs** (confirmed-slot rollback, EVM reorg beyond depth): `UndoRange` on `ctl` + page + `CorrectionRange` runbook (tombstone facts, rebuild MV buckets, replay the range). Not automated until it has happened once.
-- **Measure the fork rate** daily from the markers (Stage 1) before sizing provisional-card flicker.
+1. **The adapter owns finality.** The per-VM-family tracker emits `HeightMarker{Confirmed|Final|Dead|Undo|CoverageGap}` on `ctl.{chain}`:
+   - **SVM** consumes slot status (and Alpenglow finalization when active);
+   - **EVM** tracks parent-hash continuity per block, with depth from the registry, and for L2s the L1 posting status;
+   - **EVM `removed:true`** logs are honoured.
+2. **FinalityGate** (a shared library) turns the provisional stream into per-consumer views:
+   - `st-state` and bots take **provisional**, applying by field class: latest-wins immediately; additive and monotone at confirmed; structural provisionally with eviction on `Dead`/`Undo`;
+   - `st-sink`, notifications and PnL take **confirmed**;
+   - accounting takes **final**.
+3. **ClickHouse never receives provisional rows.** The EVM socket head-start moves out of ClickHouse into state and the bus. Below-depth corrections therefore never touch MVs.
+4. **Deep corrections** (a confirmed Solana rollback, or an EVM reorg deeper than the configured depth) trigger a **range-rewrite runbook**:
+   - replay the affected height range from the raw spool;
+   - rewrite facts with deterministic versions (ReplacingMergeTree; corrected rows supersede by version; retracted or re-placed events get `is_deleted` rows **with their old sort key**, taken from the `sink_batches` placement record);
+   - partitions older than the hot window are corrected through a staging table + `REPLACE PARTITION` (warm parts do not merge);
+   - rebuild the affected rollup partitions from the corrected facts;
+   - re-emit corrections to state.
+   Both the alert and the runbook are tested in the testing cluster.
+5. **Open product decision (owner: product/platform lead):** whether additive counters (buys, volume) are displayed provisionally with correction frames (proposed default, the Codex model) or only at confirmed. Helius describes Solana confirmed as "a few seconds"; Allium lists 1 slot (E §2.4, §2.9).
+6. **Frames carry commitment.** Clients may show provisional values with a visual state and receive `corrected` frames. Candles recompute on correction (Codex's documented behaviour).
+7. **Depth values are registry configuration and are measured.** A reorg-depth histogram per chain is exported, and depth is raised if p99.99 approaches it.
 
 ## Alternatives considered
-- Read everything at `confirmed`: +0.4–0.8 s on discovery and bot triggers; rejected for those two consumers only (exactly what `SlotGate` modes express).
-- `Retract` per event with tombstones on Solana: tombstones never reach additive MVs; rejected.
-- Trust `newHeads`/`removed` from the provider as the undo signal: insufficient by the providers' own docs; the adapter synthesises undo from parent hash.
+- **Tombstones plus FINAL everywhere** (rev 1 for EVM). Rejected: MVs cannot unfold tombstones, and `FINAL` blocks parallel replicas and costs read CPU.
+- **Wait for finality before any processing.** Rejected: unacceptable latency for a trading UI.
+- **Lightweight DELETE/UPDATE on reorg.** Rejected: frequent small mutations and projection loss.
+- **Ignore reorgs on L2s.** Rejected: Robinhood is "not even Stage 0" with a whitelisted-validator BoLD (E §2.13); soft finality depends on the sequencer.
 
 ## Why
-Fork semantics are handled once, where they arise, and every consumer states what it can tolerate; this is Firehose's cursor+step model and Allium's confirmed-vs-latest tiering, adapted to Solana where nobody documents it.
+It confines chain-specific finality to one component per VM family, gives every consumer an explicit correctness level, and keeps ClickHouse free of retraction mechanics in the common case.
 
 ## Consequences
-Solana adapter gains slot tracking and a dedupe window; EVM adapter gains a head tracker and retraction; `pulse_evm` keeps `ver`+`is_deleted`; `pulse` needs neither.
+- Counters and ATH values appear ~0.4–1 s later than prices (Solana confirmed; EVM depth).
+- The candle live edge comes from `st-state`, not ClickHouse.
+- A reorg metric is required per chain.
 
 ## Revisit when
-Alpenglow changes the marker mapping (re-verify against the SDK before activation); Robinhood publishes finality semantics; a chain family cannot express finality as heights.
+- Alpenglow makes Solana confirmed ≈ final at ~150 ms: collapse tiers for Solana.
+- A chain's confirmation depth makes confirmed latency user-visible above ~5 s: add a provisional ClickHouse table for that chain only, with explicit retraction.

@@ -1,27 +1,48 @@
-# ADR-006: Multi-chain isolation
+# ADR-006: Multi-chain abstraction and isolation
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14).
 
 ## Context
-Each chain is a private vertical stack today (own indexer that is ingester+builder+writer+API, own ClickHouse, own read API, own FE base URL, venue constants compiled in). There is no chain registry; chain is a free-form string; four names exist for one chain; the FE discriminates by address shape.
+There is no chain registry anywhere.
+- **Prod `main`:** no chain dimension in Redis keys, WS frames, `TokenMint`/`WalletAddress` (which wrap `solana_sdk::Pubkey`), or most ClickHouse tables (B §8).
+- **Robinhood:** a sibling stack on a diverged branch.
+  - ~37.3 k lines: ~36 % generic, ~11 % Pons-specific, ~49 % interleaved.
+  - One chain per process (`check_chain`), with Pons addresses and quote tables compiled in, and the chain id never verified against the node (A §12).
+  - Separate unauthenticated API.
+  - The FE selects the chain by address shape (`0x`+40 hex), which cannot distinguish Base from Robinhood (C §2).
+- **Evidence from others** (E §2.2, §3.7–3.8):
+  - Coinbase ran 60 chains through one generic pipeline, then carved Solana out.
+  - Data vendors run one schema family per VM class.
+  - Terminals such as Axiom clone per-chain fleets by name.
 
 ## Decision
-- A **chain registry** (`chains.toml` → typed `ChainRegistry` → `/chains`) is the only place a chain is defined; hostnames, env names, FE labels derive from `id`.
-- **Adapters per VM family, one process per chain** (`CHAIN=`); decoders, provider transports, finality tracking, identity minting, venue pricing and quote rules are chain-specific and registry-driven.
-- **Everything downstream is chain-agnostic and keyed by `chain`**: topics, `SlotGate`, sink, state builder, family database, Redis channel namespace (`channel_for`), serving routes `/{chain}/…`, FE registry row.
-- **Isolation by process and by consumer**: one adapter/builder/sink/serve per chain; shared components (brokers, ClickHouse cluster, Redis leaf, relays) sized by trigger with per-chain observability.
-- "Add a chain" = registry row + decoders + topics + instances of existing binaries + family DB rows + FE row. Anything else that must change is a platform defect.
+1. **Chain registry** (`chains.toml` in git, validated in CI, served as `/chains`, pushed to regions; ADR-016) is the only place a chain is named. Each entry holds: id, VM family, chain id (verified at boot against the provider), block/slot timing, finality model and depths, native unit/decimals, quote assets, venues (decoder id + addresses/topics), providers, home region, ClickHouse placement, and capacity class.
+2. **One binary per VM family, one process per chain:** `st-ingest-svm`, `st-ingest-evm`, and chain-agnostic `st-state` and `st-sink`, all selected by `CHAIN=`. Small chains share nodes; the elephant chain gets dedicated nodes. There are no multi-chain ingest or state processes, so a chain's crash, backlog or decoder bug is contained.
+3. **Venue decoders are plugins** behind a `VenueDecoder` trait, registered per chain in the registry. Launchpad semantics (curve, graduation, sniper window in *time*, not blocks) live in decoders and a shared lifecycle model, not in the pipeline.
+4. **Solana keeps a dedicated adapter implementation** and the `pulse` database, and emits the same canonical contract. EVM chains share one adapter with per-flavour finality modules: OP Stack, Arbitrum Orbit (sequencer feed plus L1 posting), L1 PoS, BSC.
+5. **Identity everywhere is `(chain, address)`.** Rooms are `{chain}:{token}`, routes `/{chain}/…`, channels `{chain}:…`, and metrics carry a `chain` label. Postgres gains `chain` columns where users touch tokens (positions, watchlists, trades, alerts).
+6. **Isolation per chain:**
+   - separate processes and leases;
+   - separate topics and consumer groups;
+   - per-chain provider budgets and circuit breakers;
+   - per-chain concurrency bulkheads in st-market;
+   - per-chain ClickHouse quotas via users or settings;
+   - per-chain placement on trigger.
 
 ## Alternatives considered
-- One registry/builder process for all chains: RAM and tick time scale with Σ chains; one bug takes every chain down; rejected.
-- Per-chain full pipelines (the EVM lane's trajectory): N × downstream; weeks per chain; rejected.
-- Per-chain databases instead of per-family: fine at 25, but loses the shared MV ladder per family; per-family + `chain` key chosen, with placement per chain.
+- **Process-per-chain forks** (today's Robinhood pattern). Rejected: N pipelines to keep correct.
+- **One multi-chain ingest process.** Rejected: a blast radius covering all chains, plus a single hot process.
+- **One fully generic adapter for all VMs.** Rejected on Coinbase's evidence.
+- **Axiom-style per-chain fleets.** Fast time-to-market per chain but linear operational cost. Rejected for a small team.
 
 ## Why
-Chains share no mutable state, so process-level isolation is free; what must be shared is the contract, not the runtime.
+It makes marginal chain cost equal to decoders plus configuration plus provider contracts, while keeping per-chain failure isolation.
 
 ## Consequences
-`(chain, address)` identity across WS envelopes, Postgres, routes and caches (Stage 1); `TokenState` gets a chain-neutral wire projection; the EVM lane's private downstream is frozen and migrated into the shared builder.
+- Robinhood's crate splits: generic EVM mechanics go to `st-ingest-evm` and `st-state`; Pons becomes a decoder plugin.
+- The FE drops `HOOD_*` constants and address-shape routing.
+- The onboarding checklist becomes the acceptance test for "platform, not fork".
 
 ## Revisit when
-A VM family appears whose facts cannot be normalised into the canonical bodies (then a new body type, not a new pipeline).
+- More than ~40 small chains make per-chain processes a scheduling burden: batch class-C chains into one process with per-chain task isolation and separate leases.
+- A non-SVM/EVM family (Move, HyperCore) arrives: a new adapter family.

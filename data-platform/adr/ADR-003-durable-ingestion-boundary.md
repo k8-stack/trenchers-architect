@@ -1,24 +1,34 @@
-# ADR-003: Durable ingestion boundary
+# ADR-003: Durable ingestion boundary at the decoder
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14).
 
 ## Context
-There is no boundary between "decoded" and "consumed": consumers are coupled to the indexer's process lifetime, a ClickHouse stall becomes drops, a second consumer type has nowhere to attach, and a remote region cannot rebuild state without a second provider feed. Making the Solana stream durable *as-is* would record duplicates (no dedupe in `handle_trade`; SDK 31-slot rewinds) and forks (`processed`, no un-apply) permanently (`research/prior-work.md`).
+Nothing between "the provider sent it" and "a consumer used it" is durable today.
+- **Solana:** socket → lanes → handler → RAM fold → (lossy) ClickHouse `try_send` and Redis publish (B §Q2).
+- **EVM:** walk and socket → RAM → ClickHouse and Redis (A §3).
+- **Testing environments:** they consume a plaintext, unauthenticated, no-replay tee and lose 4–10 % of trades (D §5, §6.3).
+
+The folds are not correct yet: there is no signature dedupe, no reorg retraction, and the EVM dedupe key is wrong (B §5, A §7–8). Emitting a log **after** the fold would make those errors permanent (the rev-1 review's central finding, kept). Emitting raw frames would push chain-specific decoding into every consumer.
 
 ## Decision
-The durable boundary is **at the decoder**, after identity minting and the dedupe window, carrying commitment and per-height status markers: the adapter emits canonical `ChainEvent`s + `HeightStatus`/`UndoRange` to `evt.{chain}.v1`; every consumer reads through `SlotGate` in the view it needs (confirmed for storage/notifications/analytics; provisional for state builders and bots). Correctness (Stage 1) precedes durability (Stage 2).
+The durable boundary is **two layers at the adapter**:
+1. **Raw spool** (ADR-013): provider frames for our subscription filter, written from the socket tap before decoding, in height-bundled objects.
+2. **Canonical log** (ADR-004, ADR-014): decoded, deduped, commitment-tagged `ChainEvent`s plus `HeightMarker`s. They are produced after the adapter's dedupe window and finality tracker, and before any fold.
+
+Every consumer (state, sink, bots, edges, testing environments) attaches to the canonical log by chain cursor. The ingest process does nothing else.
 
 ## Alternatives considered
-- Emit after the registry (rev 1): records the fold's errors durably; rejected.
-- Per-event `Retract` tombstones for Solana: tombstones never reach additive MVs; rejected in favour of the confirmed view.
-- Every consumer handles NEW/UNDO/IRREVERSIBLE (the review's proposal): more machinery than needed; three consumers never need to see forks; rejected in favour of `SlotGate` modes.
-- No log; consumers re-read ClickHouse: no cursors, no backpressure, no provisional view; rejected.
+- **Log after the fold** (rev-1 draft). Rejected: it records corrupted state.
+- **Raw log only, decoding in consumers.** Rejected: N decoders per chain and inconsistent identities.
+- **ClickHouse Kafka engine or ClickPipes as the only consumer.** Rejected: it does not serve state or bots, and ClickPipes is Cloud-only (F §1.3).
+- **Keep the tee and add replay to it.** Rejected: it duplicates a broker poorly and has no identity or finality.
 
 ## Why
-Decode once, make it durable once, consume many times — with the finality semantics carried on the stream so the platform, not each consumer, owns fork handling. This is the pattern every serious data platform implements (Firehose cursor + fork steps, Goldsky changelog, Allium confirmed/latest tiers); Solana is where the industry stops writing it down, and Helius is explicit that Geyser sends no rollback notifications.
+It is the only placement where durability does not preserve errors, and where every consumer shares one identity and one finality model.
 
 ## Consequences
-`st-events` crate (envelope, `event_id`, `event_key`, partitioner, `SlotGate`, `EventLog` trait); adapters split from folds; a shadow phase with parity gates before any consumer depends on the log.
+- Adapter correctness work (dedupe, finality, identity) is a prerequisite and ships in-process first (migration Stage 1).
+- The tee is retired once testing environments read the log or the spool.
 
 ## Revisit when
-A chain family appears whose finality cannot be expressed as per-height markers or undo ranges (none known).
+A chain's provider offers a canonical, fork-aware cursor stream we can consume directly as L1 without our own adapter (then only the spool plus a thin adapter remain).

@@ -1,34 +1,31 @@
-# ADR-001: Source of truth
+# ADR-001: Source of truth per layer
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14). Supersedes rev 1.
 
 ## Context
-Today the only durable record of a decoded Solana trade is the ClickHouse row written by the same process that decoded it, after it was folded into RAM and pushed to browsers; derived state is persisted only as a Redis hash (`registry:snapshot`); the EVM lane's truth is its ClickHouse table plus an in-RAM insert-once set. Redis holds a money ledger, the sole copy of unsigned swaps, per-period leaderboards and a control stream. Nothing states which layer is authoritative for what (`current-state-analysis.md` §2 Q9, `research/code-inventory-redis.md` §A).
+Today the only durable record of a Solana trade is the ClickHouse row written by the process that decoded, folded and published it. If that write drops (8,696 flush errors in 7 days), the fact is gone until `gap_heal` re-walks the chain (D §6.2, B risk 6). Resume is disabled in prod, so RAM state keeps permanent holes (B §1.2). Derived state is persisted only as Redis hashes (`registry:snapshot` 820 MB, `registry:ledger` 239 MB; D §7). Several checkpoints (`backfill7d:*`, `heal:*`, `registry:closed_mints`, `registry:cpmm_watch`) and period leaderboards exist only in Redis (B §B1). On the EVM lane, pushed `stats`/`bar`/`status` values exist only on the wire (A §0.6). Provider replay is not a recovery plan: the LaserStream fork-true window is about 20 min and replay about 24 h (E §2.9).
 
 ## Decision
-One owner per layer, and Redis owns none of them:
-
-| Layer | Truth |
-|---|---|
-| L0 raw observation | the provider / the chain |
-| L1 canonical chain event | the chain adapter (sole minter of `event_id` and height markers), durable on the per-chain log (7 d) and in ClickHouse forever (confirmed view) |
-| L2 gated view | a pure function of L1 (`SlotGate`) |
-| L3 derived state | the state builder, one per chain, checkpoint + cursor |
-| L4 user-facing frames | derived from L3; none by contract |
-| L5 money | Postgres (+ the chain for our own signatures) |
-
-Rule: L5 never reads L3/L4 as truth. Redis holds caches, derived frames, scalar current state, fenced coordination, the control stream and the money headroom ledger (AOF-backed, home-only) — never the persistence of anything not rebuildable from L1 or L5.
+Every layer has exactly one owner and one recovery path (`target-architecture.md` §5):
+- **L0'** raw spool (Blob) is our copy of provider frames. Owner: ingest.
+- **L1** canonical events are minted only by the adapter, identified by chain cursor plus `event_id`, and carried by the log (7 d).
+- **L3** derived state is owned by `st-state`, checkpointed by chain cursor, and rebuilt from checkpoint plus replay.
+- **L5** ClickHouse holds the confirmed view and rollups, is replicated and backed up, and can be re-sunk.
+- **L6** Postgres owns money, users, intents, and low-volume control cursors that today live only in Redis.
+- Redis holds only coordination state that expires or can be rebuilt.
 
 ## Alternatives considered
-- ClickHouse as the log (append-only `events` table consumers tail): no per-consumer cursors, no backpressure, MVs fold on insert, replay = scans; rejected.
-- Redis Streams as the log: RAM-bound retention, ≤ 1 s durability, lossy failover; rejected.
-- Keep `registry:snapshot` and add replicas: replicas are async and lossy, and the hash is the fold's only persistence; rejected.
+- **ClickHouse as the only durable record** (today). Rejected: the writer drops rows, a replay depends on the provider, and ClickHouse has no backups.
+- **The broker as the archive** (long retention). Rejected: retention cost, and backfill through the broker is slow (Goldsky moved backfill to columnar reads for a 12× gain, E §2.5).
+- **A separate normalised OLTP database of events.** Rejected: it duplicates ClickHouse and the raw spool with no consumer that needs it.
 
 ## Why
-Every later property (replay, multi-consumer, multi-region, chain onboarding) depends on a fact record that exists independently of any process lifetime, and on knowing which store to believe when two disagree.
+It is the smallest set of stores where every fact and every derived value has a tested recovery path that does not depend on a third party's retention.
 
 ## Consequences
-The state builder must checkpoint; the sink must be idempotent; Redis loses its snapshot role; a wipe of Redis costs seconds of rebuild and ≤ 1 s of control-stream writes, never data.
+- Checkpoints move off Redis.
+- The adapter becomes the only place that decides event identity and finality.
+- Recovery runbooks become "replay from cursor X", which the observability plan must be able to verify.
 
 ## Revisit when
-A layer needs a second writer (never expected), or a product requires history at `processed` (then a provisional table with tombstones for that consumer).
+A consumer needs history older than the raw spool's retention that ClickHouse does not hold, or a provider offers durable cursors covering our full filter (Triton Fumarole-class products; E §2.10) at lower total cost than our own spool.

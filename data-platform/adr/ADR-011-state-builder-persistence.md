@@ -1,28 +1,43 @@
-# ADR-011: State builder and its persistence
+# ADR-011: State builder persistence
 
-**Status:** Accepted 2026-09-12
+**Status:** Accepted, rev 2 (2026-09-14).
 
 ## Context
-The fold (`TokenRegistry`, boards, rooms, windows, holder books, candle rings) lives in the ingest process's RAM and is persisted only as `registry:snapshot` in Redis (1.5 GB, gzip per card, every 1 s); a restart is a 60–90 s serving blackout; the 2026-08-11 Redis-full incident corrupted it; tenants seed their boards by copying another environment's hash; the EVM lane ported its own candle/holder logic into the chain crate.
+- **Solana derived state:** 857,558 cards, ~12.4–14.1 GB RSS, about 16 KB/card all-in (DERIVED: 14.1 GB ÷ 857,558 cards), up 43 % in two days of measurement (D §6.2).
+- **Its only persisted form:** Redis `registry:snapshot` + `registry:ledger` (1.06 GB), flushed every second, on a Redis at `maxmemory` (D §7). A past `maxmemory` incident lost 465,945 cards.
+- **Consequences today:**
+  - HTTP binds only after hydrate, so every deploy is an outage.
+  - Resume is disabled, so RAM holes are permanent.
+  - EVM derived state (holder ledgers, cohorts, snipers, bundlers) is RAM-only, replayed via RPC catch-up after every restart, and partly rewritten into ClickHouse at 4.5 k rows/s (A risk 9; D §2.3).
+  - ft tenants seed their board by copying staging's Redis hash.
 
 ## Decision
-- **One state builder per chain** (`st-state-{chain}`), out of the ingest process, consuming the log's provisional view; single writer; leader + warm standby fenced by producer epoch; lease loss stops *publishing*, not the process.
-- **Field-class apply**: latest-wins fields at once; additive/monotone at confirmed; structural provisionally with eviction on `DEAD`; reconcilers submit through the builder's queue (removes the clone-mutate-commit race).
-- **Persistence = local checkpoint (redb on PVC) every 60 s with per-partition cursors and the dedupe window** + log replay; boot ≤ 1 min; `registry:snapshot` deleted.
-- **Outputs**: board ticks/snapshots and room frames to the Redis leaf (rev-5 protocol, per chain), `state:{chain}:{token}` scalar hash, `rt.{chain}.*` subjects for edges, a read runtime for `st-serve`.
-- **Shared wire types** (`board_contract`, `room_contract`); the EVM builder is built on them and absorbs the lane's `candles.rs`/`holder_ledger.rs`.
-- Shard by partition range only at > 3 M cards or apply p99 > 1 s (serve-side merge designed then).
+1. `st-state` checkpoints to a **local PVC** (embedded KV such as redb or RocksDB) every 60 s. Contents: per-chain state, **the chain cursor of the last applied event**, the consumer's dedupe window, and the `(epoch, tick)` clock.
+2. The checkpoint is **mirrored to Blob** hourly (48 h retained), so a new node or region can bootstrap without the leader.
+3. **Boot:**
+   - load the checkpoint;
+   - seek the log to the cursor (fall back to the raw spool if the cursor is older than log retention);
+   - replay to the live edge;
+   - only then take the publishing lease.
+   - Target: ≤ 60 s for Solana at today's size.
+4. **Leader plus warm standby per chain.** Leadership is a Kubernetes `Lease`; the fencing epoch is minted in Postgres at acquisition (ADR-002). The standby tails the log and keeps a checkpoint; cross-token outputs advance only over complete heights (ADR-014), so the standby is equivalent to the leader. The epoch gates publishing (not the process), and promotion takes ≤ 10 s.
+5. **RAM model:** `state_ram = live_cards × heap_per_card + holders × heap_per_holder + fixed`, measured by heap profile. RSS ÷ cards (~16 KB) is only an upper bound, because it includes allocator retention and caches. Today's card growth (+43 % in two days) is driven by eviction policy (`memory_budget` tiered eviction), not load.
+6. **Card lifecycle is part of the state contract.** Explicit eviction (dead or dust tokens after N hours idle, configurable per chain) bounds RAM. Evicted cards rehydrate from ClickHouse on demand.
+7. **Holder, cohort and bundle state live here, not in ClickHouse.** ClickHouse receives periodic compact snapshots (for example top-N holders per token every M minutes) and confirmed transfer facts, not full rewrites.
 
 ## Alternatives considered
-- Keep the fold in the adapter and just checkpoint: the serving blackout and the ingest/serve coupling remain; rejected.
-- One builder for all chains: RAM and tick time sum across chains; rejected.
-- Redis replicas for the snapshot: async, lossy, and still a database; rejected.
+- **Redis snapshot** (today): wrong durability class, memory ceiling, shared failure domain.
+- **Postgres as the checkpoint:** a GB-scale blob churn per minute on the money database.
+- **ClickHouse as the checkpoint:** mutation-heavy and the wrong access pattern.
+- **Replay from genesis:** too slow, and provider-dependent.
 
 ## Why
-Derived state must be rebuildable from the durable log with a bounded procedure, served by something that is not ingesting, and per chain so a bug or a flood is contained.
+The checkpoint belongs to the process that owns the state, keyed by the same cursor as the log, so recovery is deterministic and independent of Redis.
 
 ## Consequences
-Builder + serve split (Stage 4) with a dual-path parity gate; `RollingUpdate` for adapters; per-builder PVCs; `board_shadow` parity is the promotion gate.
+- PVC and Blob mirror per chain.
+- A boot sequence test in CI (checkpoint + replay yields identical state digests).
+- Registry card eviction policy work.
 
 ## Revisit when
-The elephant chain crosses the shard trigger.
+- A chain's state exceeds ~60 % of the largest practical node (T7). **Design, written now so the trigger does not start a redesign:** per-token folds shard by key range across N builder processes; cross-token aggregates (boards, cohorts, bundles spanning mints, wallet PnL) move to one aggregator process that consumes the shards' per-token deltas at complete-height boundaries. The aggregator's state is O(active tokens × summary), not O(cards × history).

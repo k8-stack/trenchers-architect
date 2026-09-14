@@ -1,350 +1,576 @@
-# Data flow — current and target
+# Data flow — diagram atlas (rev 2)
 
-*Diagrams first, prose second. Every "current" diagram is derived from code at `origin/robinhood` @ `6661c87d5` (see `research/code-trace-*.md`); every "target" diagram is the design in `target-architecture.md`. Component names are the real binary/table/channel names.*
+*Revision 2, 2026-09-14. All ten required diagrams live in this one file. Topical documents embed their own copies.*
 
----
+| # | Diagram | Section |
+|---|---|---|
+| 1 | Current architecture | `current-state-analysis.md` §1.3, reproduced as §1 here |
+| 2 | Current end-to-end data flow | §2 |
+| 3 | Target architecture | §3 |
+| 4 | Multi-chain | §4 |
+| 5 | Multi-region | §5 |
+| 6 | Ingestion pipeline | §6 |
+| 7 | Data lifecycle | §7 |
+| 8 | Query path | §8 |
+| 9 | Failure and recovery | §9 |
+| 10 | Robinhood migration path | §10 |
 
-## 1. Current: Solana lane, end to end
-
-```mermaid
-flowchart TB
-  subgraph CHAIN["Solana mainnet"]
-    SOL[("15 venue programs + CPMM fee receiver + Pyth SOL/USD")]
-  end
-  SOL -->|"Yellowstone gRPC · processed · UNCOMPRESSED · one tx filter"| HEL["Helius LaserStream (fra)<br/>SDK replay: from_slot = tracked − 31 on reconnect"]
-  HEL -.->|"3 short runs ⇒ rotate"| ALT["LASERSTREAM_FALLBACK_* (2nd provider)"]
-
-  subgraph IDX["st-indexerd — SINGLETON (replicas 1, Recreate, indexer:leader lock)"]
-    RECV["socket recv"] --> TAP["tee tap<br/>broadcast 16384 · drop"]
-    RECV --> RTR["router<br/>BlockMeta→all lanes · tx→hash(mint)"]
-    RTR --> Q["4 bounded lanes ×4096<br/>full ⇒ BLOCK socket"]
-    Q --> H["handler: venue parsers, dust filter"]
-    H --> REG["TokenRegistry (RAM)<br/>600k cards · no trade dedupe · no fork un-apply"]
-    REG --> PB["broadcast PulseEvent 16384 · drop"]
-    REG --> SB["broadcast SignalsEvent 4096 · drop"]
-    REG --> BP["BoardPublisher<br/>100 ms · (epoch,tick) · ack-gated"]
-    REG --> HTTP["axum :8082<br/>/pulse /terminal /search"]
-    H --> CHW["CH writer mpsc 100k<br/>try_send ⇒ DROP · 5000 rows / 1 s · dedup token"]
-    REG --> SNAP["snapshot 1 s<br/>dirty cards · gzip · Lua-fenced"]
-  end
-
-  subgraph REDIS["Redis (single, AOF off, noeviction)"]
-    RPULSE(["pulse:events"]); RBOARD(["board:pulse"]); RROOM(["room:events"]); RSIG(["signals:trades"])
-    RSNAP[["registry:snapshot 1.5 GB<br/>registry:ledger/meta"]]
-    RLOCK[["indexer:leader SET NX PX 30s"]]
-    RPOOL[["pumpswap:pools · meteora:pools"]]
-    RPRICE[["price:SOL_USD"]]
-  end
-  PB -->|Lua fence| RPULSE
-  SB --> RSIG
-  BP --> RBOARD
-  REG --> RROOM
-  SNAP --> RSNAP
-  H --> RPOOL
-  IDX --- RLOCK
-  IDX --> RPRICE
-
-  subgraph CH["ClickHouse pulse.* (1 node, no replica, no Keeper)"]
-    T[("trades RMT(block_time)<br/>ORDER BY (slot, signature, event_index)<br/>60 d SSD → Blob cold")]
-    MV["6 additive MVs<br/>candles_1s/1m · trade_rollup_5m<br/>mint_daily · mint_price_summary · trader_pnl_daily"]
-    LEDGER[("slot_expected · ingest_breaks (J1/J7)")]
-  end
-  CHW --> T --> MV
-  CHW --> LEDGER
-
-  subgraph SERVE["Serving"]
-    WS["st-ws-server ×N<br/>relays board/pulse/room/scalar planes"]
-    API["st-api ×N<br/>HMGET registry:snapshot · direct SQL · Postgres"]
-    ENG["st-engine router<br/>HGET pool books"]
-    BOT["st-botd / st-sniper"]
-    FE(["browser"])
-  end
-  RBOARD & RPULSE & RROOM --> WS --> FE
-  RSNAP & RPRICE --> API --> FE
-  T --> API
-  T --> HTTP
-  HTTP -->|"pulse.trenchers.ai (Azure LB, CF grey)"| FE
-  RPOOL --> ENG
-  RSIG --> BOT
-
-  subgraph TEE["gRPC tee :50052 — raw SubscribeUpdate bytes · plaintext · no auth · no replay"]
-    STG["staging st-indexerd (re-serves)"] --> FT1["ft-1 st-indexerd (re-serves)"] --> FT23["ft-2 / ft-3"]
-  end
-  TAP --> STG
-```
-
-What to notice:
-
-- **Redis is not between the chain and ClickHouse.** It is beside the indexer: a bus, a checkpoint, a lock, and a set of caches.
-- **One process is five roles**: ingester, decoder, state builder, ClickHouse writer, HTTP server (plus tee source). Every restart is a serving blackout; every failure mode is coupled.
-- **Backpressure has four policies** on this one path: block (lanes), drop-with-counter (CH writer, broadcast, tee), drop-at-client-buffer (Redis pub/sub), conflate (relays).
-- **Duplicates and forks enter the fold**: no dedupe in `handle_trade`; commitment `processed`; ClickHouse absorbs re-delivered rows but the additive MVs never unfold and the RAM counters double-count.
-
-## 2. Current: Robinhood (EVM) lane, end to end
-
-```mermaid
-flowchart TB
-  subgraph RHC["Robinhood Chain 4663 (Arbitrum Orbit)"]
-    SEQ[("sequencer · ~10 blocks/s")]
-  end
-  SEQ -->|"wss eth_subscribe logs(4 topic0) + newHeads"| WSS["Alchemy WSS (latency path)"]
-  SEQ -->|"https eth_blockNumber / eth_getLogs ≤500 blocks / eth_getBlockByNumber ×8 / eth_call latest"| HTTP["Alchemy HTTP (truth path)"]
-  SEQ -.->|"NOT USED: wss://feed.mainnet.chain.robinhood.com"| FEED["official sequencer feed"]
-
-  subgraph EI["evm-indexer — 1 replica, Recreate, NO leader lock, NO metrics"]
-    SOCK["transport · try_send 65536 · drop+count"] --> OBS
-    WALK["walk from watermark to head−8 every 2 s<br/>bisect on RangeTooLarge"] --> OBS["observe (one decode path)<br/>skips removed=true · never compares block_hash"]
-    OBS --> PONS["venues::pons<br/>TokenLaunched · PoolGraduated · LaunchSwept · CurveBuy · CurveSell<br/>(post-graduation v4 hook NOT subscribed)"]
-    PONS --> REGE["CurveRegistry (RAM, seeded ≤5000 from CH)"]
-    REGE --> ROW["build_trade_row · ver = epoch<<40 | seq"]
-    ROW --> W["EvmWriter<br/>insert-once set (RAM, seeded from CH, exit 4 if not)<br/>ONE insert per walk cycle · retained on failure<br/>FlushToken gates watermark"]
-    WALK --> HL["holder_ledger + catch_up (Transfer logs)"]
-    W --> PUB["Publisher · bounded · try_send · resync debt"]
-  end
-  WSS --> SOCK
-  HTTP --> WALK
-
-  subgraph CHE["clickhouse-evm — own StatefulSet, 6 GB cap, db pulse_evm"]
-    ET[("trades RMT(ver) + is_deleted<br/>ORDER BY (chain, token, block, tx, log)<br/>daily partitions · NO TTL")]
-    WM[("watermark: last_block · backfill_floor")]
-    TK[("tokens · holders · token_holders · quote_assets · image_mirror")]
-    EMV["candles_1s_mv → candles_1s (30 d) → candles_1m_mv → candles_1m (30 d)<br/>trader_daily_mv → trader_daily (90 d)"]
-  end
-  W --> ET --> EMV
-  W --> WM
-  HL --> TK
-  PUB -->|"robinhood:pulse:events (mint|json)"| REDIS[("tenant Redis")]
-  REDIS --> WSR["st-ws-server (WS_CHAINS=robinhood)"] --> FE(["browser: VITE_HOOD_API_BASE_URL · HOOD_CHAIN const"])
-
-  subgraph EA["evm-api — stateless, 1 replica"]
-    CO["Coalesced /pulse /board · 2 s single-flight"]
-    RD["EvmReader · FROM trades FINAL WHERE chain=? AND is_deleted=0<br/>7-day window · GROUP BY ALL tokens · uniqExact(trader)<br/>+ unbounded tokens/holders joins ⇒ ~7.1 M rows / ~9.9 s vs 10 s cap"]
-    QU["quote_usd · Uniswap V3 swaps every 30 s (own RPC calls)"]
-    RT["/healthz · /{chain}/board|pulse|tokens|terminal/* · check_chain ⇒ one chain per process"]
-  end
-  ET & TK & EMV --> RD --> CO --> RT
-  QU --> RT
-  RT -->|"t-hood-ft-1.trenchers.ai"| FE
-```
-
-What to notice:
-
-- The EVM lane has a **better ingestion contract** than Solana (walk = truth, socket = latency, watermark only advances on durable flush) and a **worse everything else**: no leader lease, no metrics, no retraction of orphaned rows (`build_tombstone` has zero callers), one chain per process, and a board that is recomputed chain-wide on every poll.
-- It repeats the Solana shape (private ClickHouse, private read API, private candle/holder logic) rather than sharing a platform. That is the trajectory this package exists to stop.
-
-## 3. Current: ft-1 topology
-
-```mermaid
-flowchart LR
-  subgraph AKS["AKS 'staging' · rg trenchers-testing · GWC"]
-    subgraph SYS["apptest (System, D2ps_v6)"]
-      NGX["ingress-nginx 48.201.225.136"]
-      FEEDNS["feed ns: hub redis + pulse-fanout (pt tenants only)"]
-      JAN["testing-system: tenant-janitor"]
-    end
-    subgraph FT1APP["ft1app (D2ps_v6, taint ft-1-app)"]
-      API1["st-api"]; WS1["st-ws-server"]; BOT1["st-botd"]; AI1["st-ai"]; PG1[("postgres 8Gi")]
-    end
-    subgraph FT1DATA["ft1data (D4ps_v6, taint ft-1-data)"]
-      IDX1["st-indexerd (tee consumer + re-server)"]; CH1[("clickhouse 64Gi · 55% full")]; RD1[("redis 4Gi")]
-    end
-    subgraph FT1EVM["ft1evm (D4ps_v6, taint ft-1-evm)"]
-      EI1["evm-indexer"]; EA1["evm-api"]; CHE1[("clickhouse-evm 64Gi")]
-    end
-    subgraph FT2["ft2app / ft2data"]
-      IDX2["st-indexerd (tee ← ft-1)"]; RD2[("redis")]; APP2["api/ws/botd/ai/pg"]
-    end
-    subgraph FT3["ft3app / ft3data"]
-      IDX3["st-indexerd"]; RD3[("redis")]; APP3["…"]
-    end
-  end
-  STG["staging tee (internal LB, prod VNet peering)"] -->|raw gRPC| IDX1
-  IDX1 -->|"re-served tee"| IDX2 & IDX3
-  IDX2 & IDX3 -.->|"CH_READ_ONLY SELECT-only user"| CH1
-  ALCH["Alchemy (Robinhood)"] --> EI1
-  NGX --> API1 & WS1 & IDX1 & EA1
-  CF["Cloudflare: t-api/t-ws/t-pulse/t-hood-ft-1"] --> NGX
-  IDX1 --> CH1 & RD1
-  EI1 --> CHE1 & RD1
-  RD1 --> WS1
-```
-
-Single points of failure in this picture: `ft1data` (indexer + ClickHouse + Redis on one node; ft-2/ft-3 borrow that ClickHouse), the staging tee (no replay), and every pod (all `replicas: 1`).
-
-## 4. Current: production topology (Frankfurt)
-
-```mermaid
-flowchart LR
-  subgraph PROD["AKS franktrench-production · GWC"]
-    subgraph APPARM["apparm ×2 (D4pls_v6, System)"]
-      API["st-api ×2 (HPA 1–4)"]; WS["st-ws-server ×2 (HPA 1–3)"]; AI["st-ai"]
-    end
-    subgraph BOTDF["botdf (F2als_v6 x86, taint botd)"]
-      BOTD["st-botd ×1 (458 tasks, 407 paper)"]
-    end
-    subgraph DATAARM8["dataarm8 (D8ps_v6, taint data)"]
-      IDX["st-indexerd ×1 · 1.7 cores · 9.4 GB"]; RD[("redis ×1 · 1.5 GB · AOF off")]
-    end
-    subgraph CHPOOL["chpoole4 (E4ps_v6)"]
-      CH[("clickhouse ×1 · 24 GB · P20 512 GiB<br/>no replica · no Keeper · backup sidecar unverified")]
-      BLOB[("Azure Blob ch-cold · blob_cached 45 Gi")]
-    end
-    subgraph OBS["obsd4"]
-      MON["Prometheus · Loki · Tempo · Grafana · GlitchTip · Phoenix · Chatwoot"]
-    end
-  end
-  HEL["Helius LaserStream fra"] --> IDX
-  IDX --> CH --> BLOB
-  IDX --> RD --> WS & API & BOTD
-  SUPA[("Supabase Postgres eu-central-1")] --- API & BOTD & AI
-  CF["Cloudflare (Pro)"] --> API & WS
-  CF -.->|grey| IDX
-  IDX -->|"tee (ClusterIP)"| STG["staging"]
-```
-
-Same shape as ft-1 with two more app replicas: one indexer, one Redis, one ClickHouse, one region, one provider subscription.
+Current-state diagrams (1–2) cite research files A–D. Target diagrams (3–10) follow `target-architecture.md` and `adr/`. Migration stages follow `migration-plan.md`.
 
 ---
 
-## 5. Target: end-to-end data flow
+## 1. Current architecture
+
+See `current-state-analysis.md` §1.3. In brief:
+- **Production:** one Frankfurt AKS cluster.
+  - The singleton indexer and Redis share the `dataarm8` node.
+  - ClickHouse is a single node with no backups.
+  - st-api and st-ws-server run on `apparm`.
+  - Cloudflare connects to the origins over plaintext.
+- **ft-1:** a Solana copy fed by the prod→staging tee, plus a separate EVM stack (evm-indexer, evm-api, clickhouse-evm) on one node.
+  - Both lanes share the tenant Redis and st-ws-server.
+  - The image is built from the **robinhood branch**, which has diverged from prod.
+
+---
+
+## 2. Current end-to-end data flow
+
+**Caption:** how a trade travels from the chain to a browser today, on Solana (prod `[main]`) and Robinhood (ft-1 `[rh]`). Every edge carries the function that performs it and what it does under pressure: **BLOCK** stalls upstream, **DROP** loses silently or counted, **RETAIN** buffers without bound, **HANG** waits forever for lack of a timeout.
 
 ```mermaid
 flowchart TB
-  subgraph PROVIDERS["Chain providers (per chain, home region)"]
-    P_SOL["Solana: LaserStream (fra) + fallback"]
-    P_RH["Robinhood: sequencer feed (hot) + Alchemy RPC (walk/reconcile)"]
-    P_N["Chain N: provider per chains.toml row"]
+  subgraph SOL["Solana · prod main"]
+    LS["Helius LaserStream fra<br/>processed · uncompressed"]
+    RSO["laser::run_stream_once<br/>SDK hides ~20 min retries"]
+    TAP["TeeBroadcast::tap<br/>broadcast 16,384 · overwrite"]
+    LANES["RouterSink::route_update → 4 lanes<br/>mpsc 4,096 · BLOCK socket"]
+    HND["make_stream_a_handler<br/>parse_* 15 venues"]
+    REG["TokenRegistry::handle_trade<br/>RAM · no dedupe · no un-apply"]
+    CHQ["ch_tx.try_send<br/>mpsc 100,000 · DROP → watermark regress"]
+    WL["writer_loop ×1 · 22 kinds<br/>5,000 rows/1 s · retry 1/4/16 s then DROP → gap_heal"]
+    PCH[("pulse.trades RMT<br/>ORDER BY slot,signature,event_index<br/>+ additive MVs")]
+    RB["redis_bridge ≤128<br/>publish error → batch DROP"]
+    BP["BoardPublisher 100 ms<br/>Lua fence · PG epoch"]
+    RMB["RoomManager → room_bridge<br/>egress 8,192 try_send DROP"]
+    SIG["signals_bridge<br/>broadcast 4,096 Lagged DROP"]
+    SNAP["snapshot task 1 s<br/>HSET registry:snapshot"]
+    HTTP["axum :8082 · 26 routes<br/>binds after lock+hydrate+DDL"]
+    TEE["tee :50052 → staging → ft-*<br/>plaintext · no replay · per-sink DROP"]
   end
 
-  subgraph ADAPTERS["Chain adapters — one process per chain, one per VM family binary"]
-    A_SVM["st-adapter-svm CHAIN=solana<br/>byte ring · slot tracker · decoders<br/>event_id (sig, ix_path) · dedupe window<br/>HeightStatus CONFIRMED/DEAD/FINAL"]
-    A_EVM["st-adapter-evm CHAIN=robinhood | base | …<br/>sequencer/newHeads hot · getLogs walk = truth<br/>event_id (tx, log_index) · parent-hash tracker · UndoRange"]
+  subgraph RH["Robinhood · ft-1 robinhood branch"]
+    ALC["Alchemy one key<br/>WSS logs+heads+Transfer · HTTP getLogs"]
+    SOCK["transport socket task<br/>mpsc 65,536 · DROP newest"]
+    WALK["Indexer::scan getLogs @head-8<br/>HANG no timeout · block_hash dropped"]
+    OBS["observe → parse_pons_log<br/>removed:true ignored"]
+    STAGE["EvmWriter::stage<br/>insert-once key block,log_index"]
+    CMT["commit_scan / commit_live_fast<br/>buffer RETAIN unbounded"]
+    ECH[("pulse_evm.* RMT ver<br/>holders 392 M rows/day")]
+    PUB["Publisher mpsc 4,096 DROP<br/>→ bridge ≤128"]
+    WANTR["WantedReader ZREVRANGEBYSCORE<br/>inline on main loop · HANG"]
+    EAPI["evm-api 17 routes<br/>CORS Any · no auth · ZADD wanted"]
   end
-  P_SOL --> A_SVM
-  P_RH --> A_EVM
-  P_N --> A_EVM
 
-  subgraph LOG["Durable per-chain event log (home region) — JetStream R3 behind the EventLog trait"]
-    L_SOL[["evt.solana.v1 (key: mint)"]]
-    L_RH[["evt.robinhood.v1 (key: token)"]]
-    L_CTL[["ctl.{chain}.v1 · evt.{chain}.backfill.v1"]]
+  subgraph BUS["Redis · single instance per environment"]
+    C1(["pulse:events"])
+    C2(["board:pulse"])
+    C3(["room:events"])
+    C4(["signals:trades"])
+    K1[["registry:snapshot 820 MB<br/>+ ledger 239 MB"]]
+    C5(["robinhood:pulse:events"])
+    Z1[["robinhood:holders:wanted"]]
   end
-  A_SVM --> L_SOL & L_CTL
-  A_EVM --> L_RH & L_CTL
 
-  subgraph CONSUMERS["Consumers — independent cursors, SlotGate view per consumer"]
-    SINK["ch-sink-{chain}<br/>confirmed view · batches ≤50k/≤5 s<br/>insert_deduplication_token per batch range"]
-    STATE["st-state-{chain} (leader + standby)<br/>provisional view · field-class apply<br/>redb checkpoint on PVC + log cursor"]
-    BOTS["st-botd-live / st-botd-paper<br/>provisional view · interest index · order intents in Postgres"]
-    WALLET["wallet writer (tracked wallets)<br/>confirmed view"]
+  subgraph CONS["Consumers"]
+    WS["st-ws-server<br/>ring 15 s · client buffer 256 · slow → 4008"]
+    API["st-api<br/>price_publisher · HMGET snapshot · CH reads"]
+    BOT["st-botd<br/>signals → broadcast 4,096"]
+    FE(["Browser"])
   end
-  L_SOL & L_RH --> SINK & STATE & BOTS & WALLET
 
-  subgraph STORES["Stores (home region)"]
-    CH[("ClickHouse cluster (per home region)<br/>db pulse (SVM) · db pulse_evm (EVM) · chain first in every key<br/>replica on trigger · Keeper ×3 · backups verified")]
-    COLD[("Blob warm volume → Parquet cold + DROP PARTITION")]
-    PG[("Postgres (Supabase): money, users, order intents")]
-    REDIS[("Redis (home): pub/sub leaf · state:{chain}:{token} hash · fenced locks · botcmd · rate limits")]
-  end
-  SINK --> CH --> COLD
-  BOTS --> PG
-  STATE -->|"board:{chain} · {chain}:room:events · state hash"| REDIS
+  LS --> RSO --> TAP --> TEE
+  RSO --> LANES --> HND --> REG
+  HND --> CHQ --> WL --> PCH
+  REG --> RB --> C1
+  REG --> BP --> C2
+  REG --> RMB --> C3
+  REG --> SIG --> C4
+  REG --> SNAP --> K1
+  REG --> HTTP
+  PCH --> HTTP
+  C1 & C2 & C3 --> WS
+  C1 --> API
+  K1 --> API
+  PCH --> API
+  C4 --> BOT
 
-  subgraph SERVE["Serving (home; edge kit repeats this without the stores)"]
-    GW["gateway shape /{chain}/… (Cloudflare → ingress)"]
-    SRV["st-serve-{chain}: board/snapshot from state builder · terminal reads via chproxy → CH"]
-    API["st-api ×N (reads regional; mutations home)"]
-    WSR["st-ws-server ×N (relays; per-chain subscriptions)"]
-  end
-  STATE --> SRV
-  CH --> SRV & API
-  REDIS --> WSR & API
-  GW --> SRV & API & WSR --> FE(["browser: chain registry from /chains"])
+  ALC --> SOCK --> OBS
+  ALC --> WALK --> OBS --> STAGE --> CMT --> ECH
+  STAGE --> PUB --> C5 --> WS
+  Z1 --> WANTR --> WALK
+  EAPI --> Z1
+  ECH --> EAPI
 
-  subgraph EDGE["Edge region (trigger-gated, repeatable kit)"]
-    MIRROR["JetStream leaf/mirror: rt.{chain}.* derived frames only (≈40–100 KB/s)"]
-    EREDIS[("independent local Redis")]
-    EWS["st-ws-server ×N"]; EAPI["st-api read-only (+ CH read replica later)"]
-  end
-  REDIS -.->|"relay of derived frames"| MIRROR --> EREDIS --> EWS & EAPI --> FE
+  WS --> FE
+  HTTP -- "VITE_PULSE_HTTP_URL" --> FE
+  EAPI -- "VITE_HOOD_API_BASE_URL · chain = 0x address shape" --> FE
+  API --> FE
 ```
 
-The change in one sentence: **decode once, make it durable once, consume many times** — and never let a consumer's process lifetime, a Redis instance, or a region be the thing that decides whether a fact survives.
+**How to read it.**
+- **Solana (upper block):** one process owns the whole path from socket to browser. The fold happens **before** anything durable exists. ClickHouse and Redis are side effects of the fold, not stages after a boundary.
+- **Robinhood (lower block):** the same shape. It is one sequential task, and three of its awaits have no timeout.
+- **Redis:** appears on the path to every live frame and to the fold's checkpoint, but **never on the path to ClickHouse**.
+- **Under load:** the first failures are the DROP and HANG edges, not the Redis box.
+- **Missing boundary:** no edge in this graph is replayable. Anything lost on a DROP edge is gone from RAM and the bus, and only ClickHouse is healed later by RPC walks (B §5.2).
 
-## 6. Target: ingestion pipeline (per chain)
+---
 
-```mermaid
-flowchart LR
-  PROV["provider stream(s)"] --> RING["byte ring (bounded)<br/>full ⇒ CoverageGap on ctl, never block"]
-  RING --> DEC["decoders (venue registry from chains.toml)"]
-  DEC --> ID["event_id + event_key<br/>dedupe window (512 heights)"]
-  ID --> FIN["finality tracker<br/>SVM: slot status → CONFIRMED/DEAD<br/>EVM: parent-hash + safe/finalized polls → CONFIRMED / UndoRange"]
-  FIN --> PROD["producer: acks=all · byte-bounded · disk spool when log unavailable"]
-  PROD --> LOG[["evt.{chain}.v1"]]
-  WALK["EVM: getLogs walk (truth) / SVM: from_slot resume + finalized replay"] --> DEC
-  BF["backfill job (aligned block ranges, FINAL only)"] --> LOGB[["evt.{chain}.backfill.v1"]]
-```
+## 3. Target architecture
 
-## 7. Target: data lifecycle
-
-```mermaid
-flowchart LR
-  E["event on log (7 d)"] -->|confirmed| HOT[("ClickHouse hot: SSD 30–60 d")]
-  HOT -->|"TTL TO VOLUME (perform_ttl_move_on_insert=false)"| WARM[("Blob-backed volume + cache disk<br/>queryable, op-cost dominated")]
-  WARM -->|"nightly export"| COLD[("Parquet on Blob + DROP PARTITION<br/>queryable via s3()/Iceberg, out of Keeper")]
-  E -->|provisional| STATE["state builder RAM + checkpoint (60 s)"]
-  STATE --> SNAP["snapshot endpoints · board ticks · room frames (derived, lossy by contract)"]
-  E -->|provisional| BOTSX["bots → order intents (Postgres, forever)"]
-  DER[("derived tables: candles 30 d · rollups 90 d — DELETE, rebuildable from facts")]
-  HOT --> DER
-```
-
-## 8. Target: query path
-
-```mermaid
-sequenceDiagram
-  participant B as browser
-  participant CF as Cloudflare (geo-steer)
-  participant G as ingress / gateway (/{chain}/…)
-  participant S as st-serve-{chain}
-  participant ST as st-state-{chain}
-  participant X as chproxy
-  participant CH as ClickHouse (home) / replica (edge)
-  B->>CF: GET /solana/terminal/{mint}/candles
-  CF->>G: nearest region with the chain served
-  G->>S: route by chain
-  S->>ST: snapshot / candle ring (RAM, ≤ 250 ms old)
-  alt history beyond the ring
-    S->>X: bounded SQL (user quota, KILL on overrun)
-    X->>CH: replica for reads; writer replica never sees user reads
-  end
-  S-->>B: response (+ freshness header: epoch, tick, height, age)
-```
-
-## 9. Target: failure / recovery path
+**Caption:** the architecture of record (`target-architecture.md` §3).
+- A global control plane is pushed to regions.
+- Each chain has a home region, where ingestion, the raw spool, the canonical log, state, the sink, ClickHouse and money live.
+- Edge regions consume derived frames only.
 
 ```mermaid
 flowchart TB
-  F1["adapter dies"] --> R1["standby takes lease (fenced epoch) → resubscribes from last height → dedupe window drops overlap · 0 loss"]
-  F2["log broker lost (1 of 3)"] --> R2["Raft re-elects; producers retry · 0 loss"]
-  F3["ClickHouse down"] --> R3["sink lags on its cursor · resumes ≤ 7 d · 0 loss"]
-  F4["Redis down (home)"] --> R4["adapter/log/sink/state continue · publishing pauses · relays STALE → snapshot on return · money paths fail CLOSED"]
-  F5["state builder dies"] --> R5["standby promotes from checkpoint + cursor ≤ 10 s · board epoch++ · clients resnapshot"]
-  F6["reorg / DEAD height"] --> R6["confirmed view never released it · state builder restores last_confirmed / evicts provisional · clients see corrected"]
-  F7["edge region dies"] --> R7["Cloudflare re-steers · clients resume by cursor · truth untouched"]
-  F8["home region of chain X dies"] --> R8["chain X STALE visibly · bots halt (intents settle on return) · other chains unaffected"]
+  subgraph CP["GLOBAL CONTROL PLANE · git + ops · pushed, cached last-known-good"]
+    REGY["chains.toml · regions.toml<br/>venues · finality · providers · placement"]
+    GEN["CI: validate → generated manifests<br/>signed config bundle per env"]
+    FLAGS["runtime flags · tenancy · auth issuers<br/>Cloudflare config as code"]
+    REGY --> GEN
+  end
+
+  subgraph HOME["HOME REGION · Germany West Central for all chains today"]
+    subgraph INGP["Ingest plane · one set per chain"]
+      ING["st-ingest-svm / st-ingest-evm CHAIN=c<br/>leader + cold standby · K8s Lease"]
+      RAW[("raw spool · Blob<br/>raw/c/… height bundles")]
+      LOG[["canonical log · Kafka protocol<br/>Event Hubs · tier by bake-off<br/>evt.c.v1 · ctl.c.v1 · rt.c.v1 · dlq.c.v1"]]
+      ING --> RAW
+      ING --> LOG
+    end
+    subgraph PROC["Derivation plane · per chain"]
+      ST["st-state c<br/>leader + warm standby<br/>checkpoint PVC + Blob"]
+      SK["st-sink c<br/>confirmed view only"]
+    end
+    subgraph STORE["Storage plane"]
+      CH[("ClickHouse home cluster<br/>1 shard × 2 replicas + 3 Keeper<br/>pulse · pulse_evm")]
+      CHP["chproxy<br/>per-workload users"]
+      PG[("Postgres · Supabase<br/>money · users · intents · control cursors<br/>fencing epochs · bot_commands queue")]
+      BK[("Backups · separate Blob account")]
+    end
+    subgraph RTP["Real-time and serving plane"]
+      RRT[("redis-rt · disposable<br/>bus · caches · interest sets")]
+      KL["Kubernetes Lease<br/>leadership per component per chain"]
+      MK["st-market ×N<br/>replicated read models"]
+      WS["st-ws-server ×N"]
+      API["st-api ×N<br/>users · money · bots"]
+    end
+    EXE["execution: bots · signing · submission"]
+    LOG --> ST & SK & EXE
+    SK --> CH --> BK
+    CHP --> CH
+    ST --> RRT --> WS
+    ST --> MK
+    MK --> CHP
+    API --> CHP
+    API --> PG
+    ST -. "lease" .-> KL
+    EXE --> PG
+  end
+
+  subgraph EDGE["EDGE REGION KIT · trigger-gated"]
+    ERT["rt.c consumer"] --> ERRT[("local redis-rt")] --> EWS["st-ws-server ×N"]
+    ERT --> EMK["st-market read models<br/>bootstrap from Blob checkpoint mirror"]
+    EAPI["st-api read-only · later"]
+  end
+
+  LOG -. "rt.c derived frames · ~0.4–1.2 MB/s per Solana-class chain" .-> ERT
+  EMK -. "history reads proxied home · CDN cacheable" .-> MK
+  EAPI -. "writes proxied home" .-> API
+  CP -. "config bundle" .-> HOME & EDGE
+  USERS(["Users"]) --> CFLB["Cloudflare · geo steering on read/ws hosts<br/>writes pinned home"]
+  CFLB --> MK & WS & API & EWS & EMK
 ```
 
-## 10. Target: Robinhood migration path
+**How to read it.**
+- Solid arrows are in-region data flow; dotted arrows cross a boundary (region or control plane).
+- Only three things cross regions: derived frames, proxied reads and writes, and configuration.
+- The canonical log sits **between** ingestion and every consumer. Nothing downstream talks to a provider.
+- Redis appears once, as disposable `redis-rt` (bus, caches, interest sets). Leadership is a Kubernetes `Lease`; epochs, intents and bot commands are Postgres rows (ADR-002, post-review).
+- ClickHouse receives only the sink's confirmed view.
+
+---
+
+## 4. Multi-chain
+
+**Caption:** how N chains become instances of one platform (ADR-006).
+- The registry is the only place a chain is named.
+- Each chain gets its own processes and topics.
+- Consumers, stores and serving are shared and keyed by `chain`.
 
 ```mermaid
 flowchart LR
-  C0["today: evm-indexer → CH direct + Redis pub/sub · evm-api private"] --> C1["freeze private downstream · add metrics · retraction · finality polling · sequencer feed hot path"]
-  C1 --> C2["adapter emits ChainEvent to evt.robinhood.v1 (dual-emit, shadow)"]
-  C2 --> C3["ch-sink-robinhood writes pulse_evm from the log · parity vs direct writer 7 d · CH_WRITER=log"]
-  C3 --> C4["st-state-evm consumes the log: board/rooms/candle ring · st-serve-robinhood replaces evm-api /pulse (no chain-wide query)"]
-  C4 --> C5["pulse_evm moves to the shared home cluster (BACKUP/RESTORE) · ft-1's clickhouse-evm stays a test fixture"]
-  C5 --> C6["second EVM chain = chains.toml row + CHAIN=base instances"]
+  subgraph REG["Chain registry · chains.toml"]
+    RS["solana · SVM · slot finality<br/>venues: 15 · providers: LaserStream + 2nd"]
+    RR["robinhood · EVM Orbit · depth + L1 posting<br/>venues: pons · providers: sequencer feed + Alchemy"]
+    RB["base · EVM OP Stack · flashblock/L2/L1<br/>venues: … · providers: …"]
+    RN["chain N …"]
+  end
+
+  subgraph VM["One binary per VM family · one process per chain"]
+    ISVM["st-ingest-svm CHAIN=solana<br/>dedicated nodes"]
+    IEVM1["st-ingest-evm CHAIN=robinhood<br/>decoder plugin: pons"]
+    IEVM2["st-ingest-evm CHAIN=base<br/>decoder plugins: …"]
+  end
+
+  subgraph TOPICS["Per-chain topics · same broker"]
+    TS[["evt/ctl/rt.solana.v1"]]
+    TR[["evt/ctl/rt.robinhood.v1"]]
+    TB[["evt/ctl/rt.base.v1"]]
+  end
+
+  subgraph AGN["Chain-agnostic binaries · instance per chain"]
+    STS["st-state solana"]
+    STR["st-state robinhood"]
+    STB["st-state base"]
+    SKS["st-sink solana"]
+    SKR["st-sink robinhood"]
+    SKB["st-sink base"]
+  end
+
+  subgraph SHARED["Shared, keyed by chain"]
+    CHS[("ClickHouse db pulse · chain first in keys")]
+    CHE[("ClickHouse db pulse_evm · chain first in keys")]
+    RRT[("redis-rt · channels chain:*")]
+    MK["st-market · /chain/…"]
+    WS["st-ws-server · rooms chain:token"]
+    FE(["FE · /chains registry · /terminal/chain/token"])
+  end
+
+  RS --> ISVM --> TS
+  RR --> IEVM1 --> TR
+  RB --> IEVM2 --> TB
+  TS --> STS & SKS
+  TR --> STR & SKR
+  TB --> STB & SKB
+  SKS --> CHS
+  SKR & SKB --> CHE
+  STS & STR & STB --> RRT --> WS --> FE
+  STS & STR & STB --> MK --> FE
+  MK --> CHS & CHE
 ```
 
-Each arrow is a step in `migration-plan.md` with its validation gate and rollback.
+**How to read it.** Reading left to right:
+1. **Registry column:** chain-specific configuration.
+2. **VM-family binaries:** chain-specific code lives only in decoder plugins and finality modules.
+3. **Topics:** isolation units.
+4. **Chain-agnostic binaries:** one instance per chain, so a crash or backlog is contained.
+5. **Shared layer:** the stores and servers every chain reuses.
+
+Adding Base is the third row: a registry entry, decoders, and three instances. No other box changes. Solana keeps its own adapter implementation and database but emits the same contract (Coinbase's Solana carve-out, E §2.2).
+
+---
+
+## 5. Multi-region
+
+**Caption:** home versus edge (ADR-007). It shows what crosses regions, what never does, where writes go, and how configuration propagates.
+
+```mermaid
+flowchart LR
+  subgraph HOME["HOME · Germany West Central"]
+    direction TB
+    H_ING["ingest · raw spool · canonical log"]
+    H_ST["st-state leaders"]
+    H_CH[("ClickHouse writer cluster")]
+    H_PG[("Postgres primary · money")]
+    H_RC["K8s Lease · epochs + bot_commands in Postgres"]
+    H_API["st-api RW · execution"]
+    H_MK["st-market · st-ws · redis-rt"]
+    H_ING --> H_ST --> H_MK
+    H_ING --> H_CH
+    H_API --> H_PG
+    H_RC --> H_PG
+  end
+
+  subgraph US["EDGE · e.g. US East"]
+    direction TB
+    U_RT["rt.chain consumer"] --> U_R[("redis-rt local")] --> U_WS["st-ws-server"]
+    U_RT --> U_MK["st-market read models"]
+    U_API["st-api read-only · later<br/>PG read replica + regional session cache"]
+  end
+
+  subgraph AS["EDGE · e.g. Southeast Asia"]
+    direction TB
+    A_RT["rt.chain consumer"] --> A_R[("redis-rt local")] --> A_WS["st-ws-server"]
+    A_RT --> A_MK["st-market read models"]
+  end
+
+  subgraph STBY["STANDBY HOME · trigger-gated"]
+    S_ALL["full home stack · warm st-state from log · raw spool replica<br/>Event Hubs Premium geo-replication · promotion runbook<br/>read RTO ≤ 30 min · trading RTO = Supabase promotion"]
+  end
+
+  CPL["control plane bundle<br/>chains · regions · flags"] -. "push, last-known-good" .-> HOME & US & AS & STBY
+
+  H_ING -. "rt.chain only · ~0.4–1.2 MB/s per Solana-class chain<br/>~$50–250/month per chain per region" .-> U_RT & A_RT
+  U_MK -. "history reads · CDN cacheable" .-> H_MK
+  A_MK -. "history reads" .-> H_MK
+  U_API -. "all writes proxied" .-> H_API
+  H_ING -. "geo-replication + spool copy" .-> S_ALL
+
+  USER_US(["US user"]) --> CF["Cloudflare geo steering<br/>read+ws hosts regional · api-write host home"]
+  USER_AS(["Asia user"]) --> CF
+  CF --> U_WS & U_MK & A_WS & A_MK
+  CF -- "writes, auth, trading" --> H_API
+```
+
+**How to read it.**
+- **What crosses regions:** derived frames (`rt.{chain}`), history reads that miss the CDN, and every write (always home).
+- **Configuration:** pushed from the control plane; regions run on last-known-good if it is unreachable.
+- **What never crosses:** the raw firehose (5.8 MB/s for Solana), the canonical event log (to edges), Redis replication, Keeper traffic, leases and money state.
+- **Region failure:**
+  - An edge region dying is handled by re-steering users.
+  - A home region dying takes its chains STALE everywhere until the standby home is promoted; a standby home is a full home stack, and trading returns only when Supabase is promoted (UNVERIFIED).
+  - Money has one writer at all times.
+
+---
+
+## 6. Ingestion pipeline inside `st-ingest`
+
+**Caption:** the adapter's internal stages (ADR-003, -009, -013, -014). The raw tap sits before decoding; identity and finality come before production; nothing here folds state.
+
+```mermaid
+flowchart TB
+  subgraph PROV["Providers · from registry"]
+    P1["primary<br/>LaserStream gRPC / sequencer feed / WSS"]
+    P2["secondary<br/>other provider / own node"]
+  end
+
+  subgraph ADP["st-ingest-{vm} CHAIN=c · K8s Lease ingest-c · PG-minted epoch E"]
+    SESS["session manager<br/>race or failover · per-provider budget + circuit breaker<br/>connect/read deadlines · chain-id check at boot"]
+    RING["byte-bounded ingress ring<br/>never blocks the socket · overflow → CoverageGap"]
+    TAP["raw tap"]
+    SPW["spool writer<br/>height bundles · zstd · manifest row"]
+    DEC["venue decoders · registry-selected plugins<br/>SVM: 15 venues · EVM: pons, …"]
+    IDN["identity<br/>event_id = H chain, sig/txhash, ix_path+ordinal / log position in receipt, kind<br/>account events: pubkey, slot, write_version<br/>cursor = slot,tx_idx,ix_path / block,tx_idx,log_idx"]
+    DDP["dedupe window<br/>provider replays · reconnect overlap · racing providers"]
+    FIN["finality tracker<br/>SVM slot status / Alpenglow · EVM parent-hash + depth · L2 L1 posting"]
+    PRD["producer<br/>idempotent · acks=all · epoch,seq"]
+    LSP["local producer spool<br/>bounded disk · drained on broker return"]
+  end
+
+  RAWS[("raw spool · Blob")]
+  EVT[["evt.c.v1 · key = token"]]
+  CTL[["ctl.c.v1 · HeightMarker<br/>Confirmed · Final · Dead · Undo · CoverageGap"]]
+  BF["backfill job<br/>provider replay · getBlock · eth_getBlockReceipts<br/>or re-decode from raw spool"]
+
+  P1 & P2 --> SESS --> RING
+  RING --> TAP --> SPW --> RAWS
+  RING --> DEC --> IDN --> DDP --> FIN --> PRD
+  PRD --> EVT & CTL
+  PRD -- "broker unavailable" --> LSP -- "replay in order" --> PRD
+  RING -- "overflow / provider gap" --> CTL
+  CTL -. "CoverageGap triggers" .-> BF
+  RAWS -. "re-decode" .-> BF --> DEC
+```
+
+**How to read it.**
+- **Two independent durable exits:** the raw spool (left branch, written before decoding, best-effort and never blocking) and the canonical log (right branch, after identity, dedupe and finality).
+- **Broker unavailability** goes to a local spool, not to the socket.
+- **Provider gaps** become explicit `CoverageGap` markers that trigger backfill, which re-enters **before** the decoders. Replayed data therefore gets byte-identical identities.
+- **Contrast with today:** the lanes block the socket, the fold happens inline, and gaps are healed into ClickHouse only.
+
+---
+
+## 7. Data lifecycle
+
+**Caption:** where each class of data lives, for how long, and how it moves (ADR-010, -011, -013, -005).
+
+```mermaid
+flowchart LR
+  subgraph L0["L0' raw spool · per chain"]
+    RH[("Blob Hot · 7 d")] --> RC[("Blob Cool · to 30 d")] --> RD["delete<br/>optional Archive for elephant chain"]
+  end
+
+  subgraph L1["L1 canonical log"]
+    EH[["broker · 7 d"]] --> EX["expire"]
+  end
+
+  subgraph L3["L3 derived state · st-state"]
+    CK[("PVC checkpoint · every 60 s<br/>state + cursor + dedupe window + epoch,tick")] --> CB[("Blob mirror hourly · 48 h")]
+    EV["card eviction · idle N h<br/>rehydrate from ClickHouse on demand"]
+  end
+
+  subgraph L5["L5 ClickHouse · confirmed view"]
+    SSD[("SSD · facts 30 d<br/>rollups indefinitely")] --> WARM[("Blob-backed volume · to 180 d")] --> PQ[("Parquet · Blob Cool<br/>monthly export")]
+    PQ --> DROP["DROP PARTITION"]
+    SYS["system logs · TTL 3–7 d"]
+    BKP[("backups · separate account<br/>daily ×7 · weekly ×4 · monthly ×3<br/>hourly incremental ×48 h")]
+  end
+
+  subgraph L6["L6 Postgres"]
+    PITR[("managed PITR")]
+  end
+
+  ING["st-ingest"] --> RH
+  ING --> EH
+  EH --> CK
+  EH --> SSD
+  SSD -. "backup" .-> BKP
+  RH -. "re-decode / replay beyond 7 d" .-> ING
+  CB -. "bootstrap new node / region" .-> CK
+  BKP -. "restore drill monthly" .-> SSD
+  EH --> MONEY["bots → order intents"] --> PITR
+```
+
+**How to read it.**
+- Each column is one layer of `target-architecture.md` §5.
+- Solid arrows are the normal flow; dotted arrows are recovery paths.
+- Recovery depth increases right to left:
+  - a consumer bug inside 7 days replays from the log;
+  - older than 7 days, it re-decodes from the raw spool;
+  - older than 30 days, it restores ClickHouse from backup or reads Parquet.
+- Derived state is always rebuilt from checkpoint plus replay, never from Redis.
+
+---
+
+## 8. Query path
+
+**Caption:** how a browser request reaches data in the target (ADR-008). It covers the CDN, per-chain bulkheads, read models, the query proxy and the read replica.
+
+```mermaid
+flowchart LR
+  B(["Browser<br/>URLs from /chains"]) --> CF["Cloudflare<br/>geo steering · WAF · rate limits<br/>cache rules as code · origin TLS"]
+
+  CF -- "GET /chain/pulse · /chain/terminal/token/* · /chain/search" --> MK
+  CF -- "wss /ws · /pulse" --> WS
+  CF -- "api · auth · portfolio · trade" --> API
+
+  subgraph REGION["Region · home or edge"]
+    MK["st-market ×N<br/>timeouts · load-shed 429/503<br/>per-chain bulkheads · CHAINS= pools"]
+    RM[("per-chain read model · byte budget<br/>snapshot + rt deltas<br/>X-Tick monotonic reads")]
+    CACHE[("in-process + redis-rt caches<br/>single-flight per key")]
+    WS["st-ws-server ×N<br/>Origin + per-IP limits<br/>rooms chain:token validated vs registry"]
+    RRT[("redis-rt")]
+    API["st-api ×N<br/>users · money · bots"]
+    PGR[("Postgres primary<br/>edge: read replica + session cache")]
+    KV[("point lookups<br/>tx by signature · wallet history<br/>Postgres / KV index")]
+  end
+
+  subgraph HOMEDATA["Home storage"]
+    CHP["chproxy<br/>users: market · api · ai · backfill · sink<br/>concurrency + queue + byte limits"]
+    CHB[("ClickHouse replica B · reads")]
+    CHA[("ClickHouse replica A · sink writes<br/>read fallback")]
+  end
+
+  MK --> RM
+  MK --> CACHE
+  MK -- "history: rollups · projections · bounded windows only" --> CHP
+  MK --> KV
+  WS --> RRT
+  API --> PGR
+  API --> CHP
+  API --> KV
+  CHP --> CHB
+  CHP -. "fallback" .-> CHA
+  MK -- "Cache-Control s-maxage on settled candles · metadata · images · /chains" --> CF
+```
+
+**How to read it.**
+- **Live and current values** come from the read model; ClickHouse is not in that path.
+- **History** goes through chproxy to the read replica, and only as pre-shaped queries (rollups, projections, bounded windows). Uncached raw scans are not allowed on public routes.
+- **Point lookups** go to Postgres or a KV index, never to ClickHouse scans (Helius's lesson, E §2.9).
+- **Money and auth** stay on st-api; at an edge they are proxied home.
+- **Contrast with today:** one ClickHouse user shared with ingest, no proxy, per-call clients, and uncached Helius calls on public routes.
+
+---
+
+## 9. Failure and recovery paths
+
+**Caption:** what happens, and how the system converges, for six failure classes in the target (`reliability-and-failure-model.md`).
+
+```mermaid
+flowchart TB
+  subgraph F1["Ingest process crash"]
+    A1["leader dies"] --> A2["K8s Lease expires ≤ 10–30 s<br/>standby acquires · mints epoch from PG · records handover cursor"]
+    A2 --> A3["resume from last produced cursor<br/>provider replay covers overlap"]
+    A3 --> A4["dedupe window drops duplicates<br/>gaps → CoverageGap → backfill from raw spool/provider"]
+    A4 --> A5["consumers drop lower-epoch events only past handover cursor per partition<br/>short lag · no data loss"]
+  end
+
+  subgraph F2["Broker outage"]
+    B1["produce fails"] --> B2["producer local spool fills · socket unaffected<br/>raw spool keeps writing"]
+    B2 --> B3["st-state / sink / edges: STALE lag"]
+    B3 --> B4["broker returns → spool drains in order<br/>if spool overflowed → re-decode range from raw spool"]
+    B4 --> B5["consumers catch up by cursor · idempotent apply"]
+  end
+
+  subgraph F3["ClickHouse outage"]
+    C1["sink insert fails"] --> C2["sink holds cursor · retries with backoff<br/>live UI unaffected · history routes degrade"]
+    C2 --> C3["replica A down → chproxy routes reads to B<br/>both down → history 503 with reason"]
+    C3 --> C4["return → sink replays from cursor ≤ 7 d<br/>beyond → re-sink from raw spool<br/>PV loss → restore backup + re-sink gap"]
+  end
+
+  subgraph F4["redis-rt loss"]
+    D1["bus down"] --> D2["ws planes STALE · clients keep last frame<br/>trading unaffected · rate limits go local"]
+    D2 --> D3["st-state keeps folding · st-market read models<br/>fall back to snapshot polling"]
+    D3 --> D4["return → snapshot + resume epoch,tick · no data loss"]
+  end
+
+  subgraph F5["Region loss"]
+    E1["edge region down"] --> E2["Cloudflare health check re-steers<br/>clients reconnect + resume"]
+    E3["home region down"] --> E4["its chains STALE everywhere<br/>trading halts · no double execution"]
+    E4 --> E5["standby promoted by runbook: K8s Leases + PG epochs<br/>replay log/raw spool · read ≤ 30 min · trading after Supabase promotion"]
+  end
+
+  subgraph F6["Deep reorg / confirmed rollback"]
+    G1["finality tracker detects parent-hash break<br/>or confirmed-slot rollback beyond depth"] --> G2["ctl: Undo from_height · alert"]
+    G2 --> G3["st-state evicts/unfolds provisional · corrected frames"]
+    G3 --> G4["range-rewrite runbook: re-decode range from raw spool<br/>new deterministic versions · is_deleted with old sort key<br/>rebuild rollup partitions"]
+    G4 --> G5["reconciliation: ctl marker counts vs sink_batches ledger = 0 diff"]
+  end
+```
+
+**How to read it.**
+- Each column is one failure and runs top to bottom from detection to convergence.
+- **One invariant runs through all of them:** every failure resolves by replay from a cursor, against idempotent consumers, from a durable source we own (log, raw spool, backup). No failure depends on a provider's retention window or on Redis holding state.
+- **Contrast with today:**
+  - an ingest crash is a 60–90 s outage plus permanent RAM holes;
+  - a Redis loss loses control commands and intents and stops the indexer;
+  - a ClickHouse PV loss is unrecoverable history;
+  - a deep EVM reorg leaves orphan rows forever.
+
+---
+
+## 10. Robinhood migration path
+
+**Caption:** what the Robinhood lane looks like after each migration stage (`migration-plan.md`). Robinhood keeps serving ft-1 throughout; every change runs beside the old path behind a flag until parity holds.
+
+```mermaid
+flowchart TB
+  S0["NOW · ft-1 robinhood branch<br/>evm-indexer monolith · evm-api · clickhouse-evm<br/>Redis pub/sub + wanted ZSET · FE HOOD_* + 0x detection<br/>no timeouts · no metrics · no reorg retraction"]
+
+  S0 --> ST0["STAGE 0 · safety floor + convergence<br/>branch reconciled onto main · migrations renumbered + CI guard<br/>RPC/CH/Redis timeouts · liveness probe · Prometheus metrics<br/>dedupe key with tx_hash · eth_chainId check<br/>holder rewrite cut to deltas/top-N · system-log TTLs<br/>platform: 0.9 Supabase compute + session cache · 0.10 Alpenglow readiness · 0.11 Prometheus in testing cluster"]
+
+  ST0 --> ST1["STAGE 1 · abstraction in-process + st-market<br/>robinhood entry in chains.toml as generated ConfigMap · Pons as VenueDecoder plugin<br/>emits ChainEvent + HeightMarker in-process · parent-hash tracker<br/>1.7 st-market serves /robinhood/* from snapshot RPC + existing bus · evm-api retired after parity<br/>FE: /chains + /terminal/robinhood/token · chain label on metrics"]
+
+  ST1 --> ST2["STAGE 2 · durable boundary<br/>raw spool of sequencer feed + receipts<br/>dual-emit evt/ctl.robinhood.v1 on Event Hubs · Standard vs Premium bake-off<br/>st-sink robinhood shadow → pulse_evm on home cluster · parity → cutover<br/>socket rows no longer written to ClickHouse"]
+
+  ST2 --> ST3["STAGE 3 · split monolith + Redis disposable<br/>st-state robinhood: holders, cohorts, vitals, candle ring · checkpoint<br/>st-market read models fed by st-state · K8s Lease + PG epochs<br/>wanted set on redis-rt as interest set · rooms fed by st-state"]
+
+  ST3 --> ST4["STAGE 4 · storage HA<br/>pulse_evm on replicated home cluster · chproxy users<br/>tiering + backups · clickhouse-evm retired as test fixture"]
+
+  ST4 --> ST5["STAGE 5 · additional chains<br/>Robinhood prod-grade: 2 providers, sequencer feed hot path, SLOs<br/>Base / BSC onboarded by checklist with no code outside decoders + registry"]
+
+  ST5 --> ST6["STAGE 6 · regions<br/>rt.robinhood consumed by edge kit when trigger fires<br/>standby home via geo-replication + spool on trigger"]
+```
+
+**How to read it.**
+- Each box is the lane's state at the **end** of the stage.
+- Stage 0 changes nothing structural, but makes the lane safe, observable, and on the same trunk as production.
+- Stage 1 changes code shape without new infrastructure, and moves the read API out of the lane (`st-market`, fed by a snapshot RPC and the existing Redis bus).
+- Stage 2 is the first new infrastructure (Blob prefix plus broker topics) and runs in shadow.
+- Stage 3 is when Robinhood stops being a private stack: its state and leadership become instances of shared components, and Redis holds nothing durable.
+- From Stage 4 on, Robinhood is a registry entry on a replicated platform, and Base or BSC is a new row in diagram 4.
+- At no stage is the lane rewritten from scratch. It is decomposed one responsibility at a time, each behind a flag with a parity gate.

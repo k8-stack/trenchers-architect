@@ -1,0 +1,259 @@
+Row 1:
+──────
+h:             4049366641378825648 -- 4.05 quintillion
+n:             634
+avg_ms:        2775
+max_ms:        6836
+p95_ms:        3294
+avg_read_rows: 12.22 million
+avg_mem:       840.75 MiB
+max_mem:       879.59 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 2:
+──────
+h:             4739264022562783141 -- 4.74 quintillion
+n:             9354
+avg_ms:        74
+max_ms:        649
+p95_ms:        237
+avg_read_rows: 16.19 thousand
+avg_mem:       3.77 MiB
+max_mem:       12.81 MiB
+exc:           0
+q:             SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMin(price_quote, ord) AS open, max(price_quote) AS high, min(price_quote) AS low, argMax(price_quote, ord) AS close, sum(vol
+
+Row 3:
+──────
+h:             7345188298274121792 -- 7.35 quintillion
+n:             2875
+avg_ms:        154
+max_ms:        792
+p95_ms:        437
+avg_read_rows: 166.12 thousand
+avg_mem:       5.37 MiB
+max_mem:       18.10 MiB
+exc:           0
+q:             SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMin(price_quote, ord) AS open, max(price_quote) AS high, min(price_quote) AS low, argMax(price_quote, ord) AS close, sum(vol
+
+Row 4:
+──────
+h:             12150755351310615325 -- 12.15 quintillion
+n:             151
+avg_ms:        2519
+max_ms:        3533
+p95_ms:        3126
+avg_read_rows: 10.59 million
+avg_mem:       828.94 MiB
+max_mem:       882.53 MiB
+exc:           1
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 5:
+──────
+h:             15328353325333526447 -- 15.33 quintillion
+n:             99858
+avg_ms:        4
+max_ms:        419
+p95_ms:        9
+avg_read_rows: 2.50
+avg_mem:       4.07 MiB
+max_mem:       4.17 MiB
+exc:           0
+q:             SELECT last_block, heal_from, heal_to, backfill_floor FROM watermark WHERE chain = 'robinhood' ORDER BY updated_at DESC LIMIT 1 FORMAT RowBinary 
+
+Row 6:
+──────
+h:             15942753587008726856 -- 15.94 quintillion
+n:             12352
+avg_ms:        24
+max_ms:        366
+p95_ms:        80
+avg_read_rows: 16.49 thousand
+avg_mem:       4.04 MiB
+max_mem:       4.13 MiB
+exc:           0
+q:             SELECT argMax(quote_token, ver) AS quote_token FROM tokens WHERE chain = 'robinhood' AND token = '0xe49b33f18cf51e0b0f992b612b33bb7b95e35933' GROUP BY chain, token HAVING argMax(is_deleted, ver) = 0 FORMAT RowBinary 
+
+Row 7:
+──────
+h:             12540842033218304672 -- 12.54 quintillion
+n:             8930
+avg_ms:        15
+max_ms:        1545
+p95_ms:        21
+avg_read_rows: 123.14 thousand
+avg_mem:       4.45 MiB
+max_mem:       16.89 MiB
+exc:           0
+q:             SELECT token, argMax(curve, ver) AS launch_curve, argMax(deployer, ver) AS launch_deployer, argMax(quote_token, ver) AS launch_quote_token, argMax(launch_block, ver) 
+
+Row 8:
+──────
+h:             17383217333638405917 -- 17.38 quintillion
+n:             115
+avg_ms:        350
+max_ms:        1266
+p95_ms:        792
+avg_read_rows: 429.15 thousand
+avg_mem:       75.60 MiB
+max_mem:       121.47 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 9:
+───────
+h:             9917237166541106927 -- 9.92 quintillion
+n:             1066
+avg_ms:        16
+max_ms:        153
+p95_ms:        26
+avg_read_rows: 126.06 thousand
+avg_mem:       5.87 MiB
+max_mem:       17.17 MiB
+exc:           0
+q:             SELECT token, argMax(curve, ver) AS launch_curve, argMax(deployer, ver) AS launch_deployer, argMax(quote_token, ver) AS launch_quote_token, argMax(launch_block, ver) 
+
+Row 10:
+───────
+h:             583114336623900986 -- 583.11 quadrillion
+n:             55
+avg_ms:        300
+max_ms:        1216
+p95_ms:        826
+avg_read_rows: 287.33 thousand
+avg_mem:       72.60 MiB
+max_mem:       90.80 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 11:
+───────
+h:             1191136881371058403 -- 1.19 quintillion
+n:             79
+avg_ms:        205
+max_ms:        909
+p95_ms:        543
+avg_read_rows: 120.97 thousand
+avg_mem:       87.32 MiB
+max_mem:       101.49 MiB
+exc:           0
+q:             SELECT token, nm AS name, sy AS symbol, lb AS launch_block, launch_time_ms FROM ( SELECT token, argMax(deployer, ver) AS dep, argMax(na
+
+Row 12:
+───────
+h:             2643230874468594611 -- 2.64 quintillion
+n:             6
+avg_ms:        2286
+max_ms:        4543
+p95_ms:        3890
+avg_read_rows: 6.25 million
+avg_mem:       893.00 MiB
+max_mem:       950.41 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 13:
+───────
+h:             1259187513545401637 -- 1.26 quintillion
+n:             55
+avg_ms:        232
+max_ms:        1039
+p95_ms:        627
+avg_read_rows: 204.55 thousand
+avg_mem:       67.53 MiB
+max_mem:       85.98 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 14:
+───────
+h:             13619428393818946467 -- 13.62 quintillion
+n:             54
+avg_ms:        229
+max_ms:        819
+p95_ms:        595
+avg_read_rows: 202.19 thousand
+avg_mem:       64.23 MiB
+max_mem:       80.08 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 15:
+───────
+h:             15519986514501940002 -- 15.52 quintillion
+n:             64
+avg_ms:        147
+max_ms:        491
+p95_ms:        311
+avg_read_rows: 247.39 thousand
+avg_mem:       78.10 MiB
+max_mem:       91.30 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 16:
+───────
+h:             16512442671568991651 -- 16.51 quintillion
+n:             79
+avg_ms:        118
+max_ms:        491
+p95_ms:        384
+avg_read_rows: 120.98 thousand
+avg_mem:       48.96 MiB
+max_mem:       56.90 MiB
+exc:           0
+q:             SELECT toUInt64(count()) FROM ( SELECT token, argMax(deployer, ver) AS dep FROM tokens WHERE chain = 'robinhood' GROUP BY chain, token HAVING argMax(is_deleted, ver) = 0 ) 
+
+Row 17:
+───────
+h:             17044016199435816043 -- 17.04 quintillion
+n:             64
+avg_ms:        115
+max_ms:        452
+p95_ms:        210
+avg_read_rows: 229.25 thousand
+avg_mem:       77.31 MiB
+max_mem:       91.00 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
+
+Row 18:
+───────
+h:             11562336278709840123 -- 11.56 quintillion
+n:             392
+avg_ms:        16
+max_ms:        195
+p95_ms:        33
+avg_read_rows: 126.51 thousand
+avg_mem:       4.14 MiB
+max_mem:       4.23 MiB
+exc:           0
+q:             SELECT token, argMax(launch_block, ver) AS launch_block, argMax(graduated, ver) AS graduated FROM tokens WHERE chain = 'robinhood' AND token IN ['0x7df76c12ec2a4be9ba61643a0ce5dcc2da51358c','0x0000000000000000000000000000000000000001'] GROUP BY toke
+
+Row 19:
+───────
+h:             2910586753097668649 -- 2.91 quintillion
+n:             26
+avg_ms:        208
+max_ms:        966
+p95_ms:        446
+avg_read_rows: 287.22 thousand
+avg_mem:       16.92 MiB
+max_mem:       30.18 MiB
+exc:           0
+q:             WITH sm AS ( SELECT toUInt8(1) AS k, argMax(holder_count, ver) AS hc, argMax(supply_raw, ver) AS sr, argMa
+
+Row 20:
+───────
+h:             4611767176132707764 -- 4.61 quintillion
+n:             13
+avg_ms:        415
+max_ms:        810
+p95_ms:        773
+avg_read_rows: 447.85 thousand
+avg_mem:       89.56 MiB
+max_mem:       103.94 MiB
+exc:           0
+q:             WITH deduped AS ( SELECT chain, token, block_number, tx_hash, log_index, side, trader, pool, quote_amount_raw, token_amount_raw, fee_raw, fee_known, quote_token, quote_decimals, 
