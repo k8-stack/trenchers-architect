@@ -34,13 +34,13 @@ The category leader states "Push Postgres, Redis, Kafka, and ClickHouse hard" (E
    - Quotas are modelled per scenario in `scaling-and-capacity-model.md` (T6).
 3. **Bake-off gate before production use (migration Stage 2):**
    - run on **both** Standard and Premium;
-   - **bot lane:** adapter → log → bot consumer p99 ≤ 25 ms at today's peak. If it fails, the direct in-region provisional lane (item 5) is built and the log stays authoritative;
+   - (bot lane removed from the gate: bots use the hot lane per ADR-017);
    - produce p99 ≤ 50 ms and end-to-end consume lag p99 ≤ 250 ms at 5× today's peak canonical rate (≈ 6.6 MB/s DERIVED from ~1.32 MB/s peak), measured in Germany West Central on **2 PUs** (1 PU is rated ~5–10 MB/s, so 1 PU is the steady-state sizing and 2 PUs the burst test);
    - zero loss under producer and broker failover drills;
    - cost within 1.5× of the table in `scaling-and-capacity-model.md`.
    - **If the gate fails:** self-hosted Redpanda Community, 3 brokers, RF3 across AZs (inter-AZ traffic is free, F §5.6), same trait, same topics.
 4. The ingest process keeps a **local producer spool** (bounded disk) so broker unavailability never blocks the provider socket and never loses events; the raw spool is the second line.
-5. **Latency-critical fast paths do not depend on the broker.** Today's ingest lag p50 is 1.57 s, dominated by provider and fold, so a broker hop is noise. If a pre-execution (shred/preprocessed) signal lane is built, it runs adapter → in-region `redis-rt` → bots, and the log remains the authoritative stream.
+5. **Latency-critical paths do not use the broker at all (amended 2026-09-15, ADR-017).** The earlier argument that a broker hop is noise next to a 1.57 s ingest lag was wrong: that lag is mostly a whole-second-timestamp artifact, and our server hops total under 5 ms (`latency-architecture.md`). Display, bots and own-trade status use the hot lane. If a pre-execution (shred/preprocessed) signal lane is built, it runs adapter → in-region `redis-rt` → bots, and the log remains the authoritative stream.
 
 ## Alternatives considered
 - **NATS JetStream R3** (rev 1). Rejected as the system-of-record log: default durability loses acknowledged writes, fsync-always throughput is unbenchmarked, and split-brain is open. Its mirrors and leaf nodes remain attractive for edge fan-out, but `rt.{chain}` over the Kafka protocol is sufficient at our volumes.

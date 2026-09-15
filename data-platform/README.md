@@ -14,6 +14,7 @@
 | F | `infra-building-blocks.md` | ClickHouse, Kafka/Redpanda/NATS (Jepsen)/Event Hubs/WarpStream, Redis, multi-region, Azure pricing |
 | — | `external-research.md` | synthesis: FACT vs INFERENCE vs RECOMMENDATION |
 | — | `independent-review-2026-09-14.md` | adversarial review by a reviewer with no authorship stake |
+| L1–L4 | `latency/` | live hop-by-hop latency, backend and frontend latency traces, low-latency research (2026-09-15) |
 
 ## The answer in four sentences
 
@@ -41,7 +42,8 @@
 | 13 | [observability.md](observability.md) | SLIs/SLOs per plane, metric names, tracing, alert routing, gates per stage |
 | 14 | [security-and-isolation.md](security-and-isolation.md) | Findings to close now, isolation units, identity, data classes, secrets |
 | 15 | [migration-plan.md](migration-plan.md) | Stage 0 safety floor → 1 abstraction → 2 durable boundary → 3 split monolith + Redis → 4 storage HA → 5 chains → 6 regions; per stage: change, why, unchanged, validation, rollback, new failure modes |
-| 16 | [architecture-decisions.md](architecture-decisions.md) → [adr/](adr/) | ADR-001…016 |
+| 16 | [architecture-decisions.md](architecture-decisions.md) → [adr/](adr/) | ADR-001…017 |
+| 16a | [latency-architecture.md](latency-architecture.md) | **Where the milliseconds go today** (live, backend, frontend, competitors), the physical floor, per-view budgets, the two-lane decision, and latency fixes by layer |
 | 17 | [architecture-review.md](architecture-review.md) | Independent adversarial review (full text in `research/independent-review-2026-09-14.md`), adjudication of every recommendation, break order to fourth-order bottlenecks, and **things we should not build yet** |
 
 ## Headline findings from the inspection (2026-09-14)

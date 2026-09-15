@@ -73,7 +73,7 @@ chain (N providers)
 4. **Isolation.** One chain, one consumer, one workload, one region cannot take another down. Failure shows up as lag or a `STALE` marker, not a cascade.
 5. **Static stability.** Data planes keep running on last-known-good configuration when the control plane, a broker, or another region is impaired (AWS static stability, Cloudflare 2023 post-mortem; F §5.1).
 6. **Operational economy.** Every component we add must remove more operational risk than it introduces, at our team size. Prefer managed services where they are fit; prefer one binary with configuration over one binary per chain; prefer capacity triggers over pre-built scale.
-7. **Latency.** Provisional data reaches state and bots at provider latency (today's ingest lag p50 1.57 s is dominated by provider + fold, D §6.2); confirmed data reaches ClickHouse within seconds.
+7. **Latency.** Display and trading paths never go through the broker (ADR-017 hot lane). Our server hops stay in single-digit milliseconds, and focused data is sent immediately rather than on timers. Budgets and fixes: `latency-architecture.md`. Confirmed data reaches ClickHouse within seconds.
 8. **Cost.** Provider contracts are linear in chains and are the dominant variable cost; everything else must be sub-linear in chains.
 
 Two operating rules follow: **adding a chain is a registry entry, a venue decoder set, and instances of existing binaries**; **adding a region is applying a kit**. Anything that violates either is a platform defect.
@@ -129,9 +129,10 @@ flowchart LR
   TAP --> RAW[("raw spool<br/>Blob raw/{c}/… height bundles")]
   PROD --> EVT[["evt.c.v1 (key = token)"]]
   PROD --> CTL[["ctl.c.v1 (height markers)"]]
-  EVT & CTL --> ST["st-state c<br/>(provisional view)"]
+  PROD -- "hot lane (sequenced stream)" --> ST["st-state c<br/>(provisional view)"]
+  EVT & CTL -. "gap fill / replay" .-> ST
   EVT & CTL --> SK["st-sink c<br/>(confirmed view)"]
-  EVT & CTL --> BOT["bots (provisional, from the log)<br/>→ order intents (PG)"]
+  PROD -- "hot lane" --> BOT["bots (provisional)<br/>→ order intents (PG)"]
   FIN -. "optional pre-execution fast lane" .-> RTB
   ST --> RTB[("redis-rt (in-region)")]
   ST --> RT[["rt.c.v1 (derived frames)"]]
@@ -289,3 +290,4 @@ Decisions kept from rev 1 because the new evidence supports them: correctness be
 | 14 | (not in rev 1) completeness implicit | **Per-height, per-partition completeness markers**; cross-token outputs and sink batches only over complete heights; per-partition epoch rule | independent review C1–C3 |
 | 15 | st-market after the broker (rev 2 draft) | **st-market in Stage 1**, fed by an indexer snapshot RPC + existing bus | deploy outages are the top user-visible pain (15 rollouts in 7 d, D §6.1); needs no broker |
 | 16 | Event contract covered transactions only | **Account-derived identity, ordinals, enrichment as logged events, spool taps every subscription** | independent review C11–C12 |
+| 17 | Broker between ingest and every consumer; bot lane via the log pending a bake-off | **Two lanes**: an in-cluster sequenced hot lane from ingest to state, bots and edges; the log is the durable lane for sink, replay and recovery | Latency investigation 2026-09-15: our server hops < 5 ms, physical floor ~10–25 ms, the 1.57 s lag is mostly a timestamp artifact (`latency-architecture.md`, ADR-017) |
