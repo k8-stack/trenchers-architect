@@ -7,6 +7,43 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[clickhouse-production-architecture-2026-09-16.md](clickhouse-production-architecture-2026-09-16.md)**: ClickHouse
+  production audit and target architecture, 2026-09-16. Measured live (`system.query_log`/`part_log`, Prometheus, `az`).
+  - Root cause: `pulse.trades` is `ORDER BY (slot, …)` while 95% of its bytes are `WHERE mint = ?`; the bloom
+    filter can skip but not cluster, so one-row answers read 15–22 M rows across 226 parts / 2 years of partitions.
+  - 93 TiB/day of reads for 1.74 M queries; 3,105 timeouts/day pull 3.2 TiB from Blob (2.6× what all successes
+    pull); local P20 SSD saturated (1,961 IOPS / 145 MiB/s) serving the blob cache; 931 k parts/day, 41× merge
+    write amplification from a 1 s flush timer.
+  - The `mint_daily` counters rollup is gate-closed by construction (`fee_model_current=0`: cutover 08-07 <
+    fee floor 08-14); migration 0036 was never applied; `TERMINAL_ATH_SUMMARY_READ` never flipped.
+  - Phase 1 (app/env, no data surgery): rollup counters without the fee leg, cancel-on-client-close, floored
+    bundle scan, 5 s flush, fee-gate repair, ATH flip. Phase 2: re-sort `trades` to
+    `ORDER BY (mint, slot, signature, event_index)` via copy + `EXCHANGE TABLES`. Options A–F compared; SLOs,
+    capacity model, validation and rollback plans included. Blob account verified Hot tier ($44/mo of GETs).
+- **[paper-bot-points-architecture.md](paper-bot-points-architecture.md)**: paper bot points redesign, rev 1
+  (2026-09-14). Proposal only; nothing implemented.
+  - Problem: paper legs earn exactly like live legs (96% of all bot points) and feed tier volume.
+  - Paper legs move to a separate Practice Points policy: 10% rate, per-leg notional cap and a
+    saturating daily cap.
+  - Each award is 30% vested / 70% locked in a Live Unlock Vault; live points unlock it 1:1, plus a
+    one-time go-live bonus.
+  - A κ-governor keeps unbacked points at ≤30% of fee-backed issuance.
+  - Rollout: legacy → shadow → on. Live and manual reward mechanics are untouched.
+- **[data-platform/](data-platform/README.md)** — **DATA PLATFORM ARCHITECTURE PACKAGE (2026-09-12).** End-to-end
+  redesign from `ft-1`/Robinhood to a multi-chain, multi-region platform: current-state analysis from four
+  code traces + live measurements, capacity model, target architecture, multi-chain/multi-region/ingestion/
+  storage/ClickHouse/query/Redis/reliability/observability/security docs, a seven-stage migration plan,
+  twelve ADRs, an adversarial review with the "do not build yet" list, and three primary-source research
+  reports under `data-platform/research/`. Supersedes the multi-chain docs below in scope; keeps their
+  verified findings.
+- **[account-deletion-architecture.md](account-deletion-architecture.md)**: account deletion (TRE-3503),
+  rev 2, 2026-09-12. Research only; nothing implemented.
+  - The model is tombstone + erase. The Privy delete is the gated money step, and everything goes quiet
+    before an irreversible commit.
+  - It offers two modes: self-serve, and "send everything to my wallet and delete".
+  - It adds a retired-DID login gate, retention classes and a Store MVP-first rollout.
+  - Rev 1 was red-teamed twice; every finding is dispositioned in §24. Evidence and reviews are in
+    `evidence/account-deletion/`.
 - **[multi-chain-data-platform-final-architecture.md](multi-chain-data-platform-final-architecture.md)**
   — **ARCHITECTURE OF RECORD (2026-09-11).** Reconciles rev 1 against the independent review and
   against `origin/main` @ `ad3eb1213` + production: correctness before durability (height-independent
