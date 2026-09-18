@@ -7,6 +7,17 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[clickhouse-target-architecture-2026-09-18.md](clickhouse-target-architecture-2026-09-18.md)**: ClickHouse
+  target architecture + remediation program, 2026-09-18. **READY WITH CONDITIONS.** Supersedes the recommendation
+  sections of the 09-16 audit and corrects the 0048 draft.
+  - New evidence: mint-ordering alone touches one granule per part (`transfers` proof: 793/1,180 parts), so the
+    re-sort must be preceded by lifecycle bounding + cold-part compaction or Blob GETs go UP; each GET costs 25 ms
+    init + 4.7 ms read (timeouts are latency-bound); cache evictions are 0 under the passive lane (Blob reads cannot
+    converge by cache size); there are no backups, no soft delete, no versioning.
+  - Design: one re-sorted `trades` + rollups as the authoritative fast path with NONZERO/ZERO/UNKNOWN/INCOMPLETE
+    states + `slot >= create_slot` bounds with a correctness contract + 5 s/30 s flush + compaction; 7 phases in
+    dependency order (backups first), go/no-go gates on the `ops.*` rollup, shadow validation, rollback per phase,
+    scale triggers to 10×, cost model, rejected alternatives.
 - **[clickhouse-production-architecture-2026-09-16.md](clickhouse-production-architecture-2026-09-16.md)**: ClickHouse
   production audit and target architecture, 2026-09-16. Measured live (`system.query_log`/`part_log`, Prometheus, `az`).
   - Root cause: `pulse.trades` is `ORDER BY (slot, …)` while 95% of its bytes are `WHERE mint = ?`; the bloom
