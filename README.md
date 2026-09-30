@@ -7,6 +7,14 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[clickhouse-production-architecture-final-2026-09-30.md](clickhouse-production-architecture-final-2026-09-30.md)**: **FINAL
+  ClickHouse production architecture decision (2026-10-01)**, a second independent synthesis of the original proposal and the
+  independent review after re-verifying both against production (`evidence/clickhouse-2026-10-01-final/`). Adopts one
+  month-partitioned mint-first `trades` on local SSD (no Blob in the serving path), `trades_recent`, the Confirmed-slot
+  ingest gate with sequence tokens and the one-chunk-one-block invariant, 1 s → 1 m MV chain + scheduled 1 h rung,
+  lifetime `mint_daily`, partition-swap repair, lane users, backups then replica; rejects age-forced merges on closed
+  months and retires the rollup gate only after a clean 14-day parity run. Full DDL, read/write paths, cost, capacity,
+  staged migration, twelve answers and a decision register. Files F-167; F-159 marked resolved on prod.
 - **[clickhouse-production-architecture-independent-review-2026-09-30.md](clickhouse-production-architecture-independent-review-2026-09-30.md)**:
   independent review of the 09-30 design of record (44 sections + Final Answer, every number re-measured on prod:
   storage/parts/columns, 24 h + 7 d query families, 15 correctness cross-checks, code trace at 99a7270df, infra/cost/prices,
