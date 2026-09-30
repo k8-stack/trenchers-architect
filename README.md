@@ -7,6 +7,22 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[clickhouse-production-architecture-2026-09-30.md](clickhouse-production-architecture-2026-09-30.md)**: ClickHouse
+  production architecture, design of record (2026-09-30, PROPOSED). Implementable spec only: topology (single writer
+  now, replica later), canonical model with `(mint, slot, sig_hash, event_index)` + `ingest_version` + tombstones,
+  full DDL (`trades_hot` 60 d day partitions + `trades_cold` 13 mo month partitions on Blob behind a `Merge` view;
+  candle chain 1s→1m→5m→15m→1h; rollups with exec-fee/priced/uniq-trader states; trader-first projection; holder_state
+  with zero-balance TTL; point-read tuning for state tables), ingestion contract (tokens + MV dedup, cadence tiers,
+  spill queue, preStop drain), nightly hot→cold job, partition-swap repair, users/profiles, retention, observability.
+- **[clickhouse-deep-audit-and-redesign-2026-09-30.md](clickhouse-deep-audit-and-redesign-2026-09-30.md)**: the
+  forensic audit behind that architecture (sections A-U: live system-table forensics, workload/storage/query
+  analysis, feature audit, three options, table designs, candle/trade/ingestion/backfill/tiering designs,
+  observability, capacity, cost, 7-phase migration with rollback, validation table, explicit unknowns). Evidence in
+  `evidence/clickhouse-2026-09-30/` (forensics log, ingestion/read-path/infra/prior-docs audits).
+- **[redesign/FINDINGS.md](redesign/FINDINGS.md)**: the findings ledger for the realtime / data-path redesign
+  (`redesign/`). Every defect, gap and unknown with ID, severity, CONFIRMED/INFERRED/UNKNOWN status and
+  evidence. Started 2026-09-24 with 30 Phase 1 (Source) findings, headed by ~370 phantom trades/day from
+  forked-out slots reaching users, bots and history.
 - **[clickhouse-target-architecture-2026-09-18.md](clickhouse-target-architecture-2026-09-18.md)**: ClickHouse
   target architecture + remediation program, 2026-09-18. **READY WITH CONDITIONS.** Supersedes the recommendation
   sections of the 09-16 audit and corrects the 0048 draft.
