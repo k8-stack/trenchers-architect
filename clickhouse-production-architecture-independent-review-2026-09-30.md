@@ -23,7 +23,7 @@ Verdict in one line: **the proposal is directionally right (mint-first key, vers
 
 **What the proposal gets right (§23, 17 items):** the key, the version column, rollups first, tokens + MV dedup, the flush contract, no mutations, small-table tuning, the two projections, lane users, backups first, partition-swap repair, month partitions for cold, replica-as-availability, shard-by-chain, the observability contract.
 
-**Where this review disagrees (§24, 13 items).** The hot/cold Blob pair with a `Merge` view and a nightly copy (D1) and day partitions on the hot table (D2) are replaced by one month-partitioned table on local disk: on a mint-first key the read floor is one granule per part touched (measured 0.35 ms/part, 1,569 parts for one 54-day mint on prod's own mint-first `transfers`), so partition count is the lever, and Blob's measured benefit ($3/month) does not pay for its measured failure modes. The 1 s → 1 m → 5 m → 15 m → 1 h MV chain (D3) stops at 1 m with a scheduled 1 h rung, because the chain's part fan-out (three more parts per flush) is what makes PROP's "< 60 k parts/day" target unreachable (D4: its own fan-out is ≈ 155 k/day at 5 s). Forks are gated at ingest on the stream's Confirmed slot status (D5) instead of judged and tombstoned afterwards, because the after-the-fact loop has never closed on this system. `holder_state` is not hash-partitioned (D6: ~560 k parts/day), `mint_price_summary` is folded into `mint_daily` (D7), FixedString re-encoding is deferred (D8), bounding is not a phase-1 lever (D9), the latency plateau was a query-text swap (D10), the gate machinery is retired rather than kept (D11), and the replica trigger is the first successful restore, not a product event (D12).
+**Where this review disagrees (§24, 13 items).** The hot/cold Blob pair with a `Merge` view and a nightly copy (D1) and day partitions on the hot table (D2) are replaced by one month-partitioned table on local disk: on a mint-first key the read floor is one granule per part touched (measured 0.35 ms/part, 1,569 parts for one 54-day mint on prod's own mint-first `transfers`; on ft-1 the same data costs 155,648 rows / 19 parts with day partitions and 8,192 rows / 1 part with month partitions, §13.4), so partition count is the lever, and Blob's measured benefit ($3/month) does not pay for its measured failure modes; the `Merge` view itself was measured to lose read-in-order and cross-member `FINAL`/tombstone semantics (T3). The 1 s → 1 m → 5 m → 15 m → 1 h MV chain (D3) stops at 1 m with a scheduled 1 h rung, because the chain's part fan-out (three more parts per flush) is what makes PROP's "< 60 k parts/day" target unreachable (D4: its own fan-out is ≈ 155 k/day at 5 s). Forks are gated at ingest on the stream's Confirmed slot status (D5) instead of judged and tombstoned afterwards, because the after-the-fact loop has never closed on this system. `holder_state` is not hash-partitioned (D6: ~560 k parts/day), `mint_price_summary` is folded into `mint_daily` (D7), FixedString re-encoding is deferred (D8), bounding is not a phase-1 lever (D9), the latency plateau was a query-text swap (D10), the gate machinery is retired rather than kept (D11), and the replica trigger is the first successful restore, not a product event (D12).
 
 **Target (§26-37).** Option B: one writer, one node on local Premium SSD (P30 now, 2 TiB by month 9-12), `pulse.trades` month-partitioned mint-first `ReplacingMergeTree(ingest_version, is_deleted)` with 13-month TTL and a Parquet archive, `trades_recent` for slot-window readers, four MV targets (1 s candles → chained 1 m, `mint_daily` lifetime, `trader_pnl_daily` + trader projection, `trades_recent`), a scheduled 1 h candle rung, state tables at granularity 512/1,024 with ≤ 3 parts, a slot ledger fed by the stream, partition-swap repair with versioned formulas, three lane users, backups then Keeper + replica, one database per chain later.
 
@@ -471,6 +471,20 @@ Read (7) carefully: on a mint-first table the cost of a lifetime single-mint rea
 | state tables (`coverage`, `creates`, `holder_book_meta`, `graduations`, `cohorts`, `holder_snapshots`, `wallet_links`, `mint_price_summary`) | 8,192 (token_card 1,024) | 35-68 k rows per 0-1-row read | 512 (1,024 for > 3 M rows) + forced merge |
 | `index_granularity_bytes` | 10 MiB (default, adaptive) | | keep |
 
+### 13.4 Day vs month partitions on real data (ft-1, ClickHouse 25.3.8, `benchmarks-ft1.md` T1; must be re-run on 24.8)
+
+Setup: the 19 data-bearing days of ft-1's mint-first `pulse.trades` (20260907..25), a deterministic 1/8 mint subset with full history per mint (40.07 M rows, 3.95 GiB per copy), copied into `bench.trades_day` (day partitions) and `bench.trades_month` (month partitions), measured before and after `OPTIMIZE FINAL`; 15 mints in three age tiers (≥ 15 days, 3-10 days, 1 day); medians of rows / marks / parts read.
+
+| Shape | day, unmerged (86 parts) | day, optimized (19 parts) | month, unmerged (11 parts) | month, optimized (1 part) |
+|---|---|---|---|---|
+| (a) `count() WHERE mint = ?` | 368,640 / 45 / 45 | 155,648 / 19 / 19 (7.9 MiB) | 49,152 / 6 / 6 | **8,192 / 1 / 1 (424 KiB)** |
+| (b) `mint = ? AND slot >= mid` | | 81,920 / 10 / 10 | | 8,192 / 1 / 1 |
+| (c) tape `mint = ? ORDER BY slot DESC LIMIT 50` | | 155,648 / 19 / 19 | | 8,192 / 1 / 1 |
+| (d) slot window, no mint (2,000 slots) | | **1,542,836 / 191 marks / 1 part, 14 ms** | | **25,764,679 / 3,155 of 4,906 marks / 1 part, 197 MiB, 104 ms** |
+| (e) "today": `mint = ? AND block_time >= d1 − 1 d` | | 16,384 / 2 / 2 | | 8,192 / 1 / 1 |
+
+Findings: (1) the read floor is **(number of parts whose primary-key range covers the mint) x 8,192 rows**, independent of the mint's own volume and age: a 1-day mint still opens all 19 day-parts; (2) month partitions are 19x cheaper on every mint-keyed shape, including the tape; (3) compression is identical (3.02 vs 3.05); (4) the slot-window shape is **17x worse** on month partitions (an `idx_slot` minmax cannot skip because every granule of a mint-sorted part spans the whole slot range), which is the measured reason `trades_recent` is mandatory in the target, not conditional as in PROP; (5) durations (3-20 ms) do not transfer (the copies fit the page cache); rows, marks and bytes do.
+
 ---
 
 ## 14. Merge / Part Review
@@ -678,7 +692,7 @@ Format per the brief. Confidence: **high** = measured on prod or ft-1; **medium*
 - **Existing proposal:** `trades_hot` (60 d, day partitions, local) + `trades_cold` (13 mo, month partitions, Blob-only) + `trades_cold_staging` + `pulse.trades = Merge(...)` + a nightly copy/verify/attach/drop job + an old-partition writer lane into staging.
 - **Evidence:** Blob's benefit is $3.2/month of storage (188.8 GB) against $22/month of read operations; after the re-sort the only Blob readers are history walks and cohort probes (§7, §36); Blob returned NetworkError on 3.09 % of 51.4 M requests in 30 d (2.35 % in 7 d, peak 2,848/h); 75.6 % of Blob egress is inside killed queries; the 45 GiB cache on the saturated P20 admits ~22 GB in 7 days (the background lane bypasses it) and serves the interactive lane that never reads Blob; P30 costs +$68/month, PSSD v2 1 TiB +$32 (`infra.md` §8).
 - **Problem:** the design adds three tables, a nightly job with a verify step, a `Merge` view whose `FINAL`/read-in-order semantics on 24.8 are unproven, a late-row path into an attached month, and keeps every Blob failure mode inside the serving path, to save roughly one disk step.
-- **Why it may fail:** a late row for an attached month creates a second part that `prefer_not_to_merge`-style freezing would leave forever (PROP accepts a quarterly `OPTIMIZE`); a copy job that lags leaves days in three places; `Merge` + `FINAL` across members cannot dedup a key that exists in both hot and cold during the copy window (readers must `LIMIT 1 BY` themselves); a Blob outage still takes down every history walk and cohort probe.
+- **Why it may fail:** a late row for an attached month creates a second part that `prefer_not_to_merge`-style freezing would leave forever (PROP accepts a quarterly `OPTIMIZE`); a copy job that lags leaves days in three places; a Blob outage still takes down every history walk and cohort probe. **Measured on ft-1 (25.3, T3):** `FINAL` through a `Merge` view is accepted but applied per member only (a key present in hot and cold is returned twice; an `is_deleted = 1` tombstone in one member does not remove the older row in the other, and per-member `FINAL` strips the tombstone before any `argMax` can see it), and **read-in-order is not used through `Merge`** (the tape's `ORDER BY slot DESC LIMIT n` reads every part and sorts, while the same query on the member reads in order). Partition and primary-key pruning do push down. So PROP's reader view silently changes the semantics of `FINAL`, `is_deleted` and the tape.
 - **Alternative:** one `pulse.trades`, month partitions, single local tier (P30 now, 2 TiB by month 9-12), 13-month TTL by part, Parquet archive on Blob for anything older, Blob for backups (§30.1, §35).
 - **Expected impact:** same read floor for hot reads; ≤ 13 parts for a lifetime read (vs 60 hot day-parts + 13 cold); zero Blob GETs in the serving path; −3 tables, −1 job, −1 lane; +$68/month now, +$125-200/month at 2 TiB.
 - **Confidence:** high on the measurements, medium on the cost trade-off (a product decision on retention changes it).
@@ -689,8 +703,8 @@ Format per the brief. Confidence: **high** = measured on prod or ft-1; **medium*
 - **Evidence:** on a mint-first key a single-mint read costs one granule per part that holds the mint; today's mint-first `transfers` (day partitions) opens 1,569 of 2,036 parts for one 54-day mint (8.45 M rows, 553 ms) and 868 parts for a small mint (7.0 M rows for 6,485 result rows); ft-1 (one part per day partition) measured 16-19 parts ≈ 110 k rows per single-mint read.
 - **Problem:** the hot floor for an unbounded mint read is ~60 parts x 8,192 = ~500 k rows even when perfectly compacted; PROP's own read mapping sends the tape, buyers, first-N and current-day reads there.
 - **Alternative:** month partitions with `min_age_to_force_merge_on_partition_only` (closed months → 1 part); the open month stays at 10-30 parts under the merge selector; `trades_recent` serves the day/slot-window readers (§30.2).
-- **Expected impact:** lifetime read floor ~13-15 granules (≈ 120 k rows) instead of ~500 k; a 60-day mint 2-3 parts instead of 60. To be confirmed by the ft-1 T1 benchmark (§41).
-- **Confidence:** high (EXPLAIN (7), runbook §5.1), medium on the open-month part count.
+- **Expected impact:** lifetime read floor ~13-15 granules (≈ 120 k rows) instead of ~500 k; a 60-day mint 2-3 parts instead of 60. **Measured on ft-1 (T1, §13.4):** 19 optimized day-parts cost 155,648 rows / 19 marks per single-mint read; the same data in one month-part costs 8,192 / 1 (19x), for every tier of mint age, tape included; the price is the slot-window shape (17x worse), which `trades_recent` pays.
+- **Confidence:** high (EXPLAIN (7), runbook §5.1, ft-1 T1), medium on the open-month part count.
 
 ### D3. The 1 s → 1 m → 5 m → 15 m → 1 h MV chain (PROP §4.5)
 
@@ -720,7 +734,7 @@ Format per the brief. Confidence: **high** = measured on prod or ft-1; **medium*
 ### D6. `holder_state PARTITION BY cityHash64(mint) % 32` (PROP §4.7)
 
 - **Evidence:** holder_state inserts average 2,228 rows over many mints (17,566 inserts/day covering ~55 k mints/day); `max_partitions_per_insert_block = 100`.
-- **Problem:** every flush would write up to 32 parts (one per partition touched): ~560 k parts/day for one table, more than the whole server creates today. The `mint IN (...)` reads (2,842/day) gain nothing from partitions on a mint-keyed table.
+- **Problem:** every flush would write up to 32 parts (one per partition touched): ~560 k parts/day for one table, more than the whole server creates today. **Measured on ft-1 (T4):** one 2,000-row block over 500 mints into `PARTITION BY cityHash64(mint) % 32` produced 32 parts (28-108 rows each); the `% 1` control produced 1. The `mint IN (...)` reads (2,842/day) gain nothing from partitions on a mint-keyed table.
 - **Alternative:** `PARTITION BY tuple()`, `ReplacingMergeTree(ver, is_deleted)`, zero-balance TTL, weekly `OPTIMIZE FINAL` (8.7 GiB) (§30.6).
 - **Confidence:** high.
 
@@ -982,7 +996,7 @@ TTL toDateTime(block_time) + INTERVAL 13 MONTH DELETE
 SETTINGS index_granularity = 8192,
          non_replicated_deduplication_window = 10000,
          ttl_only_drop_parts = 1,
-         min_age_to_force_merge_seconds = 86400,
+         min_age_to_force_merge_seconds = 604800,          -- 7 d: see the late-row note below
          min_age_to_force_merge_on_partition_only = 1,
          max_bytes_to_merge_at_max_space_in_pool = 64424509440,   -- 60 GiB: a closed month merges to one part
          max_suspicious_broken_parts = 1000;
@@ -997,7 +1011,7 @@ Why each choice (evidence):
 | single tier on local SSD, no `hot_cold` policy | Blob today: 1.72 M GETs/day, 25 ms per GET, 3.1 % NetworkError responses (AUD §B.3; `infra.md` §5), 77 % of its egress inside killed queries, 45 GiB cache full; after the re-sort the cold set is read by history walks and cohort probes only (≈ 5 k reads/day); Blob storage costs $3.2/month (plus $22/month of read operations) vs a P20 → P30 step of $68/month (§39) | two tables + `Merge` view + nightly copy + staging + late-row lane (PROP §6): correct in the abstract, but it exists to keep ~130 GiB on a $3/month tier at the price of three more moving parts and the whole class of Blob failure modes |
 | `ReplacingMergeTree(ingest_version, is_deleted)` | 171 two-mint keys/day and 0.16 % exact duplicates need "newest decode wins"; forked-out rows need a tombstone the reader can honour without a mutation | RMT(block_time): version ties; CollapsingMergeTree: sign rows are awkward for readers with `LIMIT 1 BY` |
 | TTL 13 months, `ttl_only_drop_parts` | PROP's retention; product answer to "who needs > 13 months" is UNKNOWN; month partitions make the drop one part | never delete: at 1.9 GiB/day the disk doubles every ~10 months |
-| `min_age_to_force_merge_on_partition_only` 24 h | a closed month collapses to one part without an operator `OPTIMIZE`; the open month is never force-merged (its parts are always younger than 24 h) | manual OPTIMIZE FINAL per month |
+| `min_age_to_force_merge_on_partition_only`, 7 d | a closed month collapses to one part without an operator `OPTIMIZE`; the open month is never force-merged while it receives inserts. **Measured on ft-1 (T5):** the rule merges any partition whose parts are all older than the threshold, so one late row into a closed month re-qualifies the whole month (a ~55 GiB rewrite, ~10 min) once that row's part passes the age; 7 days bounds that to at most one rewrite per week per touched month, and the old-partition lane batches late rows by month (§33) | 24 h (a rewrite per late row per day); manual OPTIMIZE FINAL per month |
 | codecs | AUD §C.4 column sizes: `signature` 1.02x, `trader` 1.35x, numerics 1.1-1.35x under the slot sort; T64/Delta on monotone-per-mint columns, Gorilla on prices | none |
 | no skipping indexes | §17 | |
 
@@ -1459,6 +1473,8 @@ Measure with the ft-1 harness (`k8s/testing/benchmark`, workload built from prod
 | rollup answers refused (`gate_closed + zero_flag_off`) | 42 % | < 5 % | | 0 |
 | backups | none | nightly + restore drill (Phase 0) | | |
 
+Engine proofs already obtained on ft-1 (ClickHouse 25.3.8; `benchmarks-ft1.md`; each to be repeated on a 24.8.14.39 image in Phase 0): token dedup through a two-level MV chain works and a repeated 3 M-row / 3-block insert is dropped entirely (T2 i, v); block-hash dedup on the source alone does **not** protect the MV targets (T2 iv), which is why the token is mandatory; `deduplicate_blocks_in_dependent_materialized_views = 0` double-counts the targets (T2 ii); `REPLACE PARTITION` does not fire MVs (T5); `EXCHANGE TABLES` keeps the MV attached to the *name*, so a build-then-swap of the MV source is safe (T6); `Merge` + `FINAL` and read-in-order behave as described in §24 D1 (T3); hash partitioning fans one block into 32 parts (T4); month vs day read floors as in §13.4 (T1).
+
 Commands that produce these numbers (all read-only):
 
 ```sql
@@ -1492,6 +1508,7 @@ Prometheus: `rate(node_disk_io_time_seconds_total{device="sdb"}[10m])`, `clickho
 | Confirmed-gate latency is larger than expected (LaserStream delivers status late or not at all) | unknown / candles and rollups lag | Phase 0 measurement behind a log-only flag; 30 s fail-open; gate off = today's behaviour |
 | Token dedup through chained MVs does not behave as documented on 24.8 for non-replicated tables | low / double folds persist | lab proof (T2); the parity job catches it |
 | Month partitions make the open month's merges large (a 25 + 25 GiB merge ≈ 17 min at 100 MB/s) and scratch space tight | medium / merge backlog | `max_bytes_to_merge_at_max_space_in_pool` 60 GiB, P30 headroom, `ClickHouseMergeBacklog` alert; day partitions remain the fallback (0092 DDL) |
+| Late rows (history walks, heals) into closed months trigger whole-month force-merges (ft-1 T5: any partition whose parts are all older than the threshold re-merges) | medium / ~10 min rewrites | 7-day threshold, old-partition lane batches by month, alert on merges > 30 GiB/day for closed partitions; worst case a few small parts per month (a few granules per mint read) if the threshold is raised |
 | The transfers writer is not repaired and the table stays partial | high / product data gap unrelated to storage | tracked as a source defect (§19 #13); storage change proceeds regardless |
 | Product needs > 13 months of raw rows online | unknown / disk cost | Parquet archive keeps the data; retention is a knob, not a rebuild |
 | Retention/disk budget refused | medium / Option A instead | Option A keeps everything except the single tier; the rest of the plan is unchanged |
@@ -1515,7 +1532,7 @@ Marked UNKNOWN in the evidence and not resolvable from this session:
 7. **Peak trades per second** (the writer batches; `slot_expected` per slot would give a per-0.4 s peak; not aggregated here).
 8. **Why the live pool sizes are 2x `system.server_settings`** (merges pool 64 vs 32): a `config.d` override not reflected in the table.
 9. **Who cordoned the chpoole4 node 8 times in 09-06..09-16 and created 9 surge instances** (activity log older than 14 d).
-10. **Whether the ft-1 PVC still holds the mint-first 0092 table** (the StatefulSet was scaled to 0; §41 benchmark results, if the scale-up succeeded, are in `benchmarks-ft1.md`).
+10. ~~Whether the ft-1 PVC still holds the mint-first 0092 table~~ — it does (316.6 M rows, 19 data-bearing days under its 30-day TTL); the experiments in `benchmarks-ft1.md` ran on it and the StatefulSet was scaled back to 0. Open: the same proofs on a 24.8.14.39 image, and a like-for-like disk (ft-1 is D4ps_v6 + Standard SSD).
 11. **Client-side ClickHouse latency and timeouts as seen by st-api** (no metrics exist; only ClickHouse's own `query_log`).
 
 ---
