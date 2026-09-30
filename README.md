@@ -7,6 +7,14 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[clickhouse-production-architecture-independent-review-2026-09-30.md](clickhouse-production-architecture-independent-review-2026-09-30.md)**:
+  independent review of the 09-30 design of record (44 sections + Final Answer, every number re-measured on prod:
+  storage/parts/columns, 24 h + 7 d query families, 15 correctness cross-checks, code trace at 99a7270df, infra/cost/prices,
+  ft-1 engine experiments). Verdict: keep the mint-first key, versioned rows, rollups-first, tokens, no mutations, backups
+  first; replace the hot/cold Blob pair + Merge view with ONE month-partitioned table on local SSD (P30 → 2 TiB), gate
+  writes on Confirmed slot status instead of judging forks afterwards, stop the candle MV chain at 1 m (+ scheduled 1 h),
+  retire `mint_price_summary` and the hash partition, restate part-count targets by arithmetic. Options A/B/C, full DDL,
+  capacity + cost (list prices), 7-phase migration, benchmark table. Evidence in `evidence/clickhouse-2026-09-30-independent/`.
 - **[clickhouse-production-architecture-2026-09-30.md](clickhouse-production-architecture-2026-09-30.md)**: ClickHouse
   production architecture, design of record (2026-09-30, PROPOSED). Implementable spec only: topology (single writer
   now, replica later), canonical model with `(mint, slot, sig_hash, event_index)` + `ingest_version` + tombstones,
