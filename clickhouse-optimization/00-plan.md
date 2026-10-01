@@ -80,7 +80,11 @@ Starting hypothesis for each table = the DDL in `final-production-clickhouse.md`
 
 One card per query family (by shape id after P2; by normalized hash until then). Start from the top 30 by bytes, then the top 30 by calls, then everything that is killed or returns zero rows. For each: the SQL, the caller and trigger, calls/day, rows read vs rows returned, p95, kills; then the best possible shape (served by a rollup? bounded? a different key? cached? removed?). Output: `queries/CATALOGUE.md` with the ranking and one card per family.
 
-### Stage T: Tables, one at a time
+### Stage S: Schema review (read-only; every kept table, before any rebuild)
+
+For each table kept in Stage I, answer the twelve schema-checklist questions column by column from the inventory facts (`system.columns` sizes and ratios, value ranges measured by SQL, the reader list from Stage Q) and write the **target DDL** into the table card with the expected bytes/row and parts-per-read. Cross-table decisions are made here once: the ordinal shared by candles and `mint_daily`, the version/tombstone columns shared by `trades`, `transfers` and `trades_recent`, the dedup window on every MV target, the codec vocabulary, the partition unit per retention class. Output: `tables/SCHEMA.md` (one row per table: current DDL summary → target DDL summary → expected gain → unit that applies it). Nothing changes on prod in this stage.
+
+### Stage T: Tables, one at a time (applies the Stage S DDL)
 
 The physical design of each kept table: types, codecs, ORDER BY, PRIMARY KEY, partition, TTL, settings, indexes, projections. Built beside, parity-checked, swapped. The order comes from Stage I and Q (bytes read x calls), not from the table size.
 
@@ -96,7 +100,7 @@ Treated as its own stage because it is the product's most visible path: what exi
 
 Retention and archive, compaction of closed partitions, repair workflow, users and profiles, memory and cache settings, the replica decision.
 
-Stages I and Q run first and in full (they are read-only). Stages T, W, C, O then run as a single prioritised queue (§4): the next unit is always the one with the largest measured cost that is not blocked.
+Stages I, Q and S run first and in full (they are read-only). Stages T, W, C, O then run as a single prioritised queue (§4): the next unit is always the one with the largest measured cost that is not blocked.
 
 ---
 
@@ -111,6 +115,7 @@ Ranked by measured cost today (bytes/day x kills x operational risk) and by depe
 | 3 | P3 alerts, P4 baseline | the 09-26 cadence regression ran 3.3 days unnoticed | — |
 | 4 | I: Inventory (all tables) | decides what we optimise at all | P4 |
 | 5 | Q: Query catalogue (top families) | decides the order of everything below | P2 |
+| 5b | S: Schema review of every kept table → target DDL per table (`tables/SCHEMA.md`) | the schema is measurably wrong on most tables (no codecs, wrong key/partition on trades, version ties, text-heavy rollups, point tables at 8,192 granularity); decided once, consistently, before any rebuild | I, Q |
 | 6 | T: point-lookup tables (`coverage`, `creates`, `holder_book_meta`, `graduations`, `mint_daily`, `token_card`, …) | 1.02 M calls/day read 8.5-157 k rows each for ≤ 1 row; fix = granularity 512/1,024 + forced merge, minutes per table | I |
 | 7 | Q: rollup coverage in `mint_daily` (fee tier, exec-fee, priced counts, high price, uniq traders) | counters/exec-fee/min-max-slot/ATH raw families = ~17 TB/day; the rollup answers 75,000x cheaper | Q, P1 |
 | 8 | Q: the two zero-result families, the descending-deadline ladder, the `DISTINCT` catalogue walk | 1.4 G rows/day read for nothing | Q |
@@ -171,7 +176,7 @@ Filled at P4 (baseline) and after every unit that moves one of them. Source SQL 
 | `final-production-clickhouse.md` | the living target architecture (today: the 2026-10-01 decision); each unit edits the sections it settles and adds a line to its changelog | same session as the unit |
 | `LEDGER.md` | one row per unit: id, date opened, date done, verdict, before→after headline, card link | every unit state change |
 | `UNIT-TEMPLATE.md` | the card template | — |
-| `tables/INVENTORY.md`, `tables/<table>.md` | Stage I | |
+| `tables/INVENTORY.md`, `tables/SCHEMA.md`, `tables/<table>.md` | Stages I, S, T | |
 | `queries/CATALOGUE.md`, `queries/<family>.md` | Stage Q | |
 | `writers/<writer>.md`, `ops/<control>.md` | Stages W, O | |
 | `evidence/<date>-<unit>/` | the raw query outputs behind a card's numbers | per unit |
@@ -185,4 +190,4 @@ Rules: a unit's numbers live in its card and its evidence folder, never only in 
 1. P1 Backups: hand steps for Anand listed in `ops/P1-backups.md` (container, SOPS secrets, soft-delete/versioning, StatefulSet orphan-recreate at the quietest hour with a disk snapshot first, restore into staging). Agent prepares every command and verifies after.
 2. P2 shape ids: one PR per service (st-indexer, st-api); verify with `SELECT countIf(log_comment = '') FROM system.query_log WHERE event_date = today()` = 0 for reads.
 3. P3/P4: alert rules PR; baseline scoreboard captured and committed.
-4. Stage I started: `tables/INVENTORY.md` drafted from `system.tables`/`system.parts`/`part_log`/writer code, one card per table in bytes order.
+4. Stage I started: `tables/INVENTORY.md` drafted from `system.tables`/`system.parts`/`part_log`/writer code, one card per table in bytes order; Stage S begins on the first inventoried tables (`tables/SCHEMA.md`).
