@@ -58,6 +58,24 @@ Measurement sources, always the same so numbers are comparable:
 
 One card per table (56 `pulse` tables + 8 `ops`), in order of bytes. For each: who writes it (which `WriterEvent` / job), rows and bytes per day, who reads it and how often, and the first decision: **keep as is / redesign / remove / move out of ClickHouse** (Redis, Postgres, or nowhere). Expected outcomes from what we already know: 9 tables are empty and unused; `watermark` is a heartbeat as inserts; `slot_expected` is rewritten 700x a day; the indexer's own `coverage`/`creates` lookups (340 k/day) belong in its cache. Output: `tables/INVENTORY.md` (the table of tables) and one card per table that is kept.
 
+
+### Schema checklist (every table card, column by column; Stage I asks it, Stage T answers it with DDL and measured bytes/row)
+
+1. Does the column need to exist: who reads it, from which code path?
+2. Smallest correct type: UInt64 → UInt32/UInt16? Int32 → UInt16? DateTime64(3) → DateTime? Float64 → Float32? String → Enum8 / LowCardinality / FixedString? (decide from the measured value range, never by habit)
+3. Is `Nullable` justified, or is a default sentinel correct?
+4. Codec from the measured column ratio (`system.columns` compressed vs uncompressed): Delta/DoubleDelta for monotone, T64 for small-range integers, Gorilla for floats, ZSTD level for text.
+5. Sort key = the dominant filter prefix; PRIMARY KEY no longer than the columns that are range-filtered.
+6. Partition unit = TTL unit = repair unit, and parts touched per read is bounded (EXPLAIN).
+7. The version column really orders versions; deletes are tombstones, never mutations.
+8. TTL on anything that grows; archive before drop if the data is ever wanted again.
+9. Every index, projection and MV has a measured reason in the card.
+10. `index_granularity` matches the access pattern (512-1,024 for point lookups, 8,192 for ranges).
+11. Settings: `non_replicated_deduplication_window`, `ttl_only_drop_parts`, force-merge rules, `max_bytes_to_merge_at_max_space_in_pool`.
+12. Bytes per row and parts per read measured before and after on prod.
+
+Starting hypothesis for each table = the DDL in `final-production-clickhouse.md` §G; the card's answers overrule it.
+
 ### Stage Q: Query catalogue — what we ask and whether each ask is optimal
 
 One card per query family (by shape id after P2; by normalized hash until then). Start from the top 30 by bytes, then the top 30 by calls, then everything that is killed or returns zero rows. For each: the SQL, the caller and trigger, calls/day, rows read vs rows returned, p95, kills; then the best possible shape (served by a rollup? bounded? a different key? cached? removed?). Output: `queries/CATALOGUE.md` with the ranking and one card per family.
