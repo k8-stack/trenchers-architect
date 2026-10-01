@@ -3,6 +3,7 @@
 **Status:** LIVING TARGET of the ClickHouse optimization program (`00-plan.md`). Baseline = the 2026-10-01 final decision below; each program unit revises the sections it settles and adds a changelog line.
 
 **Changelog**
+- 2026-10-01 · Stage I inventory (`tables/INVENTORY.md`): 77 storage tables (56 pulse, 8 ops, 13 wt) + 17 views/MVs; 26 REDESIGN hold 99.99 % of bytes and 72 TB/day of reads (top: trades, transfers, creates, mint_daily, holder_state); 17 REMOVE (exec_fee_inflated, dex_checked, wallet_transfers, 5 empty pulse, 9 empty wt); MOVE-OUT watermark and holder_book; new finding: wt.fills has 1,252 partitions for 617 MiB.
 - 2026-10-01 · P4 baseline (`ops/P4-baseline.md`, UTC day 09-30): writer-drop figure corrected (5.70 M/7 d was the staging indexer; prod counted drops = 28/7 d, queue saturation 438,684 events 09-26..30); phantom/fork re-lands 270 on 09-30 (was 79-131/day); point-lookup rows/call 36-185 k; rollup answers refused 44.5 %.
 - 2026-10-01 · moved into `architect/clickhouse-optimization/`; program started (`00-plan.md`); no unit applied yet.
 
