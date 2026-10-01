@@ -1,7 +1,11 @@
 # ClickHouse Production Architecture — Final Decision
 
-**Status:** FINAL ARCHITECTURE DECISION (second, independent synthesis), 2026-10-01.
-**Inputs (removed from the working tree on 2026-10-01 at the owner's request; retrievable from git history at commit `cd1b245` and earlier):** the original proposal `clickhouse-production-architecture-2026-09-30.md` (PROP) with its audit `clickhouse-deep-audit-and-redesign-2026-09-30.md` (AUD) and evidence in `evidence/clickhouse-2026-09-30/`; the independent review `clickhouse-production-architecture-independent-review-2026-09-30.md` (REV) with evidence in `evidence/clickhouse-2026-09-30-independent/`; the findings ledger `redesign/FINDINGS.md` (F-159..F-166); and a re-verification pass against production on 2026-10-01 (`evidence/clickhouse-2026-10-01-final/`: `verify-review-prod.md`, `verify-review-code.md`, `verify-review-experiments.md`).
+**Status:** LIVING TARGET of the ClickHouse optimization program (`00-plan.md`). Baseline = the 2026-10-01 final decision below; each program unit revises the sections it settles and adds a changelog line.
+
+**Changelog**
+- 2026-10-01 · moved into `architect/clickhouse-optimization/`; program started (`00-plan.md`); no unit applied yet.
+
+**Inputs (removed from the working tree on 2026-10-01 at the owner's request; retrievable from git history at commit `cd1b245` and earlier):** the original proposal `clickhouse-production-architecture-2026-09-30.md` (PROP) with its audit `clickhouse-deep-audit-and-redesign-2026-09-30.md` (AUD) and evidence in `evidence/clickhouse-2026-09-30/`; the independent review `clickhouse-production-architecture-independent-review-2026-09-30.md` (REV) with evidence in `evidence/clickhouse-2026-09-30-independent/`; the findings ledger `redesign/FINDINGS.md` (F-159..F-166); and a re-verification pass against production on 2026-10-01 (`clickhouse-optimization/evidence/2026-10-01-verification/`: `verify-review-prod.md`, `verify-review-code.md`, `verify-review-experiments.md`).
 **Code:** `solana-terminal` `origin/main` = `99a7270df`. **Server:** `clickhouse-0`, ClickHouse 24.8.14.39.
 **Rule of this document:** every section separates **CURRENT** (what runs today, with evidence), **PROP** (what the original proposal said), **REV** (what the review said), and **FINAL** (what will be built). Numbers are measured unless marked *estimate* or **UNKNOWN**.
 
@@ -112,7 +116,7 @@ Ranking is by bytes, kills and operational exposure as measured; no scores.
 
 ## C2. The original proposal, component by component
 
-Classification: KEEP / MODIFY / REMOVE / REPLACE / NOT YET JUSTIFIED. "Evidence" cites what settled it; the re-verification pass (`evidence/clickhouse-2026-10-01-final/`) is summarised in §C3.
+Classification: KEEP / MODIFY / REMOVE / REPLACE / NOT YET JUSTIFIED. "Evidence" cites what settled it; the re-verification pass (`clickhouse-optimization/evidence/2026-10-01-verification/`) is summarised in §C3.
 
 ### Trade storage
 
@@ -199,7 +203,7 @@ Classification: KEEP / MODIFY / REMOVE / REPLACE / NOT YET JUSTIFIED. "Evidence"
 
 _(filled from the re-verification pass; see §C3 below)_
 
-Three read-only passes on 2026-09-30 19:28-19:34 UTC and 2026-10-01 (`evidence/clickhouse-2026-10-01-final/`): live production numbers (`verify-review-prod.md`, 19 SQL + 8 PromQL), code and ledger claims at `99a7270df` (`verify-review-code.md`), and the ft-1 engine experiments (`verify-review-experiments.md`).
+Three read-only passes on 2026-09-30 19:28-19:34 UTC and 2026-10-01 (`clickhouse-optimization/evidence/2026-10-01-verification/`): live production numbers (`verify-review-prod.md`, 19 SQL + 8 PromQL), code and ledger claims at `99a7270df` (`verify-review-code.md`), and the ft-1 engine experiments (`verify-review-experiments.md`).
 
 **Headline claims**
 

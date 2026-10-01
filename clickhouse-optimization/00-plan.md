@@ -1,0 +1,170 @@
+# ClickHouse Optimization Program — Plan
+
+**Owner:** Anand. **Started:** 2026-10-01. **Folder:** `architect/clickhouse-optimization/`.
+**Goal:** every byte that enters ClickHouse, every table, and every query is examined one at a time, made as good as it can be, measured on production, and written down. The living target document `final-production-clickhouse.md` is updated after every unit, so at any moment it describes what is actually running plus the next decided step, never a hoped-for end state.
+
+**How this differs from the earlier architecture work.** The earlier documents (audit, proposal, review, final decision; now in git history and summarised in `final-production-clickhouse.md`) were top-down: one big design, seven phases. This program is bottom-up: small units, each finished completely (measured → changed → measured → documented) before the next one starts. The final architecture is the map; this plan is the road, one step at a time.
+
+---
+
+## 1. Principles (the rules every unit follows)
+
+1. **One unit at a time.** A unit is one table, one query family, one writer, or one operational control. It is open, in progress, or done. Never two "in progress" units that touch the same table.
+2. **Measure before, measure after, on production.** Every unit carries the exact SQL/PromQL used, the number before, the number after, and the date. A unit without a production "after" number is not done.
+3. **Make it really good, not just better.** For every unit the question is "what is the best this can be with ClickHouse and this workload?", then we hit that or write down exactly why we stopped short.
+4. **Safety first, always.** No DDL on a serving table without a restore-tested backup less than 24 hours old. Every change has a rollback written before it is applied. New tables are built beside old ones and swapped; nothing is dropped before 7 clean days.
+5. **Write it down the same day.** The unit card, the ledger, and `final-production-clickhouse.md` are updated in the same session as the change. Numbers in the final document always cite the unit card that produced them.
+6. **Evidence over opinion.** If two of us disagree, we run the query. If we cannot measure it, we mark it UNKNOWN and define the experiment.
+7. **Nothing is added because ClickHouse has it.** Every MV, projection, index, setting or table must show a measured reason to exist in its card.
+
+---
+
+## 2. Method for a unit (the card)
+
+Every unit gets one file: `tables/<table>.md` for a table, `queries/<family>.md` for a query family, `writers/<writer>.md` for an ingestion path, `ops/<control>.md` for an operational control. The card template is `UNIT-TEMPLATE.md`. Sections:
+
+```
+1. What it is            purpose, who writes it, who reads it, why it exists at all (keep / change / remove / move out of ClickHouse)
+2. Current state         DDL or SQL exactly as on prod; rows, bytes, parts, partitions; calls/day, rows read, bytes read, p50/p95/p99, kills; the evidence SQL
+3. Best possible         what the ideal physical design / query shape is for THIS workload, with the arithmetic (rows that must be read vs rows read today)
+4. The change            DDL / code / config, built beside the old object; the rollback
+5. Measured after        the same measurements as §2, on prod, with dates; before→after table
+6. Verdict               DONE (target met) / DONE-WITH-LIMIT (what stopped us and why) / BLOCKED (on what)
+7. Final doc update      which sections of final-production-clickhouse.md were changed
+```
+
+Measurement sources, always the same so numbers are comparable:
+- `system.query_log` by `normalized_query_hash` and, once Unit P2 is done, by `log_comment` shape id (24 h and 7 d windows; `ops.ch_query_shapes_hourly` for history).
+- `system.parts`, `system.part_log`, `system.columns` for storage, parts, merges, column sizes.
+- `EXPLAIN indexes = 1` for pruning (parts / granules selected vs total).
+- Prometheus: node disk `io_time`, IOPS, MB/s; ClickHouse exporter parts, merges, memory; indexer counters.
+- ft-1 benchmark harness (`k8s/testing/benchmark`) for A/B replays when a change rewrites query text.
+- Access: ops MCP `ch_query` (one statement at a time; the proxy fails above 2-3 concurrent), Prometheus, Azure CLI. `kubectl exec` on prod is RBAC-denied for the agent; hand steps are listed in the card for Anand.
+
+---
+
+## 3. Program structure
+
+### Stage P: Prerequisites (do first, nothing else until P1 passes)
+
+| Unit | What | Done when |
+|---|---|---|
+| P1 Backups | deploy the `clickhouse-backup` sidecar (in `clickhouse.yaml` since 07-27, never applied), `ch-backups` container, Blob soft-delete 14 d + versioning, one full backup, **restore into staging and count rows**, weekly disk snapshot | restore drill passed; `clickhouse_backup_last_backup_end` < 26 h; alert on backup age live |
+| P2 Query attribution | every st-indexer and st-api statement carries `log_comment = shape=<id> lane=<lane>`; `ops.ch_query_shapes_hourly` keyed on it | 100 % of reads attributed; the query catalogue (Stage Q) can be built by shape id |
+| P3 Alerts that were missing | flush contract, new-part rate > 2x baseline, timeouts > 100/h, readonly rejections, insert parse errors, disk busy > 70 %, backup age | rules live and tested by a synthetic condition |
+| P4 Baseline | 24 h snapshot of every number in §5 (the scoreboard) | scoreboard row "baseline" filled |
+
+### Stage I: Inventory — what goes into ClickHouse and why
+
+One card per table (56 `pulse` tables + 8 `ops`), in order of bytes. For each: who writes it (which `WriterEvent` / job), rows and bytes per day, who reads it and how often, and the first decision: **keep as is / redesign / remove / move out of ClickHouse** (Redis, Postgres, or nowhere). Expected outcomes from what we already know: 9 tables are empty and unused; `watermark` is a heartbeat as inserts; `slot_expected` is rewritten 700x a day; the indexer's own `coverage`/`creates` lookups (340 k/day) belong in its cache. Output: `tables/INVENTORY.md` (the table of tables) and one card per table that is kept.
+
+### Stage Q: Query catalogue — what we ask and whether each ask is optimal
+
+One card per query family (by shape id after P2; by normalized hash until then). Start from the top 30 by bytes, then the top 30 by calls, then everything that is killed or returns zero rows. For each: the SQL, the caller and trigger, calls/day, rows read vs rows returned, p95, kills; then the best possible shape (served by a rollup? bounded? a different key? cached? removed?). Output: `queries/CATALOGUE.md` with the ranking and one card per family.
+
+### Stage T: Tables, one at a time
+
+The physical design of each kept table: types, codecs, ORDER BY, PRIMARY KEY, partition, TTL, settings, indexes, projections. Built beside, parity-checked, swapped. The order comes from Stage I and Q (bytes read x calls), not from the table size.
+
+### Stage W: Writers, one at a time
+
+Each ingestion path: batching, tokens, timeouts, backpressure, drain on deploy, what happens on failure; the fork/commitment gate for the trades lane.
+
+### Stage C: Candles end to end
+
+Treated as its own stage because it is the product's most visible path: what exists, what is exact, what is expensive, what is broken; then each rung and each resolution as a unit, including the open bucket and the frontend's polling.
+
+### Stage O: Operations
+
+Retention and archive, compaction of closed partitions, repair workflow, users and profiles, memory and cache settings, the replica decision.
+
+Stages I and Q run first and in full (they are read-only). Stages T, W, C, O then run as a single prioritised queue (§4): the next unit is always the one with the largest measured cost that is not blocked.
+
+---
+
+## 4. The work queue (initial order; re-ranked after Stages I and Q)
+
+Ranked by measured cost today (bytes/day x kills x operational risk) and by dependency. Each line is one unit card.
+
+| # | Unit | Why it is ranked here (measured) | Depends on |
+|---|---|---|---|
+| 1 | P1 Backups + restore drill | no backup exists; RPO 65 d hot, infinite cold | — |
+| 2 | P2 log_comment shape ids | 100 % of reads anonymous; families vanish when text changes | — |
+| 3 | P3 alerts, P4 baseline | the 09-26 cadence regression ran 3.3 days unnoticed | — |
+| 4 | I: Inventory (all tables) | decides what we optimise at all | P4 |
+| 5 | Q: Query catalogue (top families) | decides the order of everything below | P2 |
+| 6 | T: point-lookup tables (`coverage`, `creates`, `holder_book_meta`, `graduations`, `mint_daily`, `token_card`, …) | 1.02 M calls/day read 8.5-157 k rows each for ≤ 1 row; fix = granularity 512/1,024 + forced merge, minutes per table | I |
+| 7 | Q: rollup coverage in `mint_daily` (fee tier, exec-fee, priced counts, high price, uniq traders) | counters/exec-fee/min-max-slot/ATH raw families = ~17 TB/day; the rollup answers 75,000x cheaper | Q, P1 |
+| 8 | Q: the two zero-result families, the descending-deadline ladder, the `DISTINCT` catalogue walk | 1.4 G rows/day read for nothing | Q |
+| 9 | W: small-table cadence (30 s), `watermark` → Redis, `slot_expected` month partitions | ~60 % of parts created; 700x merge amplification | I |
+| 10 | W: INSERT timeouts, preStop drain, spill queue (never drop) | 5.70 M rows dropped / 7 d; channel abandoned on stop | — |
+| 11 | W: sequence-based dedup tokens on every inserter (one chunk = one block) | content-hash token blind to re-seals; small tables carry none; restart double-folds | 10 |
+| 12 | W: Confirmed-slot gate on the ClickHouse lane (after measuring the lag) | ~370 forked rows/day reach every rollup; the after-the-fact loop never closed | 11 |
+| 13 | T: `candles_1m` month partitions | 1 h / 1 d charts read 650-700 k rows per call because of 366 day partitions | P1 |
+| 14 | C: candle repair by partition swap; retire lightweight deletes and the Blob re-seed | deletes rewrite all 28 candle partitions every minute (F-167) | 13 |
+| 15 | O: `txs_undecodable` claim ledger instead of `ALTER UPDATE` | ~6,000 mutations/day on a 7 MiB table | — |
+| 16 | T: **`pulse.trades`** re-sort (mint-first, month partitions, codecs, versions, tombstones), `trades_recent` | 98.8 % of trades bytes filter by mint; 52 TB/day; every kill | P1, 11, 12, disk P30 |
+| 17 | T: `trader_pnl_daily` trader projection; drop `idx_trader`/`idx_mint` | wallet reads 9 M rows/call through a 470 MiB bloom | 16 |
+| 18 | C: scheduled 1 h rung, `formula_version`, open-bucket path, FE polling | 1 h is the third most requested resolution | 13 |
+| 19 | T: `holder_state` tombstones + zero-balance TTL + weekly OPTIMIZE | 22 % duplicates, 36 % zero-balance, +240 M rows/month | — |
+| 20 | T: `transfers` (writer repair first, then the same layout as trades) | writer at 30 % of its August rate; 1,936 Blob parts | 16 |
+| 21 | O: single tier, Blob retirement, Parquet archive, 13-month TTL | Blob: $3/month of benefit, 3.1 % errors, dust | 16, 20 |
+| 22 | O: users/profiles, memory cap, mark cache, log retention | one plaintext user on `default`; cap at 95 % peaks | P2 |
+| 23 | O: replica + Keeper | pod immovable; upgrades blocked | P1, 16 |
+| 24 | O: decommission (old tables, empty tables, obsolete migrations) | after 7 clean days on each replacement | all |
+
+Every unit that changes production goes through: card §2 filled → change built beside → parity → swap or flag → card §5 filled within 24 h → final doc updated → ledger row.
+
+---
+
+## 5. Scoreboard (the numbers the whole program is judged on)
+
+Filled at P4 (baseline) and after every unit that moves one of them. Source SQL is fixed in `evidence/scoreboard.sql`.
+
+| Metric | Baseline (2026-09-30) | Target | Now |
+|---|---|---|---|
+| SELECT bytes/day (finished + killed) | 51-67 TB + 16 TB | < 5 TB | |
+| rows read per row returned | 3,645-4,794 | < 50 | |
+| SELECT p50 / p95 / p99 | 6-7 / 88-132 / 831-948 ms | 4 / 30 / 200 ms | |
+| killed queries/day (Code 159) | 1,670-2,900 | < 10 | |
+| single-mint trades read, rows/call (counter family) | 8.7-20 M | < 150 k | |
+| point lookup rows/call (`coverage`, `creates`, …) | 8.5-157 k | < 3 k | |
+| 1 s / 1 m / 1 h / 1 d chart rows/call | 18 k / 46 k / 667 k / 649 k | < 2 k / < 2 k / < 2 k / < 8 k | |
+| new parts/day (pulse) | 300-700 k | < 200 k | |
+| merge write bytes/day | 150-426 GB | < 90 GB | |
+| mutations + lightweight deletes/day | ~6,000 + 0-748 | 0 | |
+| Azure Blob GETs/day from serving | 1.1-1.7 M | 0 | |
+| disk busy avg / p95 | 59-65 % / 85-87 % | < 25 % / < 40 % | |
+| trades on disk | 283 GiB | ~185 GiB | |
+| rows dropped by the writer / 7 d | 5.70 M | 0 | |
+| phantom (forked) rows visible | 79-131/day | 0 | |
+| duplicate folds into rollups | fork pairs + restart replays | 0 | |
+| rollup answers refused by the gate | 42 % | 0 | |
+| backup age / restore drill | none / never | < 26 h / quarterly | |
+| Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s | |
+
+---
+
+## 6. Ledgers and documents in this folder
+
+| File | What it holds | Updated when |
+|---|---|---|
+| `00-plan.md` | this plan, the queue, the scoreboard | queue re-ranked; scoreboard row added |
+| `final-production-clickhouse.md` | the living target architecture (today: the 2026-10-01 decision); each unit edits the sections it settles and adds a line to its changelog | same session as the unit |
+| `LEDGER.md` | one row per unit: id, date opened, date done, verdict, before→after headline, card link | every unit state change |
+| `UNIT-TEMPLATE.md` | the card template | — |
+| `tables/INVENTORY.md`, `tables/<table>.md` | Stage I | |
+| `queries/CATALOGUE.md`, `queries/<family>.md` | Stage Q | |
+| `writers/<writer>.md`, `ops/<control>.md` | Stages W, O | |
+| `evidence/<date>-<unit>/` | the raw query outputs behind a card's numbers | per unit |
+
+Rules: a unit's numbers live in its card and its evidence folder, never only in chat; the final document cites cards; a change that is live but not yet re-measured is marked "applied, unmeasured" in the ledger, never "done".
+
+---
+
+## 7. First week
+
+1. P1 Backups: hand steps for Anand listed in `ops/P1-backups.md` (container, SOPS secrets, soft-delete/versioning, StatefulSet orphan-recreate at the quietest hour with a disk snapshot first, restore into staging). Agent prepares every command and verifies after.
+2. P2 shape ids: one PR per service (st-indexer, st-api); verify with `SELECT countIf(log_comment = '') FROM system.query_log WHERE event_date = today()` = 0 for reads.
+3. P3/P4: alert rules PR; baseline scoreboard captured and committed.
+4. Stage I started: `tables/INVENTORY.md` drafted from `system.tables`/`system.parts`/`part_log`/writer code, one card per table in bytes order.
