@@ -28,12 +28,12 @@ RPO 1 h (hourly incremental), full daily, 180 remote recovery points (~7.5 days)
              --enable-delete-retention true --delete-retention-days 14 \
              --enable-container-delete-retention true --container-delete-retention-days 14 --enable-versioning true
            verify: softDelete enabled=true days=14; containerSoftDelete enabled=true days=14; versioning=true
-07:14 UTC  snapshot ch-pre-p1-20261001 (incremental, Standard_LRS) of disk clickhouse-data-restored (512 GiB) in
+07:14 UTC  snapshot ch-pre-p1-20261001 (incremental, Standard_LRS, provisioningState Succeeded at 07:30 UTC) of disk clickhouse-data-restored (512 GiB) in
            MC_franktrench-production_franktrench-production_germanywestcentral via az rest (api-version 2025-01-02; the
            az CLI's compute extension sends 2025-01-02 for disks and fails on this subscription for `az disk/snapshot` verbs)
 07:2x UTC  secrets: branch chore/ch-backup-api-secrets off origin/dev; scripts/sops/set-prod.sh CH_BACKUP_API_USER=chbackup,
            CH_BACKUP_API_PASSWORD=<openssl rand -base64 32>; second document Secret/ch-backup-api-auth (monitoring) appended to
-           monitoring-secrets.enc.yaml with the same values; verified by hash (identical), dry-run apply OK → PR to dev (link in LEDGER)
+           monitoring-secrets.enc.yaml with the same values; verified by hash (identical), dry-run apply OK → PR to dev (solana-terminal PR #2962 → dev)
 ```
 Rollback of 4a: `az storage account blob-service-properties update ... --enable-versioning false --enable-delete-retention false --enable-container-delete-retention false`; `az storage container delete --name ch-backups`; delete the snapshot; close the PR. None of it affects ClickHouse.
 
