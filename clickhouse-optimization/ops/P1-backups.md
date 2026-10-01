@@ -33,7 +33,7 @@ RPO 1 h (hourly incremental), full daily, 180 remote recovery points (~7.5 days)
            az CLI's compute extension sends 2025-01-02 for disks and fails on this subscription for `az disk/snapshot` verbs)
 07:2x UTC  secrets: branch chore/ch-backup-api-secrets off origin/dev; scripts/sops/set-prod.sh CH_BACKUP_API_USER=chbackup,
            CH_BACKUP_API_PASSWORD=<openssl rand -base64 32>; second document Secret/ch-backup-api-auth (monitoring) appended to
-           monitoring-secrets.enc.yaml with the same values; verified by hash (identical), dry-run apply OK → PR to dev (solana-terminal PR #2962 → dev)
+           monitoring-secrets.enc.yaml with the same values; verified by hash (identical), dry-run apply OK → PR to dev (PR #2962 opened then CLOSED unmerged on request: program is in discussion mode; the SOPS steps are re-run by hand at execution time)
 ```
 Rollback of 4a: `az storage account blob-service-properties update ... --enable-versioning false --enable-delete-retention false --enable-container-delete-retention false`; `az storage container delete --name ch-backups`; delete the snapshot; close the PR. None of it affects ClickHouse.
 
