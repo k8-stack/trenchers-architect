@@ -136,6 +136,24 @@ Ranked by measured cost today (bytes/day x kills x operational risk) and by depe
 | 23 | O: replica + Keeper | pod immovable; upgrades blocked | P1, 16 |
 | 24 | O: decommission (old tables, empty tables, obsolete migrations) | after 7 clean days on each replacement | all |
 
+
+### Re-ranked after Stages I and Q (2026-10-01)
+
+Measured basis: `queries/CATALOGUE.md` (49 families = 94.9 % of 60.4 TB/day) and `tables/INVENTORY.md` (77 tables). Units that change only callers or read rollup columns that already exist ship first; DDL waits for P1.
+
+| # | Unit | Today → after (GB/day) | Needs |
+|---|---|---|---|
+| 1 | Q-F1 FIX-CALLER: candle-repair verification bounded (±10 min, not 3 days FINAL); transfers-backfill worklist read once per pass; creator_repair DISTINCT walk; descending-deadline ladder | 12,356 → ~3,841 | P2 |
+| 2 | Q-R1a ROLLUP on existing `mint_daily` columns (coverage_probe, cohort_birth) + REMOVE chart_trades_exist | ~4,200 → ~13 | P2 |
+| 3 | Q-B1 BOUND: transfers_backfill_landed, bundle_buyers_window, cohort_transfers, terminal_marks | 3,424 → ~801 | P2 |
+| 4 | Q-C1 CACHE in st-indexer: coverage, creates/graduations, supply, holder snapshots, search metrics; st-api identity negative cache | 1,970 → ~1 (666 k calls/day) | P2 |
+| 5 | Q-R2 top traders from `trader_pnl_daily` (enable the existing path) | 1,060 → 16 | P2 |
+| 6 | Q-R1b ROLLUP needing new `mint_daily` columns (fee tier re-cut, exec_fee, high_price, …): counters_rebuild, exec_fee, ath_seed | ~27,500 → ~75; kills −2,716/day | P1 (DDL) |
+| 7 | Stage S schema review (26 REDESIGN tables) | — | I, Q |
+| 8+ | Stage T: GRANULARITY tables (2,055 → 265), then KEY units incl. the trades re-sort (4,576 → 217), then W/C/O as in the initial queue | | P1, S |
+
+Removals from Stage I (17 tables, 2 move-outs) are scheduled as one O unit after their writers are switched off in code and 7 quiet days pass.
+
 Every unit that changes production goes through: card §2 filled → change built beside → parity → swap or flag → card §5 filled within 24 h → final doc updated → ledger row.
 
 ---
