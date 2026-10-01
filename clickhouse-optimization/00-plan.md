@@ -144,27 +144,29 @@ Every unit that changes production goes through: card §2 filled → change buil
 
 Filled at P4 (baseline) and after every unit that moves one of them. Source SQL is fixed in `evidence/scoreboard.sql`.
 
-| Metric | Baseline (2026-09-30) | Target | Now |
+| Metric | Baseline (2026-09-30 UTC day, P4) | Target | Now |
 |---|---|---|---|
-| SELECT bytes/day (finished + killed) | 51-67 TB + 16 TB | < 5 TB | |
-| rows read per row returned | 3,645-4,794 | < 50 | |
-| SELECT p50 / p95 / p99 | 6-7 / 88-132 / 831-948 ms | 4 / 30 / 200 ms | |
-| killed queries/day (Code 159) | 1,670-2,900 | < 10 | |
-| single-mint trades read, rows/call (counter family) | 8.7-20 M | < 150 k | |
-| point lookup rows/call (`coverage`, `creates`, …) | 8.5-157 k | < 3 k | |
-| 1 s / 1 m / 1 h / 1 d chart rows/call | 18 k / 46 k / 667 k / 649 k | < 2 k / < 2 k / < 2 k / < 8 k | |
-| new parts/day (pulse) | 300-700 k | < 200 k | |
-| merge write bytes/day | 150-426 GB | < 90 GB | |
-| mutations + lightweight deletes/day | ~6,000 + 0-748 | 0 | |
-| Azure Blob GETs/day from serving | 1.1-1.7 M | 0 | |
-| disk busy avg / p95 | 59-65 % / 85-87 % | < 25 % / < 40 % | |
-| trades on disk | 283 GiB | ~185 GiB | |
-| rows dropped by the writer / 7 d | 5.70 M | 0 | |
-| phantom (forked) rows visible | 79-131/day | 0 | |
-| duplicate folds into rollups | fork pairs + restart replays | 0 | |
-| rollup answers refused by the gate | 42 % | 0 | |
+| SELECT bytes/day (finished + killed) | 44.9 TB + 15.5 TB | < 5 TB | |
+| rows read per row returned | 9,175 (3,645-4,794) | < 50 | |
+| SELECT p50 / p95 / p99 | 6 / 63 / 786 ms | 4 / 30 / 200 ms | |
+| killed queries/day (Code 159) | 2,829 | < 10 | |
+| single-mint trades read, rows/call (counter family) | 8.86 M | < 150 k | |
+| point lookup rows/call (`coverage`, `creates`, …) | 36-185 k (8.5-157 k) | < 3 k | |
+| 1 s / 1 m / 1 h / 1 d chart rows/call | 21 k / 46 k / 688 k / 666 k | < 2 k / < 2 k / < 2 k / < 8 k | |
+| new parts/day (pulse) | 358,558 | < 200 k | |
+| merge write bytes/day | 184.5 GB | < 90 GB | |
+| mutations + lightweight deletes/day | 5,999 + 222 | 0 | |
+| Azure Blob GETs/day from serving | 1.07 M (2.31 TB; 87 % of bytes in killed queries) | 0 | |
+| disk busy avg / p95 | 58 % / 82 % | < 25 % / < 40 % | |
+| trades on disk | 286.7 GiB (173.4 B/row) | ~185 GiB | |
+| rows dropped by the writer / 7 d | 28 on prod (5.70 M was the staging indexer) | 0 | |
+| phantom (forked) rows visible | 270/day (79-131) | 0 | |
+| duplicate folds into rollups | 271 (signature, event_index) duplicates on 09-30, all fork re-lands; restart replays not measured | 0 | |
+| rollup answers refused by the gate | 44.5 % | 0 | |
 | backup age / restore drill | none / never | < 26 h / quarterly | |
 | Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s | |
+
+Baseline source: `ops/P4-baseline.md`, raw values and conditions in `evidence/2026-10-01-P4-baseline/results.md`, queries in `evidence/scoreboard.sql`. Values in parentheses are the earlier 2026-09-30 figures where P4 differs materially. 09-30 is not a steady-state day (re-seed until 14:39, Code-164 storm until 14:06, lightweight DELETEs from 14:00); trailing-24 h comparison values are in the card.
 
 ---
 
