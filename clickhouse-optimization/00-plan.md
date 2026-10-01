@@ -120,7 +120,7 @@ Ranked by measured cost today (bytes/day x kills x operational risk) and by depe
 | 7 | Q: rollup coverage in `mint_daily` (fee tier, exec-fee, priced counts, high price, uniq traders) | counters/exec-fee/min-max-slot/ATH raw families = ~17 TB/day; the rollup answers 75,000x cheaper | Q, P1 |
 | 8 | Q: the two zero-result families, the descending-deadline ladder, the `DISTINCT` catalogue walk | 1.4 G rows/day read for nothing | Q |
 | 9 | W: small-table cadence (30 s), `watermark` → Redis, `slot_expected` month partitions | ~60 % of parts created; 700x merge amplification | I |
-| 10 | W: INSERT timeouts, preStop drain, spill queue (never drop) | 5.70 M rows dropped / 7 d; channel abandoned on stop | — |
+| 10 | W: INSERT timeouts, preStop drain, spill queue (never drop) | prod: 438,684 queue-saturation events 09-26..30 and uncounted loss paths (channel abandoned on stop, discarded `try_send`); counted drops only 28/7 d (5.70 M was staging, corrected by P4) | — |
 | 11 | W: sequence-based dedup tokens on every inserter (one chunk = one block) | content-hash token blind to re-seals; small tables carry none; restart double-folds | 10 |
 | 12 | W: Confirmed-slot gate on the ClickHouse lane (after measuring the lag) | ~370 forked rows/day reach every rollup; the after-the-fact loop never closed | 11 |
 | 13 | T: `candles_1m` month partitions | 1 h / 1 d charts read 650-700 k rows per call because of 366 day partitions | P1 |
