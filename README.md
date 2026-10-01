@@ -15,54 +15,12 @@ single code repo live here, outside `solana-terminal/`.
   lifetime `mint_daily`, partition-swap repair, lane users, backups then replica; rejects age-forced merges on closed
   months and retires the rollup gate only after a clean 14-day parity run. Full DDL, read/write paths, cost, capacity,
   staged migration, twelve answers and a decision register. Files F-167; F-159 marked resolved on prod.
-- **[clickhouse-production-architecture-independent-review-2026-09-30.md](clickhouse-production-architecture-independent-review-2026-09-30.md)**:
-  independent review of the 09-30 design of record (44 sections + Final Answer, every number re-measured on prod:
-  storage/parts/columns, 24 h + 7 d query families, 15 correctness cross-checks, code trace at 99a7270df, infra/cost/prices,
-  ft-1 engine experiments). Verdict: keep the mint-first key, versioned rows, rollups-first, tokens, no mutations, backups
-  first; replace the hot/cold Blob pair + Merge view with ONE month-partitioned table on local SSD (P30 → 2 TiB), gate
-  writes on Confirmed slot status instead of judging forks afterwards, stop the candle MV chain at 1 m (+ scheduled 1 h),
-  retire `mint_price_summary` and the hash partition, restate part-count targets by arithmetic. Options A/B/C, full DDL,
-  capacity + cost (list prices), 7-phase migration, benchmark table. Evidence in `evidence/clickhouse-2026-09-30-independent/`.
-- **[clickhouse-production-architecture-2026-09-30.md](clickhouse-production-architecture-2026-09-30.md)**: ClickHouse
-  production architecture, design of record (2026-09-30, PROPOSED). Implementable spec only: topology (single writer
-  now, replica later), canonical model with `(mint, slot, sig_hash, event_index)` + `ingest_version` + tombstones,
-  full DDL (`trades_hot` 60 d day partitions + `trades_cold` 13 mo month partitions on Blob behind a `Merge` view;
-  candle chain 1s→1m→5m→15m→1h; rollups with exec-fee/priced/uniq-trader states; trader-first projection; holder_state
-  with zero-balance TTL; point-read tuning for state tables), ingestion contract (tokens + MV dedup, cadence tiers,
-  spill queue, preStop drain), nightly hot→cold job, partition-swap repair, users/profiles, retention, observability.
-- **[clickhouse-deep-audit-and-redesign-2026-09-30.md](clickhouse-deep-audit-and-redesign-2026-09-30.md)**: the
-  forensic audit behind that architecture (sections A-U: live system-table forensics, workload/storage/query
-  analysis, feature audit, three options, table designs, candle/trade/ingestion/backfill/tiering designs,
-  observability, capacity, cost, 7-phase migration with rollback, validation table, explicit unknowns). Evidence in
-  `evidence/clickhouse-2026-09-30/` (forensics log, ingestion/read-path/infra/prior-docs audits).
+
 - **[redesign/FINDINGS.md](redesign/FINDINGS.md)**: the findings ledger for the realtime / data-path redesign
   (`redesign/`). Every defect, gap and unknown with ID, severity, CONFIRMED/INFERRED/UNKNOWN status and
   evidence. Started 2026-09-24 with 30 Phase 1 (Source) findings, headed by ~370 phantom trades/day from
   forked-out slots reaching users, bots and history.
-- **[clickhouse-target-architecture-2026-09-18.md](clickhouse-target-architecture-2026-09-18.md)**: ClickHouse
-  target architecture + remediation program, 2026-09-18. **READY WITH CONDITIONS.** Supersedes the recommendation
-  sections of the 09-16 audit and corrects the 0048 draft.
-  - New evidence: mint-ordering alone touches one granule per part (`transfers` proof: 793/1,180 parts), so the
-    re-sort must be preceded by lifecycle bounding + cold-part compaction or Blob GETs go UP; each GET costs 25 ms
-    init + 4.7 ms read (timeouts are latency-bound); cache evictions are 0 under the passive lane (Blob reads cannot
-    converge by cache size); there are no backups, no soft delete, no versioning.
-  - Design: one re-sorted `trades` + rollups as the authoritative fast path with NONZERO/ZERO/UNKNOWN/INCOMPLETE
-    states + `slot >= create_slot` bounds with a correctness contract + 5 s/30 s flush + compaction; 7 phases in
-    dependency order (backups first), go/no-go gates on the `ops.*` rollup, shadow validation, rollback per phase,
-    scale triggers to 10×, cost model, rejected alternatives.
-- **[clickhouse-production-architecture-2026-09-16.md](clickhouse-production-architecture-2026-09-16.md)**: ClickHouse
-  production audit and target architecture, 2026-09-16. Measured live (`system.query_log`/`part_log`, Prometheus, `az`).
-  - Root cause: `pulse.trades` is `ORDER BY (slot, …)` while 95% of its bytes are `WHERE mint = ?`; the bloom
-    filter can skip but not cluster, so one-row answers read 15–22 M rows across 226 parts / 2 years of partitions.
-  - 93 TiB/day of reads for 1.74 M queries; 3,105 timeouts/day pull 3.2 TiB from Blob (2.6× what all successes
-    pull); local P20 SSD saturated (1,961 IOPS / 145 MiB/s) serving the blob cache; 931 k parts/day, 41× merge
-    write amplification from a 1 s flush timer.
-  - The `mint_daily` counters rollup is gate-closed by construction (`fee_model_current=0`: cutover 08-07 <
-    fee floor 08-14); migration 0036 was never applied; `TERMINAL_ATH_SUMMARY_READ` never flipped.
-  - Phase 1 (app/env, no data surgery): rollup counters without the fee leg, cancel-on-client-close, floored
-    bundle scan, 5 s flush, fee-gate repair, ATH flip. Phase 2: re-sort `trades` to
-    `ORDER BY (mint, slot, signature, event_index)` via copy + `EXCHANGE TABLES`. Options A–F compared; SLOs,
-    capacity model, validation and rollback plans included. Blob account verified Hot tier ($44/mo of GETs).
+
 - **[paper-bot-points-architecture.md](paper-bot-points-architecture.md)**: paper bot points redesign, rev 1
   (2026-09-14). Proposal only; nothing implemented.
   - Problem: paper legs earn exactly like live legs (96% of all bot points) and feed tier volume.
@@ -122,10 +80,7 @@ single code repo live here, outside `solana-terminal/`.
   Alertmanager, Grafana, Loki, Tempo, GlitchTip, Phoenix, Chatwoot, the bridges…).
   The 2026-08-22 **2→1 consolidation** (~$61/mo saved) + the 2026-08-23 Prometheus
   PVC 32→48Gi expansion.
-- **[clickhouse.md](clickhouse.md)** — ClickHouse node/disk (`chpoole4`, E4ps_v6):
-  the 2026-08-20 migration off the old 2c/8GB node, the warm re-check + disk
-  decision, cost, and a plain-English glossary. **Status: done, healthy, disk on
-  monitor-only.**
+
 - **[stagingarm.md](stagingarm.md)** — staging environment node (`stagingarm`,
   D4ps_v6, 4c/16GB ARM, tainted `staging=true`): hosts the `staging` namespace's
   **app tier** (api / ws / botd / ai + staging Postgres/Redis). The 2026-08-25
