@@ -3,6 +3,11 @@
 **Status:** LIVING TARGET of the ClickHouse optimization program (`00-plan.md`). Baseline = the 2026-10-01 final decision below; each program unit revises the sections it settles and adds a changelog line.
 
 **Changelog**
+- 2026-10-02 · Stage I `wt` gap closed (read via admin kubectl, read-only): `wt.fills` 1,253 slot partitions for 6.7 M rows (REDESIGN: partition count); `wt.token_identity` 68/76 parts inactive (REDESIGN: cadence, ZSTD(3) on URIs); `wt.wallet_coverage` KEEP; 10 empty `wt` tables confirmed REMOVE.
+- 2026-10-02 · P4a live scoreboard (`ops/P4a-live-scoreboard.md`, PR st#3007, not merged): 18 scoreboard metrics as `clickhouse:scoreboard:*` (hourly ops folds + exporter/node rules, published by a leader-only st-indexerd lane) and Grafana "ClickHouse scoreboard"; reproduces P4 exactly on 09-30. New loss path found: `heal_enqueue_refused` 18,114 rows/7 d besides the 28 counted drops. §L metrics list extended (see `TELEMETRY.md`).
+- 2026-10-02 · P4b app-side metrics (`ops/P4b-app-metrics.md`, PR st#3003, not merged): client-side ClickHouse latency/outcome/rows per shape in st-indexer and st-api, chart duration/rows by resolution and source, cache hit rates, writer channel fill, rows per insert, flush reasons, ingest freshness, events abandoned on shutdown. §L metrics list extended.
+- 2026-10-02 · P2 merged to dev (PR st#2967): every statement carries `log_comment = shape=<id> lane=<lane>` (118 ids, `st_common::ch_shapes`); §G.9/§L query attribution is now the CURRENT state on dev, not yet on prod.
+- 2026-10-02 · P3 merged to dev (PR st#2966): group `trenchers.clickhouse.optimization` = 10 alerts + 2 recording rules (FlushContract, NewPartsRateHigh, QueryTimeouts, QueryTimeoutsBurst, ReadonlyRejections, InsertParseErrors, DiskBusy, MutationBacklog, MutationsThrottled, PartsPerPartitionHigh); §L alerts list: these are implemented, DiskBusy routes to slack-infra (no voice page yet).
 - 2026-10-01 · Stage Q query catalogue (`queries/CATALOGUE.md`, 27 cards): 49 families cover 57.3 of 60.4 TB/day; ROLLUP 32.6 TB (counters, exec-fee, ATH, coverage/birth from `mint_daily`; top traders/KOL from `trader_pnl_daily`), FIX-CALLER 12.4 TB (candle-repair verification reads 3 FINAL day partitions per 32-mint batch = 10.6 TB; creates FINAL keyset walk; DISTINCT token_card walk), KEY 4.6 TB, BOUND 3.4 TB, GRANULARITY 2.1 TB, CACHE 2.0 TB but 44.5 % of calls; order: Q-F1 → Q-R1a → Q-B1 → Q-C1 → Q-R2 → Q-R1b (needs P1); bounding exec-fee on 09-29 already cut it 27.6 → 3.5 TB/day.
 - 2026-10-01 · Stage I inventory (`tables/INVENTORY.md`): 77 storage tables (56 pulse, 8 ops, 13 wt) + 17 views/MVs; 26 REDESIGN hold 99.99 % of bytes and 72 TB/day of reads (top: trades, transfers, creates, mint_daily, holder_state); 17 REMOVE (exec_fee_inflated, dex_checked, wallet_transfers, 5 empty pulse, 9 empty wt); MOVE-OUT watermark and holder_book; new finding: wt.fills has 1,252 partitions for 617 MiB.
 - 2026-10-01 · P4 baseline (`ops/P4-baseline.md`, UTC day 09-30): writer-drop figure corrected (5.70 M/7 d was the staging indexer; prod counted drops = 28/7 d, queue saturation 438,684 events 09-26..30); phantom/fork re-lands 270 on 09-30 (was 79-131/day); point-lookup rows/call 36-185 k; rollup answers refused 44.5 %.
@@ -639,6 +644,8 @@ The gate/ledger machinery of the current program (`mint_daily_backfill_ledger`, 
 ---
 
 ## L. Observability
+
+> **Status 2026-10-02:** alerts of P3 merged to dev; live scoreboard (P4a, PR st#3007) and app-side metrics (P4b, PR st#3003) open. The authoritative list of every metric, its source, why it exists and its baseline is `TELEMETRY.md`; this section stays the design intent.
 
 Metrics (name → source → why):
 
