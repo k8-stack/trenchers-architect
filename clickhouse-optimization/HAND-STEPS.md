@@ -36,4 +36,4 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 · Merge PR #3007 (P4a live scoreboard) into `dev` (12:08 UTC).
 
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
-- `scripts/ci/task-ci.sh clean ch-app-metrics` (P4b) and `scripts/ci/task-ci.sh clean ch-live-scoreboard` (P4a) after their merges.
+- [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
