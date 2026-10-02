@@ -194,6 +194,7 @@ Baseline source: `ops/P4-baseline.md`, raw values and conditions in `evidence/20
 |---|---|---|
 | `00-plan.md` | this plan, the queue, the scoreboard | queue re-ranked; scoreboard row added |
 | `final-production-clickhouse.md` | the living target architecture (today: the 2026-10-01 decision); each unit edits the sections it settles and adds a line to its changelog | same session as the unit |
+| `HAND-STEPS.md` | every step only Anand can run (prod applies, secrets, grants, merges, promotions), Open / Done | same turn a unit creates one; reminded at the start of every next unit |
 | `LEDGER.md` | one row per unit: id, date opened, date done, verdict, before→after headline, card link | every unit state change |
 | `UNIT-TEMPLATE.md` | the card template | — |
 | `tables/INVENTORY.md`, `tables/SCHEMA.md`, `tables/<table>.md` | Stages I, S, T | |

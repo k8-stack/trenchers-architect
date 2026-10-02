@@ -1,0 +1,39 @@
+# Hand steps for Anand
+
+Everything in the ClickHouse optimization program that an agent cannot or must not do itself (production `kubectl apply`, secrets, permission grants, merges, promotions). One line per step, newest unit at the bottom. When a step is done, tick it and write the date. The agent reminds you at the start of every next unit while anything here is open.
+
+Context for all commands: `kubectl --context franktrench-production-admin`, namespace `trenchers`, run from a checkout of `main` at the deployed commit unless stated.
+
+## Open
+
+### P1 · Backups (blocks every unit that changes a table)
+- [ ] Set the two sidecar secrets in SOPS (`scripts/sops/set-prod.sh CH_BACKUP_API_USER chbackup`, `scripts/sops/set-prod.sh CH_BACKUP_API_PASSWORD "$(openssl rand -base64 32)"`) and add the same values as Secret `ch-backup-api-auth` in `k8s/frankfurt/secrets/monitoring-secrets.enc.yaml`; merge to `dev`, promote to `main`. Details: `ops/P1-backups.md` §4b.1.
+- [ ] Roll out the backup sidecar at a quiet hour (one 30-60 s ClickHouse blip):
+  ```
+  kubectl -n trenchers delete statefulset clickhouse --cascade=orphan
+  kubectl apply -f k8s/frankfurt/data/clickhouse.yaml
+  kubectl -n trenchers delete pod clickhouse-0
+  kubectl -n trenchers get pod clickhouse-0 -w      # expect 2/2
+  ```
+- [ ] Tell the agent: it checks the first backup (`backup/` and `object_disks/` prefixes in `ch-backups`, metrics scraped).
+- [ ] Restore drill into staging (runbook `docs/architecture/clickhouse-backup-restore.md` §7); the agent prepares and verifies.
+
+### P2 / P4a · Scoreboard rollup job (after #3007 is merged AND promoted to `main` and deployed)
+- [ ] `kubectl --context franktrench-production-admin apply -f k8s/frankfurt/data/clickhouse-workload-rollup.yaml`
+      (carries P2's `shape` column and P4a's scoreboard tables; CI never applies `k8s/frankfurt/data/`). Check after ~1 h: `count by (__name__) ({__name__=~"clickhouse:scoreboard:.*"})` lists ~38 names; Grafana "ClickHouse scoreboard" shows lines.
+- [ ] Optional: seed 7 days of history with the backfill Job in PR #3007 (`ROLLUP_WINDOW_HOURS=192`).
+
+### Merges and promotion
+- [ ] Merge PR #3007 (P4a) into `dev`.
+- [ ] Promote `dev` → `main` so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
+
+### Optional
+- [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
+
+## Done
+- [x] 2026-10-02 · Merge PR #2967 (P2 shape ids) into `dev`.
+- [x] 2026-10-02 · Merge PR #2966 (P3 alerts) into `dev` (rules deploy with the normal monitoring job; no hand step).
+- [x] 2026-10-02 · Merge PR #3003 (P4b app metrics) into `dev`.
+
+## Housekeeping (agent does these after merge; listed so nothing is forgotten)
+- `scripts/ci/task-ci.sh clean ch-app-metrics` (P4b) and `scripts/ci/task-ci.sh clean ch-live-scoreboard` (P4a) after their merges.
