@@ -94,7 +94,71 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ver), tuple(), ORDER BY (mint, owner), G 8192, no codecs, no TTL; 169 M rows, 9.1 GiB = 58.0 B/row, +8.3 M rows/day; 5.7 k reads/day at 2.2 M rows/call
+
+**Target.** RMT(ver, is_deleted) with `is_deleted MATERIALIZED balance_raw = 0`, G 2048, X4 codecs, weekly `OPTIMIZE FINAL CLEANUP` (no zero-balance TTL)
+
+**Expected gain.** B/row 58.0 → ~42 (lab 58.3 → 41.8, −28 %); rows 169 M → ~83 M after collapse + cleanup (sample: 11 % duplicate versions, 44.9 % of keys latest-zero) → 9.1 → ~3.3 GiB; epoch groups 1.76 M → ~0.86 M rows; (mint, owner) point lists 1.3 M → ~0.33 M
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | mint, owner, balance_raw, slot, boot_epoch, ver read by `holder_state_reader.rs`/`holder_hydrate.rs`; `source` (bootstrap/stream [L4]) audit; `writer_epoch` (0 bytes, 131x) epoch fence; `ingest_time` MATERIALIZED, no reader → keep (0.55 B/row after codec). |
+| 2 | types | `boot_epoch` UInt32 (max 86 [L4]) — T64 crops to 0.05 B/row, narrowing to UInt8 would need the writer struct: no. `ver` UInt64 (range 3.7 M … 1.56e11, not a slot) keep. `balance_raw` UInt64 (SPL u64). |
+| 3 | Nullable | none. |
+| 4 | codecs | [L4] 8.42 M rows: owner 44.7 → 18.2 B/row with ZSTD (sorted owners within a mint share prefixes), ver/slot T64, balance T64. 58.3 → 41.8 B/row. |
+| 5 | sort / PK | `(mint, owner)` (readers: `mint IN (…)` groups; `(mint, owner) IN (…)` point lists). |
+| 6 | partition | `tuple()` (ft-1 T4: hash partitioning = 32 parts per flush; rejected). |
+| 7 | version / tombstone | `RMT(ver, is_deleted)`, `is_deleted UInt8 MATERIALIZED balance_raw = 0`: a zero balance is a tombstone; `OPTIMIZE … FINAL CLEANUP` removes the key entirely. Verified on 24.8.14.39 [L4]: 7,488,365 merged keys → 4,124,932 after CLEANUP. |
+| 8 | TTL | **No `TTL … DELETE WHERE balance_raw = 0` (overturns §G.6).** A TTL delete removes the zero row inside one part while an older non-zero version of the same (mint, owner) can sit in another unmerged part; readers using `argMax(…, ver)` would then resurrect a sold-out holder. Only a merge that sees all versions may drop the key: that is exactly CLEANUP after FINAL. |
+| 9 | indexes | none. |
+| 10 | granularity | 2048 (point lists of 14-16 (mint, owner) pairs read 1.25-1.42 M rows today [P7]: ~160 granules × 8,192 → ×2,048 ≈ 330 k). |
+| 11 | settings | dedup 10,000 (1,000 today); `allow_experimental_replacing_merge_with_cleanup = 1`; weekly CLEANUP off-peak (8.7 GiB today → ~3.3 GiB after the first run). |
+| 12 | bytes / parts | 58.0 → ~42 B/row; 20 parts. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.holder_state_v2
+(
+    mint          String  CODEC(ZSTD(1)),
+    owner         String  CODEC(ZSTD(1)),
+    balance_raw   UInt64  CODEC(T64, ZSTD(1)),
+    slot          UInt64  CODEC(T64, ZSTD(1)),
+    boot_epoch    UInt32  CODEC(T64, ZSTD(1)),
+    ver           UInt64  CODEC(T64, ZSTD(1)),
+    source        LowCardinality(String) CODEC(ZSTD(1)),
+    writer_epoch  UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    ingest_time   DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1)),
+    is_deleted    UInt8   MATERIALIZED balance_raw = 0 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ver, is_deleted)
+PARTITION BY tuple()
+ORDER BY (mint, owner)
+SETTINGS index_granularity = 2048, non_replicated_deduplication_window = 10000,
+         allow_experimental_replacing_merge_with_cleanup = 1;
+-- weekly, off-peak: OPTIMIZE TABLE pulse.holder_state FINAL CLEANUP;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Rows: 169.1 M × (7.49 M keys / 8.42 M rows = 0.889) × (1 − 0.449 zero-latest) ≈ 82.9 M rows × 42 B ≈ 3.2 GiB (today 9.1 GiB).
+- `holder_epoch_groups` (2.9 k/day): reads every owner row of 21-32 mints: 1.76 M × 0.889 × 0.551 ≈ 0.86 M (matches the catalogue estimate 0.88 M).
+- Point lists (`(mint, owner) IN (14-16 pairs)`, ~700/day): 1.3 M → ≤ 160 granules × 2,048 ≈ 0.33 M.
+
+### Dependencies and risk
+
+- **Depends on:** writer: none (`is_deleted` is MATERIALIZED); readers: none (they already use `argMax(…, ver)` and count `balance > 0`; a cleaned key reads as absent = zero); ops: weekly CLEANUP job (`allow_experimental_replacing_merge_with_cleanup = 1`, 24.8); build-beside + EXCHANGE
+- **Risk:** Medium: `CLEANUP` is experimental in 24.8; run on a copy first; rollback = EXCHANGE back.
+- **Applied by:** T#19 holder_state
+
+### UNKNOWN (and the experiment that settles it)
+
+- CLEANUP duration and peak memory on the 9 GiB table (first run) on 24.8: run once on the ft-1 copy of holder_state; the feature is "experimental" in 24.8 — verify `FINAL` results are identical before/after on 1,000 sampled mints.
 
 ## 4. The change
 Stage T.

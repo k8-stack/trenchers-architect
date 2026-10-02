@@ -109,7 +109,67 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ver) ORDER BY (mint, venue, pool), G 8192; 372 k rows, 35.9 MiB = 101 B/row; 4.9 M rows/day re-appended (13x the table/day); 2 k reads/day at 350 k rows/call
+
+**Target.** same engine/key, G 1024, ZSTD, `quote_mint` LowCardinality, dead `base_vault`/`quote_vault` dropped
+
+**Expected gain.** B/row 101 → ~74 (lab 102.7 → 75.6, −26 %); reads ~350-860 k → ~20-40 k once the writer stops re-appending unchanged rows (unmerged versions are the read cost)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all read by `pool_topology.rs`, `unpriced_reprice.rs`, `quote_price_pool.rs`, `terminal/pools.rs`; `base_vault`/`quote_vault`: empty on 100 % of sample rows [L10] and deliberately neither written nor read by `pool_topology.rs` (doc comment at :364, tests at :2199/:2206) → **DROP**. |
+| 2 | types | `quote_mint` 521 distinct in 19 k keys [L10] → LowCardinality. |
+| 3 | Nullable | none. |
+| 4 | codecs | 102.7 → 75.6 B/row [L10]. |
+| 5 | sort / PK | `(mint, venue, pool)` (readers `mint IN`, `venue = ? AND quote_mint IN AND mint IN`). |
+| 6 | partition | `tuple()`. |
+| 7 | version | `RMT(ver)` (ver = last fill slot) correct. |
+| 8 | TTL | none (372 k keys). |
+| 9 | indexes | none. |
+| 10 | granularity | 1024 (multi-mint reads; 19 parts after write-on-change ≪ today's unmerged versions). |
+| 11 | settings | dedup 10,000. |
+| 12 | bytes / parts | 101 → ~74 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.pools_v2
+(
+    mint                  String CODEC(ZSTD(1)),
+    venue                 LowCardinality(String) CODEC(ZSTD(1)),
+    pool                  String CODEC(ZSTD(1)),
+    quote_mint            LowCardinality(String) CODEC(ZSTD(1)),
+    discovered_slot       UInt64 CODEC(ZSTD(1)),
+    retired               UInt8  DEFAULT 0 CODEC(ZSTD(1)),
+    ver                   UInt64 CODEC(ZSTD(1)),
+    writer_epoch          UInt64 DEFAULT 0 CODEC(ZSTD(1)),
+    ingest_time           DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1)),
+    sol_reserve_lamports  UInt64 DEFAULT 0 CODEC(T64, ZSTD(1)),
+    quote_decimals        UInt8  DEFAULT 0 CODEC(ZSTD(1)),
+    base_decimals         UInt8  DEFAULT 0 CODEC(ZSTD(1)),
+    pool_kind             LowCardinality(String) DEFAULT 'amm' CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ver)
+PARTITION BY tuple()
+ORDER BY (mint, venue, pool)
+SETTINGS index_granularity = 1024, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- The dominant family (`5886935911243011500`, 721/day) reads 863 k rows for 12 rows: more than the table's 372 k merged keys because unmerged versions are scanned. Write-on-change cuts versions ~13x/day; with G 1024 a `mint IN (k mints)` read costs ≈ k × parts × 1,024.
+- Bytes 372 k × 74 ≈ 26 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** writer (Stage W): append only when (quote_mint, reserves bucket, retired, kind) changes — today 4.9 M rows/day for 30.8 k new keys/day; schema alone cannot fix it
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** W (write-on-change) + T (codecs)
 
 ## 4. The change
 Stage T.

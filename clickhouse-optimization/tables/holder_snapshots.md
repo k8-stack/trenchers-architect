@@ -93,7 +93,68 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ts) ORDER BY (mint, ts), G 8192, no TTL; 1.59 M rows, 455.8 MiB = 300.5 B/row; 42.5 k reads/day at 34 k rows/call
+
+**Target.** same key, G 256, ZSTD/T64/Gorilla, TTL 90 days
+
+**Expected gain.** B/row 300.5 → ~226 (lab 304.2 → 229, −25 %); rows −39 % by the TTL (sample); point read 39 k → 2.6 k rows
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | holders, top10_pct, dev_pct, source read (`holder_snapshot_read.rs`, `cohort_backfill.rs:5615`); `top_owners`/`top_balances` (90 % of bytes): **no SQL reader** in `origin/dev` (only `holder_reconciler.rs` builds them for the insert). Keep for now (writer contract) and flag for removal by the holders owner: dropping them would take the table from ~226 to ~30 B/row. |
+| 2 | types | `holders` UInt32 (T64); pct Float64 → Gorilla. |
+| 3 | Nullable | none. |
+| 4 | codecs | 304.2 → 229 B/row [L10] (top_owners ZSTD). |
+| 5 | sort / PK | `(mint, ts)`; readers newest per mint / argMaxIf per mint. |
+| 6 | partition | `tuple()` (90-day TTL applies by row in merges; volume 4.9 k rows/day). |
+| 7 | version | `RMT(ts)` keyed (mint, ts): identical snapshots collapse; fine. |
+| 8 | TTL | `TTL toDateTime(ts) + INTERVAL 90 DAY` (row-level, merges): sample 39 % of rows older than 90 days [L10]; readers take the newest row; the risk is a mint whose newest valid snapshot is older than 90 days (then `argMaxIf` returns nothing) — UNKNOWN. |
+| 9 | indexes | none. |
+| 10 | granularity | 256: 10 parts × 256 = 2.6 k. |
+| 11 | settings | dedup 10,000. |
+| 12 | bytes / parts | 300.5 → ~226 B/row; ~1.0 M rows after TTL → ~215 MiB. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.holder_snapshots_v2
+(
+    mint          String CODEC(ZSTD(1)),
+    ts            DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    holders       UInt32  CODEC(T64, ZSTD(1)),
+    top10_pct     Float64 CODEC(Gorilla, ZSTD(1)),
+    dev_pct       Float64 CODEC(Gorilla, ZSTD(1)),
+    top_owners    Array(String) CODEC(ZSTD(1)),
+    top_balances  Array(UInt64) CODEC(T64, ZSTD(1)),
+    source        LowCardinality(String) CODEC(ZSTD(1)),
+    venue         LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ts)
+PARTITION BY tuple()
+ORDER BY (mint, ts)
+TTL toDateTime(ts) + INTERVAL 90 DAY
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `holder_snapshot_newest` 47 k calls × 41.9 k = 2.0 G rows/day → Q-C1 ~0; residual 2.6 k/call.
+- Bytes 1.59 M × 0.61 (TTL) × 226 ≈ 210 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** Q-C1 for the newest-row reads; TTL needs the readers' consent (UNKNOWN); build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** Q-C1 (newest snapshot in RAM) then T#6
+
+### UNKNOWN (and the experiment that settles it)
+
+- Whether any consumer needs snapshots older than 90 days or `top_owners`: ask the holders owner; measure with P2 shape ids that no read asks `ts < now() - 90 d`.
 
 ## 4. The change
 Stage T.

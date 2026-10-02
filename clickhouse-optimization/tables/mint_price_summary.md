@@ -86,7 +86,55 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** AMT ORDER BY mint, G 8192, MV from candles_1s, dedup window 0; 2.47 M rows, 135.7 MiB; 19.4 k parts/day, 11.2 GB/day merges (51x); 48 k reads/day at 45.7 k rows/call
+
+**Target.** RETIRE: readers move to `mint_daily_v2` (`max(high_price)`, `min(first_price_ts)`, `max(last_price_ts)`); MV and table dropped after 7 clean days
+
+**Expected gain.** −135.7 MiB, −19.4 k parts/day, −11.2 GB/day merge writes; reads 45.7 k → ≤ 2.6 k rows (mint_daily point read)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | `ath_high`, `first_ts`, `last_ts` are read (three families [P7]); all three move to `mint_daily_v2`; `mint` is the key. |
+| 2 | types | n/a (retired). If it were kept: Float64 + DateTime are already minimal. |
+| 3 | Nullable | n/a. |
+| 4 | codecs | n/a (would be ZSTD; ratio 1.06x today). |
+| 5 | sort / PK | n/a. |
+| 6 | partition | n/a. |
+| 7 | version | n/a; note today's dedup window is 0, so every replayed candles block double-folds `max/min` harmlessly but still writes a part. |
+| 8 | TTL | n/a. |
+| 9 | indexes / MVs | `mint_price_summary_mv` (candles_1s → summary) is the cost: one part per candles flush (19.4 k/day) for a 136 MiB table; retire. |
+| 10 | granularity | n/a. |
+| 11 | settings | n/a. |
+| 12 | bytes / parts | today 57.7 B/row, 10 active / 137 inactive parts; target 0. |
+
+### Target DDL
+
+```sql
+-- no table: answers come from pulse.mint_daily_v2
+SELECT max(high_price) AS ath_high, min(first_price_ts) AS first_ts, max(last_price_ts) AS last_ts
+FROM pulse.mint_daily WHERE mint = ?;      -- ≤ 10 parts × 256 rows
+-- after 7 clean days: DROP VIEW pulse.mint_price_summary_mv; DROP TABLE pulse.mint_price_summary;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- 47.9 k calls × 45.7 k rows = 2.19 G rows/day → 47.9 k × 2.6 k = 0.12 G.
+- Write side: 19,368 NewPart + 11.2 GB MergeParts/day removed (INVENTORY).
+
+### Dependencies and risk
+
+- **Depends on:** mint_daily_v2 new columns + parity run (UNKNOWN in the mint_daily card); readers: `trade_backfill.rs:3528` (summary_peak), `search_ch.rs:1017/2315`, `quote_scale_repair/graduate.rs:914/972`, `mint_price_summary_backfill.rs`; then drop MV + table
+- **Risk:** Low after parity; rollback = keep the MV attached until 7 clean days.
+- **Applied by:** Q-R1b (retire after mint_daily_v2 parity)
+
+### UNKNOWN (and the experiment that settles it)
+
+- Parity of `high_price` vs `ath_high` (see mint_daily).
 
 ## 4. The change
 Stage T.

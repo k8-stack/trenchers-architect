@@ -104,7 +104,80 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** AMT, PARTITION BY toYYYYMM(day) (20 partitions, 15 of them < 3 k rows), ORDER BY (mint, day), G 8192, no codecs; 6.69 M rows, 1,746 MiB = 273.5 B/row; 151 k reads/day at 160-202 k rows/call
+
+**Target.** AMT, PARTITION BY tuple(), G 256, ZSTD/T64/Delta, + exec_fee_lamports, exec_fee_overflow, high_price, first_price_ts, last_price_ts, fee_model; MV ordinal per X1
+
+**Expected gain.** B/row 273.5 → ~206 (lab 289.1 → 217.4, −25 %) + ~10 B for the new columns; point read 160-186 k → ≤ 2.6 k rows (10 parts × 256); retires mint_price_summary (−19.4 k parts/day, −11.2 GB/day merges) and the raw counters/exec-fee/ATH reads (~27.5 TB/day, Q-R1b)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | every existing column has a reader (`mint_daily.rs` coverage/counters/walk seeds use min/max_slot, first_sig, first_time, last_sig, trades/buys/sells/vol/fees). New, each with its Q card: `exec_fee_lamports` + `exec_fee_overflow` (exec_fee, 26.3 k calls, 3.5 TB/day), `high_price` (ath_seed 2.1 k calls + ath_summary_peak 38.8 k), `first_price_ts`/`last_price_ts` (the three `mint_price_summary` families, 54 k calls), `fee_model` (gate retirement for counters_rebuild, Q-R1b). **Not adopted from §G.5**: `last_price`, `priced_trades/buys/sells` and `uniq_traders` (no reader in the catalogue; `uniqCombined64(String)` states are up to tens of KiB per busy (mint, day)). |
+| 2 | types | sums stay UInt64 (24.8 rejects `SimpleAggregateFunction(sum, UInt32)` [L8]); `exec_fee_lamports` UInt64, not §G's UInt128: per-(mint, day) fees are < 10^15 lamports and the overflow flag records saturation. `first/last_price_ts` DateTime (second, as `mint_price_summary`). |
+| 3 | Nullable | none. |
+| 4 | codecs | mint 1.44x LZ4 → ZSTD(1); first_sig/last_sig states (73 % of bytes, 1.06x) ZSTD(1); day/min_slot/max_slot Delta,ZSTD (monotone within mint); counts T64. Table 289.1 → 217.4 B/row [L3]. |
+| 5 | sort / PK | `ORDER BY (mint, day)`; every reader is `mint = ?` / `mint IN` (+ optional `day >=`). |
+| 6 | partition | `tuple()` (overturns §G.5 month): readers carry no day bound, so each partition costs ≥ 1 granule per read; today 15 of 20 partitions (202408-202605) hold 1-2,680 rows each yet add 15 granules × 8,192 = 123 k rows to every point read [P6]. Repair unit stays the (mint, day) cell (rollup_repair) / the day (backfill: `ALTER … DELETE WHERE day` today, Null-table re-fold after C#14-style rework). |
+| 7 | version | AMT, no version; duplicates are prevented by the dedup token through the MV (X3), not by the engine. No tombstone: a forked trade must never be folded (W#12 gate); repair re-derives the cell. |
+| 8 | TTL | none: lifetime answer, ~95 k rows/day ≈ 20 MiB/day after codecs. |
+| 9 | indexes / MVs | no index/projection. MVs `mint_daily_mv` (from trades) and `mint_daily_backfill_mv` (Null table) keep; both bodies get the X1 ordinal and the new columns. |
+| 10 | granularity | 256 (X7): EXPLAIN 38-47 granules × 8,192 = 160-186 k today; target ~10 parts × 256 = 2.6 k. |
+| 11 | settings | dedup 10,000 (1,000 today). §G.5's `min_age_to_force_merge_seconds = 3600` on a single partition is the X7 hazard: not adopted. |
+| 12 | bytes / parts | 273.5 → ~216 B/row incl. new columns; parts/read 38-47 → ≤ 10. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.mint_daily_v2
+(
+    mint               String CODEC(ZSTD(1)),
+    day                Date   CODEC(Delta, ZSTD(1)),
+    min_slot           SimpleAggregateFunction(min, UInt64) CODEC(Delta, ZSTD(1)),
+    max_slot           SimpleAggregateFunction(max, UInt64) CODEC(Delta, ZSTD(1)),
+    first_sig          AggregateFunction(argMin, String, Tuple(UInt64, Int32)) CODEC(ZSTD(1)),
+    first_time         AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)) CODEC(ZSTD(1)),
+    last_sig           AggregateFunction(argMax, String, Tuple(UInt64, Int32)) CODEC(ZSTD(1)),
+    trades             SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    buys               SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    sells              SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    vol_lamports       SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    fees_lamports      SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    -- new (Q-R1b); each has a reader family in queries/CATALOGUE.md
+    exec_fee_lamports  SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    exec_fee_overflow  SimpleAggregateFunction(max, UInt8)  CODEC(ZSTD(1)),
+    high_price         SimpleAggregateFunction(max, Float64) CODEC(Gorilla, ZSTD(1)),   -- max(if(ohlc_eligible, greatest(open_price, price_sol), 0)), the candles_1s high
+    first_price_ts     SimpleAggregateFunction(min, DateTime) CODEC(ZSTD(1)),           -- min(toStartOfSecond(block_time)) over priced trades = mint_price_summary.first_ts
+    last_price_ts      SimpleAggregateFunction(max, DateTime) CODEC(ZSTD(1)),           -- = mint_price_summary.last_ts
+    fee_model          SimpleAggregateFunction(min, UInt8)   CODEC(ZSTD(1))             -- fee clamp model the cell was folded with; min = oldest model wins
+)
+ENGINE = AggregatingMergeTree
+PARTITION BY tuple()
+ORDER BY (mint, day)
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+-- mint_daily_mv / mint_daily_backfill_mv: ordinal = X1 expression (SCHEMA.md), price/eligibility = the candles_1s_mv expressions.
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `mint_daily_coverage` 92.6 k + `mint_daily_counters` 42.9 k + `14004396887008858754` 5.0 k calls × ~170 k rows = 23 G rows/day today → 140.6 k × 2.6 k = 0.37 G (−98 %).
+- After Q-R1b the raw families (counters_rebuild 19.9 k × 8.77 M, exec_fee 26.3 k × 1.31 M, ath_seed_raw 2.1 k × 9.7 M) read `mint_daily` instead: +48 k calls × 2.6 k = 0.13 G rows/day replacing ~230 G rows/day.
+- Lab 289.1 → 217.4 B/row is on a one-day derived sample (5,842 compact rows); applied to prod: 1,746 MiB × 0.752 ≈ 1.28 GiB + new columns (~10 B/row × 6.69 M ≈ 64 MiB) ≈ 1.35 GiB.
+
+### Dependencies and risk
+
+- **Depends on:** MV body change (`mint_daily_mv`, `mint_daily_backfill_mv`: X1 ordinal + price/fee expressions from `candles_1s_mv`); readers of the new columns (Q-R1b); migration = build-beside `mint_daily_v2`, backfill from `mint_daily` (existing columns, `INSERT SELECT` of states) + re-fold of the new columns from `trades` for the days still on disk, then EXCHANGE and re-point both MVs; P1 backup first
+- **Risk:** Medium: MV body change on the hottest insert path (trades → mint_daily); a wrong expression corrupts the lifetime answer. Mitigation: build `mint_daily_v2` beside with its own MV, 7-day parity against the current table, then EXCHANGE.
+- **Applied by:** Q-R1b (new columns + MV body) and T#6 (rebuild: partition, granularity, codecs) as one build-beside
+
+### UNKNOWN (and the experiment that settles it)
+
+- `high_price` parity vs `mint_price_summary.ath_high`: build the column in `mint_daily_v2` on ft-1 for 7 days and diff per mint (must be exact; both are max over the same eligible prices).
+- `first_price_ts` vs `mint_daily.first_time`: [P10] on 32,839 mints ('A'…'AG') the summary's `first_ts` equals `argMinMerge(first_time)` within 1 s for 89.4 %, `mint_daily` is earlier for 10.5 %, later for 0.07 %: the two are different questions (first priced trade vs first trade), hence the separate column.
 
 ## 4. The change
 Stage T.

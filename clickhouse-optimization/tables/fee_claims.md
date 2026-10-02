@@ -99,7 +99,66 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** MergeTree ORDER BY (claimer, block_time, signature, event_index), G 8192; 660 k rows, 60.4 MiB = 96 B/row; 9.5 k inserts/day (4 rows each) → 6.1 GB/day merges (288x); 0 reads
+
+**Target.** ReplacingMergeTree on the same key (replay dedup at merge), codecs, G 1024, TTL 13 months
+
+**Expected gain.** B/row 96 → ~89 (lab 95.2 → 88.1, −7 %); merges need W#9
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | claimer, mint, block_time, venue, quote_mint, quote_amount_raw, base_amount_raw read by `build_fee_claims_sql`; signature/event_index = identity. |
+| 2 | types | `quote_mint` LowCardinality; `mint` empty on 98.6 % of rows (creator-vault venues) [L10]. |
+| 3 | Nullable | none. |
+| 4 | codecs | 95.2 → 88.1 B/row (strings were already ZSTD) [L10]. |
+| 5 | sort / PK | `(claimer, block_time, signature, event_index)` matches `claimer = ?` + newest-first. |
+| 6 | partition | `tuple()` (42 k rows/day; 13-month TTL by row). |
+| 7 | version | RMT on the full key: a replayed claim collapses at merge (today MergeTree keeps both; the reader dedups). |
+| 8 | TTL | `block_time + 13 MONTH` (matches trades). |
+| 9 | indexes | none. |
+| 10 | granularity | 1024 (per-claimer newest N). |
+| 11 | settings | dedup 10,000 (1,000 today). |
+| 12 | bytes / parts | 96 → ~89 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.fee_claims_v2
+(
+    claimer           String CODEC(ZSTD(1)),
+    venue             LowCardinality(String) CODEC(ZSTD(1)),
+    block_time        DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    slot              UInt64 CODEC(Delta, ZSTD(1)),
+    signature         String CODEC(ZSTD(1)),
+    event_index       Int32  CODEC(ZSTD(1)),
+    mint              String CODEC(ZSTD(1)),
+    quote_mint        LowCardinality(String) CODEC(ZSTD(1)),
+    quote_amount_raw  UInt64 CODEC(T64, ZSTD(1)),
+    base_amount_raw   UInt64 DEFAULT 0 CODEC(ZSTD(1)),
+    writer_epoch      UInt64 DEFAULT 0 CODEC(ZSTD(1)),
+    ingest_time       DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(Delta, ZSTD(1))
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY tuple()
+ORDER BY (claimer, block_time, signature, event_index)
+TTL toDateTime(block_time) + INTERVAL 13 MONTH
+SETTINGS index_granularity = 1024, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- No reads today (the FE does not request fee-claim marks). Bytes 660 k × 89 ≈ 56 MiB; growth 42 k rows/day.
+
+### Dependencies and risk
+
+- **Depends on:** none in code (reader `marks.rs:1791` already `LIMIT 1 BY signature, event_index`); build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** W#9 (cadence) + T (codecs, TTL)
 
 ## 4. The change
 Stage T.

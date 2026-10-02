@@ -99,7 +99,66 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ver) ORDER BY mint, G 8192; 2.17 M rows, 127.4 MiB = 61.7 B/row; 10 active / 190 inactive parts; 162 k reads/day at 69.6 k rows/call
+
+**Target.** same engine/key, G 256, ZSTD/T64
+
+**Expected gain.** B/row 61.7 → ~47 (lab 62.3 → 47.7, −23 %); reconciler read 45.6 k → 2.6 k rows; sticky read (32 k/day) → RAM (Q-C1)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all read by `holder_state_reader.rs` (meta lookup) and `holder_meta_sticky.rs` (supply); `writer_epoch` (11.9x, 0 bytes) is the fork/epoch audit stamp: keep; `ingest_time` 9.5 % of bytes, no reader → keep only as MATERIALIZED (no writer cost) but codec it. |
+| 2 | types | `supply_raw` UInt128 → **UInt64 is correct** (SPL supply is u64 by protocol; sample max 1.0e18 [L6]) but the writer binds u128; narrowing saves ~1.6 B/row compressed: do it only when the writer struct changes (Stage W). `holders_est` UInt32 (max 3,060 in sample), `boot_epoch` UInt32 (max 56): T64 crops. |
+| 3 | Nullable | none. |
+| 4 | codecs | mint 1.06x → ZSTD(1); as_of / ver / ingest_time ZSTD(1); holders_est T64. 62.3 → 47.7 B/row [L6]. |
+| 5 | sort / PK | `ORDER BY mint`; readers `mint IN (…) ORDER BY mint, ver DESC LIMIT 1 BY mint`. |
+| 6 | partition | `tuple()`. |
+| 7 | version | `RMT(ver)`; readers already resolve with `LIMIT 1 BY` / `argMax(…, ver)`. No deletes. |
+| 8 | TTL | none (one row per mint after merge; 1.0 rows/mint in the sample). |
+| 9 | indexes | none. |
+| 10 | granularity | 256: EXPLAIN 10/10 parts × 1 granule = 45.6 k → 10 × 256 = 2.6 k. |
+| 11 | settings | dedup window 10,000 (none today); no age-forced merge; 190 inactive parts are merge churn of 17.9 k inserts/day (W#9). |
+| 12 | bytes / parts | 61.7 → ~47 B/row; 10 parts. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.holder_book_meta_v2
+(
+    mint             String  CODEC(ZSTD(1)),
+    complete         UInt8   CODEC(ZSTD(1)),
+    boot_epoch       UInt32  CODEC(ZSTD(1)),
+    holders_est      UInt32  CODEC(T64, ZSTD(1)),
+    as_of            DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    last_walk_slot   UInt64  CODEC(ZSTD(1)),
+    armed_slot       UInt64  CODEC(ZSTD(1)),
+    supply_raw       UInt128 DEFAULT 0 CODEC(ZSTD(1)),   -- UInt64 by protocol; narrow with the next writer-struct change
+    supply_resolved  UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    ver              UInt64  CODEC(ZSTD(1)),
+    writer_epoch     UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    ingest_time      DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ver)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `holder_book_meta_lookup` 128.4 k calls × 45.6 k rows = 5.85 G rows/day → 128.4 k × 2.6 k = 0.33 G (−94 %). The multi-mint variant (2.9 k calls, `mint IN (…32)`) reads ≤ 32 × 10 × 256 = 82 k (today 903 k).
+- Bytes 2.17 M × 47 ≈ 97 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none (writer/reader unchanged); build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T#6 point tables (holder_book_meta 256); Q-C1 for the sticky read
 
 ## 4. The change
 Stage T.

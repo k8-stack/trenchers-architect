@@ -102,7 +102,66 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT, day partitions (7), ORDER BY (program, window_start), TTL 14 d; 2.14 M rows, 382 MiB = 187 B/row; 1.4 k inserts/day; 0 app reads (2 human reads in 6.4 d)
+
+**Target.** same engine/key/TTL, weekly partitions, `program` LowCardinality, codecs
+
+**Expected gain.** B/row 187 → ~129 (lab 181.6 → 125.6, −31 %); partitions 7 → 2-3
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | no code reader (human drift checks). `signatures` (89 % of bytes) is the sample a human uses to inspect a program: avg 1.8 per row, max 2 [L10] — already capped; keep. |
+| 2 | types | `program` 1,009 distinct in 6 h [L10] → LowCardinality (per-part dictionary). |
+| 3 | Nullable | none. |
+| 4 | codecs | 181.6 → 125.6 B/row [L10]. |
+| 5 | sort / PK | `(program, window_start)` (a human asks one program's history). |
+| 6 | partition | `toMonday(window_start)` (X5). |
+| 7 | version | RMT on the full key (window census rows are immutable). |
+| 8 | TTL | 14 days (unchanged). |
+| 9 | indexes | none. |
+| 10 | granularity | 8192 (no point reads). |
+| 11 | settings | `ttl_only_drop_parts = 1`. |
+| 12 | bytes / parts | 187 → ~129 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.programs_undecoded_v2
+(
+    chain                LowCardinality(String) DEFAULT 'solana' CODEC(ZSTD(1)),
+    window_start         DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    program              LowCardinality(String) CODEC(ZSTD(1)),
+    tx_count             UInt64 CODEC(T64, ZSTD(1)),
+    undecoded_tx_count   UInt64 CODEC(T64, ZSTD(1)),
+    known_mint_tx_count  UInt64 CODEC(T64, ZSTD(1)),
+    ix_count             UInt64 CODEC(T64, ZSTD(1)),
+    first_slot           UInt64 CODEC(Delta, ZSTD(1)),
+    last_slot            UInt64 CODEC(Delta, ZSTD(1)),
+    signatures           Array(String) CODEC(ZSTD(1)),
+    sampled              UInt8 CODEC(ZSTD(1)),
+    truncated            UInt8 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY toMonday(window_start)
+ORDER BY (program, window_start)
+TTL toDateTime(window_start) + INTERVAL 14 DAY
+SETTINGS ttl_only_drop_parts = 1;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Bytes: 14 days × 305 k rows/day × 129 B ≈ 525 MiB at steady state (fill rate in INVENTORY is not steady state); today 382 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none; build-beside (14 days of data) or just create and let TTL age the old one out
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** W#9 + T (codecs, partition)
 
 ## 4. The change
 Stage T.

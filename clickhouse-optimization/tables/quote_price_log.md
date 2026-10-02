@@ -101,7 +101,67 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** MergeTree, month partitions, ORDER BY (mint, ts), G 8192, TTL 400 d; 2.96 M rows, 74 MiB = 26.2 B/row; 17.8 k inserts/day → 15.1 GB/day merges (228x); 1.2 k reads/day at 79 k rows/call
+
+**Target.** MergeTree ORDER BY (ts, mint), month partitions, codecs, `mint`/`path` LowCardinality
+
+**Expected gain.** B/row 26.2 → ~16 (lab 26.6 → 16.0, −40 %); `sol_usd_history` window read 93 k → ~window rows (≈ 26 k/h); merges: closed months frozen, open month still needs W#9
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | ts, mint, usd_per_raw, decimals, sol_usd, trust, path, observed_at, valid_until read by `unpriced_reprice.rs:1658` and `sol_usd_history.rs:248`; `writer` (4.9x) audit. |
+| 2 | types | `mint` 2,523 distinct and `path` 332 distinct per day [L10] → LowCardinality. |
+| 3 | Nullable | none. |
+| 4 | codecs | ts/observed_at/valid_until Delta under a time sort; prices Gorilla. 26.6 → 16.0 B/row [L10]. |
+| 5 | sort / PK | **`(ts, mint)`**: the top family (`1517430160007738568`, 1.5 k/day) is `ts BETWEEN … AND sol_usd > 0` with no mint filter, so `(mint, ts)` scans every mint's rows in the partition (93 k rows/call); the reprice reader also bounds `ts`. |
+| 6 | partition | month (400-day TTL). |
+| 7 | version | append-only log, MergeTree correct. |
+| 8 | TTL | 400 days (unchanged). |
+| 9 | indexes | none. |
+| 10 | granularity | 8192 (time-range reads). |
+| 11 | settings | `ttl_only_drop_parts = 1` (month drops). |
+| 12 | bytes / parts | 26.2 → ~16 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.quote_price_log_v2
+(
+    chain        LowCardinality(String) DEFAULT 'solana' CODEC(ZSTD(1)),
+    ts           DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    mint         LowCardinality(String) CODEC(ZSTD(1)),
+    usd_per_raw  Float64 CODEC(Gorilla, ZSTD(1)),
+    decimals     UInt8 CODEC(ZSTD(1)),
+    trust        LowCardinality(String) CODEC(ZSTD(1)),
+    writer       LowCardinality(String) CODEC(ZSTD(1)),
+    path         LowCardinality(String) CODEC(ZSTD(1)),
+    sol_usd      Float64 CODEC(Gorilla, ZSTD(1)),
+    observed_at  DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    valid_until  DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    ingest_time  DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(Delta, ZSTD(1))
+)
+ENGINE = MergeTree
+PARTITION BY toYYYYMM(ts)
+ORDER BY (ts, mint)
+TTL toDateTime(ts) + INTERVAL 400 DAY
+SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- 625 k rows/day in the 1-day sample ≈ 26 k rows/hour; a 1-hour window reads ~26-34 k (granule rounding) instead of 93 k.
+- Bytes 2.96 M × 16 ≈ 45 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none in code (both readers are time-bounded); build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T (re-key) + W#9
 
 ## 4. The change
 Stage T.

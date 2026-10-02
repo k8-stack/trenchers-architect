@@ -24,8 +24,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Optional: seed 7 days of history with the backfill Job in PR #3007 (`ROLLUP_WINDOW_HOURS=192`).
 
 ### Merges and promotion
-- [ ] Merge PR #3007 (P4a) into `dev`.
-- [ ] Promote `dev` → `main` so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
+- [ ] Merge promotion PR #2995 (`dev` → `main`; Greptile 5/5 on 2026-10-02) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
 
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
@@ -34,6 +33,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 · Merge PR #2967 (P2 shape ids) into `dev`.
 - [x] 2026-10-02 · Merge PR #2966 (P3 alerts) into `dev` (rules deploy with the normal monitoring job; no hand step).
 - [x] 2026-10-02 · Merge PR #3003 (P4b app metrics) into `dev`.
+- [x] 2026-10-02 · Merge PR #3007 (P4a live scoreboard) into `dev` (12:08 UTC).
 
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
 - `scripts/ci/task-ci.sh clean ch-app-metrics` (P4b) and `scripts/ci/task-ci.sh clean ch-live-scoreboard` (P4a) after their merges.

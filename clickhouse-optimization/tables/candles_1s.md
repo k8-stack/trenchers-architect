@@ -101,7 +101,70 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** AMT, day partitions, ORDER BY (mint, ts), G 8192, codec only on ts; 207 M rows, 13.8 GiB = 71.6 B/row; 57 k reads/day at 21.9 k rows/call; 287 DELETE/day → 48 k MutatePart/day
+
+**Target.** same engine/key/partition/TTL, G 1024, X4 codecs; repair by REPLACE PARTITION (C#14), no lightweight DELETE
+
+**Expected gain.** B/row 71.6 → ~58 (lab 69.7 → 56.1, −19.5 %); chart_1s 19.2 k → ~2.4 k rows; MutatePart 48 k/day → 0 (C#14)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all 11 columns are the OHLCV contract read by `terminal/candles.rs`, `consistency_jobs.rs`, the 1 m chain. §G.4 `formula_version` is NOT added here: its reader is the C#18 rebuild logic; add it with C#18, not before. |
+| 2 | types | sums must stay UInt64 (`SimpleAggregateFunction(sum, UInt32)` rejected, [L8]); Float64 prices/volumes required (price range 1e-12 … 1e3). |
+| 3 | Nullable | none. |
+| 4 | codecs | [L3] on 362,494 re-derived 1 s rows: open/close states 16.2 → 12.8 B/row (ZSTD), high/low Gorilla 6.4 (vs 6.8 ZSTD-only), vol ZSTD 7.5-7.6, counts T64 0.3, ts Delta 0.75, mint ZSTD 0.61. 69.7 → 56.1 B/row. |
+| 5 | sort / PK | `(mint, ts)`. |
+| 6 | partition | day (X5: TTL 30 d; charts read hours; repair unit = day for the partition swap). |
+| 7 | version | AMT; idempotence by the dedup token through the MV (X3), forks excluded upstream (W#12 / `is_deleted = 0`). |
+| 8 | TTL | 30 days (unchanged). |
+| 9 | indexes / MVs | none on the table; it feeds `candles_1m_mv` (keep) and `mint_price_summary_mv` (retire). |
+| 10 | granularity | 1024: chart_1s window = 1-2 day partitions × ≤ 11 parts × 1 granule; 19.2 k → ~2.4 k (catalogue). |
+| 11 | settings | dedup 10,000 (1,000 today); `ttl_only_drop_parts = 1`. §G.4's `min_age_to_force_merge_seconds = 21600` on day partitions: closed days receive late rows from heal lanes; not adopted until the T5 big-part experiment (X7) is run. |
+| 12 | bytes / parts | 71.6 → ~58 B/row; inactive parts 822 → ~0 once DELETEs stop. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.candles_1s_v2
+(
+    mint       String   CODEC(ZSTD(1)),
+    ts         DateTime CODEC(Delta, ZSTD(1)),
+    open       AggregateFunction(argMin, Float64, Tuple(UInt64, Int32)) CODEC(ZSTD(1)),
+    high       SimpleAggregateFunction(max, Float64) CODEC(Gorilla, ZSTD(1)),
+    low        SimpleAggregateFunction(min, Float64) CODEC(Gorilla, ZSTD(1)),
+    close      AggregateFunction(argMax, Float64, Tuple(UInt64, Int32)) CODEC(ZSTD(1)),
+    vol_sol    SimpleAggregateFunction(sum, Float64) CODEC(ZSTD(1)),
+    vol_token  SimpleAggregateFunction(sum, Float64) CODEC(ZSTD(1)),
+    trades     SimpleAggregateFunction(sum, UInt64)  CODEC(T64, ZSTD(1)),
+    buys       SimpleAggregateFunction(sum, UInt64)  CODEC(T64, ZSTD(1)),
+    sells      SimpleAggregateFunction(sum, UInt64)  CODEC(T64, ZSTD(1))
+)
+ENGINE = AggregatingMergeTree
+PARTITION BY toYYYYMMDD(ts)
+ORDER BY (mint, ts)
+TTL ts + INTERVAL 30 DAY
+SETTINGS index_granularity = 1024, ttl_only_drop_parts = 1, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- chart_1s 37.8 k calls × 19.2 k = 0.73 G rows/day → × 2.4 k = 0.09 G.
+- Bytes 207 M × 58 ≈ 11.2 GiB (today 13.8 GiB).
+
+### Dependencies and risk
+
+- **Depends on:** Stage C repair rework (C#14) for the DELETE removal; MV body unchanged except X1 (already the candles expression) and `WHERE is_deleted = 0` after T#16; build-beside: rebuild 30 days from `trades` through the MV body (Null-table pattern) and EXCHANGE
+- **Risk:** Low-medium (rebuild 30 days through the MV body); the DELETE removal depends on Stage C.
+- **Applied by:** C (Stage C: repair by partition swap C#14) + T granularity
+
+### UNKNOWN (and the experiment that settles it)
+
+- Age-forced merge on closed 1 s days (§G.4 6 h rule): measure late-row frequency into closed days (part_log NewPart by partition age) before adopting.
 
 ## 4. The change
 Stage T.

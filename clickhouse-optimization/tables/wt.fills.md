@@ -110,7 +110,57 @@ Columns:
 UNKNOWN: the `ops_mcp_ro` user cannot see the `wt` database in `system.tables` / `system.columns` (0 rows returned). Needs a read by a user with access (Anand, or a `GRANT SHOW, SELECT ON wt.*` to `ops_mcp_ro`). Table size above is from `ops.ch_storage_snapshot` (written hourly by the CronJob as user `trenchers`, covers `pulse` and `wt`).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ver), PARTITION BY intDiv(slot, 216000) (1,253 partitions, 1,897 parts), ORDER BY (wallet, slot, signature, leg_index), G 2048; 6.66 M rows, 624.8 MiB = 98.4 B/row; 41-67 reads/day at 1.66 M rows/call
+
+**Target.** PARTITION BY tuple(), same key, Delta/T64 codecs, `program`/`quote_mint` LowCardinality
+
+**Expected gain.** B/row 98.4 → ~81 (lab 113 → 93.1, −18 %); parts 1,897 → ~10; wallet read 1.68 M → ~wallet rows + 10 × 2,048 (a 22 k-fill wallet: ~43 k rows)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all selected by `wallet_ledger/ch.rs:504` (fills page) and `st-wallet-tracking/read.rs`; `token_post_observed_raw`, `token_accounts_*`, `sol_usd_*`, `value_usd_*` are the PnL/valuation inputs of the ledger. |
+| 2 | types | prod already uses UInt64 for amounts (the migration text said UInt128; prod DDL read 10-02). |
+| 3 | Nullable | none. |
+| 4 | codecs | slot/block_time Delta (monotone within a wallet), amounts T64, sparse values ZSTD: 113 → 93.1 B/row [L10]. |
+| 5 | sort / PK | `(wallet, slot, signature, leg_index)` (every read is one wallet, slot-ordered). |
+| 6 | partition | **`tuple()`**: [L10] 9 wallets' fills span **637** slot partitions (22.6 k fills per wallet), and a 24.8 insert of that sample fails `max_partitions_per_insert_block` (> 100); every wallet read opens one granule per partition it traded in. No TTL (user history), repair = per wallet (RMT(ver) re-backfill). |
+| 7 | version | `RMT(ver)` (ledger parser version) correct. |
+| 8 | TTL | none. |
+| 9 | indexes | none. |
+| 10 | granularity | 2048 (wallet ranges of thousands of fills). |
+| 11 | settings | dedup 10,000 (1,000 today). |
+| 12 | bytes / parts | 98.4 → ~81 B/row; 1,897 parts → ~10. |
+
+### Target DDL
+
+```sql
+-- wt.fills_v2: the prod column list of wt.fills (read 2026-10-02) with these changes; all other columns keep their prod type and get CODEC(ZSTD(1)):
+--   slot UInt64 CODEC(Delta, ZSTD(1)), block_time DateTime64(3,'UTC') CODEC(Delta, ZSTD(1)), recorded_at … CODEC(Delta, ZSTD(1)),
+--   program LowCardinality(String), quote_mint LowCardinality(String),
+--   token_raw / value_lamports / tx_fee_lamports UInt64 CODEC(T64, ZSTD(1))
+CREATE TABLE wt.fills_v2 AS wt.fills
+ENGINE = ReplacingMergeTree(ver)
+PARTITION BY tuple()
+ORDER BY (wallet, slot, signature, leg_index)
+SETTINGS index_granularity = 2048, non_replicated_deduplication_window = 10000;
+-- then ALTER TABLE wt.fills_v2 MODIFY COLUMN … for the codec/type list above (empty table, metadata only), INSERT SELECT … SETTINGS max_partitions_per_insert_block = 0, EXCHANGE.
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Today 1.66-1.68 M rows/call ≈ 637-820 partitions × 1 granule × 2,048. Target: the wallet's own rows (~22 k for the sampled wallets, 34-42 k result rows in prod) + ~10 parts × 2,048 boundary granules ≈ 43-62 k.
+- Bytes 6.66 M × 81 ≈ 515 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none in code; build-beside + INSERT SELECT (needs `max_partitions_per_insert_block = 0` for the copy) + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T (wt lane) — partition fix
 
 ## 4. The change
 Stage T.

@@ -103,7 +103,71 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(block_time), ORDER BY mint, tuple(), G 8192, 2 search skip idx, p_by_creator (creator, mint, block_time); 4.24 M rows, 1,214.8 MiB = 300.7 B/row; 14 parts; 179 k reads/day at 169 k rows/call
+
+**Target.** RMT(ingest_time) ORDER BY mint, tuple(), G 256, ZSTD codecs, ZSTD(3) uri, p_by_creator widened with name/symbol, search indexes dropped
+
+**Expected gain.** B/row 300.7 → ~260 (lab 324.4 → 280.2, −14 % incl. the wider projection; −19 % without it); point read 67.8 k → ≤ 3.6 k rows (14 parts × 256; ~2 k after W#9); `/dev-tokens` list 4.18 M → ~4 k rows; parts/day 16.8 k → 2.9 k (W#9)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | All 10 columns are read: block_time/slot (genesis, cohort, identity), signature (creator repair, AI), mint/creator/name/symbol/uri (identity, dev-tokens, search), venue (identity). `ingest_time` is read by nobody in code but costs 0.4 B/row [L6] and is the only honest version (see #7): keep. |
+| 2 | types | `slot` UInt64 kept (cross-table join type; compressed size equal under ZSTD [L1]). Strings stay String (X6). No narrowing possible elsewhere. |
+| 3 | Nullable | none; empty-string defaults are correct (readers test `!= ''`). |
+| 4 | codecs | measured LZ4 ratios today: signature 1.00x, mint 1.07x, creator 1.13x, uri 1.65x → ZSTD(1) on base58, ZSTD(3) on `uri` (29.8 vs 30.3 B/row at ZSTD(1), 42.0 LZ4) [L6]; block_time/slot are not monotone under `ORDER BY mint` → plain ZSTD(1) (DoubleDelta helps only on sorted time). |
+| 5 | sort / PK | `ORDER BY mint` (every point reader filters `mint = ?` / `mint IN`); PK = sort key. |
+| 6 | partition | `tuple()`: no TTL, no time bound in any reader; parts/read = active parts (13/14 EXPLAIN). |
+| 7 | version / tombstone | today `RMT(block_time)`: duplicates of one create carry the same block_time, so the survivor is arbitrary. Target `RMT(ingest_time)` (newest decode wins, no writer change because the column is MATERIALIZED). No deletes exist → no tombstone. |
+| 8 | TTL | none: one row per mint forever (57 k rows/day, ~16 MiB/day before codecs); `creates` is the identity of record. |
+| 9 | indexes / projections / MVs | `p_by_creator` KEEP and widen to `(creator, mint, block_time, name, symbol)`: measured reason = `dev_tokens_by_creator` 549 calls/day reading 4.18 M rows (the whole table) because the list query selects `name, symbol` that the projection lacks (`terminal/dev_tokens.rs` build_list_sql); widening costs +1.0 MiB per 61.6 k rows (+17 B/row) [L6]. `idx_symbol_lc` / `idx_name_ngram` DROP: 0 calls in 24 h use `lower(symbol)` on `creates` [P9]; search reads `token_card`. |
+| 10 | granularity | 256 (X7): EXPLAIN 13 parts × 1 granule = 67.8 k rows today; 14 × 256 = 3.6 k. |
+| 11 | settings | `non_replicated_deduplication_window = 10000` (X3), `deduplicate_merge_projection_mode = 'rebuild'` (needed for any projection on RMT [L8]), `max_suspicious_broken_parts` dropped (no reason recorded). No age-forced merge (X7). |
+| 12 | bytes / parts | today 300.7 B/row on disk, 14 parts; target ~260 B/row (lab −14 %), ≤ 14 parts (≤ 8 after W#9). |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.creates_v2
+(
+    block_time   DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    slot         UInt64               CODEC(ZSTD(1)),
+    signature    String               CODEC(ZSTD(1)),
+    mint         String               CODEC(ZSTD(1)),
+    creator      String               CODEC(ZSTD(1)),
+    name         String               CODEC(ZSTD(1)),
+    symbol       String               CODEC(ZSTD(1)),
+    uri          String               CODEC(ZSTD(3)),
+    ingest_time  DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1)),
+    venue        LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1)),
+    PROJECTION p_by_creator (SELECT creator, mint, block_time, name, symbol ORDER BY creator, mint)
+)
+ENGINE = ReplacingMergeTree(ingest_time)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000,
+         deduplicate_merge_projection_mode = 'rebuild';
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Point read (`creates_genesis`, `creates_slot_creator`, `identity_creates`): today EXPLAIN 13 of 14 parts × 8,192 = 67.8 k rows for 0.08 rows. Target 14 × 256 = 3,584; with W#9 (≤ 8 parts) 2,048. At today's 179 k calls/day that is 12.1 G → 0.64 G rows/day before Q-C1 removes ~160 k of the calls.
+- `/dev-tokens` list: today 4.18 M rows (whole table, projection unusable). Target: projection range for one creator ≈ parts × (1 + creator rows/256) ≈ 14 × 1-2 granules × 256 ≈ 3.6-7 k rows.
+- Bytes: lab 324.4 → 280.2 B/row on 61,600 rows ('A'…'AG'); prod 1,214.8 MiB × 0.864 ≈ 1.05 GiB.
+
+### Dependencies and risk
+
+- **Depends on:** writer: none for the columns (all exist); RMT version change needs nothing from the writer (`ingest_time` is MATERIALIZED); reader: none; migration: build-beside + `INSERT SELECT` (4.2 M rows) + `EXCHANGE`; Q-C1 removes ~160 k calls/day first; Q-F1 decides whether the worklist still pages `creates` (no `p_by_slot` here)
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T#6 point tables (GRANULARITY); Q-C1 first
+
+### UNKNOWN (and the experiment that settles it)
+
+- Projection maintenance cost under 5 s inserts with `rebuild` mode: measure MergeParts bytes on ft-1 for 24 h with and without the widened projection.
 
 ## 4. The change
 Stage T.

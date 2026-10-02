@@ -172,7 +172,115 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(block_time), PARTITION BY toYYYYMMDD (497 partitions, 1,675 parts, 293 in one Blob day), ORDER BY (slot, signature, event_index), G 8192, codec only on block_time, idx_mint/idx_trader blooms (547 MiB), Blob tier via TTL; 1.776 B rows, 286.7 GiB = 173.4 B/row; 176 k reads/day at 3.2 M rows/call, 2,805 kills/day
+
+**Target.** RMT(ingest_version, is_deleted), PARTITION BY toYYYYMM, ORDER BY (mint, slot, signature, event_index), PRIMARY KEY (mint, slot), G 4096, X4 codecs, no skip indexes, single local tier, 13-month TTL
+
+**Expected gain.** B/row 173.4 → ~110 (lab: 190.3 current → 168.5 mint-first sort only → 120.2 target, ratio 0.632) = 286.7 → ~181 GiB at today's rows; single-mint lifetime read 8.86 M → ≤ 135 k rows; parts/day unchanged (one per flush, W#9/W#11); merge amp UNKNOWN for month partitions
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | 45 columns: all written by the decoder and read by at least one of 116 FROM sites (INVENTORY); no column has zero readers in code. `writer_epoch` (200x, 0.02 B/row) feeds `ingest_version`. `ingest_time` stays MATERIALIZED (0.48 B/row) for lag measurement. |
+| 2 | types | measured [P2]: `slot` max 452.4 M (UInt32 would fit until ~2048) — kept UInt64: joins/compares with 20 tables and the ordinal; compressed cost equal (Delta). `event_index` max 28,003 (UInt16 would fit) — kept Int32: it is the second element of every `Tuple(UInt64, Int32)` ordinal state (X1); T64/ZSTD crop it to 0.07 B/row. `tx_index` UInt32 (max 4,844; sentinel 4294967295 for pre-09-28 rows). `quote_*_reserve_raw` UInt128: max 2.39e16 on 10-01 but the writer binds u128 (`quote_virtual_reserve_raw: u128`, clickhouse.rs:14225): keep; 0.14 B/row. `side` stays LowCardinality(String) (not §G's Enum8): Enum8 forces an i8 in the RowBinary writer and gains < 0.1 B/row over LC+ZSTD (side 0.17 B/row [L1]). |
+| 3 | Nullable | none; 0 / '' / 4294967295 sentinels are what every reader tests. |
+| 4 | codecs | X4, measured on 1.05 M rows [L1]: ZSTD(1) strings (signature 64.75 B/row, trader 9.46, mint 0.20), T64 on dense amounts/reserves, ZSTD on sparse fees, Delta on block_time/slot/ingest_time, Gorilla on prices, LC+ZSTD on enumerations (`quote_mint`, `quote_path` become LowCardinality: 435 / 488 distinct per day [P2]). ZSTD(3) on strings: no gain (120.1 vs 120.2). |
+| 5 | sort / PK | `ORDER BY (mint, slot, signature, event_index)`, `PRIMARY KEY (mint, slot)`: 98.8 % of read bytes filter `mint` (10-01 verification); `slot` serves bounds and the tape order; `signature, event_index` complete the identity. No `sig_hash` (X2: +8.0 B/row). |
+| 6 | partition | month (X5, ft-1 T1). Repair unit = month (REPLACE PARTITION from a corrected copy); TTL unit = month. |
+| 7 | version / tombstone | X2: `RMT(ingest_version, is_deleted)`; forked rows get a tombstone insert (same key, higher version, is_deleted = 1); `FINAL` and `argMax(…, ingest_version)` readers honour it. Today `RMT(block_time)` keeps an arbitrary copy. |
+| 8 | TTL | `TTL toDateTime(block_time) + INTERVAL 13 MONTH DELETE` with `ttl_only_drop_parts = 1` (drops whole months); Parquet export before drop (O#21). Product retention is UNKNOWN (final doc); 13 months at 18.4 M rows/day × 110 B ≈ 0.8 TB: needs the P30 disk. |
+| 9 | indexes / projections / MVs | DROP `idx_mint` (58 MiB, redundant with the mint-first key) and `idx_trader` (489 MiB [P9]; the KOL read it served keeps 2,627 of 2,632 granules, api_kol_frontier card). No projection. Four MVs (candles_1s, mint_daily, trader_pnl_daily; trades_recent) re-pointed with `WHERE is_deleted = 0`. |
+| 10 | granularity | **4096 (overturns §G.1 8192).** Lifetime single-mint read = (13 closed month parts + p open-month parts) × G (T1). p is UNKNOWN (10-30, never measured under 17 k flushes/day); at p = 20 the scoreboard target < 150 k rows needs G ≤ 4,545 → 4096 gives 135 k (8192 gives 270 k). Cost: 1.78 B / 4096 = 434 k marks; primary index (mint ~45 B + slot 8 B) ≈ 23 MB in RAM. |
+| 11 | settings | `non_replicated_deduplication_window = 10000` (X3), `ttl_only_drop_parts = 1`, `max_bytes_to_merge_at_max_space_in_pool = 64424509440` (60 GiB, a closed month can reach one part), storage policy `default` (no Blob), no age-forced merge (T5) — compaction job for closed months with > 8 parts (§G.1). |
+| 12 | bytes / parts | lab [L1] on 1,053,559 rows (all 1 part after OPTIMIZE): current 190.3, mint-first only 168.5, target 120.2, +sig_hash 128.2, ZSTD-only 124.8 B/row. Prod 173.4 × 0.632 ≈ 110 B/row (month locality should do better; ft-1 runbook ~105). |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.trades_v3
+(
+    block_time                DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    slot                      UInt64  CODEC(Delta, ZSTD(1)),
+    signature                 String  CODEC(ZSTD(1)),
+    event_index               Int32   CODEC(ZSTD(1)),
+    mint                      String  CODEC(ZSTD(1)),
+    trader                    String  CODEC(ZSTD(1)),
+    creator                   String  CODEC(ZSTD(1)),
+    side                      LowCardinality(String) CODEC(ZSTD(1)),
+    ix_name                   LowCardinality(String) CODEC(ZSTD(1)),
+    sol_amount_lamports       UInt64  CODEC(T64, ZSTD(1)),
+    token_amount_raw          UInt64  CODEC(T64, ZSTD(1)),
+    token_decimals            UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    token_decimals_known      UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    token_decimals_authority  UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    token_decimals_source     LowCardinality(String) DEFAULT 'unknown' CODEC(ZSTD(1)),
+    fee_lamports              UInt64  CODEC(T64, ZSTD(1)),
+    creator_fee_lamports      UInt64  CODEC(T64, ZSTD(1)),
+    buyback_fee_lamports      UInt64  CODEC(T64, ZSTD(1)),
+    is_mayhem                 UInt8   CODEC(ZSTD(1)),
+    virtual_sol_reserves      UInt64  CODEC(T64, ZSTD(1)),
+    virtual_token_reserves    UInt64  CODEC(T64, ZSTD(1)),
+    real_sol_reserves         UInt64  CODEC(T64, ZSTD(1)),
+    real_token_reserves       UInt64  CODEC(T64, ZSTD(1)),
+    ingest_time               DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(Delta, ZSTD(1)),
+    venue                     LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1)),
+    writer_epoch              UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    network_fee_lamports      UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    counted_tip_lamports      UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    router_fee_gross_lamports UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    pool                      String  DEFAULT '' CODEC(ZSTD(1)),
+    quote_mint                LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    quote_amount_raw          UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    quote_decimals            UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    quote_virtual_reserve_raw UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    quote_real_reserve_raw    UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    quote_usd                 Float64 DEFAULT 0 CODEC(Gorilla, ZSTD(1)),
+    sol_usd                   Float64 DEFAULT 0 CODEC(Gorilla, ZSTD(1)),
+    quote_path                LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    quote_trust               LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    pre_price_sol             Float64 DEFAULT 0 CODEC(Gorilla, ZSTD(1)),
+    post_price_sol            Float64 DEFAULT 0 CODEC(Gorilla, ZSTD(1)),
+    ohlc_side_pool            UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    tx_index                  UInt32  DEFAULT 4294967295 CODEC(T64, ZSTD(1)),
+    ohlc_main                 UInt8   DEFAULT 2 CODEC(ZSTD(1)),
+    lane                      LowCardinality(String) DEFAULT 'live' CODEC(ZSTD(1)),
+    ingest_version            UInt64  CODEC(ZSTD(1)),
+    is_deleted                UInt8   DEFAULT 0 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ingest_version, is_deleted)
+PARTITION BY toYYYYMM(block_time)
+ORDER BY (mint, slot, signature, event_index)
+PRIMARY KEY (mint, slot)
+TTL toDateTime(block_time) + INTERVAL 13 MONTH DELETE
+SETTINGS index_granularity = 4096,
+         non_replicated_deduplication_window = 10000,
+         ttl_only_drop_parts = 1,
+         max_bytes_to_merge_at_max_space_in_pool = 64424509440,
+         storage_policy = 'default';
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- **Counters / coverage / ATH raw single-mint read** (until Q-R1b retires it): today 8.86 M rows/call. Target (13 + p) × 4,096: p = 10 → 94 k, p = 20 → 135 k, p = 30 → 176 k.
+- **Tape** (last N trades of a mint, `ORDER BY slot DESC LIMIT`): open-month parts × 4,096 ≈ 41-123 k worst case (today 35.5 M rows/call on 09-30).
+- **Bytes:** 1.776 B rows × 110 B ≈ 182 GiB (today 286.7 GiB); at 13 months of steady state (18.4 M rows/day × 395 d = 7.3 B rows) ≈ 0.8 TB — the P30 disk is a precondition, not an option.
+- **Primary index RAM:** 434 k marks × ~53 B ≈ 23 MB (8192 would be 11.5 MB).
+
+### Dependencies and risk
+
+- **Depends on:** writer: new columns `lane`, `ingest_version`, `is_deleted` (TradeRow struct + chunk_seq, W#11); confirmed-slot gate (W#12) before the copy; readers: tape/marks/counters keep their SQL (mint-first serves them), slot-window readers move to `trades_recent` (G.2); migration: build-beside `trades_v3`, month-by-month `INSERT SELECT`, re-attach 4 MVs (EXCHANGE proven on 25.3, T6; `pulse` is Atomic [P0]); P1 backup + P30 disk
+- **Risk:** High: the largest rebuild (a month-by-month copy of ~1.8 B rows, 4 MVs re-attached, writer struct change). Mitigations: P1 backup, P30 disk, build-beside + parity per month, EXCHANGE re-proven on 24.8 (T6), rollback = EXCHANGE back while the old table is kept 7 days.
+- **Applied by:** T#16 pulse.trades re-sort (after P1, W#11, W#12, P30 disk)
+
+### UNKNOWN (and the experiment that settles it)
+
+- Open-month part count p under 17-19 k flushes/day and the month-partition merge amplification (never measured; T1 caveat 3): run the ft-1 harness with a live-cadence replay for 7 days on `trades_v3`, read `system.parts` per partition hourly and `part_log` MergeParts bytes.
+- G 4096 vs 2048 vs 8192 on real shapes: replay the catalogue literals (counters, tape, ATH, coverage) on ft-1 `trades_v3` at each granularity; decide by rows read and mark-cache misses.
+- Product raw-retention requirement (13 months is the disk model's ceiling; final doc UNKNOWN).
 
 ## 4. The change
 Stage T.

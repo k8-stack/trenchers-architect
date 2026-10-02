@@ -90,7 +90,61 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(first_seen) ORDER BY wallet, G 8192; 3.48 M rows, 281.6 MiB = 84.7 B/row; 14 k reads/day at 189 k rows/call; 236x merge amp
+
+**Target.** same engine/key, G 256, ZSTD
+
+**Expected gain.** B/row 84.7 → ~68 (lab 86.4 → 68.9, −20 %); `insider_funding_count` 44 k → 1.8 k rows; IN-list reads proportional to the list
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | wallet, funder, funded_lamports, funded_at read (`insider_graph.rs`, `insider_reconciler.rs`, `traders.rs`); `source` single value `first_funder` [L10] and `venue`: 0 bytes, keep. |
+| 2 | types | fine. |
+| 3 | Nullable | `funded_lamports` / `funded_at` Nullable: readers test `IS NOT NULL` (`known_funding_sql`); 88 % NULL in the sample [L10], 0 rows with 0 lamports. A 0 sentinel would work but needs writer (`Option<u64>`) and reader changes for 3.7 MiB (1.3 %): keep Nullable. |
+| 4 | codecs | wallet 1.00x, funder 1.39x → ZSTD(1); 86.4 → 68.9 B/row [L10]. |
+| 5 | sort / PK | `ORDER BY wallet` (`wallet = ?`, `wallet IN (…)`). |
+| 6 | partition | `tuple()`. |
+| 7 | version | `RMT(first_seen)`: keeps the newest observation of the first funder; readers `ORDER BY first_seen DESC LIMIT 1 BY wallet`. 1.0 rows/wallet after merge. |
+| 8 | TTL | none (35 k rows/day, 3.4 MiB/day). |
+| 9 | indexes | none. |
+| 10 | granularity | 256: 7 parts × 256 = 1.8 k (today 44 k). |
+| 11 | settings | dedup 10,000. |
+| 12 | bytes / parts | 84.7 → ~68 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.wallet_links_v2
+(
+    wallet           String CODEC(ZSTD(1)),
+    funder           String CODEC(ZSTD(1)),
+    source           LowCardinality(String) CODEC(ZSTD(1)),
+    first_seen       DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    venue            LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1)),
+    funded_lamports  Nullable(UInt64) CODEC(ZSTD(1)),
+    funded_at        Nullable(DateTime('UTC')) CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(first_seen)
+PARTITION BY tuple()
+ORDER BY wallet
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `insider_funding_count` 11.5-13 k calls × 44 k = 0.57 G rows/day → 13 k × 1.8 k = 0.02 G.
+- `11767490714079191069` (`wallet IN (…)` lists, 1.1 k/day at 1.7 M rows): ≈ list size × 7 parts × 256; a 500-wallet list reads ≤ 0.9 M, contiguous wallets share granules.
+
+### Dependencies and risk
+
+- **Depends on:** none; build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T#6 point tables (wallet_links)
 
 ## 4. The change
 Stage T.

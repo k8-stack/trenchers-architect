@@ -95,7 +95,62 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(block_time) ORDER BY mint, G 8192; 337 k rows, 47.6 MiB = 148 B/row; 9 parts; 171 k reads/day at 38 k rows/call; 829x merge amp
+
+**Target.** RMT(ingest_time), G 256, ZSTD
+
+**Expected gain.** B/row 148 → ~111 (lab 150 → 112.7, −25 %); point 35.9 k → 2.3 k rows; calls → ~0 (Q-C1)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | block_time, slot, mint, target_dex, version read (`cohort_backfill`, `dev_ratio_reconciler`, `marks.rs`, `internal_ai`); signature (60 % of bytes) read by `internal_ai.rs`/marks for links: keep. |
+| 2 | types | version (v1, v2) and target_dex (5 values) [L5] already LowCardinality; nothing to narrow. |
+| 3 | Nullable | none. |
+| 4 | codecs | signature 1.00x, mint 1.02x → ZSTD(1); table 150 → 112.7 B/row [L5]. |
+| 5 | sort / PK | `ORDER BY mint` (all readers `mint = ?`). |
+| 6 | partition | `tuple()`. |
+| 7 | version | same defect as creates (`RMT(block_time)` ties) → `RMT(ingest_time)`; 1.0 rows/mint in the sample. |
+| 8 | TTL | none (4.5 k rows/day). |
+| 9 | indexes | none. |
+| 10 | granularity | 256: EXPLAIN 4 parts × 8,192 = 35.7 k → 9 × 256 = 2.3 k. |
+| 11 | settings | dedup 10,000; 829x merge amp is cadence (4.7 k inserts/day of ~1 row): W#9. |
+| 12 | bytes / parts | 148 → ~111 B/row; 9 parts. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.graduations_v2
+(
+    block_time   DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    slot         UInt64 CODEC(ZSTD(1)),
+    signature    String CODEC(ZSTD(1)),
+    mint         String CODEC(ZSTD(1)),
+    version      LowCardinality(String) CODEC(ZSTD(1)),
+    target_dex   LowCardinality(String) CODEC(ZSTD(1)),
+    ingest_time  DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1)),
+    venue        LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ingest_time)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- 168 k calls × 35.9 k = 6.0 G rows/day → after Q-C1 ~0; any residual call 2.3 k rows.
+- Bytes 337 k × 111 ≈ 36 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none; build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** Q-C1 (registry `graduated_at`) then T#6
 
 ## 4. The change
 Stage T.

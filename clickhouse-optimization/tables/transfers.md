@@ -102,7 +102,78 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(block_time), PARTITION BY toYYYYMMDD (890 partitions, 2,072 parts), ORDER BY (mint, slot, signature, event_index), G 8192, Blob tier after 30 d (never deleted); 393 M rows, 39.2 GiB = 106.9 B/row; 1.6 k reads/day at 26.6 M rows/call, p95 11.9 s
+
+**Target.** RMT(ingest_version, is_deleted), month partitions, same key + PRIMARY KEY (mint, slot), G 4096, X4 codecs, TTL 90 days (archive first)
+
+**Expected gain.** B/row 106.9 → ~73 (lab 104.3 → 71.3, −32 %); cohort_transfers 7.65 M → ~100 k rows; transfers_backfill_landed 36.9 M → ≤ 3 M; partitions 890 → ≤ 4; disk 39.2 GiB → ~35 GiB steady state at 90 d
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all 12 columns are read by `cohort_backfill.rs:1214` (from/to owner, kind) and `transfers_backfill.rs:452` (mint, slot, signature, event_index); `source` (lane tag) is the audit of which lane wrote it; keep. |
+| 2 | types | `amount_raw` UInt64 (SPL u64; sample max 1.0e18); `event_index` Int32 (max 20 in sample) kept for key compatibility with trades; `kind` 3 values, `source` 4 values [L2] → LowCardinality. |
+| 3 | Nullable | none. |
+| 4 | codecs | signature 1.27x LZ4 → ZSTD(1) 38.6 B/row (repeats within a tx under the mint sort), from/to owner 2.6-3.6x → ZSTD 15.4 / 11.9 B/row, amount T64, slot/time Delta [L2]. 104.3 → 71.3 B/row. |
+| 5 | sort / PK | keep `(mint, slot, signature, event_index)`, PK `(mint, slot)`. |
+| 6 | partition | month (X5): today a single-mint read opens ~900 day partitions (INVENTORY) = 26.6 M rows/call. |
+| 7 | version / tombstone | X2 (same as trades). |
+| 8 | TTL | **90 days DELETE (overturns §G.3 13 months)**: readers only need mint-birth windows (cohort sweep over recently created mints) and the backfill window (2026-08-25 → 09-27); 13 months at the August writer rate (8-17 M rows/day × 73 B) = 220-480 GB, which the P30 model cannot hold beside 0.8 TB of trades. Parquet export before drop. |
+| 9 | indexes | none. |
+| 10 | granularity | 4096 (as trades: point-ish mint reads, floor = parts × G). |
+| 11 | settings | dedup 10,000; `ttl_only_drop_parts = 1`; storage policy default. |
+| 12 | bytes / parts | 106.9 → ~73 B/row; parts 2,072 → ~4 months × 10-30. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.transfers_v2
+(
+    block_time      DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    slot            UInt64  CODEC(Delta, ZSTD(1)),
+    signature       String  CODEC(ZSTD(1)),
+    event_index     Int32   CODEC(ZSTD(1)),
+    mint            String  CODEC(ZSTD(1)),
+    from_owner      String  CODEC(ZSTD(1)),
+    to_owner        String  CODEC(ZSTD(1)),
+    amount_raw      UInt64  CODEC(T64, ZSTD(1)),
+    kind            LowCardinality(String) CODEC(ZSTD(1)),
+    ingest_time     DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(Delta, ZSTD(1)),
+    venue           LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1)),
+    source          LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    lane            LowCardinality(String) DEFAULT 'live' CODEC(ZSTD(1)),
+    writer_epoch    UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    ingest_version  UInt64  CODEC(ZSTD(1)),
+    is_deleted      UInt8   DEFAULT 0 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ingest_version, is_deleted)
+PARTITION BY toYYYYMM(block_time)
+ORDER BY (mint, slot, signature, event_index)
+PRIMARY KEY (mint, slot)
+TTL toDateTime(block_time) + INTERVAL 90 DAY DELETE
+SETTINGS index_granularity = 4096, non_replicated_deduplication_window = 10000,
+         ttl_only_drop_parts = 1, storage_policy = 'default';
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `cohort_transfers` (`mint = ? AND kind = ?`): today 7.65 M rows/call; target (≤ 4 months × ~10-20 parts) × 4,096 ≈ 80-160 k, ~100 k typical; with the Q-B1 birth bound 1 month → ≤ 80 k.
+- `transfers_backfill_landed` (≤ 30 mints, one slot window): today 36.9 M; target 30 mints × (1-2 partitions × ~15 parts) × 4,096 ≈ 1.8-3.7 M upper bound (contiguous mints share granules).
+- Bytes: 393 M × 73 B ≈ 26.7 GiB today; steady state 90 d × 5.7 M rows/day × 73 B ≈ 35 GiB (≈ 105 GiB if the writer is repaired to 17 M/day).
+
+### Dependencies and risk
+
+- **Depends on:** writer: `ingest_version`/`is_deleted`/`lane` (X2) and the transfers writer repair (30 % of its August rate, final doc G.3); readers: Q-B1 bounds (`cohort_transfers` birth bound, `transfers_backfill_landed` block_time from the slot window); retention decision (UNKNOWN); build-beside + month `INSERT SELECT` + EXCHANGE
+- **Risk:** Medium: writer repair is a precondition; retention change deletes data older than 90 days (archive first).
+- **Applied by:** T#20 transfers (writer repair first)
+
+### UNKNOWN (and the experiment that settles it)
+
+- Transfers retention the product needs (holder history older than 90 days?): decide with the cohort/holders owners; measure the oldest `block_time` any transfers reader asks for over 7 days (P2 shape ids make it greppable).
 
 ## 4. The change
 Stage T.

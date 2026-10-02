@@ -90,7 +90,62 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(flushed_at), PARTITION BY toYYYYMMDD(flushed_at) (23), ORDER BY (slot, writer_epoch), no codecs; 6.61 M rows, 82.7 MiB = 13.1 B/row; 17.2 k inserts/day → 14.6 GB merges/day (693x)
+
+**Target.** PARTITION BY intDiv(slot, 6480000) (≈ 30 days of slots), Delta/T64 codecs; TTL 90 d on flushed_at
+
+**Expected gain.** B/row 13.1 → ~3.2 (lab 13.1 → 3.2, −76 %); closed partitions stop merging; merges then bounded by the open partition (W#9 for the rest)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all read by `slot_ledger.rs` (expected vs committed per slot); `chain` 0 bytes. |
+| 2 | types | counts UInt32 (max 1,161 [L9]) fine with T64. |
+| 3 | Nullable | none. |
+| 4 | codecs | slot Delta (consecutive slots), counts T64, flushed_at Delta: 13.1 → 3.2 B/row [L9]. |
+| 5 | sort / PK | `(slot, writer_epoch)`; readers `slot BETWEEN`, `max(slot)`. |
+| 6 | partition | **slot range, not `flushed_at` day**: rows of one slot range land in one partition; the day partition on insert time makes every day receive late slots and re-merge (693x). |
+| 7 | version | `RMT(flushed_at)` (newest flush wins); 7 writer epochs [L9]. |
+| 8 | TTL | `flushed_at + 90 DAY` with `ttl_only_drop_parts` (a slot partition expires as a whole ~90 days after its last flush). |
+| 9 | indexes | none. |
+| 10 | granularity | 8192 (range reads of ~2.6 k slots). |
+| 11 | settings | `ttl_only_drop_parts = 1`. |
+| 12 | bytes / parts | 13.1 → ~3.2 B/row; 23 partitions → 3-4. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.slot_expected_v2
+(
+    slot            UInt64 CODEC(Delta, ZSTD(1)),
+    writer_epoch    UInt64 CODEC(ZSTD(1)),
+    expected_txs    UInt32 CODEC(T64, ZSTD(1)),
+    expected_rows   UInt32 CODEC(T64, ZSTD(1)),
+    committed_rows  UInt32 CODEC(T64, ZSTD(1)),
+    chain           LowCardinality(String) DEFAULT 'solana' CODEC(ZSTD(1)),
+    flushed_at      DateTime DEFAULT now() CODEC(Delta, ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(flushed_at)
+PARTITION BY intDiv(slot, 6480000)
+ORDER BY (slot, writer_epoch)
+TTL flushed_at + INTERVAL 90 DAY
+SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- 216 k slots/day × 30 = 6.48 M slots per partition; 90-day TTL keeps 3-4 partitions.
+- Bytes 6.61 M × 3.2 ≈ 20 MiB.
+
+### Dependencies and risk
+
+- **Depends on:** none in code (readers filter `slot BETWEEN`); or superseded by §G.8 `slot_ledger` (Stage W/J decision)
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** W#9 (cadence) + T (partition)
 
 ## 4. The change
 Stage T.

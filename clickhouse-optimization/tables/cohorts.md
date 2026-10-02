@@ -96,7 +96,64 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(updated_at) ORDER BY mint, G 8192, no codecs; 4.29 M rows, 2.2 GiB = 557.8 B/row; 24 k reads/day at 41 k rows/call; 2.0 GB/day written (12 KB per re-appended row)
+
+**Target.** same engine/key, G 256, ZSTD on arrays
+
+**Expected gain.** B/row 557.8 → ~409 (lab 478 → 350.8, −27 %); point read 33.7 k → 3.8 k rows (15 parts × 256)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | creator, create_slot, anchored, snipers, bundlers, insiders, sniper_window read by `cohort_backfill.rs:1927` and `internal_ai.rs`; `venue` audit. |
+| 2 | types | `Array(String)` of wallets is the natural shape (avg 8.5 bundlers, max 8,457 [L7]); 76 % of rows have no bundlers. |
+| 3 | Nullable | none. |
+| 4 | codecs | arrays ZSTD(1) (ZSTD(3) only −1 %: 347.1 vs 350.8 [L7]); 478 → 350.8 B/row. |
+| 5 | sort / PK | `ORDER BY mint` (`mint = ? ORDER BY updated_at DESC LIMIT 1`). |
+| 6 | partition | `tuple()`. |
+| 7 | version | `RMT(updated_at)` correct; 1.02 rows/mint after merge [L7]. |
+| 8 | TTL | none (cohort of a mint is permanent). |
+| 9 | indexes | none. |
+| 10 | granularity | 256: 15 parts × 256 = 3.8 k (today 33.7 k). |
+| 11 | settings | dedup 10,000. |
+| 12 | bytes / parts | 557.8 → ~409 B/row. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.cohorts_v2
+(
+    mint           String CODEC(ZSTD(1)),
+    creator        String CODEC(ZSTD(1)),
+    create_slot    UInt64 CODEC(ZSTD(1)),
+    anchored       UInt8  CODEC(ZSTD(1)),
+    snipers        Array(String) CODEC(ZSTD(1)),
+    bundlers       Array(String) CODEC(ZSTD(1)),
+    insiders       Array(String) CODEC(ZSTD(1)),
+    updated_at     DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    venue          LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1)),
+    sniper_window  UInt8 DEFAULT 0 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(updated_at)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `cohort_persisted` 20 k calls × 33.7 k = 0.67 G rows/day → 20 k × 3.8 k = 0.08 G.
+- Bytes 4.29 M × 409 ≈ 1.67 GiB. Adaptive granularity (`index_granularity_bytes` 10 MiB) does not cut granules below 256 rows here (≈ 600 B/row uncompressed → 17 k rows per 10 MiB).
+
+### Dependencies and risk
+
+- **Depends on:** none for schema; the 2.0 GB/day write volume is the writer re-appending whole arrays on every update (Stage W: write on change only); build-beside + EXCHANGE
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T#6 point tables (cohorts); W#9 cadence
 
 ## 4. The change
 Stage T.

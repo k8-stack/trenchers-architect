@@ -100,7 +100,71 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** AMT, month partitions, ORDER BY (mint, trader, day), G 8192, no codecs, TTL 90 d; 151 M rows, 10.5 GiB = 75.0 B/row; 8 reads/day at 58 M rows/call
+
+**Target.** same engine/key/partition/TTL, G 2048, X4 codecs; **no `p_by_trader` projection** in this cut
+
+**Expected gain.** B/row 75.0 → ~53 (lab 75.5 → 53.3, −29 %) → 10.5 → ~7.5 GiB; top-traders (Q-R2) rollup reads ~25-60 k rows
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all 11 columns are the per-(mint, trader, day) PnL components read by `terminal/traders.rs`, `pro_trader_reconciler.rs`, `trader_pnl_backfill.rs`. |
+| 2 | types | sums cannot be narrowed (24.8 rejects `SimpleAggregateFunction(sum, UInt32)` [L8]); note `max(buy_lamports)` = 2^64 − 1 in the sample [L8]: wrapped sums from decode artefacts (see Open observations). |
+| 3 | Nullable | none. |
+| 4 | codecs | [L8] 8.53 M merged rows: trader 42.1 → 30.3 B/row (ZSTD), amounts T64, counts T64 (1.65 → 0.38), first/last_trade Delta. 75.5 → 53.3 B/row. |
+| 5 | sort / PK | `(mint, trader, day)` (top traders per mint, Q-R2). |
+| 6 | partition | month (90-day TTL, X5). |
+| 7 | version | AMT + dedup token (X3). |
+| 8 | TTL | **90 days kept (overturns §G.5 13 months)**: 13 months = 3.79 M rows/day × 395 d × 53 B ≈ 79 GB vs ≈ 18 GB at 90 d; lifetime top-traders for mints older than 90 d read `trades_v3` (mint-first) instead. Product decision if longer is wanted. |
+| 9 | projections | **`p_by_trader` not adopted (overturns §G.5).** [L8]: the projection adds **82.8 B/row (+155 %; 53.3 → 136.1 B/row)** = +12.5 GB, and 24.8 requires `deduplicate_merge_projection_mode = 'rebuild'` on AMT (Code 344), i.e. every merge re-sorts the projection. Its only measured reader is the KOL day chunk (151 calls/day, ~109 wallets, one UTC day, sealed days cached in Redis). Decide by experiment (UNKNOWN below). |
+| 10 | granularity | 2048: mint reads cost (≤ 4 partitions × ~10 parts) × G; 8192 → ≤ 330 k floor, 2048 → ≤ 82 k. |
+| 11 | settings | dedup 10,000. |
+| 12 | bytes / parts | 75.0 → ~53 B/row; parts unchanged (MV, one per trades flush). |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.trader_pnl_daily_v2
+(
+    mint             String CODEC(ZSTD(1)),
+    trader           String CODEC(ZSTD(1)),
+    day              Date   CODEC(Delta, ZSTD(1)),
+    buy_lamports     SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    sell_lamports    SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    buy_tokens_raw   SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    sell_tokens_raw  SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    buys             SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    sells            SimpleAggregateFunction(sum, UInt64) CODEC(T64, ZSTD(1)),
+    first_trade      SimpleAggregateFunction(min, DateTime) CODEC(Delta, ZSTD(1)),
+    last_trade       SimpleAggregateFunction(max, DateTime) CODEC(Delta, ZSTD(1))
+)
+ENGINE = AggregatingMergeTree
+PARTITION BY toYYYYMM(day)
+ORDER BY (mint, trader, day)
+TTL day + INTERVAL 90 DAY
+SETTINGS index_granularity = 2048, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Top traders 7 d (Q-R2): a mint's rows over 7 days ≈ result rows (2,033 traders) → 1-3 granules per part × ≤ 2 partitions × ~10 parts × 2,048 ≈ 25-60 k (today 4.03 M on trades).
+- KOL (151 calls/day): with the projection ~10-50 k rows; without it, a one-day `trader IN (…)` read scans the month partition (≈ 85 M rows): stays on `trades` until decided.
+- Bytes 151 M × 53 ≈ 7.5 GiB.
+
+### Dependencies and risk
+
+- **Depends on:** Q-R2 (enable the rollup read path); KOL path experiment (UNKNOWN); build-beside + INSERT SELECT + EXCHANGE of the MV target
+- **Risk:** Low for codecs/granularity (copy of an MV target); the KOL path is the open decision.
+- **Applied by:** T#17 trader_pnl_daily (codecs, granularity); KOL path decided by experiment
+
+### UNKNOWN (and the experiment that settles it)
+
+- KOL path: compare on ft-1 (a) `p_by_trader` projection (+155 % bytes, rebuild merges), (b) a dictionary-filtered MV `kol_pnl_daily` (`WHERE dictHas('kol_wallets', trader)`, tiny but one more part per flush), (c) leaving KOL on `trades_v3` with Redis-sealed day chunks; decide by bytes, parts/day and the 151 calls' rows read.
 
 ## 4. The change
 Stage T.

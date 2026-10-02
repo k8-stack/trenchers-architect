@@ -99,7 +99,58 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** AMT, day partitions (366), ORDER BY (mint, ts), G 8192, TTL 365 d; 70.4 M rows, 4.8 GiB = 73.1 B/row; 10.3 k reads/day at 395 k rows/call (1 h/1 d ~690 k); 287 DELETE + 81 DROP PARTITION/day → 182 k MutatePart/day
+
+**Target.** AMT, month partitions, G 1024, X4 codecs, TTL 13 months; repair by month REPLACE PARTITION (C#14)
+
+**Expected gain.** B/row 73.1 → ~59 (lab 76.9 → 62.1, −19 %); chart_1h 686 k → ~20 k rows (2 months × ≤ 10 parts × 1,024), < 2 k with the C#18 1 h rung; partitions 366 → 13
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | same OHLCV contract as 1 s; readers `terminal/candles.rs:689`, `quote_scale_repair/graduate.rs:932`. |
+| 2 | types | as candles_1s. |
+| 3 | Nullable | none. |
+| 4 | codecs | [L3] 58,712 1 m rows folded from the 1 s sample: 76.9 → 62.1 B/row; ts Delta 1.01 vs DoubleDelta 1.37 B/row. |
+| 5 | sort / PK | `(mint, ts)`. |
+| 6 | partition | month (X5): the 1 h/1 d chart reads a 28-day window = 28 day partitions = 102 parts × 1 granule today (EXPLAIN, chart_1h card). |
+| 7 | version | AMT + dedup token (X3). |
+| 8 | TTL | 13 months (from 365 d) to match trades; +1 month ≈ 0.35 GiB. |
+| 9 | indexes / MVs | none; fed by `candles_1m_mv` from candles_1s (keep). |
+| 10 | granularity | **1024 (overturns §G.4 4096)**: the floor of a short chart is parts × G; 2 partitions × 10 parts × 4,096 = 82 k vs × 1,024 = 20 k; long hot-mint windows read their real rows either way. |
+| 11 | settings | dedup 10,000; compaction job for closed months (no age rule: a late fold would rewrite ~0.4 GiB). |
+| 12 | bytes / parts | 73.1 → ~59 B/row; 645 active / 2,714 inactive parts → ~13 months × 1 + open month. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.candles_1m_v2 AS pulse.candles_1s_v2
+ENGINE = AggregatingMergeTree
+PARTITION BY toYYYYMM(ts)
+ORDER BY (mint, ts)
+TTL ts + INTERVAL 13 MONTH
+SETTINGS index_granularity = 1024, ttl_only_drop_parts = 1, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- chart_1h: today 4.8 k calls × 686 k = 3.3 G rows/day → 4.8 k × ~20 k = 0.1 G; C#18 1 h rung → ~700 rows.
+- 1 m charts (`9548390536826921640` 4.5 k/day at 72 k): window inside one month → ≤ 10 parts × 1,024 ≈ 10 k.
+- Bytes 70.4 M × 59 ≈ 4.0 GiB.
+
+### Dependencies and risk
+
+- **Depends on:** P1 backup; build-beside `candles_1m_v2` filled by `INSERT SELECT` from `candles_1m` (states copy as-is, same types), re-point `candles_1m_mv` (`TO` target swap via EXCHANGE of the target); Stage C for the repair path
+- **Risk:** Low-medium: chart-facing; states copy byte-for-byte (same types); parity = per-mint OHLCV equality on 1,000 sampled mints × 30 days.
+- **Applied by:** T#13 candles_1m month partitions (then C#14, C#18)
+
+### UNKNOWN (and the experiment that settles it)
+
+- Open-month part count under the MV cadence (one 1 m block per trades flush): measure on ft-1 with the harness before choosing the compaction threshold.
 
 ## 4. The change
 Stage T.

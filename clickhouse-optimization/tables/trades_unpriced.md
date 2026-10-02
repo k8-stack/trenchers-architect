@@ -133,7 +133,82 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT (no version), day partitions, ORDER BY (reason, mint, slot, signature, event_index), G 8192, ZSTD on strings; 30.8 M rows, 2.99 GiB = 101.8 B/row; 721 first-table + 19.6 k any-position reads/day at 208 k rows/call; 48x merge amp
+
+**Target.** same engine/partition/TTL, ORDER BY (mint, slot, signature, event_index, reason), PK (mint, slot), G 1024, Delta/T64 codecs
+
+**Expected gain.** B/row 101.8 → ~96 (lab 138.7 → 130.5, −6 %; strings were already ZSTD); bundle-leg read 208 k → ~8 k rows once Q-B1 bounds it to 1-2 days; merge amp needs W#9
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all read by `unpriced_reprice.rs`, `quarantine_replay.rs`, `quote_scale_repair.rs`, `cohort_backfill.rs` (replay needs every trade field); keep. |
+| 2 | types | reserves UInt128 (writer u128); `reason` 2 values in the sample [L9] → LC already. |
+| 3 | Nullable | none. |
+| 4 | codecs | strings already ZSTD (signature 1.37x); add Delta on slot/block_time, T64 on amounts, ZSTD on UInt128 → 138.7 → 130.5 B/row [L9]. |
+| 5 | sort / PK | `(mint, slot, signature, event_index, reason)`, PK `(mint, slot)`: 19.6 k/day of the reads are the bundle leg `mint = ?` + window; the two `reason = ?` families (290/day) read a few hours of one day partition anyway. `reason` stays in the key (a trade can be quarantined for two reasons). |
+| 6 | partition | day (X5: 30-day TTL, every reader time-bounded or will be after Q-B1). |
+| 7 | version | plain RMT dedup on the full key is right (rows are immutable observations); reprice writes go to trades, not here. |
+| 8 | TTL | 30 days, `ttl_only_drop_parts` (unchanged). |
+| 9 | indexes | none. |
+| 10 | granularity | 1024: bounded mint read = (1-2 days × ~4 parts) × 1,024 ≈ 8 k. |
+| 11 | settings | add dedup window 10,000 (none today). |
+| 12 | bytes / parts | 101.8 → ~96 B/row; parts unchanged (cadence: W#9). |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.trades_unpriced_v2
+(
+    chain                     LowCardinality(String) DEFAULT 'solana' CODEC(ZSTD(1)),
+    reason                    LowCardinality(String) CODEC(ZSTD(1)),
+    mint                      String  CODEC(ZSTD(1)),
+    quote_mint                String  DEFAULT '' CODEC(ZSTD(1)),
+    venue                     LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    slot                      UInt64  CODEC(Delta, ZSTD(1)),
+    signature                 String  CODEC(ZSTD(1)),
+    event_index               Int32   CODEC(ZSTD(1)),
+    block_time                DateTime64(3, 'UTC') CODEC(Delta, ZSTD(1)),
+    trader                    String  CODEC(ZSTD(1)),
+    side                      LowCardinality(String) CODEC(ZSTD(1)),
+    sol_amount_lamports       UInt64  DEFAULT 0 CODEC(T64, ZSTD(1)),
+    token_amount_raw          UInt64  DEFAULT 0 CODEC(T64, ZSTD(1)),
+    token_decimals            UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    quote_amount_raw          UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    detail                    String  DEFAULT '' CODEC(ZSTD(3)),
+    ingest_time               DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(ZSTD(1)),
+    pool                      String  DEFAULT '' CODEC(ZSTD(1)),
+    quote_decimals            UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    token_decimals_known      UInt8   DEFAULT 0 CODEC(ZSTD(1)),
+    virtual_quote_reserve_raw UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    real_quote_reserve_raw    UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    virtual_token_reserve_raw UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    real_token_reserve_raw    UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    fee_quote_raw             UInt64  DEFAULT 0 CODEC(ZSTD(1)),
+    creator                   String  DEFAULT '' CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree
+PARTITION BY toYYYYMMDD(block_time)
+ORDER BY (mint, slot, signature, event_index, reason)
+PRIMARY KEY (mint, slot)
+TTL toDateTime(block_time) + INTERVAL 30 DAY
+SETTINGS index_granularity = 1024, ttl_only_drop_parts = 1, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Bundle leg (≈ 19.6 k/day): today 208 k rows/call; after Q-B1 (1-2 day partitions) × ~4 parts × 1,024 ≈ 4-8 k. Without Q-B1 the mint-first key alone would read ~30 days × 4 parts × 1,024 ≈ 123 k (still < 208 k).
+- Bytes 30.8 M × 96 ≈ 2.75 GiB.
+
+### Dependencies and risk
+
+- **Depends on:** Q-B1 (block_time bound on the `bundle_buyers_window` unpriced leg) — without it a mint-first read opens every day partition (~30 × 4 parts); writer none; build-beside + EXCHANGE (30 days of data)
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T (quarantine) after Q-B1 bounds the bundle leg
 
 ## 4. The change
 Stage T.

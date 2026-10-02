@@ -91,7 +91,61 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(updated_at) ORDER BY mint, G 8192, no codecs; 2.48 M rows, 150.2 MiB = 63.6 B/row; 8 parts; 226 k reads/day at 48 k rows/call
+
+**Target.** same key/engine, G 256, T64 on slots, ZSTD
+
+**Expected gain.** B/row 63.6 → ~46 (lab 64.0 → 46.5, −27 %); point read 55 k → ≤ 2 k rows (8 × 256); calls 226 k → ~0 after Q-C1 (residual: `cohort_coverage_have_from`, `prior_coverage` fallbacks)
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all 7 read (`terminal/completeness.rs`, `cohort_backfill.rs`, `trade_backfill.rs`, `recount.rs`); `venue` read by the backfill lanes. |
+| 2 | types | slots UInt64 (max 452.6 M [L5]; UInt32 would fit until ~2048 but they join `trades.slot`: keep); `reached_birth` UInt8. |
+| 3 | Nullable | none (0 = unknown is the established sentinel; 3,375 of 138 k rows have `have_from = 0` [L5]). |
+| 4 | codecs | mint 1.07x LZ4 → ZSTD(1); slots non-monotone under `ORDER BY mint` → T64+ZSTD; `updated_at` ZSTD. Table 64.0 → 46.5 B/row [L5]. |
+| 5 | sort / PK | `ORDER BY mint`; readers `WHERE mint = ? ORDER BY updated_at DESC LIMIT 1`. |
+| 6 | partition | `tuple()` (no TTL, unbounded reads). |
+| 7 | version | `RMT(updated_at)` correct (the writer stamps the newest observation); readers do not use FINAL and take `ORDER BY updated_at DESC LIMIT 1`, correct before merges. No deletes. |
+| 8 | TTL | none (1 row per mint after merge; [L5] 1.0 rows/mint in the sample). |
+| 9 | indexes | none; Q-C1 removes the 229 k/day status-lane reads (84 % return no row), so no index has a reason. |
+| 10 | granularity | 256 (X7): EXPLAIN 7/8 parts × 8,192 = 57 k → 8 × 256 = 2 k. |
+| 11 | settings | dedup window 10,000; no age-forced merge (merge amp today 517x is the 5 s cadence: W#9). |
+| 12 | bytes / parts | 63.6 → ~46 B/row; 8 parts. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.coverage_v2
+(
+    mint           String  CODEC(ZSTD(1)),
+    birth_slot     UInt64  CODEC(T64, ZSTD(1)),
+    have_from      UInt64  CODEC(T64, ZSTD(1)),
+    have_to        UInt64  CODEC(T64, ZSTD(1)),
+    reached_birth  UInt8   CODEC(ZSTD(1)),
+    updated_at     DateTime64(3, 'UTC') CODEC(ZSTD(1)),
+    venue          LowCardinality(String) DEFAULT 'pump.fun' CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(updated_at)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- Today 225.9 k calls × 48.3 k rows = 10.9 G rows/day (0.6 TB). After Q-C1 the status lane reads RAM; the two residual families (`cohort_coverage_have_from` 10.8 k/day, `prior_coverage` 7.1 k/day) read 8 × 256 = 2,048 rows each: 37 M rows/day.
+- Bytes: 2.48 M × 46 B ≈ 109 MiB (today 150.2 MiB).
+
+### Dependencies and risk
+
+- **Depends on:** writer none; reader none (Q-C1 changes callers); build-beside + EXCHANGE (2.5 M rows, seconds)
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** Q-C1 (cache) then T#6
 
 ## 4. The change
 Stage T.

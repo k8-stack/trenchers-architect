@@ -143,7 +143,90 @@ Columns:
 Source: `system.columns` (compressed/uncompressed over active parts); % = share of the summed column bytes (marks, primary index and skip indexes are outside this sum).
 
 ## 3. Best possible
-Stage S (schema checklist answered column by column → target DDL in `tables/SCHEMA.md`).
+
+_Stage S, 2026-10-02 · source of the cross-table rules (X1-X9) and every [P#]/[L#] measurement: `tables/SCHEMA.md`._
+
+**Current.** RMT(ver) ORDER BY (chain, mint), G 1024, 2 search idx; 2.66 M rows, 609.9 MiB = 240 B/row; 11 parts; 180 k reads/day at 42.6 k rows/call
+
+**Target.** same key, G 256, ZSTD / ZSTD(3) text, search indexes dropped
+
+**Expected gain.** B/row 240 → ~171 (lab 257.9 → 183.6, −29 %); single-mint read 11 k → 2.8 k rows; −12.4 MiB of unused index
+
+### Schema checklist (12 questions)
+
+| # | question | answer (with the number that decides it) |
+|---|---|---|
+| 1 | need | all 31 columns are in `latest_token_cards_sql` (`persistence/clickhouse.rs:13341`) and the registry hydration; `updated_at` (MATERIALIZED) is not selected by app code: keep as MATERIALIZED audit (1.4 %). |
+| 2 | types | `supply_raw` UInt128 → UInt64 correct by protocol (sample max 9.99e18 < 2^64 [L7]) but writer-bound: defer to Stage W. `created_at`/`graduated_at` DateTime64(3): ms precision is used by the card (`toUnixTimestamp64Milli`). `dex_paid_at` DateTime fine. |
+| 3 | Nullable | none; zero-epoch defaults are the established "unknown" sentinel. |
+| 4 | codecs | mint 1.05x, creator 1.12x → ZSTD(1); uri/image_url/description/socials 1.5-1.8x → ZSTD(3). 257.9 → 183.6 B/row [L7]. |
+| 5 | sort / PK | `ORDER BY (chain, mint)`; readers `chain = ? AND mint IN (…)` + `LIMIT 1 BY`. |
+| 6 | partition | `tuple()`. |
+| 7 | version | `RMT(ver)` correct (ver from the card builder). No deletes. |
+| 8 | TTL | none. |
+| 9 | indexes | `idx_symbol_lc` + `idx_name_ngram` DROP: [P9] 17 calls/day use them and read 2.71 M rows/call = 100 % of the table (the `lower(symbol) = ? OR lower(name) LIKE ?` shape never prunes); 12.4 MiB [P9]. Search moves to the registry (Q-C1 `search_metrics`). |
+| 10 | granularity | 256: today 11 parts × 1,024; single-mint read 11 × 256 = 2.8 k. |
+| 11 | settings | dedup 10,000 (1,000 today). |
+| 12 | bytes / parts | 240 → ~171 B/row; 11 parts. |
+
+### Target DDL
+
+```sql
+CREATE TABLE pulse.token_card_v2
+(
+    chain              LowCardinality(String) DEFAULT 'solana' CODEC(ZSTD(1)),
+    mint               String CODEC(ZSTD(1)),
+    ver                UInt64 CODEC(ZSTD(1)),
+    name               String DEFAULT '' CODEC(ZSTD(1)),
+    symbol             String DEFAULT '' CODEC(ZSTD(1)),
+    uri                String DEFAULT '' CODEC(ZSTD(3)),
+    creator            String DEFAULT '' CODEC(ZSTD(1)),
+    launchpad          LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    also_on            Array(LowCardinality(String)) CODEC(ZSTD(1)),
+    created_at         DateTime64(3) DEFAULT toDateTime64(0, 3) CODEC(ZSTD(1)),
+    create_slot        UInt64 DEFAULT 0 CODEC(ZSTD(1)),
+    creation_anchored  UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    decimals           UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    decimals_known     UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    supply_raw         UInt128 DEFAULT 0 CODEC(ZSTD(1)),
+    supply_resolved    UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    token_program      LowCardinality(String) DEFAULT '' CODEC(ZSTD(1)),
+    image_url          String DEFAULT '' CODEC(ZSTD(3)),
+    description        String DEFAULT '' CODEC(ZSTD(3)),
+    twitter            String DEFAULT '' CODEC(ZSTD(3)),
+    website            String DEFAULT '' CODEC(ZSTD(3)),
+    telegram           String DEFAULT '' CODEC(ZSTD(3)),
+    dex_paid           UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    dex_paid_at        DateTime DEFAULT toDateTime(0) CODEC(ZSTD(1)),
+    lp_burned          UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    graduated          UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    graduated_at       DateTime64(3) DEFAULT toDateTime64(0, 3) CODEC(ZSTD(1)),
+    identity_src       LowCardinality(String) DEFAULT 'unknown' CODEC(ZSTD(1)),
+    identity_rank      UInt8 DEFAULT 0 CODEC(ZSTD(1)),
+    updated_at         DateTime MATERIALIZED now() CODEC(ZSTD(1)),
+    lp_burned_known    UInt8 DEFAULT 0 CODEC(ZSTD(1))
+)
+ENGINE = ReplacingMergeTree(ver)
+PARTITION BY tuple()
+ORDER BY (chain, mint)
+SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
+```
+
+### Bytes per row and rows per read (arithmetic)
+
+- `token_card_lookup` 160 k calls × 12.3 k rows = 1.97 G/day → 160 k × ~2.8 k = 0.45 G (single mint); list variant (22 k calls, ~4 mints) ≈ 4 × 2.8 k = 11 k (today 47 k).
+- The `creator_repair` DISTINCT walk (10 k calls × 1.16 M rows) is a caller defect (Q-F1), not schema.
+- Bytes 2.66 M × 171 ≈ 434 MiB (today 609.9 MiB).
+
+### Dependencies and risk
+
+- **Depends on:** none; build-beside + EXCHANGE; Q-F1 removes the DISTINCT walk (1.16 M rows/call)
+- **Risk:** Low: small table, build-beside + `INSERT SELECT` + `EXCHANGE TABLES` (pulse is Atomic), old table kept 7 days as the rollback.
+- **Applied by:** T#6 point tables (token_card)
+
+### UNKNOWN (and the experiment that settles it)
+
+- Whether the registry fully replaces ClickHouse search (Q-C1 `search_metrics`): if a ClickHouse search path stays, re-measure with a `tokenbf_v1` on `lower(symbol)` alone (the OR-with-LIKE shape is what defeats pruning).
 
 ## 4. The change
 Stage T.
