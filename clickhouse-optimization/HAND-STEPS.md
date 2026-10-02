@@ -26,6 +26,9 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 ### Merges and promotion
 - [ ] Merge promotion PR #2995 (`dev` → `main`; Greptile 5/5 on 2026-10-02) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
 
+### Q-F1 · Fix wasteful callers
+- [ ] Merge PR #3014 into `dev` (then it rides the next `dev` → `main` promotion). After deploy, tell the agent: it runs the card's §5 query_log and metric checks. Kill switches if anything misbehaves: `CANDLE_REPAIR_SLOT_BOUND=0`, `TRANSFERS_BACKFILL_WORKLIST_FETCH=200`, `GAP_HEAL_REBUILD_FIXED_DEADLINE=0`.
+
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
 
@@ -37,3 +40,4 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
 - [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
+- After #3014 merges: `task-ci.sh clean ch-qf1`.
