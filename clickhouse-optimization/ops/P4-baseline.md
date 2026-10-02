@@ -53,3 +53,6 @@ Not applicable (measurement unit). Re-run rule: every unit that moves a metric r
 
 ## 7. Final document update
 `final-production-clickhouse.md` not edited by this unit (read-only measurement agent; the 5.70 M figure there in §1/§2/§E/§F is corrected in this card and should be replaced by the owner when the doc is next edited). `00-plan.md` §5 baseline column filled; LEDGER row set.
+
+
+**Note 2026-10-02 (from P4a):** metric 14 counted only `dropped*` outcomes (28 rows / 7 d). A second loss path, `heal_enqueue_refused` (replay rows the writer refused and nothing retries), was 18,114 rows over the same 7 days. P4a publishes it as `clickhouse:scoreboard:writer_rows_heal_refused:increase7d`; the headline stays comparable, and unit 10 (writer safety) must move both to 0. Metric 17 is now defined as `state="unavailable"` (a trusted zero is not a refusal); on 09-30 both definitions give 44.5 %.
