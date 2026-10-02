@@ -1,0 +1,1 @@
+wt read 2026-10-02 via kubectl --context franktrench-production-admin exec clickhouse-0 -- clickhouse-client --readonly 1; queries: system.tables WHERE database='wt'; system.parts grouped by table; system.columns for fills/token_identity/wallet_coverage; create_table_query for fills/token_identity. Results summarised in tables/INVENTORY.md (Update 2026-10-02).

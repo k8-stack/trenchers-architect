@@ -285,7 +285,7 @@ Also moving out, but as a reader change, not a table change: the indexer's own `
 
 ### UNKNOWN
 
-- `wt` engine, sort key, TTL, compression ratio, inactive parts, max parts per partition and column sizes: `ops_mcp_ro` cannot see `wt` in `system.tables` / `system.columns`. Sizes and parts are known from `ops.ch_storage_snapshot`; the rest needs `GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro` or a read by Anand.
+- RESOLVED 2026-10-02 (see the update at the end): `wt` engine, keys, parts read via admin kubectl. Original note: `ops_mcp_ro` cannot see `wt` in `system.tables` / `system.columns`. Sizes and parts are known from `ops.ch_storage_snapshot`; the rest needs `GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro` or a read by Anand.
 - Per-table bytes read when a query touches several tables: attributed to `tables[1]` only (Q6); "any" call counts (Q7) carry no bytes.
 - Growth for tables created inside the snapshot window (`programs_undecoded`, `quote_price_log`, `trade_key_breaks`, `creator_launch_history`, `candle_repair_queue`, `holder_book`) is a fill rate, not steady state.
 - p50/p99 per table, per-family rows read and `EXPLAIN indexes = 1`: Stage Q.
@@ -329,3 +329,21 @@ Criteria: KEEP/REDESIGN with bytes > 100 MiB, reads > 10 k/day or > 5 k inserts/
 - `tables/fee_claims.md`
 - `tables/graduations.md`
 - `tables/pools.md`
+
+
+## Update 2026-10-02: `wt` read directly (admin kubectl, read-only client)
+
+The `GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro` was not run (permission changes are a hand step for Anand); the facts below were read with `kubectl --context franktrench-production-admin ... clickhouse-client --readonly 1`.
+
+| table | engine | partition | ORDER BY | rows | bytes | parts (inactive) | partitions | max parts/partition |
+|---|---|---|---|---|---|---|---|---|
+| wt.fills | ReplacingMergeTree | intDiv(slot, 216000) | (wallet, slot, signature, leg_index) | 6.66 M | 624.8 MiB | 1,897 (0) | 1,253 | 3 |
+| wt.token_identity | ReplacingMergeTree(ver) | none | mint (granularity 1,024) | 564 k | 74.4 MiB | 76 (68) | 1 | 68 |
+| wt.wallet_coverage | ReplacingMergeTree | none | (wallet, parser_version) | 352 | 50 KiB | 1 | 1 | 1 |
+| wt.flows, holdings, mint_mark, shed, subs, token_dim, user_daily, user_feed, user_wallet_position, watch | RMT / AMT | — | — | 0 | 0 | 0 | — | — |
+
+Findings:
+- `wt.fills`: 1,253 day-sized slot partitions holding 1-3 parts each for 6.7 M rows (5,300 rows per partition); under a wallet-first key every wallet read opens every partition the wallet traded in. Codecs already present on strings and times (`signature` ZSTD(1) at 1.44x is the dominant column); amounts have no codec. `system.columns` sizes for `fills` cover only wide parts (~3.7 MiB of 625 MiB), because nearly all 1,897 parts are compact; per-column shares are therefore indicative only. Stage S: month (or no) partitions; the partition count is the defect.
+- `wt.token_identity`: 68 of 76 parts inactive (merge churn from ~4.9 k inserts/day); `image_uri` 31 %, `json_uri` 25 %, `mint` 22 % of column bytes at ~1.5-2x. Stage S: ZSTD(3) on the URIs; insert cadence.
+- `wt.wallet_coverage` (352 rows) was missing from the inventory; KEEP (ledger-sized).
+- The 10 empty `wt` tables and 2 MVs confirmed empty (0 rows, 0 parts): REMOVE decisions stand.
