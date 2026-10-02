@@ -19,12 +19,12 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Restore drill into staging (runbook `docs/architecture/clickhouse-backup-restore.md` §7); the agent prepares and verifies.
 
 ### P2 / P4a · Scoreboard rollup job (after #3007 is merged AND promoted to `main` and deployed)
-- [ ] `kubectl --context franktrench-production-admin apply -f k8s/frankfurt/data/clickhouse-workload-rollup.yaml`
+- [x] 2026-10-02 18:48 UTC · applied by the agent on Anand's go-ahead, from `origin/main` 200010ba4 (only the rollup ConfigMap + CronJob changed); manual run OK. `kubectl --context franktrench-production-admin apply -f k8s/frankfurt/data/clickhouse-workload-rollup.yaml`
       (carries P2's `shape` column and P4a's scoreboard tables; CI never applies `k8s/frankfurt/data/`). Check after ~1 h: `count by (__name__) ({__name__=~"clickhouse:scoreboard:.*"})` lists ~38 names; Grafana "ClickHouse scoreboard" shows lines.
 - [ ] Optional: seed 7 days of history with the backfill Job in PR #3007 (`ROLLUP_WINDOW_HOURS=192`).
 
 ### Merges and promotion
-- [ ] Merge promotion PR #2995 (`dev` → `main`; Greptile 5/5 on 2026-10-02) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
+- [x] 2026-10-02 13:22 UTC · Merged promotion PR #2995 (`dev` → `main`), deployed as 200010ba4 (#3025) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
 
 ### Q-F1 · Fix wasteful callers
 - [ ] Merge PR #3014 into `dev` (then it rides the next `dev` → `main` promotion). After deploy, tell the agent: it runs the card's §5 query_log and metric checks. Kill switches if anything misbehaves: `CANDLE_REPAIR_SLOT_BOUND=0`, `TRANSFERS_BACKFILL_WORKLIST_FETCH=200`, `GAP_HEAL_REBUILD_FIXED_DEADLINE=0`.

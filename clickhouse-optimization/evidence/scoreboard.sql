@@ -278,14 +278,14 @@ SELECT now() AS ts, toStartOfInterval(t, INTERVAL 6 HOUR) AS bucket, count() AS 
 FROM (SELECT t, dateDiff('millisecond', lagInFrame(t) OVER (ORDER BY t ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), t) AS gap_ms, row_number() OVER (ORDER BY t) AS rn
       FROM (SELECT event_time_microseconds AS t FROM system.query_log
             WHERE event_date >= toDate('2026-09-30') AND event_time >= toDateTime('2026-09-30 00:00:00', 'UTC') AND type = 'QueryFinish' AND query_kind = 'Insert'
-              AND match(query, '^INSERT INTO trades[ (]') AND log_comment LIKE '%lane=live%'))
+              AND match(query, '^INSERT INTO trades[ (]') AND log_comment LIKE '%lane=live%' /* P2 live since 2026-10-02 13:00 UTC: log_comment = shape=<id> lane=<lane> */))
 WHERE rn > 1 GROUP BY bucket ORDER BY bucket LIMIT 20;
 
 SELECT now() AS ts, prev_t, t, round(gap_ms/1000,1) AS gap_s
 FROM (SELECT t, lagInFrame(t) OVER (ORDER BY t ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS prev_t, dateDiff('millisecond', prev_t, t) AS gap_ms, row_number() OVER (ORDER BY t) AS rn
       FROM (SELECT event_time_microseconds AS t FROM system.query_log
             WHERE event_date >= toDate('2026-09-30') AND event_time >= toDateTime('2026-09-30 00:00:00', 'UTC') AND type = 'QueryFinish' AND query_kind = 'Insert'
-              AND match(query, '^INSERT INTO trades[ (]') AND log_comment LIKE '%lane=live%'))
+              AND match(query, '^INSERT INTO trades[ (]') AND log_comment LIKE '%lane=live%' /* P2 live since 2026-10-02 13:00 UTC: log_comment = shape=<id> lane=<lane> */))
 WHERE rn > 1 AND gap_ms > 9000 ORDER BY gap_ms DESC LIMIT 10;
 
 -- C3. Restarts and pod starts (PromQL):
