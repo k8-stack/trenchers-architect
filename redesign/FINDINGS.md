@@ -2162,7 +2162,9 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 
 **Snapshot 2026-10-03 (updated after the live-prod verification sweep):** 136 issues, all assigned to **Sahil Gill**: **39 Done**, 96 Todo, 1 Canceled (F-013, canceled by someone else before the sweep; the sweep found its stale hard-coded ft-1 tee IP still present, so it is not fixed). Each Done issue was verified against prod `200010ba4` (fix in the code, switched on, live data clean) and carries the evidence as a comment. F-011 moved Canceled → Done. The ten findings removed by R-006 (F-128..F-138 except F-132) stay in Todo on Anand's instruction; of those, F-129 was settled and closed as Done.
 
-**No Linear issue yet:** F-139, F-145, F-146, F-147, F-148, F-149, F-150, F-151, F-152, F-153, F-154, F-155, F-156, F-157, F-158, F-159, F-160, F-161, F-162, F-163, F-164, F-165, F-166, F-167, F-168, F-169, F-170, F-171, F-173, F-174, F-175, F-177, F-178, F-179, F-180, F-181, F-182, F-183, F-184, F-185, F-186, F-187, F-188, F-189, F-190, F-191, F-192, F-193, F-194, F-195, F-196, F-197, F-198, F-199, F-200, F-202, F-203, F-204, F-205, F-206, F-207, F-208, F-209, F-210, F-211, F-212, F-213, F-214, F-215, F-216, F-217, F-218, F-219, F-220, F-221, F-222, F-223, F-224, F-225, F-226, F-227, F-228 (filed after 2026-09-29; F-118 and F-119 were never used).
+**2026-10-03 (sweep):** F-177..F-200, F-202..F-228 (51 issues, TRE-5783..TRE-5835) created and assigned to Sahil Gill in sprint 11, label `realtime-redesign` + `severity:*`. **Priority here is the FIX ORDER by user-facing impact, not the severity label:** Urgent = users see wrong data or cannot trade (F-192, F-196, F-210, F-226); High = a user or bot sees a wrong number/state or money records are lost; Medium = internal correctness/availability/observability risk; Low = cost/hygiene. Tiers, fix clusters and order: `2026-10-03-sweep-triage.md`. F-176 = TRE-5771 (Anand, PR st#3037); F-201 = pre-existing TRE-3437.
+
+**No Linear issue yet:** F-139, F-145, F-146, F-147, F-148, F-149, F-150, F-151, F-152, F-153, F-154, F-155, F-156, F-157, F-158, F-159, F-160, F-161, F-162, F-163, F-164, F-165, F-166, F-167, F-168, F-169, F-170, F-171, F-173, F-174, F-175
 
 **Added 2026-10-03 after the re-verification:** F-229 and F-230 (new findings) and OQ-S29 / OQ-S30 (open questions from the sweep, ticketed so they get settled) were filed in Linear, assigned to Sahil, sprint 11. F-099's issue (TRE-5372) got the 2026-10-03 reading as a comment. The Helius-credits observation was deliberately not ticketed (Anand, 2026-10-03; it is tracked as F-178).
 
@@ -2310,6 +2312,57 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | OQ-S30 (open question, not a finding) | [TRE-5781](https://linear.app/trenchersai/issue/TRE-5781) | Sahil Gill | Todo |
 | F-176 | [TRE-5771](https://linear.app/trenchersai/issue/TRE-5771) | anand chaudhary | In Progress (created 2026-10-03, High, label Bug); fix PR [st#3037](https://github.com/TrenchersAI/solana-terminal/pull/3037) open → dev, Greptile 5/5, awaiting code-owner review |
 | F-201 | [TRE-3437](https://linear.app/trenchersai/issue/TRE-3437) | (pre-existing issue, 2026-09-11) | Backlog |
+| F-177 | [TRE-5783](https://linear.app/trenchersai/issue/TRE-5783/f-177-prod-redis-restarts-into-a-cap-smaller-than-its-own-dataset-the) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-178 | [TRE-5785](https://linear.app/trenchersai/issue/TRE-5785/f-178-helius-plan-credits-are-exhausted-25997-m-used-of-a-200-m-limit) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-179 | [TRE-5787](https://linear.app/trenchersai/issue/TRE-5787/f-179-the-clickhouse-counter-rebuild-times-out-1000-2400-times-a-day) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-180 | [TRE-5791](https://linear.app/trenchersai/issue/TRE-5791/f-180-alert-rules-in-prod-reference-metrics-that-do-not-exist-so-their) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-181 | [TRE-5793](https://linear.app/trenchersai/issue/TRE-5793/f-181-tempo-is-oom-killed-about-8-times-a-day-every-trace-that-spans-a) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-182 | [TRE-5796](https://linear.app/trenchersai/issue/TRE-5796/f-182-the-clickhouse-local-disk-fills-in-40-50-days-and-the-only-disk) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-183 | [TRE-5797](https://linear.app/trenchersai/issue/TRE-5797/f-183-txs-undecodable-146-mib-is-rewritten-144162-times-a-day-45-gib) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-184 | [TRE-5800](https://linear.app/trenchersai/issue/TRE-5800/f-184-the-transfers-backfill-writes-into-39-day-old-partitions-that) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-185 | [TRE-5802](https://linear.app/trenchersai/issue/TRE-5802/f-185-a-candles-1s-part-expired-9-days-ago-cannot-be-dropped-because) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-186 | [TRE-5804](https://linear.app/trenchersai/issue/TRE-5804/f-186-the-k8s-drift-gate-is-red-on-every-run-and-excludes-the-data) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-187 | [TRE-5805](https://linear.app/trenchersai/issue/TRE-5805/f-187-the-ops-mcp-still-targets-the-deleted-trenchers-staging-aks) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-188 | [TRE-5808](https://linear.app/trenchersai/issue/TRE-5808/f-188-promtail-dropped-1414-log-lines-in-24-h-loki-was-oom-killed-once) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-189 | [TRE-5809](https://linear.app/trenchersai/issue/TRE-5809/f-189-st-botds-botsevents-publisher-lags-26-m-events-a-day-every-lag) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-190 | [TRE-5811](https://linear.app/trenchersai/issue/TRE-5811/f-190-a-paper-bot-configured-with-a-00001-sol-buy-records-zero-token) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-191 | [TRE-5813](https://linear.app/trenchersai/issue/TRE-5813/f-191-two-live-bots-have-stayed-running-for-12-16-days-with-a-balance) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-192 | [TRE-5815](https://linear.app/trenchersai/issue/TRE-5815/f-192-manual-swaps-for-privy-wallet-users-intermittently-fail-with) | Sahil Gill | Todo (Urgent, created 2026-10-03, sprint 11) |
+| F-193 | [TRE-5817](https://linear.app/trenchersai/issue/TRE-5817/f-193-auto-tune-is-not-running-96-of-162-enabled-tuners-are-due-and) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-194 | [TRE-5819](https://linear.app/trenchersai/issue/TRE-5819/f-194-internalaimarketguardrails-returns-503-on-every-probe-642-in-24) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-195 | [TRE-5820](https://linear.app/trenchersai/issue/TRE-5820/f-195-live-trade-funnel-325-tradefail-vs-217-tradeexecute-in-7-days) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-196 | [TRE-5824](https://linear.app/trenchersai/issue/TRE-5824/f-196-pumpswap-fills-larger-than-about-half-the-pool-are-priced) | Sahil Gill | Todo (Urgent, created 2026-10-03, sprint 11) |
+| F-197 | [TRE-5826](https://linear.app/trenchersai/issue/TRE-5826/f-197-mint-price-summaryath-high-disagrees-with-the-served-candles-for) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-198 | [TRE-5828](https://linear.app/trenchersai/issue/TRE-5828/f-198-the-usd-market-cap-chart-converts-the-whole-history-with-one) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-199 | [TRE-5829](https://linear.app/trenchersai/issue/TRE-5829/f-199-the-api-bridge-rewrites-3percent-of-adjacent-1m-bar-opens-and) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-200 | [TRE-5832](https://linear.app/trenchersai/issue/TRE-5832/f-200-the-rewards-win-rate-counts-the-final-legs-pnl-not-the-round) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-202 | [TRE-5834](https://linear.app/trenchersai/issue/TRE-5834/f-202-hard-deleting-a-bot-cascades-away-its-trades-the-platform-fee) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-203 | [TRE-5835](https://linear.app/trenchersai/issue/TRE-5835/f-203-failed-but-landed-bot-transactions-are-never-charged-bot-tx) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-204 | [TRE-5784](https://linear.app/trenchersai/issue/TRE-5784/f-204-live-bots-including-archived-ones-hold-open-positions-on-tokens) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-205 | [TRE-5786](https://linear.app/trenchersai/issue/TRE-5786/f-205-seven-users-exist-twice-under-the-same-e-mail-with-two-different) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-206 | [TRE-5788](https://linear.app/trenchersai/issue/TRE-5788/f-206-806-of-the-latest-100k-bot-notifications-reference-a-bot-id-that) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-207 | [TRE-5789](https://linear.app/trenchersai/issue/TRE-5789/f-207-bot-engine-heartbeat-is-never-pruned-247-instance-rows-1-live) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-208 | [TRE-5790](https://linear.app/trenchersai/issue/TRE-5790/f-208-re-adopting-an-evicted-card-rewrites-its-identity) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-209 | [TRE-5795](https://linear.app/trenchersai/issue/TRE-5795/f-209-about-2400-traded-pumpfun-cards-still-show-the-fee-sharing) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-210 | [TRE-5798](https://linear.app/trenchersai/issue/TRE-5798/f-210-the-served-holder-top-10percent-for-cold-but-traded-tokens-is) | Sahil Gill | Todo (Urgent, created 2026-10-03, sprint 11) |
+| F-211 | [TRE-5799](https://linear.app/trenchersai/issue/TRE-5799/f-211-the-durable-holder-book-sums-to-more-than-the-supply-on) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-212 | [TRE-5801](https://linear.app/trenchersai/issue/TRE-5801/f-212-holder-book-metasupply-raw-is-1000-low-for-128-traded-9-decimal) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-213 | [TRE-5803](https://linear.app/trenchersai/issue/TRE-5803/f-213-1098-mints-traded-in-the-last-24-h-have-no-token-card-row-at-all) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-214 | [TRE-5806](https://linear.app/trenchersai/issue/TRE-5806/f-214-card-supply-is-stale-on-burning-token-2022-graduates-market-cap) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-215 | [TRE-5807](https://linear.app/trenchersai/issue/TRE-5807/f-215-token-cardgraduated-and-pulsegraduations-disagree-in-both) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-216 | [TRE-5810](https://linear.app/trenchersai/issue/TRE-5810/f-216-pumpswap-transactions-with-three-or-more-fills-lose-every-fill) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-217 | [TRE-5812](https://linear.app/trenchersai/issue/TRE-5812/f-217-known-pool-non-dust-pumpswap-fills-vanish-from-both-trades-and) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-218 | [TRE-5814](https://linear.app/trenchersai/issue/TRE-5814/f-218-the-pumpswap-deferred-fill-parkreplay-is-effectively-dead-7) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-219 | [TRE-5816](https://linear.app/trenchersai/issue/TRE-5816/f-219-the-candles-backfill-ledger-insert-puts-todatetimeunix-inside-a) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-220 | [TRE-5818](https://linear.app/trenchersai/issue/TRE-5818/f-220-a-rakeback-claim-stuck-in-pending-blocks-that-users-claims) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-221 | [TRE-5821](https://linear.app/trenchersai/issue/TRE-5821/f-221-the-rakeback-payout-float-ran-dry-on-2026-09-28-and-9-claims) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-222 | [TRE-5822](https://linear.app/trenchersai/issue/TRE-5822/f-222-the-wallet-deposits-ledger-misstates-sol-movement-it-ignores) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
+| F-223 | [TRE-5823](https://linear.app/trenchersai/issue/TRE-5823/f-223-manual-trade-positions-realise-dollar0-pnl-on-tokens-sold-that) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-224 | [TRE-5825](https://linear.app/trenchersai/issue/TRE-5825/f-224-wrapped-sol-bought-with-usdc-is-recorded-as-a-token-position) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-225 | [TRE-5827](https://linear.app/trenchersai/issue/TRE-5827/f-225-realized-pnl-in-usd-on-portfoliopositions-is-re-priced-at-todays) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-226 | [TRE-5830](https://linear.app/trenchersai/issue/TRE-5830/f-226-idle-cards-serve-frozen-5m-windows-for-minutes-the-board-shows) | Sahil Gill | Todo (Urgent, created 2026-10-03, sprint 11) |
+| F-227 | [TRE-5831](https://linear.app/trenchersai/issue/TRE-5831/f-227-on-the-pumpswap-path-the-rolling-windows-record-only-the-netted) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
+| F-228 | [TRE-5833](https://linear.app/trenchersai/issue/TRE-5833/f-228-displayed-lifetime-counters-lose-increments-on-busy-cards-tx) | Sahil Gill | Todo (High, created 2026-10-03, sprint 11) |
 
 ---
 
