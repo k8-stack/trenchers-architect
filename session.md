@@ -26,6 +26,15 @@ How to reopen a session: `claude --resume <session-id>` (from `/home/anand/Trenc
 |---|---|
 | 2026-10-03 | Checked Azure pages from `ag-critical-oncall` (AiAuthFailed 09:36, AiAllRequestsFailing 10:27 + 11:27 UTC, IndexerPublishStalled firing since 10-02 17:48); traced them to bot tuners on dead providers (Fireworks account suspended, Anthropic key 401); chat itself runs on `gpt-5.6-sol`; 206 enabled tuners on Fireworks/Anthropic models; proposed moving them openly to `gpt-5.6-sol` + retiring those models (not applied, waiting on Anand) |
 
+## Fix #2: TRE-5824 / F-196 (PumpSwap virtual-reserve check) session
+
+**Session ID:** `b4bbd035-3ca6-42fe-832e-96ffe5d2224d`
+**Started:** 2026-10-03 · **Last active:** 2026-10-03
+
+| Date | What this session did |
+|---|---|
+| 2026-10-03 | Phase 1 of TRE-5824 (row #2 in `redesign/fixing-linear-50/progress-up-to-10.md`): re-measured on prod at 13:20Z: 41 PumpSwap fills in 2 h stored without the pool's virtual reserve V (sweep: 62); worst sell stored at 0.041× the real price; example `6cCaLh6L…` 11:27Z, its 1m low is 19% below the real price; code unchanged at dev `446f5376b` (`pump_swap.rs:280`, `:454-476`); showed that a check based on the fill's size accepts V on 2 live rows (1.0024 / 1.0000); logged the baseline (architect `9d5656f`); waiting for "go" before Phase 2 |
+
 ## Phase 4 (Storage) research session
 
 **Session ID:** `244f3b48-fd0d-4787-b413-7b5c1f82a7af`
@@ -66,6 +75,15 @@ How to reopen a session: `claude --resume <session-id>` (from `/home/anand/Trenc
 | 2026-10-01 | Removed the older ClickHouse architecture docs on request; started the bottom-up program in `clickhouse-optimization/` (`00-plan.md`, `LEDGER.md`, `final-production-clickhouse.md`); P1 backups (Azure half), P4 baseline, Stage I table inventory (77 tables), Stage Q query catalogue (49 families) |
 | 2026-10-02 | Reviewed agent PRs P2 shape ids (#2967), P3 alerts (#2966), P4b app metrics (#3003), P4a live scoreboard (#3007); fixed the #3003/#3007 merge conflicts; promotion #2995 to 5/5; Stage S schema review (`tables/SCHEMA.md`, 375 → ~244 GiB projected); Q-F1 fix callers as PR #3014 (open); started `HAND-STEPS.md`; applied the scoreboard rollup CronJob on prod at 18:48 UTC on Anand's go-ahead |
 | 2026-10-03 | Verified P2, P3, P4a and P4b on prod ~24 h after deploy and closed them DONE (evidence `clickhouse-optimization/evidence/2026-10-02-post-deploy/`); corrected the P1 status (backup secrets and sidecar never applied) |
+
+## F-176 / TRE-5771 live-trade block time session
+
+**Session ID:** `aba1e7bf-6287-4762-9b27-7332e9b653d3`
+**Started:** 2026-10-03 · **Last active:** 2026-10-03
+
+| Date | What this session did |
+|---|---|
+| 2026-10-03 | Read TRE-5771 / F-176 (non-PumpSwap live trades stamped with the previous slot's second, 1s candles one second early vs Axiom); built PR st#3037 into dev: first as a ~400 ms hold-until-BlockMeta (5 Greptile rounds to 5/5), then, on Anand's request for zero added latency, redesigned to a Clock-sysvar slot clock (stream A subscribes to the Clock account, router records each slot's time before lane dispatch, rows stamped at receipt, pump.fun curve uses its event clock); Greptile 5/5 + gate green on `470608646`, awaiting code-owner review; added telemetry T53 and updated F-176, `TELEMETRY.md`, the `st-indexerd.md` architecture doc and TRE-5771 in Linear |
 
 ## Other redesign sessions (found 2026-10-02)
 
