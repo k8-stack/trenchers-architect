@@ -1,8 +1,8 @@
 # P4a · Live scoreboard, ClickHouse side (control)
 
-**Opened:** 2026-10-02 · **Done:** — · **Verdict:** APPLIED-UNMEASURED (PR open, not merged; nothing applied on prod)
+**Opened:** 2026-10-02 · **Done:** 2026-10-03 · **Verdict:** DONE (merged #3007, rules + dashboard deployed with main 200010ba4; rollup CronJob applied 2026-10-02 18:48 UTC; checks passed 2026-10-03 14:01 UTC)
 **Evidence folder:** none of its own; measurement contract `evidence/scoreboard.sql`, baseline `evidence/2026-10-01-P4-baseline/results.md`
-**PR:** https://github.com/TrenchersAI/solana-terminal/pull/3007 (branch `feat/ch-live-scoreboard` into `dev`, not merged)
+**PR:** https://github.com/TrenchersAI/solana-terminal/pull/3007 (branch `feat/ch-live-scoreboard` into `dev`, merged 2026-10-02 12:08 UTC, promoted in #2995)
 
 ## 1. What it is
 P4 measured the 18 scoreboard numbers of `00-plan.md` §5 once, by hand. P4a makes each one a continuous Prometheus series `clickhouse:scoreboard:*` with history, drawn against its P4 baseline and target on the Grafana dashboard "ClickHouse scoreboard" (uid `clickhouse-scoreboard`), so every later unit shows up on a graph without a manual re-run. Decision: **keep** (instrument), no table or query of `pulse.*` changes. Metric 19 of the plan (Processed → Confirmed lag) is app-side and belongs to P4b.
@@ -56,7 +56,17 @@ Rollback: revert the PR (rules, dashboard, lane); `ST_CH_SCOREBOARD=0` stands th
 | deploy-frankfurt step "Wait for Prometheus to load the ClickHouse scoreboard rules" | green, 52 rules | Actions |
 
 ## 6. Verdict
-**APPLIED-UNMEASURED.** Built and tested (promtool, task CI), not merged, not applied. Becomes DONE when the post-deploy checks above pass on prod and the first full 24 h window agrees with a hand re-run of `scoreboard.sql` on the same window.
+Measured 2026-10-03 14:01 UTC (evidence `evidence/2026-10-02-post-deploy/`):
+- 38 `clickhouse:scoreboard:*` names ✓ (40 after P1's first backup).
+- prod `st_indexer_ch_scoreboard_refresh_total{outcome="ok"}` rising, `failed` 0 ✓. (Staging's st-indexerd shows `failed` 298: staging has no `ops.ch_scoreboard_*` tables because the rollup is prod-only. Noise, not a prod defect.)
+- `export_age_seconds` 3,647 s ✓ (inside 1,200-5,100); `window_hours` 24 ✓.
+- `ops.ch_scoreboard_reads_hourly` newest hour 2026-10-03 12:00 (last closed hour) ✓; `ch_scoreboard_daily` has 2026-10-02 rows written 00:20 ✓.
+- Hand cross-check of one family: gauge `counters_rebuild` read_bytes 24 h = 22.8 TB; `system.query_log` for `shape=counters_rebuild` over a 24 h window = 21.58 TiB (23.7 TB). Agree within ~4 % (window edges differ by up to an hour) ✓.
+- Rows per call by family (24 h): counters 12.2 M, point_mint_daily 233 k, chart_1h 803 k, chart_1d 525 k, point_creates 69 k, point_holder_book_meta 64 k, point_coverage 41 k, point_graduations 32 k, chart_1m 39 k, chart_1s 9.9 k. Same order as P4's T column ✓.
+- One stale series: `shape="9599371870107165099"` under `counters` (a normalized-hash fallback from the first manual backfill run, before shapes rolled). It drops out of the 24 h window by itself.
+- Not checked by the agent: Grafana panels drawn (browser) and the deploy-frankfurt "52 rules" step.
+
+**DONE 2026-10-03.** Original criterion: becomes DONE when the post-deploy checks above pass on prod and the first full 24 h window agrees with a hand re-run of `scoreboard.sql` on the same window.
 
 ## 7. Final document update
 `final-production-clickhouse.md` not edited (instrument only). Observability doc §8 is the series reference. LEDGER row to be added by the parent. TELEMETRY rows: `TELEMETRY.md` "## ClickHouse side (P4a)".

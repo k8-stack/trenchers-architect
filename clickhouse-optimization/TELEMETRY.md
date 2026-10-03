@@ -4,6 +4,8 @@ One row per measured series: name, source, unit, why it exists, baseline, the un
 
 ## ClickHouse side (P4a)
 
+**Status 2026-10-03: LIVE on prod** (rules + dashboard with main 200010ba4, rollup CronJob applied 2026-10-02 18:48 UTC; 38 series; checks in `ops/P4a-live-scoreboard.md` §5, evidence `evidence/2026-10-02-post-deploy/`).
+
 Every series is a Prometheus recording rule (`k8s/frankfurt/monitoring/clickhouse-scoreboard-rules.yaml`), `namespace="trenchers"`, drawn on Grafana "ClickHouse scoreboard" (uid `clickhouse-scoreboard`). "ops fold" = `clickhouse-workload-rollup` CronJob → `ops.ch_scoreboard_*` → st-indexerd `st_indexer_ch_scoreboard` → rule (24 h rolling, hourly steps). Baselines = 2026-09-30 (P4 card). Card: `ops/P4a-live-scoreboard.md`.
 
 | # | Name | Source | Unit | Why it exists | Baseline | Unit(s) that will move it |
@@ -35,6 +37,8 @@ Every series is a Prometheus recording rule (`k8s/frankfurt/monitoring/clickhous
 | F | `clickhouse:scoreboard:export_age_seconds`, `window_hours`, `day_age_seconds` | st-indexerd window gauges | s, hours | trust the SQL numbers only when fresh and complete | healthy: 1,200-5,100 s / 24 / 1-2 d | — |
 
 ## App side (P4b)
+
+**Status 2026-10-03: LIVE on prod** (st-indexerd + st-api at main 200010ba4; 31 metric families; results in `ops/P4b-app-metrics.md` §5).
 
 Source: PR https://github.com/TrenchersAI/solana-terminal/pull/3003 (unit P4b, card `ops/P4b-app-metrics.md`). Vocabularies in `crates/st-common/src/ch_metrics.rs`; contract `docs/architecture/st-common.md` "ClickHouse app-side scoreboard"; PromQL `docs/architecture/clickhouse-observability.md` §10. Per pod; no label is ever a mint, wallet or user.
 

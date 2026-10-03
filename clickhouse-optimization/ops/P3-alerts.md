@@ -1,6 +1,6 @@
 # P3 · Alerts that were missing
 
-**Opened:** 2026-10-01 · **Done:** — · **Verdict:** APPLIED-UNMEASURED (PR open to `dev`, not merged; rules load on the next deploy-frankfurt run after merge)
+**Opened:** 2026-10-01 · **Done:** 2026-10-03 · **Verdict:** DONE (merged #2966, loaded on prod with main 200010ba4; first 24 h measured 2026-10-03 14:02 UTC; one follow-up: the `ClickHouseDiskBusy` pager decision after units 7 + 16)
 **Evidence folder:** `evidence/2026-10-01-P3/` (every number below is a `prom_query` against prod Prometheus on 2026-10-01 ~05:20 UTC through the read-only ops MCP; the queries are reproduced inline so they are re-runnable)
 
 ## 1. What it is
@@ -64,22 +64,22 @@ clickhouse:parts_created_per_hour:baseline7d                        # expect ~25
 
 | Rule | Expected initial state (from §2's numbers) | Measured after deploy | Source |
 |---|---|---|---|
-| `ClickHousePartsPerPartitionHigh` | **firing** (330 > 150) until unit 21 | | `ALERTS` |
-| `ClickHouseQueryTimeouts` | **firing** most hours (34% of hours > 100/h) until units 7 + 16 | | `ALERTS` |
-| `ClickHouseDiskBusy` | **firing** for stretches (above 0.7 46% of the time) until units 7 + 16 | | `ALERTS` |
-| `ClickHouseInsertParseErrors` | **firing** in bursts daily (~300/day) until the producer is found | | `ALERTS` |
-| `ClickHouseFlushContract` | quiet (786/h vs 1,080/h) | | `ALERTS` |
-| `ClickHouseNewPartsRateHigh` | quiet (18.6 k/h vs 2 x 24.9 k/h) | | `ALERTS` |
-| `ClickHouseReadonlyRejections` | quiet (0 in 6h) | | `ALERTS` |
-| `ClickHouseMutationBacklog` | quiet | | `ALERTS` |
-| `ClickHouseMutationsThrottled` | quiet (0 delayed / 0 rejected over 7d) | | `ALERTS` |
-| `ClickHouseQueryTimeoutsBurst` | as the old 15m `ClickHouseQueryTimeouts` (bursts > 50/15m) | | `ALERTS` |
-| `prometheus_rule_group_rules{rule_group=~".*optimization.*"}` | 12 | | prom_query |
+| `ClickHousePartsPerPartitionHigh` | **firing** (330 > 150) until unit 21 | firing now (70 samples/24 h) ✓ as expected | `ALERTS` |
+| `ClickHouseQueryTimeouts` | **firing** most hours (34% of hours > 100/h) until units 7 + 16 | firing now (29 samples/24 h) ✓ as expected | `ALERTS` |
+| `ClickHouseDiskBusy` | **firing** for stretches (above 0.7 46% of the time) until units 7 + 16 | fired in stretches (32 samples/24 h), not firing at 14:02 ✓ | `ALERTS` |
+| `ClickHouseInsertParseErrors` | **firing** in bursts daily (~300/day) until the producer is found | fired in bursts (119 samples/24 h) ✓ | `ALERTS` |
+| `ClickHouseFlushContract` | quiet (786/h vs 1,080/h) | quiet ✓ | `ALERTS` |
+| `ClickHouseNewPartsRateHigh` | quiet (18.6 k/h vs 2 x 24.9 k/h) | quiet ✓ | `ALERTS` |
+| `ClickHouseReadonlyRejections` | quiet (0 in 6h) | quiet ✓ | `ALERTS` |
+| `ClickHouseMutationBacklog` | quiet | quiet ✓ | `ALERTS` |
+| `ClickHouseMutationsThrottled` | quiet (0 delayed / 0 rejected over 7d) | quiet ✓ | `ALERTS` |
+| `ClickHouseQueryTimeoutsBurst` | as the old 15m `ClickHouseQueryTimeouts` (bursts > 50/15m) | fired in bursts (25 samples/24 h) ✓ | `ALERTS` |
+| `prometheus_rule_group_rules{rule_group=~".*optimization.*"}` | 12 | **12** ✓; all 12 rules health=ok; `clickhouse:writer_max_batch_age_seconds{table="trades"}` = 5 ✓; `parts_created_per_hour:baseline7d` = 25,566 ✓ (day-one ~25 k) | prom_query |
 
 "Tested by a synthetic condition" (the plan's done-when): the promtool cases ARE the synthetic conditions (each rule driven at the incident's measured level and at the steady state); the live confirmation is the four expected-red rules firing on day one with the values above.
 
 ## 6. Verdict
-APPLIED-UNMEASURED pending merge. DONE requires: the PR merged, `prometheus_rule_group_rules` = 10, the four expected-red rules firing with the values in §5 and the five expected-quiet rules not firing over the first 24h, and the `ClickHouseDiskBusy` `pager:` decision revisited after units 7 and 16.
+**DONE 2026-10-03** (evidence `evidence/2026-10-02-post-deploy/``prometheus.txt`): merged, 12 rules loaded and healthy, the four expected-red rules fired, the five expected-quiet rules stayed quiet for 24 h. Still open: revisit the `ClickHouseDiskBusy` `pager:` decision after units 7 and 16. Original criterion: DONE requires: the PR merged, `prometheus_rule_group_rules` = 10, the four expected-red rules firing with the values in §5 and the five expected-quiet rules not firing over the first 24h, and the `ClickHouseDiskBusy` `pager:` decision revisited after units 7 and 16.
 
 ## 7. Final document update
 `final-production-clickhouse.md` §L: the eight sketches marked LIVE (pending merge) with their final expressions; §C row 10's "no alerts on the signals that mattered" closed for these eight. LEDGER row P3 updated with the PR URL. (Both edits are for the program owner; this card does not touch other files in `architect/`.)

@@ -1,6 +1,6 @@
 # P1 · Backups and restore drill
 
-**Opened:** 2026-10-01 · **Done:** — · **Verdict:** IN PROGRESS (Azure half done; secrets PR open; rollout + drill are hand steps)
+**Opened:** 2026-10-01 · **Done:** — · **Verdict:** IN PROGRESS (Azure half done; secrets PR #2962 was closed unmerged, so the sidecar secrets are still unset, checked 2026-10-03 with no `ch-backup-api-auth` secret in `trenchers` or `monitoring`; `clickhouse-0` still runs 1 container, no backup sidecar; secrets, rollout and drill are hand steps)
 **Evidence folder:** `evidence/2026-10-01-P1/` (commands and outputs below are the evidence; all read-only checks reproducible)
 
 ## 1. What it is

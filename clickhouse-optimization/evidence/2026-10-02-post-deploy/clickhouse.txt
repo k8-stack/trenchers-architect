@@ -1,0 +1,65 @@
+run at 2026-10-03 14:00:51 UTC
+## P2 q1 anonymous SELECTs since 14:00 UTC (deploy 13:22)
+anonymous	total	pct
+1273	1545668	0.082
+## P2 anonymous by user/client (who is still unstamped)
+user	client_name	http_user_agent	c
+ops_mcp_ro			1083
+trenchers	ClickHouse client		191
+## P2 q2 families and variants
+s	calls	variants
+terminal_completeness	286618	1
+persist_insert	204641	25
+chart_1s	166000	3
+token_card_lookup	162849	2
+mint_daily_counters	137964	6
+holder_book_meta_lookup	134656	2
+graduations_lookup	123003	2
+creates_lookup	97029	3
+holder_meta	61217	3
+coverage_lookup	50962	6
+ath_seed	34181	4
+cohort_backfill	32883	5
+exec_fee	28513	1
+chart_1m	23770	4
+terminal_marks	21034	14
+creator_repair	19943	4
+trades_insert	19480	1
+chart_trades_exist	18644	1
+pool_topology	17437	5
+cohort_birth	15934	2
+identity_lookup	15775	4
+persist_probe	15577	12
+counters_rebuild	13471	3
+insider_graph	12484	2
+redrive	10995	8
+api_identity_lookup	9555	3
+live_frontier	8647	2
+search_mint_in	6926	15
+holder_state_owners	5721	34
+candle_repair	5157	18
+candle_trust	4835	9
+wt_token_identity	4085	2
+consistency_jobs	3427	9
+transfers_backfill	3372	7
+slot_ledger	3337	11
+restart_gap	2884	3
+dev_ratio	2120	28
+top_traders	2037	3
+	1930	896
+unattributed	1617	7
+## P2 distinct shapes seen / unattributed
+shapes	unattributed	other	count()
+91	1617	0	1809869
+## P4a ops tables
+max(hour)	count()
+2026-10-03 12:00:00	1136
+day	measure	value	measured_at
+2026-10-02	forked_signatures	455	2026-10-03 00:20:02
+2026-10-02	forked_rows	956	2026-10-03 00:20:02
+2026-10-02	dup_rows_sig_evt	476	2026-10-03 00:20:11
+2026-10-02	dup_rows_full_key	0	2026-10-03 00:20:11
+2026-10-01	forked_signatures	725	2026-10-02 18:48:56
+2026-10-01	forked_rows	1469	2026-10-02 18:48:56
+2026-10-01	dup_rows_sig_evt	728	2026-10-02 18:49:05
+2026-10-01	dup_rows_full_key	0	2026-10-02 18:49:05

@@ -1,6 +1,6 @@
 # P4b · Live scoreboard, app side: ClickHouse metrics in st-indexerd and st-api
 
-**Opened:** 2026-10-02 · **Done:** — · **Verdict:** APPLIED-UNMEASURED (PR open to `dev`, not merged; series appear on production with the first st-indexerd / st-api deploy after merge)
+**Opened:** 2026-10-02 · **Done:** 2026-10-03 · **Verdict:** DONE (merged #3003, live with main 200010ba4; §5 measured 2026-10-03 14:01 UTC). Original note: series appear on production with the first st-indexerd / st-api deploy after merge)
 **Evidence folder:** post-deploy numbers go in `evidence/<deploy date>-P4b/`
 **PR:** https://github.com/TrenchersAI/solana-terminal/pull/3003 (branch `feat/ch-app-metrics`), task CI: https://github.com/TrenchersAI/solana-terminal/actions/runs/36978802486 (green; full-workspace clippy green in run 36976306911)
 
@@ -84,7 +84,20 @@ To run within 24 h of the first prod deploy of st-indexerd and st-api containing
 | `increase(st_indexer_ch_writer_abandoned_events_total[1d])` after a rollout | the loss F-162 described, now counted | |
 
 ## 6. Verdict
-**APPLIED-UNMEASURED.** Code and docs in the PR, task CI result in the PR; not merged, not deployed. Moves to DONE when §5 is filled from production.
+Measured 2026-10-03 14:01 UTC (evidence `evidence/2026-10-02-post-deploy/``prometheus.txt`; jobs `st-indexerd-metrics` 4,723 series, `st-api-metrics` 557):
+- **Families present:** 31 metric names ✓.
+- **Interactive p95 (1 h):** search_mint_in 481 ms, tape_page 241 ms, trader_funders 238 ms, dev_tokens 237 ms, identity_lookup 231 ms, terminal_marks 100 ms, chart_1m 86 ms, mint_daily_counters 69 ms, chart_1s 49 ms ✓.
+- **Client-side losses (24 h):** cancelled counters_rebuild 2,525, coverage_lookup 337, dev_tokens 36, trader_funders 10; st-api wt_token_identity 1. These are the losses query_log under-counts. counters_rebuild is Q-R1a's target; coverage_lookup is Q-C1's.
+- **other/unattributed shapes:** none in the last hour ✓.
+- **Candles p95 by source:** 1S mv 43 ms, raw 98 ms, page 190 ms; 60 mv 204 ms. The ring shows no traffic in the hour.
+- **Cache hit ratio:** chart_probe_negative 74 %, st-api kol_day_chunk 97 %; search_unknown_mint 0 % (no repeats in the hour).
+- **Writer channel fill:** max 0 ✓.
+- **Median rows per insert:** trades 1,349, holder_state 377, trades_unpriced 82, transfers 73, holder_book_meta 54; coverage 4.6, creates 5.2, token_card 9.5, graduations 0.6, watermark 0.5. Tiny parts feed Stage W and the MOVE-OUT list.
+- **trades flushes per hour:** age 1,440, barrier 327 ✓ (mostly age, as expected).
+- **Live ingest freshness p95:** 8.6 s. That is above the "few seconds" expectation, so it is an observation for Stage W.
+- **Abandoned writer events (1 d):** 0 ✓.
+
+**DONE 2026-10-03.** Original criterion: moves to DONE when §5 is filled from production.
 
 ## 7. Final document update
 None by this agent (`final-production-clickhouse.md` and LEDGER.md are the parent's). Suggested: §L/§O observability rows cite this card; TELEMETRY.md "## App side (P4b)" lists every family.

@@ -1,0 +1,214 @@
+run at 2026-10-03 14:01:32 UTC
+## P3
+### prometheus_rule_group_rules{rule_group=~".*optimization.*"}
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+### ALERTS{alertstate="firing",alertname=~"ClickHouse(FlushContract|NewPartsRateHigh|QueryTimeouts|QueryTimeoutsBurst|ReadonlyRejections|InsertParseErrors|DiskBusy|MutationBacklog|MutationsThrottled|PartsPerPartitionHigh)"}
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+### count by (alertname) (count_over_time(ALERTS{alertstate="firing",alertname=~"ClickHouse(FlushContract|NewPartsRateHigh|QueryTimeouts|QueryTimeoutsBurst|ReadonlyRejections|InsertParseErrors|DiskBusy|MutationBacklog|MutationsThrottled|PartsPerPartitionHigh)"}[24h]))
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+### max_over_time(ALERTS{alertstate="firing",alertname=~"ClickHouse(FlushContract|NewPartsRateHigh|QueryTimeouts|QueryTimeoutsBurst|ReadonlyRejections|InsertParseErrors|DiskBusy|MutationBacklog|MutationsThrottled|PartsPerPartitionHigh)"}[24h])
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+### clickhouse:writer_max_batch_age_seconds
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/usr/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+### clickhouse:parts_created_per_hour:baseline7d
+  {'__name__': 'clickhouse:parts_created_per_hour:baseline7d'} 25566.173366
+## P4a
+### count(count by (__name__) ({__name__=~"clickhouse:scoreboard:.*"}))
+  {} 38
+### sum by (result) (increase(st_indexer_ch_scoreboard_refresh_total[1h]))
+  {} 24.201680672
+### clickhouse:scoreboard:export_age_seconds
+  {'__name__': 'clickhouse:scoreboard:export_age_seconds'} 3647.1229999
+### clickhouse:scoreboard:window_hours
+  {'__name__': 'clickhouse:scoreboard:window_hours'} 24
+### clickhouse:scoreboard:family_rows_per_call:24h{shape="_all"}
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'chart_1d', 'shape': '_all'} 525002.42857
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'chart_1h', 'shape': '_all'} 803344.51539
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'chart_1m', 'shape': '_all'} 39473.932227
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'chart_1s', 'shape': '_all'} 9864.2790625
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'counters', 'shape': '_all'} 12161548.812
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'point_coverage', 'shape': '_all'} 40756.043304
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'point_creates', 'shape': '_all'} 69227.933356
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'point_graduations', 'shape': '_all'} 31638.490034
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'point_holder_book_meta', 'shape': '_all'} 64184.376229
+  {'__name__': 'clickhouse:scoreboard:family_rows_per_call:24h', 'family': 'point_mint_daily', 'shape': '_all'} 232934.73495
+### topk(8, clickhouse:scoreboard:family_read_bytes:24h)
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'counters', 'shape': '_all'} 238202749851
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'counters', 'shape': 'counters_rebuild'} 227998051813
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'point_mint_daily', 'shape': '_all'} 170244281902
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'point_mint_daily', 'shape': 'mint_daily_counters'} 145679108899
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'counters', 'shape': '9599371870107165099'} 847857786121
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'point_coverage', 'shape': '_all'} 642940456557
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'point_coverage', 'shape': 'terminal_completeness'} 620345661897
+  {'__name__': 'clickhouse:scoreboard:family_read_bytes:24h', 'family': 'point_holder_book_meta', 'shape': '_all'} 480840433499
+## P4b
+### count(count by (__name__) ({__name__=~"st_(indexer|api)_ch_query_.*|st_indexer_candles_.*|st_indexer_ch_(cache_requests|insert_rows|flushes|ingest_freshness|writer_.*)_.*|st_api_ch_cache_requests_total"}))
+  {} 31
+### topk(12, histogram_quantile(0.95, sum by (shape, le) (rate(st_indexer_ch_query_duration_seconds_bucket{lane="interactive"}[1h]))))
+  {'shape': 'search_mint_in'} 0.4809975926
+  {'shape': 'tape_page'} 0.2413265306
+  {'shape': 'trader_funders'} 0.2377916519
+  {'shape': 'dev_tokens'} 0.2373031858
+  {'shape': 'identity_lookup'} 0.2311891891
+  {'shape': 'terminal_marks'} 0.0999416342
+  {'shape': 'chart_carry_close'} 0.0975
+  {'shape': 'chart_from_trades'} 0.0968283177
+  {'shape': 'chart_1m'} 0.0856617647
+  {'shape': 'mint_daily_counters'} 0.0689583333
+  {'shape': 'chart_1s'} 0.0490094770
+  {'shape': 'chart_trades_exist'} 0.0374239864
+### sum by (shape, outcome) (increase(st_indexer_ch_query_duration_seconds_count{outcome=~"timeout|cancelled|error"}[24h])) > 10
+  {'outcome': 'cancelled', 'shape': 'counters_rebuild'} 2524.9195709
+  {'outcome': 'cancelled', 'shape': 'coverage_lookup'} 337.37206610
+  {'outcome': 'cancelled', 'shape': 'dev_tokens'} 35.576112848
+  {'outcome': 'cancelled', 'shape': 'trader_funders'} 10.032086612
+### sum by (shape, outcome) (increase(st_api_ch_query_duration_seconds_count{outcome=~"timeout|cancelled|error"}[24h])) > 0
+  {'outcome': 'cancelled', 'shape': 'wt_token_identity'} 1.0333333333
+### sum(rate(st_indexer_ch_query_duration_seconds_count{shape=~"other|unattributed"}[1h])) / sum(rate(st_indexer_ch_query_duration_seconds_count[1h]))
+### histogram_quantile(0.95, sum by (resolution, source, le) (rate(st_indexer_candles_request_duration_seconds_bucket[1h])))
+  {'resolution': '60', 'source': 'mv'} 0.2039655172
+  {'resolution': '60', 'source': 'raw'} NaN
+  {'resolution': '1S', 'source': 'error'} NaN
+  {'resolution': '15S', 'source': 'mv'} 0.0966642869
+  {'resolution': '5', 'source': 'mixed'} NaN
+  {'resolution': '15S', 'source': 'page'} NaN
+  {'resolution': '1S', 'source': 'raw'} 0.0975
+  {'resolution': '60', 'source': 'none'} NaN
+  {'resolution': '1S', 'source': 'ring'} NaN
+  {'resolution': '1S', 'source': 'mv'} 0.0429450000
+  {'resolution': '1S', 'source': 'page'} 0.1899999999
+  {'resolution': '1S', 'source': 'mixed'} 0.0679310344
+  {'resolution': '5', 'source': 'none'} NaN
+  {'resolution': '5S', 'source': 'mixed'} 0.0888888888
+  {'resolution': '30S', 'source': 'mv'} NaN
+  {'resolution': '1S', 'source': 'none'} 0.0004762349
+  {'resolution': '1', 'source': 'mv'} 0.0875016254
+  {'resolution': '5', 'source': 'mv'} 0.0975
+  {'resolution': '15S', 'source': 'mixed'} 0.02425
+  {'resolution': '1', 'source': 'mixed'} NaN
+  {'resolution': '5S', 'source': 'mv'} 0.0588157894
+  {'resolution': '30S', 'source': 'page'} NaN
+  {'resolution': '5S', 'source': 'page'} 0.2124999999
+### sum by (cache) (rate(st_indexer_ch_cache_requests_total{result="hit"}[1h])) / sum by (cache) (rate(st_indexer_ch_cache_requests_total[1h]))
+  {'cache': 'chart_probe_negative'} 0.7407365310
+  {'cache': 'search_unknown_mint'} 0
+### sum by (cache) (rate(st_api_ch_cache_requests_total{result="hit"}[1h])) / sum by (cache) (rate(st_api_ch_cache_requests_total[1h]))
+  {'cache': 'kol_day_chunk'} 0.9666666666
+### max(st_indexer_ch_writer_channel_fill_ratio)
+  {} 0
+### histogram_quantile(0.5, sum by (table, le) (rate(st_indexer_ch_insert_rows_bucket[1h])))
+  {'table': 'transfers'} 72.911184210
+  {'table': 'cohorts'} 7.8478260869
+  {'table': 'watermark'} 0.5088161209
+  {'table': 'holder_snapshots'} 0.8923076923
+  {'table': 'coverage'} 4.5502955815
+  {'table': 'wallet_links'} 15.880681818
+  {'table': 'token_card'} 9.5065316347
+  {'table': 'token_boosts'} 5.5
+  {'table': 'exec_fee_inflated'} 2.75
+  {'table': 'wallet_transfers'} 0.5
+  {'table': 'trades'} 1349.3870402
+  {'table': 'holder_book_meta'} 54.359886201
+  {'table': 'holder_state'} 376.75276752
+  {'table': 'creates'} 5.2180355630
+  {'table': 'dex_orders'} 1
+  {'table': 'fee_claims'} 5.1661911554
+  {'table': 'trades_unpriced'} 82.481041165
+  {'table': 'slot_expected'} 55
+  {'table': 'dex_checked'} 4.3157894736
+  {'table': 'graduations'} 0.6050632911
+### sum by (table, reason) (increase(st_indexer_ch_flushes_total{table="trades"}[1h]))
+  {'reason': 'age', 'table': 'trades'} 1440
+  {'reason': 'barrier', 'table': 'trades'} 326.72268907
+### histogram_quantile(0.95, sum by (le) (rate(st_indexer_ch_ingest_freshness_seconds_bucket{producer="live"}[15m])))
+  {} 8.5754411001
+### increase(st_indexer_ch_writer_abandoned_events_total[1d])
+  {'kind': 'other'} 0
+  {'kind': 'trade'} 0
+  {'kind': 'other'} 0
+  {'kind': 'trade'} 0
+  {'kind': 'other'} 0
+  {'kind': 'trade'} 0
+  {'kind': 'other'} 0
+  {'kind': 'trade'} 0
+## P3 (re-run 14:02:01 UTC)
+### prometheus_rule_group_rules{rule_group=~".*optimization.*"}
+  {'rule_group': '/etc/prometheus/rules/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-0/monitoring-clickhouse-program-alerts-f2dd07ec-e2a3-4174-988a-bba274463500.yaml;trenchers.clickhouse.optimization'} 12
+### ALERTS{alertstate="firing",alertname=~"ClickHouse(FlushContract|NewPartsRateHigh|QueryTimeouts|QueryTimeoutsBurst|ReadonlyRejections|InsertParseErrors|DiskBusy|MutationBacklog|MutationsThrottled|PartsPerPartitionHigh)"}
+  {'alertname': 'ClickHousePartsPerPartitionHigh', 'severity': 'warning'} 1
+  {'alertname': 'ClickHouseQueryTimeouts', 'severity': 'warning'} 1
+### sum by (alertname) (count_over_time(ALERTS{alertstate="firing",alertname=~"ClickHouse(FlushContract|NewPartsRateHigh|QueryTimeouts|QueryTimeoutsBurst|ReadonlyRejections|InsertParseErrors|DiskBusy|MutationBacklog|MutationsThrottled|PartsPerPartitionHigh)"}[24h]))
+  {'alertname': 'ClickHouseDiskBusy'} 32
+  {'alertname': 'ClickHouseInsertParseErrors'} 119
+  {'alertname': 'ClickHousePartsPerPartitionHigh'} 70
+  {'alertname': 'ClickHouseQueryTimeouts'} 29
+  {'alertname': 'ClickHouseQueryTimeoutsBurst'} 25
+### clickhouse:writer_max_batch_age_seconds
+  {'table': 'trades'} 5
+### sum by (result) (increase(st_indexer_ch_scoreboard_refresh_total[1h]))
+  {} 24.201680672

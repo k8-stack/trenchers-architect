@@ -1,6 +1,6 @@
 # P2 · Query attribution: `log_comment` shape ids on every statement
 
-**Opened:** 2026-10-01 · **Done:** — · **Verdict:** APPLIED-UNMEASURED (PR open to `dev`, not merged; the comment appears on production with the first st-indexerd / st-api deploy after merge, the rollup column with the next hand `kubectl apply` of the rollup manifest)
+**Opened:** 2026-10-01 · **Done:** 2026-10-03 · **Verdict:** DONE (merged #2967, live on prod since main 200010ba4 at 13:22 UTC 2026-10-02; measured 2026-10-03 14:00 UTC). Original note: the comment appears on production with the first st-indexerd / st-api deploy after merge, the rollup column with the next hand `kubectl apply` of the rollup manifest)
 **Evidence folder:** `evidence/2026-10-01-verification/` (current state: `verify-review-prod.md`, `verify-review-code.md`); post-deploy numbers go in `evidence/<deploy date>-P2/`
 
 ## 1. What it is
@@ -34,7 +34,7 @@ Every statement attributable to one named family with zero anonymous reads, by c
 - Not attributed per call site (carry the client-level family or `shape=unattributed`, never empty): the schema DDL and probes in `persistence/clickhouse.rs` (on `schema_boot` / `schema_gate` / writer clients), the module-internal reads of `slot_ledger`, `redrive`, `consistency_jobs`, `ch_burn_ledger`, `gap_queue`, `recount`, `cold_export`, `token_card_backfill` (each on its module's family), the one-shot `bin/*` repair tools (`repair_bin`). The second verification query lists whatever still reads `unattributed`.
 
 ## 5. Measured after (production, dated)
-Not yet measured: pending merge and deploy. Run on production the day after the deploy:
+Measured 2026-10-03 14:00 UTC over 2026-10-02 14:00 → now (~24 h after deploy), admin kubectl `--readonly 1`; raw output in `evidence/2026-10-02-post-deploy/``clickhouse.txt`. Queries as run the day after the deploy:
 
 ```sql
 -- 1. Anonymous reads: expect 0.
@@ -51,12 +51,12 @@ GROUP BY s ORDER BY 2 DESC LIMIT 30;
 
 | Measure | Before | After | Source |
 |---|---|---|---|
-| SELECTs with `log_comment = ''` (share) | 100 % | — | query 1 |
-| families visible by name (top 30) | 0 | — | query 2 |
-| statements reading `shape=unattributed` | n/a | — | query 2 |
+| SELECTs with `log_comment = ''` (share) | 100 % | **0.08 %** (1,273 of 1,545,668), all human: `ops_mcp_ro` 1,083 + `clickhouse-client` 191; app statements 0 | query 1 |
+| families visible by name (top 30) | 0 | **91 shape ids seen**; top by calls `terminal_completeness` 287 k, `persist_insert` 205 k, `chart_1s` 166 k, `token_card_lookup` 163 k | query 2 |
+| statements reading `shape=unattributed` | n/a | **1,617 of 1.81 M (0.09 %)**, 7 SQL variants; `other` 0 | query 2 |
 
 ## 6. Verdict
-APPLIED-UNMEASURED: code, tests, rollup and docs in one PR to `dev`, not merged. DONE when query 1 returns 0 on production and query 2 shows named families with `unattributed` a small remainder.
+**DONE 2026-10-03.** Both conditions hold on prod: no app SELECT is anonymous, and `unattributed` is 0.09 %. Follow-up (small, not blocking): name the 7 `unattributed` variants. Original criterion: DONE when query 1 returns 0 on production and query 2 shows named families with `unattributed` a small remainder.
 
 ## 7. Final document update
 None yet (no edits outside this card in this unit). After the measurement: §B.1 / §F rows "no read carries a log_comment" / "100 % anonymous reads" in `final-production-clickhouse.md`, and a LEDGER row.
