@@ -17,6 +17,15 @@ How to reopen a session: `claude --resume <session-id>` (from `/home/anand/Trenc
 | 2026-10-02 | Read T7 phantom-trade data for F-001; looked up the phase session IDs below |
 | 2026-10-03 | Added "Linear tracking" to `redesign/FINDINGS.md`; re-verified every finding against prod `200010ba4`; closed 39 Linear issues as Done with evidence; applied status corrections to the ledgers; filed F-229, F-230, OQ-S29, OQ-S30 (TRE-5778..TRE-5781); published the triage page https://claude.ai/artifact/GH1fqnPMsCJ29xwimJqHw1 |
 
+## Live-data sweep + fixing-linear-50 session
+
+**Session ID:** `86e685cc-7bfa-4928-97b9-d96e1915fb21`
+**Started:** 2026-10-03 · **Last active:** 2026-10-03
+
+| Date | What this session did |
+|---|---|
+| 2026-10-03 | Found the PRESSURE token (ATH ~$742k) a PostHog user opened; verified the "candles 1 s early vs Axiom" report on live data and filed **F-176** → TRE-5771 (fix PR st#3037 by another session); ran the live-data sweep (8 parallel lanes + round 2, every S1/S2 re-checked on prod): **F-177..F-228** (53 findings), T53-T76, OQ-S1..S28 in `redesign/FINDINGS.md` / `TELEMETRY.md`; created 51 Linear issues **TRE-5783..TRE-5835** (assigned to Sahil, sprint 11, priority = fix order by user impact); wrote `redesign/2026-10-03-sweep-triage.md`; created `redesign/fixing-linear-50/` (`issue.md`, `progress-up-to-10.md`, `PROMPT.md` explain-then-fix session prompt); was about to start issue #1 (TRE-5830 / F-226) |
+
 ## Azure pager + st-ai model triage session
 
 **Session ID:** `ed0a124f-5fb6-4ade-a72b-d3f64a00684a`
