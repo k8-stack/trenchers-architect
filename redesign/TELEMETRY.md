@@ -122,6 +122,8 @@ measurement, ship it, and come back to real numbers. When we return months later
 | T71 | `st_indexer_pumpswap_deferred_route_check_total{outcome=hit|miss}` inside `park(|| mint_for_pool(pool).is_some(), …)` and a WARN sample (pool, mint, age) when a parked pool becomes routed without a replay; `deferred_dropped_total{reason="pool_cap"}` per pool bucket | Why 1.09 M parked fills produced 7 replays | F-218 | PROPOSED 2026-10-03 |
 | T72 | check: FE label of the `portfolio_snapshots` series (`src/components/portfolio/*`) vs what `value_positions` sums; `portfolio_snapshot_zero_total{reason=no_positions|unpriced}` | Is the $0 snapshot series shown as 'portfolio value' to SOL-only holders | OQ-S23 | PROPOSED 2026-10-03 |
 | T73 | `rakeback_claims_inflight_age_seconds` (gauge: oldest pending/sent claim) + alert > 10 min; `rakeback_float_lamports` vs max claimable (alert float < max) | Stuck claims and float depletion before users hit them | F-220, F-221 | PROPOSED 2026-10-03 |
+| T75 | `st_indexer_window_decay_due_cards` (gauge: due-set size), `st_indexer_window_decay_oldest_due_age_seconds` (gauge), `st_indexer_window_decay_repaints_total`, and `st_indexer_served_window_stale_total{window=5m|1h}` (served card whose newest trade is older than the window yet the window is non-zero) | Is the decay sweep starved; how long do idle cards serve frozen windows | F-226, F-155 | PROPOSED 2026-10-03 |
+| T76 | `st_indexer_card_counter_invariant_violations_total{kind=tx_ne_buys_plus_sells|counted_gt_displayed|window_gt_lifetime}` at the card commit door | Where displayed lifetime counters lose increments | F-228, F-127 | PROPOSED 2026-10-03 |
 
 ---
 
@@ -698,6 +700,9 @@ joining metrics/tables we have; `check` = cannot be a runtime metric (code, conf
 | F-223 | S3 | query | `user_positions` with `total_bought_tokens = 0 AND total_sold_tokens > 0` (30 pairs, 6.132 SOL on 2026-10-03) |
 | F-224 | S3 | query | `user_positions WHERE mint = 'So111…'` (4 open on 2026-10-03); `trades WHERE token_mint = 'So111…'` (19) |
 | F-225 | S3 | check | `trades.price_usd` NULL share (86% of buys on 2026-10-03); realized USD recomputed at fill rate vs served |
+| F-226 | S1 | query + NEW T75 | board cards' served 5m counts vs `pulse.trades` over `(T0−300, T0]` (16 of 225 over by > 10% on 2026-10-03); sweep gauges = T75 |
+| F-227 | S3 | query | per mint: served 5m buys/sells/volume vs ClickHouse legs and gross volume; share of signatures with both a `pumpswap_buy` and a `pumpswap_sell` (3,227 of 3,445 on PEXRA) |
+| F-228 | S3 | query + NEW T76 | board cards violating `tx == buys + sells + 1` (5 of 225 on 2026-10-03); counted tally above displayed; T76 |
 
 Coverage: F-001..F-091 minus retracted/unused, every one with a measurement or a named check, EXCEPT F-088 and F-089 (Phase 4, added by another session 2026-09-26; not yet mapped here).
 
