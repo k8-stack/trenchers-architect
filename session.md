@@ -94,6 +94,27 @@ How to reopen a session: `claude --resume <session-id>` (from `/home/anand/Trenc
 |---|---|
 | 2026-10-03 | Read TRE-5771 / F-176 (non-PumpSwap live trades stamped with the previous slot's second, 1s candles one second early vs Axiom); built PR st#3037 into dev: first as a ~400 ms hold-until-BlockMeta (5 Greptile rounds to 5/5), then, on Anand's request for zero added latency, redesigned to a Clock-sysvar slot clock (stream A subscribes to the Clock account, router records each slot's time before lane dispatch, rows stamped at receipt, pump.fun curve uses its event clock); Greptile 5/5 + gate green on `470608646`, awaiting code-owner review; added telemetry T53 and updated F-176, `TELEMETRY.md`, the `st-indexerd.md` architecture doc and TRE-5771 in Linear |
 
+## TRE-5830 / F-226 fix session (frozen 5m windows on idle cards)
+
+**Session ID:** `c28e06c9-b3e4-46ab-b553-815cb9d90b30`
+**Started:** 2026-10-03 · **Last active:** 2026-10-03
+
+| Date | What this session did |
+|---|---|
+| 2026-10-03 | Item #1 of `redesign/fixing-linear-50/progress-up-to-10.md`. Phase 1: re-measured on prod `9708c2e71` at 13:20:16Z: 15 of 221 board cards over-state 5m by > 10% (sweep: 16 of 225); 12 of those 15 equal ClickHouse exactly over (last trade − 300 s, last trade], so the window froze at the last trade; ~1,346 mints cross a window boundary per 15 s vs a sweep budget of 256. Saved the re-runnable check in `redesign/fixing-linear-50/f226/`; appended the baseline to FINDINGS F-226, the TELEMETRY map and the progress log (architect `3722b0b`). Recommended fix A (per-tick board-card decay lane, no 60 s skip, ranker advances to now, T75 gauges). Waiting for "go" |
+
+## Public MCP server (st-mcp) session
+
+**Session ID:** `ba1d6257-17c5-4a67-a785-704211c54cb3`
+**Started:** 2026-09-30 · **Last active:** 2026-10-03
+
+| Date | What this session did |
+|---|---|
+| 2026-09-30 | Explored st-botd and st-ai end to end (architecture, risks, live health) |
+| 2026-10-01 | Designed and built the public MCP server: st-mcpd (crate st-mcp), st-api OAuth 2.1 + gate, st-ai delegation, FE consent/approval/Connected apps (st#2950/2952/2954/2955/2956, fe#7120); 4 review rounds; branch `mcp-integration`, deployed to staging with all switches on; owner UX decisions (name-only API keys, one-click connect, no consent screen, live approvals off); Agent API page; Claude pre-filled "Add custom connector" deep link |
+| 2026-10-02 | Fixed st-mcpd Origin guard (Claude/ChatGPT) and ChatGPT CIMD sign-in; merged MCP into dev (st#2999), review fixes (st#3001), double-transfer fix (st#3008), watchlist Decimal (st#3012), ChatGPT directory package (st#3010), Grok/Gemini/Le Chat origins (st#3013); fe#7261 merged; Agent API redesign (fe#7281) + Grok, Gemini, Le Chat and 9 dev tools on `roni/ui-polish` (abhi.trenchers.ai); fixed MCP findings on promotion st#2995 |
+| 2026-10-03 | fe#7302 (PAT secret bound to its account), fe#7163 MCP findings, fe#7281 and fe#7359 to 5/5; **production MCP live**: prod MCP secrets (st#3038/#3039), issuer fixed to `api-production.trenchers.ai` (st#3053), FE prod MCP URL (fe#7453), Cloudflare `mcp.trenchers.ai` → st-mcpd LB + flexible-SSL rule, `mcp_access` = everyone; verified end to end |
+
 ## Other redesign sessions (found 2026-10-02)
 
 | Date started | Session ID | What it was |
