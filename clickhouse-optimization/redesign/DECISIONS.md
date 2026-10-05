@@ -11,10 +11,14 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | 1 | Counter accuracy | **DECIDED 2026-10-05** (D1) | Exact. No overcount is acceptable. Remove the cost by redesign, not by weakening the check |
 | 1a | Exact against what | **DECIDED 2026-10-05** (D1a) | The canonical, de-duplicated set of valid, finalized trades. Phantom trades do not count; counting them today is a defect to fix upstream |
 | 1b | Exact how soon | **DECIDED 2026-10-05** (D1b) | Continuously. No intentional long settle window; a short processing delay is acceptable; never hours of known-wrong state |
+| 1c | A trade before finality | **DECIDED 2026-10-05** (D1c) | Count it at once in the live counter; reconcile if its block is abandoned. Live state is optimistic; authoritative state converges to the canonical finalized set. The correction is incremental, never a rebuild of the token's history |
 | 2 | Global Fees Paid definition | **DECIDED 2026-10-05** (D2, refined the same day by D2a to D2c) | An exact running total maintained per trade and read as stored state. No raw-history recompute |
 | 2a | Which tokens get full fee history | **DECIDED 2026-10-05** (D2a) | None by default. No historical fee backfill. Accounting starts at an agreed activation point, for actively tracked tokens |
 | 2b | Starting point for older tokens | **DECIDED 2026-10-05** (D2b) | When the token enters the new authoritative fee tracking. The value is a *tracked* total, never called lifetime |
 | 2c | What to show before a baseline exists | **DECIDED 2026-10-05** (D2c) | Unknown / not available. Never a partial value presented as lifetime |
+| 2d | Fee activation point | **DECIDED 2026-10-05** (D2d) | The deployment/activation of the new fee accounting, not a historical date. The activation timestamp or version is recorded |
+| 2e | Existing fee totals at activation | **DECIDED 2026-10-05** (D2e) | Not carried forward blindly. Trusted baseline → initialize from it; no trusted baseline → unknown. The tracked total must support correction |
+| 2f | Display name and semantics | **DECIDED 2026-10-05** (D2f) | A tracked-since value is never presented as lifetime. "Lifetime Fees Paid" only when complete; otherwise "Tracked Fees Paid" or an explicitly documented scope. Unknown stays distinguishable from 0 |
 | 3 to 28 | (see `../workload-map.md` §6) | open (15 partly settled by D1a) | |
 
 ---
@@ -95,8 +99,21 @@ These were option 3 in `workload-map.md` §3A. That option is withdrawn.
 
 **One consequence of D1a and D1b together that needs an answer** (new sub-question 1c, below): trades arrive at Processed commitment within about a second, and finality comes later. "Only finalized trades count" and "updated immediately" pull in different directions for the seconds in between.
 
-**Open sub-question**
-- **1c.** For the seconds before a trade's block is final: should the counter (a) include the trade at once and be corrected if the block is abandoned, so it ticks at live speed and is exact once finality is known, or (b) include the trade only once it is confirmed or final, so it is never wrong but lags by the confirmation time? Either satisfies "exact against the canonical set"; they differ in what a user sees for a few seconds and in what the state must support (a correction downward in (a); today's card counters are raise-only).
+### D1c · A trade before finality (sub-question 1c)
+
+**Decision.** Include the trade immediately in live counters, then reconcile if the block is abandoned. The product does not wait for finality before showing a counter update; the counter follows the live trade stream. Abandoned or forked trades are removed through reconciliation, so the final authoritative counter represents only the canonical, de-duplicated, finalized trade set.
+
+> Live state can be optimistic; authoritative state must converge to the canonical finalized state.
+
+The correction path must be incremental and cheap. It must not require repeatedly rebuilding the token's entire history.
+
+**What it changes in the record.**
+- There are two named states for a counter, and every requirement card says which one a consumer reads: the **live** value (optimistic, follows the stream) and the **authoritative** value (canonical; what verification compares against).
+- A counter must be correctable **downward** by a known amount when a specific trade is retracted. Today's card counters are raise-only (`set_cumulative_counters` refuses a lower value) and the fee total likewise. That constraint cannot survive.
+- A retraction has to be an event the system can act on: "this trade, in this abandoned block, is withdrawn". Today an abandoned block is discovered after the fact by a sampled replay (one random hour a day) and by a ledger of signatures seen at two slots; the correction is a full (token, day) rebuild. D1c replaces "detect later, rebuild" with "know which trades were withdrawn, subtract them".
+- The same model applies to anything additive that counts trades: volumes, buys and sells, the daily rollup, candles' volume and trade count.
+
+**Facts from Step 1 to carry** (MEASURED): the writer already drops the later copy of a forked trade before insert in most cases (27 of 32 sampled fork events were stored once); phantom rows are never removed; the correction lanes that exist today (post-write verify 26.4 TB/day, candle repair 0.8 TB/day plus inserts) are all of the "rebuild from history" kind this decision rules out.
 
 ---
 
@@ -197,10 +214,38 @@ until lifetime history actually exists.
 3. **Existing values at activation.** Cards today hold totals accumulated since 2026-09-16 or since first seen, some lost and restored, and 76,901 above what raw trades support (question 3, open). Activation needs a rule for them: carry over as "tracked since", or reset to unknown.
 4. **Durability is the whole requirement.** A tracked total is only exact if it survives eviction, re-adoption and restart. Losing it cannot be repaired by a raw scan any more (that scan is what this decision removes), so the state must never be the in-memory card alone.
 
-**Open sub-questions**
-- **2d.** What is the activation point: the deploy of the new accounting, or a chosen date?
-- **2e.** At activation, do existing card totals carry over as "tracked since 2026-09-16 / first seen", or does every token start from unknown or zero?
-- **2f.** Does the on-screen name change (for example "Fees paid (tracked)") or carry a marker when the total is not lifetime?
+### D2d · Fee activation point (sub-question 2d)
+
+**Decision.** The activation point is the deployment/activation of the new fee-accounting mechanism. No arbitrary historical date. From that point onward every qualifying trade contributes exactly once to the tracked fee total. The activation timestamp or version is recorded, so the meaning of the tracked total is explicit.
+
+**What it changes in the record.** The state carries the activation marker (a timestamp or a version of the accounting). "Exactly once" is a requirement on the write path: a re-delivered trade (heal, replay, backfill) must not add its fee a second time, which is the same duplicate problem as D1.
+
+### D2e · Existing fee totals at activation (sub-question 2e)
+
+**Decision.** Existing fee-card values are not carried forward blindly. 76,901 cards are known to hold inflated values, so existing card totals cannot automatically become the authoritative baseline. For a token at activation:
+- If a trusted baseline exists, initialize the tracked total from it.
+- If no trusted baseline exists, mark the fee state **unknown**.
+- Never treat a potentially incorrect existing value as authoritative merely to avoid initialization work.
+
+After initialization: new trade → calculate its fee once → increment the exact tracked total. The tracked value must also support correction and reconciliation when necessary.
+
+**What it changes in the record.**
+- Question 3 (will the 76,901 inflated cards be repaired) is overtaken: they are not repaired in place; they are not trusted, and their state at activation follows the rule above.
+- The fee total, like the counters, must be correctable (D1c applies: a retracted trade's fee is subtracted).
+
+### D2f · Display name and product semantics (sub-question 2f)
+
+**Decision.** A tracked-since value is never presented as if it were a lifetime value. If the existing name "Global Fees Paid" is kept, the interface must make the scope clear whenever the value is not lifetime-complete. Preferred distinction:
+- **Lifetime Fees Paid:** only when complete lifetime history is actually known.
+- **Tracked Fees Paid:** fees accumulated from the authoritative activation point.
+
+If the product requires keeping the "Global Fees Paid" label, its scope is documented explicitly, so neither users nor bots read it as lifetime fees. An `unknown` state must remain distinguishable from `0`.
+
+**What it changes in the record.**
+- Every consumer of the value (API fields, WebSocket frames, the bot fee-floor gate, the AI tool that sets the floor, the frontend) must be able to tell unknown from zero and tracked from lifetime. Today an unknown or zero value is one case for the bot gate (both block the buy).
+- The bot gate needs a stated rule for "unknown" and for "tracked since recently" (question 4, still open).
+
+**One point to confirm (sub-question 2g).** D2c and D2e say a token with no trusted baseline is **unknown**; D2c also says that once tracking begins the value is shown normally. For a token that already exists at activation and has no trusted baseline, which is meant after activation: (a) it shows "Tracked Fees Paid: X since activation", starting from zero at the activation point, with the scope visible; or (b) it stays unknown, and only tokens first seen after activation ever show a value? Reading (a) follows D2b and D2d (the accounting start is when the token enters the new tracking, and that start is recorded); reading (b) follows the literal wording of D2e. They differ for every token alive at activation, and for the bots that gate on the value.
 
 ---
 
@@ -208,6 +253,16 @@ until lifetime history actually exists.
 
 > For both counters and fees: do not sacrifice correctness to reduce ClickHouse reads. Instead, define the authoritative source of truth clearly and maintain the required state incrementally so that correctness is cheap.
 
-Two things follow for every later requirement card (Step 2):
+**Implementation principle (Anand, 2026-10-05, with D1c and D2d to D2f):**
+
+> Do the minimum work necessary to maintain an exact authoritative state. Do not repeatedly scan historical ClickHouse data.
+
+- Counters: optimistic live updates plus canonical reconciliation.
+- Fees: a trusted activation baseline, each new trade's fee calculated once, a running total that is durable and correctable.
+- The ClickHouse schema and query design are built around this state model, not around repeated historical aggregation.
+
+Things that follow for every later requirement card (Step 2):
+- Any additive answer (a count, a sum) is specified as **state + increments + retractions**, with the event that retracts named.
+- Each such answer says whether the consumer reads the live value or the authoritative one.
 - Each answer names its **authoritative source of truth** before any storage or query is discussed.
 - Where an answer is a running quantity (a count, a sum, a maximum), the default design question is "what state is maintained incrementally, and where is it durable", not "what do we scan".
