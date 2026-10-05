@@ -68,6 +68,7 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 | `workload-map.md` | **Step 1, complete**: every query family with consumer, freshness, ask vs change rate, verdict; §1 summary, §5 ten recurring causes, §6 the 28 questions, §7 verdicts, §8 the surviving workload (input to Step 2) |
 | `redesign/R1-R2-counters-and-fees.md` | counters and Global Fees Paid: current architecture, why it costs ~36 TB/day, proposed state model, verification, physical organization, queries, benchmark plan B1 to B6 |
 | `redesign/R3-R4-fee-state-and-bots.md` | existing fee values and the bot fee floor: transition, corrections, restart behaviour, bot wire and gate rule, B7 to B9 |
+| `redesign/BACKLOG.md` | approved but deferred units (U1 gate outcome metric, U2 build check) with what is already known |
 | `LEDGER.md` | one row per unit or step, with status and headline numbers |
 | `HAND-STEPS.md` | what only Anand can do, open and done |
 | `final-production-clickhouse.md` | the living target architecture; read its **Changelog** at the top; older sections (§G schema) are candidates, not settled |
@@ -120,13 +121,12 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 
 **Waiting on Anand (do not start these without his go):**
 1. **Product decisions:**
-   - **Q-W:** how the screen shows a fee total that is tracked, not lifetime (`R3-R4` §6).
    - **P2:** how lifetime counters of tokens not seen from birth are shown (`R1-R2` §7).
-   - **P3:** is the fee counted per fill or per transaction (`R1-R2` §7). It must be settled before the amount becomes authoritative.
+   - Settled 2026-10-05: **Q-W deferred** (not ClickHouse scope); **P3 keep per-fill** (current definition).
    - The remaining questions in `workload-map.md` §6 (5 to 28; questions 1 to 4 became requirements R1 to R4).
 2. **Benchmark environment:** where scratch tables may be created (staging lab ClickHouse, the ft-1 harness, or the P1 restore copy), and approval for one bounded export of a few day partitions from production. Needed for B1 to B9.
 3. **Go for Step 2** (query requirements and logical query review of the surviving workload in `workload-map.md` §8).
-4. **Whether to start independent units now** that remove work without schema changes (`R1-R2` §8, `R3-R4` §8): scoped counter verification on today's layout, the bot gate outcome metric, and the build check keeping ClickHouse off the bot path.
+4. **When to start U1 and U2** (approved, deferred: `redesign/BACKLOG.md`), and whether to start the scoped counter verification on today's layout (`R1-R2` §8).
 5. **Whether to file** the root causes in `workload-map.md` §5 into `architect/redesign/FINDINGS.md`.
 
 **Technical checks the agent should do before any build (no approval needed; read-only):**

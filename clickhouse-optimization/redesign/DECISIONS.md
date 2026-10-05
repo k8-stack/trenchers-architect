@@ -16,7 +16,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | R4 | Bots using the fee floor | **IN FORCE (2026-10-05, replaces question 4)** | Bots must receive a trustworthy fee value and must never make a buy decision on a silently incorrect or misleading fee total |
 | Q-W | On-screen wording for a tracked (not lifetime) fee total | **DEFERRED (Anand, 2026-10-05)** | Not ClickHouse scope. The data carries coverage on the wire; how the UI words it is a later frontend decision |
 | P3 | Fee counted per fill or per transaction | **DECIDED (Anand, 2026-10-05): keep the current definition** | Per trade event (per fill), as built today: a transaction with several fills adds its fee per fill |
-| U1, U2 | Start the two no-schema units from `R3-R4-fee-state-and-bots.md` §8 | **APPROVED (Anand, 2026-10-05)** | U1 bot gate outcome metric (unknown / below / pass); U2 build check that keeps ClickHouse and indexer HTTP off the bot's dependency tree |
+| U1, U2 | Start the two no-schema units from `R3-R4-fee-state-and-bots.md` §8 | **APPROVED, DEFERRED (Anand, 2026-10-05): recorded in `BACKLOG.md`, to start later** | U1 bot gate outcome metric (unknown / below / pass); U2 build check that keeps ClickHouse and indexer HTTP off the bot's dependency tree |
 | C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
 | 5 to 28 | Remaining questions in `../workload-map.md` §6 | open | Questions 1 to 4 are now requirements R1 to R4 |
 
