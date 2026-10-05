@@ -1,0 +1,300 @@
+-- 2026-10-05T09:41:03Z
+SELECT extract(log_comment,'shape=(\\S+)') sh, toString(normalized_query_hash) h, count() c, round(sum(read_bytes)/1e9,2) gb, round(avg(read_rows)) rr, round(avg(result_rows),2) res, round(avg(length(query))) qlen, substring(replaceRegexpAll(any(query),'\\s+',' '),1,700) q FROM system.query_log WHERE event_date='2026-10-05' AND event_time>='2026-10-05 06:00:00' AND event_time<'2026-10-05 07:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND hasAny(tables,['pulse.holder_state','pulse.holder_book','pulse.holder_book_meta','pulse.holder_snapshots']) GROUP BY 1,2 ORDER BY gb DESC LIMIT 60 FORMAT Vertical
+-- output:
+Row 1:
+──────
+sh:   holder_book_meta_lookup
+h:    13144923561936856657
+c:    5849
+gb:   19.4
+rr:   56113
+res:  0.79
+qlen: 299
+q:    SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.holder_book_meta WHERE mint IN ('3fVEtJRK5zUaPYPwNXCR5Z2xQRXfjBAaccAZbMGd2Mti') ORDER BY mint ASC, ver DESC LIMIT 1 BY mint FORMAT RowBinary 
+
+Row 2:
+──────
+sh:   search_mint_in
+h:    16126124945275394178
+c:    7202
+gb:   18.63
+rr:   46685
+res:  0.59
+qlen: 642
+q:    SELECT mint, argMaxIf(holders, ts, holders > 0) AS holder_count, countIf(holders > 0) AS holder_rows, argMaxIf(top10_pct, ts, top10_pct > 0) AS top10, countIf(top10_pct > 0) AS top10_rows, argMaxIf(dev_pct, ts, source != 'largest') AS dev, countIf(source != 'largest') AS dev_rows FROM pulse.holder_snapshots WHERE mint IN ('7BjEY4ATKAf4GkTzdjPa2YRh4ACPghrJnPT4sEhbsFhC') GROUP BY mint SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary 
+
+Row 3:
+──────
+sh:   holder_meta
+h:    6548562085056628663
+c:    803
+gb:   7.04
+rr:   158427
+res:  1.94
+qlen: 369
+q:    SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('3fVEtJRK5zUaPYPwNXCR5Z2xQRXfjBAaccAZbMGd2Mti','GF5KoXRBFP85HJRbDRjETAZGTgfevoBadMsTPeNZBAGS') AND supply_resolved = 1 AND supply_raw > 0 GROUP BY mint FORMAT RowBinary 
+
+Row 4:
+──────
+sh:   holder_book_meta_lookup
+h:    6861338784830780276
+c:    120
+gb:   6.6
+rr:   958313
+res:  31.85
+qlen: 1753
+q:    SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.holder_book_meta WHERE mint IN ('135K36RHBWaYoCujagMdrqnpoDzoY7cGoNzDpk5eK5TB','AEK3Pb86q3e4Y97T5RmvaSD5JE7gcJaqGBm1EMeEnHdU','4XpXjAm9kYZDpkKgAEyEyj8x3wF4mkWpX1MCPJdewZ8U','2tfRRrWtdbTTm6u2eQE6hjHxCj5naeEstnZPZdv2CDYa','DRY6xJ15sWs7cdqYzPXaRdGevgEjAoNT6kVZQveS1QG6','HJyD3U9CeJDKnPtBAPcX24osmdNSdtp3aZSmTCKVrXJH','FRHeDPW3bc4bPwSXyAcM8mbGD3uqtCjXMaWc8b3NC8M7','C1LBBR5vmhk4PxVcVMRHx28FP9SRYchvFq9sZaVwPtne','F1rSW5vSxKYD1n8rnNASJ2zkZq3PofML4GVZFxUm7cQo','FZTwqLMfZ9t8LToGRvVh9rsgiBBwz9M8mhrAsYQFB83y','CCrP1a9HZJ3QA8mkp49NhJSh79ATTrq5zi7sUbL
+
+Row 5:
+──────
+sh:   holder_state_owners
+h:    5490166259359471156
+c:    120
+gb:   6.47
+rr:   706382
+res:  117.04
+qlen: 1224
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, toUInt32(countIf(tupleElement(w, 2) > 0)) AS owners FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE mint IN ('135K36RHBWaYoCujagMdrqnpoDzoY7cGoNzDpk5eK5TB','4XpXjAm9kYZDpkKgAEyEyj8x3wF4mkWpX1MCPJdewZ8U','2tfRRrWtdbTTm6u2eQE6hjHxCj5naeEstnZPZdv2CDYa','DRY6xJ15sWs7cdqYzPXaRdGevgEjAoNT6kVZQveS1QG6','HJyD3U9CeJDKnPtBAPcX24osmdNSdtp3aZSmTCKVrXJH','FRHeDPW3bc4bPwSXyAcM8mbGD3uqtCjXMaWc8b3NC8M7','C1LBBR5vmhk4PxVcVMRHx28FP9SRYchvFq9sZaVwPtne','F1rSW5vSxKYD1n8rnNASJ2zkZq3PofML4GVZFxUm7cQo','FZTwqLMfZ9t8LToGRvVh9rsgiBBwz9M8mhrAsYQFB83y','CCrP1a9HZJ3QA8mkp49NhJSh79ATTrq5zi7sUbLqtUHZ','Ero2T3kTsXhMHYf
+
+Row 6:
+──────
+sh:   holder_meta
+h:    7518957546531772271
+c:    1703
+gb:   4.29
+rr:   46964
+res:  0.17
+qlen: 470
+q:    SELECT holders, top10_pct, dev_pct FROM pulse.holder_snapshots WHERE mint = 'DQDhKyBvCDEywTq3QsFEnU7ywjNPDULX1vD5awPjNEpo' ORDER BY ts DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary 
+
+Row 7:
+──────
+sh:   holder_meta
+h:    3210727734544270959
+c:    542
+gb:   1.62
+rr:   55878
+res:  0.13
+qlen: 212
+q:    SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('DGb6GFaxG1QGmDyD5iQMHzbV6MLRtihB5x1Km4Hxcswq') AND supply_resolved = 1 AND supply_raw > 0 GROUP BY mint FORMAT RowBinary 
+
+Row 8:
+──────
+sh:   holder_state_owners
+h:    6372703522057912391
+c:    12
+gb:   0.91
+rr:   695965
+res:  19.17
+qlen: 2163
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('n5c3BbNLo2arufdZkbjBYLYbS3b1VKJmJx5524bpump','CCnSzWkng7ucfGx4QR7S18RFsweagDcPLbyMQNaSRCQv'),('G4w3q5QukWTbxSc9UPg6jjurJ4Wai5XTHf656HyRBqT1','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8'),('F4bpRBSmkK2mih6UKpw7ACGCetqSSddRmXdESfvbAVrF','DeStPksSRMFdEKLPKjMr9oLyuZrUWoFFp3zY42FkEkbL'),('GPRXcJitWRh84LwHMZESWSAy15yTdBerf7uaYmrqedep','8s7HsMw9YkgapVVihKDB7W9zMACzVbdcBzXtnJtWeyhN'),('6VHz4BEpbEUNZn1CeW5e9m5cWLiq1voQZadZqwhgDN59','422NwEpibrwygMxDe8rxWSRkLnxmTGbuNed7sUGkasXm'),('14o21bJe7ovjHi
+
+Row 9:
+───────
+sh:   holder_state_owners
+h:    11853539446704530539
+c:    14
+gb:   0.85
+rr:   555511
+res:  13.57
+qlen: 1683
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('62jUPRTqrWQNXYJP9QKptNzwtm8q6VRTmbzy6V3gLKAd','8o1EWuKF54kgQD9k87zEVKEc9DXyEUiFcJVcbvBmCsr5'),('3fVEtJRK5zUaPYPwNXCR5Z2xQRXfjBAaccAZbMGd2Mti','FkAsPaWBAV4nKtAw2ySy7Wq6CzWtK35zMqhLe4JEQLc9'),('5AxYmj8FpCcg7UioJyXdKdAsg91mVtiHVWFw8vkQpump','EBkYmFHd4PtQoRazDM5zgeFmqAiSLNzg3DseijJ6Akwj'),('84ejJa1gmMxRJPyVyxH6ggX3REUTkma7FJYy3KQDpump','2UXtpmyPnf1sHxSDSPrP5TqPGMrLF2NFkg7s5nUSZhC6'),('CUjv14oWxjrhqFs5eEzSPV8kfumA9qJo7Jdz2rYZ2joJ','CGCefjofr98wWfEaQ6wzzLzuioyiD6Q2Xwv1ZFr8J23c'),('2wvVWXEy7KXqf
+
+Row 10:
+───────
+sh:   holder_state_owners
+h:    6401502255037029592
+c:    9
+gb:   0.68
+rr:   689306
+res:  16.56
+qlen: 1971
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('HwqyRuZrLca1QGgmY469q7tQtWVu1dCHKkeyF2ALjYBQ','G8xsXadFYDrjqxbzaj7TXFsAzKPEuY6gXy9sDcf3DkR1'),('12dsRNzuQqiqM9UHm3N2v8xR1k2NDZsLgrvuPzrHXLti','D7VmYAhkMpYRZGJumgCLoTWJ7LSPFXxRq9RvRtPiCgUB'),('HeZhSzRoMpMmDYtxiJ51XH1ipzdPYCkuHVF8XptQpump','5anPbgws1qMu6MynSmFj8GFjtQrnT3aM9tZNTi8TnfFL'),('9ZzjwLY17At2we7v9cTVNCNEAxGu3cPmQjyBFhMppump','CJozraJXAM4Ptj6NpLFT3bBfArYyhbp5HRUEdqUzmnYT'),('3iyWEXtdfkeG4YuPPatSFbFhBr1J94nAe4G7X33565HT','nyEE2bCgknD2qLv5JEGZfHk3gQLGXAYpDnwisDjgM69'),('7jddhvKsquBxKW
+
+Row 11:
+───────
+sh:   holder_state_owners
+h:    1795464148771818396
+c:    10
+gb:   0.67
+rr:   612784
+res:  14.9
+qlen: 1779
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('6ZWYyyALPrwLAnKsLEBwgP34G4SFLrmchtTP5wwUuCV3','CZHKQmQnuZXb2sfDh2sReJck9PUDjmRrZdZhx1Qyw6eu'),('BSChEa66E1PJDC41Kqw7UYznR4LxduwuQZ9JbGcWgan','Gs9NGGxUtU8fo1LK5U1LxPJB59i2erPKyG7mcKcQiPiF'),('3NFmjMoUnWEWauGvyJ6jv6PTuBZtQNdEDbRjfneBpump','DGdAKTVXQS1xESMkUkK1DwzUfwEYwvFckw6At4jbbaQr'),('AZ1zu3GSbhBAqnaVxZiHE5akV6BtF1knyrbWULAupump','DAR7byxGpLWWdWUkRYM7Lqycvk5KGXMwoHkUJcD4se4r'),('6o8QVhkARAchGLeNSfH82juqLzTYNLWzRDfVUi2FUmvM','8ZN71XTdVo8yRovnGLmNgW3Tgniw6A4J3JGLvPD686FP'),('7s7nuZBqF9Tgx7
+
+Row 12:
+───────
+sh:   holder_state_owners
+h:    8831535658827518849
+c:    7
+gb:   0.63
+rr:   813342
+res:  21.57
+qlen: 2451
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('GDcLeGMc6V68suubMNofXUTYEmpnRvg8SwREW5A5pump','DaUiCLi8uFMhYmSEGf19hbfprkCg5hG3YPvVW8NPiNpS'),('7zoxPvHfR1JcoacojPwp5vQoyBxsjt8XcWiYbDTxfgz6','nyEE2bCgknD2qLv5JEGZfHk3gQLGXAYpDnwisDjgM69'),('4ADmivz2T4KRnJwwLC8x7Kfj5NGp7yxjyujGNgkHpump','BQPJoeSgj3AC8faQ3a1iqPwYHVcGCCB9bJmPCS3PV6n8'),('Gf3wNWuD4wvbst2T59syoEhkUGvKaSK1kkooGKSKHgLY','3DR35BMJqv6jzup1BxeiA9GZY3LFX8gDo37LhtXZEbPY'),('49tVXDe7c44LGg95brseq1KfzFr4SvoYwDMrm1Xn7zC6','8YcbyX92UHTU23HZv3ccP9o13qibErQkKaUjoxqxd7SJ'),('44DgzYnFRohf22
+
+Row 13:
+───────
+sh:   holder_state_owners
+h:    17518729194370549908
+c:    10
+gb:   0.62
+rr:   569886
+res:  15.8
+qlen: 1875
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('fKZGW5c7kgVN8FbFKZohEnmUdUsrdimZ4BBHQYp2eEj','8oyFSjQvfy2yV2iUj3YzDYgzf45uFnthev6cWqhKti5D'),('CewgsqVr5gfBE1bFhbCEtaTF2Cn54F8Xd8anWcqtpump','CKtUhrX6FRDYBwkDLCjSVQrzM7E1iJv6EXXB73URJPC8'),('TkpoH4njpmZ1KiG2vuF7U22HF5bLyUpGjxCV3yUpump','83LRpXRTWdVUX5R1A884YLq4sLgdaGE2Zjsbo1veyWYo'),('BcgbMcZjNMLCkEG7QTdn9rjBfqL7VXShFAgtX367Jm1J','EjVQ4HQfsrTkUyit2Sm7AzDQ68TZjKMLKYWuLw2S9LXA'),('H8MpeDetiB7HJXfkGPbgXnzEfBhd1cMp3jbCAQt5pump','7oJK6TPkQCwT9YkXj6vjDDCmGFkJ9tJFhvsfq74Dybze'),('5rfN5RBoAYJApnX
+
+Row 14:
+───────
+sh:   holder_state_owners
+h:    13435801285843706002
+c:    7
+gb:   0.61
+rr:   802794
+res:  20.14
+qlen: 2354
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('CUHYDzwpqbaszj65KTREWcrWqiUbeRLfUpRschsdL6gU','H7Eeebp6hdzSSacLmD7Cf5YYphLxJH34AZe8zb2r4AbW'),('7ZH87guBFdmMmAVbWM6PRVvsfnwoQFbxZQkFGEwFtFmi','DeStPksSRMFdEKLPKjMr9oLyuZrUWoFFp3zY42FkEkbL'),('GUcLtnHUN29hoBSTomV3PTVXbdcWnBQmbLgEEN88P9S3','9y9uTZ5MppJSn6FBdLgtq7BcSdpaGXdU1BMwCgW8Nb49'),('9fV8hSmjK3QTEsmAjV4yBMdzrCbKpXS6w9GzjEmKzgan','28KyQSHUZU6ssXaNSDaucZJJ5uz3cLthK3JtsdYDgbMv'),('ECMJrx36oru4thMFRSAF7LaWMRhcVMDqPmhboTqHCUJ9','GmHhfg1mgqjd1gNiLXQoWejquYqfLujZGNUhAjqmPi1K'),('GvNGBDUxv42oT
+
+Row 15:
+───────
+sh:   holder_state_owners
+h:    3238451094733191599
+c:    6
+gb:   0.55
+rr:   846571
+res:  21.67
+qlen: 2642
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('GduxtXhQPzeZmN5RUEoLZaqQJ31GfMf2hJ6GzUaWiPSZ','aYTa8gHJidCTG41LvnbQybwDsm3maC6hH2Ex35MGScv'),('9fZHZD5EhHwxC3CuTcwmLkcmGd4FncVw5LvTduHbpump','CHn9dBJ3ME5q63zYtfvfrkjRjEDK1dXDc5sbdNAV5ot3'),('DXyJSNZeL3ck9rM34mK5umG1hPG3R5XBGPwKN2wTd866','G4Kn1piZygp9Dwz2ENQthiMWFdwe9P7SgrUgQjJ2d2r5'),('4Nr7xPstQ6VT9MF1kKwmkRy3b1mXct9UPsNgs53Cpump','CJYNMqDZcDwDshCSRgBmtDJmgzdvE5AejmvP918w51iL'),('3qJNvV2afiqUZdRpQ1hLdogcSc86g1LWW8gMd4w2bXTu','8fRp4qauESTvLej1y95Rm9PmjQzc9nSzkhYxoyBBx7BE'),('Ad3W3WLdmDmv2A
+
+Row 16:
+───────
+sh:   holder_state_owners
+h:    11552681252907805413
+c:    7
+gb:   0.54
+rr:   705846
+res:  19.29
+qlen: 2258
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('pe6RXJPfbSaYxxHNiWbURPU2qs5NsHFtcLVSeLUpump','GCKWJWLWM3QesypYTkY9HNQwhRxPHPWwdAq3Mssz7exy'),('9JZVs7sNEbZWuhfWLP4epki3zKYkY1848e5YSo4ixZrm','xzGoXiNWPdi1KxSFVbAMzQSkJ7hwxR6NdQwinTfyCSo'),('AhGsKVPBkZTibPuFcQu4rX6ptCFJ8d7euwtUHCQopump','7GHH1dRhbQBPMxz9fcHKzzGfq27jpukdJffY8snNxuef'),('osHhXb2fPunnaXidE89i9K97TAA5sG6T8DnYHXnpump','8KpiqdWMvTFJCrGz3i7g6wTa5E24rgBjx5wMJ2HMxhac'),('GPRXcJitWRh84LwHMZESWSAy15yTdBerf7uaYmrqedep','8s7HsMw9YkgapVVihKDB7W9zMACzVbdcBzXtnJtWeyhN'),('C6idD1C2zy4k4C94
+
+Row 17:
+───────
+sh:   holder_state_owners
+h:    6364280166548841456
+c:    6
+gb:   0.5
+rr:   765080
+res:  21.33
+qlen: 2544
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('3qJNvV2afiqUZdRpQ1hLdogcSc86g1LWW8gMd4w2bXTu','8fRp4qauESTvLej1y95Rm9PmjQzc9nSzkhYxoyBBx7BE'),('GsWTH73uDefF25ed9jd7daN8SB12EeMc3ETjPW71moon','DbjVpeHYejA95m9RHyn75FXtcXtXZqsFEZuxnHVQ8sSf'),('39dq1ptUxuzVSbeDoZtD9usqkPqSDuvpvYksFsP5pump','5rtCgd1WDfUPT5uqBQ9CRBVjesdJCLWy6WUhGoNrYvRM'),('9p32xQ1KFvL8zr4Pn5wwVH2zxYP1MDMMLmjEYPJ24LKF','DKQqBUtHpMRbjCasDwGEJSwhgWx1usp4hudutc2R5cY7'),('51oyExk5124u3RukQudhVVyB86fRZuGd1hLXM6Zpump','4fyQKqhP3nY44hoDXhGPbz1QTYvGwdmSc5XKmht9kx8u'),('EbALEnbR6vxuXW
+
+Row 18:
+───────
+sh:   holder_state_owners
+h:    13358154340605931831
+c:    7
+gb:   0.49
+rr:   639521
+res:  17.14
+qlen: 2067
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('6aktZWaJLQpe3sey13uCwAn7s977mhuKdbVHP8t7ttZX','DvJVRbuB7yf6yswfZgZK2TRyQEjwjzap5Sb3TwJ918c'),('CH7RK13csEc9SW53wA1zjEXjTiAY2P5AHuDqaqhDoaAD','DeStPksSRMFdEKLPKjMr9oLyuZrUWoFFp3zY42FkEkbL'),('Gf3wNWuD4wvbst2T59syoEhkUGvKaSK1kkooGKSKHgLY','3DR35BMJqv6jzup1BxeiA9GZY3LFX8gDo37LhtXZEbPY'),('pUuEmX3Uex66fhwboHo9gBoyMMYG3LdZpBNGhLvpump','9EgomaSihotqiYf77YAe57hNd1GGJ2SmEPxWycdEfM1c'),('GDcLeGMc6V68suubMNofXUTYEmpnRvg8SwREW5A5pump','DaUiCLi8uFMhYmSEGf19hbfprkCg5hG3YPvVW8NPiNpS'),('Aqv8Gj8MesSzuEs
+
+Row 19:
+───────
+sh:   holder_state_owners
+h:    17157285225154037404
+c:    5
+gb:   0.46
+rr:   828115
+res:  24.8
+qlen: 2931
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('135K36RHBWaYoCujagMdrqnpoDzoY7cGoNzDpk5eK5TB','AYHPAnqQaqjWUU9irYfDQPGNyhUZ8P2ypZcn7DfcmP3E'),('4XpXjAm9kYZDpkKgAEyEyj8x3wF4mkWpX1MCPJdewZ8U','4yztkSR7PFdGae1fWUQ2ydQYQYue7pa29JAjzHGEBrFL'),('2tfRRrWtdbTTm6u2eQE6hjHxCj5naeEstnZPZdv2CDYa','FFyx5WhxUQ9pdXNM7vdqUpCdDusbfNhNkRbmN8gjMoY7'),('DRY6xJ15sWs7cdqYzPXaRdGevgEjAoNT6kVZQveS1QG6','7PjT2rSRDM84NAq9hMVaa7dGWwtH2ZXNyk8mcURCvYJm'),('HJyD3U9CeJDKnPtBAPcX24osmdNSdtp3aZSmTCKVrXJH','CjVarsEuaNF7QWhKd7kHQUxaDLwyNwWLJy3p2dLDCzkx'),('FRHeDPW3bc4bP
+
+Row 20:
+───────
+sh:   holder_state_owners
+h:    5168334503142039501
+c:    7
+gb:   0.41
+rr:   536404
+res:  12
+qlen: 1490
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('6BTVFFgGaEw9UK8jUS5spLoxr2XjccbCHh9ikVVqpump','9iaawVBEsFG35PSwd4PahwT8fYNQe9XYuRdWm872dUqY'),('FAZvz8KocDzjh9b2uEVdCYc5WSbajREVHvbBCQ7csWmq','CHMwpFPHPD26JKn2MeUSVtq1wqn3YtJAT7Rds11yiqzu'),('6neAkdE2KinRvpCfkrYLtzmzkRy4fKdYKdx7fd29XuDH','7oitV5VogJQQVSMW55rdkGc3f9jko7AqWxoaucBQJXu3'),('8tsJbu4ta8e5odjGi2WzYdsNVeahkpvBHBxkWt1anP2X','CpBJut75hZKYSmeWdfAPpQo7uHXtNVA6t7Z3xrVutkQW'),('GDcLeGMc6V68suubMNofXUTYEmpnRvg8SwREW5A5pump','DaUiCLi8uFMhYmSEGf19hbfprkCg5hG3YPvVW8NPiNpS'),('9nFHLEgx6dUST
+
+Row 21:
+───────
+sh:   holder_state_owners
+h:    13706435300102225117
+c:    6
+gb:   0.38
+rr:   585280
+res:  12.83
+qlen: 1587
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('Bqwvj6FxwZWZWi7SwPzmoyuB1NHLp7zAjKWZuHdTNahj','9kWDcjHyo6r3o2xY42zfLuWE7p7vcLGCrVeD8NndsKFu'),('AGFH4Ahe86WN78qxg1SCQhY2982o1fK7bidhaeGpUZab','ADtZdMAApFjABH8RhFwtZsYEFLhKGxNPaUkM5gAjRtCy'),('BYsDu8tKCX4sgFhDhKoxBUVE6XKnR8DidofUxeCopump','GaPx4G4dLv7HjEXZocm7JyJVBTqY4979jThvBxWjfEyA'),('6iQp3cxTYPKaHHRX3SnmuFisLdrr9DznDU6gKnQtpump','3NowWPdTv2os4hFBKsAs99x2DnXriAy7zT6AZ4Cos5rX'),('6c1yyJi2uy5kQ1CWcECMFPHp2SspfH1rxDr1Ecnjy9G','6kwGVPbnZFtf5imEdBmf3udCVWa5AUr71KKRZXuKWmVk'),('3M4EPrHdBxxRDC
+
+Row 22:
+───────
+sh:   holder_state_owners
+h:    9891440305918404045
+c:    3
+gb:   0.29
+rr:   877405
+res:  23
+qlen: 2739
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('DgPBih3Dv4np3HwxRg7yy2piqtQenwRfvNEtsh1H984g','5TA8XEDz6nHTUfDhKisGomViqK4aMoJbV7ZLiPRWEPbB'),('CSs8p5jD7bxn4QhT1Egyx4neF3C7A6G7XFJenCTApbJj','AYHPAnqQaqjWUU9irYfDQPGNyhUZ8P2ypZcn7DfcmP3E'),('49JgXaQ4zgFgy1ceKMrZ44ac7rbBjXN9XtDH9xZjBAGS','8Lvk9ZwDF8GXLGwuysvE3gAJRE3gGeEu5d9PTvB9Nog5'),('5oU2UX2fFoEpNY383PoasHmSKM8ErRced1Fn3dC8zuSk','AYHPAnqQaqjWUU9irYfDQPGNyhUZ8P2ypZcn7DfcmP3E'),('CGgafMJqzFFivrQUrDEiD6tCzDC9iJwZ3DAPEhkABAGS','BxPbcMfC3Ys4UHELLnn6kZJRNsFxs6CabR1Jtf9mxcD7'),('52D1PNh6CRM9o
+
+Row 23:
+───────
+sh:   holder_state_owners
+h:    17897580821175983475
+c:    1
+gb:   0.09
+rr:   812771
+res:  25
+qlen: 3220
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('7jE71KbZB1S8q1bndTQk429LdWE7zzjB2UwSPx5xrsde','821JhhqD2fA7mEvMpiHUuqmHhGFiuFRKPsCCdEnoVpDo'),('4eSno4xcNkzu5VLBbXmyWH2Eqkd64AKcatfE2GJ1VBCE','AYHPAnqQaqjWUU9irYfDQPGNyhUZ8P2ypZcn7DfcmP3E'),('HAeNZXBfFx2A5TMu5wMpkV8p3ZLUPULvDVYWbPBvH6gt','Ckxy6ZoLd4hCo1ZxbP5BnPKkHpPdHHg3WvNCk7reHkpG'),('3hd7NwVDhT4MbAQmDbLkhL8UScKsxUivkeWDTkm4YfFh','AYHPAnqQaqjWUU9irYfDQPGNyhUZ8P2ypZcn7DfcmP3E'),('3kdzrQGVSMq9djJBeykNX9cpA9JkDNuEwcBxyhaSru3F','GmHhfg1mgqjd1gNiLXQoWejquYqfLujZGNUhAjqmPi1K'),('3Guzx7YapmJF5
+
+Row 24:
+───────
+sh:   holder_state_owners
+h:    484762677536954288
+c:    1
+gb:   0.06
+rr:   531605
+res:  10
+qlen: 1395
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('CaQTBeMwj9J8jqxsAL2BfpdG4i2hgca3Wq8iN3cCVtWL','gVDXhoGbePACvSqN7CZBtQXFW9eyJwsgudPEwSydAkx'),('Bqwvj6FxwZWZWi7SwPzmoyuB1NHLp7zAjKWZuHdTNahj','9kWDcjHyo6r3o2xY42zfLuWE7p7vcLGCrVeD8NndsKFu'),('3CTUQa96EYrtKh9Eed7d5czcMKqjXmHDNAtxLP69pump','BVys3XSHsBwiyyPKgHwx35uyqWZCrJj1wc1oeFygR5DV'),('BQmds6jszdHvEsFhued9kTk7YRd2KipwF2hW56YM5zLb','FbeKtEapkFpi6tZ5xP76Q2ataWAaDcL2nH6fMGNL1ZwV'),('5VwWCXfqQywLs1RsihCdTu8369C49bLF6bkocMhFpump','6kkjU6JUUwP7v3wsZPvXbmEjvTTQvfAiUhWZTCQ8p1Qh'),('HemCxfjNJkTwVy
+
+Row 25:
+───────
+sh:   holder_state_owners
+h:    14169084591665394040
+c:    1
+gb:   0.04
+rr:   402002
+res:  9
+qlen: 1204
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('AGpY4HNigLrt1m2a1xbTfF7FMdAMdwKXobukmH9w7DeC','4Md7Ycd5ixmxMhdb8wNJDLVD4SyYyQVE3pasgiYURZLQ'),('3JMpdC7tXi5Wga8vgUjgLSSihuBxHfzPdeSvqsATiLgE','4UqPUAfR1xsLZtbt42qAQ6aXaYUuGdRUmnvyYREqvJma'),('6V9A41tJsVWgodZUz4mpvGDd34c9owFsY4yUuTQ9gvnf','922bpGAwU1Y2w4k897AzrcWm8eVz2EMXb8Wi32Dtmhz1'),('DLoYrWpq8yCe2yNSpKkwxD4rkazeinLe4UoLTvdQpump','5591Wo9TwwtWzdKXB34WJAm2CgLKpA8VTdxk2ef6e3Er'),('7vtKC8ApKMHafcoSiwYoi9zCj5omY1Q2e77g8pyn45av','A8yxVSicepcx97vCpUEA5nmV1JGpFrFxtgVqZAJmvALx'),('4MW6szXE3sfWA
+
+Row 26:
+───────
+sh:   holder_state_owners
+h:    7357553653702692385
+c:    1
+gb:   0.03
+rr:   315210
+res:  6
+qlen: 1010
+q:    SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('Bqwvj6FxwZWZWi7SwPzmoyuB1NHLp7zAjKWZuHdTNahj','9kWDcjHyo6r3o2xY42zfLuWE7p7vcLGCrVeD8NndsKFu'),('3ac59Mc7PMGmmaFECNmckVACaK7KyXErvkSJtGwCpump','BVys3XSHsBwiyyPKgHwx35uyqWZCrJj1wc1oeFygR5DV'),('6iQp3cxTYPKaHHRX3SnmuFisLdrr9DznDU6gKnQtpump','3NowWPdTv2os4hFBKsAs99x2DnXriAy7zT6AZ4Cos5rX'),('6c1yyJi2uy5kQ1CWcECMFPHp2SspfH1rxDr1Ecnjy9G','6kwGVPbnZFtf5imEdBmf3udCVWa5AUr71KKRZXuKWmVk'),('8grKwma66tudtG7fDsaSTNQ7JLnTJHXESmdqXXduiW5Y','zbrXgmj1tK4CViiUX2KUiqUPbGjpoCNhy8hpLPjGv1m'),('3M4EPrHdBxxRDCb
+
+Row 27:
+───────
+sh:   holder_book_read
+h:    3900701987523812407
+c:    1
+gb:   0
+rr:   0
+res:  0
+qlen: 576
+q:    SELECT owner, balance FROM pulse.holder_book WHERE mint = 'yXJ9cYmX2Mp7JFhwZWz9NESbVes3VFAEGPf3rgKpump' AND snap_ts = (SELECT max(snap_ts) FROM pulse.holder_book WHERE mint = 'yXJ9cYmX2Mp7JFhwZWz9NESbVes3VFAEGPf3rgKpump') ORDER BY balance DESC LIMIT 200 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary 
+

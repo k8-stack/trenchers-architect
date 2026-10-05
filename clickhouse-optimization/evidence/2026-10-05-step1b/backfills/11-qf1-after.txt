@@ -1,0 +1,57 @@
+-- 2026-10-05T09:43:17Z
+SELECT extract(log_comment,'shape=(\\w+)') shape, normalized_query_hash h, any(substring(replaceRegexpAll(query,'\\s+',' '),1,70)) q, toStartOfHour(event_time) hr, count() calls, round(sum(read_bytes)/1e9,2) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),1) res_call, quantileExact(0.5)(query_duration_ms) p50, max(query_duration_ms) pmax FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 06:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND extract(log_comment,'shape=(\\w+)') IN ('transfers_backfill','creator_repair') GROUP BY shape, h, hr ORDER BY shape, h, hr LIMIT 100
+-- output:
+    ┌─shape──────────────┬────────────────────h─┬─q──────────────────────────────────────────────────────────────────────┬──────────────────hr─┬─calls─┬─────gb─┬─rows_call─┬─res_call─┬──p50─┬──pmax─┐
+ 1. │ creator_repair     │  2510056853217803372 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, uniqExact │ 2026-10-05 08:00:00 │   416 │   2.71 │     49927 │      5.5 │   60 │   634 │
+ 2. │ creator_repair     │  2510056853217803372 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, uniqExact │ 2026-10-05 09:00:00 │   503 │   3.28 │     51485 │      5.7 │   54 │   787 │
+ 3. │ creator_repair     │  2808048459284967697 │ SELECT count() FROM system.tables WHERE database = 'pulse' AND name =  │ 2026-10-05 08:00:00 │     1 │      0 │         1 │        1 │  116 │   116 │
+ 4. │ creator_repair     │  4232309492248374811 │ SELECT mint, name, symbol, uri, creator, launchpad, also_on, created_a │ 2026-10-05 08:00:00 │   431 │   2.07 │     13111 │    122.2 │   55 │   543 │
+ 5. │ creator_repair     │  4232309492248374811 │ SELECT mint, name, symbol, uri, creator, launchpad, also_on, created_a │ 2026-10-05 09:00:00 │   515 │   2.77 │     14234 │    130.7 │   53 │   681 │
+ 6. │ creator_repair     │  9317720411764686510 │ SELECT mint, slot, signature, toUnixTimestamp64Milli(block_time) AS bl │ 2026-10-05 08:00:00 │   431 │   3.49 │     79333 │      5.7 │   30 │   646 │
+ 7. │ creator_repair     │  9317720411764686510 │ SELECT mint, slot, signature, toUnixTimestamp64Milli(block_time) AS bl │ 2026-10-05 09:00:00 │   515 │   3.76 │     63943 │      5.9 │   27 │  3018 │
+ 8. │ creator_repair     │ 10701791311880469961 │ SELECT mint FROM pulse.token_card WHERE chain = 'solana' AND mint > '6 │ 2026-10-05 08:00:00 │   431 │   3.92 │    168612 │     4000 │   18 │  3691 │
+ 9. │ creator_repair     │ 10701791311880469961 │ SELECT mint FROM pulse.token_card WHERE chain = 'solana' AND mint > '9 │ 2026-10-05 09:00:00 │   515 │   4.23 │    152588 │     4000 │   17 │  4017 │
+10. │ creator_repair     │ 13196503651713644454 │ SELECT mint, argMin(venue, block_time) AS birth_venue, argMin(creator, │ 2026-10-05 08:00:00 │   431 │   2.66 │     82153 │     33.9 │   28 │  3314 │
+11. │ creator_repair     │ 13196503651713644454 │ SELECT mint, argMin(venue, block_time) AS birth_venue, argMin(creator, │ 2026-10-05 09:00:00 │   515 │   2.75 │     65481 │     38.9 │   24 │  5087 │
+12. │ creator_repair     │ 17498342066564150919 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, uniqExact │ 2026-10-05 08:00:00 │     7 │   0.01 │     11377 │        1 │   16 │    48 │
+13. │ creator_repair     │ 17498342066564150919 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, uniqExact │ 2026-10-05 09:00:00 │    10 │   0.01 │      7470 │        1 │   14 │    33 │
+14. │ transfers_backfill │   784307426746801688 │ SELECT mint FROM pulse.mint_daily WHERE mint IN ['6EeFiqDiP4HXcYabnWGq │ 2026-10-05 06:00:00 │    28 │   8.61 │   5712488 │     31.5 │  569 │  4096 │
+15. │ transfers_backfill │   784307426746801688 │ SELECT mint FROM pulse.mint_daily WHERE mint IN ['9vruoUH4JaUU27DQV2Um │ 2026-10-05 07:00:00 │    32 │  10.02 │   5808775 │     33.2 │  502 │  1493 │
+16. │ transfers_backfill │   784307426746801688 │ SELECT mint FROM pulse.mint_daily WHERE mint IN ['9rTrwxXsrMiyDrAkLUN3 │ 2026-10-05 08:00:00 │    28 │   8.72 │   5779834 │     35.8 │  501 │  3910 │
+17. │ transfers_backfill │   784307426746801688 │ SELECT mint FROM pulse.mint_daily WHERE mint IN ['74hwPBx1CNGq17Qqq9Ya │ 2026-10-05 09:00:00 │    22 │   6.85 │   5787954 │     31.7 │  455 │  1016 │
+18. │ transfers_backfill │  4006092265760427333 │ SELECT mint, slot, venue FROM pulse.creates FINAL WHERE block_time >=  │ 2026-10-05 06:00:00 │    28 │   8.61 │   4394936 │      200 │ 1336 │  6854 │
+19. │ transfers_backfill │  4006092265760427333 │ SELECT mint, slot, venue FROM pulse.creates FINAL WHERE block_time >=  │ 2026-10-05 07:00:00 │    32 │   9.84 │   4396546 │      200 │ 1061 │  1634 │
+20. │ transfers_backfill │  4006092265760427333 │ SELECT mint, slot, venue FROM pulse.creates FINAL WHERE block_time >=  │ 2026-10-05 08:00:00 │    12 │   3.69 │   4397557 │     4350 │ 1095 │  8586 │
+21. │ transfers_backfill │  5913323443115246823 │ SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE m │ 2026-10-05 06:00:00 │    55 │ 120.99 │  41562111 │    274.4 │ 3979 │ 26730 │
+22. │ transfers_backfill │  5913323443115246823 │ SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE m │ 2026-10-05 07:00:00 │    55 │ 111.86 │  38420845 │    192.8 │ 2613 │  8368 │
+23. │ transfers_backfill │  5913323443115246823 │ SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE m │ 2026-10-05 08:00:00 │    55 │ 112.58 │  38674042 │    340.4 │ 2657 │  9490 │
+24. │ transfers_backfill │  5913323443115246823 │ SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE m │ 2026-10-05 09:00:00 │    39 │   83.2 │  40304684 │    380.3 │ 2537 │  5559 │
+25. │ transfers_backfill │  8340411582555047946 │ SELECT lane, cursor_slot, cursor_mint, mints_done, pages, credits, don │ 2026-10-05 08:00:00 │     1 │      0 │         2 │        1 │   84 │    84 │
+    └────────────────────┴──────────────────────┴────────────────────────────────────────────────────────────────────────┴─────────────────────┴───────┴────────┴───────────┴──────────┴──────┴───────┘
+
+-- 2026-10-05T09:43:19Z
+SELECT now(), max(event_time) FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 09:30:00'
+-- output:
+   ┌───────────────now()─┬─────max(event_time)─┐
+1. │ 2026-10-05 09:43:21 │ 2026-10-05 09:43:19 │
+   └─────────────────────┴─────────────────────┘
+
+-- 2026-10-05T09:49:19Z
+SELECT multiIf(normalized_query_hash=5913323443115246823,'landed_check',normalized_query_hash=784307426746801688,'trade_filter',normalized_query_hash=4006092265760427333,'worklist','other') arm, if(event_time < '2026-10-05 08:21:00','before (07:00-08:21)','after (08:30-09:50)') period, count() calls, round(sum(read_bytes)/1e9,2) gb, round(sum(read_bytes)/1e9 / if(event_time < '2026-10-05 08:21:00', 81/60, 80/60),2) gb_per_hour, round(count() / if(event_time < '2026-10-05 08:21:00', 81/60, 80/60),1) calls_per_hour FROM system.query_log WHERE event_date='2026-10-05' AND ((event_time >= '2026-10-05 07:00:00' AND event_time < '2026-10-05 08:21:00') OR (event_time >= '2026-10-05 08:30:00' AND event_time < '2026-10-05 09:50:00')) AND type='QueryFinish' AND query_kind='Select' AND log_comment LIKE '%shape=transfers_backfill %' GROUP BY arm, period ORDER BY arm, period
+-- output:
+Received exception from server (version 24.8.14):
+Code: 215. DB::Exception: Received from localhost:9000. DB::Exception: Column system.query_log.event_time is not under aggregate function and not in GROUP BY keys. In query SELECT multiIf(normalized_query_hash = 5913323443115246823, 'landed_check', normalized_query_hash = 784307426746801688, 'trade_filter', normalized_query_hash = 4006092265760427333, 'worklist', 'other') AS arm, if(event_time < '2026-10-05 08:21:00', 'before (07:00-08:21)', 'after (08:30-09:50)') AS period, count() AS calls, round(sum(read_bytes) / 1000000000., 2) AS gb, round((sum(read_bytes) / 1000000000.) / if(event_time < '2026-10-05 08:21:00', 81 / 60, 80 / 60), 2) AS gb_per_hour, round(count() / if(event_time < '2026-10-05 08:21:00', 81 / 60, 80 / 60), 1) AS calls_per_hour FROM system.query_log WHERE (event_date = '2026-10-05') AND (((event_time >= '2026-10-05 07:00:00') AND (event_time < '2026-10-05 08:21:00')) OR ((event_time >= '2026-10-05 08:30:00') AND (event_time < '2026-10-05 09:50:00'))) AND (type = 'QueryFinish') AND (query_kind = 'Select') AND (log_comment LIKE '%shape=transfers_backfill %') GROUP BY arm, period ORDER BY arm ASC, period ASC. (NOT_AN_AGGREGATE)
+(query: SELECT multiIf(normalized_query_hash=5913323443115246823,'landed_check',normalized_query_hash=784307426746801688,'trade_filter',normalized_query_hash=4006092265760427333,'worklist','other') arm, if(event_time < '2026-10-05 08:21:00','before (07:00-08:21)','after (08:30-09:50)') period, count() calls, round(sum(read_bytes)/1e9,2) gb, round(sum(read_bytes)/1e9 / if(event_time < '2026-10-05 08:21:00', 81/60, 80/60),2) gb_per_hour, round(count() / if(event_time < '2026-10-05 08:21:00', 81/60, 80/60),1) calls_per_hour FROM system.query_log WHERE event_date='2026-10-05' AND ((event_time >= '2026-10-05 07:00:00' AND event_time < '2026-10-05 08:21:00') OR (event_time >= '2026-10-05 08:30:00' AND event_time < '2026-10-05 09:50:00')) AND type='QueryFinish' AND query_kind='Select' AND log_comment LIKE '%shape=transfers_backfill %' GROUP BY arm, period ORDER BY arm, period)
+command terminated with exit code 215
+
+-- 2026-10-05T09:49:31Z
+SELECT arm, period, count() calls, round(sum(read_bytes)/1e9,2) gb, round(sum(read_bytes)/1e9/any(hrs),2) gb_per_hour, round(count()/any(hrs),1) calls_per_hour FROM (SELECT multiIf(normalized_query_hash=5913323443115246823,'landed_check',normalized_query_hash=784307426746801688,'trade_filter',normalized_query_hash=4006092265760427333,'worklist','other') arm, if(event_time < '2026-10-05 08:21:00','before 07:00-08:21','after 08:30-09:50') period, if(event_time < '2026-10-05 08:21:00', 81/60, 80/60) hrs, read_bytes FROM system.query_log WHERE event_date='2026-10-05' AND ((event_time >= '2026-10-05 07:00:00' AND event_time < '2026-10-05 08:21:00') OR (event_time >= '2026-10-05 08:30:00' AND event_time < '2026-10-05 09:50:00')) AND type='QueryFinish' AND query_kind='Select' AND log_comment LIKE '%shape=transfers_backfill %') GROUP BY arm, period ORDER BY arm, period
+-- output:
+   ┌─arm──────────┬─period─────────────┬─calls─┬─────gb─┬─gb_per_hour─┬─calls_per_hour─┐
+1. │ landed_check │ after 08:30-09:50  │    72 │ 153.66 │      115.24 │             54 │
+2. │ landed_check │ before 07:00-08:21 │    74 │ 150.32 │      111.35 │           54.8 │
+3. │ trade_filter │ after 08:30-09:50  │    39 │  12.15 │        9.12 │           29.2 │
+4. │ trade_filter │ before 07:00-08:21 │    42 │  13.11 │        9.71 │           31.1 │
+5. │ worklist     │ before 07:00-08:21 │    42 │  12.91 │        9.57 │           31.1 │
+   └──────────────┴────────────────────┴───────┴────────┴─────────────┴────────────────┘
+

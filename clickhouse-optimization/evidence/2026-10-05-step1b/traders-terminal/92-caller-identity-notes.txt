@@ -1,0 +1,6 @@
+CALLER IDENTITY CHECKS (Loki via ops MCP logs_query, 2026-10-05 ~09:45Z)
+1. Burst on /pulse/token/{mint}: 2026-10-05 06:19-06:37 UTC, 19,182 route=token requests in 20 min (Prometheus, 11-prom-burst), 7,225 of them cold -> 5 ClickHouse statements each.
+   {namespace=~".+"} |= "<burst mint>"  -> exactly ONE line per mint, from st-indexerd: `INFO terminal request method=GET path="/pulse/token/<mint>" status=200 elapsed_ms=264`.
+   {namespace=~".+", app!="st-indexerd"} |= "<burst mint>" -> 0 lines. The indexer access line carries no remote address, user agent or user id, and no ingress/st-api line exists for it. Caller = UNKNOWN.
+2. /pulse/token/{mint}/pools bursts 2026-10-04 13:30, 15:20, 21:30-22:10 UTC (08-pools): same limitation, not traced.
+3. tape_page poller: identified from code + timing, not logs: st-rt-canary (limit=200, every 15 s, sessions start at HH:44:20 = hourly subject rotation). rt_canary_tape_checks_total = 57,359/day vs 57,802 route=trades requests/day.

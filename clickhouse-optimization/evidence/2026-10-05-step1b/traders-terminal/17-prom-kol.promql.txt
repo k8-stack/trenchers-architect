@@ -1,0 +1,58 @@
+# 2026-10-05T09:51:48Z time=2026-10-05T08:00:00Z
+sum by (__name__,tool,kind,route,path,outcome,result) (increase({__name__=~".*kol.*_total|ai_market.*_total",namespace="trenchers"}[24h])) > 0
+# output:
+419.204 {'outcome': 'miss'}
+4.002 {'outcome': 'hit'}
+series: 2
+
+# 2026-10-05T09:51:53Z time=2026-10-05T08:00:00Z
+sum by (tool,name,tool_name,status) (increase(ai_tool_calls_total[7d])) > 0
+# output:
+3159.149 {'status': 'ok', 'tool': 'get_bot_trades'}
+2449.486 {'status': 'ok', 'tool': 'get_bot_positions'}
+1964.417 {'status': 'ok', 'tool': 'get_token_analysis'}
+1252.305 {'status': 'ok', 'tool': 'get_market_pulse'}
+1249.299 {'status': 'ok', 'tool': 'submit_research_note'}
+1155.221 {'status': 'ok', 'tool': 'get_recent_migrations'}
+844.599 {'status': 'ok', 'tool': 'set_param'}
+834.125 {'status': 'ok', 'tool': 'search_x'}
+784.83 {'status': 'ok', 'tool': 'write_config'}
+680.822 {'status': 'ok', 'tool': 'get_bot_status'}
+601.05 {'status': 'ok', 'tool': 'search_web'}
+167.085 {'status': 'ok', 'tool': 'get_token_traders'}
+157.137 {'status': 'ok', 'tool': 'ask_choice'}
+102.071 {'status': 'ok', 'tool': 'get_config_history'}
+84.074 {'status': 'unavailable', 'tool': 'search_web'}
+77.068 {'status': 'ok', 'tool': 'spawn_bot'}
+67.069 {'status': 'ok', 'tool': 'ask_param'}
+63.039 {'status': 'ok', 'tool': 'get_bot_watching'}
+59.092 {'status': 'ok', 'tool': 'recommend_params'}
+42.039 {'status': 'ok', 'tool': 'set_focus'}
+41.039 {'status': 'ok', 'tool': 'bot_readiness'}
+39.029 {'status': 'ok', 'tool': 'list_bots'}
+37.029 {'status': 'refused', 'tool': 'search_web'}
+35.026 {'status': 'refused', 'tool': 'search_x'}
+27.023 {'status': 'ok', 'tool': 'commit_config'}
+26.047 {'status': 'ok', 'tool': 'explain_param'}
+17.012 {'status': 'error', 'tool': 'recommend_params'}
+12.009 {'status': 'refused', 'tool': 'submit_research_note'}
+10.007 {'status': 'ok', 'tool': 'apply_config'}
+6.114 {'status': 'refused', 'tool': 'write_config'}
+6.003 {'status': 'ok', 'tool': 'get_kol_leaderboard'}
+5.004 {'status': 'ok', 'tool': 'set_user_preference'}
+4.002 {'status': 'refused', 'tool': 'get_bot_trades'}
+3.006 {'status': 'unavailable', 'tool': 'search_x'}
+3.002 {'status': 'refused', 'tool': 'get_bot_positions'}
+2.002 {'status': 'ok', 'tool': 'rename_bot'}
+1.001 {'status': 'refused', 'tool': 'get_bot_status'}
+1.001 {'status': 'refused', 'tool': 'set_focus'}
+series: 38
+
+# 2026-10-05T09:51:54Z time=2026-10-05T08:00:00Z
+sum by (path,route,handler) (increase(http_requests_total{namespace="trenchers",path=~".*kol.*"}[24h]))
+# output:
+349.342 {'path': '/trackers/kols/registry'}
+3.001 {'path': '/trackers/kols'}
+0.0 {'path': '/internal/ai/market/kol-leaderboard'}
+series: 3
+

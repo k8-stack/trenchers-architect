@@ -1,0 +1,23 @@
+### 2026-10-05T09:48:35Z
+SQL: SELECT count() calls, uniqExact(mint) mints, countIf(result_rows=0) zero_calls, countIf(result_rows=20000) capped_calls, round(sum(read_bytes)/1e9,1) gb, round(sumIf(read_bytes,result_rows=0)/1e9,1) gb_zero, max(n) max_per_mint, uniqExactIf(mint, n>1) repeated_mints FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, result_rows, read_bytes, count() OVER (PARTITION BY mint) n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=2274781702963511153) FORMAT Vertical
+--- output
+Row 1:
+──────
+calls:          356
+mints:          271
+zero_calls:     190
+capped_calls:   1
+gb:             160.8
+gb_zero:        84.7
+max_per_mint:   5
+repeated_mints: 52
+
+### 2026-10-05T09:48:37Z
+SQL: SELECT count() calls, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, countIf(result_rows=0) zero FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=34844931963085507 FORMAT Vertical
+--- output
+Row 1:
+──────
+calls: 1725
+mints: 1725
+zero:  1557
+

@@ -1,0 +1,8 @@
+### 2026-10-05T09:45:04Z
+SQL: SELECT normalized_query_hash h, count() c, round(sum(read_bytes)/1e9,3) gb, max(read_rows) maxrows, max(query_duration_ms) maxms, substring(any(query),1,120) q FROM system.query_log WHERE event_date='2026-10-05' AND event_time >= '2026-10-05 08:00:00' AND event_time < '2026-10-05 09:00:00' AND type='QueryFinish' AND (log_comment LIKE 'shape=insider_graph%' OR query LIKE '%wallet_links FINAL%') AND query NOT LIKE '%query_log%' GROUP BY h ORDER BY c DESC LIMIT 10
+--- output
+   ┌────────────────────h─┬────c─┬────gb─┬─maxrows─┬─maxms─┬─q────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 11046772637843894870 │ 1517 │ 3.966 │   50564 │  1612 │ SELECT count() FROM pulse.wallet_links WHERE wallet = '7uQUVahLMTxV1TWaHkSmErKr5DwE77aEsPqiNewVQLGH' AND funded_lamports │
+2. │ 17472195790502478209 │    1 │ 0.428 │ 3758285 │  9008 │ SELECT wallet, funder FROM pulse.wallet_links FINAL ORDER BY first_seen DESC LIMIT 50000 SETTINGS max_threads = 1, max_b │
+   └──────────────────────┴──────┴───────┴─────────┴───────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

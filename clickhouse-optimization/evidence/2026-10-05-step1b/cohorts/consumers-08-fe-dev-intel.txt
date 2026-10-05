@@ -1,0 +1,26 @@
+## FE dev intel / funder fields @ 14b65713e0e10cceca1f6ae40d71b9b91a5f2513
+src/components/terminal/terminal-token-address-cards.tsx:59:// The funder chip has no glyph (Axiom's carries the exchange logo, which we
+src/components/terminal/terminal-token-address-cards.tsx:60:// never get); its tooltip says "Funded by". The funder is an ADDRESS. The
+src/components/terminal/terminal-token-address-cards.tsx:342:  const funder = token?.dev_wallet_funded_by?.trim() || null;
+src/components/terminal/terminal-token-address-cards.tsx:347:  // balance (`149.78`) with the funder chip's address in full because the chip
+src/components/terminal/terminal-token-address-cards.tsx:349:  // funder chip is still the ONE element allowed to shrink, so anything wider
+src/components/terminal/terminal-token-address-cards.tsx:353:      {funder ? (
+src/components/terminal/terminal-token-address-cards.tsx:355:          label={t("terminal.tradingPanel.fundedBy", { wallet: funder })}
+src/components/terminal/terminal-token-address-cards.tsx:359:              aria-label={t("terminal.tradingPanel.fundedBy", { wallet: funder })}
+src/components/terminal/terminal-token-address-cards.tsx:360:              onClick={() => copy(funder)}
+src/components/terminal/terminal-token-address-cards.tsx:371:          <MiddleElidedAddress address={funder} head={4} />
+src/components/terminal/terminal-token-address-cards.tsx:403:        {funder ? (
+src/components/terminal/terminal-token-address-cards.tsx:405:            href={solscanAccountUrl(funder)}
+src/components/terminal/terminal-token-address-cards.tsx:406:            label={t("terminal.tradingPanel.funderOnSolscan")}
+src/components/terminal/terminal-top-traders-funding.tsx:9: * Body of the Top Traders "Funding" cell: the funder on the first line, the
+src/components/terminal/terminal-top-traders-funding.tsx:17: *   prints "N/A" when it has no funding figure). It is NEVER `0`: a funder
+src/components/terminal/terminal-top-traders-funding.tsx:19: * - `undefined` renders no amount line at all, so a row with no funder is one
+src/components/terminal/terminal-top-traders-funding.tsx:22: * The time since funding beside the funder is computed from `fundedAtSec`
+src/components/terminal/terminal-top-traders-types.ts:9: * - `funder` -> `label`: the funder's shortened address, or the absent glyph
+src/components/terminal/terminal-top-traders-types.ts:18: * audit once filed this column as "shows the funder's balance instead of the
+src/components/terminal/terminal-top-traders-types.ts:29:  /** The funder's shortened address, or the absent glyph when unknown. */
+src/components/terminal/terminal-top-traders-types.ts:41:   * - `null`: the cell has a funder but the amount is unknown, rendered as
+src/components/terminal/terminal-top-traders-types.ts:44:   *   is no funder, so the whole cell is a single absent glyph.
+src/hooks/use-terminal-fast-paint.ts:202:    // the background (lifetime history + funder/sol_balance columns).
+src/lib/api-trackers.ts:614:  funder?: string | null;
+src/lib/api-trackers.ts:615:  funder_name?: string | null;

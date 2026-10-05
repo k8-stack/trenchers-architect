@@ -1,0 +1,55 @@
+-- 2026-10-05T09:54:00Z
+SELECT shape, round(sumIf(calls, hour < '2026-10-05 08:00:00')/24,1) calls_per_h_window, round(sumIf(read_bytes, hour < '2026-10-05 08:00:00')/24/1e9,1) gb_per_h_window, sumIf(calls, hour >= '2026-10-05 09:00:00') calls_after, round(sumIf(read_bytes, hour >= '2026-10-05 09:00:00')/1e9,1) gb_after, uniqExactIf(hour, hour >= '2026-10-05 09:00:00') hours_after FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND shape IN ('top_traders','tape_page','terminal_marks','terminal_pools','trader_funders','search_mint_in','pro_trader','api_kol_day_chunk') GROUP BY shape ORDER BY shape
+-- output:
+   ┌─shape─────────────┬─calls_per_h_window─┬─gb_per_h_window─┬─calls_after─┬─gb_after─┬─hours_after─┐
+1. │ api_kol_day_chunk │                6.3 │             7.3 │           0 │        0 │           0 │
+2. │ pro_trader        │                0.3 │             6.5 │           0 │        0 │           0 │
+3. │ search_mint_in    │             1576.4 │            18.3 │           0 │        0 │           0 │
+4. │ tape_page         │               54.4 │            13.3 │           0 │        0 │           0 │
+5. │ terminal_marks    │                330 │            19.2 │           0 │        0 │           0 │
+6. │ terminal_pools    │              138.3 │               4 │           0 │        0 │           0 │
+7. │ top_traders       │                100 │            59.8 │           0 │        0 │           0 │
+8. │ trader_funders    │               64.2 │               9 │           0 │        0 │           0 │
+   └───────────────────┴────────────────────┴─────────────────┴─────────────┴──────────┴─────────────┘
+
+-- 2026-10-05T09:54:10Z
+SELECT extract(log_comment,'shape=(\\w+)') shape, normalized_query_hash h, count() calls, round(sum(read_bytes)/1e9,1) gb, countIf(exception_code!=0) lost, round(count()/1.333,1) calls_per_h, round(sum(read_bytes)/1e9/1.333,1) gb_per_h FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 08:30:00' AND event_time < '2026-10-05 09:50:00' AND type != 'QueryStart' AND query_kind='Select' AND match(log_comment,'^shape=(top_traders|tape_page|terminal_marks|terminal_pools|trader_funders|search_mint_in|pro_trader|api_kol_day_chunk) ') GROUP BY shape, h HAVING calls >= 3 OR gb >= 1 ORDER BY shape, gb DESC
+-- output:
+    ┌─shape─────────────┬────────────────────h─┬─calls─┬───gb─┬─lost─┬─calls_per_h─┬─gb_per_h─┐
+ 1. │ api_kol_day_chunk │  2664981656471057576 │     8 │  5.8 │    0 │           6 │      4.3 │
+ 2. │ search_mint_in    │  5235889699860054325 │    68 │  5.4 │    0 │          51 │        4 │
+ 3. │ search_mint_in    │ 15151770874038818136 │     3 │  3.5 │    0 │         2.3 │      2.6 │
+ 4. │ search_mint_in    │ 15304678035026368354 │    33 │  3.4 │    0 │        24.8 │      2.6 │
+ 5. │ search_mint_in    │  5186047177868799494 │     3 │  0.9 │    0 │         2.3 │      0.7 │
+ 6. │ search_mint_in    │  4631151128938182603 │     6 │  0.7 │    0 │         4.5 │      0.6 │
+ 7. │ search_mint_in    │ 17996985350667874194 │    38 │  0.4 │    0 │        28.5 │      0.3 │
+ 8. │ search_mint_in    │  4908573425199552404 │    76 │  0.3 │    0 │          57 │      0.2 │
+ 9. │ search_mint_in    │  3307415862940815522 │     3 │  0.2 │    0 │         2.3 │      0.2 │
+10. │ search_mint_in    │ 16126124945275394178 │    73 │  0.2 │    0 │        54.8 │      0.1 │
+11. │ search_mint_in    │  9090157125254981276 │     3 │  0.1 │    0 │         2.3 │      0.1 │
+12. │ search_mint_in    │  4525123600151615312 │    76 │  0.1 │    0 │          57 │      0.1 │
+13. │ search_mint_in    │  8597736039892989476 │    76 │  0.1 │    0 │          57 │      0.1 │
+14. │ search_mint_in    │  1161536806816428682 │     3 │    0 │    0 │         2.3 │        0 │
+15. │ search_mint_in    │  7666881288840429158 │     8 │    0 │    0 │           6 │        0 │
+16. │ tape_page         │ 12772677616054621985 │     8 │  9.9 │    0 │           6 │      7.4 │
+17. │ tape_page         │ 10462213137540328635 │    18 │  2.3 │    0 │        13.5 │      1.7 │
+18. │ terminal_marks    │  4363728289484027786 │     8 │    2 │    0 │           6 │      1.5 │
+19. │ terminal_marks    │ 15215250622953378706 │     8 │  1.9 │    0 │           6 │      1.4 │
+20. │ terminal_marks    │ 15698282723967061476 │    35 │  0.6 │    0 │        26.3 │      0.4 │
+21. │ terminal_marks    │   296781294273466048 │    35 │  0.6 │    0 │        26.3 │      0.4 │
+22. │ terminal_marks    │   566562728274620874 │    26 │  0.4 │    0 │        19.5 │      0.3 │
+23. │ terminal_marks    │  8780282388546297646 │    26 │  0.4 │    0 │        19.5 │      0.3 │
+24. │ terminal_marks    │  4647615219723036125 │    12 │  0.2 │    0 │           9 │      0.1 │
+25. │ terminal_marks    │  7791099215206535251 │    12 │  0.2 │    0 │           9 │      0.1 │
+26. │ terminal_marks    │  5334116266844709995 │     3 │    0 │    0 │         2.3 │        0 │
+27. │ terminal_marks    │ 10058085545847612202 │     3 │    0 │    0 │         2.3 │        0 │
+28. │ terminal_marks    │  7533557685715312390 │    26 │    0 │    0 │        19.5 │        0 │
+29. │ terminal_marks    │  4450408069304037749 │    26 │    0 │    0 │        19.5 │        0 │
+30. │ terminal_pools    │ 16909469088718270391 │     4 │  1.1 │    0 │           3 │      0.8 │
+31. │ terminal_pools    │ 13158835745954629272 │     3 │    0 │    0 │         2.3 │        0 │
+32. │ top_traders       │ 18058810767099546280 │    37 │ 46.1 │    4 │        27.8 │     34.6 │
+33. │ top_traders       │  3298931711411800697 │    48 │ 12.1 │    0 │          36 │      9.1 │
+34. │ top_traders       │  8955655120319951342 │     2 │    2 │    0 │         1.5 │      1.5 │
+35. │ trader_funders    │ 11767490714079191069 │    51 │  7.5 │    1 │        38.3 │      5.6 │
+    └───────────────────┴──────────────────────┴───────┴──────┴──────┴─────────────┴──────────┘
+

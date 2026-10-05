@@ -1,0 +1,21 @@
+### 2026-10-05T09:45:55Z
+SQL: SELECT count() creators_all_time, countIf(n_win>0) creators_creating_in_window, sum(n_win) creates_in_window, countIf(n_win>0 AND n=n_win) first_time_creators, countIf(n_win>0 AND n=1) single_launch_creators, countIf(n_win>0 AND n>n_win) returning_creators, countIf(n_win>=2) creators_ge2_in_window, max(n_win) max_in_window, round(quantileIf(0.5)(n, n_win>0)) p50_total, round(quantileIf(0.9)(n, n_win>0)) p90_total FROM (SELECT creator, uniqExact(mint) n, uniqExactIf(mint, block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') n_win FROM pulse.creates WHERE creator != '' GROUP BY creator) SETTINGS max_threads=2
+--- output
+   ┌─creators_all_time─┬─creators_creating_in_window─┬─creates_in_window─┬─first_time_creators─┬─single_launch_creators─┬─returning_creators─┬─creators_ge2_in_window─┬─max_in_window─┬─p50_total─┬─p90_total─┐
+1. │           1037114 │                       22969 │             57763 │               17014 │                  14801 │               5955 │                   4805 │          1042 │         1 │        15 │
+   └───────────────────┴─────────────────────────────┴───────────────────┴─────────────────────┴────────────────────────┴────────────────────┴────────────────────────┴───────────────┴───────────┴───────────┘
+
+### 2026-10-05T09:46:00Z
+SQL: EXPLAIN ESTIMATE SELECT count() FROM pulse.graduations WHERE block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00'
+--- output
+   ┌─database─┬─table───────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ graduations │     9 │ 359661 │    50 │
+   └──────────┴─────────────┴───────┴────────┴───────┘
+
+### 2026-10-05T09:46:05Z
+SQL: SELECT uniqExact(mint) graduations_in_window FROM pulse.graduations WHERE block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00'
+--- output
+   ┌─graduations_in_window─┐
+1. │                  5505 │
+   └───────────────────────┘
+

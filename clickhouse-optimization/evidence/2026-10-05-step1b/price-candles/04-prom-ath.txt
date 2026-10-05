@@ -1,0 +1,33 @@
+### 2026-10-05T09:40:56Z time=2026-10-05T08:00:00Z
+sum by (source,outcome) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[24h]))
+--- output
+outcome=budget_skipped,source=off 0
+outcome=budget_skipped,source=summary 0
+outcome=covered,source=off 0
+outcome=covered,source=summary 38958.52726641195
+outcome=deferred,source=off 0
+outcome=deferred,source=summary 900.3126085446336
+outcome=error,source=off 0
+outcome=error,source=summary 0
+outcome=miss,source=off 0
+outcome=miss,source=summary 30.007991316429315
+outcome=over_cap,source=off 0
+outcome=over_cap,source=summary 407.14136853073984
+outcome=skipped_reset,source=off 0
+outcome=skipped_reset,source=summary 0
+outcome=skipped_seeded,source=off 0
+outcome=skipped_seeded,source=summary 1141.3039364015283
+outcome=uncovered,source=off 0
+outcome=uncovered,source=summary 1837.6380687738797
+
+### 2026-10-05T09:40:56Z time=2026-10-05T08:00:00Z
+sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[24h]))
+--- output
+result=error 0
+result=ok 1735.602639805488
+result=over_cap 132.0458492532129
+
+### 2026-10-05T09:57:17Z time=2026-10-05T08:00:00Z
+sum(increase(st_indexer_rollup_answer_total{namespace="trenchers",read="counters_without_fees",outcome="served"}[24h]))
+--- output
+

@@ -1,0 +1,65 @@
+## PromQL: sum by (outcome,pod) (increase(st_indexer_dev_ratio_sweeps_total{namespace="trenchers"}[24h])) @ 1791187200
+{'outcome': 'applied', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 288.10003473428276
+{'outcome': 'skipped_no_inlineable_creators', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+{'outcome': 'skipped_no_visible_creators', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+{'outcome': 'skipped_query_error', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+
+## PromQL: sum by (outcome,pod) (increase(st_indexer_dev_ratio_fast_ticks_total{namespace="trenchers"}[24h])) @ 1791187200
+{'outcome': 'applied', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 24944.661340743314
+{'outcome': 'skipped_backoff', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 111.02956787078847
+{'outcome': 'skipped_budget', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 1725.5991663772143
+{'outcome': 'skipped_not_ready', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+{'outcome': 'skipped_query_error', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 37.00985595692949
+
+## PromQL: sum by (pod) (increase(st_indexer_dev_ratio_fast_painted_total{namespace="trenchers"}[24h])) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 56777.7144841959
+
+## PromQL: avg_over_time(st_indexer_dev_ratio_cards{namespace="trenchers"}[24h]) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'scope': 'lifetime'} 0
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'scope': 'unknown'} 36.79479166666667
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'scope': 'window'} 362.22743055555554
+
+## PromQL: avg_over_time(st_indexer_dev_ratio_creators{namespace="trenchers"}[24h]) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'dropped_by_guard'} 0
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'in_list'} 255.9777777777778
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'resolved_launched'} 254.77777777777777
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'resolved_migrated'} 159.034375
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'unresolved'} 1.2
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'visible'} 255.9777777777778
+
+## PromQL: max_over_time(st_indexer_dev_ratio_creators{namespace="trenchers"}[24h]) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'dropped_by_guard'} 0
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'in_list'} 315
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'resolved_launched'} 315
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'resolved_migrated'} 211
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'unresolved'} 7
+{'pod': 'st-indexerd-7c564fbc87-5cbz8', 'state': 'visible'} 315
+
+## PromQL: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h])) @ 1791187200
+{'outcome': 'breaker_tripped'} 0
+{'outcome': 'filled'} 0
+{'outcome': 'reused'} 1809.6283431747133
+{'outcome': 'rpc_error'} 0
+{'outcome': 'truncated'} 5995.081625564432
+{'outcome': 'worker_restarted'} 0
+{'outcome': 'write_error'} 0
+
+## PromQL: avg_over_time(st_indexer_dev_lifetime_wanted{namespace="trenchers"}[24h]) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 183.5732638888889
+
+## PromQL: sum by (shape,outcome) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape=~"dev_.*"}[24h])) @ 1791187200
+{'outcome': 'ok', 'shape': 'dev_lifetime'} 443.1538728725252
+{'outcome': 'ok', 'shape': 'dev_ratio'} 25543.869399096908
+{'outcome': 'server_error', 'shape': 'dev_ratio'} 36.01585827538247
+{'outcome': 'cancelled', 'shape': 'dev_tokens'} 64.02825142857142
+{'outcome': 'ok', 'shape': 'dev_tokens'} 1315.4567558179924
+
+## PromQL: sum by (route,status) (increase(st_indexer_terminal_http_seconds_count{namespace="trenchers",route="dev_tokens"}[24h])) @ 1791187200
+{'route': 'dev_tokens'} 415.1441472733588
+
+## PromQL: changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h]) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+
+## PromQL: count by (pod) (process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}) @ 1791187200
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 1
+

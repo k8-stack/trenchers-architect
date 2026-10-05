@@ -1,0 +1,63 @@
+-- 2026-10-05T09:41:25Z
+SELECT shape, lane, shape_hash, sum(calls) c, round(sum(read_bytes)/1e9,2) gb, round(sum(read_rows)/sum(calls)) rpc, round(sum(result_rows)/sum(calls),1) res FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND main_table='pulse.transfers' AND query_kind='Select' GROUP BY ALL ORDER BY gb DESC LIMIT 40
+-- output:
+    ┌─shape────────────────┬─lane───────┬───────────shape_hash─┬────c─┬──────gb─┬──────rpc─┬───res─┐
+ 1. │ transfers_backfill   │ background │  5913323443115246823 │ 1310 │ 2818.97 │ 40653515 │ 366.5 │
+ 2. │ cohort_backfill      │ background │  2274781702963511153 │  356 │  160.83 │  8426501 │ 227.9 │
+ 3. │ 4404374190654583676  │ ops        │  4404374190654583676 │    1 │    0.03 │   499170 │     4 │
+ 4. │ 6153178874434351459  │ ops        │  6153178874434351459 │    1 │    0.02 │   249092 │     1 │
+ 5. │ 3651042731466173059  │ ops        │  3651042731466173059 │    1 │    0.02 │   233279 │     3 │
+ 6. │ 14440193337089803026 │ ops        │ 14440193337089803026 │    1 │    0.02 │   237387 │     3 │
+ 7. │ 6145528110352016391  │ ops        │  6145528110352016391 │    1 │    0.02 │   354721 │     7 │
+ 8. │ 1470292042793150277  │ ops        │  1470292042793150277 │    1 │    0.01 │   116997 │    15 │
+ 9. │ 17033094622355396703 │ ops        │ 17033094622355396703 │    1 │       0 │    11102 │    10 │
+10. │ 10460675991714907108 │ ops        │ 10460675991714907108 │    1 │       0 │    27721 │     4 │
+11. │ 763016949966833004   │ ops        │   763016949966833004 │    1 │       0 │    33065 │     1 │
+    └──────────────────────┴────────────┴──────────────────────┴──────┴─────────┴──────────┴───────┘
+
+-- 2026-10-05T09:41:26Z
+SELECT shape, lane, query_kind, sum(calls) c, sum(written_rows) wr FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND main_table='pulse.transfers' AND query_kind!='Select' GROUP BY ALL ORDER BY wr DESC LIMIT 20
+-- output:
+   ┌─shape────────────┬─lane───┬─query_kind─┬─────c─┬──────wr─┐
+1. │ persist_insert   │ writer │ Insert     │ 17900 │ 5636416 │
+2. │ transfers_insert │ writer │ Insert     │   386 │  436699 │
+   └──────────────────┴────────┴────────────┴───────┴─────────┘
+
+-- 2026-10-05T09:41:59Z
+SELECT shape, lane, main_table, min(hour) first_hour, max(hour) last_hour, sum(calls) c, round(sum(read_bytes)/1e9,2) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND (shape LIKE '%holder_flow%' OR shape LIKE '%fanout%' OR shape IN ('cohort_backfill','transfers_backfill','hot_transfers')) GROUP BY ALL ORDER BY shape, gb DESC
+-- output:
+    ┌─shape──────────────────┬─lane────────┬─main_table──────────────────────┬──────────first_hour─┬───────────last_hour─┬─────c─┬──────gb─┐
+ 1. │ cohort_backfill        │ background  │ pulse.trades                    │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │ 41256 │ 4062.41 │
+ 2. │ cohort_backfill        │ background  │ pulse.transfers                 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │  1018 │  453.79 │
+ 3. │ cohort_backfill        │ background  │ pulse.cohorts                   │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │ 50162 │  440.54 │
+ 4. │ terminal_holder_fanout │ interactive │ pulse.transfers                 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │    15 │    6.78 │
+ 5. │ terminal_holder_flows  │ interactive │ pulse.transfers                 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │    32 │   14.53 │
+ 6. │ transfers_backfill     │ background  │ pulse.transfers                 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │  3444 │ 7659.34 │
+ 7. │ transfers_backfill     │ background  │ pulse.mint_daily                │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │  1663 │   507.9 │
+ 8. │ transfers_backfill     │ background  │ pulse.creates                   │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │  1647 │     498 │
+ 9. │ transfers_backfill     │ background  │ pulse.transfers_backfill_capped │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │   924 │       0 │
+10. │ transfers_backfill     │ background  │ pulse.transfers_backfill_cursor │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │  1269 │       0 │
+    └────────────────────────┴─────────────┴─────────────────────────────────┴─────────────────────┴─────────────────────┴───────┴─────────┘
+
+-- 2026-10-05T09:42:01Z
+SELECT toDate(hour) d, shape, sum(calls) c, round(sum(read_bytes)/1e9,1) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape IN ('transfers_backfill','creator_repair','consistency_jobs','persist_probe') AND query_kind='Select' GROUP BY ALL ORDER BY shape, d
+-- output:
+    ┌──────────d─┬─shape──────────────┬─────c─┬─────gb─┐
+ 1. │ 2026-10-02 │ consistency_jobs   │   795 │    9.8 │
+ 2. │ 2026-10-03 │ consistency_jobs   │  3443 │     80 │
+ 3. │ 2026-10-04 │ consistency_jobs   │  3360 │   75.1 │
+ 4. │ 2026-10-05 │ consistency_jobs   │  1510 │   81.9 │
+ 5. │ 2026-10-02 │ creator_repair     │  4308 │   99.2 │
+ 6. │ 2026-10-03 │ creator_repair     │ 16217 │  432.2 │
+ 7. │ 2026-10-04 │ creator_repair     │  8350 │  191.4 │
+ 8. │ 2026-10-05 │ creator_repair     │  2148 │   14.9 │
+ 9. │ 2026-10-02 │ persist_probe      │  3648 │    1.3 │
+10. │ 2026-10-03 │ persist_probe      │ 15850 │   15.4 │
+11. │ 2026-10-04 │ persist_probe      │ 16501 │   17.9 │
+12. │ 2026-10-05 │ persist_probe      │  6824 │   13.1 │
+13. │ 2026-10-02 │ transfers_backfill │   635 │  803.5 │
+14. │ 2026-10-03 │ transfers_backfill │  2557 │ 3373.8 │
+15. │ 2026-10-04 │ transfers_backfill │  2520 │ 3263.4 │
+16. │ 2026-10-05 │ transfers_backfill │  1046 │ 1224.5 │
+    └────────────┴────────────────────┴───────┴────────┘
+

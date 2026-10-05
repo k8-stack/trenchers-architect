@@ -1,0 +1,14 @@
+### 2026-10-05T09:44:31Z
+SQL: SELECT count() distinct_creators, sum(asks) creator_asks, round(avg(asks),1) avg_sweeps_per_creator, quantile(0.5)(asks) p50, quantile(0.9)(asks) p90, max(asks) mx FROM (SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%AS uncovered%' AND query NOT LIKE '%INNER JOIN%' GROUP BY c)
+--- output
+   ┌─distinct_creators─┬─creator_asks─┬─avg_sweeps_per_creator─┬─p50─┬─p90─┬──mx─┐
+1. │             18073 │        73745 │                    4.1 │   1 │   6 │ 288 │
+   └───────────────────┴──────────────┴────────────────────────┴─────┴─────┴─────┘
+
+### 2026-10-05T09:44:33Z
+SQL: SELECT round(avg(length(extractAll(extract(query, 'FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}'))),1) avg_in_list, min(length(extractAll(extract(query, 'FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}'))) mn, max(length(extractAll(extract(query, 'FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}'))) mx, round(avg(result_rows),1) avg_resolved, round(avg(countSubstrings(query,'NOT IN ((')),2) has_exclude, round(avg(length(extractAll(extract(query,'CAST\\(\\[([^\\]]*)\\] AS Array\\(String'),'[1-9A-HJ-NP-Za-km-z]{32,44}'))),1) avg_marks FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%AS uncovered%' AND query NOT LIKE '%INNER JOIN%'
+--- output
+   ┌─avg_in_list─┬──mn─┬──mx─┬─avg_resolved─┬─has_exclude─┬─avg_marks─┐
+1. │       256.1 │ 182 │ 315 │        254.9 │         0.4 │      80.8 │
+   └─────────────┴─────┴─────┴──────────────┴─────────────┴───────────┘
+

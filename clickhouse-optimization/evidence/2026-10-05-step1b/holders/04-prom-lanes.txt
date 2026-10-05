@@ -1,0 +1,91 @@
+## 2026-10-05T09:42:21Z time=2026-10-05T08:00:00Z
+st_indexer_lane_enabled{namespace="trenchers",lane=~"holder.*"}
+{"lane":"holder_hydrate"}	1
+{"lane":"holder_durable_observe"}	1
+{"lane":"holder_durable_trust"}	0
+
+## 2026-10-05T09:42:21Z time=2026-10-05T08:00:00Z
+sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[24h]))
+{"reason":"trusted"}	52520.23619312261
+{"reason":"not_complete"}	34317.915943035776
+{"reason":"epoch_mismatch"}	3333.157346300799
+{"reason":"partial_book"}	926.3216394581451
+{"reason":"no_meta"}	506.1757554706495
+{"reason":"read_failed"}	292.07778214657867
+{"reason":"ram_not_complete"}	265.0920458492532
+{"reason":"uncovered_gap"}	0
+{"reason":"stale_heartbeat"}	0
+{"reason":"no_rows"}	0
+{"reason":"no_epoch"}	0
+{"reason":"empty_at_epoch"}	0
+{"reason":"clock_skew"}	0
+
+## 2026-10-05T09:42:22Z time=2026-10-05T08:00:00Z
+sum by (bucket) (increase(st_indexer_holder_durable_count_divergence_total{namespace="trenchers"}[24h]))
+{"bucket":"within_10pct"}	33821.7436609934
+{"bucket":"diverged"}	20683.181660298713
+{"bucket":"agree"}	2000.694685654741
+
+## 2026-10-05T09:42:22Z time=2026-10-05T08:00:00Z
+sum (increase(st_indexer_holder_durable_dev_filled_total{namespace="trenchers"}[24h]))
+{}	0
+
+## 2026-10-05T09:42:23Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[24h]))
+{"outcome":"not_complete"}	73250.43417853421
+{"outcome":"no_meta"}	51054.72733588051
+{"outcome":"ram_not_complete"}	22.00764154220215
+{"outcome":"stale_heartbeat"}	16.00426203542897
+{"outcome":"read_failed"}	2.000532754428621
+{"outcome":"uncovered_gap"}	0
+{"outcome":"uncovered_arming"}	0
+{"outcome":"row_cap"}	0
+{"outcome":"partial_book"}	0
+{"outcome":"no_rows"}	0
+{"outcome":"no_epoch"}	0
+{"outcome":"no_arming"}	0
+{"outcome":"hydrated"}	0
+{"outcome":"epoch_mismatch"}	0
+{"outcome":"empty_book"}	0
+{"outcome":"empty_at_epoch"}	0
+{"outcome":"clock_skew"}	0
+{"outcome":"bad_owner"}	0
+{"outcome":"bad_mint"}	0
+
+## 2026-10-05T09:42:24Z time=2026-10-05T08:00:00Z
+sum by (bucket) (increase(st_indexer_holder_hydration_parity_total{namespace="trenchers"}[24h]))
+{"bucket":"within_10pct"}	0
+{"bucket":"diverged"}	0
+{"bucket":"agree"}	0
+
+## 2026-10-05T09:42:24Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_book_read_outcomes_total{namespace="trenchers"}[24h]))
+{"outcome":"no_snapshot"}	64.01704814171588
+{"outcome":"read_failed"}	0
+{"outcome":"partial"}	0
+{"outcome":"complete"}	0
+{"outcome":"budget_empty"}	0
+
+## 2026-10-05T09:42:25Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[24h]))
+{"outcome":"no_row"}	27345.494963529003
+{"outcome":"filled_count"}	4317.499131642931
+{"outcome":"filled_top10_only"}	1618.5620006946856
+{"outcome":"nothing_usable"}	61.01624901007295
+{"outcome":"query_error"}	0
+{"outcome":"filled_dev_only"}	0
+
+## 2026-10-05T09:42:25Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_book_downgrades_total{namespace="trenchers"}[24h]))
+{"outcome":"queued"}	308649.16985064256
+{"outcome":"dropped"}	0
+
+## 2026-10-05T09:42:26Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_book_walk_outcomes_total{namespace="trenchers"}[24h]))
+{"outcome":"written"}	812.2162982980202
+{"outcome":"all_vault"}	472.12573004515457
+{"outcome":"truncated"}	68.01811365057311
+{"outcome":"empty_book"}	10.002663772143105
+{"outcome":"write_failed"}	0
+{"outcome":"fetch_failed"}	0
+

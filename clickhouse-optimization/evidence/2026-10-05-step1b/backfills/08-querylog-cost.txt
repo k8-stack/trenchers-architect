@@ -1,0 +1,428 @@
+-- 2026-10-05T09:42:44Z
+SELECT extract(log_comment,'shape=(\\w+)') shape, normalized_query_hash h, any(substring(replaceRegexpAll(query,'\\s+',' '),1,110)) q, count() calls, countIf(exception_code!=0) exc, countIf(exception_code=159) killed, round(sum(read_bytes)/1e9,2) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),1) res_call, round(countIf(result_rows=0)/count(),3) zero_share, quantilesExact(0.5,0.95,0.99)(query_duration_ms) p, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions))) partitions FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND extract(log_comment,'shape=(\\w+)') IN ('transfers_backfill','creator_repair','consistency_jobs','persist_probe') GROUP BY shape, h ORDER BY shape, gb DESC LIMIT 60 FORMAT Vertical
+-- output:
+Row 1:
+──────
+shape:      consistency_jobs
+h:          2046672752496246302
+q:          SELECT mint, toUInt32(toUnixTimestamp(max(block_time))) AS newest FROM pulse.trades WHERE mint IN ('6AFYXdC7Ee
+calls:      1440
+exc:        0
+killed:     0
+gb:         41.26
+rows_call:  475184
+res_call:   20
+zero_share: 0
+p:          [29,119,306]
+parts:      6
+marks:      64
+partitions: 1
+
+Row 2:
+──────
+shape:      consistency_jobs
+h:          17614004447410992795
+q:          SELECT toUInt64(count()) AS trades, toUInt64(countIf(is_buy)) AS buys, toUInt64(countIf(NOT is_buy)) AS sells,
+calls:      50
+exc:        0
+killed:     0
+gb:         31.98
+rows_call:  6744840
+res_call:   1
+zero_share: 0
+p:          [583,1472,1924]
+parts:      3
+marks:      864
+partitions: 1
+
+Row 3:
+──────
+shape:      consistency_jobs
+h:          7329249755956618876
+q:          SELECT toInt64(toUnixTimestamp(toStartOfHour(block_time))) AS hour_start, toUInt64(count()) AS trades FROM pul
+calls:      50
+exc:        0
+killed:     0
+gb:         15.7
+rows_call:  5445067
+res_call:   1
+zero_share: 0
+p:          [129,612,1406]
+parts:      6
+marks:      700
+partitions: 2
+
+Row 4:
+──────
+shape:      consistency_jobs
+h:          1384330129221164461
+q:          SELECT CAST(kind AS String) AS kind, CAST(status AS String) AS status, count() AS n, toInt64(dateDiff('second'
+calls:      262
+exc:        0
+killed:     0
+gb:         2.35
+rows_call:  299270
+res_call:   14
+zero_share: 0
+p:          [25,63,84]
+parts:      5
+marks:      34
+partitions: 1
+
+Row 5:
+──────
+shape:      consistency_jobs
+h:          7134410237038132912
+q:          SELECT slot_from, slot_to FROM pulse.ingest_breaks FINAL WHERE kind = 'slot_missing_rows' AND slot_to >= 45342
+calls:      24
+exc:        0
+killed:     0
+gb:         0.17
+rows_call:  291010
+res_call:   2
+zero_share: 0.833
+p:          [19,26,30]
+parts:      3
+marks:      31
+partitions: 1
+
+Row 6:
+──────
+shape:      consistency_jobs
+h:          3407650746768711478
+q:          SELECT toUInt64(count()) AS physical, toUInt64(uniqExact((slot, signature, event_index))) AS distinct_rows FRO
+calls:      4
+exc:        0
+killed:     0
+gb:         0.11
+rows_call:  260045
+res_call:   1
+zero_share: 0
+p:          [323,333,333]
+parts:      1
+marks:      34
+partitions: 1
+
+Row 7:
+──────
+shape:      consistency_jobs
+h:          17074473421313147822
+q:          SELECT toUInt64(sum(trades)) AS trades, toUInt64(sum(buys)) AS buys, toUInt64(sum(sells)) AS sells, sum(vol_so
+calls:      50
+exc:        0
+killed:     0
+gb:         0.08
+rows_call:  19660
+res_call:   1
+zero_share: 0
+p:          [9,16,36]
+parts:      2
+marks:      3
+partitions: 1
+
+Row 8:
+──────
+shape:      consistency_jobs
+h:          13723328083518396708
+q:          SELECT toUInt64(uniqExact(slot, signature, event_index)) AS rows, toUInt64(uniqExact(slot)) AS slots, toUInt64
+calls:      19
+exc:        0
+killed:     0
+gb:         0.01
+rows_call:  26575
+res_call:   1
+zero_share: 0
+p:          [6,14,14]
+parts:      2
+marks:      3
+partitions: 1
+
+Row 9:
+───────
+shape:      consistency_jobs
+h:          7170565880263510949
+q:          SELECT last_slot, heal_from, heal_to, heal_lossy, heal_lossy_from, heal_lossy_to, toInt64(toUnixTimestamp64Mil
+calls:      1440
+exc:        0
+killed:     0
+gb:         0
+rows_call:  3
+res_call:   1
+zero_share: 0
+p:          [2,14,118]
+parts:      2
+marks:      2
+partitions: 1
+
+Row 10:
+───────
+shape:      consistency_jobs
+h:          16632370972909145457
+q:          SELECT toUInt64(uniqExact(slot, signature, event_index)) AS rows, toUInt64(uniqExact(slot)) AS slots, toUInt64
+calls:      1
+exc:        0
+killed:     0
+gb:         0
+rows_call:  8192
+res_call:   1
+zero_share: 0
+p:          [5,5,5]
+parts:      1
+marks:      1
+partitions: 1
+
+Row 11:
+───────
+shape:      creator_repair
+h:          16256084089101632651
+q:          SELECT DISTINCT mint FROM pulse.token_card WHERE chain = 'solana' AND mint > 'C1s2sosBxWZcUH1kTpwXkUxBFDu7gvCY
+calls:      1961
+exc:        0
+killed:     0
+gb:         111.5
+rows_call:  1054919
+res_call:   1998.5
+zero_share: 0
+p:          [166,273,460]
+parts:      9
+marks:      1392
+partitions: 1
+
+Row 12:
+───────
+shape:      creator_repair
+h:          7753978572175885343
+q:          SELECT mint, argMin(creator, block_time) AS birth_creator FROM pulse.creates WHERE mint > 'C1s2sosBxWZcUH1kTpw
+calls:      1961
+exc:        0
+killed:     0
+gb:         9.5
+rows_call:  80315
+res_call:   0
+zero_share: 0.993
+p:          [17,29,49]
+parts:      19
+marks:      23
+partitions: 2
+
+Row 13:
+───────
+shape:      creator_repair
+h:          12861232450004084216
+q:          SELECT mint, name, symbol, uri, creator, launchpad, also_on, created_at_ms, create_slot, creation_anchored, de
+calls:      1961
+exc:        0
+killed:     0
+gb:         8.64
+rows_call:  10666
+res_call:   30
+zero_share: 0
+p:          [32,52,79]
+parts:      9
+marks:      12
+partitions: 1
+
+Row 14:
+───────
+shape:      persist_probe
+h:          13519996673054271386
+q:          SELECT slot, signature, event_index FROM pulse.trades_unpriced WHERE block_time BETWEEN toDateTime(1791096658)
+calls:      318
+exc:        0
+killed:     0
+gb:         8.44
+rows_call:  1332009
+res_call:   223.4
+zero_share: 0.047
+p:          [82,474,897]
+parts:      13
+marks:      175
+partitions: 2
+
+Row 15:
+───────
+shape:      persist_probe
+h:          7148059315729177680
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20261005 AND slot IN (453436521
+calls:      13694
+exc:        0
+killed:     0
+gb:         4.13
+rows_call:  1836
+res_call:   9.4
+zero_share: 0.05
+p:          [7,14,73]
+parts:      1
+marks:      1
+partitions: 1
+
+Row 16:
+───────
+shape:      persist_probe
+h:          11590695963900381658
+q:          SELECT slot, signature, event_index FROM pulse.trades WHERE slot BETWEEN 441741667 AND 441741727 FORMAT RowBin
+calls:      702
+exc:        0
+killed:     0
+gb:         0.55
+rows_call:  10741
+res_call:   1153.7
+zero_share: 0
+p:          [19,94,172]
+parts:      2
+marks:      2
+partitions: 1
+
+Row 17:
+───────
+shape:      persist_probe
+h:          8720232663597920685
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20261005 AND slot IN (453436676
+calls:      836
+exc:        0
+killed:     0
+gb:         0.41
+rows_call:  3808
+res_call:   48.5
+zero_share: 0.023
+p:          [8,16,271]
+parts:      1
+marks:      1
+partitions: 1
+
+Row 18:
+───────
+shape:      persist_probe
+h:          12741656217695163692
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20261005 AND slot IN (453437084
+calls:      512
+exc:        0
+killed:     0
+gb:         0.11
+rows_call:  2184
+res_call:   1.9
+zero_share: 0.58
+p:          [7,15,78]
+parts:      1
+marks:      1
+partitions: 1
+
+Row 19:
+───────
+shape:      persist_probe
+h:          11685614200138328802
+q:          SELECT count() FROM system.parts WHERE database = 'pulse' AND table = 'trades' AND partition = '20260825' AND 
+calls:      405
+exc:        0
+killed:     0
+gb:         0.04
+rows_call:  2221
+res_call:   1
+zero_share: 0
+p:          [5,9,13]
+parts:      0
+marks:      0
+partitions: 0
+
+Row 20:
+───────
+shape:      persist_probe
+h:          15540507551385766894
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20260825 AND slot IN (441741690
+calls:      24
+exc:        0
+killed:     0
+gb:         0.03
+rows_call:  18500
+res_call:   451.6
+zero_share: 0
+p:          [11,20,57]
+parts:      2
+marks:      3
+partitions: 1
+
+Row 21:
+───────
+shape:      persist_probe
+h:          9923871512738600088
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20261004 AND slot IN (453212145
+calls:      16
+exc:        0
+killed:     0
+gb:         0
+rows_call:  4096
+res_call:   0.1
+zero_share: 0.938
+p:          [7,12,12]
+parts:      0
+marks:      0
+partitions: 0
+
+Row 22:
+───────
+shape:      persist_probe
+h:          5602987491246655426
+q:          SELECT slot, signature, event_index FROM trades WHERE toYYYYMMDD(block_time) = 20260825 AND slot IN (441742231
+calls:      11
+exc:        0
+killed:     0
+gb:         0
+rows_call:  5307
+res_call:   29.6
+zero_share: 0
+p:          [7,20,20]
+parts:      1
+marks:      1
+partitions: 1
+
+Row 23:
+───────
+shape:      transfers_backfill
+h:          5913323443115246823
+q:          SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['8mXX78yEbzMMJbage1gj8xYBMqEMXKp
+calls:      1310
+exc:        0
+killed:     0
+gb:         2818.97
+rows_call:  40653515
+res_call:   366.5
+zero_share: 0.427
+p:          [2376,4496,8368]
+parts:      1788
+marks:      5743
+partitions: 751
+
+Row 24:
+───────
+shape:      transfers_backfill
+h:          784307426746801688
+q:          SELECT mint FROM pulse.mint_daily WHERE mint IN ['8X8vT3mYZET5GVHBGfSZowQ5sszBF2UnpXsXH6U9pump','HjRrtFSPF2oTC
+calls:      670
+exc:        0
+killed:     0
+gb:         207.42
+rows_call:  5746390
+res_call:   33.9
+zero_share: 0
+p:          [391,855,1312]
+parts:      45
+marks:      732
+partitions: 18
+
+Row 25:
+───────
+shape:      transfers_backfill
+h:          4006092265760427333
+q:          SELECT mint, slot, venue FROM pulse.creates FINAL WHERE block_time >= fromUnixTimestamp64Milli(toInt64(1787673
+calls:      670
+exc:        0
+killed:     0
+gb:         204.81
+rows_call:  4371179
+res_call:   200
+zero_share: 0
+p:          [972,1676,4536]
+parts:      12
+marks:      542
+partitions: 1
+

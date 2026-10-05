@@ -1,0 +1,55 @@
+### 2026-10-05T09:44:35Z
+SQL: SELECT count() mints, sum(n) calls, countIf(n=1) m1, countIf(n=2) m2, countIf(n=3) m3, countIf(n>=4) m4p, max(n) maxn, round(sum(gb),1) gb, countIf(buys>0) mints_with_buys_scan, sumIf(n,buys>0) calls_with_buys_scan, countIf(bundle>0) mints_with_bundle_scan, countIf(persisted>0) mints_with_persisted_read FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, countIf(normalized_query_hash=2047730818414740887) n, sumIf(read_bytes,normalized_query_hash=2047730818414740887)/1e9 gb, countIf(normalized_query_hash=7829940261182563815) buys, countIf(normalized_query_hash=11105056517820972097) bundle, countIf(normalized_query_hash=5746543909704258593) persisted FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %') GROUP BY mint HAVING n>0) FORMAT Vertical
+--- output
+Row 1:
+──────
+mints:                     1565
+calls:                     1573
+m1:                        1557
+m2:                        8
+m3:                        0
+m4p:                       0
+maxn:                      2
+gb:                        1450.4
+mints_with_buys_scan:      113
+calls_with_buys_scan:      114
+mints_with_bundle_scan:    113
+mints_with_persisted_read: 1565
+
+### 2026-10-05T09:44:37Z
+SQL: SELECT toStartOfHour(event_time) h, count() calls, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)/1e6,1) mrows, round(quantile(0.5)(query_duration_ms)) p50, max(query_duration_ms) maxms FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=2047730818414740887 GROUP BY h ORDER BY h
+--- output
+    ┌───────────────────h─┬─calls─┬─mints─┬────gb─┬─mrows─┬──p50─┬─maxms─┐
+ 1. │ 2026-10-04 08:00:00 │    44 │    43 │  40.5 │  17.4 │ 1150 │  2688 │
+ 2. │ 2026-10-04 09:00:00 │    53 │    52 │  48.2 │  17.2 │ 1178 │  2095 │
+ 3. │ 2026-10-04 10:00:00 │    39 │    39 │  35.7 │  17.3 │ 1161 │  2318 │
+ 4. │ 2026-10-04 11:00:00 │    40 │    40 │  36.7 │  17.3 │ 1212 │  2017 │
+ 5. │ 2026-10-04 12:00:00 │    86 │    84 │  79.5 │  17.5 │ 1086 │  3733 │
+ 6. │ 2026-10-04 13:00:00 │    68 │    68 │  62.4 │  17.3 │ 1183 │  5070 │
+ 7. │ 2026-10-04 14:00:00 │    82 │    81 │  74.8 │  17.2 │ 1028 │  2006 │
+ 8. │ 2026-10-04 15:00:00 │    99 │    98 │  90.6 │  17.3 │  998 │  2344 │
+ 9. │ 2026-10-04 16:00:00 │    91 │    91 │  83.2 │  17.3 │ 1154 │  8448 │
+10. │ 2026-10-04 17:00:00 │    79 │    79 │    73 │  17.5 │ 1108 │  1906 │
+11. │ 2026-10-04 18:00:00 │    63 │    63 │    58 │  17.4 │ 1140 │  2782 │
+12. │ 2026-10-04 19:00:00 │    61 │    61 │  55.9 │  17.3 │ 1065 │  2078 │
+13. │ 2026-10-04 20:00:00 │   109 │   109 │ 100.8 │  17.5 │ 1083 │  4717 │
+14. │ 2026-10-04 21:00:00 │    89 │    89 │  83.3 │  17.7 │ 1141 │  2546 │
+15. │ 2026-10-04 22:00:00 │    51 │    51 │  47.2 │  17.5 │ 1094 │  3345 │
+16. │ 2026-10-04 23:00:00 │    63 │    63 │  58.7 │  17.6 │ 1053 │  4687 │
+17. │ 2026-10-05 00:00:00 │    58 │    58 │    53 │  17.3 │ 1103 │  2543 │
+18. │ 2026-10-05 01:00:00 │    87 │    87 │  80.2 │  17.4 │ 1016 │  2458 │
+19. │ 2026-10-05 02:00:00 │    50 │    50 │  46.3 │  17.5 │ 1095 │  2659 │
+20. │ 2026-10-05 03:00:00 │    69 │    67 │  63.8 │  17.5 │ 1133 │  2300 │
+21. │ 2026-10-05 04:00:00 │    40 │    40 │  37.1 │  17.5 │ 1118 │  1657 │
+22. │ 2026-10-05 05:00:00 │    55 │    55 │  51.1 │  17.6 │ 1100 │  3665 │
+23. │ 2026-10-05 06:00:00 │    48 │    48 │  44.6 │  17.6 │ 1715 │ 16675 │
+24. │ 2026-10-05 07:00:00 │    49 │    49 │  45.7 │  17.6 │ 1256 │  2791 │
+    └─────────────────────┴───────┴───────┴───────┴───────┴──────┴───────┘
+
+### 2026-10-05T09:44:39Z
+SQL: SELECT countIf(suffix='pump') pump, countIf(suffix='bonk') bonk, countIf(suffix='moon') moon, countIf(suffix NOT IN ('pump','bonk','moon')) other, count() mints FROM (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') mint, substring(mint, length(mint)-3, 4) suffix FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=2047730818414740887)
+--- output
+   ┌─pump─┬─bonk─┬─moon─┬─other─┬─mints─┐
+1. │ 1211 │   35 │   18 │   301 │  1565 │
+   └──────┴──────┴──────┴───────┴───────┘
+

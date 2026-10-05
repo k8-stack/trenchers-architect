@@ -1,0 +1,16 @@
+-- 2026-10-05T09:45:06Z
+SELECT normalized_query_hash h, any(substring(replaceRegexpAll(query,'\\s+',' '),1,60)) q, count() calls, min(event_time) first, max(event_time) last, sum(result_rows) result_rows_total, countIf(result_rows>0) calls_with_rows, countIf(query LIKE '%mint > \'\'%') pass_starts, round(sum(read_bytes)/1e9,2) gb FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 07:00:00' AND event_time < '2026-10-05 09:50:00' AND type='QueryFinish' AND query_kind='Select' AND log_comment LIKE '%shape=creator_repair %' GROUP BY h ORDER BY first, gb DESC
+-- output:
+    ┌────────────────────h─┬─q────────────────────────────────────────────────────────────┬─calls─┬───────────────first─┬────────────────last─┬─result_rows_total─┬─calls_with_rows─┬─pass_starts─┬─────gb─┐
+ 1. │  2808048459284967697 │ SELECT count() FROM system.tables WHERE database = 'pulse' A │     2 │ 2026-10-04 07:46:18 │ 2026-10-05 08:24:06 │                 2 │               2 │           0 │      0 │
+ 2. │ 16256084089101632651 │ SELECT DISTINCT mint FROM pulse.token_card WHERE chain = 'so │  2783 │ 2026-10-04 07:46:20 │ 2026-10-04 08:16:25 │           5562966 │            2783 │           3 │ 165.67 │
+ 3. │  7753978572175885343 │ SELECT mint, argMin(creator, block_time) AS birth_creator FR │  2783 │ 2026-10-04 07:46:20 │ 2026-10-04 08:16:25 │               161 │             133 │           3 │  13.54 │
+ 4. │ 12861232450004084216 │ SELECT mint, name, symbol, uri, creator, launchpad, also_on, │  2783 │ 2026-10-04 07:46:21 │ 2026-10-04 08:16:25 │             83312 │            2783 │           3 │  12.23 │
+ 5. │ 10701791311880469961 │ SELECT mint FROM pulse.token_card WHERE chain = 'solana' AND │  1068 │ 2026-10-05 08:24:07 │ 2026-10-05 09:45:04 │           4269916 │            1068 │           2 │   9.31 │
+ 6. │ 13196503651713644454 │ SELECT mint, argMin(venue, block_time) AS birth_venue, argMi │  1068 │ 2026-10-05 08:24:07 │ 2026-10-05 09:45:04 │             36024 │             972 │           2 │   5.94 │
+ 7. │  9317720411764686510 │ SELECT mint, slot, signature, toUnixTimestamp64Milli(block_t │  1068 │ 2026-10-05 08:24:08 │ 2026-10-05 09:45:04 │              5585 │             949 │           2 │   7.47 │
+ 8. │  2510056853217803372 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, │   932 │ 2026-10-05 08:24:08 │ 2026-10-05 09:44:19 │              5221 │             932 │           0 │   6.07 │
+ 9. │  4232309492248374811 │ SELECT mint, name, symbol, uri, creator, launchpad, also_on, │  1068 │ 2026-10-05 08:24:09 │ 2026-10-05 09:45:04 │            131655 │            1068 │           2 │   5.44 │
+10. │ 17498342066564150919 │ SELECT mint, signature, groupUniqArray(4)(trader) AS buyers, │    17 │ 2026-10-05 08:29:17 │ 2026-10-05 09:42:03 │                17 │              17 │           0 │   0.02 │
+    └──────────────────────┴──────────────────────────────────────────────────────────────┴───────┴─────────────────────┴─────────────────────┴───────────────────┴─────────────────┴─────────────┴────────┘
+

@@ -1,0 +1,53 @@
+### 2026-10-05T09:42:54Z
+SQL: SELECT asks, count() creators, sum(asks) total_asks FROM (SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%' GROUP BY c) GROUP BY asks ORDER BY asks LIMIT 40
+--- output
+    ┌─asks─┬─creators─┬─total_asks─┐
+ 1. │    1 │    16704 │      16704 │
+ 2. │    2 │     3231 │       6462 │
+ 3. │    3 │      930 │       2790 │
+ 4. │    4 │      442 │       1768 │
+ 5. │    5 │      278 │       1390 │
+ 6. │    6 │      189 │       1134 │
+ 7. │    7 │      152 │       1064 │
+ 8. │    8 │      106 │        848 │
+ 9. │    9 │      115 │       1035 │
+10. │   10 │      190 │       1900 │
+11. │   11 │       76 │        836 │
+12. │   12 │       83 │        996 │
+13. │   13 │       70 │        910 │
+14. │   14 │       47 │        658 │
+15. │   15 │       38 │        570 │
+16. │   16 │       35 │        560 │
+17. │   17 │       35 │        595 │
+18. │   18 │       33 │        594 │
+19. │   19 │       18 │        342 │
+20. │   20 │       99 │       1980 │
+21. │   21 │       16 │        336 │
+22. │   22 │       12 │        264 │
+23. │   23 │       16 │        368 │
+24. │   24 │       15 │        360 │
+25. │   25 │       12 │        300 │
+26. │   26 │       13 │        338 │
+27. │   27 │       14 │        378 │
+28. │   28 │        6 │        168 │
+29. │   29 │        7 │        203 │
+30. │   30 │        7 │        210 │
+31. │   31 │       15 │        465 │
+32. │   32 │       10 │        320 │
+33. │   33 │        6 │        198 │
+34. │   34 │       10 │        340 │
+35. │   35 │        5 │        175 │
+36. │   36 │        6 │        216 │
+37. │   37 │        7 │        259 │
+38. │   38 │        7 │        266 │
+39. │   39 │        6 │        234 │
+40. │   40 │       10 │        400 │
+    └──────┴──────────┴────────────┘
+
+### 2026-10-05T09:42:56Z
+SQL: SELECT count() distinct_creators, sum(asks) creator_asks, round(avg(asks),2) avg_asks, quantile(0.5)(asks) p50, quantile(0.9)(asks) p90, quantile(0.99)(asks) p99, max(asks) mx, countIf(asks=1) once, countIf(asks>=10) ge10 FROM (SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%' GROUP BY c)
+--- output
+   ┌─distinct_creators─┬─creator_asks─┬─avg_asks─┬─p50─┬─p90─┬────────────────p99─┬───mx─┬──once─┬─ge10─┐
+1. │             23224 │        65834 │     2.83 │   1 │   3 │ 32.090000000000146 │ 1102 │ 16704 │ 1077 │
+   └───────────────────┴──────────────┴──────────┴─────┴─────┴────────────────────┴──────┴───────┴──────┘
+

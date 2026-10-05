@@ -1,0 +1,204 @@
+SELECT normalized_query_hash h, query_kind k, type, count() c, min(event_time) t0, max(event_time) t1, round(sum(read_bytes)/1e9,1) gb, round(avg(read_bytes)/1e9,2) gb_call, round(avg(read_rows)/1e6,1) mrows_call, round(avg(query_duration_ms)/1000,1) avg_s, round(max(query_duration_ms)/1000,1) max_s, arraySort(groupUniqArrayArray(tables)) tb, any(exception_code) ec, replaceRegexpAll(any(substring(query,1,230)), '\\s+', ' ') q FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 08:21:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=candle_repair %' GROUP BY h, k, type HAVING gb >= 0.1 OR type != 'QueryFinish' ORDER BY gb DESC LIMIT 30 FORMAT Vertical
+Row 1:
+──────
+h:          3631105771891126016
+k:          Insert
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:32:35
+t1:         2026-10-05 09:33:19
+gb:         126.7
+gb_call:    12.67
+mrows_call: 49.2
+avg_s:      35.8
+max_s:      40.5
+tb:         ['pulse.candle_repair_owner','pulse.candles_q_1m','pulse.candles_q_1s','pulse.trades']
+ec:         0
+q:          INSERT INTO pulse.candles_q_1s (mint, quote_mint, ts, open, high, low, close, vol_sol, vol_quote, vol_token, trades, buys, sells) SELECT mint, quote_mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc
+
+Row 2:
+──────
+h:          12938143769827479218
+k:          Insert
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:33:02
+t1:         2026-10-05 09:33:48
+gb:         123.2
+gb_call:    12.32
+mrows_call: 49.3
+avg_s:      34.3
+max_s:      59.8
+tb:         ['pulse.candle_repair_owner','pulse.candles_usd_1m','pulse.candles_usd_1s','pulse.sol_usd_minute','pulse.trades']
+ec:         0
+q:          INSERT INTO pulse.candles_usd_1s (mint, ts, open, high, low, close, vol_sol, vol_usd, vol_token, trades, buys, sells) SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateF
+
+Row 3:
+──────
+h:          13554657027517178664
+k:          Select
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:33:40
+t1:         2026-10-05 09:34:30
+gb:         120.8
+gb_call:    12.08
+mrows_call: 49.3
+avg_s:      31.2
+max_s:      42.4
+tb:         ['pulse.candles_usd_1m','pulse.sol_usd_minute','pulse.trades']
+ec:         0
+q:          SELECT e.mint AS mint, toUInt64(countIf(e.high > 0 AND u.priced = 0)) AS missing FROM (SELECT mint, ts, high FROM (SELECT mint, toStartOfInterval(block_time, INTERVAL 1 MINUTE) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligi
+
+Row 4:
+──────
+h:          5382331035188855601
+k:          Select
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:30:48
+t1:         2026-10-05 09:31:34
+gb:         116
+gb_call:    11.6
+mrows_call: 49.2
+avg_s:      35.1
+max_s:      46.1
+tb:         ['pulse.sol_usd_minute','pulse.trades']
+ec:         0
+q:          SELECT toUInt64(count()) AS unrated, toUInt64(0) AS unrated_in_source FROM ( SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 
+
+Row 5:
+──────
+h:          15761076982712830813
+k:          Select
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:31:24
+t1:         2026-10-05 09:32:08
+gb:         116
+gb_call:    11.6
+mrows_call: 49.2
+avg_s:      36.8
+max_s:      57
+tb:         ['pulse.sol_usd_minute','pulse.trades']
+ec:         0
+q:          SELECT toUInt64(count()) AS unrated, toUInt64(countIf(has([toInt64(1791072000), toInt64(1791072060), toInt64(1791072120), toInt64(1791072180), toInt64(1791072240), toInt64(1791072300), toInt64(1791072360), toInt64(1791072420), toI
+
+Row 6:
+──────
+h:          13845918226949276756
+k:          Insert
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:32:07
+t1:         2026-10-05 09:32:44
+gb:         114.9
+gb_call:    11.49
+mrows_call: 43.2
+avg_s:      27.3
+max_s:      44.1
+tb:         ['pulse.candle_repair_owner','pulse.candles_1m','pulse.candles_1s','pulse.mint_price_summary','pulse.trades']
+ec:         0
+q:          INSERT INTO pulse.candles_1s (mint, ts, open, high, low, close, vol_sol, vol_token, trades, buys, sells) SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMi
+
+Row 7:
+──────
+h:          13276907231592432835
+k:          Select
+type:       QueryFinish
+c:          20
+t0:         2026-10-05 08:33:14
+t1:         2026-10-05 09:34:41
+gb:         99.2
+gb_call:    4.96
+mrows_call: 21.5
+avg_s:      11.1
+max_s:      13.9
+tb:         ['pulse.trades']
+ec:         0
+q:          SELECT mint, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side != 'buy')) AS sells FROM (SELECT mint, side, multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswa
+
+Row 8:
+──────
+h:          5121043846851595349
+k:          Select
+type:       QueryFinish
+c:          20
+t0:         2026-10-05 08:33:03
+t1:         2026-10-05 09:34:42
+gb:         25.9
+gb_call:    1.3
+mrows_call: 21.3
+avg_s:      0.9
+max_s:      1.3
+tb:         ['pulse.trades']
+ec:         0
+q:          SELECT toUInt64(count()) FROM pulse.trades WHERE mint IN ('FPUDkQBAMYVzbg7Rmfr83bVTUKoZ7yoGHLQZLvMvfsC7', 'FPULmFP6YePZpTnwSSGdGCBzCY21K5syPkzGxJS6pump', 'FRgxtZsC3J3uePkMME9WkDUbQkQeZXpgdDGqhzRx3V31', 'FRySi8LPkuByB7VPSCCggxpewFU
+
+Row 9:
+───────
+h:          6682490147067873833
+k:          Select
+type:       QueryFinish
+c:          6
+t0:         2026-10-05 08:24:09
+t1:         2026-10-05 09:41:53
+gb:         0.4
+gb_call:    0.06
+mrows_call: 1.1
+avg_s:      0.6
+max_s:      2.1
+tb:         ['pulse.candle_repair_queue','pulse.ingest_breaks','pulse.trades']
+ec:         0
+q:          SELECT k.key_day, k.mint, k.break_ms FROM (SELECT toYYYYMMDD(t.block_time) AS key_day, t.mint AS mint, max(b.updated_ms) AS break_ms FROM pulse.trades AS t INNER JOIN (SELECT slot_from AS b_slot, toUInt64(toUnixTimestamp64Milli(ma
+
+Row 10:
+───────
+h:          6144467632307505305
+k:          Select
+type:       QueryFinish
+c:          10
+t0:         2026-10-05 08:33:14
+t1:         2026-10-05 09:34:00
+gb:         0.2
+gb_call:    0.02
+mrows_call: 0.4
+avg_s:      0
+max_s:      0
+tb:         ['pulse.candles_1s']
+ec:         0
+q:          SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(sum(buys)) AS buys, toUInt64(sum(sells)) AS sells FROM pulse.candles_1s WHERE mint IN ('FPUDkQBAMYVzbg7Rmfr83bVTUKoZ7yoGHLQZLvMvfsC7', 'FPULmFP6YePZpTnwSSGdGCBzCY21K5syPkzGxJS
+
+Row 11:
+───────
+h:          15051348168446509820
+k:          Select
+type:       QueryFinish
+c:          48
+t0:         2026-10-05 08:21:35
+t1:         2026-10-05 09:45:53
+gb:         0.1
+gb_call:    0
+mrows_call: 0
+avg_s:      0
+max_s:      0
+tb:         ['pulse.candle_repair_queue']
+ec:         0
+q:          SELECT toUInt64(count()) FROM ( SELECT argMax(state, tuple(ver, toUInt8(state = 'queued'))) AS newest_state FROM pulse.candle_repair_queue GROUP BY day, mint) WHERE newest_state = 'queued' SETTINGS max_threads = 1, max_bytes_befor
+
+Row 12:
+───────
+h:          12446968406196261528
+k:          Select
+type:       QueryFinish
+c:          48
+t0:         2026-10-05 08:21:35
+t1:         2026-10-05 09:45:53
+gb:         0.1
+gb_call:    0
+mrows_call: 0
+avg_s:      0
+max_s:      0
+tb:         ['pulse.candle_repair_queue']
+ec:         0
+q:          SELECT day, mint, tupleElement(newest, 2) AS reason, tupleElement(newest, 3) AS attempts, newest_ver AS ver FROM ( SELECT day, mint, argMax(tuple(state, reason, attempts), tuple(ver, toUInt8(state = 'queued'))) AS newest, max(ver)

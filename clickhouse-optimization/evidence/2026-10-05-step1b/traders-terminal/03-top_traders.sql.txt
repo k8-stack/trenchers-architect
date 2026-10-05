@@ -1,0 +1,104 @@
+-- 2026-10-05T09:42:05Z
+SELECT h, count() mints, sum(c) calls, round(sum(gb),1) gb, quantiles(0.5,0.9,0.99)(c) q_calls_per_mint, max(c) maxc, countIf(c=1) mints_1call, sumIf(c, c>=10) calls_in_10plus, countIf(c>=10) mints_10plus FROM (SELECT normalized_query_hash h, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() c, sum(read_bytes)/1e9 gb FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' GROUP BY h, m) GROUP BY h
+-- output:
+   ┌────────────────────h─┬─mints─┬─calls─┬────gb─┬─q_calls_per_mint─────────────────────────┬─maxc─┬─mints_1call─┬─calls_in_10plus─┬─mints_10plus─┐
+1. │ 18058810767099546280 │   289 │  1227 │   900 │ [2,9,30]                                 │   57 │         113 │             540 │           27 │
+2. │  3298931711411800697 │   269 │  1133 │ 466.9 │ [2,9,30]                                 │   57 │         107 │             499 │           25 │
+3. │  8955655120319951342 │    10 │    39 │  68.6 │ [1,6.299999999999992,24.930000000000003] │   27 │           8 │              27 │            1 │
+   └──────────────────────┴───────┴───────┴───────┴──────────────────────────────────────────┴──────┴─────────────┴─────────────────┴──────────────┘
+
+-- 2026-10-05T09:42:07Z
+SELECT m, countIf(h=18058810767099546280) bounded, countIf(h=3298931711411800697) full_floored, countIf(h=8955655120319951342) full_unfloored, round(sum(read_bytes)/1e9,1) gb, round(avgIf(read_rows,h=18058810767099546280)) rows_b, round(avgIf(result_rows,h=18058810767099546280)) res_b, countIf(exception_code!=0) lost, min(event_time) t0, max(event_time) t1 FROM (SELECT normalized_query_hash h, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, read_bytes, read_rows, result_rows, exception_code, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %') GROUP BY m ORDER BY gb DESC LIMIT 25
+-- output:
+    ┌─m────────────────────────────────────────────┬─bounded─┬─full_floored─┬─full_unfloored─┬────gb─┬───rows_b─┬─res_b─┬─lost─┬──────────────────t0─┬──────────────────t1─┐
+ 1. │ BXoHJddsWJLHtAopeiSbKUSELsu8hSFMs8baGMDkpump │      16 │           12 │              0 │ 112.6 │ 17918142 │ 16980 │    4 │ 2026-10-04 10:40:47 │ 2026-10-05 01:52:43 │
+ 2. │ 2znyr6uk79b92wDS4x2idar6ASamEmr3GaBJ7Sievg6d │      30 │           30 │              0 │   102 │ 14235405 │   968 │    0 │ 2026-10-04 18:02:38 │ 2026-10-04 18:18:42 │
+ 3. │ 7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump │       4 │            2 │              0 │  79.9 │ 53151606 │ 19207 │    2 │ 2026-10-04 21:24:48 │ 2026-10-05 00:45:41 │
+ 4. │ GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H │       4 │            2 │              0 │  78.2 │ 56850635 │ 16700 │    2 │ 2026-10-05 00:34:29 │ 2026-10-05 00:50:30 │
+ 5. │ D5SdxmGmVsDKMizEZtBagz3ECk3eucwe7LYeAANpump  │       6 │            4 │              0 │  69.3 │ 30254276 │  2017 │    2 │ 2026-10-04 13:36:00 │ 2026-10-04 21:18:57 │
+ 6. │ CZJfrAmMs5Cz4H22PWzfqTJu5FkP7Q2Vvx1oPVL9pump │       8 │            5 │              0 │  66.5 │ 23314608 │  4910 │    0 │ 2026-10-04 21:52:23 │ 2026-10-05 00:43:44 │
+ 7. │ 5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump │       7 │            0 │              0 │    58 │ 39526068 │     0 │    7 │ 2026-10-04 08:10:43 │ 2026-10-04 13:33:23 │
+ 8. │ 2Jrkp1PWkz33BAy5s5MUwqUs5odMgYj1fZYaxC8RygpG │      19 │           19 │              0 │  55.1 │ 11193019 │  3179 │    0 │ 2026-10-04 13:40:35 │ 2026-10-04 21:18:39 │
+ 9. │ 7PY1JDRyMykFM9tMVza94UG1zS5SZReiZ5H4tT1Dpump │      27 │            0 │             27 │  43.1 │  1875761 │  1941 │    0 │ 2026-10-04 21:24:48 │ 2026-10-04 21:46:19 │
+10. │ Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump │       6 │            0 │              0 │    41 │ 37310552 │     0 │    6 │ 2026-10-04 10:40:45 │ 2026-10-05 02:51:11 │
+11. │ 9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj │       3 │            0 │              0 │  40.6 │ 59877339 │     0 │    3 │ 2026-10-04 08:52:57 │ 2026-10-04 09:10:07 │
+12. │ BJo735tuk4F8uRRxjsSENXSMPFeY4i6Gi3FpF5NWREsG │      19 │           19 │              0 │  40.1 │  8356884 │  1382 │    0 │ 2026-10-05 00:40:17 │ 2026-10-05 00:49:47 │
+13. │ 8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC │      28 │           28 │              0 │  30.6 │  3807165 │  9926 │    0 │ 2026-10-04 20:49:32 │ 2026-10-05 02:50:54 │
+14. │ 75gGuxuqKhQQiHae8JKDQaetK3XguKf1rUJ1csispump │      27 │           27 │              0 │  29.7 │  3983477 │  3146 │    0 │ 2026-10-04 08:47:43 │ 2026-10-05 01:01:32 │
+15. │ 7MK1KMamq3edSkNSa9sYhzJcKBJSkDkPa6SXPK3Upump │      10 │            8 │              0 │  24.5 │  8345384 │  1596 │    0 │ 2026-10-04 16:08:30 │ 2026-10-04 16:26:52 │
+16. │ 69LjZUUzxj3Cb3Fxeo1X4QpYEQTboApkhXTysPpbpump │       4 │            0 │              0 │  24.4 │ 40186576 │     0 │    4 │ 2026-10-04 13:36:11 │ 2026-10-04 21:19:14 │
+17. │ 4WPn1oGVE7rza6PjFJwYpEXZn6qtjwxEKkCV9EtAxhUU │       2 │            0 │              0 │  23.3 │ 81572016 │  4168 │    1 │ 2026-10-04 08:53:09 │ 2026-10-04 08:53:10 │
+18. │ DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump │      16 │           16 │              0 │  21.5 │  4103093 │ 11698 │    0 │ 2026-10-04 12:40:35 │ 2026-10-05 00:59:07 │
+19. │ HnXDnwTa68tRhLRZdJkVRLAeYrUkCYgFgDavtwD1pump │       5 │            0 │              4 │  20.2 │  6260669 │  1494 │    4 │ 2026-10-04 21:54:49 │ 2026-10-05 00:07:38 │
+20. │ H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas │       3 │            2 │              0 │  19.7 │ 17713496 │ 12037 │    1 │ 2026-10-04 08:52:19 │ 2026-10-04 09:32:26 │
+21. │ HKZDfZnkHZxd9agRDNPyDv4iT6LmAurJnpRtj9wpump  │       3 │            0 │              0 │  17.9 │ 58681330 │     0 │    3 │ 2026-10-04 08:01:18 │ 2026-10-04 15:29:05 │
+22. │ HbPDWSqu8hpVMX6gMjwMDGe5rVgicWo3Qh3Jaojypump │      21 │           21 │              0 │  17.8 │  3216680 │  1112 │    0 │ 2026-10-04 22:32:47 │ 2026-10-05 05:11:20 │
+23. │ pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn  │       2 │            0 │              0 │  17.4 │ 38574450 │     0 │    2 │ 2026-10-05 00:06:02 │ 2026-10-05 00:50:48 │
+24. │ BtmRMRazMTY2KqpbZkdFGrGJSm8rwLG744DV8Webpump │      31 │           31 │              0 │  16.4 │  2479525 │   758 │    0 │ 2026-10-04 23:08:30 │ 2026-10-04 23:22:32 │
+25. │ 5rfN5RBoAYJApnXvhCrh9xcapQGEJNG8sd9zyJDkpump │      57 │           57 │              0 │  14.3 │  1685179 │  1026 │    0 │ 2026-10-04 08:55:25 │ 2026-10-04 10:32:19 │
+    └──────────────────────────────────────────────┴─────────┴──────────────┴────────────────┴───────┴──────────┴───────┴──────┴─────────────────────┴─────────────────────┘
+
+-- 2026-10-05T09:42:10Z
+SELECT toStartOfHour(event_time) hr, countIf(normalized_query_hash=18058810767099546280) bounded, countIf(normalized_query_hash=3298931711411800697) full_fl, countIf(normalized_query_hash=8955655120319951342) full_unfl, round(sum(read_bytes)/1e9,1) gb, uniqExact(extract(query, 'mint = \'([A-Za-z0-9]+)\'')) mints, countIf(exception_code!=0) lost FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 12:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' GROUP BY hr ORDER BY hr
+-- output:
+    ┌──────────────────hr─┬─bounded─┬─full_fl─┬─full_unfl─┬────gb─┬─mints─┬─lost─┐
+ 1. │ 2026-10-04 08:00:00 │      64 │      54 │         0 │ 120.9 │    23 │    9 │
+ 2. │ 2026-10-04 09:00:00 │      84 │      80 │         1 │  68.2 │    14 │    3 │
+ 3. │ 2026-10-04 10:00:00 │       9 │       7 │         0 │  26.7 │     7 │    2 │
+ 4. │ 2026-10-04 11:00:00 │      12 │      12 │         0 │   9.7 │     7 │    0 │
+ 5. │ 2026-10-04 12:00:00 │      39 │      38 │         1 │  15.3 │    10 │    0 │
+ 6. │ 2026-10-04 13:00:00 │      72 │      66 │         1 │ 148.8 │    32 │    8 │
+ 7. │ 2026-10-04 14:00:00 │      31 │      30 │         0 │   8.5 │    14 │    1 │
+ 8. │ 2026-10-04 15:00:00 │      97 │      89 │         0 │ 113.9 │    30 │    7 │
+ 9. │ 2026-10-04 16:00:00 │      41 │      39 │         0 │  55.1 │    13 │    0 │
+10. │ 2026-10-04 17:00:00 │      74 │      73 │         1 │  33.8 │    21 │    0 │
+11. │ 2026-10-04 18:00:00 │      49 │      49 │         0 │ 125.9 │     8 │    0 │
+12. │ 2026-10-04 19:00:00 │     138 │     138 │         0 │  25.2 │    23 │    0 │
+13. │ 2026-10-04 20:00:00 │      65 │      62 │         2 │  26.1 │    25 │    1 │
+14. │ 2026-10-04 21:00:00 │     112 │      76 │        28 │ 135.3 │    25 │    6 │
+15. │ 2026-10-04 22:00:00 │      43 │      39 │         3 │  27.5 │    18 │    3 │
+16. │ 2026-10-04 23:00:00 │      76 │      73 │         0 │  43.5 │    16 │    1 │
+17. │ 2026-10-05 00:00:00 │      81 │      75 │         1 │   337 │    24 │    6 │
+18. │ 2026-10-05 01:00:00 │      55 │      53 │         0 │  41.7 │    19 │    2 │
+19. │ 2026-10-05 02:00:00 │      31 │      29 │         0 │  26.8 │    14 │    2 │
+20. │ 2026-10-05 03:00:00 │      14 │      14 │         0 │   3.2 │     9 │    0 │
+21. │ 2026-10-05 04:00:00 │       8 │       6 │         0 │  21.3 │     5 │    0 │
+22. │ 2026-10-05 05:00:00 │       5 │       5 │         0 │   4.1 │     4 │    0 │
+23. │ 2026-10-05 06:00:00 │      11 │      11 │         0 │  13.1 │     3 │    0 │
+24. │ 2026-10-05 07:00:00 │      16 │      15 │         1 │   3.7 │     7 │    0 │
+25. │ 2026-10-05 08:00:00 │      18 │      20 │         0 │    13 │     7 │    0 │
+26. │ 2026-10-05 09:00:00 │      25 │      34 │         2 │  48.6 │    22 │    4 │
+    └─────────────────────┴─────────┴─────────┴───────────┴───────┴───────┴──────┘
+
+-- 2026-10-05T09:52:32Z
+SELECT count() full_calls, countIf(age_d < 7) floor_within_7d, countIf(age_d >= 7) floor_older_7d, uniqExact(m) mints, uniqExactIf(m, age_d<7) mints_lt7d, quantiles(0.5,0.9,0.99)(age_d) age_days_q, round(sumIf(read_bytes,age_d<7)/1e9,1) gb_lt7d, round(sumIf(read_bytes,age_d>=7)/1e9,1) gb_ge7d FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, read_bytes, (toUnixTimestamp(event_time) - toInt64OrZero(extract(query, 'block_time >= toDateTime64\\((\\d+)')))/86400 age_d FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' AND normalized_query_hash=3298931711411800697)
+-- output:
+   ┌─full_calls─┬─floor_within_7d─┬─floor_older_7d─┬─mints─┬─mints_lt7d─┬─age_days_q───────────────────────────────────────────────┬─gb_lt7d─┬─gb_ge7d─┐
+1. │       1133 │            1128 │              5 │   269 │        266 │ [0.771087962962963,1.3120995370370412,4.120466666666667] │   456.5 │    10.4 │
+   └────────────┴─────────────────┴────────────────┴───────┴────────────┴──────────────────────────────────────────────────────────┴─────────┴─────────┘
+
+-- 2026-10-05T09:52:34Z
+SELECT count() n, quantiles(0.1,0.25,0.5,0.75,0.9)(gap) q_gap_s, countIf(gap<25) lt25, countIf(gap BETWEEN 25 AND 45) g25_45, countIf(gap>45 AND gap<=120) g45_120, countIf(gap>120) gt120 FROM (SELECT m, dateDiff('second', lagInFrame(event_time) OVER (PARTITION BY m ORDER BY event_time), event_time) gap, row_number() OVER (PARTITION BY m ORDER BY event_time) rn FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' AND normalized_query_hash=18058810767099546280)) WHERE rn>1
+-- output:
+   ┌───n─┬─q_gap_s───────────────────────────────┬─lt25─┬─g25_45─┬─g45_120─┬─gt120─┐
+1. │ 938 │ [21,22.25,37.5,132,864.7000000000006] │  300 │    309 │      87 │   242 │
+   └─────┴───────────────────────────────────────┴──────┴────────┴─────────┴───────┘
+
+-- 2026-10-05T09:52:35Z
+SELECT multiIf(read_rows<100000,'a <100k',read_rows<1000000,'b 100k-1M',read_rows<5000000,'c 1-5M',read_rows<20000000,'d 5-20M','e >20M') rows_bucket, count() calls, round(sum(read_bytes)/1e9,1) gb, countIf(exception_code!=0) lost, round(avg(result_rows)) avg_traders, round(quantile(0.5)(query_duration_ms)) p50 FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' GROUP BY rows_bucket ORDER BY rows_bucket
+-- output:
+   ┌─rows_bucket─┬─calls─┬────gb─┬─lost─┬─avg_traders─┬──p50─┐
+1. │ a <100k     │   214 │   2.6 │    0 │         399 │   17 │
+2. │ b 100k-1M   │   640 │  52.5 │    0 │        1444 │   42 │
+3. │ c 1-5M      │  1148 │ 231.5 │    0 │        1682 │   67 │
+4. │ d 5-20M     │   277 │ 449.6 │    4 │        4262 │  421 │
+5. │ e >20M      │   120 │ 699.1 │   47 │        5112 │ 4041 │
+   └─────────────┴───────┴───────┴──────┴─────────────┴──────┘
+
+-- 2026-10-05T09:52:37Z
+SELECT quantiles(0.1,0.5,0.9,0.99)(result_rows) traders_returned_q, countIf(result_rows<=100) le100, countIf(result_rows>100) gt100 FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=top_traders %' AND exception_code=0
+-- output:
+   ┌─traders_returned_q────────────────────────────────────────────┬─le100─┬─gt100─┐
+1. │ [103.10000000000005,976,3797.600000000006,22998.900000000023] │   233 │  2115 │
+   └───────────────────────────────────────────────────────────────┴───────┴───────┘
+

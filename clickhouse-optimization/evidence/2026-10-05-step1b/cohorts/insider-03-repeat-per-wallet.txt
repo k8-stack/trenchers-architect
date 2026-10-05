@@ -1,0 +1,7 @@
+### 2026-10-05T09:42:01Z
+SQL: SELECT asks, count() wallets, sum(asks) calls FROM (SELECT extract(query, 'wallet = \'([A-Za-z0-9]+)\'') w, count() asks FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND log_comment LIKE 'shape=insider_graph%' AND type='QueryFinish' AND normalized_query_hash=11046772637843894870 GROUP BY w) GROUP BY asks ORDER BY asks LIMIT 40
+--- output
+   ┌─asks─┬─wallets─┬─calls─┐
+1. │    1 │   12722 │ 12722 │
+   └──────┴─────────┴───────┘
+

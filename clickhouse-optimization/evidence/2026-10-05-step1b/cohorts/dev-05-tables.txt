@@ -1,0 +1,26 @@
+### 2026-10-05T09:43:48Z
+SQL: SELECT name, engine, sorting_key, partition_key, total_rows, formatReadableSize(total_bytes) sz FROM system.tables WHERE database='pulse' AND name IN ('creates','graduations','creator_launch_history')
+--- output
+   ┌─name───────────────────┬─engine─────────────┬─sorting_key─┬─partition_key─┬─total_rows─┬─sz────────┐
+1. │ creates                │ ReplacingMergeTree │ mint        │ tuple()       │    4405938 │ 1.25 GiB  │
+2. │ creator_launch_history │ ReplacingMergeTree │ creator     │               │      56159 │ 3.11 MiB  │
+3. │ graduations            │ ReplacingMergeTree │ mint        │ tuple()       │     359657 │ 50.86 MiB │
+   └────────────────────────┴────────────────────┴─────────────┴───────────────┴────────────┴───────────┘
+
+### 2026-10-05T09:43:50Z
+SQL: SELECT table, name, type, sorting_key FROM system.projections WHERE database='pulse' AND table IN ('creates','graduations')
+--- output
+Received exception from server (version 24.8.14):
+Code: 60. DB::Exception: Received from localhost:9000. DB::Exception: Unknown table expression identifier 'system.projections' in scope SELECT `table`, name, type, sorting_key FROM system.projections WHERE (database = 'pulse') AND (`table` IN ('creates', 'graduations')). (UNKNOWN_TABLE)
+(query: SELECT table, name, type, sorting_key FROM system.projections WHERE database='pulse' AND table IN ('creates','graduations'))
+command terminated with exit code 60
+
+### 2026-10-05T09:43:52Z
+SQL: SELECT table, count() parts, sum(rows) rows, uniqExact(partition) partitions FROM system.parts WHERE database='pulse' AND table IN ('creates','graduations','creator_launch_history') AND active GROUP BY table
+--- output
+   ┌─table──────────────────┬─parts─┬────rows─┬─partitions─┐
+1. │ creates                │    10 │ 4405944 │          1 │
+2. │ graduations            │     9 │  359657 │          1 │
+3. │ creator_launch_history │     4 │   56159 │          1 │
+   └────────────────────────┴───────┴─────────┴────────────┘
+

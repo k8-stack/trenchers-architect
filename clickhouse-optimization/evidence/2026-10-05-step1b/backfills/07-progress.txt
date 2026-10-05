@@ -1,0 +1,41 @@
+-- 2026-10-05T09:42:15Z
+EXPLAIN ESTIMATE SELECT count() total_in_window, countIf((slot,mint) <= (445896571,'66urrhh7DRUjQ7eyiN95geP2rMRGFYR64PtJKoqZH8Qd')) behind_cursor, countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr')) dbc_total, countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr') AND slot <= 445896571) dbc_behind, min(slot) min_slot, max(slot) max_slot, minIf(block_time, slot>=445896571) cursor_time FROM pulse.creates FINAL WHERE block_time >= '2026-08-25 16:00:00' AND block_time < '2026-09-27 17:00:00'
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │     7 │ 4405802 │   542 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- 2026-10-05T09:42:17Z
+SELECT count() total_in_window, countIf((slot,mint) <= (445896571,'66urrhh7DRUjQ7eyiN95geP2rMRGFYR64PtJKoqZH8Qd')) behind_cursor, countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr')) dbc_total, countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr') AND slot <= 445896571) dbc_behind, min(slot) min_slot, max(slot) max_slot, minIf(block_time, slot>=445896571) cursor_time FROM pulse.creates FINAL WHERE block_time >= '2026-08-25 16:00:00' AND block_time < '2026-09-27 17:00:00'
+-- output:
+   ┌─total_in_window─┬─behind_cursor─┬─dbc_total─┬─dbc_behind─┬─min_slot─┬──max_slot─┬─────────────cursor_time─┐
+1. │         1401982 │        623882 │    117896 │      43440 │        0 │ 451057743 │ 2026-09-10 13:34:19.000 │
+   └─────────────────┴───────────────┴───────────┴────────────┴──────────┴───────────┴─────────────────────────┘
+
+-- 2026-10-05T09:42:19Z PromQL @ 2026-10-04T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  444783184
+
+-- 2026-10-05T09:42:20Z PromQL @ 2026-10-05T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  445821701
+
+-- 2026-10-05T09:42:20Z PromQL @ 2026-10-03T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  443760607
+
+-- 2026-10-05T09:42:21Z PromQL @ 2026-10-02T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  442974369
+
+-- 2026-10-05T09:42:22Z PromQL @ 2026-10-01T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  442158092
+
+-- 2026-10-05T09:42:22Z PromQL @ 2026-09-30T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  0
+
+-- 2026-10-05T09:42:23Z PromQL @ 2026-09-29T08:00:00Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+{}  0
+
+-- 2026-10-05T09:42:24Z PromQL @ 2026-10-05T08:00:00Z: avg_over_time(st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}[24h])
+{}  78.67534722222223
+
+-- 2026-10-05T09:42:24Z PromQL @ 2026-10-05T08:00:00Z: max_over_time(st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}[24h])
+{}  199
+

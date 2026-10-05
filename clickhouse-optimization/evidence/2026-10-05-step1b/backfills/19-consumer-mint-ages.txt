@@ -1,0 +1,21 @@
+-- 2026-10-05T09:48:19Z
+EXPLAIN ESTIMATE WITH q AS (SELECT DISTINCT if(log_comment LIKE '%shape=cohort_backfill %','cohort_backfill','holder_flows') reader, extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') mint FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 09:45:00' AND type='QueryFinish' AND query_kind='Select' AND has(tables,'pulse.transfers') AND (log_comment LIKE '%shape=cohort_backfill %' OR log_comment LIKE '%shape=terminal_holder_f%')) SELECT q.reader, multiIf(c.bt = toDateTime(0), 'no creates row', c.bt < '2026-08-25 16:00:00', 'before window', c.bt < '2026-09-27 17:00:00', 'IN backfill window', 'after window (live writer era)') born, count() mints FROM q LEFT JOIN (SELECT mint, min(block_time) bt FROM pulse.creates WHERE mint IN (SELECT mint FROM q) GROUP BY mint) c ON c.mint = q.mint GROUP BY ALL ORDER BY reader, born
+-- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates   │     7 │ 3888937 │   477 │
+2. │ system   │ query_log │     4 │ 3913697 │   643 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+
+-- 2026-10-05T09:48:21Z
+WITH q AS (SELECT DISTINCT if(log_comment LIKE '%shape=cohort_backfill %','cohort_backfill','holder_flows') reader, extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') mint FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 09:45:00' AND type='QueryFinish' AND query_kind='Select' AND has(tables,'pulse.transfers') AND (log_comment LIKE '%shape=cohort_backfill %' OR log_comment LIKE '%shape=terminal_holder_f%')) SELECT q.reader, multiIf(c.bt = toDateTime(0), 'no creates row', c.bt < '2026-08-25 16:00:00', 'before window', c.bt < '2026-09-27 17:00:00', 'IN backfill window', 'after window (live writer era)') born, count() mints FROM q LEFT JOIN (SELECT mint, min(block_time) bt FROM pulse.creates WHERE mint IN (SELECT mint FROM q) GROUP BY mint) c ON c.mint = q.mint GROUP BY ALL ORDER BY reader, born
+-- output:
+   ┌─reader──────────┬─born───────────────────────────┬─mints─┐
+1. │ cohort_backfill │ IN backfill window             │   147 │
+2. │ cohort_backfill │ after window (live writer era) │   111 │
+3. │ cohort_backfill │ before window                  │    21 │
+4. │ cohort_backfill │ no creates row                 │   103 │
+5. │ holder_flows    │ IN backfill window             │     1 │
+6. │ holder_flows    │ after window (live writer era) │    20 │
+7. │ holder_flows    │ no creates row                 │     1 │
+   └─────────────────┴────────────────────────────────┴───────┘
+

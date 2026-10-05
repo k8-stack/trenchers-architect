@@ -37,7 +37,7 @@ This changes the order of the work. The first question for each expensive query 
 
 Steps 1 to 6 are read-only desk work on code and production metrics, each producing one named file. The production scoreboard is used in every step.
 
-**Where we are.** Step 1 is done for the four largest areas (`workload-map.md`): 50.4 of 68.7 TB/day, all of it indexer self-audit, re-derivation or unbounded ad-hoc scans, with about 45 TB/day forecast removable by upstream fixes that need no schema change.
+**Where we are.** Step 1 is complete (`workload-map.md`): 67.9 of 68.7 TB/day mapped. About 2 TB/day is work that should stay as it is; the forecast after the verdicts is roughly 4 to 7 TB/day before any table change. Step 2 takes the surviving workload in `workload-map.md` §8.
 
 **What is blocked on Anand.** P1 backups (no production table changes before a restore-tested backup), merging PR #3134, and the questions in `workload-map.md` §6.
 
@@ -194,7 +194,7 @@ This table is the guard. A step that finds itself deciding something in a later 
 
 **Output.** `workload-map.md`. The elimination list (brief deliverable 5) starts here: every REMOVE, MOVE and FIX UPSTREAM verdict with what must be true before the query can be switched off.
 
-**State.** Done for the four largest areas (50.4 of 68.7 TB/day): all four are indexer self-audit, re-derivation or unbounded ad-hoc scans; none is a query the schema must serve. Remaining families (transfers and cohort backfill, dev ratio, cohort birth, top traders, ATH, candle repair, terminal marks, holder reads, charts, tape, point lookups) are not yet mapped.
+**State.** Complete on 2026-10-05: ten areas, 41 families, about 110 statements, 67.9 of 68.7 TB/day. Verdict totals and the surviving workload are in `workload-map.md` §1 and §8.
 
 **Done when.** Every in-scope family has a verdict with evidence, and the open product questions are answered or parked.
 
@@ -340,7 +340,7 @@ When a deliverable settles a point, `final-production-clickhouse.md` (the living
 
 ## 6. Starting hypotheses
 
-> **Results so far (2026-10-05, `workload-map.md`):** H1 refuted (the counters rebuild is 99.9 % post-write verification; the gate causes 24 calls/day). H2 partly (exec fee is triggered when the coverage sweep settles a mint, and re-reads a total ingestion already computed). H3 confirmed for terminal completeness and tokens born live; the larger cost was a pool probe nobody had costed (8.1 TB). H11 refuted (monitoring is 31 GB/day; the ops lane is ad-hoc ops MCP scans). The "36.5 % refused" criterion in §1 counts a door that is closed by construction and needs redefining. H4 to H10 and H12 are not yet tested.
+> **Results so far (2026-10-05, `workload-map.md`):** H1 refuted (the counters rebuild is 99.9 % post-write verification; the gate causes 24 calls/day). H2 partly (exec fee is triggered when the coverage sweep settles a mint, and re-reads a total ingestion already computed). H3 confirmed for terminal completeness and tokens born live; the larger cost was a pool probe nobody had costed (8.1 TB). H11 refuted (monitoring is 31 GB/day; the ops lane is ad-hoc ops MCP scans). The "36.5 % refused" criterion in §1 counts a door that is closed by construction and needs redefining. **Step 1 complete (same day):** H4 confirmed in a different form (the transfers backfill is a genuine finite job whose cost is a landed-check that never found a loss; cohort scans re-read stored results; candle repair mostly rebuilds correct candles). H5 confirmed and sharper (a 7-day arm duplicates the lifetime arm; the rollup read is disabled by a hard-coded `false`). H6 split (the summary re-read is waste; the raw scan is a real one-time backfill of pre-08-20 peaks). H7 and H8 cannot be judged from today's reads: after Step 1 very little legitimate work reads raw trades or transfers (§8 of the workload map). H9 half right (immutable facts, but asked after eviction and re-adoption, and the largest block is a retry loop on a fact that does not exist). H10 stronger than stated (no product path reads holder data from ClickHouse; the two lanes that do have served nothing in 30 days). H12 confirmed as cause T8.
 
 From the brief's "important existing findings" and today's lane split. These are evidence to test, not conclusions. Each names the test that settles it.
 
@@ -400,7 +400,7 @@ The first twelve rows are about 63 of the day's 68.7 TB, and all but one are bac
 | now | Merge PR #3134 (Q-F1 follow-up fix) | Anand | checks green | closes the gap left by the early merge of #3014 |
 | now | P1 backups: two secrets, sidecar rollout | Anand | a quiet hour | unblocks every table change; gives step 7 its data |
 | now | Answer the questions in `workload-map.md` §6 | Anand | | decides which upstream fix is chosen |
-| 1 | Step 1 for the remaining families | agent | read-only | `workload-map.md` complete |
+| 1 | Step 1 for the remaining families | agent | read-only | DONE 2026-10-05 |
 | 2 | Step 2 requirement cards for the survivors | agent, reviewed with Anand | step 1 verdicts; product answers | `02-query-requirements.md` |
 | 3 | Step 3 access patterns | agent | step 2 | `03` |
 | 4 | Step 4 schema diagnosis | agent | step 3 | `04` |

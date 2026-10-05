@@ -1,0 +1,52 @@
+### PromQL @2026-10-05T08:00Z: sum by (read,outcome,reason) (increase(st_indexer_rollup_answer_total{namespace="trenchers",read=~"earliest.*"}[24h]))
+{'read': 'earliest_floor', 'reason': 'ok'} 6363.2
+{'read': 'earliest_slot', 'reason': 'zero_flag_off'} 1582.5
+{'read': 'earliest_slot', 'reason': 'ok'} 1043.4
+{'read': 'earliest_floor', 'reason': 'zero_unanchored'} 139.0
+{'read': 'earliest_floor', 'reason': 'query_error'} 4.0
+{'read': 'earliest_floor', 'reason': 'authoritative'} 0.0
+{'read': 'earliest_floor', 'reason': 'disabled'} 0.0
+{'read': 'earliest_floor', 'reason': 'gate_closed'} 0.0
+{'read': 'earliest_floor', 'reason': 'zero_coverage_unknown'} 0.0
+{'read': 'earliest_floor', 'reason': 'zero_flag_off'} 0.0
+{'read': 'earliest_floor', 'reason': 'zero_tripped'} 0.0
+{'read': 'earliest_floor', 'reason': 'zero_uncovered_day'} 0.0
+{'read': 'earliest_floor', 'reason': 'zero_young'} 0.0
+{'read': 'earliest_slot', 'reason': 'authoritative'} 0.0
+{'read': 'earliest_slot', 'reason': 'disabled'} 0.0
+{'read': 'earliest_slot', 'reason': 'gate_closed'} 0.0
+{'read': 'earliest_slot', 'reason': 'query_error'} 0.0
+{'read': 'earliest_slot', 'reason': 'zero_coverage_unknown'} 0.0
+{'read': 'earliest_slot', 'reason': 'zero_tripped'} 0.0
+{'read': 'earliest_slot', 'reason': 'zero_unanchored'} 0.0
+{'read': 'earliest_slot', 'reason': 'zero_uncovered_day'} 0.0
+{'read': 'earliest_slot', 'reason': 'zero_young'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (shape,bound,reason) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape=~".*birth.*|.*cohort.*|.*bundle.*"}[24h]))
+{'bound': 'by_design', 'shape': 'birth_probe'} 1572.5
+{'bound': 'flag_off', 'shape': 'birth_probe'} 0.0
+{'bound': 'lifecycle', 'shape': 'birth_probe'} 0.0
+{'bound': 'lifecycle_creates', 'shape': 'birth_probe'} 0.0
+{'bound': 'lifecycle_rollup', 'shape': 'birth_probe'} 0.0
+{'bound': 'no_card', 'shape': 'birth_probe'} 0.0
+{'bound': 'slot_floor_only', 'shape': 'birth_probe'} 0.0
+{'bound': 'tripped', 'shape': 'birth_probe'} 0.0
+{'bound': 'unanchored', 'shape': 'birth_probe'} 0.0
+{'bound': 'zero_confirm', 'shape': 'birth_probe'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (shape) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape=~"cohort.*|dev_.*|insider.*"}[24h]))
+{'shape': 'cohort_backfill'} 38777.5
+{'shape': 'dev_ratio'} 25579.9
+{'shape': 'cohort_birth'} 19084.6
+{'shape': 'insider_graph'} 12742.4
+{'shape': 'dev_tokens'} 1379.5
+{'shape': 'dev_lifetime'} 443.2
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome) (increase(st_indexer_holder_snapshot_hydrate_total{namespace="trenchers"}[24h]))
+
+st_indexer_backfill_aborts_total
+st_indexer_backfill_days_pending
+st_indexer_holder_book_downgrades_total
+st_indexer_holder_book_read_outcomes_total
+st_indexer_holder_book_vault_rows_dropped_total
+st_indexer_holder_book_walk_outcomes_total

@@ -1,0 +1,13 @@
+### 2026-10-05T09:48:11Z
+SQL: SELECT toStartOfInterval(event_time, INTERVAL 30 minute) t, countIf(normalized_query_hash=11105056517820972097) bundle_scans, round(sumIf(read_bytes,normalized_query_hash=11105056517820972097)/1e9,1) bundle_gb, countIf(normalized_query_hash=5746543909704258593 AND result_rows>0) readback_hit, countIf(normalized_query_hash=5746543909704258593 AND result_rows=0) readback_miss, countIf(normalized_query_hash=2047730818414740887) raw_birth_probe, countIf(normalized_query_hash=7829940261182563815) buys_scan FROM system.query_log WHERE event_date='2026-10-05' AND event_time >= '2026-10-05 06:00:00' AND event_time < '2026-10-05 09:30:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %') GROUP BY t ORDER BY t
+--- output
+   ┌───────────────────t─┬─bundle_scans─┬─bundle_gb─┬─readback_hit─┬─readback_miss─┬─raw_birth_probe─┬─buys_scan─┐
+1. │ 2026-10-05 06:00:00 │          356 │      39.5 │          312 │            83 │              27 │       369 │
+2. │ 2026-10-05 06:30:00 │          458 │      43.6 │          325 │           172 │              21 │       476 │
+3. │ 2026-10-05 07:00:00 │          412 │        40 │          276 │           177 │              34 │       419 │
+4. │ 2026-10-05 07:30:00 │          352 │      40.1 │          336 │            57 │              15 │       375 │
+5. │ 2026-10-05 08:00:00 │          677 │      80.8 │          603 │           183 │              27 │       772 │
+6. │ 2026-10-05 08:30:00 │          897 │      96.3 │          611 │           335 │              27 │       928 │
+7. │ 2026-10-05 09:00:00 │          664 │      68.6 │          488 │           229 │              48 │       671 │
+   └─────────────────────┴──────────────┴───────────┴──────────────┴───────────────┴─────────────────┴───────────┘
+

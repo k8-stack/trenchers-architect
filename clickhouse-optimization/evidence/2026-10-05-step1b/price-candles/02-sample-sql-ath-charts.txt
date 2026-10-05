@@ -1,0 +1,92 @@
+SELECT normalized_query_hash h, any(log_comment) lc, count() c, any(substring(query,1,1800)) q FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-05 02:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND (log_comment LIKE 'shape=ath_seed%' OR log_comment LIKE 'shape=ath_candle_floor%' OR log_comment LIKE 'shape=chart_1m%' OR log_comment LIKE 'shape=chart_1s%' OR log_comment LIKE 'shape=chart_trades_exist%' OR log_comment LIKE 'shape=quote_price_pool%') GROUP BY h ORDER BY lc, c DESC LIMIT 40 FORMAT Vertical
+Row 1:
+──────
+h:  16759240081581300308
+lc: shape=ath_candle_floor lane=background
+c:  3940
+q:  SELECT mint, max(ath_high) AS max_high FROM pulse.mint_price_summary WHERE mint IN ('84MeqJ9k7us7bDpouVyAf32W5z6oofMPrFrXJMS8AhKV','DPoMmSgLfR1NxfZSkhczCGsPz5M4Euk458encay1pump','8kPPnL6j5N29wCjFY1Wut65ckAGuRZpa4h6riXENpump') GROUP BY mint FORMAT RowBinary
+
+
+Row 2:
+──────
+h:  2919061877161364750
+lc: shape=ath_candle_floor lane=background
+c:  272
+q:  SELECT mint, max(ath_high) AS max_high FROM pulse.mint_price_summary WHERE mint IN ('8Yb4tSjQ4K7mVthpFhpaGxpUy1twhXfoK4xjNFQhpump') GROUP BY mint FORMAT RowBinary
+
+
+Row 3:
+──────
+h:  4294519044218804057
+lc: shape=ath_seed lane=background
+c:  9997
+q:  SELECT max(ath_high) AS max_high, toUnixTimestamp(min(first_ts)) AS min_ts_unix FROM pulse.mint_price_summary WHERE mint = 'DFSqeV48KqVJHLxC5a1UgDNpjoeTMw5RgdT1DKF2G8J8' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 4000000, max_bytes_to_read = 536870912, read_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 4:
+──────
+h:  10444051889615586931
+lc: shape=ath_seed lane=background
+c:  430
+q:  SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0))) AS price_sol, multiIf(pre_price_sol > 0, pre_price_sol, venue = 'pump.fun' AND virtual_token_reserves > 0 AND is_mayhem = 0 AND if(side = 'buy', virtual_sol_reserves > sol_amount_lamports, virtual_token_reserves > token_amount_raw), (virtual_sol_reserves + if(side = 'buy', -1., 1.) * sol_amount_lamports) / ((virtual_token_reserves + if(side = 'buy', 1., -1.) * token_amount_raw) * 1000.0), post_price_sol > 0, post_price_sol, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_res
+
+Row 5:
+──────
+h:  14528953258638153979
+lc: shape=ath_seed lane=background
+c:  10
+q:  SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0))) AS price_sol, multiIf(pre_price_sol > 0, pre_price_sol, venue = 'pump.fun' AND virtual_token_reserves > 0 AND is_mayhem = 0 AND if(side = 'buy', virtual_sol_reserves > sol_amount_lamports, virtual_token_reserves > token_amount_raw), (virtual_sol_reserves + if(side = 'buy', -1., 1.) * sol_amount_lamports) / ((virtual_token_reserves + if(side = 'buy', 1., -1.) * token_amount_raw) * 1000.0), post_price_sol > 0, post_price_sol, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_res
+
+Row 6:
+──────
+h:  15126005548266121906
+lc: shape=ath_seed lane=background
+c:  6
+q:  SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0))) AS price_sol, multiIf(pre_price_sol > 0, pre_price_sol, venue = 'pump.fun' AND virtual_token_reserves > 0 AND is_mayhem = 0 AND if(side = 'buy', virtual_sol_reserves > sol_amount_lamports, virtual_token_reserves > token_amount_raw), (virtual_sol_reserves + if(side = 'buy', -1., 1.) * sol_amount_lamports) / ((virtual_token_reserves + if(side = 'buy', 1., -1.) * token_amount_raw) * 1000.0), post_price_sol > 0, post_price_sol, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_res
+
+Row 7:
+──────
+h:  9548390536826921640
+lc: shape=chart_1m lane=interactive
+c:  1086
+q:  SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_1m WHERE mint = '2Jiu5Q2iFX5jTxNWwPVHRNHBG9yGvjRY7uz38AedPR81' AND ts >= fromUnixTimestamp(1791158400) AND ts <  fromUnixTimestamp(1791165420) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 8:
+──────
+h:  7168775833690818087
+lc: shape=chart_1m lane=interactive
+c:  519
+q:  SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_1m WHERE mint = 'mh1C7jrxY7vzEcdoj7Qx9NFySVre1r1Vbx7yhtXpump' AND ts >= fromUnixTimestamp(1788750000) AND ts <  fromUnixTimestamp(1791165709) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 9:
+───────
+h:  15225728350556007402
+lc: shape=chart_1s lane=interactive
+c:  13191
+q:  SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 SECOND) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_1s WHERE mint = 'BXoHJddsWJLHtAopeiSbKUSELsu8hSFMs8baGMDkpump' AND ts >= fromUnixTimestamp(1791165600) AND ts <  fromUnixTimestamp(1791165628) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 10:
+───────
+h:  9882478586833010901
+lc: shape=chart_1s lane=interactive
+c:  121
+q:  SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 SECOND) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_1s WHERE mint = 'CBwVyVboHULsxhocZopxdAtHPtJP2ojRWskbt5Tapump' AND ts >= fromUnixTimestamp(1791079272) AND ts <  fromUnixTimestamp(1791165672) ) GROUP BY bucket ORDER BY bucket DESC LIMIT 268 SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 11:
+───────
+h:  9136628122401711069
+lc: shape=chart_trades_exist lane=interactive
+c:  1385
+q:  SELECT 1 FROM pulse.trades WHERE mint = 'mh1C7jrxY7vzEcdoj7Qx9NFySVre1r1Vbx7yhtXpump' AND block_time >= fromUnixTimestamp(1791158400) AND block_time <  fromUnixTimestamp(1791165660) LIMIT 1 SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 12:
+───────
+h:  5886935911243011500
+lc: shape=quote_price_pool lane=background
+c:  180
+q:  SELECT asset, pool, anchor, last_fill_slot FROM ( SELECT mint AS asset, pool, argMax(quote_mint, ver) AS anchor, argMax(retired, ver) AS newest_retired, argMax(sol_reserve_lamports, ver) AS depth_lamports, max(ver) AS last_fill_slot FROM pulse.pools WHERE venue = 'meteora_damm_v2' AND quote_mint IN ('So11111111111111111111111111111111111111112','EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v') AND mint IN ('12XvRbmvA3AY8La3brnQGcMR5HBp7Cn3Fxc5kKiQ86FY','148fJTrVybPyQqzTxNzfLQq5sxVkMfmV2cLpAyVnNCX3','14zP2ToQ79XWvc7FQpm4bRnp9d6Mp1rFfsUW3gpLcRX','1ovesMoXY9uDuEpX9MDvSEPCxAWspqZTsWCQeG1pLMi','21Dt6Ne2tQ8wQ5j6G2zahtF1tskJqRmtSaaSwXjyBJVz','21oT7uaJtE6CrFtZT4M7UTyUR9FcRTzsVKGZuN1H8Fy9','22pomM7dVyir9tE2Vkd1TtqaAkYeiPKAbSz2225LmAku','24XjUzSD4N79az5JLBze2TVWYL9Bhyqyt3TGB9aGWdbp','24zpwrKwoMvi3apnF6pt5wT5bG776eMPpGuy5VcJgMTc','256ZoS8TNfgWn3E9fPZ2wyYZKNRmEj6noEV1b8NEnLwu','25JUPL6ksapY1iCLWkFcSaXaA6Ar3W7JDCdPjeSApump','25hAyBQfoDhfWx9ay6rarbgvWGwDdNqcHsXS3jQ3mTDJ','26KMQVgDUoB6rEfnJ51yAABWWJND8uMtpnQgsHQ64Udr','26VfKb7jjtdEdvfovoBijScoZmJbWWasFZkgfUD5w7cy','26rQMnjPufBW1yzjWeMipnq5RFmjxdxUM52LNeyEQF5z','26s3UGB9hund1qspApy1zYgCritxAooGg7o63BMn89Yq','27NyeDQRmd5XoW11y8pbeaYbBYLZtuzCoxHCCc68fcmB','2AecSw3gw4BwkqKLVMfX9qgmCrk8jjKCYbDdKrdzjyBN','2BzHyRJ7vBhDZHVaE96p83zSEP849g6kRDdoYQNZ54VS','2CkBPHms4bAQN1Qi2D9wT79EKh1pJcoEr2gjHAE2STNK','2CsJHNyj74zK6Jaiq2UayPAXFEjmL5UKhpeLNaH45Fud','2Dyzu65QA9zdX1UeE7Gx71k7fiwyUK6sZdrvJ7auq5wm','2EBjqPYGLUExdWwJJRLqtGPawzb2aMjE1wTpUYKhy2UQ','2FprjEk4MTSY9CxpKuENbGDdy69R15GHhtHpG5Durdbq','2JcXacFwt9mVAwBQ5nZkYwCyXQkRcdsYrDXn6hj22SbP','2JnYVAeY4gYjRSmGRPQi9EudJm88AT6LgVKeKvxeb9Qp','2LDkuj1ANozuKqmN29RR2Q1JyZUa5MfBycGeb1sENfx7','2MwjFE1zbXyNKw6VjzGWa3BhPtFcs8htuX2xwRAtbonk','2NdgMAFbWVHvXJcoAwuRkTfYn1j97THVCThWATKHSTNK','2Ngvnnkwrwq5u4RYV5WYKJ2wiQoEkK

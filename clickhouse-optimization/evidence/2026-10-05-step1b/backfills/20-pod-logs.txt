@@ -1,0 +1,5 @@
+2026-10-05T08:24:06.775545Z  INFO consistency jobs armed (background ClickHouse lane) armed=["j3", "j4", "j5", "j8"] live_edge_anchor=false
+2026-10-05T08:24:06.902655Z  WARN CREATOR_SENTINEL_REPAIR (default ON): rewriting the all-zero creator on pulse.token_card and on the live card. Each row is READ BACK and exactly one column is assigned, at a LIVE ver so it wins the merge against the rows the live writer wrote. window=2000 batch=1000 max_passes=3
+2026-10-05T08:24:06.976936Z  INFO transfers backfill: running (per-mint launch-era walks over the armed window) lane=traded100+dbc:20260825T160000:20260927T170000 credits_per_hour=60000 max_tx_per_mint=2000 worklist_fetch=50000 rewalk_after_secs=21600
+2026-10-05T08:24:07.444297Z  INFO transfers backfill: resuming from the durable cursor lane=traded100+dbc:20260825T160000:20260927T170000 cursor_slot=445842804 mints_done=147412 done=false
+2026-10-05T09:44:23.684202Z  INFO creator repair: pass done pass=1 windows=960 repairable=41448 written=40313 ram_repaired=1135 restamped=0 evicted_midway=0 admitted_midway=0 writeback_pending=0 unrecoverable=81542 refused=0 retries=0

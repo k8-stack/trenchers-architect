@@ -1,0 +1,28 @@
+# 2026-10-05T09:51:16Z time=2026-10-05T08:00:00Z
+{__name__=~"st_indexer_pro_.*",namespace="trenchers"}
+# output:
+1804114.0 {'__name__': 'st_indexer_pro_router_noted_total'}
+271817.0 {'__name__': 'st_indexer_pro_wallets', 'rule': 'router'}
+43017.0 {'__name__': 'st_indexer_pro_wallets', 'rule': 'profitable'}
+15153.0 {'__name__': 'st_indexer_pro_compare_holders', 'rule': 'profitable'}
+3312.0 {'__name__': 'st_indexer_pro_compare_holders', 'rule': 'router'}
+184.0 {'__name__': 'st_indexer_pro_compare_cards', 'outcome': 'profitable_higher'}
+166.0 {'__name__': 'st_indexer_pro_compare_cards', 'outcome': 'agree'}
+87.0 {'__name__': 'st_indexer_pro_compare_cards', 'outcome': 'router_higher'}
+5.0 {'__name__': 'st_indexer_pro_router_hydrate_total', 'outcome': 'ok'}
+1.0 {'__name__': 'st_indexer_pro_router_armed'}
+1.0 {'__name__': 'st_indexer_pro_rule_router'}
+0.0 {'__name__': 'st_indexer_pro_lane_restarts_total', 'lane': 'profitable'}
+0.0 {'__name__': 'st_indexer_pro_lane_restarts_total', 'lane': 'router'}
+0.0 {'__name__': 'st_indexer_pro_router_hydrate_total', 'outcome': 'empty'}
+0.0 {'__name__': 'st_indexer_pro_router_hydrate_total', 'outcome': 'error'}
+0.0 {'__name__': 'st_indexer_pro_router_hydrate_total', 'outcome': 'saturated'}
+0.0 {'__name__': 'st_indexer_pro_router_inbox_dropped_total'}
+0.0 {'__name__': 'st_indexer_pro_router_set_full_dropped_total'}
+series: 18
+
+# 2026-10-05T09:51:17Z time=2026-10-05T08:00:00Z
+sum by (__name__,outcome,source,lane,rule) (increase({__name__=~"st_indexer_pro_.*_total",namespace="trenchers"}[24h]))
+# output:
+{'status': 'error', 'errorType': 'execution', 'error': 'vector cannot contain metrics with the same labelset'}
+

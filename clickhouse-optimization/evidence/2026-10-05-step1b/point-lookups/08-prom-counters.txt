@@ -1,0 +1,354 @@
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_api_ch_cache_requests_total{namespace="trenchers"}[24h]))
+--- output ---
+4170.81 {'cache': 'kol_day_chunk', 'result': 'hit'}
+150.06 {'cache': 'kol_day_chunk', 'result': 'stale'}
+1.0 {'cache': 'kol_day_chunk', 'result': 'miss'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_api_token_identity_cache_total{namespace="trenchers"}[24h]))
+--- output ---
+14112089.97 {'result': 'hit'}
+385724.72 {'result': 'negative_hit'}
+86088.16 {'result': 'miss'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+--- output ---
+179255.74 {'reason': 'emergency'}
+63460.03 {'reason': 'budget'}
+17.01 {'reason': 'cold'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_ch_cache_requests_total{namespace="trenchers"}[24h]))
+--- output ---
+15159.26 {'cache': 'chart_probe_negative', 'result': 'hit'}
+7482.6 {'cache': 'search_unknown_mint', 'result': 'miss'}
+2579.9 {'cache': 'chart_probe_negative', 'result': 'stale'}
+1720.6 {'cache': 'chart_probe_negative', 'result': 'miss'}
+129.03 {'cache': 'search_unknown_mint', 'result': 'stale'}
+101.03 {'cache': 'search_unknown_mint', 'result': 'hit'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_cohort_settle_readback_total{namespace="trenchers"}[24h]))
+--- output ---
+8836.07 {'outcome': 'hit_unclassified'}
+6771.35 {'outcome': 'miss'}
+3474.21 {'outcome': 'hit_classified'}
+0.0 {'outcome': 'error'}
+0.0 {'outcome': 'no_client'}
+0.0 {'outcome': 'skipped_resettle'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_cohort_publish_total{namespace="trenchers"}[24h]))
+--- output ---
+142905.55 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_graduate_outcome_total{namespace="trenchers"}[24h]))
+--- output ---
+5150.8 {'outcome': 'traded_1h'}
+342.16 {'outcome': 'dark_1h'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_graduations_total{namespace="trenchers"}[24h]))
+--- output ---
+5504.92 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_hot_transfers_mints_total{namespace="trenchers"}[24h]))
+--- output ---
+322.11 {'outcome': 'complete'}
+125.04 {'outcome': 'capped'}
+0.0 {'outcome': 'unreadable'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_hot_transfers_skipped_total{namespace="trenchers"}[24h]))
+--- output ---
+1107.29 {'reason': 'no_anchor'}
+348.09 {'reason': 'no_graduation'}
+125.04 {'reason': 'capped'}
+4.0 {'reason': 'no_book'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+--- output ---
+2942.78 {'lane': 'pumpswap', 'outcome': 'still_thin_1h'}
+1144.3 {'lane': 'pumpswap', 'outcome': 'evicted_before_1h'}
+807.21 {'lane': 'pumpswap', 'outcome': 'repaired_1h'}
+58.02 {'lane': 'pumpswap', 'outcome': 'live_only_1h'}
+0.0 {'lane': 'pumpswap', 'outcome': 'untracked'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_token_card_sticky_total{namespace="trenchers"}[24h]))
+--- output ---
+201463.95 {'outcome': 'unchanged'}
+62982.87 {'outcome': 'no_durable_row'}
+27782.65 {'outcome': 'kept_durable'}
+0.0 {'outcome': 'dropped_unmerged'}
+0.0 {'outcome': 'fetch_failed'}
+0.0 {'outcome': 'forward_dropped'}
+0.0 {'outcome': 'nacked_unmerged'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_token_card_writes_total{namespace="trenchers"}[24h]))
+--- output ---
+292229.47 {'outcome': 'enqueued'}
+0.0 {'outcome': 'refused_channel'}
+0.0 {'outcome': 'refused_flag'}
+0.0 {'outcome': 'refused_ver'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (__name__,cache,outcome,result,reason,kind,trigger,source,lane,shape,phase,venue,stage,queue,status,why,tier,origin,verdict) (increase(st_indexer_cohort_durable_writes_total{namespace="trenchers"}[24h]))
+--- output ---
+129295.89 {'source': 'marked'}
+124935.38 {'source': 'drained'}
+2974.03 {'source': 'dropped'}
+30.01 {'source': 'evict_flushed'}
+30.01 {'source': 'evict_queued'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome,lane) (increase(st_indexer_transfers_backfill_mints_total{namespace="trenchers"}[24h]))
+--- output ---
+32984.45 {'outcome': 'complete'}
+877.3 {'outcome': 'capped'}
+0.0 {'outcome': 'held'}
+0.0 {'outcome': 'resumed'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum without (pod,instance,job,endpoint,service,container,namespace,prometheus) (increase(st_indexer_token_card_writes_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+292229.47 {'outcome': 'enqueued'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum without (pod,instance,job,endpoint,service,container,namespace,prometheus) (increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+4130.1 {'outcome': 'not_requested'}
+1260.44 {'outcome': 'requested'}
+1231.43 {'outcome': 'done'}
+16.01 {'outcome': 'failed'}
+13.0 {'outcome': 'deadline'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+avg_over_time(st_indexer_cards_migrated{namespace="trenchers"}[24h])
+--- output ---
+51172.06 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+avg_over_time(st_indexer_registry_side_map_entries{namespace="trenchers"}[24h])
+--- output ---
+642141.06 {'map': 'bc_pda_cache'}
+109284.79 {'map': 'windows'}
+39776.09 {'map': 'pumpswap_pools'}
+37867.3 {'map': 'uncarded_fill_slots'}
+36986.31 {'map': 'pumpswap_pool_orientation'}
+20018.81 {'map': 'holders'}
+18545.74 {'map': 'signals'}
+14128.45 {'map': 'pumpswap_pool_quote'}
+13894.11 {'map': 'canonical_ps_pool_cache'}
+12223.06 {'map': 'proven_pumpswap_pools'}
+362.12 {'map': 'paired_by_quote'}
+14.32 {'map': 'birth_pools'}
+2.0 {'map': 'closed_mints'}
+0.0 {'map': 'estimated_launch_creators'}
+
+=== PromQL @ 2026-10-05T09:30:00Z ===
+sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1h]))
+--- output ---
+5.03 {'reason': 'cold'}
+0.0 {'reason': 'budget'}
+0.0 {'reason': 'emergency'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])
+--- output ---
+0.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+count by (pod) (count_over_time(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*|st-api.*"}[24h]))
+--- output ---
+1.0 {}
+1.0 {}
+1.0 {}
+1.0 {}
+1.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_durable_known_mints{namespace="trenchers"}
+--- output ---
+4347875.0 {'part': 'seeded'}
+240642.0 {'part': 'live'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (lane,decision) (increase(st_indexer_durable_known_mints_decisions_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+(empty)
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_card_store_max{namespace="trenchers"}
+--- output ---
+600000.0 {}
+
+=== PromQL @ 2026-10-03T08:00:00Z ===
+sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+--- output ---
+72221.26 {'reason': 'budget'}
+103.04 {'reason': 'cold'}
+25.03 {'reason': 'emergency'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (event) (increase(st_indexer_durable_known_mints_events_total{namespace="trenchers"}[24h]))
+--- output ---
+0.0 {'event': 'live_refused'}
+0.0 {'event': 'seed_failures'}
+0.0 {'event': 'unseeded_lookups'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_armed{namespace="trenchers"}
+--- output ---
+1.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_done{namespace="trenchers"}
+--- output ---
+0.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_cursor_slot{namespace="trenchers"}
+--- output ---
+445824364.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+--- output ---
+445821701.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_held{namespace="trenchers"}
+--- output ---
+0.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}
+--- output ---
+55.0 {}
+
+=== PromQL @ 2026-10-04T08:00:00Z ===
+st_indexer_transfers_backfill_cursor_slot{namespace="trenchers"}
+--- output ---
+444786560.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome) (increase(st_indexer_hot_transfers_mints_total{namespace="trenchers"}[24h]))
+--- output ---
+322.11 {'outcome': 'complete'}
+125.04 {'outcome': 'capped'}
+0.0 {'outcome': 'unreadable'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (reason) (increase(st_indexer_hot_transfers_skipped_total{namespace="trenchers"}[24h]))
+--- output ---
+1107.29 {'reason': 'no_anchor'}
+348.09 {'reason': 'no_graduation'}
+125.04 {'reason': 'capped'}
+4.0 {'reason': 'no_book'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (lane,decision,prior) (increase(st_indexer_new_token_decisions_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+(empty)
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum without (pod,instance,job,endpoint,service,container,namespace,prometheus) (increase(st_indexer_prior_existence_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+3106.08 {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'evicted'}
+1876.65 {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'durable'}
+5.0 {'decision': 'refused_birth', 'lane': 'meteora_damm_v2', 'prior': 'evicted'}
+2.0 {'decision': 'refused_birth', 'lane': 'raydium_cpmm', 'prior': 'durable'}
+2.0 {'decision': 'refused_birth', 'lane': 'raydium_cpmm', 'prior': 'evicted'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum without (pod,instance,job,endpoint,service,container,namespace,prometheus) (increase(st_indexer_prior_existence_total{namespace="trenchers"}[24h] offset 2d)) > 0
+--- output ---
+2728.62 {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'evicted'}
+1836.17 {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'durable'}
+5.0 {'decision': 'refused_birth', 'lane': 'meteora_damm_v2', 'prior': 'evicted'}
+2.0 {'decision': 'refused_birth', 'lane': 'orca', 'prior': 'durable'}
+1.0 {'decision': 'refused_birth', 'lane': 'raydium_clmm', 'prior': 'durable'}
+
+=== PromQL @ 2026-10-04T08:00:00Z ===
+sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+--- output ---
+74720.96 {'reason': 'budget'}
+84.05 {'reason': 'emergency'}
+53.04 {'reason': 'cold'}
+
+=== PromQL @ 2026-10-02T08:00:00Z ===
+sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+--- output ---
+75976.07 {'reason': 'budget'}
+171.24 {'reason': 'cold'}
+40.02 {'reason': 'emergency'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome) (increase(indexer_adopted_age_curve_total{namespace="trenchers"}[24h])) > 0
+--- output ---
+(empty)
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome) (increase(indexer_adopted_age_curve_total[24h])) > 0
+--- output ---
+(empty)
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome,result) (increase(indexer_adopted_age_anchor_total[24h])) > 0
+--- output ---
+9951.46 {'outcome': 'held_old'}
+904.31 {'outcome': 'anchored'}
+846.29 {'outcome': 'held_busy'}
+99.03 {'outcome': 'refused'}
+86.03 {'outcome': 'already_proven'}
+14.0 {'outcome': 'empty'}
+6.0 {'outcome': 'confirmed'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+indexer_adopted_age_curve_backlog
+--- output ---
+0.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+indexer_unanchored_adoptions
+--- output ---
+3045.0 {}
+0.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+count by (namespace) (indexer_adopted_age_curve_backlog)
+--- output ---
+1.0 {}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (outcome) (increase(indexer_adopted_age_curve_total[24h]))
+--- output ---
+0.0 {'outcome': 'already_proven'}
+0.0 {'outcome': 'anchored'}
+0.0 {'outcome': 'confirmed'}
+0.0 {'outcome': 'estimate_replaced'}
+0.0 {'outcome': 'failed'}
+0.0 {'outcome': 'fallback_empty'}
+0.0 {'outcome': 'fallback_genesis'}
+0.0 {'outcome': 'free_creates'}
+0.0 {'outcome': 'free_token_card'}
+0.0 {'outcome': 'migration_anchored'}
+0.0 {'outcome': 'migration_missing'}
+0.0 {'outcome': 'missing'}
+0.0 {'outcome': 'no_block_time'}
+0.0 {'outcome': 'no_card'}
+0.0 {'outcome': 'no_curve'}
+0.0 {'outcome': 'refused'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+indexer_adopted_age_curve_attempts
+--- output ---
+0.0 {}
+

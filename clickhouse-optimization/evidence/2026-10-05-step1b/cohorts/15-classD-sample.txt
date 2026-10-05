@@ -1,0 +1,41 @@
+### 2026-10-05T09:45:56Z
+SQL: SELECT mint, countIf(h=5746543909704258593 AND result_rows=0) miss, countIf(h=11105056517820972097) bundle, anyIf(toUInt64OrZero(extract(query,'slot >= (\\d+)')), h=11105056517820972097) from_slot, anyIf(toUInt64OrZero(extract(query,'slot <= (\\d+)')), h=11105056517820972097) to_slot, uniqExactIf(result_rows, h=11105056517820972097) distinct_results, maxIf(result_rows, h=11105056517820972097) max_blocks, maxIf(result_rows, h=7829940261182563815) max_buys, min(event_time) first, max(event_time) last FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, normalized_query_hash h, result_rows, query, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %')) GROUP BY mint HAVING miss>=2 AND countIf(h=5746543909704258593 AND result_rows>0)=0 ORDER BY cityHash64(mint) LIMIT 25
+--- output
+    ┌─mint─────────────────────────────────────────┬─miss─┬─bundle─┬─from_slot─┬───to_slot─┬─distinct_results─┬─max_blocks─┬─max_buys─┬───────────────first─┬────────────────last─┐
+ 1. │ 8QW2KcH4T7D3JQrBXt9f3n9sRnihgYuXaRMjW7VBpump │    3 │      3 │ 438618898 │ 438645898 │                1 │          0 │        0 │ 2026-10-05 06:17:45 │ 2026-10-05 06:38:00 │
+ 2. │ Hywg5mLe2dZuy6F1oVbxNpf2QmfsXyFb4dAaMUQqQPnq │    2 │      2 │ 437021497 │ 437048497 │                1 │          0 │        2 │ 2026-10-04 20:51:12 │ 2026-10-04 21:12:11 │
+ 3. │ 3Q5APgeKgdQFnDrRyz5CpCRoCMnN5G7FfDUaSh9Upump │    2 │      2 │ 439298625 │ 439325625 │                1 │          0 │        0 │ 2026-10-04 19:42:16 │ 2026-10-04 20:09:05 │
+ 4. │ 2qachMY68G2oPXt2SYPVSu3SyR1YgiiZFZ1pjJxnxKyi │    4 │      4 │ 438624804 │ 438651804 │                1 │          0 │        0 │ 2026-10-05 03:12:59 │ 2026-10-05 03:33:18 │
+ 5. │ MangoCzJ36AjZyKwVj3VnYU4GTonjfVEnJmvvWaxLac  │    4 │      3 │ 453507601 │ 453534601 │                1 │          0 │        1 │ 2026-10-05 07:09:29 │ 2026-10-05 07:29:49 │
+ 6. │ Anzz4D2M2XisJmQ86Hpjp6Ckuh6AMVkguLJUfSdtBkmB │    2 │      2 │ 437573644 │ 437600644 │                1 │          0 │        0 │ 2026-10-05 01:11:14 │ 2026-10-05 01:12:25 │
+ 7. │ 3ehUvrk48c5XVrcjoUcJGexN7sTLj8PkLAwZqGAMM5SM │    5 │      5 │ 428028591 │ 428055591 │                1 │          0 │        2 │ 2026-10-05 04:54:50 │ 2026-10-05 05:25:18 │
+ 8. │ Ckit5s1Cpc3RdMh1HrhfW2nAy4PnkkgjXgXMeykbpump │   18 │     18 │ 437098885 │ 437125885 │                1 │          0 │        1 │ 2026-10-04 13:32:48 │ 2026-10-05 00:01:03 │
+ 9. │ 6FpJiqQ7FcogK2aby6xVDSuiPhEwVY7wQr7rE38Apump │    4 │      4 │ 437192821 │ 437219821 │                1 │          0 │        0 │ 2026-10-05 03:28:52 │ 2026-10-05 03:59:06 │
+10. │ 4BEZdYPAC5y2THQaPRdQd5oKwZupJ5WVU9FWhym4pump │    2 │      2 │ 438690704 │ 438717704 │                1 │          0 │        0 │ 2026-10-04 20:16:31 │ 2026-10-04 20:33:01 │
+11. │ SoLo9oxzLDpcq1dpqAgMwgce5WqkRDtNXK7EPnbmeta  │    3 │      3 │ 428197697 │ 428224697 │                1 │          0 │        1 │ 2026-10-04 18:47:40 │ 2026-10-04 19:15:10 │
+12. │ EzwfY3hkGL4JCfnXkyMQJYyr3o9hNSvG1ugcXrpLpump │    4 │      4 │ 439451258 │ 439478258 │                1 │          0 │        0 │ 2026-10-04 14:30:48 │ 2026-10-04 14:51:19 │
+13. │ 6S6eN5Xm5DvhRiYW5DSFtF6fbSubDoug7MiT1YpVpump │    2 │      2 │ 439123278 │ 439150278 │                1 │          0 │        0 │ 2026-10-04 16:41:24 │ 2026-10-04 17:02:52 │
+14. │ aXKEWTAJb58e58tybyXZF3dqTunWLPEaK4Ccn3Be1iN  │    2 │      2 │ 438972532 │ 438999532 │                1 │          0 │        1 │ 2026-10-04 21:52:30 │ 2026-10-04 22:06:45 │
+15. │ 8HyG5qPSp1M5Ez8KvL67NktTyCtHvr6Xn87b2UHNpump │    3 │      3 │ 437099926 │ 437126926 │                1 │          0 │        1 │ 2026-10-05 00:04:27 │ 2026-10-05 00:41:00 │
+16. │ NoVpnNV3Mj6ozo6SF2E2DAGkQZ1DmBcsKuSL1xz5a69  │    5 │      5 │ 428026901 │ 428053901 │                1 │          2 │        5 │ 2026-10-05 04:52:14 │ 2026-10-05 05:22:48 │
+17. │ 8vkThNo6DPRaVroJCs2PMjMtmF7fUvb6fni7Ejvvpump │    4 │      3 │ 453507374 │ 453534374 │                1 │          0 │        0 │ 2026-10-05 07:08:29 │ 2026-10-05 07:28:48 │
+18. │ 64BX1uPFBZnNmEZ9USV1NA2q2SoeJEKZF2hu7cB6pump │    3 │      3 │ 437852271 │ 437879271 │                1 │          0 │        2 │ 2026-10-04 22:41:51 │ 2026-10-04 23:18:27 │
+19. │ Eh6XEPhSwoLv5wFApukmnaVSHQ6sAnoD9BmgmwQoN2sN │    2 │      2 │ 451078843 │ 451105843 │                1 │          0 │        1 │ 2026-10-04 20:22:04 │ 2026-10-04 20:45:07 │
+20. │ F7TqwMzP33m7RTZLhPrhpyGiqevZSVssAX9rmkwF2rD  │    3 │      3 │ 428050212 │ 428077212 │                1 │          0 │        1 │ 2026-10-05 06:11:54 │ 2026-10-05 06:38:02 │
+21. │ 7XCR94NKErD9Y6GyWiLvATftcr2ne4wXEQJ2WrzJpump │    3 │      3 │ 440697627 │ 440724627 │                1 │          0 │        1 │ 2026-10-05 05:37:34 │ 2026-10-05 05:57:15 │
+22. │ 928oCkp3kxi7rVA6iHvTGqWx3j86Q29xWd6AJcp3aUBH │    2 │      2 │ 431641584 │ 431668584 │                1 │          0 │        3 │ 2026-10-04 12:16:16 │ 2026-10-04 12:16:19 │
+23. │ BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT │    3 │      3 │ 451141890 │ 451168890 │                1 │          0 │        2 │ 2026-10-05 05:37:32 │ 2026-10-05 05:57:15 │
+24. │ 4vfiiw4xUzR72bxqwXmQiai4FU8CgbwCqhUToX8MN9hF │    2 │      2 │ 449237898 │ 449264898 │                1 │          0 │        0 │ 2026-10-04 19:04:54 │ 2026-10-04 19:28:23 │
+25. │ NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump  │   22 │     22 │ 428027695 │ 428054695 │                1 │          1 │        1 │ 2026-10-04 13:10:17 │ 2026-10-04 23:00:52 │
+    └──────────────────────────────────────────────┴──────┴────────┴───────────┴───────────┴──────────────────┴────────────┴──────────┴─────────────────────┴─────────────────────┘
+
+### 2026-10-05T09:45:59Z
+SQL: SELECT multiIf(maxb=0 AND maxblocks=0,'no buys, no blocks (weak)', maxb>0 AND maxblocks=0,'buys only', maxb=0,'blocks only','buys+blocks') evidence, count() mints, sum(bundle) scans, countIf(span<27000) graduated_window FROM (SELECT mint, countIf(h=5746543909704258593 AND result_rows=0) miss, countIf(h=5746543909704258593 AND result_rows>0) hit, countIf(h=11105056517820972097) bundle, maxIf(result_rows, h=11105056517820972097) maxblocks, maxIf(result_rows, h=7829940261182563815) maxb, anyIf(toUInt64OrZero(extract(query,'slot <= (\\d+)')) - toUInt64OrZero(extract(query,'slot >= (\\d+)')), h=11105056517820972097) span FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, normalized_query_hash h, result_rows, query FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %')) GROUP BY mint HAVING miss>=2 AND hit=0 AND bundle>0) GROUP BY evidence
+--- output
+   ┌─evidence──────────────────┬─mints─┬─scans─┬─graduated_window─┐
+1. │ buys only                 │   432 │  1799 │                0 │
+2. │ buys+blocks               │    47 │   247 │                0 │
+3. │ blocks only               │    10 │    44 │                0 │
+4. │ no buys, no blocks (weak) │   678 │  2460 │                0 │
+   └───────────────────────────┴───────┴───────┴──────────────────┘
+

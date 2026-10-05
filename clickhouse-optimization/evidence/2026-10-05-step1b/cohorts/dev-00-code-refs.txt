@@ -1,0 +1,32 @@
+Code references, solana-terminal @ af9b3b44b05186db2997391a9e24e7b6ce1b4baf (deployed st-indexerd image), frontend trenchers_fe @ 456f26383 (main)
+
+dev_ratio (crates/st-indexer/src/dev_ratio_reconciler.rs)
+  :1-94      module doc: what it measures, window vs lifetime, two cadences
+  :111       DEFAULT_SWEEP_SECS=300 (env DEV_RATIO_SWEEP_SECS=300 in prod, dev-06-env.txt); :159 DEFAULT_FAST_SECS=3
+  :165       FAST_MAX_CREATORS=64; :172 FAST_MAX_ATTEMPTS=10; :184 FAST_MIN_AGE_SECS=4
+  :230-232   NON_BIRTH_REFRESH 3600 s / RETRY 600 s; :343-363 non_birth_sql()
+  :460-502   refresh_non_birth (arm ratio_non_birth)
+  :549-558   fast_sql (arm ratio_fast); :698-770 run_fast_lane; :653 on_sweep_applied clears attempt budgets
+  :903-925   launched_sql (arm ratio_sweep_launched); :929-946 migrated_sql (arm ratio_sweep_migrated)
+  :1027-1241 start_dev_ratio_reconciler: one task, sweep tick + fast tick; :1086 registry.visible_creators(); :1183 apply_creator_stats
+  bin/st-indexerd.rs:24713 start_dev_ratio_reconciler(...)
+registry (crates/st-indexer/src/registry/mod.rs)
+  :2691-2721 Tier2.creator_stats / CreatorStats / DevRatioScope
+  :26715 visible_creators; :26763 apply_creator_stats (emits PulseEvent::MetadataUpdate); :26824 unknown_ratio_cards; :26865 fill_unknown_creator_stats
+  :23059, :23164 creator_stats reset when the card's creator is replaced
+persistence/snapshot.rs:3022-3025  creator_stats NOT persisted in the snapshot: restored cards start unknown
+consumers
+  pulse_filter.rs:294-308 server-side Trenches filters dev_migr / dev_created
+  board_publisher.rs:184 (BOARD_CARD_FIELDS), fanout/redis_bridge.rs:244 (TRADE_STATE_FIELDS): creator_stats on the wire
+  st-common/src/signals.rs:533 creator_stats on signals state; persistence/clickhouse.rs:22692-22706 flattened into pulse.token_card_history (feature store)
+  grep '.creator_stats' in st-botd st-engine st-sniper st-api st-ai st-copytrade st-ws-server @sha: no hit (no bot gate reads it)
+  FE: src/lib/format.ts:1038-1040; src/components/trenches/token-list-row.tsx:956-970,1669-1683 (Trenches row "dev migrations" badge);
+      src/pages/token-detail-page.tsx:291-295; src/lib/apply-trenches-stage-filters.ts:354-361 (filters devMigrations / devPairsCreated);
+      src/components/terminal/trades-tab-labels.ts:152 mintsCreatedFromCard (Dev Tokens tab label)
+dev_lifetime (crates/st-indexer/src/dev_lifetime.rs)
+  :1-145 module doc (chain read via RPC, pulse.creator_launch_history durable, budget); :1830 load_durable (shape dev_lifetime point read)
+dev_tokens
+  crates/st-indexer/src/terminal/dev_tokens.rs:67-101 three SQL builders; :107-165 fetch_dev_tokens (no cache)
+  crates/st-indexer/src/http_server.rs:5638-5671 handle_dev_tokens; :7878 route /terminal/{mint}/dev-tokens
+  FE: src/hooks/use-terminal-dev-tokens.ts:5-6,27-37 (limit 30, refetchInterval 60 s);
+      src/components/terminal/terminal-dev-tokens-panel.tsx:415 (panel); src/components/terminal/trades-table.tsx:176-185 (tab-label fallback fetch when the card has no creator_stats)

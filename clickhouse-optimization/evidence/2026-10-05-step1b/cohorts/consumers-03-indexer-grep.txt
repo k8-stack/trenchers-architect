@@ -1,0 +1,175 @@
+## pulse_filter.rs
+crates/st-indexer/src/pulse_filter.rs:70:    snipers_min: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:71:    snipers_max: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:72:    insiders_min: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:73:    insiders_max: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:74:    bundlers_min: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:75:    bundlers_max: Option<f64>,
+crates/st-indexer/src/pulse_filter.rs:159:    snipers: Range,
+crates/st-indexer/src/pulse_filter.rs:160:    insiders: Range,
+crates/st-indexer/src/pulse_filter.rs:161:    bundlers: Range,
+crates/st-indexer/src/pulse_filter.rs:214:            snipers: Range::new(q.snipers_min, q.snipers_max),
+crates/st-indexer/src/pulse_filter.rs:215:            insiders: Range::new(q.insiders_min, q.insiders_max),
+crates/st-indexer/src/pulse_filter.rs:216:            bundlers: Range::new(q.bundlers_min, q.bundlers_max),
+crates/st-indexer/src/pulse_filter.rs:297:            && self.dev.matches(t2.dev_pct)
+crates/st-indexer/src/pulse_filter.rs:298:            && self.snipers.matches(t2.sniper_pct)
+crates/st-indexer/src/pulse_filter.rs:299:            && self.insiders.matches(t2.insider_pct)
+crates/st-indexer/src/pulse_filter.rs:300:            && self.bundlers.matches(t2.bundler_pct)
+crates/st-indexer/src/pulse_filter.rs:449:        let f = PulseFilter::from_query(&q("insiders_max=5")).unwrap();
+## discover.rs
+crates/st-indexer/src/discover.rs:475:    pub bundler_pct: Option<f64>,
+crates/st-indexer/src/discover.rs:476:    pub sniper_pct: Option<f64>,
+crates/st-indexer/src/discover.rs:477:    pub insider_pct: Option<f64>,
+crates/st-indexer/src/discover.rs:643:        * soft_penalty(i.bundler_pct, SOFT_BUNDLER)
+crates/st-indexer/src/discover.rs:644:        * soft_penalty(i.sniper_pct, SOFT_SNIPER)
+crates/st-indexer/src/discover.rs:645:        * soft_penalty(i.insider_pct, SOFT_INSIDER)
+crates/st-indexer/src/discover.rs:766:            bundler_pct: Some(5.0),
+crates/st-indexer/src/discover.rs:767:            sniper_pct: Some(5.0),
+crates/st-indexer/src/discover.rs:768:            insider_pct: Some(2.0),
+crates/st-indexer/src/discover.rs:962:        unknown.bundler_pct = None;
+crates/st-indexer/src/discover.rs:963:        unknown.sniper_pct = None;
+crates/st-indexer/src/discover.rs:964:        unknown.insider_pct = None;
+crates/st-indexer/src/discover.rs:991:                bundler_pct: None,
+crates/st-indexer/src/discover.rs:992:                sniper_pct: None,
+crates/st-indexer/src/discover.rs:993:                insider_pct: None,
+crates/st-indexer/src/discover.rs:1313:        i.bundler_pct = None;
+crates/st-indexer/src/discover.rs:1314:        i.sniper_pct = None;
+crates/st-indexer/src/discover.rs:1315:        i.insider_pct = None;
+## http_server.rs (fields/routes)
+crates/st-indexer/src/http_server.rs:7539:                format!("bad ?fields= ({e}); expected e.g. fields=mc,sniper_pct or fields=all"),
+crates/st-indexer/src/http_server.rs:7876:        .route("/terminal/{mint}/holders", get(handle_holders))
+crates/st-indexer/src/http_server.rs:7877:        .route("/terminal/{mint}/top-traders", get(handle_top_traders))
+crates/st-indexer/src/http_server.rs:7878:        .route("/terminal/{mint}/dev-tokens", get(handle_dev_tokens))
+crates/st-indexer/src/http_server.rs:7881:        .route("/debug/holders/{mint}", get(handle_holder_debug))
+crates/st-indexer/src/http_server.rs:7882:        .route("/debug/cohorts/{mint}", get(handle_cohort_debug))
+crates/st-indexer/src/http_server.rs:8928:            "/admin/recompute?fields=mc,sniper_pct&mints=M1,M2",
+## registry/mod.rs: struct fields + key fns
+crates/st-indexer/src/registry/mod.rs:2623:    pub sniper_pct: Option<f64>,
+crates/st-indexer/src/registry/mod.rs:2630:    pub bundler_pct: Option<f64>,
+crates/st-indexer/src/registry/mod.rs:2633:    pub bundler_count: Option<i64>,
+crates/st-indexer/src/registry/mod.rs:2638:    pub insider_pct: Option<f64>,
+crates/st-indexer/src/registry/mod.rs:3652:    pub bundler_rev: u64,
+crates/st-indexer/src/registry/mod.rs:22830:    pub fn handle_reconciled_dev(&self, mint: &str, dev_pct: f64) -> bool {
+crates/st-indexer/src/registry/mod.rs:23536:    pub fn handle_reconciled_insider_set(
+crates/st-indexer/src/registry/mod.rs:25272:    pub fn needs_insider_classification(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:25278:    pub fn needs_insider(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:25288:    pub fn insider_cohort(&self, mint: &str) -> Option<([u8; 32], Vec<[u8; 32]>)> {
+crates/st-indexer/src/registry/mod.rs:25296:    pub fn insider_cohort_at(
+crates/st-indexer/src/registry/mod.rs:25306:    pub fn top_holders(&self, mint: &str, n: usize) -> Vec<[u8; 32]> {
+crates/st-indexer/src/registry/mod.rs:25316:    pub fn insider_pct_held_by(
+crates/st-indexer/src/registry/mod.rs:25386:    pub fn cohort_known(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:25391:    pub fn cohort_wallets(&self, mint: &str) -> Vec<[u8; 32]> {
+crates/st-indexer/src/registry/mod.rs:25534:    pub fn cohort_sniper_window(&self, mint: &str) -> Option<u8> {
+crates/st-indexer/src/registry/mod.rs:25548:    pub fn cohort_live_exact(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:25556:    pub fn cohort_create_slot(&self, mint: &str) -> Option<u64> {
+crates/st-indexer/src/registry/mod.rs:25570:    pub fn cohort_create_slot_anchored(&self, mint: &str) -> Option<u64> {
+crates/st-indexer/src/registry/mod.rs:25583:    pub fn insiders_classified(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:25591:    pub fn cohort_export(&self, mint: &str) -> Option<crate::holder_ledger::CohortExport> {
+crates/st-indexer/src/registry/mod.rs:25649:    pub fn cohort_dirty_depth(&self) -> usize {
+crates/st-indexer/src/registry/mod.rs:26949:    pub fn refresh_cohorts(
+crates/st-indexer/src/registry/mod.rs:27320:    pub fn set_dev_intel(
+crates/st-indexer/src/registry/mod.rs:27383:    pub fn land_creator_dev_intel(
+crates/st-indexer/src/registry/mod.rs:27493:    pub fn needs_dev_intel(&self, mint: &str) -> bool {
+crates/st-indexer/src/registry/mod.rs:62040:            "    pub fn refresh_cohorts(",
+## fanout/broadcast.rs
+crates/st-indexer/src/fanout/broadcast.rs:315:        is_sniper: bool,
+crates/st-indexer/src/fanout/broadcast.rs:316:        is_bundler: bool,
+crates/st-indexer/src/fanout/broadcast.rs:327:        is_insider: bool,
+crates/st-indexer/src/fanout/broadcast.rs:648:    pub is_sniper: bool,
+crates/st-indexer/src/fanout/broadcast.rs:649:    pub is_bundler: bool,
+crates/st-indexer/src/fanout/broadcast.rs:656:    pub is_insider: bool,
+crates/st-indexer/src/fanout/broadcast.rs:719:            is_sniper: d.is_sniper,
+crates/st-indexer/src/fanout/broadcast.rs:720:            is_bundler: d.is_bundler,
+crates/st-indexer/src/fanout/broadcast.rs:723:            is_insider: d.is_insider,
+crates/st-indexer/src/fanout/broadcast.rs:1153:                is_sniper: false,
+crates/st-indexer/src/fanout/broadcast.rs:1154:                is_bundler: false,
+crates/st-indexer/src/fanout/broadcast.rs:1157:                is_insider: true,
+crates/st-indexer/src/fanout/broadcast.rs:1164:        for key in ["\"is_kol\":true", "\"is_insider\":true"] {
+crates/st-indexer/src/fanout/broadcast.rs:1168:        let insider = json.find("\"is_insider\"").expect("is_insider key");
+crates/st-indexer/src/fanout/broadcast.rs:1172:            kol < seq && insider < seq && seq < epoch,
+crates/st-indexer/src/fanout/broadcast.rs:1198:            is_sniper: false,
+crates/st-indexer/src/fanout/broadcast.rs:1199:            is_bundler: false,
+crates/st-indexer/src/fanout/broadcast.rs:1202:            is_insider: false,
+crates/st-indexer/src/fanout/broadcast.rs:1478:                is_sniper: true,
+crates/st-indexer/src/fanout/broadcast.rs:1479:                is_bundler: false,
+crates/st-indexer/src/fanout/broadcast.rs:1482:                is_insider: false,
+crates/st-indexer/src/fanout/broadcast.rs:1495:                is_sniper,
+crates/st-indexer/src/fanout/broadcast.rs:1496:                is_bundler,
+crates/st-indexer/src/fanout/broadcast.rs:1502:                assert!(is_sniper);
+crates/st-indexer/src/fanout/broadcast.rs:1503:                assert!(!is_bundler);
+crates/st-indexer/src/fanout/broadcast.rs:1526:                is_sniper: false,
+crates/st-indexer/src/fanout/broadcast.rs:1527:                is_bundler: false,
+crates/st-indexer/src/fanout/broadcast.rs:1530:                is_insider: false,
+crates/st-indexer/src/fanout/broadcast.rs:1561:            is_sniper: false,
+crates/st-indexer/src/fanout/broadcast.rs:1562:            is_bundler: false,
+## terminal marks/rooms/room_feed/traders
+crates/st-indexer/src/terminal/room_feed.rs:75:    pub is_sniper: bool,
+crates/st-indexer/src/terminal/room_feed.rs:76:    pub is_bundler: bool,
+crates/st-indexer/src/terminal/room_feed.rs:79:    pub is_insider: bool,
+crates/st-indexer/src/terminal/room_feed.rs:166:        is_sniper: flags.is_sniper,
+crates/st-indexer/src/terminal/room_feed.rs:167:        is_bundler: flags.is_bundler,
+crates/st-indexer/src/terminal/room_feed.rs:170:        is_insider: flags.is_insider,
+crates/st-indexer/src/terminal/room_feed.rs:191:        sniper_pct: t.sniper_pct,
+crates/st-indexer/src/terminal/room_feed.rs:192:        bundler_pct: t.bundler_pct,
+crates/st-indexer/src/terminal/room_feed.rs:193:        bundler_count: t.bundler_count,
+crates/st-indexer/src/terminal/room_feed.rs:194:        insider_pct: t.insider_pct,
+crates/st-indexer/src/terminal/room_feed.rs:597:    let (is_sniper, is_bundler) = registry.terminal_cohort_flags(&rec.mint, &rec.trader);
+crates/st-indexer/src/terminal/room_feed.rs:599:        is_sniper,
+crates/st-indexer/src/terminal/room_feed.rs:600:        is_bundler,
+crates/st-indexer/src/terminal/room_feed.rs:603:        is_insider: registry.terminal_is_insider(&rec.mint, &rec.trader),
+crates/st-indexer/src/terminal/rooms.rs:66:    pub sniper_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:67:    pub bundler_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:70:    pub bundler_count: Option<i64>,
+crates/st-indexer/src/terminal/rooms.rs:71:    pub insider_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:221:    pub is_sniper: bool,
+crates/st-indexer/src/terminal/rooms.rs:222:    pub is_bundler: bool,
+crates/st-indexer/src/terminal/rooms.rs:228:    pub is_insider: bool,
+crates/st-indexer/src/terminal/rooms.rs:332:            is_sniper: d.is_sniper,
+crates/st-indexer/src/terminal/rooms.rs:333:            is_bundler: d.is_bundler,
+crates/st-indexer/src/terminal/rooms.rs:336:            is_insider: d.is_insider,
+crates/st-indexer/src/terminal/rooms.rs:842:    pub is_sniper: bool,
+crates/st-indexer/src/terminal/rooms.rs:843:    pub is_bundler: bool,
+crates/st-indexer/src/terminal/rooms.rs:853:    pub is_insider: bool,
+crates/st-indexer/src/terminal/rooms.rs:884:            is_sniper: t.is_sniper,
+crates/st-indexer/src/terminal/rooms.rs:885:            is_bundler: t.is_bundler,
+crates/st-indexer/src/terminal/rooms.rs:888:            is_insider: t.is_insider,
+crates/st-indexer/src/terminal/rooms.rs:951:    pub is_sniper: bool,
+crates/st-indexer/src/terminal/rooms.rs:952:    pub is_bundler: bool,
+crates/st-indexer/src/terminal/rooms.rs:971:        self.is_sniper |= t.is_sniper;
+crates/st-indexer/src/terminal/rooms.rs:972:        self.is_bundler |= t.is_bundler;
+crates/st-indexer/src/terminal/rooms.rs:1596:        sniper_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:1597:        bundler_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:1598:        bundler_count: Option<i64>,
+crates/st-indexer/src/terminal/rooms.rs:1599:        insider_pct: Option<f64>,
+crates/st-indexer/src/terminal/rooms.rs:2508:                sniper_pct: c.sniper_pct,
+crates/st-indexer/src/terminal/rooms.rs:2509:                bundler_pct: c.bundler_pct,
+crates/st-indexer/src/terminal/rooms.rs:2510:                bundler_count: c.bundler_count,
+crates/st-indexer/src/terminal/rooms.rs:2511:                insider_pct: c.insider_pct,
+crates/st-indexer/src/terminal/rooms.rs:4009:            is_sniper: false,
+crates/st-indexer/src/terminal/rooms.rs:4010:            is_bundler: false,
+crates/st-indexer/src/terminal/rooms.rs:4013:            is_insider: false,
+crates/st-indexer/src/terminal/rooms.rs:4053:            "is_sniper": false,
+crates/st-indexer/src/terminal/rooms.rs:4054:            "is_bundler": false,
+crates/st-indexer/src/terminal/rooms.rs:4068:    fn should_carry_kol_and_insider_flags_from_the_detail_onto_the_tape_row() {
+crates/st-indexer/src/terminal/rooms.rs:4085:            is_sniper: false,
+crates/st-indexer/src/terminal/rooms.rs:4086:            is_bundler: false,
+crates/st-indexer/src/terminal/rooms.rs:4089:            is_insider: true,
+crates/st-indexer/src/terminal/rooms.rs:4094:        assert!(t.is_insider, "from_detail must not drop is_insider");
+crates/st-indexer/src/terminal/rooms.rs:4097:        assert!(row.is_insider, "the tape row must not drop is_insider");
+crates/st-indexer/src/terminal/rooms.rs:4123:            is_sniper: bool,
+crates/st-indexer/src/terminal/rooms.rs:4124:            is_bundler: bool,
+crates/st-indexer/src/terminal/rooms.rs:4137:            is_sniper: true,
+crates/st-indexer/src/terminal/rooms.rs:4138:            is_bundler: false,
+crates/st-indexer/src/terminal/rooms.rs:4145:        assert!(row.is_sniper && row.is_pro_trader);
+crates/st-indexer/src/terminal/rooms.rs:4146:        assert!(!row.is_dev && !row.is_bundler);
+crates/st-indexer/src/terminal/rooms.rs:4150:        assert!(!row.is_insider);
+crates/st-indexer/src/terminal/rooms.rs:4204:            is_sniper: false,
+crates/st-indexer/src/terminal/rooms.rs:4205:            is_bundler: false,
+crates/st-indexer/src/terminal/rooms.rs:4208:            is_insider: false,
+crates/st-indexer/src/terminal/rooms.rs:4412:    fn should_carry_a_withdrawn_insider_pct_as_a_present_null() {
+crates/st-indexer/src/terminal/rooms.rs:4416:            insider_pct: Some(12.5),
+crates/st-indexer/src/terminal/rooms.rs:4425:                RoomFrame::Cohorts { insider_pct: Some(p), .. } if (*p - 12.5).abs() < 1e-9
+crates/st-indexer/src/terminal/rooms.rs:4432:            insider_pct: None,
+crates/st-indexer/src/terminal/rooms.rs:4447:                    insider_pct: None,
+crates/st-indexer/src/terminal/rooms.rs:4460:        key.extend_from_slice(b"insider_pct");
+crates/st-indexer/src/terminal/rooms.rs:4484:    fn should_carry_a_withdrawn_sniper_pct_as_a_present_null() {

@@ -1,0 +1,76 @@
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_settle_readback_total{namespace="trenchers"}[24h]))
+{'outcome': 'hit_unclassified'} 8836.1
+{'outcome': 'miss'} 6771.4
+{'outcome': 'hit_classified'} 3474.2
+{'outcome': 'error'} 0.0
+{'outcome': 'no_client'} 0.0
+{'outcome': 'skipped_resettle'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_publish_total{namespace="trenchers"}[24h]))
+{'site': 'sweep'} 73976.7
+{'site': 'reconciler'} 57512.0
+{'site': 'settle'} 10488.6
+{'site': 'recompute'} 898.2
+{'site': 'evict'} 30.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_durable_writes_total{namespace="trenchers"}[24h]))
+{'source': 'marked'} 129295.9
+{'source': 'drained'} 124935.4
+{'source': 'dropped'} 2974.0
+{'source': 'evict_flushed'} 30.0
+{'source': 'evict_queued'} 30.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_balance_loads_total{namespace="trenchers"}[24h]))
+{'source': 'zero_rpc'} 7380.6
+{'source': 'balance_walk'} 6914.4
+{'source': 'per_owner_ok'} 4980.7
+{'source': 'per_owner_failed'} 5.0
+{'source': 'deferred'} 0.0
+{'source': 'no_rpc'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_insider_blank_total{namespace="trenchers"}[24h]))
+{'outcome': 'resolved'} 1725.6
+{'outcome': 'guarded'} 369.1
+{'outcome': 'held_back'} 0.0
+{'outcome': 'undecodable'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_loop_restarts_total{namespace="trenchers"}[24h]))
+{} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_sniper_window_total{namespace="trenchers"}[24h]))
+{} 10186.5
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_quarantined_fills_total{namespace="trenchers"}[24h]))
+{'outcome': 'counted'} 708904.1
+{'outcome': 'tagged'} 298637.7
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_balance_walk_confirms_total{namespace="trenchers"}[24h]))
+{'result': 'agreed'} 0.0
+{'result': 'failed'} 0.0
+{'result': 'walk_lower'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,site,result,reason,source,kind,window,verdict,lane) (increase(st_indexer_cohort_balance_walk_refused_total{namespace="trenchers"}[24h]))
+{'reason': 'too_few'} 4641.6
+{'reason': 'memo'} 158.0
+{'reason': 'not_worth_it'} 92.0
+{'reason': 'implausible'} 85.0
+{'reason': 'truncated_cap'} 10.0
+{'reason': 'busy'} 0.0
+{'reason': 'empty'} 0.0
+{'reason': 'fetch_transient'} 0.0
+{'reason': 'ingest_lag'} 0.0
+{'reason': 'memory_denied'} 0.0
+{'reason': 'no_slot'} 0.0
+{'reason': 'off'} 0.0
+{'reason': 'skip_listed'} 0.0
+{'reason': 'unprovenanced'} 0.0
+
+### PromQL @2026-10-05T08:00Z: changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])
+{} 0.0
+
+### PromQL @2026-10-05T08:00Z: kube_pod_container_status_restarts_total{namespace="trenchers",pod=~"st-indexerd.*"}
+{'uid': 'dc2dd6fc-3fe5-4627-a359-a8a7cf8264c7'} 0.0
+
+### PromQL @2026-10-05T08:00Z: (time() - process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"})/3600
+{} 24.3
+

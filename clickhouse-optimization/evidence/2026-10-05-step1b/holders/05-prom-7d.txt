@@ -1,0 +1,77 @@
+## 2026-10-05T09:42:37Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[7d])) > 0
+{"outcome":"not_complete"}	516833.75458415784
+{"outcome":"no_meta"}	363008.1423019322
+{"outcome":"no_arming"}	2434.6786173049263
+{"outcome":"ram_not_complete"}	184.5166338179302
+{"outcome":"stale_heartbeat"}	34.01867634417403
+{"outcome":"read_failed"}	24.00570083712792
+{"outcome":"uncovered_arming"}	5.024553216345198
+
+## 2026-10-05T09:42:38Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[30d])) > 0
+{"outcome":"not_complete"}	1359056.2318480657
+{"outcome":"no_meta"}	1029668.1802369711
+{"outcome":"no_arming"}	9113.19135105811
+{"outcome":"ram_not_complete"}	394.795480605687
+{"outcome":"stale_heartbeat"}	60.04968180466546
+{"outcome":"read_failed"}	46.00546601348353
+{"outcome":"uncovered_arming"}	11.027358078844646
+{"outcome":"partial_book"}	1.0001816860465116
+
+## 2026-10-05T09:42:39Z time=2026-10-05T08:00:00Z
+sum (increase(st_indexer_holder_durable_dev_filled_total{namespace="trenchers"}[30d]))
+{}	0
+
+## 2026-10-05T09:42:39Z time=2026-10-05T08:00:00Z
+sum by (bucket) (increase(st_indexer_holder_durable_count_divergence_total{namespace="trenchers"}[7d]))
+{"bucket":"within_10pct"}	233555.3839312365
+{"bucket":"diverged"}	136018.17372987472
+{"bucket":"agree"}	13295.659681405436
+
+## 2026-10-05T09:42:40Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_book_read_outcomes_total{namespace="trenchers"}[7d]))
+{"outcome":"no_snapshot"}	709.4346843935858
+{"outcome":"complete"}	56.09180826516982
+{"outcome":"read_failed"}	0
+{"outcome":"partial"}	0
+{"outcome":"budget_empty"}	0
+
+## 2026-10-05T09:42:41Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[7d]))
+{"outcome":"no_row"}	212799.0531932253
+{"outcome":"filled_count"}	29242.22019909711
+{"outcome":"filled_top10_only"}	10754.771421263535
+{"outcome":"nothing_usable"}	457.20046793211975
+{"outcome":"query_error"}	0
+{"outcome":"filled_dev_only"}	0
+
+## 2026-10-05T09:42:41Z time=2026-10-05T08:00:00Z
+changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[7d])
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+{}	0
+
+## 2026-10-05T09:42:42Z time=2026-10-05T08:00:00Z
+sum by (method,lane) (increase(helius_rpc_calls_total{namespace="trenchers",lane=~"holder.*"}[24h]))
+{"lane":"holder_book","method":"getProgramAccountsV2"}	515518.99965265713
+{"lane":"holder_book","method":"getSlot"}	242000.0277874262
+{"lane":"holder_reconciler","method":"getProgramAccountsV2"}	44678.51337269885
+{"lane":"holder_reconciler","method":"getSlot"}	22338.756512678014
+{"lane":"holder_reconciler","method":"getTokenLargestAccounts"}	701.2434873219868
+{"lane":"holder_reconciler","method":"getMultipleAccounts"}	701.2434873219868
+{"lane":"holder_reconciler","method":"getTokenAccountsByOwner"}	1.0003473428273706
+

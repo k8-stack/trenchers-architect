@@ -1,0 +1,40 @@
+### 2026-10-05T09:53:30Z
+SELECT event_time, toUInt32OrZero(extract(query, 'ts >= fromUnixTimestamp\\((\\d+)\\)')) f, toUInt32OrZero(extract(query, 'ts <\\s+fromUnixTimestamp\\((\\d+)\\)')) t, t-f span, toInt64(f)-toUnixTimestamp(event_time) from_minus_now, toInt64(t)-toUnixTimestamp(event_time) to_minus_now, result_rows r, extract(query,'INTERVAL (\\d+ [A-Z]+)') iv FROM system.query_log WHERE event_date='2026-10-04' AND event_time >= '2026-10-04 09:30:00' AND event_time < '2026-10-04 18:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=chart_1s %' AND query LIKE '%DhoLzNvTB1QGtVc9Z3hJUmwfbC49wMSkYGiBfrU2pump%' ORDER BY event_time LIMIT 14 OFFSET 20
+--- output
+    ┌──────────event_time─┬──────────f─┬──────────t─┬─span─┬─from_minus_now─┬─to_minus_now─┬─r─┬─iv───────┐
+ 1. │ 2026-10-04 16:06:27 │ 1791129900 │ 1791130020 │  120 │            -87 │           33 │ 1 │ 1 SECOND │
+ 2. │ 2026-10-04 16:06:28 │ 1791129900 │ 1791130020 │  120 │            -88 │           32 │ 1 │ 1 SECOND │
+ 3. │ 2026-10-04 16:06:30 │ 1791129900 │ 1791130020 │  120 │            -90 │           30 │ 1 │ 1 SECOND │
+ 4. │ 2026-10-04 16:06:31 │ 1791129900 │ 1791130020 │  120 │            -91 │           29 │ 1 │ 1 SECOND │
+ 5. │ 2026-10-04 16:06:32 │ 1791129900 │ 1791130020 │  120 │            -92 │           28 │ 1 │ 1 SECOND │
+ 6. │ 2026-10-04 16:06:33 │ 1791129900 │ 1791130020 │  120 │            -93 │           27 │ 1 │ 1 SECOND │
+ 7. │ 2026-10-04 16:06:35 │ 1791129900 │ 1791130020 │  120 │            -95 │           25 │ 1 │ 1 SECOND │
+ 8. │ 2026-10-04 16:06:36 │ 1791129900 │ 1791130020 │  120 │            -96 │           24 │ 1 │ 1 SECOND │
+ 9. │ 2026-10-04 16:06:37 │ 1791129900 │ 1791130020 │  120 │            -97 │           23 │ 1 │ 1 SECOND │
+10. │ 2026-10-04 16:06:38 │ 1791129900 │ 1791130020 │  120 │            -98 │           22 │ 1 │ 1 SECOND │
+11. │ 2026-10-04 16:06:40 │ 1791129900 │ 1791130020 │  120 │           -100 │           20 │ 1 │ 1 SECOND │
+12. │ 2026-10-04 16:06:41 │ 1791129900 │ 1791130020 │  120 │           -101 │           19 │ 1 │ 1 SECOND │
+13. │ 2026-10-04 16:06:42 │ 1791129900 │ 1791130020 │  120 │           -102 │           18 │ 1 │ 1 SECOND │
+14. │ 2026-10-04 16:06:43 │ 1791129900 │ 1791130020 │  120 │           -103 │           17 │ 1 │ 1 SECOND │
+    └─────────────────────┴────────────┴────────────┴──────┴────────────────┴──────────────┴───┴──────────┘
+
+### 2026-10-05T09:53:32Z
+SELECT event_time, toUInt32OrZero(extract(query, 'ts >= fromUnixTimestamp\\((\\d+)\\)')) f, toUInt32OrZero(extract(query, 'ts <\\s+fromUnixTimestamp\\((\\d+)\\)')) t, t-f span, toInt64(f)-toUnixTimestamp(event_time) from_minus_now, toInt64(t)-toUnixTimestamp(event_time) to_minus_now, result_rows r, extract(query,'INTERVAL (\\d+ [A-Z]+)') iv FROM system.query_log WHERE event_date='2026-10-04' AND event_time >= '2026-10-04 09:30:00' AND event_time < '2026-10-04 18:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=chart_1s %' AND query LIKE '%2fEy9xGaffZDHTTgBq9AxEBeh7djxEbyNiXQhQuXgUAb%' ORDER BY event_time LIMIT 14 OFFSET 20
+--- output
+    ┌──────────event_time─┬──────────f─┬──────────t─┬─span─┬─from_minus_now─┬─to_minus_now─┬─r─┬─iv───────┐
+ 1. │ 2026-10-04 09:30:46 │ 1791106153 │ 1791106246 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 2. │ 2026-10-04 09:30:48 │ 1791106155 │ 1791106248 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 3. │ 2026-10-04 09:30:50 │ 1791106157 │ 1791106250 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 4. │ 2026-10-04 09:30:53 │ 1791106160 │ 1791106253 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 5. │ 2026-10-04 09:30:55 │ 1791106162 │ 1791106255 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 6. │ 2026-10-04 09:30:57 │ 1791106164 │ 1791106257 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 7. │ 2026-10-04 09:30:59 │ 1791106166 │ 1791106259 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 8. │ 2026-10-04 09:31:02 │ 1791106169 │ 1791106262 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+ 9. │ 2026-10-04 09:31:04 │ 1791106171 │ 1791106264 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+10. │ 2026-10-04 09:31:06 │ 1791106173 │ 1791106266 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+11. │ 2026-10-04 09:31:08 │ 1791106175 │ 1791106268 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+12. │ 2026-10-04 09:31:11 │ 1791106178 │ 1791106271 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+13. │ 2026-10-04 09:31:13 │ 1791106180 │ 1791106273 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+14. │ 2026-10-04 09:31:15 │ 1791106182 │ 1791106275 │   93 │            -93 │            0 │ 0 │ 1 SECOND │
+    └─────────────────────┴────────────┴────────────┴──────┴────────────────┴──────────────┴───┴──────────┘
+

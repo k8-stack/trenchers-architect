@@ -1,0 +1,28 @@
+### 2026-10-05T09:46:23Z
+SQL: SELECT name, type FROM system.columns WHERE database='pulse' AND table='cohorts'
+--- output
+    ┌─name──────────┬─type───────────────────┐
+ 1. │ mint          │ String                 │
+ 2. │ creator       │ String                 │
+ 3. │ create_slot   │ UInt64                 │
+ 4. │ anchored      │ UInt8                  │
+ 5. │ snipers       │ Array(String)          │
+ 6. │ bundlers      │ Array(String)          │
+ 7. │ insiders      │ Array(String)          │
+ 8. │ updated_at    │ DateTime64(3, 'UTC')   │
+ 9. │ venue         │ LowCardinality(String) │
+10. │ sniper_window │ UInt8                  │
+    └───────────────┴────────────────────────┘
+
+### 2026-10-05T09:46:25Z
+SQL: SELECT table, engine, sorting_key, partition_key, total_rows, formatReadableSize(total_bytes) sz FROM system.tables WHERE database='pulse' AND name IN ('cohorts','wallet_links','creates','graduations','creator_launch_history','trades_unpriced')
+--- output
+   ┌─table──────────────────┬─engine─────────────┬─sorting_key────────────────────────────────┬─partition_key──────────┬─total_rows─┬─sz─────────┐
+1. │ cohorts                │ ReplacingMergeTree │ mint                                       │                        │    4563958 │ 2.76 GiB   │
+2. │ creates                │ ReplacingMergeTree │ mint                                       │ tuple()                │    4406048 │ 1.25 GiB   │
+3. │ creator_launch_history │ ReplacingMergeTree │ creator                                    │                        │      56159 │ 3.11 MiB   │
+4. │ graduations            │ ReplacingMergeTree │ mint                                       │ tuple()                │     359663 │ 50.86 MiB  │
+5. │ trades_unpriced        │ ReplacingMergeTree │ reason, mint, slot, signature, event_index │ toYYYYMMDD(block_time) │   36007773 │ 3.43 GiB   │
+6. │ wallet_links           │ ReplacingMergeTree │ wallet                                     │                        │    3763584 │ 306.32 MiB │
+   └────────────────────────┴────────────────────┴────────────────────────────────────────────┴────────────────────────┴────────────┴────────────┘
+

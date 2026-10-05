@@ -1,0 +1,26 @@
+### 2026-10-05T09:45:37Z
+SQL: SELECT toStartOfFiveMinutes(event_time) t, countIf(query LIKE '%groupUniqArrayIf(mint%') fast_calls, maxIf(length(extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}')), query LIKE '%groupUniqArrayIf(mint%') max_creators, round(sumIf(read_bytes, query LIKE '%groupUniqArrayIf(mint%')/1e9,2) fast_gb, countIf(query LIKE '%birth_creator%') non_birth, countIf(query LIKE '%AS uncovered%' OR query LIKE '%count(DISTINCT%') sweep_q FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 08:00:00' AND event_time < '2026-10-05 09:40:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_ratio%' GROUP BY t ORDER BY t LIMIT 30
+--- output
+    ┌───────────────────t─┬─fast_calls─┬─max_creators─┬─fast_gb─┬─non_birth─┬─sweep_q─┐
+ 1. │ 2026-10-05 08:00:00 │         83 │            7 │    4.01 │         0 │       2 │
+ 2. │ 2026-10-05 08:05:00 │         75 │            5 │    2.93 │         0 │       2 │
+ 3. │ 2026-10-05 08:10:00 │         76 │            4 │    3.21 │         0 │       2 │
+ 4. │ 2026-10-05 08:15:00 │         84 │            5 │    3.47 │         0 │       2 │
+ 5. │ 2026-10-05 08:20:00 │         80 │           16 │     4.8 │         1 │       4 │
+ 6. │ 2026-10-05 08:25:00 │         91 │           10 │    5.02 │         0 │       2 │
+ 7. │ 2026-10-05 08:30:00 │         90 │           10 │    4.92 │         0 │       2 │
+ 8. │ 2026-10-05 08:35:00 │         80 │           12 │    4.14 │         0 │       2 │
+ 9. │ 2026-10-05 08:40:00 │         93 │           16 │    5.24 │         0 │       2 │
+10. │ 2026-10-05 08:45:00 │         91 │           12 │    3.44 │         0 │       2 │
+11. │ 2026-10-05 08:50:00 │         95 │           11 │    4.27 │         0 │       2 │
+12. │ 2026-10-05 08:55:00 │         95 │           13 │     4.6 │         0 │       2 │
+13. │ 2026-10-05 09:00:00 │         92 │           16 │    4.26 │         0 │       2 │
+14. │ 2026-10-05 09:05:00 │         88 │           17 │    4.18 │         0 │       2 │
+15. │ 2026-10-05 09:10:00 │         91 │           17 │     5.1 │         0 │       2 │
+16. │ 2026-10-05 09:15:00 │         85 │           11 │    4.11 │         0 │       2 │
+17. │ 2026-10-05 09:20:00 │         92 │           11 │    3.91 │         1 │       2 │
+18. │ 2026-10-05 09:25:00 │         96 │           14 │    4.21 │         0 │       2 │
+19. │ 2026-10-05 09:30:00 │         91 │           15 │    4.38 │         0 │       2 │
+20. │ 2026-10-05 09:35:00 │         87 │           18 │    4.02 │         0 │       2 │
+    └─────────────────────┴────────────┴──────────────┴─────────┴───────────┴─────────┘
+

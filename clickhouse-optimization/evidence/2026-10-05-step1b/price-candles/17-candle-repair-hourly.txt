@@ -1,0 +1,58 @@
+### 2026-10-05T09:46:22Z
+SELECT hour, sumIf(calls, shape_hash IN (10693748186087165521)) rebuild_inserts, round(sumIf(read_bytes, shape_hash IN (10693748186087165521))/1e9,1) rebuild_gb, sumIf(calls, main_table='pulse.trades' AND query_kind='Select' AND shape_hash NOT IN (5121043846851595349, 6682490147067873833)) dedup_calls, round(sumIf(read_bytes, main_table='pulse.trades' AND query_kind='Select' AND shape_hash NOT IN (5121043846851595349,6682490147067873833))/1e9,1) dedup_gb, round(sumIf(read_bytes, shape_hash=5121043846851595349)/1e9,1) rawrows_gb, sum(calls) all_calls, round(sum(read_bytes)/1e9,1) all_gb, max(duration_ms_p95) p95 FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-03 00:00:00' AND shape='candle_repair' GROUP BY hour HAVING all_gb > 1 ORDER BY hour LIMIT 80
+--- output
+    ┌────────────────hour─┬─rebuild_inserts─┬─rebuild_gb─┬─dedup_calls─┬─dedup_gb─┬─rawrows_gb─┬─all_calls─┬─all_gb─┬──────p95─┐
+ 1. │ 2026-10-03 02:00:00 │              32 │      747.5 │          64 │    649.2 │       82.4 │       528 │ 1480.1 │    58048 │
+ 2. │ 2026-10-03 03:00:00 │               3 │       70.9 │           6 │     61.5 │        7.7 │       213 │  140.6 │  55212.4 │
+ 3. │ 2026-10-03 05:00:00 │               6 │      148.3 │          12 │    128.7 │       15.5 │       250 │    293 │ 82991.75 │
+ 4. │ 2026-10-03 06:00:00 │               8 │      200.3 │          16 │    173.9 │       20.6 │       269 │  395.5 │ 74287.45 │
+ 5. │ 2026-10-03 07:00:00 │               8 │      203.4 │          16 │    176.6 │       20.6 │       270 │  401.2 │  77059.7 │
+ 6. │ 2026-10-03 08:00:00 │               6 │      154.8 │          12 │    134.3 │       15.5 │       248 │    305 │    71036 │
+ 7. │ 2026-10-04 02:00:00 │               8 │      188.9 │          16 │    163.8 │       20.8 │       268 │  374.4 │ 74923.85 │
+ 8. │ 2026-10-04 05:00:00 │              12 │      302.8 │          52 │    568.6 │       67.5 │       332 │  939.9 │ 76170.85 │
+ 9. │ 2026-10-04 06:00:00 │               8 │      204.6 │          18 │    199.6 │       23.4 │       270 │  428.2 │ 70727.65 │
+10. │ 2026-10-04 07:00:00 │               8 │        208 │          16 │    180.4 │       20.8 │       274 │  409.8 │ 76235.65 │
+11. │ 2026-10-04 08:00:00 │               4 │      105.1 │           8 │     91.1 │       10.4 │       262 │  207.1 │ 84530.25 │
+12. │ 2026-10-05 02:00:00 │               8 │      188.9 │          16 │    163.6 │       20.7 │       343 │  374.1 │  69067.1 │
+13. │ 2026-10-05 05:00:00 │               6 │      149.8 │          12 │    129.9 │       15.5 │       305 │  295.8 │  62809.5 │
+14. │ 2026-10-05 06:00:00 │               8 │      203.6 │          16 │    176.5 │       20.7 │       324 │  401.4 │  95996.7 │
+15. │ 2026-10-05 07:00:00 │               7 │      180.9 │          14 │    156.8 │       18.1 │       327 │  356.4 │  80090.7 │
+16. │ 2026-10-05 08:00:00 │               3 │       78.1 │          16 │    117.3 │       20.7 │       320 │  571.9 │  70173.8 │
+    └─────────────────────┴─────────────────┴────────────┴─────────────┴──────────┴────────────┴───────────┴────────┴──────────┘
+
+### 2026-10-05T09:46:24Z
+SELECT shape_hash, query_kind, main_table, outcome, sum(calls) c, round(sum(read_bytes)/1e9,2) gb, round(sum(read_rows)/sum(calls)) rows_call, max(duration_ms_p95) p95 FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-05 08:00:00' AND shape IN ('candle_repair','candle_trust') GROUP BY ALL ORDER BY gb DESC LIMIT 30
+--- output
+    ┌───────────shape_hash─┬─query_kind─┬─main_table───────────────────────┬─outcome──┬──c─┬────gb─┬─rows_call─┬──────p95─┐
+ 1. │ 10693748186087165521 │ Insert     │ pulse.candle_repair_owner        │ finished │  3 │ 78.07 │  97886728 │  70173.8 │
+ 2. │ 18440340281463554643 │ Select     │ pulse.trades                     │ finished │  6 │  67.7 │  48907804 │  24635.5 │
+ 3. │  3631105771891126016 │ Insert     │ pulse.candle_repair_owner        │ finished │  5 │ 62.63 │  48660559 │  39993.6 │
+ 4. │ 12938143769827479218 │ Insert     │ pulse.candle_repair_owner        │ finished │  5 │ 60.85 │  48761299 │  35782.6 │
+ 5. │ 13554657027517178664 │ Select     │ pulse.candles_usd_1m             │ finished │  5 │ 59.69 │  48678433 │  36591.4 │
+ 6. │ 13845918226949276756 │ Insert     │ pulse.candle_repair_owner        │ finished │  5 │ 57.41 │  43197384 │  28809.4 │
+ 7. │ 15761076982712830813 │ Select     │ pulse.sol_usd_minute             │ finished │  5 │ 57.35 │  48635311 │  43086.4 │
+ 8. │  5382331035188855601 │ Select     │ pulse.sol_usd_minute             │ finished │  5 │ 57.34 │  48628803 │  40137.4 │
+ 9. │ 13276907231592432835 │ Select     │ pulse.trades                     │ finished │ 10 │ 49.59 │  21495821 │ 12442.05 │
+10. │  5121043846851595349 │ Select     │ pulse.trades                     │ finished │ 16 │ 20.74 │  21288944 │     1333 │
+11. │  3483957298973089168 │ Select     │ pulse.trades                     │ finished │  2 │  9.34 │  20343179 │  37134.6 │
+12. │  6682490147067873833 │ Select     │ pulse.candle_repair_queue        │ finished │  4 │  0.24 │   1088126 │  1862.85 │
+13. │  6144467632307505305 │ Select     │ pulse.candles_1s                 │ finished │  8 │  0.15 │    343817 │     34.9 │
+14. │  2900323469238221676 │ Select     │ pulse.candles_1m                 │ finished │  2 │  0.14 │   1081829 │   373.55 │
+15. │ 12446968406196261528 │ Select     │ pulse.candle_repair_queue        │ finished │ 37 │  0.05 │     19215 │       38 │
+16. │ 15051348168446509820 │ Select     │ pulse.candle_repair_queue        │ finished │ 37 │  0.05 │     19216 │       27 │
+17. │ 13252277886704199028 │ Select     │ pulse.candles_1m                 │ finished │  8 │  0.04 │     79759 │     32.3 │
+18. │ 14911102122450862884 │ Select     │ pulse.candle_repair_queue        │ finished │  4 │  0.02 │     67054 │   515.65 │
+19. │  5697501169903864463 │ Select     │ other                            │ finished │ 66 │  0.01 │      1673 │       19 │
+20. │ 16343550829042033007 │ Select     │ pulse.candles_usd_1m             │ finished │  5 │     0 │     11995 │      6.6 │
+21. │  2944610603808407952 │ Insert     │ pulse.sol_usd_minute             │ finished │  6 │     0 │      1439 │     5.25 │
+22. │  4447668265711415286 │ Select     │ other                            │ finished │  2 │     0 │      1672 │        3 │
+23. │ 16591679241009026896 │ Delete     │ none                             │ error    │  2 │     0 │         0 │        0 │
+24. │ 11256252167854579156 │ Delete     │ pulse.candles_1s                 │ finished │  7 │     0 │         0 │   8213.3 │
+25. │  2867101408781825972 │ Select     │ pulse.candles_1m_backfill_ledger │ finished │  8 │     0 │         0 │        2 │
+26. │  5404071692933768296 │ Delete     │ none                             │ error    │  2 │     0 │         0 │        0 │
+27. │ 13554657027517178664 │ Select     │ none                             │ error    │  3 │     0 │         0 │        6 │
+28. │  3631105771891126016 │ Insert     │ none                             │ error    │  3 │     0 │         0 │        2 │
+29. │ 14587565359426304410 │ Select     │ pulse.candles_1m_backfill_ledger │ finished │ 68 │     0 │       357 │    21.85 │
+30. │  8473045463570166874 │ Select     │ pulse.candle_repair_queue        │ finished │  4 │     0 │      2674 │    29.35 │
+    └──────────────────────┴────────────┴──────────────────────────────────┴──────────┴────┴───────┴───────────┴──────────┘
+

@@ -1,0 +1,19 @@
+### 2026-10-05T09:46:49Z
+SQL: EXPLAIN ESTIMATE SELECT anchored, sniper_window, count() FROM pulse.cohorts GROUP BY anchored, sniper_window
+--- output
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    12 │ 4563973 │   651 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+### 2026-10-05T09:46:52Z
+SQL: SELECT anchored, sniper_window, count() row_versions, countIf(updated_at >= '2026-10-04 08:00:00' AND updated_at < '2026-10-05 08:00:00') written_in_window, countIf(updated_at >= '2026-10-03 00:00:00') written_since_w2, min(updated_at) oldest, max(updated_at) newest FROM pulse.cohorts GROUP BY anchored, sniper_window ORDER BY anchored, sniper_window SETTINGS max_threads=2
+--- output
+   ┌─anchored─┬─sniper_window─┬─row_versions─┬─written_in_window─┬─written_since_w2─┬──────────────────oldest─┬──────────────────newest─┐
+1. │        0 │             0 │            5 │                 0 │                5 │ 2026-10-05 09:29:47.516 │ 2026-10-05 09:32:54.820 │
+2. │        0 │             2 │            3 │                 0 │                3 │ 2026-10-05 09:00:21.807 │ 2026-10-05 09:40:50.407 │
+3. │        1 │             0 │      3057854 │                 0 │                0 │ 2026-06-12 19:22:31.007 │ 2026-09-08 07:22:44.854 │
+4. │        2 │             0 │       863241 │              1725 │             3558 │ 2026-09-08 07:23:50.131 │ 2026-10-05 09:43:26.036 │
+5. │        2 │             2 │         4106 │                 0 │             4106 │ 2026-10-05 08:24:10.748 │ 2026-10-05 09:46:49.582 │
+6. │        2 │             5 │       638770 │             68425 │           159880 │ 2026-09-25 13:12:46.316 │ 2026-10-05 09:31:35.548 │
+   └──────────┴───────────────┴──────────────┴───────────────────┴──────────────────┴─────────────────────────┴─────────────────────────┘
+

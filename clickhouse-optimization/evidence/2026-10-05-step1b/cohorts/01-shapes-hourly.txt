@@ -1,0 +1,86 @@
+### 2026-10-05T09:39:56Z
+SQL: SELECT shape, shape_hash, lane, outcome, main_table, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rows_call, round(sum(result_rows)/sum(calls),2) res_call, max(duration_ms_p95) p95max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND (shape ILIKE '%cohort%' OR shape ILIKE '%dev_%' OR shape ILIKE '%insider%' OR shape ILIKE '%bundle%' OR shape ILIKE '%sniper%') GROUP BY 1,2,3,4,5 ORDER BY gb DESC LIMIT 80
+--- output
+    ┌─shape───────────┬───────────shape_hash─┬─lane────────┬─outcome──┬─main_table───────────────────┬─────c─┬─────gb─┬─rows_call─┬─res_call─┬──p95max─┐
+ 1. │ cohort_backfill │ 11105056517820972097 │ background  │ finished │ pulse.trades                 │ 17152 │   1711 │   1459294 │    18.75 │ 1698.05 │
+ 2. │ cohort_birth    │  2047730818414740887 │ background  │ finished │ pulse.trades                 │  1573 │ 1450.4 │  17432174 │        1 │ 11266.3 │
+ 3. │ dev_ratio       │ 13005673344981251936 │ background  │ finished │ pulse.creates                │ 17911 │   1004 │    679869 │     2.95 │   530.2 │
+ 4. │ cohort_backfill │  5746543909704258593 │ background  │ finished │ pulse.cohorts                │ 19182 │  184.2 │     41926 │     0.64 │  313.45 │
+ 5. │ dev_ratio       │ 18219410994681448334 │ background  │ finished │ pulse.creates                │  6826 │    165 │    316321 │     0.89 │  341.05 │
+ 6. │ cohort_backfill │  2274781702963511153 │ background  │ finished │ pulse.transfers              │   356 │  160.8 │   8426501 │   227.92 │    6158 │
+ 7. │ dev_tokens      │  8827031586811551285 │ interactive │ finished │ pulse.creates                │   450 │  132.8 │   4357598 │    14.64 │ 1024.75 │
+ 8. │ dev_ratio       │ 16066498914085751815 │ background  │ finished │ pulse.creates                │   172 │   86.3 │   4371060 │   254.28 │  5107.3 │
+ 9. │ dev_ratio       │ 12859261881326435751 │ background  │ finished │ pulse.creates                │   172 │   84.1 │   4727888 │   160.42 │ 3563.85 │
+10. │ cohort_backfill │ 13254855883517696508 │ background  │ finished │ pulse.trades                 │   356 │   36.3 │   1528081 │     5.29 │    1190 │
+11. │ dev_ratio       │  4845001445039796741 │ background  │ finished │ pulse.creates                │    23 │   35.1 │  18192444 │      965 │    8766 │
+12. │ insider_graph   │ 11046772637843894870 │ background  │ finished │ pulse.wallet_links           │ 12722 │   33.7 │     49911 │        1 │  138.45 │
+13. │ cohort_birth    │  7829940261182563815 │ background  │ finished │ pulse.trades                 │ 17510 │   12.9 │      9326 │      5.2 │     139 │
+14. │ dev_ratio       │ 16645127954961737291 │ background  │ finished │ pulse.creates                │    23 │   11.6 │   4374292 │   266.96 │  2337.5 │
+15. │ dev_ratio       │ 14546414811458208509 │ background  │ finished │ pulse.creates                │    23 │   11.3 │   4731413 │   167.43 │  858.75 │
+16. │ dev_ratio       │ 10833723964049906172 │ background  │ finished │ pulse.creates                │    18 │      9 │   4367065 │   239.83 │  3361.3 │
+17. │ dev_ratio       │ 10745229224363545279 │ background  │ finished │ pulse.creates                │    18 │    8.8 │   4723564 │   146.28 │  1743.6 │
+18. │ dev_ratio       │ 11734114110178190529 │ background  │ finished │ pulse.creates                │    15 │    7.5 │   4357194 │    234.8 │ 1769.25 │
+19. │ dev_ratio       │  4754864690800843461 │ background  │ finished │ pulse.creates                │    15 │    7.3 │   4712670 │    143.8 │  579.75 │
+20. │ dev_ratio       │ 17110892241472137193 │ background  │ finished │ pulse.creates                │    11 │    5.5 │   4366886 │   268.27 │    3171 │
+21. │ dev_ratio       │ 13283063855486280309 │ background  │ finished │ pulse.creates                │    11 │    5.4 │   4723296 │   164.91 │  876.15 │
+22. │ cohort_backfill │    34844931963085507 │ background  │ finished │ pulse.cohorts                │  1725 │    4.3 │     42150 │      0.1 │   132.2 │
+23. │ dev_tokens      │  6804908561819525540 │ interactive │ finished │ pulse.creates                │   450 │    3.2 │     66722 │        1 │    29.3 │
+24. │ dev_ratio       │ 12323266047698082688 │ background  │ finished │ pulse.creates                │     6 │      3 │   4339910 │      201 │ 1900.75 │
+25. │ dev_ratio       │ 14924629993719535748 │ background  │ finished │ pulse.creates                │     6 │    2.9 │   4693800 │    94.67 │   987.5 │
+26. │ dev_ratio       │  5233926918003668810 │ background  │ finished │ pulse.creates                │    50 │    2.8 │    648311 │      1.8 │     211 │
+27. │ dev_ratio       │ 13301031290918644682 │ background  │ finished │ pulse.creates                │    90 │    2.5 │    384344 │     0.86 │   205.9 │
+28. │ dev_ratio       │  7080702045622781387 │ background  │ finished │ pulse.creates                │     5 │    2.5 │   4368099 │    272.6 │  1684.3 │
+29. │ dev_ratio       │ 11719284205474658414 │ background  │ finished │ pulse.creates                │     5 │    2.4 │   4724603 │    172.4 │   882.5 │
+30. │ dev_ratio       │  9530854784691269984 │ background  │ finished │ pulse.creates                │     4 │      2 │   4366348 │    267.5 │    2010 │
+31. │ dev_ratio       │ 10507296626382306400 │ background  │ finished │ pulse.creates                │     4 │      2 │   4383978 │   282.25 │  1297.9 │
+32. │ dev_ratio       │  1957352079138320197 │ background  │ finished │ pulse.creates                │     4 │      2 │   4720691 │   153.25 │  801.75 │
+33. │ dev_ratio       │  4851126870996456958 │ background  │ finished │ pulse.creates                │     4 │      2 │   4722721 │   176.75 │     606 │
+34. │ dev_ratio       │ 15411647181086337871 │ background  │ finished │ pulse.creates                │     4 │      2 │   4364474 │      258 │ 1538.25 │
+35. │ dev_ratio       │  9623143452364848754 │ background  │ finished │ pulse.creates                │     4 │      2 │   4741919 │   192.25 │   615.5 │
+36. │ dev_tokens      │  3973024502051538712 │ interactive │ finished │ pulse.creates                │   477 │    1.8 │     66277 │        1 │   28.25 │
+37. │ dev_ratio       │ 18081335954413321485 │ background  │ finished │ pulse.creates                │    25 │    1.7 │    785536 │     4.12 │  147.35 │
+38. │ dev_lifetime    │  8032420595689369661 │ background  │ finished │ pulse.creator_launch_history │   435 │    1.5 │     45222 │    17.59 │ 1410.15 │
+39. │ dev_ratio       │ 13808717118238119304 │ background  │ finished │ pulse.creates                │     3 │    1.5 │   4712602 │   139.67 │   611.7 │
+40. │ dev_ratio       │  4418277172909819490 │ background  │ finished │ pulse.creates                │     3 │    1.5 │   4734429 │   164.33 │   508.3 │
+41. │ dev_ratio       │  7051137134240435067 │ background  │ finished │ pulse.creates                │     3 │    1.5 │   4377180 │   272.67 │  2079.7 │
+42. │ dev_ratio       │  6651687980146339822 │ background  │ finished │ pulse.creates                │     3 │    1.5 │   4356925 │   251.33 │ 1126.15 │
+43. │ dev_ratio       │  2176437084333744182 │ background  │ finished │ pulse.creates                │     2 │      1 │   4362005 │    271.5 │  1634.6 │
+44. │ dev_ratio       │ 18380921546550670316 │ background  │ finished │ pulse.creates                │     2 │      1 │   4376278 │    269.5 │ 1621.95 │
+45. │ dev_ratio       │ 14702043971536032553 │ background  │ finished │ pulse.creates                │     2 │      1 │   4721694 │      164 │     517 │
+46. │ dev_ratio       │ 14694709583971163552 │ background  │ finished │ pulse.creates                │     2 │      1 │   4730796 │    190.5 │     519 │
+47. │ dev_ratio       │ 17419209208284291713 │ background  │ finished │ pulse.creates                │     2 │      1 │   4733442 │    167.5 │  462.05 │
+48. │ dev_ratio       │  1925673848734522326 │ background  │ finished │ pulse.creates                │     2 │      1 │   4721524 │    169.5 │     525 │
+49. │ dev_ratio       │ 11220217618949119161 │ background  │ finished │ pulse.creates                │     2 │      1 │   4373875 │      273 │ 1475.15 │
+50. │ dev_ratio       │  1624018445264009756 │ background  │ finished │ pulse.creates                │     2 │      1 │   4718028 │      154 │  502.25 │
+51. │ dev_ratio       │ 15293595097543331714 │ background  │ finished │ pulse.creates                │     2 │      1 │   4365230 │    269.5 │    1554 │
+52. │ dev_ratio       │  2013603293106046149 │ background  │ finished │ pulse.creates                │     2 │      1 │   4365396 │      273 │    1358 │
+53. │ dev_ratio       │  9370106586885624440 │ background  │ finished │ pulse.creates                │    10 │    0.5 │    644149 │      2.7 │   171.6 │
+54. │ dev_ratio       │ 18001067305811885674 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4374556 │      273 │     545 │
+55. │ dev_ratio       │ 16708501998207654667 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4719226 │      163 │     628 │
+56. │ dev_ratio       │   424660207887834241 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4368102 │      275 │    1344 │
+57. │ dev_ratio       │  2454063434384213335 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4731528 │      179 │     611 │
+58. │ dev_ratio       │ 13201031079589215632 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4720068 │      153 │     535 │
+59. │ dev_ratio       │ 17875439245169341011 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4733896 │      165 │     499 │
+60. │ dev_ratio       │ 14983053676913095849 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4701774 │      120 │     429 │
+61. │ dev_ratio       │  5322802360594348152 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4724031 │      170 │     513 │
+62. │ dev_ratio       │  7879168732338807393 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4367549 │      267 │    1227 │
+63. │ dev_ratio       │   580436872590782886 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4724630 │      176 │     542 │
+64. │ dev_ratio       │ 13867303659497285175 │ background  │ finished │ pulse.creates                │     8 │    0.5 │    777478 │     3.62 │     161 │
+65. │ dev_ratio       │  2790850650269891673 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4363119 │      263 │    1395 │
+66. │ dev_ratio       │ 12881482000894814498 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4363894 │      266 │    1079 │
+67. │ dev_ratio       │  4712915867550118629 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4367284 │      273 │     624 │
+68. │ dev_ratio       │    26453281460855337 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4376695 │      260 │    1086 │
+69. │ dev_ratio       │  6425247357769594877 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4731276 │      190 │     511 │
+70. │ dev_ratio       │  5441567352928747745 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4347123 │      207 │    1174 │
+71. │ dev_ratio       │  5515501993139623715 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4723743 │      178 │     495 │
+72. │ dev_ratio       │  3125288324211384787 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4366624 │      286 │    1193 │
+73. │ dev_ratio       │  6148101115923795723 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4723019 │      165 │     460 │
+74. │ dev_ratio       │ 16797739944547231608 │ background  │ finished │ pulse.creates                │     1 │    0.5 │   4374314 │      279 │    1398 │
+75. │ dev_ratio       │ 13005673344981251936 │ background  │ timeout  │ pulse.creates                │    14 │    0.4 │    310008 │        0 │  5951.7 │
+76. │ dev_ratio       │  9033756004833089358 │ background  │ finished │ pulse.creates                │     2 │    0.2 │    978129 │      5.5 │     104 │
+77. │ cohort_backfill │ 16010553785717465779 │ background  │ finished │ pulse.trades                 │     2 │    0.2 │   1456326 │        0 │     188 │
+78. │ dev_ratio       │  4663114615756745303 │ background  │ finished │ pulse.creates                │    10 │    0.2 │    203000 │      0.2 │    81.1 │
+79. │ dev_ratio       │  6746826897064709642 │ background  │ finished │ pulse.creates                │     2 │    0.2 │   1014977 │        5 │     173 │
+80. │ dev_ratio       │  8832036225169343158 │ background  │ finished │ pulse.creates                │     2 │    0.2 │   1011201 │      6.5 │     144 │
+    └─shape───────────┴───────────shape_hash─┴─lane────────┴─outcome──┴─main_table───────────────────┴─────c─┴─────gb─┴─rows_call─┴─res_call─┴──p95max─┘
+

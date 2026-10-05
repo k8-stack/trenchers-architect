@@ -1,0 +1,52 @@
+### 2026-10-05T09:44:35Z
+SQL: SELECT type, exception_code, substring(exception,1,160) ex, count() c, min(event_time) mn, max(event_time) mx, uniqExact(toStartOfMinute(event_time)) minutes FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type IN ('ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=dev_%' GROUP BY 1,2,3 ORDER BY c DESC LIMIT 10
+--- output
+    ┌─type─────────────────────┬─exception_code─┬─ex────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─c─┬──────────────────mn─┬──────────────────mx─┬─minutes─┐
+ 1. │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.904325737 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 08:01:20 │ 2026-10-04 08:01:20 │       1 │
+ 2. │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.206191125 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 21:19:14 │ 2026-10-04 21:19:14 │       1 │
+ 3. │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.009686902 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 08:15:52 │ 2026-10-04 08:15:52 │       1 │
+ 4. │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.132992928 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 09:32:26 │ 2026-10-04 09:32:26 │       1 │
+ 5. │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.090451681 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 21:50:44 │ 2026-10-04 21:50:44 │       1 │
+ 6. │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.697380393 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 15:31:29 │ 2026-10-04 15:31:29 │       1 │
+ 7. │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.184530981 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-05 04:19:56 │ 2026-10-05 04:19:56 │       1 │
+ 8. │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.052664339 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 10:40:43 │ 2026-10-04 10:40:43 │       1 │
+ 9. │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.004369218 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 13:42:37 │ 2026-10-04 13:42:37 │       1 │
+10. │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.305590435 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │ 1 │ 2026-10-04 22:00:29 │ 2026-10-04 22:00:29 │       1 │
+    └──────────────────────────┴────────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───┴─────────────────────┴─────────────────────┴─────────┘
+
+### 2026-10-05T09:44:37Z
+SQL: SELECT toStartOfFiveMinutes(event_time) t, count() c FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type IN ('ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=dev_ratio%' GROUP BY t ORDER BY t LIMIT 40
+--- output
+    ┌───────────────────t─┬─c─┐
+ 1. │ 2026-10-04 08:00:00 │ 1 │
+ 2. │ 2026-10-04 08:10:00 │ 1 │
+ 3. │ 2026-10-04 08:15:00 │ 1 │
+ 4. │ 2026-10-04 08:25:00 │ 1 │
+ 5. │ 2026-10-04 08:45:00 │ 1 │
+ 6. │ 2026-10-04 08:50:00 │ 1 │
+ 7. │ 2026-10-04 09:10:00 │ 1 │
+ 8. │ 2026-10-04 09:30:00 │ 1 │
+ 9. │ 2026-10-04 10:40:00 │ 1 │
+10. │ 2026-10-04 10:50:00 │ 1 │
+11. │ 2026-10-04 13:35:00 │ 2 │
+12. │ 2026-10-04 13:40:00 │ 1 │
+13. │ 2026-10-04 13:50:00 │ 2 │
+14. │ 2026-10-04 15:25:00 │ 2 │
+15. │ 2026-10-04 15:30:00 │ 2 │
+16. │ 2026-10-04 15:45:00 │ 1 │
+17. │ 2026-10-04 21:15:00 │ 1 │
+18. │ 2026-10-04 21:20:00 │ 1 │
+19. │ 2026-10-04 21:30:00 │ 1 │
+20. │ 2026-10-04 21:50:00 │ 2 │
+21. │ 2026-10-04 22:00:00 │ 1 │
+22. │ 2026-10-04 22:30:00 │ 1 │
+23. │ 2026-10-04 23:20:00 │ 1 │
+24. │ 2026-10-05 00:05:00 │ 1 │
+25. │ 2026-10-05 00:30:00 │ 1 │
+26. │ 2026-10-05 00:40:00 │ 2 │
+27. │ 2026-10-05 00:50:00 │ 2 │
+28. │ 2026-10-05 01:00:00 │ 1 │
+29. │ 2026-10-05 02:50:00 │ 1 │
+30. │ 2026-10-05 04:15:00 │ 1 │
+    └─────────────────────┴───┘
+

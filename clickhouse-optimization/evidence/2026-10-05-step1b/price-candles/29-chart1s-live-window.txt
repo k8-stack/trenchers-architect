@@ -1,0 +1,32 @@
+### 2026-10-05T09:52:14Z
+SELECT m, count() c, min(event_time) t0, max(event_time) t1, round(dateDiff('second', min(event_time), max(event_time))/count(),1) s_per_call, uniqExact(t-f) distinct_spans, round(avg(result_rows),1) res, round(100*countIf(result_rows=0)/count()) zero_pct FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toUInt32OrZero(extract(query, 'ts >= fromUnixTimestamp\\((\\d+)\\)')) f, toUInt32OrZero(extract(query, 'ts <\\s+fromUnixTimestamp\\((\\d+)\\)')) t, event_time, result_rows FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=chart_1s %' AND query LIKE '%INTERVAL 1 SECOND%' AND query NOT LIKE '%DESC LIMIT%') WHERE t-f BETWEEN 31 AND 130 GROUP BY m ORDER BY c DESC LIMIT 12
+--- output
+    ┌─m────────────────────────────────────────────┬────c─┬──────────────────t0─┬──────────────────t1─┬─s_per_call─┬─distinct_spans─┬──res─┬─zero_pct─┐
+ 1. │ 2fEy9xGaffZDHTTgBq9AxEBeh7djxEbyNiXQhQuXgUAb │ 1096 │ 2026-10-04 09:06:13 │ 2026-10-04 10:29:18 │        4.5 │              7 │    0 │      100 │
+ 2. │ DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump │  795 │ 2026-10-04 13:02:28 │ 2026-10-05 07:58:57 │       85.8 │             64 │ 49.3 │        0 │
+ 3. │ pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn  │  383 │ 2026-10-04 10:30:36 │ 2026-10-05 07:52:56 │      200.9 │             46 │ 33.1 │        0 │
+ 4. │ DhoLzNvTB1QGtVc9Z3hJUmwfbC49wMSkYGiBfrU2pump │  294 │ 2026-10-04 16:06:02 │ 2026-10-04 23:27:06 │         90 │              2 │    1 │        1 │
+ 5. │ 6neAkdE2KinRvpCfkrYLtzmzkRy4fKdYKdx7fd29XuDH │  293 │ 2026-10-04 08:53:12 │ 2026-10-05 05:57:03 │      258.8 │              6 │    0 │      100 │
+ 6. │ F5WvFdG9sCfhv3bVYAMJNWiwpx5e3X2uvpXDtLtdsDJs │  255 │ 2026-10-04 15:47:12 │ 2026-10-05 07:15:15 │      218.4 │             44 │ 40.4 │        0 │
+ 7. │ 7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump │  234 │ 2026-10-04 08:14:47 │ 2026-10-05 07:15:15 │        354 │             53 │ 30.7 │        0 │
+ 8. │ NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump  │  225 │ 2026-10-04 15:01:03 │ 2026-10-04 22:45:05 │      123.7 │              2 │    1 │        2 │
+ 9. │ 8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f │  214 │ 2026-10-04 14:49:03 │ 2026-10-04 23:38:06 │      148.3 │              2 │  0.9 │        7 │
+10. │ DNhQZ1CE9qZ2FNrVhsCXwQJ2vZG8ufZkcYakTS5Jpump │  211 │ 2026-10-04 13:13:33 │ 2026-10-04 19:41:04 │      110.2 │              2 │  0.9 │       24 │
+11. │ DitHyRMQiSDhn5cnKMJV2CDDt6sVct96YrECiM49pump │  205 │ 2026-10-04 13:35:32 │ 2026-10-04 22:40:04 │      159.4 │              1 │  1.2 │        1 │
+12. │ AhGsKVPBkZTibPuFcQu4rX6ptCFJ8d7euwtUHCQopump │  204 │ 2026-10-04 10:29:22 │ 2026-10-05 07:16:54 │      366.9 │              9 │    0 │      100 │
+    └──────────────────────────────────────────────┴──────┴─────────────────────┴─────────────────────┴────────────┴────────────────┴──────┴──────────┘
+
+### 2026-10-05T09:52:17Z
+SELECT countIf(n=1) m1, countIf(n BETWEEN 2 AND 5) m2_5, countIf(n BETWEEN 6 AND 30) m6_30, countIf(n BETWEEN 31 AND 300) m31_300, countIf(n>300) m300p, sumIf(n, n>300) calls_300p, count() mints, sum(n) calls FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=chart_1s %' GROUP BY m) LIMIT 1
+--- output
+   ┌──m1─┬─m2_5─┬─m6_30─┬─m31_300─┬─m300p─┬─calls_300p─┬─mints─┬──calls─┐
+1. │ 918 │  728 │  1707 │    1381 │    16 │      18755 │  4750 │ 119946 │
+   └─────┴──────┴───────┴─────────┴───────┴────────────┴───────┴────────┘
+
+### 2026-10-05T09:52:20Z
+SELECT interface, http_user_agent, client_name, initial_address a, count() c FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=chart_1s %' GROUP BY ALL ORDER BY c DESC LIMIT 6
+--- output
+   ┌─interface─┬─http_user_agent─────────────────────────────────┬─client_name─┬─a───────────────────┬──────c─┐
+1. │         2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │             │ ::ffff:10.224.0.105 │ 119946 │
+   └───────────┴─────────────────────────────────────────────────┴─────────────┴─────────────────────┴────────┘
+

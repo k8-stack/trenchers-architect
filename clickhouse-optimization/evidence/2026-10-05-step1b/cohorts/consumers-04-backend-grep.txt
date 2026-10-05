@@ -1,0 +1,134 @@
+## st-sniper (bot engine) gates
+crates/st-sniper/src/bot_decision.rs:611:    if cfg.max_dev_buy_lamports > 0 && state.dev.total_buy_sol > cfg.max_dev_buy_lamports {
+crates/st-sniper/src/bot_decision.rs:1073:        (cfg.max_sniper_held_pct, st.sniper_pct_bp, "sniper_held"),
+crates/st-sniper/src/bot_decision.rs:1075:            cfg.max_bundle_supply_pct,
+crates/st-sniper/src/bot_decision.rs:1076:            st.bundler_pct_bp,
+crates/st-sniper/src/bot_decision.rs:1079:        (cfg.max_insider_held_pct, st.insider_pct_bp, "insider_held"),
+crates/st-sniper/src/bot_decision.rs:1601:    if cfg.max_dev_buy_lamports > 0 {
+crates/st-sniper/src/bot_decision.rs:1605:            s.dev.buy_lamports <= cfg.max_dev_buy_lamports,
+crates/st-sniper/src/bot_decision.rs:1607:            format!("<= {:.3} SOL", cfg.max_dev_buy_lamports as f64 / 1e9),
+crates/st-sniper/src/bot_decision.rs:1678:    if cfg.max_dev_holdings_pct_at_buy < dec!(100) {
+crates/st-sniper/src/bot_decision.rs:1679:        match st.dev_pct_bp {
+crates/st-sniper/src/bot_decision.rs:1683:                (bp as i64) <= pct_to_bp(cfg.max_dev_holdings_pct_at_buy),
+crates/st-sniper/src/bot_decision.rs:1685:                format!("<= {}%", cfg.max_dev_holdings_pct_at_buy),
+crates/st-sniper/src/bot_decision.rs:2874:        cfg.max_dev_holdings_pct_at_buy = dec!(5);
+crates/st-sniper/src/bot_decision.rs:2876:        ev.state.dev_pct_bp = Some(1000); // 10% > 5%
+crates/st-sniper/src/bot_decision.rs:2878:        ev.state.dev_pct_bp = Some(300); // 3% ≤ 5%
+crates/st-sniper/src/bot_decision.rs:2881:        ev.state.dev_pct_bp = None;
+crates/st-sniper/src/bot_decision.rs:3338:        cfg.max_sniper_held_pct = dec!(50);
+crates/st-sniper/src/bot_decision.rs:3339:        cfg.max_bundle_supply_pct = dec!(50);
+crates/st-sniper/src/bot_decision.rs:3340:        cfg.max_dev_holdings_pct_at_buy = dec!(50);
+crates/st-sniper/src/bot_decision.rs:3720:        cfg.max_sniper_held_pct = dec!(50);
+crates/st-sniper/src/bot_decision.rs:3721:        cfg.max_bundle_supply_pct = dec!(50);
+crates/st-sniper/src/bot_decision.rs:3722:        cfg.max_dev_holdings_pct_at_buy = dec!(50);
+crates/st-sniper/src/bot_decision.rs:4144:            max_dev_buy_lamports: 1_500_000_000,
+crates/st-sniper/src/bot_decision.rs:4145:            max_dev_holdings_pct_at_buy: dec!(100),
+crates/st-sniper/src/bot_decision.rs:4209:            max_sniper_held_pct: dec!(100),
+crates/st-sniper/src/bot_decision.rs:4210:            max_bundle_supply_pct: dec!(100),
+crates/st-sniper/src/bot_decision.rs:4211:            max_insider_held_pct: dec!(100),
+crates/st-sniper/src/bot_decision.rs:4319:        cfg.max_dev_buy_lamports = 0;
+crates/st-sniper/src/bot_decision.rs:4331:        cfg.max_dev_buy_lamports = 0;
+crates/st-sniper/src/bot_decision.rs:5067:        cfg.max_sniper_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5069:        ev.state.sniper_pct_bp = Some(2000); // 20% > 15%
+crates/st-sniper/src/bot_decision.rs:5078:        cfg.max_sniper_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5080:        ev.state.sniper_pct_bp = Some(800); // 8% <= 15%
+crates/st-sniper/src/bot_decision.rs:5089:        cfg.max_sniper_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5091:        ev.state.sniper_pct_bp = None; // not reconciled (adopted token)
+crates/st-sniper/src/bot_decision.rs:5107:        cfg.max_bundle_supply_pct = dec!(10);
+crates/st-sniper/src/bot_decision.rs:5109:        ev.state.bundler_pct_bp = Some(1500); // 15% > 10%
+crates/st-sniper/src/bot_decision.rs:5121:        cfg.max_bundle_supply_pct = dec!(10);
+crates/st-sniper/src/bot_decision.rs:5122:        let ev = passing_signals_event(); // bundler_pct_bp = None
+crates/st-sniper/src/bot_decision.rs:5135:        ev.state.sniper_pct_bp = Some(9000); // 90% — would block if enabled
+crates/st-sniper/src/bot_decision.rs:5136:        ev.state.bundler_pct_bp = Some(9000);
+crates/st-sniper/src/bot_decision.rs:5149:        cfg.max_insider_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5151:        ev.state.insider_pct_bp = Some(2000); // 20% > 15%
+crates/st-sniper/src/bot_decision.rs:5163:        cfg.max_insider_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5165:        ev.state.insider_pct_bp = Some(800); // 8% <= 15%
+crates/st-sniper/src/bot_decision.rs:5174:        cfg.max_insider_held_pct = dec!(15);
+crates/st-sniper/src/bot_decision.rs:5176:        ev.state.insider_pct_bp = None; // cohort not reconciled
+crates/st-sniper/src/bot_decision.rs:5193:        ev.state.insider_pct_bp = Some(9000); // 90% — would block if enabled
+crates/st-sniper/src/bot_decision.rs:5709:            "max_sniper_held_pct",
+crates/st-sniper/src/bot_decision.rs:5710:            |c| c.max_sniper_held_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5711:            |c| c.max_sniper_held_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5715:            "max_bundle_supply_pct",
+crates/st-sniper/src/bot_decision.rs:5716:            |c| c.max_bundle_supply_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5717:            |c| c.max_bundle_supply_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5721:            "max_insider_held_pct",
+crates/st-sniper/src/bot_decision.rs:5722:            |c| c.max_insider_held_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5723:            |c| c.max_insider_held_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5752:            "max_dev_buy_lamports",
+crates/st-sniper/src/bot_decision.rs:5753:            |c| c.max_dev_buy_lamports = 0,
+crates/st-sniper/src/bot_decision.rs:5754:            |c| c.max_dev_buy_lamports = 1_500_000_000,
+crates/st-sniper/src/bot_decision.rs:5758:            "max_dev_holdings_pct_at_buy",
+crates/st-sniper/src/bot_decision.rs:5759:            |c| c.max_dev_holdings_pct_at_buy = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5760:            |c| c.max_dev_holdings_pct_at_buy = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5806:            "max_sniper_held_pct",
+crates/st-sniper/src/bot_decision.rs:5807:            |c| c.max_sniper_held_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5808:            |c| c.max_sniper_held_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5812:            "max_bundle_supply_pct",
+crates/st-sniper/src/bot_decision.rs:5813:            |c| c.max_bundle_supply_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5814:            |c| c.max_bundle_supply_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:5818:            "max_insider_held_pct",
+crates/st-sniper/src/bot_decision.rs:5819:            |c| c.max_insider_held_pct = dec!(100),
+crates/st-sniper/src/bot_decision.rs:5820:            |c| c.max_insider_held_pct = dec!(99),
+crates/st-sniper/src/bot_decision.rs:7928:                |c| c.max_dev_holdings_pct_at_buy = dec!(10),
+crates/st-sniper/src/bot_decision.rs:7929:                |e| e.state.dev_pct_bp = Some(500),
+crates/st-sniper/src/bot_decision.rs:7930:                |e| e.state.dev_pct_bp = Some(2000),
+crates/st-sniper/src/bot_engine.rs:3562:    pub dev_pct_bp: Option<u16>,
+crates/st-sniper/src/bot_engine.rs:3566:    pub sniper_pct_bp: Option<u16>,
+crates/st-sniper/src/bot_engine.rs:3568:    pub bundler_pct_bp: Option<u16>,
+crates/st-sniper/src/bot_engine.rs:3570:    pub insider_pct_bp: Option<u16>,
+crates/st-sniper/src/bot_engine.rs:8828:        dev_pct_bp: ev.state.dev_pct_bp,
+## st-api
+crates/st-api/src/mcp/cimd.rs:190:const KNOWN_NATIVE_SCHEMES: &[&str] = &["cursor", "vscode", "vscode-insiders", "windsurf"];
+crates/st-api/src/mcp/e2e_tests.rs:3776:        "vscode-insiders://x/cb",
+crates/st-api/src/mcp/oauth.rs:139:    "vscode-insiders",
+crates/st-api/src/mcp_wire_fixtures.rs:356:        sniper_pct_bp: Some(120),
+crates/st-api/src/mcp_wire_fixtures.rs:357:        bundler_pct_bp: Some(45),
+crates/st-api/src/mcp_wire_fixtures.rs:358:        insider_pct_bp: Some(80),
+crates/st-api/src/routes/internal_ai.rs:2084:        "SELECT creator, anchored, snipers, bundlers, insiders \
+crates/st-api/src/routes/internal_ai.rs:2173:    snipers: Vec<String>,
+crates/st-api/src/routes/internal_ai.rs:2174:    bundlers: Vec<String>,
+crates/st-api/src/routes/internal_ai.rs:2175:    insiders: Vec<String>,
+crates/st-api/src/routes/internal_ai.rs:2197:    let [creator, anchored, snipers, bundlers, insiders] = cols.as_slice() else {
+crates/st-api/src/routes/internal_ai.rs:2202:        snipers: parse_base58_array(snipers),
+crates/st-api/src/routes/internal_ai.rs:2203:        bundlers: parse_base58_array(bundlers),
+crates/st-api/src/routes/internal_ai.rs:2204:        insiders: parse_base58_array(insiders),
+crates/st-api/src/routes/internal_ai.rs:2341:        sniper: sources.cohort.as_ref().map(|c| in_list(&c.snipers)),
+crates/st-api/src/routes/internal_ai.rs:2342:        bundler: sources.cohort.as_ref().map(|c| in_list(&c.bundlers)),
+crates/st-api/src/routes/internal_ai.rs:2343:        insider: sources.cohort.as_ref().map(|c| in_list(&c.insiders)),
+crates/st-api/src/routes/internal_ai.rs:4869:                snipers: vec![SNIPER.to_string()],
+crates/st-api/src/routes/internal_ai.rs:4870:                bundlers: vec![],
+crates/st-api/src/routes/internal_ai.rs:4871:                insiders: vec![HOLDER.to_string()],
+crates/st-api/src/routes/internal_ai.rs:5074:        assert_eq!(row.snipers, vec![SNIPER.to_string()]);
+crates/st-api/src/routes/internal_ai.rs:5075:        assert!(row.bundlers.is_empty());
+crates/st-api/src/routes/internal_ai.rs:5076:        assert_eq!(row.insiders, vec![HOLDER.to_string()]);
+## st-ai
+crates/st-ai/src/st_ai/domain/bot_config.py:85:    max_bundle_supply_pct: Decimal = Field(
+crates/st-ai/src/st_ai/domain/bot_config.py:110:    max_insider_held_pct: Decimal = Field(
+crates/st-ai/src/st_ai/domain/bot_config.py:112:        description="Max insider-cluster CURRENT held supply share (percent 0..=100), from\nthe LIVE indexer cohort ledger (`insider_pct_bp` on the sign
+crates/st-ai/src/st_ai/domain/bot_config.py:134:    max_sniper_held_pct: Decimal = Field(
+crates/st-ai/src/st_ai/domain/bot_config.py:278:    security_max_insider_pct: Decimal = Field(
+crates/st-ai/src/st_ai/domain/bot_config.py:280:        description="DEPRECATED and IGNORED (2026-09-21). Was: the scan's insider cap. Use\n`max_insider_held_pct`. Still range-checked (0..=100).",
+crates/st-ai/src/st_ai/domain/validation.py:133:    if cfg.max_sniper_held_pct < _ZERO or cfg.max_sniper_held_pct > _HUNDRED:
+crates/st-ai/src/st_ai/domain/validation.py:135:            f"max_sniper_held_pct ({to_plain_string(cfg.max_sniper_held_pct)}) "
+crates/st-ai/src/st_ai/domain/validation.py:138:    if cfg.max_bundle_supply_pct < _ZERO or cfg.max_bundle_supply_pct > _HUNDRED:
+crates/st-ai/src/st_ai/domain/validation.py:140:            f"max_bundle_supply_pct ({to_plain_string(cfg.max_bundle_supply_pct)}) "
+crates/st-ai/src/st_ai/domain/validation.py:143:    if cfg.max_insider_held_pct < _ZERO or cfg.max_insider_held_pct > _HUNDRED:
+crates/st-ai/src/st_ai/domain/validation.py:145:            f"max_insider_held_pct ({to_plain_string(cfg.max_insider_held_pct)}) "
+crates/st-ai/src/st_ai/domain/validation.py:170:        ("security_max_insider_pct", cfg.security_max_insider_pct),
+crates/st-ai/src/st_ai/domain/validation.py:447:    "security_max_insider_pct",
+crates/st-ai/src/st_ai/domain/validation.py:465:    "max_insider_held_pct, max_sniper_held_pct, max_bundle_supply_pct and "
+## st-ws-server / st-analysis / others
+crates/st-db/src/repo_bots.rs:6229:            security_max_insider_pct: dec!(0),
+crates/st-mcp/src/tests/stub.rs:710:                        "dev_sold": false, "sniper_pct_bp": null, "bundler_pct_bp": null, "insider_pct_bp": null, "lp_burned": null,
+crates/st-mcp/tests/fixtures/st-api/bot.json:86:    "security_max_insider_pct": "0",
+crates/st-mcp/tests/fixtures/st-api/bot_config.json:79:  "security_max_insider_pct": "0",
+crates/st-mcp/tests/fixtures/st-api/bot_config_patch.json:80:    "security_max_insider_pct": "0",
+crates/st-mcp/tests/fixtures/st-api/config_history.json:85:      "security_max_insider_pct": "0",
+crates/st-mcp/tests/fixtures/st-api/watching.json:5:    "bundler_pct_bp": 45,
+crates/st-mcp/tests/fixtures/st-api/watching.json:14:    "insider_pct_bp": 80,
+crates/st-mcp/tests/fixtures/st-api/watching.json:30:    "sniper_pct_bp": 120,
+crates/st-replay/src/synthetic.rs:407:                sniper_pct_bp: None,
+crates/st-replay/src/synthetic.rs:408:                bundler_pct_bp: None,
+crates/st-replay/src/synthetic.rs:942:        ("security_max_insider_pct", json!("0")),

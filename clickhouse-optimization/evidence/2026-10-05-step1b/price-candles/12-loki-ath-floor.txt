@@ -1,0 +1,35 @@
+### 2026-10-05T09:44:32Z time=2026-10-05T08:00:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "checked=(?P<v>[0-9]+)" | unwrap v [24h]))
+--- output
+ 98013
+
+### 2026-10-05T09:44:34Z time=2026-10-05T08:00:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "answered=(?P<v>[0-9]+)" | unwrap v [24h]))
+--- output
+ 71512
+
+### 2026-10-05T09:44:36Z time=2026-10-05T08:00:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "retried=(?P<v>[0-9]+)" | unwrap v [24h]))
+--- output
+ 26501
+
+### 2026-10-05T09:44:38Z time=2026-10-05T08:00:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "raised=(?P<v>[0-9]+)" | unwrap v [24h]))
+--- output
+ 14108
+
+### 2026-10-05T09:44:41Z time=2026-10-05T08:00:00Z
+sum(count_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" [24h]))
+--- output
+ 16963
+
+### 2026-10-05T09:45:08Z time=2026-10-05T09:40:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "checked=(?P<v>[0-9]+)" | unwrap v [1h]))
+--- output
+ 3705
+
+### 2026-10-05T09:45:09Z time=2026-10-05T09:40:00Z
+sum(sum_over_time({namespace="trenchers", app="st-indexerd"} |= "converted legacy ATHs floored" | regexp "raised=(?P<v>[0-9]+)" | unwrap v [1h]))
+--- output
+ 997
+

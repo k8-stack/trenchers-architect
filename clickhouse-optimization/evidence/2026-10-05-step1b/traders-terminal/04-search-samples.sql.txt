@@ -1,0 +1,122 @@
+-- 2026-10-05T09:43:21Z
+SELECT normalized_query_hash h, count() c, any(replaceRegexpAll(substring(query,1,3000),'SETTINGS.*','SETTINGS…')) q FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' GROUP BY h ORDER BY c DESC LIMIT 20
+-- output:
+Row 1:
+──────
+h: 4908573425199552404
+c: 7603
+q: SELECT mint, name, symbol, uri, creator, launchpad, image_url, description, twitter, website, telegram, ver, decimals, decimals_known, supply_raw, supply_resolved, dex_paid, toUnixTimestamp(dex_paid_at) AS dex_paid_at FROM pulse.token_card FINAL WHERE chain = 'solana' AND mint = '61BkPLSPrgzYdJL1n2eVfauWRy92qd3bE7yjUBzc4fiD' LIMIT 1 SETTINGS…
+
+
+Row 2:
+──────
+h: 4525123600151615312
+c: 7603
+q: SELECT mint, toInt64(toUnixTimestamp(max(last_ts))) AS last_ts FROM pulse.mint_price_summary WHERE mint IN ('61BkPLSPrgzYdJL1n2eVfauWRy92qd3bE7yjUBzc4fiD') GROUP BY mint FORMAT RowBinary
+
+
+Row 3:
+──────
+h: 8597736039892989476
+c: 7603
+q: SELECT toUnixTimestamp(max(last_ts)) AS last_ts_unix FROM pulse.mint_price_summary WHERE mint = '61BkPLSPrgzYdJL1n2eVfauWRy92qd3bE7yjUBzc4fiD' SETTINGS…
+
+
+Row 4:
+──────
+h: 16126124945275394178
+c: 7387
+q: SELECT mint, argMaxIf(holders, ts, holders > 0) AS holder_count, countIf(holders > 0) AS holder_rows, argMaxIf(top10_pct, ts, top10_pct > 0) AS top10, countIf(top10_pct > 0) AS top10_rows, argMaxIf(dev_pct, ts, source != 'largest') AS dev, countIf(source != 'largest') AS dev_rows FROM pulse.holder_snapshots WHERE mint IN ('4ZUDHAXtUqTxhryr65VrZmYd1QCzmcHVF9XpD4ffpump') GROUP BY mint SETTINGS…
+
+
+Row 5:
+──────
+h: 5235889699860054325
+c: 5569
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('HmJDgky11u77hpBss6D8sjNpYPD5B6fWgSVDj58jpump') AND block_time >= now() - INTERVAL 30 DAY AND toYYYYMMDD(block_time) IN (20261003,20261004) AND slot >= 444102734 LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 6:
+──────
+h: 17996985350667874194
+c: 1855
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('4ZUDHAXtUqTxhryr65VrZmYd1QCzmcHVF9XpD4ffpump') AND block_time >= now() - INTERVAL 30 DAY AND toYYYYMMDD(block_time) IN (20260927) AND slot >= 451087952 LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 7:
+──────
+h: 5186047177868799494
+c: 106
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('61BkPLSPrgzYdJL1n2eVfauWRy92qd3bE7yjUBzc4fiD') AND block_time >= now() - INTERVAL 30 DAY LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 8:
+──────
+h: 12301595352775682803
+c: 64
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('9WfopCiAJUKVuySoZduyHj3X4YLTfrntLsBAJXQUEVQG') AND block_time >= now() - INTERVAL 30 DAY AND slot >= 427180168 AND block_time >= toDateTime64(1781740800, 3, 'UTC') LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 9:
+───────
+h: 15304678035026368354
+c: 11
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('6pj35AQpkup5oiGV6Kpj93suhhh6xSKmTLQ8frZYaMhj','2aJbDepCmu9h25jwKhvGqRhR4FkhTxyTrTJmjf9apump') AND block_time >= now() - INTERVAL 30 DAY AND toYYYYMMDD(block_time) IN (20260923) AND slot >= 449748122 LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 10:
+───────
+h: 4631151128938182603
+c: 7
+q: SELECT mint, name, symbol, uri, launchpad, creator, image_url, decimals, decimals_known, supply_raw, supply_resolved FROM ( SELECT chain, ver, created_at, mint, name, symbol, uri, launchpad, creator, image_url, decimals, decimals_known, supply_raw, supply_resolved FROM pulse.token_card WHERE chain = 'solana' AND (lower(symbol) = lower('Vip') OR lower(name) LIKE '%vip%') ORDER BY chain, mint, ver DESC LIMIT 1 BY chain, mint ) ORDER BY created_at DESC, mint LIMIT 40 SETTINGS…
+
+
+Row 11:
+───────
+h: 7666881288840429158
+c: 6
+q: SELECT mint, name, symbol, uri, launchpad, creator, image_url, decimals, decimals_known, supply_raw, supply_resolved FROM pulse.token_card WHERE chain = 'solana' AND mint = 'HbPDWSqu8hpVMX6gMjwMDGe5rVgicWo3Qh3Jaojypump' ORDER BY ver DESC LIMIT 1 BY chain, mint SETTINGS…
+
+
+Row 12:
+───────
+h: 9090157125254981276
+c: 5
+q: SELECT mint, argMaxIf(holders, ts, holders > 0) AS holder_count, countIf(holders > 0) AS holder_rows, argMaxIf(top10_pct, ts, top10_pct > 0) AS top10, countIf(top10_pct > 0) AS top10_rows, argMaxIf(dev_pct, ts, source != 'largest') AS dev, countIf(source != 'largest') AS dev_rows FROM pulse.holder_snapshots WHERE mint IN ('7axMAWfn8PsXXC7cD9eY1ssEiifD1MDT4DnhfPKZpump','8cFGGX4D7rNhGfJB4gjeoKvL9ucXVcWtwyUJKTTapump','Et35Bep2Ge8UE7qcA6CqR4msappPP4Y5yAAGByv1pump','Cm15mjED72zmJh114cGstT4EZkKDJHfEpAoTJ41Fpump','6FxLqKZ3fsTtFVKSWpqU3TK7tra6e7GAWHZHaahCpump','GjAkdM6bSpRTf5GA5ihtSDitd77DS42ZQRajmvwFpump','ACnYipkFuGm3yAtXBsrapPtmdJAqPrJqN39zeAzqpump','7UQhN8j1QwtnQWzEppbQ8ykRcty3GLjA1VEz2hyvpump','DdSHbZFoh2aom2ahF9wGrVPLGJvs1RNBgQkx7aRjUKMH','4MPxR7vB2trHgXTLreMe77XfGkb2UF5DciBerawLZSHK','371FZzjNGHXcSyeM7m4Qe262gRPN7n8YAFUrmEM2NKXG','BNQCS8aNQnD8rcJajH8sNbcxE5F8WF47MgwnpNHrNrb9','5Nn8g1YudMBQYH8X1FK8P8XKsLj8XGTts6wimo13zQq8','7jQto5m7MY3BDdRiaeByxFU1mgzSL5jrpxvsC9uvttgk','usTcKGuBUBUfpwhV66E4mCKvUXCSqwedaQAKPxXpump','7ZXhdWLt5ErWBLtm8pPNaxN6SbBRDBNuASgufTZrTSoL','4UFovqqV6bTyHBf2Gg8zEkKVW7c529cRQ8PZs4YUpump','2aJbDepCmu9h25jwKhvGqRhR4FkhTxyTrTJmjf9apump','EF3ebmATV9VT76ktN5eXeLRmCbgQMQXTTa9uxixbpump','6pj35AQpkup5oiGV6Kpj93suhhh6xSKmTLQ8frZYaMhj','CwgnRYcywCmhxuHLV5cpZevVoQJXfHHxnF14vjhgmK3W','48kPyehzHeGEPQX9NySLHBXP4crgXSYqnGNTdsnGRi6m','6kFgKAdd2L2idkRA8wR14tzcDQE8TtbWJk2LetFKk4v','E9nfHAN6gHwaek8FmckdAdeAEjBUbVwykgMDZ8EWhCsZ','HRYCC5vDh7eY5tyzrdHqWnYMCmFWX831aJfp2w3TxNH9') GROUP BY mint SETTINGS…
+
+
+Row 13:
+───────
+h: 3307415862940815522
+c: 5
+q: SELECT mint, toInt64(toUnixTimestamp(max(last_ts))) AS last_ts FROM pulse.mint_price_summary WHERE mint IN ('DdSHbZFoh2aom2ahF9wGrVPLGJvs1RNBgQkx7aRjUKMH','6FxLqKZ3fsTtFVKSWpqU3TK7tra6e7GAWHZHaahCpump','48kPyehzHeGEPQX9NySLHBXP4crgXSYqnGNTdsnGRi6m','GjAkdM6bSpRTf5GA5ihtSDitd77DS42ZQRajmvwFpump','Et35Bep2Ge8UE7qcA6CqR4msappPP4Y5yAAGByv1pump','Cm15mjED72zmJh114cGstT4EZkKDJHfEpAoTJ41Fpump','5Nn8g1YudMBQYH8X1FK8P8XKsLj8XGTts6wimo13zQq8','371FZzjNGHXcSyeM7m4Qe262gRPN7n8YAFUrmEM2NKXG','HRYCC5vDh7eY5tyzrdHqWnYMCmFWX831aJfp2w3TxNH9','7jQto5m7MY3BDdRiaeByxFU1mgzSL5jrpxvsC9uvttgk','6kFgKAdd2L2idkRA8wR14tzcDQE8TtbWJk2LetFKk4v','BNQCS8aNQnD8rcJajH8sNbcxE5F8WF47MgwnpNHrNrb9','ACnYipkFuGm3yAtXBsrapPtmdJAqPrJqN39zeAzqpump','CwgnRYcywCmhxuHLV5cpZevVoQJXfHHxnF14vjhgmK3W','usTcKGuBUBUfpwhV66E4mCKvUXCSqwedaQAKPxXpump','8cFGGX4D7rNhGfJB4gjeoKvL9ucXVcWtwyUJKTTapump','E9nfHAN6gHwaek8FmckdAdeAEjBUbVwykgMDZ8EWhCsZ','7axMAWfn8PsXXC7cD9eY1ssEiifD1MDT4DnhfPKZpump','7ZXhdWLt5ErWBLtm8pPNaxN6SbBRDBNuASgufTZrTSoL','EF3ebmATV9VT76ktN5eXeLRmCbgQMQXTTa9uxixbpump','6pj35AQpkup5oiGV6Kpj93suhhh6xSKmTLQ8frZYaMhj','4UFovqqV6bTyHBf2Gg8zEkKVW7c529cRQ8PZs4YUpump','2aJbDepCmu9h25jwKhvGqRhR4FkhTxyTrTJmjf9apump','7UQhN8j1QwtnQWzEppbQ8ykRcty3GLjA1VEz2hyvpump','4MPxR7vB2trHgXTLreMe77XfGkb2UF5DciBerawLZSHK') GROUP BY mint FORMAT RowBinary
+
+
+Row 14:
+───────
+h: 15151770874038818136
+c: 4
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('48kPyehzHeGEPQX9NySLHBXP4crgXSYqnGNTdsnGRi6m','HRYCC5vDh7eY5tyzrdHqWnYMCmFWX831aJfp2w3TxNH9','6kFgKAdd2L2idkRA8wR14tzcDQE8TtbWJk2LetFKk4v','E9nfHAN6gHwaek8FmckdAdeAEjBUbVwykgMDZ8EWhCsZ') AND block_time >= now() - INTERVAL 30 DAY AND slot >= 450897715 AND block_time >= toDateTime64(1790484938, 3, 'UTC') LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+
+Row 15:
+───────
+h: 1161536806816428682
+c: 3
+q: SELECT mint, symbol, name, image_uri FROM wt.token_identity          WHERE mint IN ('7WN9oTBUMXhQqgm44h4RJ4ikMGAdqjUVjjrGSwz2pump','E5o3hrfpvrm8VmrZAx8E6k1ZMiPDYmYzD1dXNEvGpump','99Cv2uLjwnRuUCMkd7eUWBWRAXYHaXW8dhRG3seopump') ORDER BY mint, ver DESC LIMIT 1 BY mint SETTINGS…
+
+
+Row 16:
+───────
+h: 587057417043173276
+c: 1
+q: SELECT mint, symbol, name, image_uri FROM wt.token_identity          WHERE mint IN ('99Cv2uLjwnRuUCMkd7eUWBWRAXYHaXW8dhRG3seopump') ORDER BY mint, ver DESC LIMIT 1 BY mint SETTINGS…
+
+
+Row 17:
+───────
+h: 3157299973960308221
+c: 1
+q: SELECT mint, argMax(price_sol, ord_pos) AS price_sol, argMax(liq_sol, ord_pos) AS liq_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 300) AS vol_5m_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 3600) AS vol_1h_sol, sumIf(sol_amount, ts >= toInt64(toUnixTimestamp(now())) - 86400) AS vol_24h_sol, max(ts) AS last_ts, toUInt64(max(slot)) AS max_slot FROM ( SELECT mint, slot, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, sol_amount_lamports / 1e9 AS sol_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol, if(real_sol_reserves > 0, real_sol_reserves * 2 / 1e9, if(virtual_sol_reserves > 0, virtual_sol_reserves * 2 / 1e9, 0.0)) AS liq_sol, if(isFinite(price_sol_ord) AND price_sol_ord > 0, toInt64(slot) * 1000000 + event_index, -1) AS ord_pos FROM ( SELECT mint, venue, block_time, slot, event_index, signature, sol_amount_lamports, token_decimals, token_decimals_known, virtual_sol_reserves, virtual_token_reserves, real_sol_reserves, real_token_reserves, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserves * if(venue IN ('boop', 'moonit', 'heaven'), 1.0, 1000.0)), if(real_token_reserves > 0, (real_sol_reserves + virtual_sol_reserves) / real_token_reserves * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, 0.0)) AS price_sol_ord FROM pulse.trades WHERE mint IN ('DdSHbZFoh2aom2ahF9wGrVPLGJvs1RNBgQkx7aRjUKMH','7axMAWfn8PsXXC7cD9eY1ssEiifD1MDT4DnhfPKZpump') AND block_time >= now() - INTERVAL 30 DAY AND toYYYYMMDD(block_time) IN (20261004,20261005) AND slot >= 450466060 LIMIT 1 BY signature, event_index ) ) GROUP BY mint FORMAT RowBinary
+
+

@@ -1,0 +1,139 @@
+-- 2026-10-05T09:43:39Z
+SELECT count() mints, sum(c) calls, quantiles(0.5,0.9,0.99)(c) q, max(c) mx, countIf(c=1) one, sumIf(c,c>=20) calls_20plus, countIf(c>=20) mints_20plus, sumIf(c,c>=100) calls_100plus, countIf(c>=100) mints_100plus, sum(zero) zero_calls FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() c, countIf(result_rows=0) zero FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash=4908573425199552404 GROUP BY m)
+-- output:
+   ┌─mints─┬─calls─┬─q───────┬─mx─┬──one─┬─calls_20plus─┬─mints_20plus─┬─calls_100plus─┬─mints_100plus─┬─zero_calls─┐
+1. │  7453 │  7603 │ [1,1,1] │ 24 │ 7406 │           24 │            1 │             0 │             0 │        216 │
+   └───────┴───────┴─────────┴────┴──────┴──────────────┴──────────────┴───────────────┴───────────────┴────────────┘
+
+-- 2026-10-05T09:43:41Z
+SELECT m, count() c, countIf(result_rows=0) zero, min(event_time) t0, max(event_time) t1, round(dateDiff('second',min(event_time),max(event_time))/greatest(count()-1,1),1) avg_gap_s FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, result_rows, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash=4908573425199552404) GROUP BY m ORDER BY c DESC LIMIT 25
+-- output:
+    ┌─m────────────────────────────────────────────┬──c─┬─zero─┬──────────────────t0─┬──────────────────t1─┬─avg_gap_s─┐
+ 1. │ GEBn2rv3xwxp7sPFz5hR8UodDCmroWnqduVhgrVjpump │ 24 │   24 │ 2026-10-05 04:28:18 │ 2026-10-05 05:12:07 │     114.3 │
+ 2. │ CJMihkPYswa3k6az9SUbepjKnkJQ6KWpGG5p9qW9n7NV │ 13 │   13 │ 2026-10-04 08:06:06 │ 2026-10-04 10:17:42 │       658 │
+ 3. │ 9WfopCiAJUKVuySoZduyHj3X4YLTfrntLsBAJXQUEVQG │ 10 │   10 │ 2026-10-05 04:29:13 │ 2026-10-05 06:10:34 │     675.7 │
+ 4. │ 7Mnw1zEEQFmbvxfpkXXPtEhgPYQEKyggB5fHQa8Cpump │  8 │    8 │ 2026-10-05 04:04:15 │ 2026-10-05 05:33:35 │     765.7 │
+ 5. │ GS3J8d66qMEsT1UBcE1R1TWirWJuMG3anvV4bpb9pump │  7 │    7 │ 2026-10-05 04:00:40 │ 2026-10-05 06:04:22 │      1237 │
+ 6. │ FjDyGYHD9RpZ1nq8VTUCzj4f1pqnK7FTkSSciQekLt7V │  7 │    7 │ 2026-10-05 04:28:32 │ 2026-10-05 06:14:49 │    1062.8 │
+ 7. │ B2F6FvjKcvTw9hVLZh2bHqvW3Es526RiNE2aGiLYpump │  5 │    5 │ 2026-10-05 04:00:28 │ 2026-10-05 05:17:21 │    1153.2 │
+ 8. │ HdTtPXSzETdTymYfrnar9AepUEaxRwFoPDRPW9sUs35b │  5 │    5 │ 2026-10-04 09:07:18 │ 2026-10-04 10:32:18 │      1275 │
+ 9. │ AYwaCM76BqenzEUFMbtZoggDPgJtCMzzKf23TgYzBFmo │  5 │    5 │ 2026-10-05 04:39:14 │ 2026-10-05 05:17:32 │     574.5 │
+10. │ 8pQg4EG4Kcsv6zkUyWCECXdAvtnkkvKJB3exVnEXpump │  5 │    5 │ 2026-10-05 04:24:01 │ 2026-10-05 06:12:16 │    1623.8 │
+11. │ 8g7UdeTpSiDSx43HpvCTodq2mLh5xHnFxc3AWX3Lpump │  5 │    5 │ 2026-10-05 04:01:26 │ 2026-10-05 05:01:28 │     900.5 │
+12. │ EMtAUZbc2jxcaFSugkVxzenTH9xsUpbcEpSuksWPpump │  5 │    5 │ 2026-10-05 04:31:22 │ 2026-10-05 05:17:25 │     690.8 │
+13. │ GwFjqPCY8RXs2cotXXKE7Rrm4hQ3rtjiVriySBxepump │  4 │    4 │ 2026-10-05 04:08:06 │ 2026-10-05 05:20:27 │      1447 │
+14. │ FdRAkMXSvp1Ze5NJRfnZTuxU7NatZUtqRRus6GpVpump │  4 │    4 │ 2026-10-05 04:29:05 │ 2026-10-05 05:09:27 │     807.3 │
+15. │ 3EU4sjayk93fFikHQFTddBddSJkhxQBby4ecwBWu7XzN │  4 │    4 │ 2026-10-04 09:07:18 │ 2026-10-04 09:32:30 │       504 │
+16. │ 4dQT6e77ZJEchQLm7sfzrSLvLtdTFfr4rYJBmsd2pump │  4 │    4 │ 2026-10-05 04:08:11 │ 2026-10-05 05:00:29 │      1046 │
+17. │ 3GqddYHZNoS88eaW2B2qkioPx1HKxYbfsDXMPg76kyxk │  4 │    0 │ 2026-10-04 13:12:11 │ 2026-10-05 06:21:43 │   20590.7 │
+18. │ 28WgAtV5mcVdEU4H9vAfwWFg8SCBcdZj8Q91i2Um79Jt │  4 │    0 │ 2026-10-04 13:35:06 │ 2026-10-05 06:35:58 │   20417.3 │
+19. │ 4EedSYZUqAtrDXAe7V2rGo8TmF6WrAJZo9kJCzU9pump │  4 │    4 │ 2026-10-05 03:57:06 │ 2026-10-05 04:53:48 │      1134 │
+20. │ DEERrfGUKaDLcmEpVGNn5XLnCTfQuxvfBB49UKdqpump │  4 │    4 │ 2026-10-05 05:35:44 │ 2026-10-05 06:05:04 │     586.7 │
+21. │ HUxRuoLYpkhvRqR5o3zWEpLJwoAJ2TarJee5ULJBcHqH │  3 │    3 │ 2026-10-05 03:56:56 │ 2026-10-05 04:26:00 │       872 │
+22. │ HKhnPisewxjYuQUuv7t2V39638MYvC4M3N3H1U9SRCMw │  3 │    3 │ 2026-10-05 04:36:05 │ 2026-10-05 05:03:57 │       836 │
+23. │ HV1sEAt1dVBkL7jABMVJRpTZXzQUY87B6kaUtR9W3Bcu │  3 │    0 │ 2026-10-04 21:55:21 │ 2026-10-04 22:06:46 │     342.5 │
+24. │ MR4mB68YGYBw8ZcEj6h4KeVPKLRTFVihtzuwjQupump  │  3 │    3 │ 2026-10-05 04:24:14 │ 2026-10-05 04:54:29 │     907.5 │
+25. │ EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v │  3 │    0 │ 2026-10-04 21:40:40 │ 2026-10-05 04:24:13 │   12106.5 │
+    └──────────────────────────────────────────────┴────┴──────┴─────────────────────┴─────────────────────┴───────────┘
+
+-- 2026-10-05T09:43:43Z
+SELECT m, count() c, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_pc FROM (SELECT extract(query, 'mint IN \\(\'([A-Za-z0-9]+)\'') m, read_bytes, read_rows FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash IN (5235889699860054325,17996985350667874194,5186047177868799494,12301595352775682803)) GROUP BY m ORDER BY gb DESC LIMIT 15
+-- output:
+    ┌─m────────────────────────────────────────────┬──c─┬──gb─┬──rows_pc─┐
+ 1. │ EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v │  3 │ 7.4 │ 11810274 │
+ 2. │ CJMihkPYswa3k6az9SUbepjKnkJQ6KWpGG5p9qW9n7NV │ 13 │ 3.5 │  5079596 │
+ 3. │ 9WfopCiAJUKVuySoZduyHj3X4YLTfrntLsBAJXQUEVQG │ 10 │ 2.7 │  5093689 │
+ 4. │ 7Mnw1zEEQFmbvxfpkXXPtEhgPYQEKyggB5fHQa8Cpump │  8 │ 2.4 │  5573144 │
+ 5. │ GS3J8d66qMEsT1UBcE1R1TWirWJuMG3anvV4bpb9pump │  7 │   2 │  5357018 │
+ 6. │ FjDyGYHD9RpZ1nq8VTUCzj4f1pqnK7FTkSSciQekLt7V │  7 │   2 │  5321738 │
+ 7. │ B2F6FvjKcvTw9hVLZh2bHqvW3Es526RiNE2aGiLYpump │  5 │ 1.6 │  6211450 │
+ 8. │ 8pQg4EG4Kcsv6zkUyWCECXdAvtnkkvKJB3exVnEXpump │  5 │ 1.6 │  6039723 │
+ 9. │ BdzaE3T7uU59pBVDBHZVZh3yWrrpo4oPrXdv4nPDpump │  1 │ 1.4 │ 15101755 │
+10. │ 8g7UdeTpSiDSx43HpvCTodq2mLh5xHnFxc3AWX3Lpump │  5 │ 1.4 │  5481722 │
+11. │ HdTtPXSzETdTymYfrnar9AepUEaxRwFoPDRPW9sUs35b │  5 │ 1.4 │  5448166 │
+12. │ AYwaCM76BqenzEUFMbtZoggDPgJtCMzzKf23TgYzBFmo │  5 │ 1.3 │  4777915 │
+13. │ HSUMi4rMgjrx7zRUabw3ogGu1pa5hmF2eVcXj9Apump  │  1 │ 1.3 │ 14029001 │
+14. │ EMtAUZbc2jxcaFSugkVxzenTH9xsUpbcEpSuksWPpump │  5 │ 1.3 │  4845426 │
+15. │ DEERrfGUKaDLcmEpVGNn5XLnCTfQuxvfBB49UKdqpump │  4 │ 1.3 │  6070627 │
+    └──────────────────────────────────────────────┴────┴─────┴──────────┘
+
+-- 2026-10-05T09:43:46Z
+SELECT toStartOfHour(event_time) hr, count() c, uniqExact(extract(query, 'mint = \'([A-Za-z0-9]+)\'')) mints FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 10:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash=4908573425199552404 GROUP BY hr ORDER BY hr
+-- output:
+    ┌──────────────────hr─┬────c─┬─mints─┐
+ 1. │ 2026-10-04 08:00:00 │    5 │     1 │
+ 2. │ 2026-10-04 09:00:00 │   15 │     3 │
+ 3. │ 2026-10-04 10:00:00 │    2 │     2 │
+ 4. │ 2026-10-04 12:00:00 │    2 │     1 │
+ 5. │ 2026-10-04 13:00:00 │  176 │   169 │
+ 6. │ 2026-10-04 15:00:00 │    3 │     3 │
+ 7. │ 2026-10-04 16:00:00 │    8 │     8 │
+ 8. │ 2026-10-04 18:00:00 │    1 │     1 │
+ 9. │ 2026-10-04 19:00:00 │    2 │     2 │
+10. │ 2026-10-04 20:00:00 │    1 │     1 │
+11. │ 2026-10-04 21:00:00 │    8 │     6 │
+12. │ 2026-10-04 22:00:00 │    2 │     2 │
+13. │ 2026-10-05 01:00:00 │    2 │     1 │
+14. │ 2026-10-05 02:00:00 │    2 │     2 │
+15. │ 2026-10-05 03:00:00 │    8 │     7 │
+16. │ 2026-10-05 04:00:00 │   83 │    30 │
+17. │ 2026-10-05 05:00:00 │   48 │    24 │
+18. │ 2026-10-05 06:00:00 │ 7235 │  7230 │
+19. │ 2026-10-05 09:00:00 │   76 │    72 │
+    └─────────────────────┴──────┴───────┘
+
+-- 2026-10-05T09:43:59Z
+SELECT toDate(hour) d, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, max(calls) max_hour_calls FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape='search_mint_in' GROUP BY d ORDER BY d
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(calls) AS calls is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT toDate(hour) d, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, max(calls) max_hour_calls FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape='search_mint_in' GROUP BY d ORDER BY d)
+command terminated with exit code 184
+
+-- 2026-10-05T09:44:01Z
+SELECT toStartOfMinute(event_time) mi, count() c, uniqExact(extract(query, 'mint = \'([A-Za-z0-9]+)\'')) mints, countIf(result_rows=0) absent, any(http_user_agent) ua, uniqExact(address) addrs FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 05:55:00' AND event_time < '2026-10-05 07:05:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash=4908573425199552404 GROUP BY mi ORDER BY mi
+-- output:
+    ┌──────────────────mi─┬───c─┬─mints─┬─absent─┬─ua──────────────────────────────────────────────┬─addrs─┐
+ 1. │ 2026-10-05 06:04:00 │   2 │     2 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 2. │ 2026-10-05 06:05:00 │   1 │     1 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 3. │ 2026-10-05 06:06:00 │   1 │     1 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 4. │ 2026-10-05 06:08:00 │   1 │     1 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 5. │ 2026-10-05 06:10:00 │   2 │     2 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 6. │ 2026-10-05 06:12:00 │   1 │     1 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 7. │ 2026-10-05 06:14:00 │   2 │     1 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 8. │ 2026-10-05 06:19:00 │ 235 │   235 │      0 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+ 9. │ 2026-10-05 06:20:00 │ 564 │   564 │      5 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+10. │ 2026-10-05 06:21:00 │ 569 │   569 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+11. │ 2026-10-05 06:22:00 │ 557 │   557 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+12. │ 2026-10-05 06:26:00 │ 161 │   161 │      3 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+13. │ 2026-10-05 06:27:00 │ 461 │   461 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+14. │ 2026-10-05 06:28:00 │ 438 │   438 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+15. │ 2026-10-05 06:29:00 │ 455 │   455 │      0 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+16. │ 2026-10-05 06:30:00 │ 472 │   472 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+17. │ 2026-10-05 06:31:00 │ 492 │   492 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+18. │ 2026-10-05 06:32:00 │ 501 │   501 │      2 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+19. │ 2026-10-05 06:33:00 │ 471 │   471 │      0 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+20. │ 2026-10-05 06:34:00 │ 462 │   462 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+21. │ 2026-10-05 06:35:00 │ 463 │   463 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+22. │ 2026-10-05 06:36:00 │ 465 │   465 │      0 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+23. │ 2026-10-05 06:37:00 │ 357 │   357 │      1 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+24. │ 2026-10-05 06:46:00 │ 102 │   102 │      0 │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │     1 │
+    └─────────────────────┴─────┴───────┴────────┴─────────────────────────────────────────────────┴───────┘
+
+-- 2026-10-05T09:44:15Z
+SELECT d, sum(c) calls, round(sum(b)/1e9,1) gb, max(c) max_hour_calls FROM (SELECT toDate(hour) d, hour, sum(calls) c, sum(read_bytes) b FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape='search_mint_in' GROUP BY d, hour) GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─calls─┬────gb─┬─max_hour_calls─┐
+1. │ 2026-10-02 │    97 │   9.3 │             33 │
+2. │ 2026-10-03 │  3753 │ 203.3 │            969 │
+3. │ 2026-10-04 │  1758 │  65.6 │            882 │
+4. │ 2026-10-05 │ 36740 │ 414.8 │          36141 │
+   └────────────┴───────┴───────┴────────────────┘
+
+-- 2026-10-05T09:44:37Z
+SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, event_time FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 06:30:00' AND event_time < '2026-10-05 06:30:05' AND type != 'QueryStart' AND log_comment LIKE 'shape=search_mint_in %' AND normalized_query_hash=4908573425199552404 LIMIT 3
+-- output:
+ptBH2BUnjixVS6zmqgsHayqrRPLELgxaLhbhXsRpump	2026-10-05 06:30:00
+5Mz4ff5xScX1B169u9RsxFfvgUmuuogWFQQM5zKM1pcy	2026-10-05 06:30:00
+B2UUdVqppteMFLV6SKHvuhYifiPhixJA4PeAJDWxpump	2026-10-05 06:30:00
+

@@ -1,0 +1,283 @@
+SELECT normalized_query_hash h, any(log_comment) lc, any(query_kind) k, count() c, round(sum(read_bytes)/1e9,1) gb, arraySort(groupUniqArrayArray(tables)) tb, any(replaceRegexpAll(substring(query,1,700), '\'[1-9A-HJ-NP-Za-km-z]{32,44}\'(,\'[1-9A-HJ-NP-Za-km-z]{32,44}\')+', '<MINTS>')) q FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND (log_comment LIKE 'shape=candle_repair %' OR log_comment LIKE 'shape=candle_trust %') GROUP BY h ORDER BY lc, gb DESC, c DESC LIMIT 40 FORMAT Vertical
+Row 1:
+──────
+h:  18440340281463554643
+lc: shape=candle_repair lane=background
+k:  Select
+c:  66
+gb: 718
+tb: ['pulse.trades']
+q:  SELECT mint, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side != 'buy')) AS sells FROM (SELECT mint, side, multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit
+
+Row 2:
+──────
+h:  5121043846851595349
+lc: shape=candle_repair lane=background
+k:  Select
+c:  66
+gb: 85.6
+tb: ['pulse.trades']
+q:  SELECT toUInt64(count()) FROM pulse.trades WHERE mint IN ('23MBTRrirrwgmBLzpGDiS9Wy3tBkwwpSUMLTFX1Dpump', '26TibFriezrMutfdNC2b3a4JPrTQCCBS9BcQqdL8uqLd', '29wHDJ3rqKepKbafWqLPPKbjmYqynTPmMAo83Be2R2R6', '2CZJzBoeS17uAQbAdBcrkpEJjPixEcsFvJAhwRV9pump', '2Fu2ffxjLv8eXe2H5BQeg3zLsngZjcCd9ssLjJUaqNwX', '2GYMvnSv37djKecDshE8bYe2sRypcETeAF8G9h6un4J2', '2JXTNxJmimx9RTQbePZPqabduHcQqevJQMebwSRkX3pZ', '2KfbhUBYFMUoJgocJ8Wh2SEuuizuw1Bi7SK4Q5FER47H', '2RSsw9tntE1RmoiPnNFiu93EzQu2eLnCAzvZiqMSoatH', '2d1RrVaNKX2NyEQhKjENAQdU1X5JJr6Yvmj9kCfmpump', '2iEWYxZJuYJW4kDipxzgwZBachmTs8V23dhmwkoDjups', '2t5mvibJVt86VE3q1km3u3oP4RVbyguvy69e8M9gpump', '2uKaFB8H6N1QxZ19bJGw7PhQkcUPpe8VsifMBG5SHopE', '36mewNdQikpBxuNwR
+
+Row 3:
+──────
+h:  6682490147067873833
+lc: shape=candle_repair lane=background
+k:  Select
+c:  96
+gb: 5.5
+tb: ['pulse.candle_repair_queue','pulse.ingest_breaks','pulse.trades']
+q:  SELECT k.key_day, k.mint, k.break_ms FROM (SELECT toYYYYMMDD(t.block_time) AS key_day, t.mint AS mint, max(b.updated_ms) AS break_ms FROM pulse.trades AS t INNER JOIN (SELECT slot_from AS b_slot, toUInt64(toUnixTimestamp64Milli(max(updated_at))) AS updated_ms FROM pulse.ingest_breaks WHERE kind = 'phantom_finalized' AND slot_from = slot_to AND updated_at >= now64(3) - INTERVAL 30 DAY GROUP BY slot_from) AS b ON t.slot = b.b_slot WHERE t.slot IN (SELECT slot_from FROM pulse.ingest_breaks WHERE kind = 'phantom_finalized' AND slot_from = slot_to AND updated_at >= now64(3) - INTERVAL 30 DAY) GROUP BY key_day, mint) AS k LEFT JOIN (SELECT day, mint, max(ver) AS newest_ver FROM pulse.candle_repair
+
+Row 4:
+──────
+h:  12446968406196261528
+lc: shape=candle_repair lane=background
+k:  Select
+c:  1392
+gb: 1.8
+tb: ['pulse.candle_repair_queue']
+q:  SELECT day, mint, tupleElement(newest, 2) AS reason, tupleElement(newest, 3) AS attempts, newest_ver AS ver FROM ( SELECT day, mint, argMax(tuple(state, reason, attempts), tuple(ver, toUInt8(state = 'queued'))) AS newest, max(ver) AS newest_ver FROM pulse.candle_repair_queue GROUP BY day, mint) WHERE tupleElement(newest, 1) = 'queued' AND day <= 20261003 ORDER BY day DESC, mint LIMIT 512 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORM
+
+Row 5:
+──────
+h:  15051348168446509820
+lc: shape=candle_repair lane=background
+k:  Select
+c:  1392
+gb: 1.7
+tb: ['pulse.candle_repair_queue']
+q:  SELECT toUInt64(count()) FROM ( SELECT argMax(state, tuple(ver, toUInt8(state = 'queued'))) AS newest_state FROM pulse.candle_repair_queue GROUP BY day, mint) WHERE newest_state = 'queued' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 6:
+──────
+h:  6144467632307505305
+lc: shape=candle_repair lane=background
+k:  Select
+c:  33
+gb: 0.8
+tb: ['pulse.candles_1s']
+q:  SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(sum(buys)) AS buys, toUInt64(sum(sells)) AS sells FROM pulse.candles_1s WHERE mint IN ('23MBTRrirrwgmBLzpGDiS9Wy3tBkwwpSUMLTFX1Dpump', '26TibFriezrMutfdNC2b3a4JPrTQCCBS9BcQqdL8uqLd', '29wHDJ3rqKepKbafWqLPPKbjmYqynTPmMAo83Be2R2R6', '2CZJzBoeS17uAQbAdBcrkpEJjPixEcsFvJAhwRV9pump', '2Fu2ffxjLv8eXe2H5BQeg3zLsngZjcCd9ssLjJUaqNwX', '2GYMvnSv37djKecDshE8bYe2sRypcETeAF8G9h6un4J2', '2JXTNxJmimx9RTQbePZPqabduHcQqevJQMebwSRkX3pZ', '2KfbhUBYFMUoJgocJ8Wh2SEuuizuw1Bi7SK4Q5FER47H', '2RSsw9tntE1RmoiPnNFiu93EzQu2eLnCAzvZiqMSoatH', '2d1RrVaNKX2NyEQhKjENAQdU1X5JJr6Yvmj9kCfmpump', '2iEWYxZJuYJW4kDipxzgwZBachmTs8V23dhmwkoDjups', '2t5mvibJVt86VE3q1km3u3oP4RVby
+
+Row 7:
+──────
+h:  14911102122450862884
+lc: shape=candle_repair lane=background
+k:  Select
+c:  96
+gb: 0.4
+tb: ['pulse.candle_repair_queue','pulse.trade_key_breaks']
+q:  SELECT k.key_day, k.mint, k.break_ms FROM (SELECT toYYYYMMDD(day) AS key_day, mint, toUInt64(toUnixTimestamp64Milli(max(detected_at))) AS break_ms FROM pulse.trade_key_breaks WHERE kind = 'fork_reinclusion' AND detected_at >= now64(3) - INTERVAL 30 DAY GROUP BY key_day, mint) AS k LEFT JOIN (SELECT day, mint, max(ver) AS newest_ver FROM pulse.candle_repair_queue GROUP BY day, mint) AS q ON k.key_day = q.day AND k.mint = q.mint WHERE intDiv(ifNull(q.newest_ver, 0), 1024) <= k.break_ms ORDER BY k.key_day DESC, k.mint LIMIT 64 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read
+
+Row 8:
+──────
+h:  13252277886704199028
+lc: shape=candle_repair lane=background
+k:  Select
+c:  33
+gb: 0.2
+tb: ['pulse.candles_1m']
+q:  SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(sum(buys)) AS buys, toUInt64(sum(sells)) AS sells FROM pulse.candles_1m WHERE mint IN ('23MBTRrirrwgmBLzpGDiS9Wy3tBkwwpSUMLTFX1Dpump', '26TibFriezrMutfdNC2b3a4JPrTQCCBS9BcQqdL8uqLd', '29wHDJ3rqKepKbafWqLPPKbjmYqynTPmMAo83Be2R2R6', '2CZJzBoeS17uAQbAdBcrkpEJjPixEcsFvJAhwRV9pump', '2Fu2ffxjLv8eXe2H5BQeg3zLsngZjcCd9ssLjJUaqNwX', '2GYMvnSv37djKecDshE8bYe2sRypcETeAF8G9h6un4J2', '2JXTNxJmimx9RTQbePZPqabduHcQqevJQMebwSRkX3pZ', '2KfbhUBYFMUoJgocJ8Wh2SEuuizuw1Bi7SK4Q5FER47H', '2RSsw9tntE1RmoiPnNFiu93EzQu2eLnCAzvZiqMSoatH', '2d1RrVaNKX2NyEQhKjENAQdU1X5JJr6Yvmj9kCfmpump', '2iEWYxZJuYJW4kDipxzgwZBachmTs8V23dhmwkoDjups', '2t5mvibJVt86VE3q1km3u3oP4RVby
+
+Row 9:
+───────
+h:  1441853311448385644
+lc: shape=candle_repair lane=background
+k:  Select
+c:  1392
+gb: 0
+tb: ['pulse.candle_repair_owner']
+q:  SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle_repair' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 10:
+───────
+h:  13196890840583630313
+lc: shape=candle_repair lane=background
+k:  Select
+c:  34
+gb: 0
+tb: ['system.tables']
+q:  SELECT toUInt64(count()) FROM system.tables WHERE database = 'pulse' AND name = 'candles_usd_1m' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 11:
+───────
+h:  3910532291642156761
+lc: shape=candle_repair lane=background
+k:  Select
+c:  34
+gb: 0
+tb: ['system.parts']
+q:  SELECT table FROM system.parts WHERE database = 'pulse' AND table IN ('candles_1s', 'candles_1m') AND active AND partition_id = '20261004' GROUP BY table SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 12:
+───────
+h:  2867101408781825972
+lc: shape=candle_repair lane=background
+k:  Select
+c:  34
+gb: 0
+tb: ['pulse.candles_1m_backfill_ledger']
+q:  SELECT state FROM pulse.candles_1m_backfill_ledger FINAL WHERE day = 20261004 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 13:
+───────
+h:  9240857052091645660
+lc: shape=candle_repair lane=background
+k:  Select
+c:  34
+gb: 0
+tb: ['system.processes']
+q:  SELECT toUInt64(count()) FROM system.processes WHERE startsWith(query, 'INSERT INTO pulse.candles_1m_backfill_null') OR position(query, concat('/* candle_rebuild', '_day:20261004 */')) > 0 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 14:
+───────
+h:  8473045463570166874
+lc: shape=candle_repair lane=background
+k:  Select
+c:  25
+gb: 0
+tb: ['pulse.candle_repair_queue']
+q:  SELECT day, mint, max(ver) AS ver FROM pulse.candle_repair_queue WHERE day IN (20261004) AND mint IN ('6SvJfoi91cb3rp4kMkR9SdXHoo57xngBPYeenDjZyQ6w', '6UWaFt9HUosTGY9FVbrEUZTRMe3fLJ1PDfEAs4WWy6Y5', '6UpQcMAb5xMzxc7ZfPaVMgx3KqsvKZdT5U718BzD5We2', '6UtY9iTZMQQ5QZVrbzFnNaJntV7oySm9k97mvwnuZcxr', '6VsnbKz6erJRTPiiD34Msq7eWmmgZHDnh4Bxan4MpGjm', '6Vuz122BbhCoBSXLH94JdMamHAJhRGBKGJJ1i2TWpump', '6W1QFdAeF343gzQK5rANuyb72VioSXq8zhLBgnGXS6Gg', '6Xz83bh5SAttmhKx1PpkFF5WoaqKEiQ9ebqXytHTSTNK', '6c1yyJi2uy5kQ1CWcECMFPHp2SspfH1rxDr1Ecnjy9G', '6d82cCtC1LktWWgjUz5h3vMenFj5EDHLMBFvcpmvrRi', '6daYJrmjLjv5EC9peLHCfdqcAJJNdH3tEMdvUEaGGtkx', '6e8LLHkqCTa4mzGuL1PoUxSfeHmDeceJ3DaJSSUNg937', '6fK5ohw22QHti86MQbcbty7
+
+Row 15:
+───────
+h:  10693748186087165521
+lc: shape=candle_repair lane=writer
+k:  Insert
+c:  33
+gb: 828.3
+tb: ['pulse.candle_repair_owner','pulse.candles_1m','pulse.candles_1s','pulse.mint_price_summary','pulse.trades']
+q:  INSERT INTO pulse.candles_1s (mint, ts, open, high, low, close, vol_sol, vol_token, trades, buys, sells) SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_token) AS vol_token, count() AS trades, countIf(is_buy) AS buys, countIf(NOT is_buy) AS sells FROM ( SELECT mint, block_time, (if(block_t
+
+Row 16:
+───────
+h:  3561803765852526354
+lc: shape=candle_repair lane=writer
+k:  Insert
+c:  58
+gb: 0
+tb: ['pulse.candle_repair_queue']
+q:  INSERT INTO pulse.candle_repair_queue(`day`,`mint`,`reason`,`state`,`attempts`,`detail`,`ver`) FORMAT RowBinary
+
+
+Row 17:
+───────
+h:  10758733197113690494
+lc: shape=candle_repair lane=writer
+k:  Delete
+c:  34
+gb: 0
+tb: ['pulse.candles_1m']
+q:  DELETE FROM pulse.candles_1m WHERE mint IN ('23MBTRrirrwgmBLzpGDiS9Wy3tBkwwpSUMLTFX1Dpump', '26TibFriezrMutfdNC2b3a4JPrTQCCBS9BcQqdL8uqLd', '29wHDJ3rqKepKbafWqLPPKbjmYqynTPmMAo83Be2R2R6', '2CZJzBoeS17uAQbAdBcrkpEJjPixEcsFvJAhwRV9pump', '2Fu2ffxjLv8eXe2H5BQeg3zLsngZjcCd9ssLjJUaqNwX', '2GYMvnSv37djKecDshE8bYe2sRypcETeAF8G9h6un4J2', '2JXTNxJmimx9RTQbePZPqabduHcQqevJQMebwSRkX3pZ', '2KfbhUBYFMUoJgocJ8Wh2SEuuizuw1Bi7SK4Q5FER47H', '2RSsw9tntE1RmoiPnNFiu93EzQu2eLnCAzvZiqMSoatH', '2d1RrVaNKX2NyEQhKjENAQdU1X5JJr6Yvmj9kCfmpump', '2iEWYxZJuYJW4kDipxzgwZBachmTs8V23dhmwkoDjups', '2t5mvibJVt86VE3q1km3u3oP4RVbyguvy69e8M9gpump', '2uKaFB8H6N1QxZ19bJGw7PhQkcUPpe8VsifMBG5SHopE', '36mewNdQikpBxuNwRtJ82uy3aeuMtyX
+
+Row 18:
+───────
+h:  11256252167854579156
+lc: shape=candle_repair lane=writer
+k:  Delete
+c:  34
+gb: 0
+tb: ['pulse.candles_1s']
+q:  DELETE FROM pulse.candles_1s WHERE mint IN ('23MBTRrirrwgmBLzpGDiS9Wy3tBkwwpSUMLTFX1Dpump', '26TibFriezrMutfdNC2b3a4JPrTQCCBS9BcQqdL8uqLd', '29wHDJ3rqKepKbafWqLPPKbjmYqynTPmMAo83Be2R2R6', '2CZJzBoeS17uAQbAdBcrkpEJjPixEcsFvJAhwRV9pump', '2Fu2ffxjLv8eXe2H5BQeg3zLsngZjcCd9ssLjJUaqNwX', '2GYMvnSv37djKecDshE8bYe2sRypcETeAF8G9h6un4J2', '2JXTNxJmimx9RTQbePZPqabduHcQqevJQMebwSRkX3pZ', '2KfbhUBYFMUoJgocJ8Wh2SEuuizuw1Bi7SK4Q5FER47H', '2RSsw9tntE1RmoiPnNFiu93EzQu2eLnCAzvZiqMSoatH', '2d1RrVaNKX2NyEQhKjENAQdU1X5JJr6Yvmj9kCfmpump', '2iEWYxZJuYJW4kDipxzgwZBachmTs8V23dhmwkoDjups', '2t5mvibJVt86VE3q1km3u3oP4RVbyguvy69e8M9gpump', '2uKaFB8H6N1QxZ19bJGw7PhQkcUPpe8VsifMBG5SHopE', '36mewNdQikpBxuNwRtJ82uy3aeuMtyX
+
+Row 19:
+───────
+h:  3483957298973089168
+lc: shape=candle_trust lane=background
+k:  Select
+c:  13
+gb: 60.7
+tb: ['pulse.trades']
+q:  SELECT mint, toUInt64(count()) AS trades FROM ( SELECT mint, multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, if(virtual_token_reserves > 0, virtual_sol_r
+
+Row 20:
+───────
+h:  2900323469238221676
+lc: shape=candle_trust lane=background
+k:  Select
+c:  13
+gb: 0.9
+tb: ['pulse.candles_1m']
+q:  SELECT mint, toUInt64(sum(trades)) AS trades FROM pulse.candles_1m WHERE ts >= toDateTime(1787616000) AND ts < toDateTime(1787702400) GROUP BY mint SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 600 FORMAT RowBinary
+
+
+Row 21:
+───────
+h:  5697501169903864463
+lc: shape=candle_trust lane=background
+k:  Select
+c:  1548
+gb: 0.1
+tb: ['system.parts']
+q:  SELECT toUInt32OrZero(partition_id) AS day, toInt64(max(max_block_number)) AS watermark FROM system.parts WHERE database = 'pulse' AND table = 'trades' AND active GROUP BY partition_id SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 10 FORMAT RowBinary
+
+
+Row 22:
+───────
+h:  14587565359426304410
+lc: shape=candle_trust lane=background
+k:  Select
+c:  1561
+gb: 0
+tb: ['pulse.candles_1m_backfill_ledger']
+q:  SELECT day, state, toUInt64(toUnixTimestamp(done_at)) AS done_at, seed_version AS seed_version FROM pulse.candles_1m_backfill_ledger FINAL SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 10 FORMAT RowBinary
+
+
+Row 23:
+───────
+h:  375488125771004920
+lc: shape=candle_trust lane=background
+k:  Select
+c:  1548
+gb: 0
+tb: ['pulse.candle_day_trust']
+q:  SELECT rung, day, tupleElement(newest, 1) AS trusted, tupleElement(newest, 2) AS formula_version, newest_version AS version, tupleElement(newest, 3) AS verdict_source, tupleElement(newest, 4) AS verdict_watermark FROM ( SELECT rung, day, argMax(tuple(trusted, formula_version, source, source_watermark), tuple(version, toUInt8(trusted = 0))) AS newest, max(version) AS newest_version FROM pulse.candle_day_trust  GROUP BY rung, day) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_clie
+
+Row 24:
+───────
+h:  2570697058962705525
+lc: shape=candle_trust lane=background
+k:  Select
+c:  109
+gb: 0
+tb: ['system.parts']
+q:  SELECT table, partition_id FROM system.parts WHERE database = 'pulse' AND table IN ('candles_1s', 'candles_1m') AND active GROUP BY table, partition_id SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 10 FORMAT RowBinary
+
+
+Row 25:
+───────
+h:  4447668265711415286
+lc: shape=candle_trust lane=background
+k:  Select
+c:  13
+gb: 0
+tb: ['system.parts']
+q:  SELECT toInt64(max(max_block_number)) FROM system.parts WHERE database = 'pulse' AND table = 'trades' AND active AND partition_id = '20260825' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 10 FORMAT RowBinary
+
+
+Row 26:
+───────
+h:  8694838731490318213
+lc: shape=candle_trust lane=background
+k:  Select
+c:  13
+gb: 0
+tb: ['pulse.candle_day_trust']
+q:  SELECT rung, day, tupleElement(newest, 1) AS trusted, tupleElement(newest, 2) AS formula_version, newest_version AS version, tupleElement(newest, 3) AS verdict_source, tupleElement(newest, 4) AS verdict_watermark FROM ( SELECT rung, day, argMax(tuple(trusted, formula_version, source, source_watermark), tuple(version, toUInt8(trusted = 0))) AS newest, max(version) AS newest_version FROM pulse.candle_day_trust WHERE rung = '1m' AND day = 20260825 GROUP BY rung, day) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, 
+
+Row 27:
+───────
+h:  14404131765069240734
+lc: shape=candle_trust lane=writer
+k:  Insert
+c:  13
+gb: 0
+tb: ['pulse.candle_day_trust']
+q:  INSERT INTO pulse.candle_day_trust(`rung`,`day`,`trusted`,`formula_version`,`source`,`detail`,`version`,`source_watermark`) FORMAT RowBinary
+

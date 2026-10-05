@@ -1,0 +1,250 @@
+Row 1:
+──────
+h:  11105056517820972097
+lc: shape=cohort_backfill lane=background
+c:  17152
+gb: 1711
+t:  ['pulse.trades','pulse.trades_unpriced']
+q:  SELECT groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers FROM (SELECT slot, signature, trader, side FROM pulse.trades WHERE mint = 'EY3iS5dyeaAnNUrwLiBuQgVNMJqTTwA8LoZy7UL3yo6S' AND slot >= 450849155 AND slot <= 450876155 UNION ALL SELECT slot, signature, trader, side FROM pulse.trades_unpriced WHERE reason IN ('dust', 'exotic_quote') AND mint = 'EY3iS5dyeaAnNUrwLiBuQgVNMJqTTwA8LoZy7UL3yo6S' AND slot >= 450849155 AND slot <= 450876155 AND venue NOT IN ('pumpswap', 'send.fun')) GROUP BY slot HAVING uniqExact(signature) >= 4 AND notEmpty(buyers) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 15 FORMAT RowBinary
+
+
+Row 2:
+──────
+h:  2047730818414740887
+lc: shape=cohort_birth lane=background
+c:  1573
+gb: 1450.4
+t:  ['pulse.trades']
+q:  SELECT min(slot) AS slot FROM pulse.trades WHERE mint = 'JEFXkmgii9KDKp9nBuwNQTF5ejTY7e4fmd5DVoLspump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 3:
+──────
+h:  13005673344981251936
+lc: shape=dev_ratio lane=background
+c:  17925
+gb: 1004.3
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('FSL4PBpWJ6uFkkDrTcBcYMh76g18W828ykcxdvNn3uVn','4nrni14H9RTJXssnnqG4QquSSMGfZi3uayNpmbqcQCyP'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('CJJy2C2g3CtQMktBGr8H6D5o2tehr7G8tz3vNtjUms9P','HCv2oam24PLJ3xV6eyBi9V4MXADFLdQ5MZx43SxLpump')) AS counted FROM pulse.creates WHERE creator IN ('FSL4PBpWJ6uFkkDrTcBcYMh76g18W828ykcxdvNn3uVn','4nrni14H9RTJXssnnqG4QquSSMGfZi3uayNpmbqcQCyP') GROUP BY creator FORMAT RowBinary
+
+
+Row 4:
+──────
+h:  5746543909704258593
+lc: shape=cohort_backfill lane=background
+c:  19182
+gb: 184.2
+t:  ['pulse.cohorts']
+q:  SELECT creator, create_slot, anchored, snipers, bundlers, insiders, sniper_window FROM pulse.cohorts WHERE mint = 'EY3iS5dyeaAnNUrwLiBuQgVNMJqTTwA8LoZy7UL3yo6S' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 5:
+──────
+h:  18219410994681448334
+lc: shape=dev_ratio lane=background
+c:  6834
+gb: 165.1
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('99e9QXDBQkeYsvGpApMZRHymHRSwmanXoNyAU7TgxtH'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('SgMaTCXiK3T178iYbxa6Rcm3MiWXCzpjgigpRkzpump')) AS counted FROM pulse.creates WHERE creator IN ('99e9QXDBQkeYsvGpApMZRHymHRSwmanXoNyAU7TgxtH') GROUP BY creator FORMAT RowBinary
+
+
+Row 6:
+──────
+h:  2274781702963511153
+lc: shape=cohort_backfill lane=background
+c:  356
+gb: 160.8
+t:  ['pulse.transfers']
+q:  SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = 'DocgkCMXrEdaV1QP8T8YExDhBpb8Cfp5vP23wcHPpgan' AND kind = 'transfer' ORDER BY slot, event_index LIMIT 20000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 7:
+──────
+h:  8827031586811551285
+lc: shape=dev_tokens lane=interactive
+c:  450
+gb: 132.8
+t:  ['pulse.creates']
+q:  SELECT mint, ts, name, symbol FROM ( SELECT mint, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, name, symbol, block_time FROM pulse.creates WHERE creator = 'D6awwpH73BhbKBWFYChqRmAxbpVbJUPdDAxQFZu6cgF4' AND creator != '' LIMIT 1 BY mint ) ORDER BY block_time DESC LIMIT 30 SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 8:
+──────
+h:  16066498914085751815
+lc: shape=dev_ratio lane=background
+c:  172
+gb: 86.3
+t:  ['pulse.creates']
+q:  SELECT creator, toUInt32(count(DISTINCT mint)) AS n, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr'))) AS uncovered, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(block_time) > transform(creator, CAST(['23iMRX4amBoN1qWdhScKCqttEWRPphoKY66d57ptSxrL','26a2dqV8v8bPfPixgZYijsfKpjYcDq1joR1JVcRtDLKh','28MJrJr2Pu2GPicLj8631nApwzXUAh9vkx2J6VgLPz3y','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8','2AqEMdLAhE9mqnwzUXwjKKbWy1BEY8WCVjzwEpNzrw6r','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2V3fB68B9W546L1kdNHSCM2yz5ovNU1MXtsLavjczGRK','2aFjaPidodQyWFfw6LLKUBm4EjTh6oxM2W3RT1J8vpgR','2ihvzhAbFu9Rqdt7kp96XHuKveC2REBg82ejUWei7HZ2','2o73sp3BWd5zBoq9m6uEbzJZc1wMRbKMr91KNcg4jnhL','2rEVrH4zFDF6HbhxibmestmzfVmFPBFLvtiABVWhThQt','34Z6NaNNshkHNfmjGYbxa3CLpvDQ9XN8xKUHvwbjQW3M','3A6Dag5LimgTCZ5dWYo1JbuyGPe7qTdsHcvUmJXCniAk','3VznumM4LZgTFCCUqZTHyUz8zTexXDvhKw4tfd7gbNXZ','3Ws2fpYe95JGBiR1Rtj8DajxkiPp7pytrmjRCuupSo6Z','3Xqz3NbK6gA6H46i8v9dK8gzKQxNH1jAM9gRTBiZA3fj','3ZQs2pNRqSKupNh37EtHm4pMQkRzGnZiLvj1a44Yt2QP','3ahDQkdvNcrEkvcTKsiJ6tvRPESmEs5uCfVgoSZe5ieE','3dfoH4g9jiaH99SixriYxUZUfArwmFXCxwAHsGW7WnbQ','3kRKFyRhHqgotMnQ4sbAvNoRkAHxNLT4eNA7ejbuEwsE','3xD5N9V1qhniUY3rmiLtFKC8zSmQL2WcnfNUrFd7mz3h','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','4CPhM7PmkwPimCKMSML2ZMcSPjThUdr5CP3wnZLU9Tvi','4EN8xVWoH39RnEZoqnPjcxYq3633PochbZq6ZUAmahaT','4LBEBNefj5e8BJbL1xdvoYQQHEPzTK14pWSrgoAkAPe2','4SKgiQsGHPoZWsmPhUn6kzHGqEbqWZVxcfeorzaKJYZa','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4cVuaDk8DcfiPFKSzm2U68stMVjVR7es4KgTfzik3bto','4jUF9rt1YJEKDwe9WoAPXfgEoyQ2XfgDRNJkE3NqA52v','4rbbNRn1dtooYvWk2dYgdw6iTiPSPbx445vmW9ceu1X9','4ugbMf5x1qX6ANcTtpXKqNrUSso1ac5AuuisjotBBVva','4yBRXaLcaG7NbRHdnxcUGM2DRGFLSPpjFZEsttGXrGqk','4yztkSR7PFdGae1fWUQ2ydQYQYue7pa29JAjzHGEBrFL','4zyH4wYrrY1HzAyBLAZqbyWfQaVMxdMZemHDfduu1GCo','54uSBwXVpCqWdprsi2vbv6Kup96oJYLw6wQktLBwcL8P','5G5oXgUAUjCshSZgvaHugxDFvrhPUFPMdr25D6yUEwV7','5MzqKmhSmGvw2vVanZ8pD5JwddAvLDn5TXYsa5raVYiR','5QnCfLNvKHRhbYWnfWvVY2PdsGipRZstxmukSuYmcgBG','5VtHyfgms2fpyJwpNG2AuXuiSMr951wrG8fg9G29g9HV','5ZpfnCefihYEBybZCoATwFr8626hboZg66Sk6BYHD41B','5aTR8tqQZ47qF38KgUrKCLhwa6QBnMXFEYpYSofS8U4F','5gfcSy1Mx4RHASd7rPgqGQmdwCRxzqV1tAvBzSHnheus','5
+
+Row 9:
+───────
+h:  12859261881326435751
+lc: shape=dev_ratio lane=background
+c:  172
+gb: 84.1
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT c.creator AS creator, toUInt32(count(DISTINCT g.mint)) AS n, toUInt32(uniqExactIf(g.mint, c.venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(g.block_time) > transform(c.creator, CAST(['23iMRX4amBoN1qWdhScKCqttEWRPphoKY66d57ptSxrL','26a2dqV8v8bPfPixgZYijsfKpjYcDq1joR1JVcRtDLKh','28MJrJr2Pu2GPicLj8631nApwzXUAh9vkx2J6VgLPz3y','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8','2AqEMdLAhE9mqnwzUXwjKKbWy1BEY8WCVjzwEpNzrw6r','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2V3fB68B9W546L1kdNHSCM2yz5ovNU1MXtsLavjczGRK','2aFjaPidodQyWFfw6LLKUBm4EjTh6oxM2W3RT1J8vpgR','2ihvzhAbFu9Rqdt7kp96XHuKveC2REBg82ejUWei7HZ2','2o73sp3BWd5zBoq9m6uEbzJZc1wMRbKMr91KNcg4jnhL','2rEVrH4zFDF6HbhxibmestmzfVmFPBFLvtiABVWhThQt','34Z6NaNNshkHNfmjGYbxa3CLpvDQ9XN8xKUHvwbjQW3M','3A6Dag5LimgTCZ5dWYo1JbuyGPe7qTdsHcvUmJXCniAk','3VznumM4LZgTFCCUqZTHyUz8zTexXDvhKw4tfd7gbNXZ','3Ws2fpYe95JGBiR1Rtj8DajxkiPp7pytrmjRCuupSo6Z','3Xqz3NbK6gA6H46i8v9dK8gzKQxNH1jAM9gRTBiZA3fj','3ZQs2pNRqSKupNh37EtHm4pMQkRzGnZiLvj1a44Yt2QP','3ahDQkdvNcrEkvcTKsiJ6tvRPESmEs5uCfVgoSZe5ieE','3dfoH4g9jiaH99SixriYxUZUfArwmFXCxwAHsGW7WnbQ','3kRKFyRhHqgotMnQ4sbAvNoRkAHxNLT4eNA7ejbuEwsE','3xD5N9V1qhniUY3rmiLtFKC8zSmQL2WcnfNUrFd7mz3h','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','4CPhM7PmkwPimCKMSML2ZMcSPjThUdr5CP3wnZLU9Tvi','4EN8xVWoH39RnEZoqnPjcxYq3633PochbZq6ZUAmahaT','4LBEBNefj5e8BJbL1xdvoYQQHEPzTK14pWSrgoAkAPe2','4SKgiQsGHPoZWsmPhUn6kzHGqEbqWZVxcfeorzaKJYZa','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4cVuaDk8DcfiPFKSzm2U68stMVjVR7es4KgTfzik3bto','4jUF9rt1YJEKDwe9WoAPXfgEoyQ2XfgDRNJkE3NqA52v','4rbbNRn1dtooYvWk2dYgdw6iTiPSPbx445vmW9ceu1X9','4ugbMf5x1qX6ANcTtpXKqNrUSso1ac5AuuisjotBBVva','4yBRXaLcaG7NbRHdnxcUGM2DRGFLSPpjFZEsttGXrGqk','4yztkSR7PFdGae1fWUQ2ydQYQYue7pa29JAjzHGEBrFL','4zyH4wYrrY1HzAyBLAZqbyWfQaVMxdMZemHDfduu1GCo','54uSBwXVpCqWdprsi2vbv6Kup96oJYLw6wQktLBwcL8P','5G5oXgUAUjCshSZgvaHugxDFvrhPUFPMdr25D6yUEwV7','5MzqKmhSmGvw2vVanZ8pD5JwddAvLDn5TXYsa5raVYiR','5QnCfLNvKHRhbYWnfWvVY2PdsGipRZstxmukSuYmcgBG','5VtHyfgms2fpyJwpNG2AuXuiSMr951wrG8fg9G29g9HV','5ZpfnCefihYEBybZCoATwFr8626hboZg66Sk6BYHD41B','5aTR8tqQZ47qF38KgUrKCLhwa6QBnMXFEYpYSofS8U4F','5gfcSy1Mx4RHASd7rPgqGQmdwCRxzqV1tAvBzSHnheus','5gp2JSboozZwqx1RA1S4she7vAvBaj4mpcoADDDEExjG','5jYZztHqhU4jQm2Y9oML2JhFMmggVe5qukMWyfViq7au','5m9MTT9HB8yDtDPypogEb27WpdDHhNRCsDDwPNTBLeqA','5pUgxQGgX36GyV5BdsBNRAw9JxJ6Br4UVddJmJ3sumhc','5
+
+Row 10:
+───────
+h:  13254855883517696508
+lc: shape=cohort_backfill lane=background
+c:  356
+gb: 36.3
+t:  ['pulse.trades','pulse.trades_unpriced']
+q:  SELECT groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers FROM (SELECT slot, signature, trader, side FROM pulse.trades WHERE mint = 'DocgkCMXrEdaV1QP8T8YExDhBpb8Cfp5vP23wcHPpgan' AND slot >= 447755379 AND slot <= 447782379 AND venue = 'meteora_dbc' UNION ALL SELECT slot, signature, trader, side FROM pulse.trades_unpriced WHERE reason IN ('dust', 'exotic_quote') AND mint = 'DocgkCMXrEdaV1QP8T8YExDhBpb8Cfp5vP23wcHPpgan' AND slot >= 447755379 AND slot <= 447782379 AND venue = 'meteora_dbc' AND venue NOT IN ('pumpswap', 'send.fun')) GROUP BY slot HAVING uniqExact(signature) >= 4 AND notEmpty(buyers) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 15 FORMAT RowBinary
+
+
+Row 11:
+───────
+h:  4845001445039796741
+lc: shape=dev_ratio lane=background
+c:  23
+gb: 35.1
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, mint FROM (SELECT c AS creator, mint FROM (SELECT mint, argMin(creator, block_time) AS birth_creator, groupUniqArray(creator) AS creators FROM pulse.creates WHERE mint IN (SELECT mint FROM pulse.creates WHERE venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr')) GROUP BY mint HAVING length(creators) > 1) ARRAY JOIN creators AS c WHERE c != birth_creator UNION DISTINCT SELECT creator, mint FROM pulse.creates WHERE venue IN ('send_dex_native','meteora_damm_v2_native','meteora_damm_v1_native','orca_native','meteora_dlmm_native','raydium_cpmm_native','pumpswap_native','raydium_clmm_native') AND mint IN (SELECT mint FROM pulse.graduations) AND (mint, creator) NOT IN (SELECT mint, creator FROM pulse.creates WHERE venue NOT IN ('send_dex_native','meteora_damm_v2_native','meteora_damm_v1_native','orca_native','meteora_dlmm_native','raydium_cpmm_native','pumpswap_native','raydium_clmm_native') AND mint IN (SELECT mint FROM pulse.graduations))) LIMIT 100001 FORMAT RowBinary
+
+
+Row 12:
+───────
+h:  11046772637843894870
+lc: shape=insider_graph lane=background
+c:  12742
+gb: 33.7
+t:  ['pulse.wallet_links']
+q:  SELECT count() FROM pulse.wallet_links WHERE wallet = 'GRGAUfVxC83SPRVyuXdWV6Xnop39PoNz4X4sRBizzqEK' AND funded_lamports IS NOT NULL FORMAT RowBinary
+
+
+Row 13:
+───────
+h:  7829940261182563815
+lc: shape=cohort_birth lane=background
+c:  17510
+gb: 12.9
+t:  ['pulse.trades']
+q:  SELECT trader, slot FROM pulse.trades WHERE mint = 'EY3iS5dyeaAnNUrwLiBuQgVNMJqTTwA8LoZy7UL3yo6S' AND side = 'buy' AND slot >= 450849155 AND slot <= 450849160 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 14:
+───────
+h:  16645127954961737291
+lc: shape=dev_ratio lane=background
+c:  23
+gb: 11.6
+t:  ['pulse.creates']
+q:  SELECT creator, toUInt32(count(DISTINCT mint)) AS n, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr'))) AS uncovered, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(block_time) > transform(creator, CAST(['13mdZDurVr477BedjiSpom8WSPBQ8aJJUuwero3AWtbH','26a2dqV8v8bPfPixgZYijsfKpjYcDq1joR1JVcRtDLKh','28MJrJr2Pu2GPicLj8631nApwzXUAh9vkx2J6VgLPz3y','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8','2AqEMdLAhE9mqnwzUXwjKKbWy1BEY8WCVjzwEpNzrw6r','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2V3fB68B9W546L1kdNHSCM2yz5ovNU1MXtsLavjczGRK','2aFjaPidodQyWFfw6LLKUBm4EjTh6oxM2W3RT1J8vpgR','2o73sp3BWd5zBoq9m6uEbzJZc1wMRbKMr91KNcg4jnhL','2oNnUkSZrbb4kRJpQq4fFQ1V193QPXLtBzWCudNa7nsf','2rEVrH4zFDF6HbhxibmestmzfVmFPBFLvtiABVWhThQt','34Z6NaNNshkHNfmjGYbxa3CLpvDQ9XN8xKUHvwbjQW3M','36jZrioTkK8VVjzipfwxxtqmKbu7KkbJvhxsYM1QtgsU','37fTmaxdxq5WXC3ncQZ69iSqWSYdqxrEZeRi6vqEYfev','3A6Dag5LimgTCZ5dWYo1JbuyGPe7qTdsHcvUmJXCniAk','3VznumM4LZgTFCCUqZTHyUz8zTexXDvhKw4tfd7gbNXZ','3Ws2fpYe95JGBiR1Rtj8DajxkiPp7pytrmjRCuupSo6Z','3Xqz3NbK6gA6H46i8v9dK8gzKQxNH1jAM9gRTBiZA3fj','3ZQs2pNRqSKupNh37EtHm4pMQkRzGnZiLvj1a44Yt2QP','3kRKFyRhHqgotMnQ4sbAvNoRkAHxNLT4eNA7ejbuEwsE','3wGnhVooZB3QVCJ9BEVtgo3ToPpMeJtmcMXN8wZjtqQF','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','48hyWh85HsqiSegzrKrmfWrcbVRy7aNjQQ5u4sDCAgmE','4EN8xVWoH39RnEZoqnPjcxYq3633PochbZq6ZUAmahaT','4GGZQkFgHcKiKanhLDWa5RqdjFg5d2J6n8SthQfTSxhB','4LBEBNefj5e8BJbL1xdvoYQQHEPzTK14pWSrgoAkAPe2','4SKgiQsGHPoZWsmPhUn6kzHGqEbqWZVxcfeorzaKJYZa','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4cVuaDk8DcfiPFKSzm2U68stMVjVR7es4KgTfzik3bto','4jUF9rt1YJEKDwe9WoAPXfgEoyQ2XfgDRNJkE3NqA52v','4rbbNRn1dtooYvWk2dYgdw6iTiPSPbx445vmW9ceu1X9','4s6RMiBgUuiZFCjbiUAWzF3y272Rz4mjhsg8FnGNMpE6','4ugbMf5x1qX6ANcTtpXKqNrUSso1ac5AuuisjotBBVva','4yztkSR7PFdGae1fWUQ2ydQYQYue7pa29JAjzHGEBrFL','4zyH4wYrrY1HzAyBLAZqbyWfQaVMxdMZemHDfduu1GCo','54uSBwXVpCqWdprsi2vbv6Kup96oJYLw6wQktLBwcL8P','5G5oXgUAUjCshSZgvaHugxDFvrhPUFPMdr25D6yUEwV7','5MzqKmhSmGvw2vVanZ8pD5JwddAvLDn5TXYsa5raVYiR','5QnCfLNvKHRhbYWnfWvVY2PdsGipRZstxmukSuYmcgBG','5VtHyfgms2fpyJwpNG2AuXuiSMr951wrG8fg9G29g9HV','5ZpfnCefihYEBybZCoATwFr8626hboZg66Sk6BYHD41B','5aTR8tqQZ47qF38KgUrKCLhwa6QBnMXFEYpYSofS8U4F','5
+
+Row 15:
+───────
+h:  14546414811458208509
+lc: shape=dev_ratio lane=background
+c:  23
+gb: 11.3
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT c.creator AS creator, toUInt32(count(DISTINCT g.mint)) AS n, toUInt32(uniqExactIf(g.mint, c.venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(g.block_time) > transform(c.creator, CAST(['13mdZDurVr477BedjiSpom8WSPBQ8aJJUuwero3AWtbH','26a2dqV8v8bPfPixgZYijsfKpjYcDq1joR1JVcRtDLKh','28MJrJr2Pu2GPicLj8631nApwzXUAh9vkx2J6VgLPz3y','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8','2AqEMdLAhE9mqnwzUXwjKKbWy1BEY8WCVjzwEpNzrw6r','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2V3fB68B9W546L1kdNHSCM2yz5ovNU1MXtsLavjczGRK','2aFjaPidodQyWFfw6LLKUBm4EjTh6oxM2W3RT1J8vpgR','2o73sp3BWd5zBoq9m6uEbzJZc1wMRbKMr91KNcg4jnhL','2oNnUkSZrbb4kRJpQq4fFQ1V193QPXLtBzWCudNa7nsf','2rEVrH4zFDF6HbhxibmestmzfVmFPBFLvtiABVWhThQt','34Z6NaNNshkHNfmjGYbxa3CLpvDQ9XN8xKUHvwbjQW3M','36jZrioTkK8VVjzipfwxxtqmKbu7KkbJvhxsYM1QtgsU','37fTmaxdxq5WXC3ncQZ69iSqWSYdqxrEZeRi6vqEYfev','3A6Dag5LimgTCZ5dWYo1JbuyGPe7qTdsHcvUmJXCniAk','3VznumM4LZgTFCCUqZTHyUz8zTexXDvhKw4tfd7gbNXZ','3Ws2fpYe95JGBiR1Rtj8DajxkiPp7pytrmjRCuupSo6Z','3Xqz3NbK6gA6H46i8v9dK8gzKQxNH1jAM9gRTBiZA3fj','3ZQs2pNRqSKupNh37EtHm4pMQkRzGnZiLvj1a44Yt2QP','3kRKFyRhHqgotMnQ4sbAvNoRkAHxNLT4eNA7ejbuEwsE','3wGnhVooZB3QVCJ9BEVtgo3ToPpMeJtmcMXN8wZjtqQF','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','48hyWh85HsqiSegzrKrmfWrcbVRy7aNjQQ5u4sDCAgmE','4EN8xVWoH39RnEZoqnPjcxYq3633PochbZq6ZUAmahaT','4GGZQkFgHcKiKanhLDWa5RqdjFg5d2J6n8SthQfTSxhB','4LBEBNefj5e8BJbL1xdvoYQQHEPzTK14pWSrgoAkAPe2','4SKgiQsGHPoZWsmPhUn6kzHGqEbqWZVxcfeorzaKJYZa','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4cVuaDk8DcfiPFKSzm2U68stMVjVR7es4KgTfzik3bto','4jUF9rt1YJEKDwe9WoAPXfgEoyQ2XfgDRNJkE3NqA52v','4rbbNRn1dtooYvWk2dYgdw6iTiPSPbx445vmW9ceu1X9','4s6RMiBgUuiZFCjbiUAWzF3y272Rz4mjhsg8FnGNMpE6','4ugbMf5x1qX6ANcTtpXKqNrUSso1ac5AuuisjotBBVva','4yztkSR7PFdGae1fWUQ2ydQYQYue7pa29JAjzHGEBrFL','4zyH4wYrrY1HzAyBLAZqbyWfQaVMxdMZemHDfduu1GCo','54uSBwXVpCqWdprsi2vbv6Kup96oJYLw6wQktLBwcL8P','5G5oXgUAUjCshSZgvaHugxDFvrhPUFPMdr25D6yUEwV7','5MzqKmhSmGvw2vVanZ8pD5JwddAvLDn5TXYsa5raVYiR','5QnCfLNvKHRhbYWnfWvVY2PdsGipRZstxmukSuYmcgBG','5VtHyfgms2fpyJwpNG2AuXuiSMr951wrG8fg9G29g9HV','5ZpfnCefihYEBybZCoATwFr8626hboZg66Sk6BYHD41B','5aTR8tqQZ47qF38KgUrKCLhwa6QBnMXFEYpYSofS8U4F','5gp2JSboozZwqx1RA1S4she7vAvBaj4mpcoADDDEExjG','5iqzTstQ1mNfLNppkncKLPe3gi8qPWRPrWqn7bLtxW7j','5jYZztHqhU4jQm2Y9oML2JhFMmggVe5qukMWyfViq7au','5m9MTT9HB8yDtDPypogEb27WpdDHhNRCsDDwPNTBLeqA','5
+
+Row 16:
+───────
+h:  10833723964049906172
+lc: shape=dev_ratio lane=background
+c:  18
+gb: 9
+t:  ['pulse.creates']
+q:  SELECT creator, toUInt32(count(DISTINCT mint)) AS n, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr'))) AS uncovered, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(block_time) > transform(creator, CAST(['1CfvkbLakYj84mGoCnXmwt5vmY5WQSZF2ZWQE6E1FXD','24sMR47AgTrWzw98yiBo9PWQGdo6qKngDCmgpnopUhbp','27tT9W3DrNFyryxh15bwdLFDamCKjQZJefpUXVWgHdks','2GBkFfJwjMkFTNvng4eUKgGi2reR7MxcPVWye8ai8pvU','2LEuLFonb4r8wg4Ui3oWR7fKitpTargqnuWX8xVz86mg','2NfNBGzXhUsSE17ZdKTpq2yVhmzifjKHZNpEoGVPVCk3','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2ZosES8ZQGsVMJQRqm687RzuFaQtBkseTuEVE7KL7Rd4','2ifdgE2Yxkgik8fzziTLv6DH5YecXCNiw6Q1o6KFSiNz','32atPnDpv5f5XJZzHAocsD6uvMw5kHPGtBJRiXgq5bRQ','33ji76xWLoE8VLBCTEbTGewkU7dcbcXVHT9358NivH6F','3QT2m6pfy4dx7oQrQK5dLwtcgsPXmj3kqVwu51qGEyLS','3TtcVHRJKZUEB4KGwAoNuvBUdnX2DMU2YoACz3ynpa5f','3ZV1DrD6indHtH9zjpqJLELrETAZtjhV3bLZQw4aa9b9','3jS8Nxef5ctGLWpwjwiikNsb5dApYMzrasCV9VJh2anQ','3ojYKiDhqHbBUqYzzTfGcCxFUVWvSGtSPKMHF8ncGbD3','3pj5ys5hgynigfSy2XWohFJKf27bScudiZpmRjgf2TKa','3qPy5hXBShMC9RGuKJquwKqs8hPWxkw9QYeQR7sYxU74','3uMShG6P1mJPXdR5mh3v4taPkQSCi3LbKzCJi2qVDjQD','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','41LhLi5UZyUECYNW5vfEgGwGvBuEbyFPMFtxUoXfpAvz','454iyRpDnBQ83jnFbdNNo9UHKXS69e4Cjk96kFKoKxHM','47fNLm64a3PuMMDH3PSJSupSfLmRPYypRHPErsVLYMA2','4FDQhFT5RPXemUx716FpMR5pRX4eoFReNtnZU5SDgMCK','4GBq8asBtZ1G6DAkW61sSXHtfhcaop1WTUzb1kwLUHjk','4LgeaZTwa7VMVHREnMkF2zAN9NQ4gTMNKrTNMYfVhUdN','4MQ7NgftvXUrCVY5PqZ3v4KVV7K5p9efwqRp9usMpnGe','4YJsKVyrnus6BbAui7H8kR8ZWxMNRzEjHr1729tmF7hr','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4Yn9eMseAcaCVLcWzcE96wrsHozFE839Gq4N7TRrdiyy','4gx2w2HqZXJdmoXGUqELrmhGxN4HvdqcYHg7UEGmXjFT','4pjGakyrTCMzuebbdeUyNesFqJZ5SeaHthmaUAAwv3mz','4u1aFb9dFe7bzFPybiTXv9PqRFxfAufgdVRqFy6ySEix','4vp7q76FkHPD6Unhosqf9jvvBbtCNrjLRkkLWxfwzZGb','4wjJvDReFyQiN9pKcvX7pYdYC8bfHH6L5NpGiCt6GxfT','51xj6ztHbj8uAiNafKJ4UvKg74kf89pCZqhX1Zvi7dVu','55gdeGkQFCvuYgCRaiYfZu96auWi7NHuguV1bw4z7FaX','5ByvDm16wh6XWCm2jKQrPyDVLzM9zdiea7vLyubwAYWL','5YWn1QNqwMeEE4mJVPLxrAD4E7mP45wL1sCX6UgLgHDR','5bX8r4WW3C2hL11mYV5sFF9PEL9nNyhjM8NSXVESeMrj','5j2vQF3MbstykRduudfHfR8GZsQsDhQD62EcCYspB4gD','5kQfr4dLi6TtUpc2yeTKQpCw1UytCHQowTVdy5ZQvPiZ','5o
+
+Row 17:
+───────
+h:  10745229224363545279
+lc: shape=dev_ratio lane=background
+c:  18
+gb: 8.8
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT c.creator AS creator, toUInt32(count(DISTINCT g.mint)) AS n, toUInt32(uniqExactIf(g.mint, c.venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(g.block_time) > transform(c.creator, CAST(['1CfvkbLakYj84mGoCnXmwt5vmY5WQSZF2ZWQE6E1FXD','24sMR47AgTrWzw98yiBo9PWQGdo6qKngDCmgpnopUhbp','27tT9W3DrNFyryxh15bwdLFDamCKjQZJefpUXVWgHdks','2GBkFfJwjMkFTNvng4eUKgGi2reR7MxcPVWye8ai8pvU','2LEuLFonb4r8wg4Ui3oWR7fKitpTargqnuWX8xVz86mg','2NfNBGzXhUsSE17ZdKTpq2yVhmzifjKHZNpEoGVPVCk3','2UgMc8AiFZBi5JXKnsax19awQV9JRpgFjSfTiRFjYq2h','2ZosES8ZQGsVMJQRqm687RzuFaQtBkseTuEVE7KL7Rd4','2ifdgE2Yxkgik8fzziTLv6DH5YecXCNiw6Q1o6KFSiNz','32atPnDpv5f5XJZzHAocsD6uvMw5kHPGtBJRiXgq5bRQ','33ji76xWLoE8VLBCTEbTGewkU7dcbcXVHT9358NivH6F','3QT2m6pfy4dx7oQrQK5dLwtcgsPXmj3kqVwu51qGEyLS','3TtcVHRJKZUEB4KGwAoNuvBUdnX2DMU2YoACz3ynpa5f','3ZV1DrD6indHtH9zjpqJLELrETAZtjhV3bLZQw4aa9b9','3jS8Nxef5ctGLWpwjwiikNsb5dApYMzrasCV9VJh2anQ','3ojYKiDhqHbBUqYzzTfGcCxFUVWvSGtSPKMHF8ncGbD3','3pj5ys5hgynigfSy2XWohFJKf27bScudiZpmRjgf2TKa','3qPy5hXBShMC9RGuKJquwKqs8hPWxkw9QYeQR7sYxU74','3uMShG6P1mJPXdR5mh3v4taPkQSCi3LbKzCJi2qVDjQD','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','41LhLi5UZyUECYNW5vfEgGwGvBuEbyFPMFtxUoXfpAvz','454iyRpDnBQ83jnFbdNNo9UHKXS69e4Cjk96kFKoKxHM','47fNLm64a3PuMMDH3PSJSupSfLmRPYypRHPErsVLYMA2','4FDQhFT5RPXemUx716FpMR5pRX4eoFReNtnZU5SDgMCK','4GBq8asBtZ1G6DAkW61sSXHtfhcaop1WTUzb1kwLUHjk','4LgeaZTwa7VMVHREnMkF2zAN9NQ4gTMNKrTNMYfVhUdN','4MQ7NgftvXUrCVY5PqZ3v4KVV7K5p9efwqRp9usMpnGe','4YJsKVyrnus6BbAui7H8kR8ZWxMNRzEjHr1729tmF7hr','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4Yn9eMseAcaCVLcWzcE96wrsHozFE839Gq4N7TRrdiyy','4gx2w2HqZXJdmoXGUqELrmhGxN4HvdqcYHg7UEGmXjFT','4pjGakyrTCMzuebbdeUyNesFqJZ5SeaHthmaUAAwv3mz','4u1aFb9dFe7bzFPybiTXv9PqRFxfAufgdVRqFy6ySEix','4vp7q76FkHPD6Unhosqf9jvvBbtCNrjLRkkLWxfwzZGb','4wjJvDReFyQiN9pKcvX7pYdYC8bfHH6L5NpGiCt6GxfT','51xj6ztHbj8uAiNafKJ4UvKg74kf89pCZqhX1Zvi7dVu','55gdeGkQFCvuYgCRaiYfZu96auWi7NHuguV1bw4z7FaX','5ByvDm16wh6XWCm2jKQrPyDVLzM9zdiea7vLyubwAYWL','5YWn1QNqwMeEE4mJVPLxrAD4E7mP45wL1sCX6UgLgHDR','5bX8r4WW3C2hL11mYV5sFF9PEL9nNyhjM8NSXVESeMrj','5j2vQF3MbstykRduudfHfR8GZsQsDhQD62EcCYspB4gD','5kQfr4dLi6TtUpc2yeTKQpCw1UytCHQowTVdy5ZQvPiZ','5oWctRdsedSbNmGFK7CtAUidsqW1qwBNww76SXB8piAw','5rNCKDm9ko76Hq3YFZg8MZu334t23xvXyu3C11NVd8QG','5tLJs1sakbkEeDE4zH4XRHEwjFk8J7B2q1gWfHmd9Ynt','5u4Ur5Fhr7QYG4jdmcgQ2x5ivppgLd7tcABe6XWt3pA2','5w
+
+Row 18:
+───────
+h:  11734114110178190529
+lc: shape=dev_ratio lane=background
+c:  15
+gb: 7.5
+t:  ['pulse.creates']
+q:  SELECT creator, toUInt32(count(DISTINCT mint)) AS n, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr'))) AS uncovered, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(block_time) > transform(creator, CAST(['27tT9W3DrNFyryxh15bwdLFDamCKjQZJefpUXVWgHdks','2CDdCgwf5PW43LqQKqRRHQAWvTy1bd94cWRUwrpCF6tH','2LiicFoNMgoCTSmnY1jBQZBonLFTgWLGt8eRND8nZ1hf','2XZycmQxaEBr2n6xZpkxtv5PMtapZKU9bpAZsTA72pJR','2bdPkt9EVP8vqUFrXQPgTNmZZuQgBkh7684R55P3VJrn','2cEJ6N6UF1TExgHkddzbS23MGtfC518A6R1p8474tKZF','2griikJDBj2uJnjZ47s86tRn1XVTrLu2hMGS5UZto4sf','2k8TEpF1zH2rNxDo38k3SWZENosX9413pmKHBmSkBBsc','3Bd7YF6Z2Vyu7VoSwE5LJ7EVxF7dXgfXJGU9Hz9YWzfz','3MZArmQjpCiHRMrj8jKoznFThDkxcatB5qTsUFS8Sp5U','3TtcVHRJKZUEB4KGwAoNuvBUdnX2DMU2YoACz3ynpa5f','3VAdNaEiXL6nb1vVSdGH9denLTZZPWLsDpaKfaVo39ii','3jS8Nxef5ctGLWpwjwiikNsb5dApYMzrasCV9VJh2anQ','3ojYKiDhqHbBUqYzzTfGcCxFUVWvSGtSPKMHF8ncGbD3','3ruqrDiXfEyXyKRtE5TZbyVAqChfTWb5zmY1LNDhb7tx','3s4Fh8W8bP5EweSzcqqjpbugZE7d4AaMie1QC1SY6iyf','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','4HuFNMafAScrfvjZFFKsrPrz2AcYFE7oPDFGYK51WAbW','4TC62iMh6fKF31tXgPimvJxz3u9qHKytifwaJw5hzJA4','4TtKfHkraNKBU5cZm7AJDz7XaVEpYujCokxrVakPVQQB','4WkXn4StCMMg7Xv9PLw5DU7hWRRRHqhWSMHGg48RLBm9','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4fDYY4CipsoBadAdaai35Xk1wa3Src32XY4cWX5D4ZAy','4fTnYewm4cmV5omQqr15V1CgviN9FjW8Rc64xYZjLe1N','4u1aFb9dFe7bzFPybiTXv9PqRFxfAufgdVRqFy6ySEix','54zH1m6C9bNmmdZPNAfC54w9MwiULMyexQ9mwvM89H5a','5EaoSFw28PNVUJcf1QEXB9ZMjuGpHAY4eR46fKcNjbhM','5JDKUpDdzo7WMihQ8inqzUYitDKJ8af7vRxhXRRHnjDS','5boCZxftbqyGHForkbPNB4PuRRRAxZ4jxp9jzVXhwDpv','5tBfox2vM6Yaa2dz7S8Xrno31guWpGk2QXW1XgQnYoRC','5tLJs1sakbkEeDE4zH4XRHEwjFk8J7B2q1gWfHmd9Ynt','5yhvSVTDizoj8Zj9LRQ3gHtY3iFJ5HMxj3xSwkPommn6','63Ne7VCs1we5GaZs1AWjYAGZuT9QjxaiGSgMtHDqar6R','6bAm8Z5sQxLa1Heosqgv1ep2oFQp4arMFksU4moZTnyg','6kwGVPbnZFtf5imEdBmf3udCVWa5AUr71KKRZXuKWmVk','6o3G1F25uJjhxv7C4jZ5NofeX9tP8JFB5RKkjJQ5CBj5','7FVfSdnR9VPGjMtmBP1Hz9C2DFTpoNX8gVVRmnimnGt9','7FxG2wLi8GtEXDz2Nc7EfLMjVaNmDHg53VT3TYzNyEtm','7GhWwhaMgbKiRWxF93Bud6HnHMci6NCLTJyTxG8zFH51','7PjT2rSRDM84NAq9hMVaa7dGWwtH2ZXNyk8mcURCvYJm','7h6LW7DxtokEtKXqSxdzhXGYaFY1CjDWriA1brYcFPAp','83G3qjQPy2CseAQHswqfXQjH4PTi5cvvaVMN7VMSECP5','8
+
+Row 19:
+───────
+h:  4754864690800843461
+lc: shape=dev_ratio lane=background
+c:  15
+gb: 7.3
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT c.creator AS creator, toUInt32(count(DISTINCT g.mint)) AS n, toUInt32(uniqExactIf(g.mint, c.venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(g.block_time) > transform(c.creator, CAST(['27tT9W3DrNFyryxh15bwdLFDamCKjQZJefpUXVWgHdks','2CDdCgwf5PW43LqQKqRRHQAWvTy1bd94cWRUwrpCF6tH','2LiicFoNMgoCTSmnY1jBQZBonLFTgWLGt8eRND8nZ1hf','2XZycmQxaEBr2n6xZpkxtv5PMtapZKU9bpAZsTA72pJR','2bdPkt9EVP8vqUFrXQPgTNmZZuQgBkh7684R55P3VJrn','2cEJ6N6UF1TExgHkddzbS23MGtfC518A6R1p8474tKZF','2griikJDBj2uJnjZ47s86tRn1XVTrLu2hMGS5UZto4sf','2k8TEpF1zH2rNxDo38k3SWZENosX9413pmKHBmSkBBsc','3Bd7YF6Z2Vyu7VoSwE5LJ7EVxF7dXgfXJGU9Hz9YWzfz','3MZArmQjpCiHRMrj8jKoznFThDkxcatB5qTsUFS8Sp5U','3TtcVHRJKZUEB4KGwAoNuvBUdnX2DMU2YoACz3ynpa5f','3VAdNaEiXL6nb1vVSdGH9denLTZZPWLsDpaKfaVo39ii','3jS8Nxef5ctGLWpwjwiikNsb5dApYMzrasCV9VJh2anQ','3ojYKiDhqHbBUqYzzTfGcCxFUVWvSGtSPKMHF8ncGbD3','3ruqrDiXfEyXyKRtE5TZbyVAqChfTWb5zmY1LNDhb7tx','3s4Fh8W8bP5EweSzcqqjpbugZE7d4AaMie1QC1SY6iyf','3xtyS7oYkE8wQ3uZN4uMf3jdhBj5SKnM4HM6kZr7M6uc','4HuFNMafAScrfvjZFFKsrPrz2AcYFE7oPDFGYK51WAbW','4TC62iMh6fKF31tXgPimvJxz3u9qHKytifwaJw5hzJA4','4TtKfHkraNKBU5cZm7AJDz7XaVEpYujCokxrVakPVQQB','4WkXn4StCMMg7Xv9PLw5DU7hWRRRHqhWSMHGg48RLBm9','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4fDYY4CipsoBadAdaai35Xk1wa3Src32XY4cWX5D4ZAy','4fTnYewm4cmV5omQqr15V1CgviN9FjW8Rc64xYZjLe1N','4u1aFb9dFe7bzFPybiTXv9PqRFxfAufgdVRqFy6ySEix','54zH1m6C9bNmmdZPNAfC54w9MwiULMyexQ9mwvM89H5a','5EaoSFw28PNVUJcf1QEXB9ZMjuGpHAY4eR46fKcNjbhM','5JDKUpDdzo7WMihQ8inqzUYitDKJ8af7vRxhXRRHnjDS','5boCZxftbqyGHForkbPNB4PuRRRAxZ4jxp9jzVXhwDpv','5tBfox2vM6Yaa2dz7S8Xrno31guWpGk2QXW1XgQnYoRC','5tLJs1sakbkEeDE4zH4XRHEwjFk8J7B2q1gWfHmd9Ynt','5yhvSVTDizoj8Zj9LRQ3gHtY3iFJ5HMxj3xSwkPommn6','63Ne7VCs1we5GaZs1AWjYAGZuT9QjxaiGSgMtHDqar6R','6bAm8Z5sQxLa1Heosqgv1ep2oFQp4arMFksU4moZTnyg','6kwGVPbnZFtf5imEdBmf3udCVWa5AUr71KKRZXuKWmVk','6o3G1F25uJjhxv7C4jZ5NofeX9tP8JFB5RKkjJQ5CBj5','7FVfSdnR9VPGjMtmBP1Hz9C2DFTpoNX8gVVRmnimnGt9','7FxG2wLi8GtEXDz2Nc7EfLMjVaNmDHg53VT3TYzNyEtm','7GhWwhaMgbKiRWxF93Bud6HnHMci6NCLTJyTxG8zFH51','7PjT2rSRDM84NAq9hMVaa7dGWwtH2ZXNyk8mcURCvYJm','7h6LW7DxtokEtKXqSxdzhXGYaFY1CjDWriA1brYcFPAp','83G3qjQPy2CseAQHswqfXQjH4PTi5cvvaVMN7VMSECP5','87gRhD2CvhPHsd85BStRRbdUMC9FnCskuuynhekyoeu5','89SRvewsytr8LRPGirhgeKYoKogWQXtPjfvXX59ezdTU','8NJ7Ujpji8uMF2675mqaTSEm2DCbfJA7fiRKtiaqkaLN','8espTzAdz3eycqCZ9Rn5bakfmWzPhES53cqesjFyYSKi','8
+
+Row 20:
+───────
+h:  34844931963085507
+lc: shape=cohort_backfill lane=background
+c:  1725
+gb: 4.3
+t:  ['pulse.cohorts']
+q:  SELECT insiders FROM pulse.cohorts WHERE mint = 'JEFXkmgii9KDKp9nBuwNQTF5ejTY7e4fmd5DVoLspump' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 21:
+───────
+h:  6804908561819525540
+lc: shape=dev_tokens lane=interactive
+c:  450
+gb: 3.2
+t:  ['pulse.creates']
+q:  SELECT toUInt64(uniqExact(mint)) AS total FROM pulse.creates WHERE creator = 'D6awwpH73BhbKBWFYChqRmAxbpVbJUPdDAxQFZu6cgF4' AND creator != '' SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 22:
+───────
+h:  5233926918003668810
+lc: shape=dev_ratio lane=background
+c:  51
+gb: 2.8
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('97fH1BBRJCymb4WHMarX2Uhe2jhAdFSNQg84tnKGL7ty','5D7b9vp2MjEgqu4ydrcnuSnAk5DHNeBc7GqGAg1bDBsx'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('BLiLJ9fVyiWmYWhbg3M9JXugFUtcHk29jXKBw8f1bjPR','3zqTmrzPX8bEHpx5zDyvZkpgEUKHDq8qCcNuzojJpump')) AS counted FROM pulse.creates WHERE creator IN ('97fH1BBRJCymb4WHMarX2Uhe2jhAdFSNQg84tnKGL7ty','5D7b9vp2MjEgqu4ydrcnuSnAk5DHNeBc7GqGAg1bDBsx') AND (mint, creator) NOT IN (('DKyqgpCzMA5VstRPoKCPXzumEtSXjmp9xfhy5gNh3ZMX','97fH1BBRJCymb4WHMarX2Uhe2jhAdFSNQg84tnKGL7ty')) GROUP BY creator FORMAT RowBinary
+
+
+Row 23:
+───────
+h:  13301031290918644682
+lc: shape=dev_ratio lane=background
+c:  90
+gb: 2.5
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('GaPx4G4dLv7HjEXZocm7JyJVBTqY4979jThvBxWjfEyA'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('D6L1QnJEHLJV2zA2mjjMsvoYKmkvfkdoGLfkqt7epump','ccv4dmjCQtXUNGbZX7DCgiZidcxFVsezp5XCzTupump','A6nmNXfBJABCtpGrnYJwm2djMcTQLMxaUpjcpqWVpump')) AS counted FROM pulse.creates WHERE creator IN ('GaPx4G4dLv7HjEXZocm7JyJVBTqY4979jThvBxWjfEyA') GROUP BY creator FORMAT RowBinary
+
+
+Row 24:
+───────
+h:  3973024502051538712
+lc: shape=dev_tokens lane=interactive
+c:  477
+gb: 1.8
+t:  ['pulse.creates']
+q:  SELECT any(creator) AS creator FROM pulse.creates WHERE mint = 'FK5k1o8sKAT7CL6XWoqqsyoPhkzpiK35XRDH5Ty9pump' SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 25:
+───────
+h:  18081335954413321485
+lc: shape=dev_ratio lane=background
+c:  25
+gb: 1.7
+t:  ['pulse.creates','pulse.graduations']
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU','65kmUyE2jsgGQfW7zvefSkCimWodh1E4FMiXNnr4PZSQ','BcV2En8ME5ksPPWp3s81UHRPZRoCWB6Cs5LST9HVycZd','2pzC9zHayTG92wXHtVUZrusQFQABoUxdZL58VhMm9VrV'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('Dq5Mkv6AYnmV5F8EYcYLB8piAXdB8YhzzFDgDzxQVBya','cCE3mWjm2kkQsiahGgxTQ7QYpCcQuQLNXvkoaSJpump','HiMSSzzwkZkrXJ4PGVJRdtfLaANeAztjjcgk5Dxe7Lwx','3F3Pwvt6rA3MicAfrsw9ZztbyQhezi2BcsxCQDhkjups')) AS counted FROM pulse.creates WHERE creator IN ('AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU','65kmUyE2jsgGQfW7zvefSkCimWodh1E4FMiXNnr4PZSQ','BcV2En8ME5ksPPWp3s81UHRPZRoCWB6Cs5LST9HVycZd','2pzC9zHayTG92wXHtVUZrusQFQABoUxdZL58VhMm9VrV') AND (mint, creator) NOT IN (('BoTx8y9ynfdxf5ZjWtCoBVkff52qKA82ysaLU8ZM6d8T','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU'),('LLYuwZ33keFihgwoxXsBawy31AiRFLFSva32TYq5TvD','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU'),('MRNAzXzhNcaEXJPibHEn8cd4vyekCDiivTyEwswLUCT','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU'),('MRVLSjkR2ceUBukujaD3xCyHP1H3B2SzpsNTZF546jo','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU'),('MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU'),('TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo','AHzD1qr4c1EUppf55kxLTXf5zPdRLE9RpRwYxwwQMpnU')) GROUP BY creator FORMAT RowBinary
+
+
+Row 26:
+───────
+h:  8032420595689369661
+lc: shape=dev_lifetime lane=background
+c:  435
+gb: 1.5
+t:  ['pulse.creator_launch_history']
+q:  SELECT creator, toInt64(toUnixTimestamp64Milli(filled_at)) AS filled_at_ms, toUInt32(pump_created + dbc_created + launchlab_created) AS chain_created, toUInt32(pump_migrated + dbc_migrated + launchlab_migrated) AS chain_migrated, complete, toInt64(toUnixTimestamp64Milli(read_at)) AS read_at_ms FROM pulse.creator_launch_history WHERE creator IN ('ECVpbrsYbEfCPXm5APDXsh1y8foHjeEiMjRaTFA4US11','12v2Sqw517TdQngJeznrXEZAcQfhNKBfiUGPgByp7BzW','13mdZDurVr477BedjiSpom8WSPBQ8aJJUuwero3AWtbH','27wdtg9XVCSFAC3zXG6MKgPeP31bcBXcaQUyr81Bg2ou','2kb5FbrFCbNTshsmd1hgk21zwK6gjA5E8KpiRtm9ZfBJ','2sJ7sUh8dmLJrdBqwdGWu3bV5TyuR9cyWyELJU7UaYcV','3J2Z1DuysvZrhBv5R7MZrBHCqJqwizajKA8FYCHAcyWj','418FJkS2vDyVkuRCEpR6JHfgaofSjBhhsBEDFf5k7oWg','4nrni14H9RTJXssnnqG4QquSSMGfZi3uayNpmbqcQCyP','4s6RMiBgUuiZFCjbiUAWzF3y272Rz4mjhsg8FnGNMpE6','57ufhC1bTFJPJtHLXGaNZPMmtaDJaFRSpwR4LY32kfoN','5Avaen1w6oCgs4MkoxseXETcEU1mspw6Z5jkwWmm3jaF','5CxBk8gL4q8rzj8jjtrfrS8Lg7Wzw3dPpYXUHPmFKifk','5Rc6AEkVMW8815uVrauXqG4YvFbjGDoSbs7mTV6bmZkb','5kmUnYDDNMFArCVLfRwJ7aQohrPP2qQspExbfBTz2BKs','5wLiHBN1o6MpXWh1Ppk5DLydTkUGVp9Ntkop2mhhhhBS','66i9qYtcqaLFCrmGt3b1jJUNpKpW44YSc2RLX5vXYPUF','6kwGVPbnZFtf5imEdBmf3udCVWa5AUr71KKRZXuKWmVk','74b5NQGL9pkPEBUPg9AJUPB1qepfukXN9MWNahDDeQuo','75U2hGEF8LF7LP94v8fouyNKwqNK5Tp8bWXkCzrm5Wdz','79QwWELsn9LUHDRoopbQiNCqY9igKvvLvMdg7tjZ6Vo6','7PGKs1DzRwTHuufiAt8VSehW1XcooSkdc4rdBz3j1gtY','7TxGKxgdLErP8RCdxzLkXyaKm4vQexiLVewnEJkEJkzD','7fQUj81R115iYTYexTQbuoAzkZVkpfHkzLKNKgNKVSgf','7rcRUsPtyAhAgygufpm4kKHNT9qYzHLRuo4mTs5kVd4L','8258CdwAZJ3zEeQyjTgiFLeW8Ewyy2tUmLxEJQfo3h5V','8DCEiVn9JPLavFkZoNv6LfAjJiLKZRobPpfPA6rF3VRh','8FUC39QaEZpkqTh8vHyRMtEfxJaPEhLENqB1Wb8gyM7f','8FsNhDYwuRG6Syp1hajnG5Xy5DepLDkSXVqjeSMkRXdp','8RGCrdcNt7dvEcpR2KZCr4kcHNFmE2yG65uawVW627yH','8UYkktLM3unc5BhdCbRzEAeW8WXXiNBcfvfpoGGBLho1','8Wi81ZZt2XoPNo3Mm88DrZkUQ1NrbbKD2ns4pr8ViiTd','8cJ7MKfQ2pRNbv5ddfivSdqLd4PsamSHsvkNL3CtP7R4','8chtHnPpC8FKT3p1VQe69sBN8CDcmWL7EsdHoPvz4bU3','8i4zVLHWzBgTLrVPVXxhZSKo94p7qoLBtrB3xF6LBgd5','8skA2ABgTj4LS1dwS3pJYqtvihduqN7xynE4SQddkYBS','8w1jUABXd8Yk3H1BMX1H1K6c3RALSuhzj9ZZnCZnJdUK','93D9yh3ovmBA8PTBBenJuAhbbG26yWxAZHjfjLhQk18Y','95qdvCR9RaiSw1u37KsLvVYaUp5z4nkFEKLKdTkGR9W5','96LcvbpEtMCorqB8XmqrMH5xksRj4wgRWhAX5D3UC36m','9775UvY7eZRiKrpiawqbiHWWeyrygByPnCeL9uAoWzjt','9D8P2HrU3J3vak9RMsAvbErBA4aMtPERtiPdmrnRWCyq','9FpBGm4n2NqhBnGsgapCe5umYaakckV8kVXdDTuU4s3G','9LryRkwejB29TkLPLg5FGQmcDAFBVe8YLhnajgtGnyJn','9itnRo3r5MfQHqzzFQyF4v5nwvNVUXfdAmF9QJFeY35i','9kEq4H9vbZqJeNkKwELtm74YQvW7QhfnGzdHb

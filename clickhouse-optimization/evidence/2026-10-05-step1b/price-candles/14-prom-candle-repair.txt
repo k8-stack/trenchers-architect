@@ -1,0 +1,42 @@
+### 2026-10-05T09:45:29Z time=2026-10-05T08:00:00Z
+sum by (reason,outcome,result,rung,verdict,kind,source) (increase(st_indexer_candle_repair_queued_total{namespace="trenchers"}[24h]))
+--- output
+ 1235.4289683918028
+
+### 2026-10-05T09:45:29Z time=2026-10-05T08:00:00Z
+sum by (reason,outcome,result,rung,verdict,kind,source) (increase(st_indexer_candle_repair_done_total{namespace="trenchers"}[24h]))
+--- output
+ 1032.3584577978465
+
+### 2026-10-05T09:45:30Z time=2026-10-05T08:00:00Z
+sum by (reason,outcome,result,rung,verdict,kind,source) (increase(st_indexer_candle_repair_failed_total{namespace="trenchers"}[24h]))
+--- output
+reason=enqueue_failed 0
+reason=exhausted 0
+reason=invalid_key 0
+reason=no_partition 0
+reason=refused 0
+reason=statement 0
+reason=unverified 0
+
+### 2026-10-05T09:45:31Z time=2026-10-05T08:00:00Z
+sum by (reason,outcome,result,rung,verdict,kind,source) (increase(st_indexer_candle_repair_verify_total{namespace="trenchers"}[24h]))
+--- output
+outcome=agree 33.01146231330323
+outcome=disagree 0
+outcome=error 0
+outcome=insert_in_flight 0
+outcome=insert_overlapped 0
+outcome=raw_moved 0
+outcome=raw_rows_moved 0
+
+### 2026-10-05T09:45:31Z time=2026-10-05T08:00:00Z
+max_over_time(st_indexer_candle_repair_queue_depth{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 314
+
+### 2026-10-05T09:45:32Z time=now
+st_indexer_candle_repair_queue_depth{namespace="trenchers"}
+--- output
+__name__=st_indexer_candle_repair_queue_depth,container=st-indexerd,endpoint=metrics,instance=10.224.0.125:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-65796d8c85-bstj6,service=st-indexerd-metrics 61
+

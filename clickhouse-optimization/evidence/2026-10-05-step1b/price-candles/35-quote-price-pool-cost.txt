@@ -1,0 +1,14 @@
+### 2026-10-05T09:56:46Z
+SELECT count() calls, countIf(type!='QueryFinish') failed, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),1) res, round(100*countIf(result_rows=0)/count(),1) zero_pct, quantiles(0.5,0.95,0.99)(query_duration_ms) q, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions)),1) partns, round(avg(length(extractAll(query, '\'([A-Za-z0-9]{32,44})\''))-2)) assets_per_call, uniqExactArray(extractAll(query, '\'([A-Za-z0-9]{32,44})\'')) distinct_assets FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=quote_price_pool %' LIMIT 1
+--- output
+   ┌─calls─┬─failed─┬─gb─┬─rows_call─┬──res─┬─zero_pct─┬─q─────────────────────────────────────────────┬─parts─┬─marks─┬─partns─┬─assets_per_call─┬─distinct_assets─┐
+1. │   720 │      0 │ 73 │   1110036 │ 12.4 │        0 │ [202.5,425.59999999999945,1625.8199999999988] │  12.8 │   149 │      1 │             933 │            5587 │
+   └───────┴────────┴────┴───────────┴──────┴──────────┴───────────────────────────────────────────────┴───────┴───────┴────────┴─────────────────┴─────────────────┘
+
+### 2026-10-05T09:56:50Z
+SELECT sum(rows) r, round(sum(bytes_on_disk)/1e6) mb, count() parts FROM system.parts WHERE database='pulse' AND table='pools' AND active LIMIT 1
+--- output
+   ┌──────r─┬─mb─┬─parts─┐
+1. │ 572472 │ 58 │     5 │
+   └────────┴────┴───────┘
+

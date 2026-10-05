@@ -1,0 +1,9 @@
+### 2026-10-05T09:46:27Z
+SQL: SELECT multiIf(blocks=0 AND buys=0,'scan: no buys, no blocks', blocks=0,'scan: buys only, no blocks','scan: bundle blocks found') scan_result, count() reconstructions, round(sum(gb),1) bundle_gb FROM (SELECT mint, toStartOfInterval(event_time, INTERVAL 20 second) t, maxIf(result_rows,h=5746543909704258593) hit, maxIf(result_rows,h=11105056517820972097) blocks, maxIf(result_rows,h=7829940261182563815) buys, sumIf(read_bytes,h=11105056517820972097)/1e9 gb, countIf(h=11105056517820972097) nb FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, normalized_query_hash h, result_rows, read_bytes, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %')) GROUP BY mint, t HAVING hit>0 AND nb>0) GROUP BY scan_result
+--- output
+   ┌─scan_result────────────────┬─reconstructions─┬─bundle_gb─┐
+1. │ scan: no buys, no blocks   │            1941 │     140.1 │
+2. │ scan: buys only, no blocks │            2741 │       216 │
+3. │ scan: bundle blocks found  │            6989 │     936.8 │
+   └────────────────────────────┴─────────────────┴───────────┘
+

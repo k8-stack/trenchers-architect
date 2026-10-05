@@ -1,0 +1,58 @@
+### 2026-10-05T09:39:59Z
+SELECT shape, lane, main_table, shape_hash, outcome, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rows_call, round(sum(result_rows)/sum(calls),1) res_call, max(duration_ms_p95) p95max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND shape IN ('ath_seed','ath_candle_floor','candle_repair','candle_trust','chart_1m','chart_1s','chart_trades_exist','quote_price_pool') GROUP BY ALL ORDER BY shape, gb DESC
+--- output
+    ┌─shape──────────────┬─lane────────┬─main_table───────────────────────┬───────────shape_hash─┬─outcome────┬──────c─┬────gb─┬─rows_call─┬─res_call─┬───p95max─┐
+ 1. │ ath_candle_floor   │ background  │ pulse.mint_price_summary         │ 16759240081581300308 │ finished   │  16345 │ 218.7 │    250712 │      4.3 │      185 │
+ 2. │ ath_candle_floor   │ background  │ pulse.mint_price_summary         │  2919061877161364750 │ finished   │    618 │   1.5 │     45910 │      0.8 │    141.7 │
+ 3. │ ath_seed           │ background  │ pulse.trades                     │ 10444051889615586931 │ finished   │   1687 │ 974.4 │  10099378 │        1 │ 14822.35 │
+ 4. │ ath_seed           │ background  │ pulse.mint_price_summary         │  4294519044218804057 │ finished   │  42146 │ 117.6 │     50767 │        1 │       20 │
+ 5. │ ath_seed           │ background  │ pulse.trades                     │ 10444051889615586931 │ read_limit │     42 │  90.2 │  32401369 │        0 │  36571.6 │
+ 6. │ ath_seed           │ background  │ pulse.trades                     │ 14528953258638153979 │ finished   │     41 │  27.3 │  11656387 │        1 │   5188.8 │
+ 7. │ ath_seed           │ background  │ pulse.trades                     │ 15126005548266121906 │ finished   │      7 │   6.6 │  17938458 │        1 │   982.05 │
+ 8. │ ath_seed           │ background  │ none                             │ 10444051889615586931 │ read_limit │     90 │     0 │         0 │        0 │   580.85 │
+ 9. │ candle_repair      │ writer      │ pulse.candle_repair_owner        │ 10693748186087165521 │ finished   │     33 │ 828.3 │  94454020 │ 101730.9 │  95996.7 │
+10. │ candle_repair      │ background  │ pulse.trades                     │ 18440340281463554643 │ finished   │     66 │   718 │  47153076 │     31.3 │  81948.5 │
+11. │ candle_repair      │ background  │ pulse.trades                     │  5121043846851595349 │ finished   │     66 │  85.6 │  21291424 │        1 │   3597.5 │
+12. │ candle_repair      │ background  │ pulse.candle_repair_queue        │  6682490147067873833 │ finished   │     96 │   5.5 │   1051643 │      8.4 │   874.75 │
+13. │ candle_repair      │ background  │ pulse.candle_repair_queue        │ 12446968406196261528 │ finished   │   1392 │   1.8 │     18276 │      1.7 │    82.85 │
+14. │ candle_repair      │ background  │ pulse.candle_repair_queue        │ 15051348168446509820 │ finished   │   1392 │   1.7 │     18341 │        1 │    106.6 │
+15. │ candle_repair      │ background  │ pulse.candles_1s                 │  6144467632307505305 │ finished   │     33 │   0.8 │    445378 │     31.3 │    58.65 │
+16. │ candle_repair      │ background  │ pulse.candle_repair_queue        │ 14911102122450862884 │ finished   │     96 │   0.4 │     65581 │      4.4 │   354.85 │
+17. │ candle_repair      │ background  │ pulse.candles_1m                 │ 13252277886704199028 │ finished   │     33 │   0.2 │    103743 │     31.3 │    68.25 │
+18. │ candle_repair      │ writer      │ pulse.candles_1s                 │ 11256252167854579156 │ finished   │     34 │     0 │         0 │        0 │  8280.15 │
+19. │ candle_repair      │ writer      │ pulse.candles_1m                 │ 10758733197113690494 │ finished   │     34 │     0 │         0 │        0 │  19240.4 │
+20. │ candle_repair      │ background  │ other                            │  9240857052091645660 │ finished   │     34 │     0 │         3 │        1 │    58.75 │
+21. │ candle_repair      │ writer      │ none                             │  5274179098176326802 │ error      │     34 │     0 │         0 │        0 │        0 │
+22. │ candle_repair      │ writer      │ none                             │ 12938143769827479218 │ error      │     33 │     0 │         0 │        0 │      8.2 │
+23. │ candle_repair      │ background  │ other                            │ 13196890840583630313 │ finished   │     34 │     0 │         0 │        1 │     5.65 │
+24. │ candle_repair      │ background  │ pulse.candles_1m_backfill_ledger │  2867101408781825972 │ finished   │     34 │     0 │         0 │        0 │    11.25 │
+25. │ candle_repair      │ writer      │ none                             │  5404071692933768296 │ error      │     34 │     0 │         0 │        0 │     0.75 │
+26. │ candle_repair      │ writer      │ none                             │  3631105771891126016 │ error      │     33 │     0 │         0 │        0 │     10.4 │
+27. │ candle_repair      │ writer      │ none                             │ 16591679241009026896 │ error      │     34 │     0 │         0 │        0 │        0 │
+28. │ candle_repair      │ writer      │ none                             │  6595807435001733282 │ error      │     34 │     0 │         0 │        0 │        0 │
+29. │ candle_repair      │ background  │ other                            │  3910532291642156761 │ finished   │     34 │     0 │       891 │        2 │    16.65 │
+30. │ candle_repair      │ background  │ pulse.candle_repair_queue        │  8473045463570166874 │ finished   │     25 │     0 │      1566 │      6.5 │    36.15 │
+31. │ candle_repair      │ background  │ pulse.candle_repair_owner        │  1441853311448385644 │ finished   │   1392 │     0 │         1 │        1 │     28.3 │
+32. │ candle_repair      │ background  │ none                             │ 13554657027517178664 │ error      │     33 │     0 │         0 │        0 │      8.3 │
+33. │ candle_repair      │ background  │ none                             │ 16343550829042033007 │ error      │     33 │     0 │         0 │        0 │     0.65 │
+34. │ candle_repair      │ writer      │ pulse.candle_repair_queue        │  3561803765852526354 │ finished   │     58 │     0 │        39 │     39.1 │      7.3 │
+35. │ candle_trust       │ background  │ pulse.trades                     │  3483957298973089168 │ finished   │     13 │  60.7 │  20343118 │    85132 │    37050 │
+36. │ candle_trust       │ background  │ pulse.candles_1m                 │  2900323469238221676 │ finished   │     13 │   0.9 │   1082258 │    85132 │      358 │
+37. │ candle_trust       │ background  │ other                            │  5697501169903864463 │ finished   │   1548 │   0.1 │      1664 │    500.3 │     19.8 │
+38. │ candle_trust       │ background  │ pulse.candles_1m_backfill_ledger │ 14587565359426304410 │ finished   │   1561 │     0 │       356 │      356 │     28.5 │
+39. │ candle_trust       │ background  │ other                            │  2570697058962705525 │ finished   │    109 │     0 │       883 │    397.5 │    808.4 │
+40. │ candle_trust       │ background  │ pulse.candle_day_trust           │   375488125771004920 │ finished   │   1548 │     0 │       340 │      339 │     59.8 │
+41. │ candle_trust       │ background  │ other                            │  4447668265711415286 │ finished   │     13 │     0 │      1664 │        1 │        9 │
+42. │ candle_trust       │ background  │ pulse.candle_day_trust           │  8694838731490318213 │ finished   │     13 │     0 │       340 │        1 │        9 │
+43. │ candle_trust       │ writer      │ pulse.candle_day_trust           │ 14404131765069240734 │ finished   │     13 │     0 │         1 │        1 │       23 │
+44. │ chart_1m           │ interactive │ pulse.candles_1m                 │  7168775833690818087 │ finished   │   5139 │ 256.1 │    819868 │     14.8 │   267.55 │
+45. │ chart_1m           │ interactive │ pulse.candles_1m                 │  9548390536826921640 │ finished   │  11683 │    71 │     40710 │     43.9 │   188.75 │
+46. │ chart_1m           │ interactive │ pulse.candles_1m                 │  7659685684398315443 │ finished   │     10 │   1.3 │    758167 │     23.8 │  1053.65 │
+47. │ chart_1m           │ interactive │ pulse.candles_1m                 │  3956502642966303542 │ finished   │     84 │   0.9 │    139296 │     42.5 │       48 │
+48. │ chart_1m           │ interactive │ pulse.candles_1m                 │  5827292900339282685 │ finished   │     12 │   0.2 │    139586 │     26.7 │    49.85 │
+49. │ chart_1s           │ interactive │ pulse.candles_1s                 │ 15225728350556007402 │ finished   │ 119212 │ 282.4 │      9759 │       19 │       38 │
+50. │ chart_1s           │ interactive │ pulse.candles_1s                 │  9882478586833010901 │ finished   │    734 │   5.9 │    107624 │     84.2 │     83.2 │
+51. │ chart_trades_exist │ interactive │ pulse.trades                     │  9136628122401711069 │ finished   │  12501 │ 184.8 │    276966 │        0 │     97.7 │
+52. │ quote_price_pool   │ background  │ pulse.pools                      │  5886935911243011500 │ finished   │    720 │    73 │   1110036 │     12.4 │   1563.9 │
+    └─shape──────────────┴─lane────────┴─main_table───────────────────────┴───────────shape_hash─┴─outcome────┴──────c─┴────gb─┴─rows_call─┴─res_call─┴───p95max─┘
+

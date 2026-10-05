@@ -1,0 +1,59 @@
+-- 2026-10-05T09:44:07Z
+SELECT table, sum(rows) rows, count() parts, formatReadableSize(sum(bytes_on_disk)) disk, formatReadableSize(sum(data_uncompressed_bytes)) uncompressed, uniqExact(partition) partitions, min(modification_time) oldest_part, max(modification_time) newest_part FROM system.parts WHERE active AND database='pulse' AND table IN ('holder_state','holder_book','holder_book_meta','holder_snapshots') GROUP BY table ORDER BY table
+-- output:
+   ┌─table────────────┬──────rows─┬─parts─┬─disk───────┬─uncompressed─┬─partitions─┬─────────oldest_part─┬─────────newest_part─┐
+1. │ holder_book      │    451705 │     6 │ 21.92 MiB  │ 45.61 MiB    │          1 │ 2026-10-05 06:47:48 │ 2026-10-05 09:24:22 │
+2. │ holder_book_meta │   2430465 │     7 │ 143.03 MiB │ 200.12 MiB   │          1 │ 2026-09-04 00:21:10 │ 2026-10-05 09:44:09 │
+3. │ holder_snapshots │   1609901 │     8 │ 467.78 MiB │ 1.23 GiB     │          1 │ 2026-08-03 17:37:34 │ 2026-10-05 09:43:43 │
+4. │ holder_state     │ 170410933 │    10 │ 9.27 GiB   │ 20.13 GiB    │          1 │ 2026-10-03 13:14:32 │ 2026-10-05 09:44:09 │
+   └──────────────────┴───────────┴───────┴────────────┴──────────────┴────────────┴─────────────────────┴─────────────────────┘
+
+-- 2026-10-05T09:44:10Z
+SELECT name, engine, partition_key, sorting_key, extract(engine_full,'TTL [^S]*') ttl FROM system.tables WHERE database='pulse' AND name IN ('holder_state','holder_book','holder_book_meta','holder_snapshots') FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:          holder_book
+engine:        MergeTree
+partition_key: 
+sorting_key:   mint, snap_ts, owner
+ttl:           TTL toDateTime(snap_ts) + toIntervalHour(2) 
+
+Row 2:
+──────
+name:          holder_book_meta
+engine:        ReplacingMergeTree
+partition_key: 
+sorting_key:   mint
+ttl:           
+
+Row 3:
+──────
+name:          holder_snapshots
+engine:        ReplacingMergeTree
+partition_key: 
+sorting_key:   mint, ts
+ttl:           
+
+Row 4:
+──────
+name:          holder_state
+engine:        ReplacingMergeTree
+partition_key: 
+sorting_key:   mint, owner
+ttl:           
+
+-- 2026-10-05T09:44:12Z
+SELECT toDate(event_time) d, extract(query,'INSERT INTO (?:pulse\\.)?(\\w+)') t, count() inserts, sum(written_rows) rows_written, round(sum(written_bytes)/1e6) mb FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time>='2026-10-04 08:00:00' AND event_time<'2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Insert' AND hasAny(tables,['pulse.holder_state','pulse.holder_book','pulse.holder_book_meta','pulse.holder_snapshots']) GROUP BY 1,2 ORDER BY 2,1
+-- output:
+   ┌──────────d─┬─t────────────────┬─inserts─┬─rows_written─┬───mb─┐
+1. │ 2026-10-04 │ holder_book      │     791 │      1452255 │  177 │
+2. │ 2026-10-05 │ holder_book      │     691 │       490229 │   60 │
+3. │ 2026-10-04 │ holder_book_meta │   11935 │       436623 │   48 │
+4. │ 2026-10-05 │ holder_book_meta │    5954 │       193132 │   21 │
+5. │ 2026-10-04 │ holder_snapshots │    1496 │         2453 │    3 │
+6. │ 2026-10-05 │ holder_snapshots │     633 │         2089 │    1 │
+7. │ 2026-10-04 │ holder_state     │   11729 │     39778089 │ 5360 │
+8. │ 2026-10-05 │ holder_state     │    5894 │     14556195 │ 1962 │
+   └────────────┴──────────────────┴─────────┴──────────────┴──────┘
+

@@ -1,0 +1,14 @@
+### 2026-10-05T09:42:38Z
+SQL: WITH 453201215 + 13321*(toUnixTimestamp(event_time)-toUnixTimestamp('2026-10-04 08:30:00'))/3600 AS tip, toUInt64OrZero(extract(query, 'slot >= (\\d+)')) AS f, toUInt64OrZero(extract(query, 'slot <= (\\d+)')) AS t, (tip - f)/13321 AS age_h SELECT multiIf(age_h<0.25,'a <15min', age_h<1,'b 15-60min', age_h<6,'c 1-6h', age_h<24,'d 6-24h', age_h<72,'e 1-3d', age_h<168,'f 3-7d', age_h<720,'g 7-30d','h >30d') age, count() calls, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(countIf(result_rows=0)/count(),2) zero, round(avg(t-f)) avg_span, round(quantile(0.5)(query_duration_ms)) p50 FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097 GROUP BY age ORDER BY age
+--- output
+   ┌─age────────┬─calls─┬─mints─┬────gb─┬─rows_call─┬─zero─┬─avg_span─┬─p50─┐
+1. │ a <15min   │   188 │   130 │  12.3 │   1207569 │    1 │    27000 │ 149 │
+2. │ b 15-60min │    20 │    16 │   1.4 │   1278712 │    1 │    27000 │ 148 │
+3. │ c 1-6h     │    82 │    58 │   9.9 │   1592600 │ 0.57 │    21922 │ 173 │
+4. │ d 6-24h    │   173 │   122 │    24 │   1731717 │ 0.33 │    19660 │ 180 │
+5. │ e 1-3d     │   174 │   131 │  25.7 │   1746788 │ 0.53 │    24088 │ 200 │
+6. │ f 3-7d     │   178 │   114 │  18.2 │   1518759 │ 0.66 │    24347 │ 186 │
+7. │ g 7-30d    │  6373 │  4995 │ 667.2 │   1496160 │ 0.42 │    20335 │ 194 │
+8. │ h >30d     │  9964 │  5645 │ 952.2 │   1428916 │ 0.65 │    22242 │ 211 │
+   └────────────┴───────┴───────┴───────┴───────────┴──────┴──────────┴─────┘
+

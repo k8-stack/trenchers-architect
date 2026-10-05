@@ -1,0 +1,10 @@
+=== EXPLAIN ESTIMATE of the 2,000-mint sample read on pulse.creates (IN list elided; mints in sample_create_anchor.txt of scratch) ===
+pulse	creates	7	4406206	543
+
+=== Age of the token (pulse.creates min(block_time)) at the moment of its FIRST lookup in the window; random samples of <=2,000 single-mint lookups per arm. SQL per arm: SELECT mint, toUnixTimestamp(min(block_time)), min(slot) FROM pulse.creates WHERE mint IN (<sample>) GROUP BY mint ===
+create_anchor 2000 {'>7d': '1729 (86%)', 'slot0 (estimated row)': '200 (10%)', '1-7d': '40 (2%)', '1-24h': '31 (2%)'}
+genesis 2000 {'>7d': '1807 (90%)', 'slot0 (estimated row)': '192 (10%)', '10m-1h': '1 (0%)'}
+ident_rung2 1956 {'>7d': '1501 (77%)', '<1m': '374 (19%)', '1-10m': '56 (3%)', '10m-1h': '13 (1%)', 'slot0 (estimated row)': '11 (1%)', '1-24h': '1 (0%)'}
+card1 2000 {'<1m': '1304 (65%)', '>7d': '265 (13%)', '1-10m': '192 (10%)', 'no create row': '140 (7%)', '1-24h': '48 (2%)', '1-7d': '34 (2%)', '10m-1h': '15 (1%)', 'slot0 (estimated row)': '2 (0%)'}
+grad_slot 2000 {'>7d': '1680 (84%)', 'no create row': '135 (7%)', '10m-1h': '58 (3%)', 'slot0 (estimated row)': '51 (3%)', '1-10m': '34 (2%)', '<1m': '27 (1%)', '1-24h': '11 (1%)', '1-7d': '4 (0%)'}
+grad_time 2000 {'no create row': '1243 (62%)', '>7d': '750 (38%)', 'slot0 (estimated row)': '6 (0%)', '10m-1h': '1 (0%)'}

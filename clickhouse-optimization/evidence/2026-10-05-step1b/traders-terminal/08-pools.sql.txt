@@ -1,0 +1,54 @@
+-- 2026-10-05T09:49:25Z
+SELECT count() mints, sum(c) calls, quantiles(0.5,0.9,0.99)(c) q, max(c) mx, countIf(c=1) one, sum(zero) zero_calls, countIf(zero=c) mints_always_zero, sumIf(c, zero=c) calls_on_always_zero, round(sum(gb),1) gb FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() c, countIf(result_rows=0) zero, sum(read_bytes)/1e9 gb FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_pools %' AND normalized_query_hash IN (16909469088718270391,9171543720599533847) GROUP BY m)
+-- output:
+   ┌─mints─┬─calls─┬─q───────┬─mx─┬─one─┬─zero_calls─┬─mints_always_zero─┬─calls_on_always_zero─┬───gb─┐
+1. │   987 │  1653 │ [2,2,3] │  4 │ 361 │       1330 │               793 │                 1329 │ 92.4 │
+   └───────┴───────┴─────────┴────┴─────┴────────────┴───────────────────┴──────────────────────┴──────┘
+
+-- 2026-10-05T09:49:27Z
+SELECT m, count() n, quantiles(0.1,0.5,0.9)(gap) q_gap_s, min(t) t0, max(t) t1 FROM (SELECT m, event_time t, dateDiff('second', lagInFrame(event_time) OVER (PARTITION BY m ORDER BY event_time), event_time) gap, row_number() OVER (PARTITION BY m ORDER BY event_time) rn FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_pools %' AND normalized_query_hash=13158835745954629272)) WHERE rn>1 GROUP BY m ORDER BY n DESC LIMIT 12
+-- output:
+    ┌─m────────────────────────────────────────────┬─n─┬─q_gap_s────────────────────────────────────┬──────────────────t0─┬──────────────────t1─┐
+ 1. │ Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8  │ 4 │ [21.6,385,4243.500000000001]               │ 2026-10-04 13:37:37 │ 2026-10-04 15:25:53 │
+ 2. │ DJTu7vi8norVzdVAffgvb39VP7wjKeTsgaMBJrzfxvoF │ 4 │ [41.6,488.5,4140.000000000001]             │ 2026-10-04 13:49:45 │ 2026-10-04 15:24:34 │
+ 3. │ 8WRuTwhnn2VjWD4ZzL5qsxwDMif2f6gcS5BAHdrHorbj │ 3 │ [170,842,4718.8]                           │ 2026-10-04 13:49:43 │ 2026-10-04 15:24:33 │
+ 4. │ 6UrTPfW43uuVTLPgjvxA31n6aRJNKXBJ4P9U2ZbVjups │ 3 │ [1661,5765,19002.600000000002]             │ 2026-10-04 13:50:12 │ 2026-10-04 21:38:09 │
+ 5. │ BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy │ 3 │ [171.8,743,4700.6]                         │ 2026-10-04 13:37:28 │ 2026-10-04 15:24:41 │
+ 6. │ GFkfaUEJApu9Jf2AmAN2hgk5SteXRXJ19opJoL5bZwKw │ 3 │ [209.60000000000002,624,4723.200000000001] │ 2026-10-04 13:39:33 │ 2026-10-04 15:25:45 │
+ 7. │ DSpTnF6Y8PKK6G3fS32UvWYzwyDyqDGiueYwkXyYBAGS │ 3 │ [1751.4,5765,18997]                        │ 2026-10-04 13:50:10 │ 2026-10-04 21:38:00 │
+ 8. │ TKLSidmLVt3cqGaaodG8tyRzoANfQwoh67AccjmubeZ  │ 2 │ [1248.1,3248.5,5248.900000000001]          │ 2026-10-04 13:50:02 │ 2026-10-04 15:25:51 │
+ 9. │ ATprubc2PbQAgXrfXiUqRY6DaQv3Q85MgsBjbRJFpump │ 2 │ [647.1,859.5,1071.9]                       │ 2026-10-04 21:56:43 │ 2026-10-04 22:06:37 │
+10. │ 8qJEJKghBuYmX2UpQzDq8XCn9Z8axq6CatbgYNroBAGS │ 2 │ [647.4000000000001,869,1090.6000000000001] │ 2026-10-04 21:57:11 │ 2026-10-04 22:07:03 │
+11. │ CpezCgrbMiFQmeaLwo9d2uzzxX6asHM7p9MD6Ni9jups │ 2 │ [1138.2,3187,5235.8]                       │ 2026-10-04 13:50:00 │ 2026-10-04 15:25:48 │
+12. │ C2Fv8F13Sktz3iE87WBadBuKMX9pHH9rurXf9NJFjups │ 2 │ [647,859,1071]                             │ 2026-10-04 21:56:43 │ 2026-10-04 22:06:37 │
+    └──────────────────────────────────────────────┴───┴────────────────────────────────────────────┴─────────────────────┴─────────────────────┘
+
+-- 2026-10-05T09:49:29Z
+SELECT uniqExact(m) mints, count() c, uniqExact(m, res) distinct_answers FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, result_rows res FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_pools %' AND normalized_query_hash=13158835745954629272)
+-- output:
+   ┌─mints─┬────c─┬─distinct_answers─┐
+1. │   982 │ 1651 │              982 │
+   └───────┴──────┴──────────────────┘
+
+-- 2026-10-05T09:49:38Z
+SELECT toStartOfTenMinutes(event_time) t, count() c, uniqExact(extract(query, 'mint = \'([A-Za-z0-9]+)\'')) mints FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 10:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_pools %' AND normalized_query_hash=13158835745954629272 GROUP BY t HAVING c>=5 ORDER BY t
+-- output:
+   ┌───────────────────t─┬───c─┬─mints─┐
+1. │ 2026-10-04 13:30:00 │  33 │    29 │
+2. │ 2026-10-04 13:40:00 │   6 │     6 │
+3. │ 2026-10-04 13:50:00 │  14 │    14 │
+4. │ 2026-10-04 15:20:00 │  21 │    19 │
+5. │ 2026-10-04 21:30:00 │ 327 │   325 │
+6. │ 2026-10-04 21:40:00 │  45 │    44 │
+7. │ 2026-10-04 21:50:00 │ 601 │   600 │
+8. │ 2026-10-04 22:00:00 │ 598 │   598 │
+   └─────────────────────┴─────┴───────┘
+
+-- 2026-10-05T09:49:40Z
+SELECT d, sum(c) calls, round(sum(b)/1e9,1) gb, max(c) max_hour FROM (SELECT toDate(hour) d, hour, sum(calls) c, sum(read_bytes) b FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape='terminal_pools' GROUP BY d, hour) GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─calls─┬────gb─┬─max_hour─┐
+1. │ 2026-10-03 │   892 │ 144.5 │      561 │
+2. │ 2026-10-04 │  3320 │    97 │     1953 │
+   └────────────┴───────┴───────┴──────────┘
+

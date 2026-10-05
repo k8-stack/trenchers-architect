@@ -1,0 +1,23 @@
+### 2026-10-05T09:48:42Z time=2026-10-05T08:00:00Z
+sum by (rung,verdict,outcome,source,route,reason) (increase(st_indexer_candle_day_verdicts_total{namespace="trenchers"}[24h]))
+--- output
+rung=1m,verdict=trusted 13.003462903786037
+rung=1m,verdict=untrusted 0
+rung=1s,verdict=trusted 0
+rung=1s,verdict=untrusted 0
+
+### 2026-10-05T09:48:44Z time=2026-10-05T08:00:00Z
+sum by (rung,route,reason,outcome) (increase(st_indexer_candle_trust_routes_total{namespace="trenchers"}[24h]))
+--- output
+route=extended 51.01358523792984
+route=inactive 120019.67349774227
+route=legacy_fallback 5127.7804793331015
+route=trusted_clamp 0
+route=within_legacy 11773.087877735325
+
+### 2026-10-05T09:48:45Z time=2026-10-05T08:00:00Z
+max by (rung) (st_indexer_candle_trusted_days{namespace="trenchers"})
+--- output
+rung=1m 335
+rung=1s 0
+

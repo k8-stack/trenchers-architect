@@ -1,0 +1,107 @@
+-- 2026-10-05T09:45:59Z
+SELECT normalized_query_hash h, lim, count() c, round(sum(read_bytes)/1e9,1) gb, countIf(result_rows=0) zero, countIf(result_rows>0 AND result_rows<lim) short, countIf(result_rows>=lim) full_page, round(avg(result_rows)) avg_res, round(avg(read_rows)) rows_pc, uniqExact(m) mints FROM (SELECT normalized_query_hash, toUInt32OrZero(extract(query, 'LIMIT (\\d+) SETTINGS')) lim, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, read_bytes, result_rows, read_rows FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %') GROUP BY h, lim ORDER BY c DESC
+-- output:
+    ┌────────────────────h─┬──lim─┬───c─┬────gb─┬─zero─┬─short─┬─full_page─┬─avg_res─┬──rows_pc─┬─mints─┐
+ 1. │ 10462213137540328635 │  200 │ 612 │  37.5 │    4 │   599 │         9 │     106 │   276407 │    11 │
+ 2. │ 12772677616054621985 │  200 │ 603 │ 272.6 │    4 │   361 │       238 │     156 │  3681524 │    11 │
+ 3. │ 10462213137540328635 │  100 │  32 │   0.4 │   20 │    12 │         0 │       8 │   151007 │    24 │
+ 4. │ 12772677616054621985 │  100 │  32 │   3.7 │    4 │    11 │        17 │      61 │  1144763 │    24 │
+ 5. │  4925061355766596654 │ 1000 │   5 │   0.2 │    3 │     2 │         0 │       1 │   503901 │     2 │
+ 6. │ 12772677616054621985 │    3 │   3 │   0.4 │    0 │     0 │         3 │       3 │  1474875 │     3 │
+ 7. │ 12772677616054621985 │    2 │   3 │   0.9 │    0 │     0 │         3 │       2 │  3161099 │     2 │
+ 8. │ 10462213137540328635 │    3 │   3 │     0 │    3 │     0 │         0 │       0 │        0 │     3 │
+ 9. │ 10462213137540328635 │    2 │   3 │     0 │    1 │     2 │         0 │       1 │    21845 │     2 │
+10. │ 12772677616054621985 │    4 │   2 │   0.1 │    0 │     0 │         2 │       4 │   602702 │     2 │
+11. │ 10462213137540328635 │    4 │   2 │     0 │    2 │     0 │         0 │       0 │        0 │     2 │
+12. │ 10462213137540328635 │   10 │   1 │     0 │    0 │     1 │         0 │       5 │   452358 │     1 │
+13. │ 14553246281662586114 │  200 │   1 │   3.8 │    1 │     0 │         0 │       0 │ 17358849 │     1 │
+14. │ 12772677616054621985 │    5 │   1 │     0 │    1 │     0 │         0 │       0 │   546781 │     1 │
+15. │ 12772677616054621985 │   10 │   1 │   0.5 │    0 │     0 │         1 │      10 │  5208332 │     1 │
+16. │ 10462213137540328635 │    5 │   1 │     0 │    1 │     0 │         0 │       0 │    30206 │     1 │
+    └──────────────────────┴──────┴─────┴───────┴──────┴───────┴───────────┴─────────┴──────────┴───────┘
+
+-- 2026-10-05T09:46:04Z
+SELECT count() mints, sum(c) calls, quantiles(0.5,0.9,0.99)(c) q, max(c) mx, countIf(c=1) one, sumIf(c,c>=5) calls_5plus, countIf(c>=5) mints_5plus FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() c FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %' AND normalized_query_hash=12772677616054621985 GROUP BY m)
+-- output:
+   ┌─mints─┬─calls─┬─q────────────────────────┬──mx─┬─one─┬─calls_5plus─┬─mints_5plus─┐
+1. │    41 │   645 │ [1,22,191.6000000000002] │ 238 │  27 │         604 │           8 │
+   └───────┴───────┴──────────────────────────┴─────┴─────┴─────────────┴─────────────┘
+
+-- 2026-10-05T09:46:09Z
+SELECT m, count() c, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_pc, round(avg(result_rows)) res, min(event_time) t0, max(event_time) t1 FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, read_bytes, read_rows, result_rows, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %' AND normalized_query_hash=12772677616054621985) GROUP BY m ORDER BY c DESC LIMIT 15
+-- output:
+    ┌─m────────────────────────────────────────────┬───c─┬────gb─┬─rows_pc─┬─res─┬──────────────────t0─┬──────────────────t1─┐
+ 1. │ DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT │ 238 │ 234.8 │ 8047194 │ 200 │ 2026-10-04 09:44:22 │ 2026-10-04 10:43:36 │
+ 2. │ XscBXvXLer3Pxe3C4wmNQgPBzYBBTCoQLPeExycpump  │ 122 │  15.1 │  854711 │ 127 │ 2026-10-05 00:43:23 │ 2026-10-05 01:14:20 │
+ 3. │ SiocsdX19RTgNPSSFkZ9Ba68F5ATYKiEMfAWtdrpump  │  98 │    10 │  852355 │ 139 │ 2026-10-05 03:44:20 │ 2026-10-05 04:08:36 │
+ 4. │ jg9e96pK3QGj6mJPbCYXBZ12YPcUBP18zE3CZy2pump  │  94 │    10 │  879554 │ 130 │ 2026-10-05 02:44:20 │ 2026-10-05 03:07:35 │
+ 5. │ 9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh │  22 │   1.1 │  658110 │  92 │ 2026-10-05 07:44:20 │ 2026-10-05 07:49:35 │
+ 6. │ 9ydJ7eUZGbdHPWWo6xauw52xQY52z4kBfzEMfB2TndUN │  20 │   1.2 │  722466 │ 117 │ 2026-10-04 09:44:20 │ 2026-10-04 09:49:05 │
+ 7. │ EY8WqFMLF8Uux84yNJjSL4WTEio4wNH1KdQS9qWvz12b │   5 │   0.3 │  714848 │ 100 │ 2026-10-04 18:10:25 │ 2026-10-05 05:37:21 │
+ 8. │ 7DQAh2EDHKY3TmmSJDooSY5jKtFSj3sPXfNATyK4hQ5x │   5 │   0.2 │  654882 │ 100 │ 2026-10-04 18:10:24 │ 2026-10-05 05:37:21 │
+ 9. │ 4FfAcV1Trh8mnzVNaqWZqMwJzbo4KccRmnT2Moh8pump │   3 │   0.1 │  675321 │ 163 │ 2026-10-04 14:44:20 │ 2026-10-04 14:44:50 │
+10. │ 7TVAnDL1j1VVqCiUNEFLTQWCeAfeTGqoxuFg5yNJuXtT │   3 │   0.2 │  743709 │ 185 │ 2026-10-05 00:44:20 │ 2026-10-05 00:44:50 │
+11. │ 9a2vQG6eQGmdJqvrVuAtXpvMQMokhLf7FHW1QJGHFvWi │   2 │   0.5 │ 2904142 │   2 │ 2026-10-04 13:50:56 │ 2026-10-04 13:51:24 │
+12. │ 1hSYMKqV6Af8KhwEbF3r7zAPjApFbJh1WbRB6Jpmoon  │   2 │   0.1 │  546781 │   0 │ 2026-10-04 13:43:41 │ 2026-10-04 13:43:47 │
+13. │ B4KsyCAcB1hgXkswX8tmMJk4JX8aH2z5vWzZYSPgpump │   2 │   0.6 │ 3289578 │   2 │ 2026-10-04 13:51:09 │ 2026-10-04 13:51:23 │
+14. │ BMQaZTJymcZ5JUT8yyH37AbbLyK5hVxfr8RJL7BJBAGS │   2 │     0 │  398613 │   0 │ 2026-10-04 15:41:59 │ 2026-10-04 15:42:05 │
+15. │ FuSMXq47opM5TgKvcPjahuFpdeGpV5z4vbYQatwVpump │   1 │   0.9 │ 6399903 │ 100 │ 2026-10-04 21:34:54 │ 2026-10-04 21:34:54 │
+    └──────────────────────────────────────────────┴─────┴───────┴─────────┴─────┴─────────────────────┴─────────────────────┘
+
+-- 2026-10-05T09:46:13Z
+SELECT toStartOfHour(event_time) hr, count() c, round(sum(read_bytes)/1e9,1) gb FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 06:00:00' AND event_time < '2026-10-05 10:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %' GROUP BY hr ORDER BY hr
+-- output:
+    ┌──────────────────hr─┬───c─┬───gb─┐
+ 1. │ 2026-10-04 06:00:00 │  17 │   10 │
+ 2. │ 2026-10-04 07:00:00 │ 150 │ 33.9 │
+ 3. │ 2026-10-04 08:00:00 │   4 │  0.1 │
+ 4. │ 2026-10-04 09:00:00 │ 170 │ 68.4 │
+ 5. │ 2026-10-04 10:00:00 │ 350 │  180 │
+ 6. │ 2026-10-04 13:00:00 │  18 │  1.4 │
+ 7. │ 2026-10-04 14:00:00 │   7 │  0.2 │
+ 8. │ 2026-10-04 15:00:00 │   6 │  0.1 │
+ 9. │ 2026-10-04 16:00:00 │   3 │  4.3 │
+10. │ 2026-10-04 17:00:00 │   8 │  0.3 │
+11. │ 2026-10-04 18:00:00 │  12 │  0.3 │
+12. │ 2026-10-04 20:00:00 │  14 │  0.3 │
+13. │ 2026-10-04 21:00:00 │  12 │  1.3 │
+14. │ 2026-10-04 22:00:00 │   2 │    0 │
+15. │ 2026-10-05 00:00:00 │ 134 │  9.9 │
+16. │ 2026-10-05 01:00:00 │ 118 │ 17.2 │
+17. │ 2026-10-05 02:00:00 │ 126 │  9.3 │
+18. │ 2026-10-05 03:00:00 │ 190 │ 16.3 │
+19. │ 2026-10-05 04:00:00 │  73 │  8.5 │
+20. │ 2026-10-05 05:00:00 │   4 │  0.1 │
+21. │ 2026-10-05 07:00:00 │  54 │    2 │
+22. │ 2026-10-05 08:00:00 │ 187 │ 40.6 │
+23. │ 2026-10-05 09:00:00 │  16 │  9.9 │
+    └─────────────────────┴─────┴──────┘
+
+-- 2026-10-05T09:46:43Z
+SELECT m, count() n, quantiles(0.1,0.5,0.9)(gap) q_gap_s, countIf(gap BETWEEN 13 AND 17) gap_15s, countIf(gap<13) lt13, countIf(gap>17 AND gap<=60) g17_60, countIf(gap>60) gt60 FROM (SELECT m, dateDiff('second', lagInFrame(event_time) OVER (PARTITION BY m ORDER BY event_time), event_time) gap, row_number() OVER (PARTITION BY m ORDER BY event_time) rn FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %' AND normalized_query_hash=10462213137540328635)) WHERE rn>1 GROUP BY m HAVING n>=5 ORDER BY n DESC
+-- output:
+   ┌─m────────────────────────────────────────────┬───n─┬─q_gap_s────┬─gap_15s─┬─lt13─┬─g17_60─┬─gt60─┐
+1. │ DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT │ 237 │ [15,15,15] │     237 │    0 │      0 │    0 │
+2. │ XscBXvXLer3Pxe3C4wmNQgPBzYBBTCoQLPeExycpump  │ 123 │ [15,15,15] │     122 │    0 │      1 │    0 │
+3. │ SiocsdX19RTgNPSSFkZ9Ba68F5ATYKiEMfAWtdrpump  │ 100 │ [15,15,15] │     100 │    0 │      0 │    0 │
+4. │ jg9e96pK3QGj6mJPbCYXBZ12YPcUBP18zE3CZy2pump  │  95 │ [15,15,15] │      95 │    0 │      0 │    0 │
+5. │ 9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh │  22 │ [15,15,15] │      22 │    0 │      0 │    0 │
+6. │ 9ydJ7eUZGbdHPWWo6xauw52xQY52z4kBfzEMfB2TndUN │  19 │ [15,15,15] │      19 │    0 │      0 │    0 │
+   └──────────────────────────────────────────────┴─────┴────────────┴─────────┴──────┴────────┴──────┘
+
+-- 2026-10-05T09:46:46Z
+SELECT event_time, result_rows, read_rows FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=tape_page %' AND normalized_query_hash=12772677616054621985 AND query LIKE '%DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT%' ORDER BY event_time LIMIT 12
+-- output:
+2026-10-04 09:44:22	200	7993321
+2026-10-04 09:44:36	200	7995435
+2026-10-04 09:44:51	200	8002771
+2026-10-04 09:45:06	200	8003420
+2026-10-04 09:45:21	200	8006707
+2026-10-04 09:45:36	200	8006707
+2026-10-04 09:45:51	200	8006707
+2026-10-04 09:46:06	200	8015112
+2026-10-04 09:46:21	200	8015112
+2026-10-04 09:46:36	200	8004188
+2026-10-04 09:46:51	200	8004188
+2026-10-04 09:47:06	200	8004188
+

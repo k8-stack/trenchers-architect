@@ -1,0 +1,12 @@
+### 2026-10-05T09:41:55Z
+SQL: SELECT normalized_query_hash h, type, exception_code ec, count() c, round(sum(read_bytes)/1e9,2) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res, quantiles(0.5,0.95,0.99)(query_duration_ms) q, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks']),1) marks, max(ProfileEvents['SelectedMarks']) maxmarks, round(avg(length(partitions)),2) nparts, any(tables) t, substring(any(query),1,160) q1 FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND log_comment LIKE 'shape=insider_graph%' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') GROUP BY h,type,ec ORDER BY c DESC LIMIT 30
+--- output
+   ┌────────────────────h─┬─type─────────────────────┬──ec─┬─────c─┬────gb─┬─rows_call─┬─res─┬─q───────────────────────────────┬─parts─┬─marks─┬─maxmarks─┬─nparts─┬─t──────────────────────┬─q1────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 11046772637843894870 │ QueryFinish              │   0 │ 12722 │ 33.67 │     49911 │   1 │ [8,21,71.09000000000015]        │   8.7 │   8.7 │       12 │      1 │ ['pulse.wallet_links'] │ SELECT count() FROM pulse.wallet_links WHERE wallet = 'GRGAUfVxC83SPRVyuXdWV6Xnop39PoNz4X4sRBizzqEK' AND funded_lamports IS NOT NULL FORMAT RowBinary
+ │
+2. │ 11046772637843894870 │ ExceptionWhileProcessing │ 159 │    19 │  0.03 │     28836 │   0 │ [2098,2575.499999999999,2802.3] │   8.8 │   8.8 │       11 │      1 │ ['pulse.wallet_links'] │ SELECT count() FROM pulse.wallet_links WHERE wallet = 'AmqiH3gSHNwdMxFZZc1rjV8WWFy7qD1ekExMir7UP69i' AND funded_lamports IS NOT NULL FORMAT RowBinary
+ │
+3. │ 11046772637843894870 │ ExceptionWhileProcessing │ 241 │     1 │     0 │     44988 │   0 │ [19,19,19]                      │     7 │     7 │        7 │      1 │ ['pulse.wallet_links'] │ SELECT count() FROM pulse.wallet_links WHERE wallet = 'Hw6UaHgBN9iEY7ZRmLtcPs1QJySo1v8m2Jyq7TpN4KE4' AND funded_lamports IS NOT NULL FORMAT RowBinary
+ │
+   └──────────────────────┴──────────────────────────┴─────┴───────┴───────┴───────────┴─────┴─────────────────────────────────┴───────┴───────┴──────────┴────────┴────────────────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

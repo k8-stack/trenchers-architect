@@ -1,0 +1,7 @@
+### 2026-10-05T09:46:54Z
+SQL: SELECT count() mints_both_days, countIf(r0 = r1) same_block_count, countIf(r0 != r1) different FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, maxIf(result_rows, event_time >= '2026-10-04 08:00:00') r1, maxIf(result_rows, event_time < '2026-10-04 08:00:00') r0, countIf(event_time >= '2026-10-04 08:00:00') d1, countIf(event_time < '2026-10-04 08:00:00') d0 FROM system.query_log WHERE event_date IN ('2026-10-03','2026-10-04','2026-10-05') AND event_time >= '2026-10-03 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097 GROUP BY mint HAVING d0>0 AND d1>0)
+--- output
+   ┌─mints_both_days─┬─same_block_count─┬─different─┐
+1. │            1214 │             1211 │         3 │
+   └─────────────────┴──────────────────┴───────────┘
+

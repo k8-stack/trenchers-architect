@@ -1,0 +1,14 @@
+### 2026-10-05T09:44:57Z
+SQL: SELECT toDate(hour) d, shape, sum(calls) calls, round(sum(read_bytes)/1e9) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-25 00:00:00' AND shape IN ('cohort_backfill','cohort_birth') GROUP BY d, shape ORDER BY shape, d
+--- output
+   ┌──────────d─┬─shape───────────┬─calls─┬───gb─┐
+1. │ 2026-10-02 │ cohort_backfill │  8256 │  402 │
+2. │ 2026-10-03 │ cohort_backfill │ 31781 │ 1634 │
+3. │ 2026-10-04 │ cohort_backfill │ 36271 │ 1948 │
+4. │ 2026-10-05 │ cohort_backfill │ 16128 │  972 │
+5. │ 2026-10-02 │ cohort_birth    │  4014 │  350 │
+6. │ 2026-10-03 │ cohort_birth    │ 15416 │ 1339 │
+7. │ 2026-10-04 │ cohort_birth    │ 17783 │ 1369 │
+8. │ 2026-10-05 │ cohort_birth    │  7874 │  477 │
+   └────────────┴─────────────────┴───────┴──────┘
+

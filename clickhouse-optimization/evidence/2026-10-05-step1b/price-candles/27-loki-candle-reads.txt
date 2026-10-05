@@ -1,0 +1,14 @@
+### 2026-10-05T09:50:26Z time=2026-10-05T08:00:00Z
+sum by (path) (count_over_time({namespace="trenchers", app="st-indexerd"} |= "terminal candle read" | regexp "path=\\\\?\"(?P<path>[a-z_-]+)" [24h]))
+--- output
+path=mv-empty 27666
+path=mv-hit 109204
+path=query-time 71
+
+### 2026-10-05T09:50:28Z time=2026-10-05T08:00:00Z
+sum by (tis, fb, neg) (count_over_time({namespace="trenchers", app="st-indexerd"} |= "terminal candle read" |= "mv-empty" | regexp "trades_in_span=(?P<tis>[A-Za-z()]+) fallback=(?P<fb>[a-z]+) probe_neg_cached=(?P<neg>[a-z]+)" [24h]))
+--- output
+fb=false,neg=false,tis=Some(false) 12441
+fb=false,neg=true,tis=Some(false) 15154
+fb=true,neg=false,tis=Some(true) 71
+

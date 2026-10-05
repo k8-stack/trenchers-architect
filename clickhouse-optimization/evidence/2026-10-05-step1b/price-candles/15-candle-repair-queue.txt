@@ -1,0 +1,125 @@
+### 2026-10-05T09:45:33Z
+SELECT name, type FROM system.columns WHERE database='pulse' AND table IN ('candle_repair_queue','trade_key_breaks','candle_day_trust') ORDER BY table, position LIMIT 60
+--- output
+    ┌─name─────────────┬─type───────────────────┐
+ 1. │ rung             │ LowCardinality(String) │
+ 2. │ day              │ UInt32                 │
+ 3. │ trusted          │ UInt8                  │
+ 4. │ formula_version  │ UInt32                 │
+ 5. │ source           │ LowCardinality(String) │
+ 6. │ detail           │ String                 │
+ 7. │ version          │ UInt64                 │
+ 8. │ source_watermark │ Int64                  │
+ 9. │ day              │ UInt32                 │
+10. │ mint             │ String                 │
+11. │ reason           │ LowCardinality(String) │
+12. │ state            │ LowCardinality(String) │
+13. │ attempts         │ UInt32                 │
+14. │ detail           │ String                 │
+15. │ ver              │ UInt64                 │
+16. │ chain            │ LowCardinality(String) │
+17. │ day              │ Date                   │
+18. │ mint             │ String                 │
+19. │ kind             │ LowCardinality(String) │
+20. │ slot             │ UInt64                 │
+21. │ signature        │ String                 │
+22. │ event_index      │ Int32                  │
+23. │ venue            │ LowCardinality(String) │
+24. │ kept             │ UInt8                  │
+25. │ other_mint       │ String                 │
+26. │ other_slot       │ UInt64                 │
+27. │ detected_at      │ DateTime64(3, 'UTC')   │
+    └──────────────────┴────────────────────────┘
+
+### 2026-10-05T09:45:35Z
+SELECT table, sum(rows) r, round(sum(bytes_on_disk)/1e6,1) mb, count() parts FROM system.parts WHERE database='pulse' AND table IN ('candle_repair_queue','trade_key_breaks','candle_day_trust','ingest_breaks','mint_price_summary','candle_repair_owner') AND active GROUP BY table LIMIT 10
+--- output
+   ┌─table───────────────┬───────r─┬────mb─┬─parts─┐
+1. │ candle_day_trust    │     340 │     0 │     2 │
+2. │ trade_key_breaks    │   47836 │   3.9 │     4 │
+3. │ ingest_breaks       │  242016 │     7 │     6 │
+4. │ candle_repair_queue │   19485 │   1.1 │     5 │
+5. │ candle_repair_owner │       1 │     0 │     1 │
+6. │ mint_price_summary  │ 2642001 │ 152.6 │     9 │
+   └─────────────────────┴─────────┴───────┴───────┘
+
+### 2026-10-05T09:45:46Z
+SELECT reason, state, count() ks, uniqExact(mint) mints, min(day) d0, max(day) d1, max(attempts) max_att FROM (SELECT day, mint, argMax(reason,ver) reason, argMax(state,ver) state, argMax(attempts,ver) attempts FROM pulse.candle_repair_queue GROUP BY day, mint) GROUP BY reason, state ORDER BY ks DESC LIMIT 30
+--- output
+    ┌─reason────────────┬─state──┬────ks─┬─mints─┬───────d0─┬───────d1─┬─max_att─┐
+ 1. │ phantom_finalized │ done   │ 13005 │  9850 │ 20260909 │ 20261004 │       3 │
+ 2. │ formula_0127      │ done   │  2014 │  1988 │ 20260922 │ 20260928 │       3 │
+ 3. │ fork_reinclusion  │ done   │  1462 │  1421 │ 20260927 │ 20261004 │       1 │
+ 4. │ phantom_finalized │ failed │  1437 │  1318 │ 20260922 │ 20260929 │       5 │
+ 5. │ formula_0122      │ done   │  1044 │   957 │ 20260922 │ 20260928 │       3 │
+ 6. │ fork_reinclusion  │ failed │   234 │   234 │ 20260926 │ 20260930 │       5 │
+ 7. │ formula_0127      │ failed │    86 │    86 │ 20260928 │ 20260928 │       5 │
+ 8. │ fork_reinclusion  │ queued │    61 │    61 │ 20261005 │ 20261005 │       0 │
+ 9. │ formula_0122      │ failed │    42 │    42 │ 20260928 │ 20260928 │       5 │
+10. │ fold_parity       │ done   │     1 │     1 │ 20261001 │ 20261001 │       0 │
+    └───────────────────┴────────┴───────┴───────┴──────────┴──────────┴─────────┘
+
+### 2026-10-05T09:45:47Z
+SELECT day, argMaxState, count() FROM (SELECT day, mint, argMax(reason,ver) r, argMax(state,ver) argMaxState FROM pulse.candle_repair_queue GROUP BY day, mint) WHERE day >= 20260925 GROUP BY day, argMaxState ORDER BY day LIMIT 40
+--- output
+    ┌──────day─┬─argMaxState─┬─count()─┐
+ 1. │ 20260925 │ done        │     447 │
+ 2. │ 20260925 │ failed      │      33 │
+ 3. │ 20260926 │ done        │     439 │
+ 4. │ 20260926 │ failed      │      73 │
+ 5. │ 20260927 │ failed      │     491 │
+ 6. │ 20260927 │ done        │     634 │
+ 7. │ 20260928 │ done        │     323 │
+ 8. │ 20260928 │ failed      │     183 │
+ 9. │ 20260929 │ failed      │     160 │
+10. │ 20260929 │ done        │    1514 │
+11. │ 20260930 │ failed      │      32 │
+12. │ 20260930 │ done        │     235 │
+13. │ 20261001 │ done        │     522 │
+14. │ 20261002 │ done        │    1662 │
+15. │ 20261003 │ done        │    1000 │
+16. │ 20261004 │ done        │    1268 │
+17. │ 20261005 │ queued      │      61 │
+    └──────────┴─────────────┴─────────┘
+
+### 2026-10-05T09:45:49Z
+SELECT day, kind, count() rows_, uniqExact(mint) mints, uniqExact(mint, day) keys FROM pulse.trade_key_breaks WHERE day >= '2026-09-25' GROUP BY day, kind ORDER BY day, kind LIMIT 40
+--- output
+    ┌────────day─┬─kind─────────────┬─rows_─┬─mints─┬─keys─┐
+ 1. │ 2026-09-26 │ fork_reinclusion │   424 │   102 │  102 │
+ 2. │ 2026-09-26 │ key_collision    │  7462 │   500 │  500 │
+ 3. │ 2026-09-27 │ fork_reinclusion │   406 │    96 │   96 │
+ 4. │ 2026-09-27 │ key_collision    │ 11520 │   684 │  684 │
+ 5. │ 2026-09-28 │ fork_reinclusion │   890 │    88 │   88 │
+ 6. │ 2026-09-28 │ key_collision    │  2216 │   459 │  459 │
+ 7. │ 2026-09-29 │ fork_reinclusion │  1600 │   217 │  217 │
+ 8. │ 2026-09-29 │ key_collision    │  3550 │   458 │  458 │
+ 9. │ 2026-09-30 │ fork_reinclusion │  1892 │   267 │  267 │
+10. │ 2026-09-30 │ key_collision    │  5956 │   394 │  394 │
+11. │ 2026-10-01 │ fork_reinclusion │  5586 │   522 │  522 │
+12. │ 2026-10-02 │ fork_reinclusion │  2682 │   250 │  250 │
+13. │ 2026-10-03 │ fork_reinclusion │  1872 │   236 │  236 │
+14. │ 2026-10-04 │ fork_reinclusion │  1446 │   253 │  253 │
+15. │ 2026-10-05 │ fork_reinclusion │   334 │    61 │   61 │
+    └────────────┴──────────────────┴───────┴───────┴──────┘
+
+### 2026-10-05T09:45:51Z
+SELECT argMax(detail,ver) detail, argMax(reason,ver) reason, argMax(state,ver) st FROM pulse.candle_repair_queue WHERE day = 20261003 GROUP BY day, mint LIMIT 6
+--- output
+   ┌─detail─────────────────────────────────────────────────┬─reason────────────┬─st───┐
+1. │ rebuilt and verified: trades=379 buys=209 sells=170    │ fork_reinclusion  │ done │
+2. │ rebuilt and verified: trades=2460 buys=1206 sells=1254 │ phantom_finalized │ done │
+3. │ rebuilt and verified: trades=860 buys=473 sells=387    │ phantom_finalized │ done │
+4. │ rebuilt and verified: trades=968 buys=504 sells=464    │ phantom_finalized │ done │
+5. │ rebuilt and verified: trades=986 buys=501 sells=485    │ fork_reinclusion  │ done │
+6. │ rebuilt and verified: trades=3755 buys=2153 sells=1602 │ phantom_finalized │ done │
+   └────────────────────────────────────────────────────────┴───────────────────┴──────┘
+
+### 2026-10-05T09:48:22Z
+SELECT toDate(fromUnixTimestamp64Milli(toInt64(intDiv(ver,1024)))) queued_on, reason, count() rows_, uniqExact(day, mint) keys FROM pulse.candle_repair_queue WHERE state='queued' AND intDiv(ver,1024) > 1790000000000 GROUP BY queued_on, reason ORDER BY queued_on, reason LIMIT 40
+--- output
+   ┌──queued_on─┬─reason────────────┬─rows_─┬─keys─┐
+1. │ 2026-10-05 │ fork_reinclusion  │    61 │   61 │
+2. │ 2026-10-05 │ phantom_finalized │    96 │   96 │
+   └────────────┴───────────────────┴───────┴──────┘
+

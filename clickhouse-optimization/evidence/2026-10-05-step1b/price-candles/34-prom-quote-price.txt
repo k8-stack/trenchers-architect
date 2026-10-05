@@ -1,0 +1,15 @@
+### 2026-10-05T09:56:14Z time=2026-10-05T08:00:00Z
+sum by (source,rung,outcome,verdict,reason) (increase(quote_price_verdict_total{namespace="trenchers"}[24h]))
+--- output
+ 4382321.293977874
+
+### 2026-10-05T09:56:14Z time=2026-10-05T08:00:00Z
+avg_over_time(quote_price_wanted_assets{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 832.6024305555555
+
+### 2026-10-05T09:56:15Z time=2026-10-05T08:00:00Z
+avg_over_time(quote_price_published_assets{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 1669.8815972222221
+

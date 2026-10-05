@@ -1,0 +1,10 @@
+### 2026-10-05T09:44:59Z
+SQL: SELECT countIf(d1>0) mints_window, countIf(d0>0) mints_prev_day, countIf(d1>0 AND d0>0) asked_both_days, sumIf(d1, d1>0 AND d0>0) window_calls_for_mints_also_asked_prev_day FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, countIf(event_time >= '2026-10-04 08:00:00') d1, countIf(event_time < '2026-10-04 08:00:00') d0 FROM system.query_log WHERE event_date IN ('2026-10-03','2026-10-04','2026-10-05') AND event_time >= '2026-10-03 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097 GROUP BY mint) FORMAT Vertical
+--- output
+Row 1:
+──────
+mints_window:                               11179
+mints_prev_day:                             9844
+asked_both_days:                            1214
+window_calls_for_mints_also_asked_prev_day: 3107
+

@@ -1,0 +1,121 @@
+=== 2026-10-05T09:44:59Z SQL ===
+SELECT database, table, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk, formatReadableSize(sum(data_uncompressed_bytes)) raw, formatReadableSize(sum(primary_key_bytes_in_memory)) pk, min(min_time) mint, max(max_time) maxt, uniqExact(partition) partitions FROM system.parts WHERE active AND ((database='pulse' AND table IN ('creates','graduations','token_card')) OR (database='wt' AND table='token_identity')) GROUP BY 1,2 FORMAT PrettyCompactMonoBlock
+--- output ---
+   ┌─database─┬─table──────────┬─parts─┬────rows─┬─disk───────┬─raw────────┬─pk─────────┬────────────────mint─┬────────────────maxt─┬─partitions─┐
+1. │ wt       │ token_identity │     7 │  592011 │ 78.16 MiB  │ 146.13 MiB │ 30.59 KiB  │ 1970-01-01 00:00:00 │ 1970-01-01 00:00:00 │          1 │
+2. │ pulse    │ token_card     │    12 │ 3257699 │ 777.58 MiB │ 1.11 GiB   │ 169.24 KiB │ 1970-01-01 00:00:00 │ 1970-01-01 00:00:00 │          1 │
+3. │ pulse    │ creates        │    10 │ 4406004 │ 1.25 GiB   │ 1.18 GiB   │ 28.68 KiB  │ 1970-01-01 00:00:00 │ 1970-01-01 00:00:00 │          1 │
+4. │ pulse    │ graduations    │     9 │  359658 │ 50.86 MiB  │ 55.13 MiB  │ 3.04 KiB   │ 1970-01-01 00:00:00 │ 1970-01-01 00:00:00 │          1 │
+   └──────────┴────────────────┴───────┴─────────┴────────────┴────────────┴────────────┴─────────────────────┴─────────────────────┴────────────┘
+
+=== 2026-10-05T09:45:01Z SQL ===
+SELECT database, name, engine, partition_key, sorting_key, primary_key FROM system.tables WHERE (database='pulse' AND name IN ('creates','graduations','token_card')) OR (database='wt' AND name='token_identity') FORMAT Vertical
+--- output ---
+Row 1:
+──────
+database:      pulse
+name:          creates
+engine:        ReplacingMergeTree
+partition_key: tuple()
+sorting_key:   mint
+primary_key:   mint
+
+Row 2:
+──────
+database:      pulse
+name:          graduations
+engine:        ReplacingMergeTree
+partition_key: tuple()
+sorting_key:   mint
+primary_key:   mint
+
+Row 3:
+──────
+database:      pulse
+name:          token_card
+engine:        ReplacingMergeTree
+partition_key: tuple()
+sorting_key:   chain, mint
+primary_key:   chain, mint
+
+Row 4:
+──────
+database:      wt
+name:          token_identity
+engine:        ReplacingMergeTree
+partition_key: 
+sorting_key:   mint
+primary_key:   mint
+
+=== 2026-10-05T09:45:04Z SQL ===
+SELECT table, name, type, formatReadableSize(data_compressed_bytes) c FROM system.columns WHERE (database='pulse' AND table IN ('creates','graduations','token_card')) OR (database='wt' AND table='token_identity') ORDER BY table, position FORMAT TSV
+--- output ---
+creates	block_time	DateTime64(3, \'UTC\')	22.07 MiB
+creates	slot	UInt64	20.38 MiB
+creates	signature	String	368.52 MiB
+creates	mint	String	176.78 MiB
+creates	creator	String	167.66 MiB
+creates	name	String	47.39 MiB
+creates	symbol	String	24.84 MiB
+creates	uri	String	169.33 MiB
+creates	ingest_time	DateTime64(3, \'UTC\')	12.23 MiB
+creates	venue	LowCardinality(String)	1.51 MiB
+graduations	block_time	DateTime64(3, \'UTC\')	1.41 MiB
+graduations	slot	UInt64	1.32 MiB
+graduations	signature	String	23.55 MiB
+graduations	mint	String	11.67 MiB
+graduations	version	LowCardinality(String)	126.92 KiB
+graduations	target_dex	LowCardinality(String)	137.63 KiB
+graduations	ingest_time	DateTime64(3, \'UTC\')	676.28 KiB
+graduations	venue	LowCardinality(String)	132.24 KiB
+token_card	chain	LowCardinality(String)	17.54 KiB
+token_card	mint	String	133.08 MiB
+token_card	ver	UInt64	15.29 MiB
+token_card	name	String	28.09 MiB
+token_card	symbol	String	16.17 MiB
+token_card	uri	String	119.53 MiB
+token_card	creator	String	116.78 MiB
+token_card	launchpad	LowCardinality(String)	1.51 MiB
+token_card	also_on	Array(LowCardinality(String))	725.51 KiB
+token_card	created_at	DateTime64(3)	18.25 MiB
+token_card	create_slot	UInt64	15.15 MiB
+token_card	creation_anchored	UInt8	903.11 KiB
+token_card	decimals	UInt8	333.60 KiB
+token_card	decimals_known	UInt8	241.54 KiB
+token_card	supply_raw	UInt128	8.25 MiB
+token_card	supply_resolved	UInt8	1.65 MiB
+token_card	token_program	LowCardinality(String)	117.28 KiB
+token_card	image_url	String	135.15 MiB
+token_card	description	String	65.37 MiB
+token_card	twitter	String	33.93 MiB
+token_card	website	String	29.60 MiB
+token_card	telegram	String	1.34 MiB
+token_card	dex_paid	UInt8	18.28 KiB
+token_card	dex_paid_at	DateTime	34.98 KiB
+token_card	lp_burned	UInt8	538.82 KiB
+token_card	graduated	UInt8	1.23 MiB
+token_card	graduated_at	DateTime64(3)	3.58 MiB
+token_card	identity_src	LowCardinality(String)	1.31 MiB
+token_card	identity_rank	UInt8	1.38 MiB
+token_card	updated_at	DateTime	10.80 MiB
+token_card	lp_burned_known	UInt8	619.93 KiB
+token_card	global_fees_paid_lamports	UInt64	577.88 KiB
+token_card	pool_fee_bps	Nullable(UInt32)	317.06 KiB
+token_card	pool_fee_venue	LowCardinality(String)	99.42 KiB
+token_card	pool_fee_at	DateTime64(3)	511.19 KiB
+token_identity	mint	String	15.01 MiB
+token_identity	ver	UInt64	1.69 MiB
+token_identity	symbol	String	2.43 MiB
+token_identity	name	String	4.56 MiB
+token_identity	image_uri	String	21.15 MiB
+token_identity	json_uri	String	16.97 MiB
+token_identity	decimals	UInt8	75.92 KiB
+token_identity	decimals_known	UInt8	2.34 KiB
+token_identity	supply_raw	UInt64	2.53 MiB
+token_identity	supply_known	UInt8	2.34 KiB
+token_identity	token_program	LowCardinality(String)	281.50 KiB
+token_identity	src	LowCardinality(String)	4.61 KiB
+token_identity	fetched_at	DateTime64(3, \'UTC\')	1.69 MiB
+token_identity	ingest_time	DateTime64(3, \'UTC\')	2.48 MiB
+token_identity	chain	LowCardinality(String)	4.51 KiB
+

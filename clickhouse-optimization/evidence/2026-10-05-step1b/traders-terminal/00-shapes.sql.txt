@@ -1,0 +1,90 @@
+-- 2026-10-05T09:40:03Z
+DESCRIBE ops.ch_query_shapes_hourly
+-- output:
+hour	DateTime					
+lane	LowCardinality(String)					
+outcome	LowCardinality(String)					
+main_table	LowCardinality(String)					
+query_kind	LowCardinality(String)					
+shape_hash	UInt64					
+bounded	UInt8					
+calls	UInt64					
+read_rows	UInt64					
+read_bytes	UInt64					
+result_rows	UInt64					
+written_rows	UInt64					
+azure_bytes	UInt64					
+azure_get	UInt64					
+cache_bytes	UInt64					
+duration_ms_sum	UInt64					
+duration_ms_p50	Float32					
+duration_ms_p95	Float32					
+duration_ms_p99	Float32					
+memory_peak_max	UInt64					
+shape	LowCardinality(String)	DEFAULT	\'\'			
+
+-- 2026-10-05T09:40:05Z
+SELECT shape, shape_hash, lane, main_table, outcome, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rpc, round(sum(result_rows)/sum(calls),1) res, max(duration_ms_p50) p50max, max(duration_ms_p95) p95max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND shape IN ('top_traders','tape_page','terminal_marks','terminal_pools','trader_funders','search_mint_in','pro_trader','api_kol_day_chunk') GROUP BY ALL ORDER BY shape, gb DESC
+-- output:
+    ┌─shape─────────────┬───────────shape_hash─┬─lane────────┬─main_table───────────────┬─outcome────┬────c─┬────gb─┬───────rpc─┬──────res─┬─p50max─┬──p95max─┐
+ 1. │ api_kol_day_chunk │  2664981656471057576 │ background  │ pulse.trades             │ finished   │  151 │ 174.6 │  10615566 │   1212.2 │   3574 │ 4631.75 │
+ 2. │ pro_trader        │ 13086636988112043344 │ background  │ pulse.trades             │ finished   │    4 │  99.2 │ 537259452 │ 265828.5 │  75204 │   75204 │
+ 3. │ pro_trader        │  3284519430078045384 │ background  │ pulse.trader_pnl_daily   │ finished   │    4 │  57.4 │ 102647095 │  42659.5 │ 116789 │  116789 │
+ 4. │ search_mint_in    │  5235889699860054325 │ interactive │ pulse.trades             │ finished   │ 5569 │ 277.7 │    684836 │        1 │    508 │     508 │
+ 5. │ search_mint_in    │ 17996985350667874194 │ interactive │ pulse.trades             │ finished   │ 1855 │  35.5 │    267710 │        1 │   3589 │    3589 │
+ 6. │ search_mint_in    │  5186047177868799494 │ interactive │ pulse.trades             │ finished   │  106 │  30.1 │   5367047 │        0 │    181 │  276.55 │
+ 7. │ search_mint_in    │  4908573425199552404 │ interactive │ pulse.token_card         │ finished   │ 7603 │  28.3 │      9156 │        1 │     50 │   161.2 │
+ 8. │ search_mint_in    │ 16126124945275394178 │ interactive │ pulse.holder_snapshots   │ finished   │ 7387 │  19.1 │     46604 │      0.6 │    8.5 │      29 │
+ 9. │ search_mint_in    │ 12301595352775682803 │ interactive │ pulse.trades             │ finished   │   64 │  17.6 │   5200665 │        0 │    161 │  208.75 │
+10. │ search_mint_in    │  4525123600151615312 │ interactive │ pulse.mint_price_summary │ finished   │ 7603 │  14.2 │     34262 │        1 │      9 │    24.1 │
+11. │ search_mint_in    │  8597736039892989476 │ interactive │ pulse.mint_price_summary │ finished   │ 7603 │  14.2 │     34262 │        1 │     23 │    52.5 │
+12. │ search_mint_in    │ 15151770874038818136 │ interactive │ pulse.trades             │ finished   │    4 │   2.1 │   9790102 │      0.2 │    229 │   270.7 │
+13. │ search_mint_in    │  4631151128938182603 │ interactive │ pulse.token_card         │ finished   │    7 │   0.7 │   3078029 │     16.6 │    195 │     292 │
+14. │ search_mint_in    │ 15304678035026368354 │ interactive │ pulse.trades             │ finished   │   11 │   0.4 │    493222 │      2.4 │    140 │   394.5 │
+15. │ search_mint_in    │  3307415862940815522 │ interactive │ pulse.mint_price_summary │ finished   │    5 │   0.1 │    435388 │     14.6 │   45.5 │   72.85 │
+16. │ search_mint_in    │  9090157125254981276 │ interactive │ pulse.holder_snapshots   │ finished   │    5 │   0.1 │    346410 │      2.8 │     23 │      28 │
+17. │ search_mint_in    │  3157299973960308221 │ interactive │ pulse.trades             │ finished   │    1 │     0 │    810420 │        2 │    162 │     162 │
+18. │ search_mint_in    │  1161536806816428682 │ interactive │ wt.token_identity        │ finished   │    3 │     0 │     11292 │      1.3 │    9.5 │   13.55 │
+19. │ search_mint_in    │   587057417043173276 │ interactive │ wt.token_identity        │ finished   │    1 │     0 │      4195 │        0 │      4 │       4 │
+20. │ search_mint_in    │  7666881288840429158 │ interactive │ pulse.token_card         │ finished   │    6 │     0 │      8226 │        1 │     11 │      11 │
+21. │ tape_page         │ 12772677616054621985 │ interactive │ pulse.trades             │ finished   │  645 │ 278.1 │   3530946 │    149.3 │    717 │  1096.4 │
+22. │ tape_page         │ 10462213137540328635 │ interactive │ pulse.trades             │ finished   │  654 │  37.9 │    266882 │     99.5 │  109.5 │  168.45 │
+23. │ tape_page         │ 14553246281662586114 │ interactive │ pulse.trades             │ timeout    │    1 │   3.8 │  17358849 │        0 │   5022 │    5022 │
+24. │ tape_page         │  4925061355766596654 │ interactive │ pulse.trades             │ finished   │    5 │   0.2 │    503901 │      0.8 │    469 │   675.1 │
+25. │ terminal_marks    │ 15698282723967061476 │ interactive │ pulse.trades             │ finished   │ 1400 │  91.8 │    539374 │     11.7 │   60.5 │  209.65 │
+26. │ terminal_marks    │   296781294273466048 │ interactive │ pulse.trades             │ finished   │ 1400 │  89.7 │    539361 │      8.6 │     72 │  270.05 │
+27. │ terminal_marks    │  8780282388546297646 │ interactive │ pulse.trades             │ finished   │  632 │  76.3 │   1076072 │      0.2 │    116 │  722.05 │
+28. │ terminal_marks    │   566562728274620874 │ interactive │ pulse.trades             │ finished   │  630 │  76.2 │   1062667 │      0.3 │     91 │  284.15 │
+29. │ terminal_marks    │  4647615219723036125 │ interactive │ pulse.trades             │ finished   │  982 │  30.3 │    271873 │        0 │     35 │   212.4 │
+30. │ terminal_marks    │  7791099215206535251 │ interactive │ pulse.trades             │ finished   │  982 │  29.6 │    271870 │        0 │     39 │     248 │
+31. │ terminal_marks    │ 15215250622953378706 │ interactive │ pulse.trades             │ finished   │  113 │  13.1 │    648206 │      0.4 │   1014 │    1014 │
+32. │ terminal_marks    │  4363728289484027786 │ interactive │ pulse.trades             │ finished   │  112 │  12.5 │    612180 │      0.5 │    402 │     402 │
+33. │ terminal_marks    │  8780282388546297646 │ interactive │ pulse.trades             │ read_limit │    9 │   9.7 │   5011480 │        0 │    656 │   674.9 │
+34. │ terminal_marks    │ 15215250622953378706 │ interactive │ pulse.trades             │ read_limit │    9 │   9.7 │   4649496 │        0 │    642 │   716.7 │
+35. │ terminal_marks    │  5334116266844709995 │ interactive │ pulse.trades             │ finished   │   90 │     7 │    886981 │      4.6 │    105 │   317.6 │
+36. │ terminal_marks    │ 10058085545847612202 │ interactive │ pulse.trades             │ finished   │   90 │   6.9 │    886981 │        4 │    160 │   442.8 │
+37. │ terminal_marks    │ 10840572397711604593 │ interactive │ pulse.trades             │ finished   │   47 │   1.5 │    263343 │      1.6 │   66.5 │   88.55 │
+38. │ terminal_marks    │  8062978196482087798 │ interactive │ pulse.trades             │ finished   │   47 │   1.5 │    263343 │      1.7 │     78 │      78 │
+39. │ terminal_marks    │  4450408069304037749 │ interactive │ pulse.graduations        │ finished   │  671 │   1.2 │     33534 │        1 │    4.5 │    13.4 │
+40. │ terminal_marks    │   566562728274620874 │ interactive │ pulse.trades             │ read_limit │    1 │   1.1 │   5802514 │        0 │    222 │     222 │
+41. │ terminal_marks    │   296781294273466048 │ interactive │ pulse.trades             │ read_limit │    1 │   1.1 │   5633580 │        0 │    311 │     311 │
+42. │ terminal_marks    │  7533557685715312390 │ interactive │ pulse.dex_orders         │ finished   │  702 │   0.3 │      7712 │      1.2 │      5 │      15 │
+43. │ terminal_marks    │ 15215250622953378706 │ interactive │ none                     │ read_limit │    2 │     0 │         0 │        0 │      9 │       9 │
+44. │ terminal_pools    │ 16909469088718270391 │ interactive │ pulse.trades             │ finished   │ 1641 │  88.5 │    552682 │      0.2 │  190.5 │  1118.4 │
+45. │ terminal_pools    │ 13158835745954629272 │ interactive │ pulse.pools              │ finished   │ 1651 │   4.5 │     32866 │      3.5 │     10 │    18.2 │
+46. │ terminal_pools    │  9171543720599533847 │ interactive │ pulse.trades             │ finished   │   12 │   3.9 │   3664022 │      0.7 │   32.5 │   369.3 │
+47. │ terminal_pools    │ 16502730370734266334 │ interactive │ pulse.pools              │ finished   │   12 │   0.1 │     43469 │      4.8 │     10 │      19 │
+48. │ terminal_pools    │ 11841199248161799836 │ interactive │ pulse.pools              │ finished   │    2 │     0 │     33386 │        0 │      5 │     5.9 │
+49. │ terminal_pools    │  2934370201094669117 │ interactive │ pulse.creates            │ finished   │    2 │     0 │     59078 │        1 │      5 │     5.9 │
+50. │ top_traders       │ 18058810767099546280 │ interactive │ pulse.trades             │ finished   │ 1184 │ 579.7 │   3676129 │   2016.5 │    468 │ 4930.75 │
+51. │ top_traders       │  3298931711411800697 │ interactive │ pulse.trades             │ finished   │ 1130 │ 456.7 │   2123905 │   2024.9 │    377 │  1825.5 │
+52. │ top_traders       │ 18058810767099546280 │ interactive │ pulse.trades             │ timeout    │   38 │ 289.3 │  42066049 │        0 │   8027 │  8040.2 │
+53. │ top_traders       │  8955655120319951342 │ interactive │ pulse.trades             │ finished   │   34 │  48.2 │  22899392 │   1729.5 │   5156 │    5156 │
+54. │ top_traders       │ 18058810767099546280 │ interactive │ pulse.trades             │ error      │    5 │  30.9 │  27755460 │        0 │   7944 │    7944 │
+55. │ top_traders       │  8955655120319951342 │ interactive │ pulse.trades             │ timeout    │    5 │  20.4 │  49185760 │        0 │   8224 │    8224 │
+56. │ top_traders       │  3298931711411800697 │ interactive │ pulse.trades             │ timeout    │    3 │  10.2 │  32403474 │        0 │   8011 │    8011 │
+57. │ trader_funders    │ 11767490714079191069 │ interactive │ pulse.wallet_links       │ finished   │ 1535 │ 216.2 │   1885943 │     66.5 │    203 │     491 │
+58. │ trader_funders    │ 11767490714079191069 │ interactive │ pulse.wallet_links       │ cancelled  │    2 │   0.2 │   1371301 │        0 │    277 │     277 │
+59. │ trader_funders    │  3982094720593789137 │ interactive │ pulse.wallet_links       │ finished   │    3 │     0 │     52800 │        1 │      8 │       8 │
+    └─shape─────────────┴───────────shape_hash─┴─lane────────┴─main_table───────────────┴─outcome────┴────c─┴────gb─┴───────rpc─┴──────res─┴─p50max─┴──p95max─┘
+

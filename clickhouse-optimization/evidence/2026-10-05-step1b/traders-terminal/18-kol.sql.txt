@@ -1,0 +1,7 @@
+-- 2026-10-05T09:52:11Z
+SELECT extract(query,'toYYYYMMDD\\(block_time\\) = (\\d+)') day, count() c, round(sum(read_bytes)/1e9,1) gb, min(read_rows) minrows, max(read_rows) maxrows, min(result_rows) minres, max(result_rows) maxres, min(event_time) t0, max(event_time) t1, length(extractAll(any(query),'\'[A-Za-z0-9]{32,44}\'')) wallets FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=api_kol_day_chunk %' GROUP BY day ORDER BY day
+-- output:
+   ┌─day─┬───c─┬────gb─┬─minrows─┬──maxrows─┬─minres─┬─maxres─┬──────────────────t0─┬──────────────────t1─┬─wallets─┐
+1. │     │ 151 │ 174.6 │   82741 │ 21154978 │     20 │   2605 │ 2026-10-04 08:03:46 │ 2026-10-05 07:55:47 │     109 │
+   └─────┴─────┴───────┴─────────┴──────────┴────────┴────────┴─────────────────────┴─────────────────────┴─────────┘
+

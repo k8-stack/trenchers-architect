@@ -1,0 +1,84 @@
+# 2026-10-05T09:47:28Z time=2026-10-05T08:00:00Z
+avg_over_time(sum(rt_rooms_active{namespace="trenchers"})[24h:5m])
+# output:
+1996.816 {}
+series: 1
+
+# 2026-10-05T09:47:29Z time=2026-10-05T08:00:00Z
+max_over_time(sum(rt_rooms_active{namespace="trenchers"})[24h:5m])
+# output:
+2001.0 {}
+series: 1
+
+# 2026-10-05T09:47:29Z time=2026-10-05T08:00:00Z
+avg_over_time(sum(rt_room_viewers{namespace="trenchers"})[24h:5m])
+# output:
+12.483 {}
+series: 1
+
+# 2026-10-05T09:47:30Z time=2026-10-05T08:00:00Z
+max_over_time(sum(rt_room_viewers{namespace="trenchers"})[24h:5m])
+# output:
+17.0 {}
+series: 1
+
+# 2026-10-05T09:47:31Z time=2026-10-05T08:00:00Z
+avg_over_time(sum(rt_interest_mints{namespace="trenchers"})[24h:5m])
+# output:
+116.705 {}
+series: 1
+
+# 2026-10-05T09:47:31Z time=2026-10-05T08:00:00Z
+sum by (source,reason,kind) (increase(rt_interest_mark_total{namespace="trenchers"}[24h]))
+# output:
+71535.839 {'source': 'other'}
+34461.966 {'source': 'snapshot'}
+11514.998 {'source': 'candles'}
+9695.366 {'source': 'ws'}
+2129.739 {'source': 'holders'}
+228.079 {'source': 'open'}
+series: 6
+
+# 2026-10-05T09:47:32Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(rt_viewer_open_total{namespace="trenchers"}[24h]))
+# output:
+11590.024 {'outcome': 'existing'}
+89.031 {'outcome': 'created'}
+50.013 {'outcome': 'unknown_mint'}
+0.0 {'outcome': 'no_room'}
+series: 4
+
+# 2026-10-05T09:47:40Z time=2026-10-05T08:00:00Z
+rt_room_viewers{namespace="trenchers"}
+# output:
+13.0 {'__name__': 'rt_room_viewers'}
+series: 1
+
+# 2026-10-05T09:47:40Z time=2026-10-05T08:00:00Z
+rt_room_viewer_keys{namespace="trenchers"}
+# output:
+14.0 {'__name__': 'rt_room_viewer_keys'}
+series: 1
+
+# 2026-10-05T09:47:41Z time=2026-10-05T08:00:00Z
+avg_over_time(sum by (canary) (ws_sessions_by_client{namespace="trenchers"})[24h:5m])
+# output:
+23.188 {'canary': 'false'}
+2.0 {'canary': 'true'}
+series: 2
+
+# 2026-10-05T09:47:42Z time=2026-10-05T08:00:00Z
+sum by (source) (increase(rt_room_interest_received_total{namespace="trenchers"}[24h]))
+# output:
+10968.807 {}
+series: 1
+
+# 2026-10-05T09:53:04Z time=2026-10-05T08:00:00Z
+sum by (reason,outcome,kind) (increase({__name__=~"rt_room(s)?_(created|evicted|closed|opened).*_total|rt_prewarm.*_total",namespace="trenchers"}[24h]))
+# output:
+66001.917 {}
+65338.4 {'reason': 'lru'}
+0.0 {'reason': 'explicit'}
+0.0 {'reason': 'lru_viewed'}
+series: 4
+

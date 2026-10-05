@@ -1,0 +1,19 @@
+## 2026-10-05T09:46:45Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[24h]))
+{"outcome":"no_row"}	27345.494963529003
+{"outcome":"filled_count"}	4317.499131642931
+{"outcome":"filled_top10_only"}	1618.5620006946856
+{"outcome":"nothing_usable"}	61.01624901007295
+{"outcome":"query_error"}	0
+{"outcome":"filled_dev_only"}	0
+
+## 2026-10-05T09:46:45Z time=2026-10-05T08:00:00Z
+sum by (lane,shape,result) (increase(st_indexer_ch_cache_requests_total{namespace="trenchers",shape=~".*holder.*"}[24h]))
+
+## 2026-10-05T09:46:46Z time=2026-10-05T08:00:00Z
+sum by (shape) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape=~"holder.*|search_mint_in"}[24h]))
+{"shape":"holder_book_meta_lookup"}	127224.1760465279
+{"shape":"holder_meta"}	64544.41125390761
+{"shape":"search_mint_in"}	37846.14102118791
+{"shape":"holder_state_owners"}	5740.994110655973
+

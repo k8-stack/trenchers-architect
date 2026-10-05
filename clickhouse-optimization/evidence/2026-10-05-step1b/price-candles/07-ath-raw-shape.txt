@@ -1,0 +1,18 @@
+### 2026-10-05T09:42:23Z
+SELECT normalized_query_hash h, any(substring(query, position(query,'FROM pulse.trades WHERE'), 330)) tail FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_seed %' AND has(tables,'pulse.trades') GROUP BY h LIMIT 5 FORMAT Vertical
+--- output
+Code: 62. DB::Exception: Syntax error: failed at position 386 ('FORMAT'): FORMAT PrettyCompactMonoBlock. Expected one of: SETTINGS, end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+
+### 2026-10-05T09:42:25Z
+SELECT multiIf(lo=0,'no_floor', age_d<1,'<1d', age_d<3,'1-3d', age_d<7,'3-7d', age_d<30,'7-30d', age_d<46,'30-46d','>=46d') floor_age, countIf(ceil>0) ceilinged, count() c, uniqExact(m) mints, round(sum(rb)/1e9,1) gb, round(avg(rr)) rows_call, countIf(ec!=0) failed FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toUInt32OrZero(extract(query, 'block_time >= toDateTime64\\((\\d+)')) lo, toUInt32OrZero(extract(query, 'block_time <=? toDateTime64\\((\\d+)')) ceil, (toUnixTimestamp(event_time)-lo)/86400 age_d, read_bytes rb, read_rows rr, exception_code ec FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=ath_seed %' AND query LIKE '%FROM pulse.trades%') GROUP BY floor_age ORDER BY gb DESC LIMIT 10
+--- output
+   ┌─floor_age─┬─ceilinged─┬────c─┬─mints─┬─────gb─┬─rows_call─┬─failed─┐
+1. │ >=46d     │      1500 │ 1521 │  1373 │ 1019.3 │  11627162 │    129 │
+2. │ 30-46d    │       308 │  309 │   262 │   61.8 │   3300173 │      3 │
+3. │ 7-30d     │        11 │   28 │    24 │   10.7 │   6133757 │      0 │
+4. │ no_floor  │         0 │    7 │     7 │    6.6 │  17938458 │      0 │
+5. │ <1d       │         0 │    2 │     2 │      0 │      3635 │      0 │
+   └───────────┴───────────┴──────┴───────┴────────┴───────────┴────────┘
+

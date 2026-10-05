@@ -1,0 +1,24 @@
+Consumer-side trace (delegated sub-agent, code read only; trenchers_fe HEAD 456f2638 branch main; backend af9b3b44b). Not re-verified line by line
+by the main investigation except: search-overlay.tsx has no holder/top10/dev field (grep, 0 hits); http_server.rs:7816; search_ch.rs:1555/2012/2650.
+
+1 Fields. Card Tier2 (registry/mod.rs:2616-2661): holder_count, dev_pct, top10_pct, sniper_pct, bundler_pct, bundler_count, insider_pct, ...
+  Pulse columns: WS push board_snapshot/board_tick on /pulse (FE hooks/use-trenches-feed.ts:10-15), 100 ms coalesce, no poll.
+  Discover: REST /discover/* + WS pulse_event; refetchInterval 30 s, staleTime 5 s (hooks/use-discover-feed.ts:32,93-95).
+  Terminal header: /terminal/{mint}/snapshot|open (RAM only, http_server.rs:6771-6790), /pulse/token/{mint} polled 30 s, room WS `cohorts`
+  frame on change (terminal/rooms.rs:1592-1605).
+  Bot watch cards: WS bot_watch_update.
+  Not consumed by the FE: holder-flow columns of /holders (computed from pulse.transfers on every call, http_server.rs:5924-5932);
+  room `holders` delta frame (no such kind in FE lib/terminal-room.ts:83-100); holder_distribution (hard-coded [] in lib/terminal-token.ts:165).
+2 Filters/gates. Pulse audit filters run client-side on the pushed card (lib/apply-trenches-stage-filters.ts:294-340).
+  Bot gates (st-sniper/src/bot_decision.rs:988-1095, 1677-1689) read SignalsStateCore from the indexer's signals:trades Redis pub/sub frame,
+  built from the RAM card (registry/mod.rs:12048-12065). No ClickHouse. Unknown value = gate skipped.
+3 Holders tab. GET /terminal/{mint}/holders (http_server.rs:7876, handler 5764): RAM ledger top_holders when is_holder_complete; otherwise
+  pulse.holder_book latest snapshot (written every 1800 s for opened + RAM-incomplete mints), else RAM. FE: fetch on mount, re-fetch on a
+  trade frame at most every 20 s (hooks/use-holders.ts:22,96-151).
+4 Search. Cold search only when warm hits < limit; fill_holder_metrics batched. FE search rows show market cap, 5m volume, liquidity; no
+  holder field. Single-mint cold card (search_ch.rs:2650) serves /pulse/token/{mint} and /terminal/{mint}/open for mints not in the registry.
+5 Holder history. None. FE grep for holderHistory|holders_change|holder_growth|holdersChart|holder_delta|holders_1h|holders_24h|
+  holderSparkline|holder_series|holder_timeline: 0 hits. Backend readers of pulse.holder_snapshots: search_ch.rs (latest per field) and
+  cohort_backfill.rs (ORDER BY ts DESC LIMIT 1). No route reads it as a series. st-api / st-ai / st-mcp: no reads of holder tables.
+6 Staleness. Unmeasured cohort % renders an absent glyph, never 0 (lib/cohort-risk.ts:22-76) and fails active filters; holder count hidden
+  when 0/absent; no re-request, waits for the next push.

@@ -1,0 +1,175 @@
+-- 2026-10-05T09:48:15Z
+SELECT normalized_query_hash h, count() c, round(avg(length(query))) qlen, any(substring(replaceRegexpAll(replaceRegexpAll(query,'IN \\((\'[A-Za-z0-9]+\',?\\s*){3,}\\)','IN (<WALLETS>)'),'SETTINGS.*','SETTINGS…'),1,1800)) q FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_marks %' GROUP BY h ORDER BY c DESC LIMIT 16
+-- output:
+Row 1:
+──────
+h:    296781294273466048
+c:    1401
+qlen: 27111
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN (<WALLETS>), ['sniper'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' AND block_time >= fromUnixTimestamp(1791165857) AND block_time <  fromUnixTimestamp(1791166166) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+Row 2:
+──────
+h:    15698282723967061476
+c:    1400
+qlen: 27129
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN (<WALLETS>), ['sniper'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' AND block_time >= fromUnixTimestamp(1791165857) AND block_time <  fromUnixTimestamp(1791166166) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+Row 3:
+──────
+h:    7791099215206535251
+c:    982
+qlen: 1229
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader IN ('FXV9YxykPeAx1aNUZ78vxRk1DpdSUvMVE8CTXssCqnfw'), ['wallet'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' AND block_time >= fromUnixTimestamp(1791165857) AND block_time <  fromUnixTimestamp(1791166166) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+
+Row 4:
+──────
+h:    4647615219723036125
+c:    982
+qlen: 1247
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader IN ('FXV9YxykPeAx1aNUZ78vxRk1DpdSUvMVE8CTXssCqnfw'), ['wallet'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' AND block_time >= fromUnixTimestamp(1791165857) AND block_time <  fromUnixTimestamp(1791166166) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+
+Row 5:
+──────
+h:    7533557685715312390
+c:    702
+qlen: 808
+q:    SELECT toInt64(toUnixTimestamp(payment_at)) AS payment_at, toInt64(toUnixTimestamp(observed_at)) AS observed_at, order_type FROM ( SELECT payment_at, observed_at, order_type FROM pulse.dex_orders WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' AND status = 'approved' ORDER BY payment_at DESC, observed_at DESC, order_type DESC LIMIT 64 ) ORDER BY payment_at ASC, observed_at ASC, order_type ASC SETTINGS…
+
+
+Row 6:
+──────
+h:    4450408069304037749
+c:    671
+qlen: 588
+q:    SELECT toInt64(toUnixTimestamp(min(block_time))) AS grad_ts, argMin(target_dex, block_time) AS target_dex FROM pulse.graduations WHERE mint = 'BWnQ3u41dE963P2mPwBMi8ieAmTMXStDXGVQzrTdpump' SETTINGS…
+
+
+Row 7:
+──────
+h:    8780282388546297646
+c:    641
+qlen: 1836
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader IN ('2XLtpyuMTxJCAaSnC26LNEWPfTt8CRnuYsEb3dWv7L8T','BQfgh1snxivWoEr4Kx9wkZ2WwG3xM6X2BeGmJ1qdVdWB'), ['wallet'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'CBwVyVboHULsxhocZopxdAtHPtJP2ojRWskbt5Tapump' AND block_time >= fromUnixTimestamp(1791167054) AND block_time <  fromUnixTimestamp(1791167177) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+
+Row 8:
+──────
+h:    566562728274620874
+c:    631
+qlen: 1863
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader IN ('2XLtpyuMTxJCAaSnC26LNEWPfTt8CRnuYsEb3dWv7L8T','BQfgh1snxivWoEr4Kx9wkZ2WwG3xM6X2BeGmJ1qdVdWB'), ['wallet'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'CBwVyVboHULsxhocZopxdAtHPtJP2ojRWskbt5Tapump' AND block_time >= fromUnixTimestamp(1791167054) AND block_time <  fromUnixTimestamp(1791167177) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+
+Row 9:
+───────
+h:    15215250622953378706
+c:    124
+qlen: 1186
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 60) * 60 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump' AND block_time >= fromUnixTimestamp(1791165240) AND block_time <  fromUnixTimestamp(1791168720) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+
+Row 10:
+───────
+h:    4363728289484027786
+c:    112
+qlen: 1204
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 60) * 60 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump' AND block_time >= fromUnixTimestamp(1791165240) AND block_time <  fromUnixTimestamp(1791168720) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+
+Row 11:
+───────
+h:    10058085545847612202
+c:    90
+qlen: 26527
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN ('BpmqDkGDfs1dgCq48HQM97uqLPYjWLWRz5RUZ1yFydZM'), ['sniper'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'D4UmNGzAXi3oseUphGUuVy8mniiFgwp6tPRWYJswpump' AND block_time >= fromUnixTimestamp(1791167075) AND block_time <  fromUnixTimestamp(1791167476) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+Row 12:
+───────
+h:    5334116266844709995
+c:    90
+qlen: 26546
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN ('BpmqDkGDfs1dgCq48HQM97uqLPYjWLWRz5RUZ1yFydZM'), ['sniper'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'D4UmNGzAXi3oseUphGUuVy8mniiFgwp6tPRWYJswpump' AND block_time >= fromUnixTimestamp(1791167075) AND block_time <  fromUnixTimestamp(1791167476) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+Row 13:
+───────
+h:    8062978196482087798
+c:    47
+qlen: 27177
+q:    SELECT bucket_ts, kind, ts, side_is_buy, trader, sol_amount, sig FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'HnXDnwTa68tRhLRZdJkVRLAeYrUkCYgFgDavtwD1pump' AND block_time >= fromUnixTimestamp(1791153914) AND block_time <  fromUnixTimestamp(1791154659) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) ORDER BY sol_amount DESC, ts DESC, sig ASC LIMIT 3 BY bucket_ts, kind SETTINGS…
+
+Row 14:
+───────
+h:    10840572397711604593
+c:    47
+qlen: 27158
+q:    SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1) * 1 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, signature AS sig, arrayJoin(arrayConcat(if(trader = creator, ['dev'], emptyArrayString()), if(trader IN (<WALLETS>), ['kol'], emptyArrayString()))) AS kind FROM ( SELECT block_time, side, trader, sol_amount_lamports, signature, creator, event_index FROM pulse.trades WHERE mint = 'HnXDnwTa68tRhLRZdJkVRLAeYrUkCYgFgDavtwD1pump' AND block_time >= fromUnixTimestamp(1791153914) AND block_time <  fromUnixTimestamp(1791154659) AND side IN ('buy', 'sell') LIMIT 1 BY signature, event_index )) GROUP BY bucket_ts, kind SETTINGS…
+
+-- 2026-10-05T09:48:34Z
+SELECT lane, part, count() c, round(sum(read_bytes)/1e9,1) gb, uniqExact(m) mints, uniqExact(m,f,t) distinct_ranges, round(100*countIf(result_rows=0)/count(),1) zero_pct, quantiles(0.5,0.9,0.99)(t-f) range_s, round(100*countIf(toUnixTimestamp(event_time)-t < 120)/count(),1) live_tail_pct, countIf(exception_code!=0) exc FROM (SELECT if(position(query, '[\'wallet\']')>0,'wallets','global') lane, if(position(query,'GROUP BY bucket_ts, kind SETTINGS')>0,'counts','tops') part, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toInt64OrZero(extract(query, 'block_time >= fromUnixTimestamp\\((\\d+)\\)')) f, toInt64OrZero(extract(query, 'block_time <  fromUnixTimestamp\\((\\d+)\\)')) t, toInt64OrZero(extract(query, '\\), (\\d+)\\) \\* ')) bsec, read_bytes, read_rows, result_rows, event_time, exception_code FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_marks %' AND query LIKE '%FROM pulse.trades%') GROUP BY lane, part ORDER BY lane, part
+-- output:
+   ┌─lane────┬─part───┬────c─┬────gb─┬─mints─┬─distinct_ranges─┬─zero_pct─┬─range_s───────────────────────┬─live_tail_pct─┬─exc─┐
+1. │ global  │ counts │ 1663 │ 122.1 │   285 │            1625 │     38.1 │ [315,3600,30000]              │          94.7 │  12 │
+2. │ global  │ tops   │ 1650 │   113 │   284 │            1616 │     37.6 │ [312,3000,30000]              │          94.7 │   0 │
+3. │ wallets │ counts │ 1622 │ 115.5 │   264 │            1566 │     98.5 │ [310,7534.500000000118,30000] │          94.3 │   9 │
+4. │ wallets │ tops   │ 1612 │ 107.5 │   263 │            1560 │     98.5 │ [307,3600,30000]              │          94.3 │   1 │
+   └─────────┴────────┴──────┴───────┴───────┴─────────────────┴──────────┴───────────────────────────────┴───────────────┴─────┘
+
+-- 2026-10-05T09:48:36Z
+SELECT lane, bsec, count() c, round(sum(read_bytes)/1e9,1) gb, quantiles(0.5,0.9)(t-f) range_s, round(avg(read_rows)) rows_pc FROM (SELECT if(position(query, '[\'wallet\']')>0,'wallets','global') lane, if(position(query,'GROUP BY bucket_ts, kind SETTINGS')>0,'counts','tops') part, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toInt64OrZero(extract(query, 'block_time >= fromUnixTimestamp\\((\\d+)\\)')) f, toInt64OrZero(extract(query, 'block_time <  fromUnixTimestamp\\((\\d+)\\)')) t, toInt64OrZero(extract(query, '\\), (\\d+)\\) \\* ')) bsec, read_bytes, read_rows, result_rows, event_time, exception_code FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_marks %' AND query LIKE '%FROM pulse.trades%') WHERE part='counts' GROUP BY lane, bsec ORDER BY c DESC LIMIT 20
+-- output:
+    ┌─lane────┬─bsec─┬────c─┬───gb─┬─range_s────────────────────┬─rows_pc─┐
+ 1. │ wallets │    1 │ 1383 │ 42.3 │ [258,1389.5999999999979]   │  272523 │
+ 2. │ global  │    1 │ 1368 │ 43.2 │ [254.5,1200.0999999999983] │  263233 │
+ 3. │ global  │   15 │  138 │ 46.1 │ [30000,30000]              │ 2748840 │
+ 4. │ wallets │   15 │  137 │ 47.7 │ [30000,30000]              │ 3030027 │
+ 5. │ global  │   60 │  130 │ 20.4 │ [3000,23280]               │ 1302319 │
+ 6. │ wallets │   60 │   73 │ 12.9 │ [16680,23388]              │ 1811812 │
+ 7. │ global  │ 3600 │   15 │ 10.9 │ [64800,75600]              │ 3162424 │
+ 8. │ wallets │ 3600 │   14 │ 10.8 │ [64800,74520]              │ 3621015 │
+ 9. │ wallets │  300 │    7 │  0.9 │ [285900,285900]            │ 1580651 │
+10. │ global  │  300 │    5 │  0.6 │ [285900,285900]            │ 1345352 │
+11. │ wallets │ 1800 │    4 │  0.1 │ [1800,1800]                │  105956 │
+12. │ global  │ 1800 │    3 │  0.1 │ [1800,1800]                │  106334 │
+13. │ global  │    5 │    3 │  0.3 │ [1575,8315]                │  994052 │
+14. │ wallets │    5 │    3 │  0.3 │ [1575,8315]                │  994052 │
+15. │ global  │   30 │    1 │  0.5 │ [8520,8520]                │ 2273372 │
+16. │ wallets │   30 │    1 │  0.5 │ [8520,8520]                │ 2273372 │
+    └─────────┴──────┴──────┴──────┴────────────────────────────┴─────────┘
+
+-- 2026-10-05T09:48:39Z
+SELECT lane, m, count() c, round(sum(read_bytes)/1e9,1) gb, uniqExact(f,t) ranges, min(event_time) t0, max(event_time) t1, round(100*countIf(result_rows=0)/count()) zero_pct FROM (SELECT if(position(query, '[\'wallet\']')>0,'wallets','global') lane, if(position(query,'GROUP BY bucket_ts, kind SETTINGS')>0,'counts','tops') part, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toInt64OrZero(extract(query, 'block_time >= fromUnixTimestamp\\((\\d+)\\)')) f, toInt64OrZero(extract(query, 'block_time <  fromUnixTimestamp\\((\\d+)\\)')) t, toInt64OrZero(extract(query, '\\), (\\d+)\\) \\* ')) bsec, read_bytes, read_rows, result_rows, event_time, exception_code FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_marks %' AND query LIKE '%FROM pulse.trades%') WHERE part='counts' GROUP BY lane, m ORDER BY c DESC LIMIT 20
+-- output:
+    ┌─lane────┬─m────────────────────────────────────────────┬───c─┬───gb─┬─ranges─┬──────────────────t0─┬──────────────────t1─┬─zero_pct─┐
+ 1. │ wallets │ G25uGyfC8ULpj9gsuTpiXEHU7SpinDFeXHVjTWxC5gan │ 100 │ 42.8 │     86 │ 2026-10-04 08:00:36 │ 2026-10-04 09:50:22 │      100 │
+ 2. │ global  │ G25uGyfC8ULpj9gsuTpiXEHU7SpinDFeXHVjTWxC5gan │  90 │ 40.5 │     84 │ 2026-10-04 08:00:36 │ 2026-10-04 09:50:21 │       63 │
+ 3. │ wallets │ BtmRMRazMTY2KqpbZkdFGrGJSm8rwLG744DV8Webpump │  60 │  2.3 │     60 │ 2026-10-04 23:08:30 │ 2026-10-04 23:22:43 │      100 │
+ 4. │ global  │ BtmRMRazMTY2KqpbZkdFGrGJSm8rwLG744DV8Webpump │  60 │  2.4 │     60 │ 2026-10-04 23:08:30 │ 2026-10-04 23:22:43 │        0 │
+ 5. │ global  │ 7PY1JDRyMykFM9tMVza94UG1zS5SZReiZ5H4tT1Dpump │  53 │  2.2 │     39 │ 2026-10-04 21:24:53 │ 2026-10-04 21:46:21 │       72 │
+ 6. │ wallets │ 7Pq3iMEa3D6wZhBwmxewRAEvC3ifmUdLMrbrwRTKpump │  46 │  0.9 │     46 │ 2026-10-04 19:51:10 │ 2026-10-04 20:01:57 │      100 │
+ 7. │ wallets │ 7PY1JDRyMykFM9tMVza94UG1zS5SZReiZ5H4tT1Dpump │  46 │  1.7 │     32 │ 2026-10-04 21:24:50 │ 2026-10-04 21:40:09 │      100 │
+ 8. │ global  │ 7Pq3iMEa3D6wZhBwmxewRAEvC3ifmUdLMrbrwRTKpump │  46 │  0.9 │     46 │ 2026-10-04 19:51:10 │ 2026-10-04 20:01:57 │       65 │
+ 9. │ global  │ 6PHzFRk2BxbBz4WMVV9Ze4HCe1ckA8GszcodpWEdpump │  39 │  0.4 │     39 │ 2026-10-04 19:18:17 │ 2026-10-04 19:34:27 │       97 │
+10. │ wallets │ H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas │  38 │  4.8 │     38 │ 2026-10-04 08:00:36 │ 2026-10-04 09:44:03 │      100 │
+11. │ global  │ H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas │  37 │  4.9 │     37 │ 2026-10-04 08:00:35 │ 2026-10-04 09:44:02 │       57 │
+12. │ wallets │ 6PHzFRk2BxbBz4WMVV9Ze4HCe1ckA8GszcodpWEdpump │  37 │  0.4 │     37 │ 2026-10-04 19:18:17 │ 2026-10-04 19:34:27 │      100 │
+13. │ wallets │ 2znyr6uk79b92wDS4x2idar6ASamEmr3GaBJ7Sievg6d │  36 │    2 │     36 │ 2026-10-04 18:02:37 │ 2026-10-04 18:18:42 │      100 │
+14. │ global  │ 2znyr6uk79b92wDS4x2idar6ASamEmr3GaBJ7Sievg6d │  36 │  2.1 │     36 │ 2026-10-04 18:02:37 │ 2026-10-04 18:18:42 │       50 │
+15. │ global  │ DdmbM4XGDaBQHttm7XTf1rLfkyLtmLix9T19Qj9qarT  │  35 │  0.3 │     35 │ 2026-10-04 17:30:55 │ 2026-10-04 17:38:46 │       97 │
+16. │ global  │ CSEd3Pi5WZL7w5vmwNjDVXv8poAqSv2Dn1as1erUpump │  35 │  0.4 │     35 │ 2026-10-05 01:10:21 │ 2026-10-05 01:52:26 │       23 │
+17. │ wallets │ DdmbM4XGDaBQHttm7XTf1rLfkyLtmLix9T19Qj9qarT  │  35 │  0.3 │     35 │ 2026-10-04 17:30:55 │ 2026-10-04 17:38:46 │      100 │
+18. │ wallets │ CSEd3Pi5WZL7w5vmwNjDVXv8poAqSv2Dn1as1erUpump │  34 │  0.2 │     34 │ 2026-10-05 01:10:21 │ 2026-10-05 01:17:28 │      100 │
+19. │ wallets │ Fbp5716FXsbmXGb1a73iVq4H21gmqocWFt8TeTk46NHg │  29 │  0.5 │     29 │ 2026-10-04 16:57:14 │ 2026-10-04 17:04:38 │      100 │
+20. │ global  │ Fbp5716FXsbmXGb1a73iVq4H21gmqocWFt8TeTk46NHg │  29 │  0.6 │     29 │ 2026-10-04 16:57:14 │ 2026-10-04 17:04:38 │       86 │
+    └─────────┴──────────────────────────────────────────────┴─────┴──────┴────────┴─────────────────────┴─────────────────────┴──────────┘
+
+-- 2026-10-05T09:48:44Z
+SELECT lane, count() mints, sum(c) reqs, quantiles(0.5,0.9,0.99)(c) q, max(c) mx FROM (SELECT lane, m, count() c FROM (SELECT if(position(query, '[\'wallet\']')>0,'wallets','global') lane, if(position(query,'GROUP BY bucket_ts, kind SETTINGS')>0,'counts','tops') part, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, toInt64OrZero(extract(query, 'block_time >= fromUnixTimestamp\\((\\d+)\\)')) f, toInt64OrZero(extract(query, 'block_time <  fromUnixTimestamp\\((\\d+)\\)')) t, toInt64OrZero(extract(query, '\\), (\\d+)\\) \\* ')) bsec, read_bytes, read_rows, result_rows, event_time, exception_code FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=terminal_marks %' AND query LIKE '%FROM pulse.trades%') WHERE part='counts' GROUP BY lane, m) GROUP BY lane
+-- output:
+   ┌─lane────┬─mints─┬─reqs─┬─q─────────────────────────────────────────┬──mx─┐
+1. │ global  │   285 │ 1663 │ [2,13.599999999999994,47.120000000000175] │  90 │
+2. │ wallets │   264 │ 1622 │ [3,14.700000000000017,46]                 │ 100 │
+   └─────────┴───────┴──────┴───────────────────────────────────────────┴─────┘
+

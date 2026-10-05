@@ -1,0 +1,8 @@
+### ops MCP db_query, platform_production, 2026-10-05 ~09:50Z
+SQL: SELECT run_state, paper_mode, count(*) bots, count(*) FILTER (WHERE (config->>'max_sniper_held_pct')::numeric < 100) sniper_gate, ... bundle_gate (max_bundle_supply_pct<100), insider_gate (max_insider_held_pct<100), dev_hold_gate (max_dev_holdings_pct_at_buy<100), any_cohort_gate, count(DISTINCT user_id) FILTER(any) users_any FROM bots GROUP BY 1,2
+run_state paper bots sniper bundle insider dev_hold any_cohort users_any
+running   true  1434 141    144    53      1414     159        54
+dormant   true   591  28     35    11       578      38        24
+running   false  505  48     44    27       477      51        22
+dormant   false   72  14     13     9        70      14         9
+blocked   false   10   0      0     0        10       0         0

@@ -1,0 +1,18 @@
+### 2026-10-05T09:41:53Z time=2026-10-05T08:00:00Z
+sum by (outcome, complete) (count_over_time({namespace="trenchers", app="st-indexerd"} |= "ath_market_cap_usd seeded from ClickHouse history" | regexp `outcome="(?P<outcome>[a-z_]+)" complete=(?P<complete>\w+)` [24h]))
+--- output
+
+### 2026-10-05T09:42:02Z time=2026-10-05T08:00:00Z
+sum(count_over_time({namespace="trenchers", app="st-indexerd"} |= "seeded from ClickHouse history" [24h]))
+--- output
+ 1611
+
+### 2026-10-05T09:42:05Z time=2026-10-05T08:00:00Z
+sum by (outcome) (count_over_time({namespace="trenchers", app="st-indexerd"} |= "seeded from ClickHouse history" | regexp "outcome=\\\\?\"(?P<outcome>[a-z_]+)" [24h]))
+--- output
+outcome=covered 517
+outcome=deferred 147
+outcome=miss 18
+outcome=over_cap 22
+outcome=uncovered 907
+

@@ -1,0 +1,30 @@
+st_indexer_candle_ring_evictions_total
+st_indexer_card_evictions_total
+st_indexer_readopted_card_outcome_total
+st_indexer_readopted_history_rebuild_total
+st_indexer_trade_backfill_queue_evictions_total
+### PromQL @2026-10-05T08:00Z: sum(increase(st_indexer_holder_books_evicted_total{namespace="trenchers"}[24h]))
+
+### PromQL @2026-10-05T08:00Z: avg_over_time(st_indexer_holder_books{namespace="trenchers"}[24h])
+
+### PromQL @2026-10-05T08:00Z: sum by (lane,api,method) (increase(st_indexer_helius_credits_total{namespace="trenchers",lane=~"cohort.*"}[24h]))
+
+### PromQL @2026-10-05T08:00Z: sum by (reason,kind,outcome) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+{'reason': 'emergency'} 179255.7
+{'reason': 'budget'} 63460.0
+{'reason': 'cold'} 17.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,reason) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+{'outcome': 'still_thin_1h'} 2942.8
+{'outcome': 'evicted_before_1h'} 1144.3
+{'outcome': 'repaired_1h'} 807.2
+{'outcome': 'live_only_1h'} 58.0
+{'outcome': 'untracked'} 0.0
+
+### PromQL @2026-10-05T08:00Z: sum by (outcome,reason) (increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h]))
+{'outcome': 'not_requested'} 4130.1
+{'outcome': 'requested'} 1260.4
+{'outcome': 'done'} 1231.4
+{'outcome': 'failed'} 16.0
+{'outcome': 'deadline'} 13.0
+

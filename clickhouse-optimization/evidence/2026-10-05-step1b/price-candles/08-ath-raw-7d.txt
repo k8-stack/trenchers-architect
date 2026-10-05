@@ -1,0 +1,48 @@
+### 2026-10-05T09:42:37Z
+SELECT partition, sum(rows) r, round(sum(bytes_on_disk)/1e9,2) gb FROM system.parts WHERE database='system' AND table='query_log' AND active GROUP BY partition ORDER BY partition LIMIT 20
+--- output
+   ┌─partition─┬────────r─┬───gb─┐
+1. │ 202609    │  6855512 │ 1.94 │
+2. │ 202610    │ 15789422 │ 4.57 │
+   └───────────┴──────────┴──────┘
+
+### 2026-10-05T09:42:39Z
+SELECT toDate(hour) d, shape_hash, main_table, sum(calls) c, round(sum(read_bytes)/1e9) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-28 00:00:00' AND shape='ath_seed' AND outcome='finished' GROUP BY ALL ORDER BY d, gb DESC LIMIT 60
+--- output
+    ┌──────────d─┬───────────shape_hash─┬─main_table───────────────┬─────c─┬──gb─┐
+ 1. │ 2026-10-02 │  3178947135366314034 │ pulse.trades             │   407 │ 210 │
+ 2. │ 2026-10-02 │  4294519044218804057 │ pulse.mint_price_summary │  9449 │  29 │
+ 3. │ 2026-10-02 │  9515511649457204294 │ pulse.trades             │    14 │  10 │
+ 4. │ 2026-10-03 │  3178947135366314034 │ pulse.trades             │  1314 │ 742 │
+ 5. │ 2026-10-03 │  4294519044218804057 │ pulse.mint_price_summary │ 31649 │  92 │
+ 6. │ 2026-10-03 │  9515511649457204294 │ pulse.trades             │    34 │  25 │
+ 7. │ 2026-10-03 │ 16693199725523392010 │ pulse.trades             │     2 │   2 │
+ 8. │ 2026-10-04 │ 10444051889615586931 │ pulse.trades             │  1132 │ 645 │
+ 9. │ 2026-10-04 │  3178947135366314034 │ pulse.trades             │   297 │ 191 │
+10. │ 2026-10-04 │  4294519044218804057 │ pulse.mint_price_summary │ 41762 │ 135 │
+11. │ 2026-10-04 │ 14528953258638153979 │ pulse.trades             │    25 │  18 │
+12. │ 2026-10-04 │  9515511649457204294 │ pulse.trades             │     2 │   2 │
+13. │ 2026-10-04 │ 15126005548266121906 │ pulse.trades             │     1 │   1 │
+14. │ 2026-10-05 │ 10444051889615586931 │ pulse.trades             │   720 │ 441 │
+15. │ 2026-10-05 │  4294519044218804057 │ pulse.mint_price_summary │ 15074 │  28 │
+16. │ 2026-10-05 │ 14528953258638153979 │ pulse.trades             │    16 │   9 │
+17. │ 2026-10-05 │ 15126005548266121906 │ pulse.trades             │     6 │   6 │
+    └────────────┴──────────────────────┴──────────────────────────┴───────┴─────┘
+
+### 2026-10-05T09:42:49Z
+SELECT days_seen, count() mints, sum(n) calls FROM (SELECT extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, uniqExact(toDate(event_time)) days_seen, count() n FROM system.query_log WHERE event_date >= '2026-10-02' AND event_time >= '2026-10-02 00:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_seed %' AND has(tables,'pulse.trades') GROUP BY m) GROUP BY days_seen ORDER BY days_seen LIMIT 10
+--- output
+   ┌─days_seen─┬─mints─┬─calls─┐
+1. │         1 │  3553 │  3640 │
+2. │         2 │    86 │   231 │
+3. │         3 │    40 │   205 │
+4. │         4 │    24 │   228 │
+   └───────────┴───────┴───────┘
+
+### 2026-10-05T09:42:52Z
+SELECT min(event_time), max(event_time), count() FROM system.query_log WHERE event_date >= '2026-09-25' AND event_time >= '2026-09-25 00:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_seed %' LIMIT 1
+--- output
+   ┌─────min(event_time)─┬─────max(event_time)─┬─count()─┐
+1. │ 2026-10-02 13:35:39 │ 2026-10-05 09:42:47 │  111885 │
+   └─────────────────────┴─────────────────────┴─────────┘
+

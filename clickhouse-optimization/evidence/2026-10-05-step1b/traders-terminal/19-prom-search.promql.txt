@@ -1,0 +1,32 @@
+# 2026-10-05T09:53:45Z time=2026-10-05T08:00:00Z
+sum by (outcome,result) (increase(ws_search_lane_requests_total{namespace="trenchers"}[24h]))
+# output:
+7.002 {'outcome': 'ok'}
+series: 1
+
+# 2026-10-05T09:53:45Z time=2026-10-05T08:00:00Z
+sum by (route,outcome) (increase(st_indexer_search_metrics_route_total{namespace="trenchers"}[24h]))
+# output:
+7453.985 {'route': 'targeted'}
+182.063 {'route': 'raw_fallback'}
+53.014 {'route': 'dormant'}
+0.0 {'route': 'raw_stale_summary'}
+0.0 {'route': 'raw_unadmitted'}
+series: 5
+
+# 2026-10-05T09:53:46Z time=2026-10-05T08:00:00Z
+sum by (arm,outcome) (increase(st_indexer_cold_card_reads_total{namespace="trenchers"}[24h]))
+# output:
+7388.918 {'arm': 'token_card', 'outcome': 'served'}
+216.075 {'arm': 'token_card', 'outcome': 'absent'}
+100.044 {'arm': 'token_card', 'outcome': 'neg_cached'}
+series: 3
+
+# 2026-10-05T09:53:46Z time=2026-10-05T06:00:00Z
+sum by (arm,outcome) (increase(st_indexer_cold_card_reads_total{namespace="trenchers"}[24h]))
+# output:
+190.128 {'arm': 'token_card', 'outcome': 'absent'}
+184.114 {'arm': 'token_card', 'outcome': 'served'}
+96.052 {'arm': 'token_card', 'outcome': 'neg_cached'}
+series: 3
+

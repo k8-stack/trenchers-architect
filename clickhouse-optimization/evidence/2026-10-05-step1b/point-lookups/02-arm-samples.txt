@@ -1,0 +1,140 @@
+=== 2026-10-05T09:40:09Z SQL ===
+SELECT normalized_query_hash h, extract(log_comment,'shape=(\\w+)') shape, count() c, any(user) u, any(log_comment) lc, any(query) q FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 06:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Select' AND extract(log_comment,'shape=(\\w+)') IN ('token_card_lookup','graduations_lookup','creates_lookup','api_identity_lookup','identity_lookup','wt_token_identity') GROUP BY h, shape ORDER BY shape, c DESC FORMAT Vertical
+--- output ---
+Row 1:
+──────
+h:     15189793567460291542
+shape: api_identity_lookup
+c:     500
+u:     trenchers
+lc:    shape=api_identity_lookup lane=interactive
+q:     SELECT mint, argMax(symbol, block_time) AS symbol, argMax(name, block_time) AS name FROM pulse.creates WHERE mint IN ('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v') GROUP BY mint SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 5 FORMAT TabSeparated
+
+Row 2:
+──────
+h:     1129802049035356567
+shape: api_identity_lookup
+c:     412
+u:     trenchers
+lc:    shape=api_identity_lookup lane=interactive
+q:     SELECT mint, argMax(symbol, block_time) AS symbol, argMax(name, block_time) AS name FROM pulse.creates WHERE mint IN ('6aKVzV2DHFu6z7p5Tu9VEr7GsXE5YMZgbXQKZ8azpump','89Jpko1PQm9pLRNVFVZkJGSfCxwEZ4ng9F7PNe7bpump','83b41ycrZY1s6SDsfgACbJJgCMr5AkhjL1pd3nj5pump') GROUP BY mint SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 5 FORMAT TabSeparated
+
+Row 3:
+──────
+h:     4606877484984550836
+shape: creates_lookup
+c:     9856
+u:     trenchers
+lc:    shape=creates_lookup lane=background
+q:     SELECT toInt64(toUnixTimestamp(block_time)) AS block_time, slot FROM pulse.creates WHERE mint = 'CwfsRHzXg2kcfA7EaqVkAvb8RDpGfrNHtF6QcjPC73ZQ' LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 4:
+──────
+h:     10408035028725610466
+shape: creates_lookup
+c:     1769
+u:     trenchers
+lc:    shape=creates_lookup lane=background
+q:     SELECT slot, creator FROM pulse.creates WHERE mint = 'DQDhKyBvCDEywTq3QsFEnU7ywjNPDULX1vD5awPjNEpo' LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 5:
+──────
+h:     14087932174195370166
+shape: creates_lookup
+c:     50
+u:     trenchers
+lc:    shape=creates_lookup lane=background
+q:     SELECT toUInt64(min(slot)) AS slot, toInt64(toUnixTimestamp(min(block_time))) AS block_time FROM pulse.creates WHERE mint = 'DEERrfGUKaDLcmEpVGNn5XLnCTfQuxvfBB49UKdqpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5 FORMAT RowBinary
+
+
+Row 6:
+──────
+h:     18301733352434587862
+shape: graduations_lookup
+c:     9119
+u:     trenchers
+lc:    shape=graduations_lookup lane=background
+q:     SELECT toInt64(toUnixTimestamp(min(block_time))) AS block_time FROM pulse.graduations WHERE mint = 'A4c9n61xrbPSUkwXXGPMKuVALAQ3cweZ7PcQpvokpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 7:
+──────
+h:     13957654366702969828
+shape: graduations_lookup
+c:     5052
+u:     trenchers
+lc:    shape=graduations_lookup lane=background
+q:     SELECT min(slot) AS slot FROM pulse.graduations WHERE mint = 'FKVkV6JtDSHaPaQQcDg6XTQM9ZfqUQAFHu5Uf6KPpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 8:
+──────
+h:     9421138780635998006
+shape: identity_lookup
+c:     711
+u:     trenchers
+lc:    shape=identity_lookup lane=interactive
+q:     SELECT mint, name, symbol, json_uri, image_uri FROM wt.token_identity WHERE mint IN ('EyVSrzjxThYCQ7nF6RkefeD4uPpikhkcE6bApfmqpump') ORDER BY mint, ver DESC LIMIT 1 BY mint FORMAT RowBinary
+
+
+Row 9:
+───────
+h:     13972497452371788556
+shape: identity_lookup
+c:     402
+u:     trenchers
+lc:    shape=identity_lookup lane=interactive
+q:     SELECT mint, argMax(name, block_time) AS latest_name, argMax(symbol, block_time) AS latest_symbol, argMax(uri, block_time) AS latest_uri FROM pulse.creates WHERE mint IN ('C7sXbhchCRrsgNKTfjPhox7kz2LRQQg6AdZ5ve8upump') GROUP BY mint SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 10:
+───────
+h:     1304163293069688974
+shape: identity_lookup
+c:     84
+u:     trenchers
+lc:    shape=identity_lookup lane=interactive
+q:     SELECT mint, name, symbol, json_uri, image_uri FROM wt.token_identity WHERE mint IN ('26dVagJ9pd3AbR5jJhLDdtzTTfQzMaQpn43XP6hgpump','DQDhKyBvCDEywTq3QsFEnU7ywjNPDULX1vD5awPjNEpo') ORDER BY mint, ver DESC LIMIT 1 BY mint FORMAT RowBinary
+
+
+Row 11:
+───────
+h:     12535925981454212358
+shape: identity_lookup
+c:     48
+u:     trenchers
+lc:    shape=identity_lookup lane=interactive
+q:     SELECT mint, argMax(name, block_time) AS latest_name, argMax(symbol, block_time) AS latest_symbol, argMax(uri, block_time) AS latest_uri FROM pulse.creates WHERE mint IN ('aXmphSTXQBBvrMNg848WE7Lw1f88TmnVNjUThsgpump','3NFmjMoUnWEWauGvyJ6jv6PTuBZtQNdEDbRjfneBpump') GROUP BY mint SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 12:
+───────
+h:     6412803169857033964
+shape: token_card_lookup
+c:     7786
+u:     trenchers
+lc:    shape=token_card_lookup lane=background
+q:     SELECT mint, ver, name, symbol, uri, creator, launchpad, also_on, toUnixTimestamp64Milli(created_at) AS created_at_ms, create_slot, creation_anchored, decimals, decimals_known, supply_raw, supply_resolved, token_program, image_url, description, twitter, website, telegram, dex_paid, toUnixTimestamp(dex_paid_at) AS dex_paid_at_s, lp_burned, graduated, toUnixTimestamp64Milli(graduated_at) AS graduated_at_ms, identity_src, identity_rank, lp_burned_known FROM pulse.token_card WHERE chain = 'solana' AND mint IN ('GF5KoXRBFP85HJRbDRjETAZGTgfevoBadMsTPeNZBAGS') ORDER BY ver DESC LIMIT 1 BY mint FORMAT RowBinary
+
+
+Row 13:
+───────
+h:     12720331212694678937
+shape: token_card_lookup
+c:     877
+u:     trenchers
+lc:    shape=token_card_lookup lane=background
+q:     SELECT mint, ver, name, symbol, uri, creator, launchpad, also_on, toUnixTimestamp64Milli(created_at) AS created_at_ms, create_slot, creation_anchored, decimals, decimals_known, supply_raw, supply_resolved, token_program, image_url, description, twitter, website, telegram, dex_paid, toUnixTimestamp(dex_paid_at) AS dex_paid_at_s, lp_burned, graduated, toUnixTimestamp64Milli(graduated_at) AS graduated_at_ms, identity_src, identity_rank, lp_burned_known FROM pulse.token_card WHERE chain = 'solana' AND mint IN ('CgeRZZ2dHH7Ah2rbix3EcwAD5FWgC95hQpYK7VtUNHcG', '2t4UWu1groVWkkUtLwW6pJYAaUyGpzBVrsVrDrknpump', 'DQDhKyBvCDEywTq3QsFEnU7ywjNPDULX1vD5awPjNEpo', 'FTM66q2cEn5BSwSZeak1Mrf6W1MPSSvNGAmTEbAvpump', '5UGf8dXTU4pXnFPuKn1XMJFbE4sH4AstRqewTwXepump', 'FyEzyzbH5G5WTN96wCxmX7JbsQeu2TP9mHVZGVd2BAGS') ORDER BY ver DESC LIMIT 1 BY mint FORMAT RowBinary
+
+
+Row 14:
+───────
+h:     8633830126121060552
+shape: wt_token_identity
+c:     133
+u:     trenchers
+lc:    shape=wt_token_identity lane=interactive
+q:     SELECT mint, symbol, name, image_uri, json_uri, decimals, decimals_known, supply_raw, supply_known, token_program, src, toUnixTimestamp64Milli(fetched_at) FROM wt.token_identity WHERE mint IN ('4fxgR5jHCvSkhjinhkUbmJWnJFtESWEtmWKoFJoapump','H4sc7nUx4Js86633T6FENmCpeSowq8NeEUmvVqfTBAGS','3WtcMxCZygnawjES9iydv5iRmkasGLkfbtM5jy7vpump','GU64PXpgpdkXcWxpT2pBRdSaSAmYXuvkhCMquXTjpump','EZPUj67DehNBCZoXcR5UQWaCWUQVC1g25r6STzzVpump','J2mxB8SnA9mFv88YvoHfsJbixXs3wGNritPvvd8tpump','75j1jE9ouZpgLZJMbkGkVceeDVz3SzZzuHoE2B1epump','AKQof6p6kpTk8gmtDiQrWwo3saAp4nwHB4xvsNWj6RT1','DfAawKVe9BacLHuRPKEkfwXbZPAxakZhKngvCoZApump','BmzuQa7r9xGfGK7c7STJRWFcuwuLSFZi26itB9K7pump','6K41nVWq9qeWdzav5BPjdon6rEQEGd2UffxURQJdpump','FdkdTKCy8kGTg2A8dNj6gungaf3e5xaDCF8srSrLpump','BqFqDv5p4X3gtLyuqP6CfgEtqsYanMByFXgRq2JWpump','CfQJWDtsejcMLvG8iYj3iRcZj2r6PrfdsaNBXZZ3pump','BieDr6DJSm6wv4xJpz7YtuGgE98ZkXaJctz5LWwq2NUo','8L8fS1Y4MudWMRqETZT8uLFPRfsrCK12eJm25YeGpump','BaRWcPdc17HF2znybdSNkkEtc5SARHnGsKPUAYi1pump','GTrkaukkkKMJa9zjf6TApVMAFvZQ2NKCgqdBwLvfpump','Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg','4oS3TMevig6jDyzBZ1gjiWmZH3yeDTfp7ZLJSbyQpump','ws9NZ3fPaR3nBdGddEzx14Q1pdKJ4LExuPQUV5gpump','Fp2ob3JPRXuq2KJMzPm7BGsop7fyefPABpW2wGZ73kBa','66vM5gffcrx6iNKyJ33nwMTsvKLuvvg9Bnmd2QxCpump','ssHTerhnCkeBgSgsxTNUFo9sD4UKkmshiHoLgKkFeZ6','bxdWWsNcevufHijEgr4Dz8WEnHsihdPeTsfPskBbonk','3bh6GMXDarMyqEefBj4Gt8VpwKc7eAUV4ZdXuoPLpump','qjJ3vzFgW6DzfnmaXR7kuXNoHYZWCYzztgJ37xPpump','6gojFRDBfgjhgAtfqNz3ts7MSRrkHs5JtWy2n8nsbonk','72vwsZXZT6i5io7nhiLNBf8wb8Qdzdhbz8krkp2kpump','FK3KLa8V3MvQZg1Mp823QBGUMuKrU5shx5JcdceLpump','7PzU4m13VqkdgWcserfBdxX4cAPQXaZuFNuKarnT1deV','33ihhsv2zxE1uxRQTpKKkLzFq1gL514G11brfgqGpump','ANcQ22XTpwknBJdAz9WLJ3bb9GZTd8VTkLT2JxAspump','6FXXb7JsfPP5wFgVD66TeAFdbA3TNb6MFGuK9EZ1pump','HmPUVPGEDtsGE4dazxgbgVxRwVM7gLPTx72Mo6ARpump','2xaWURVLLg5MHRnXXTr3Tq7PMYukMx2RDZRDGSvkpump','6jjYnU1jihS3zVtGf3QfswMv3gvBm2gyohDZV9Hkpump','261R3LnBMC9D4oAgpEKJksTgdzMVahF2eamoTAnDpump','2JZerGVF1xP2Jnhw49wE3R9o2gKZ7x9A69MUMDQnpump','3PSw2QAeYNhgutjZxDybbJpYoYDe4mPTSxWUZ99Kpump','7RGwfHXoSmpgHUXUCfxJ3VHgpKYDrAWrhMyhLB3Apump','A5JNbR1tTTjt4y1Dqam5aWZgRyZZKHE4aZ5c9CuBuDoS','9A1ZooMBpTNADcP7ioTxwyAbCyAfho95uuXzhCoWpump','13HBMsKi533FkLL7urFMJecUG6HDqskoaoNm5nZpump','BB546W3seingVMoFDSWEnSH6PTq79DYf4Lh79XdDpump','eqZtifP5JY4LKsFxpTPXDqsU1X4R2rvM2NLyo1Hpump','5UxDbWEhssgaTqkQiBx2kb2xFMubvBju32NKgPvGpump','FzEkz8EFSRMm1TArdV7Vdtp7CFZwLWY1FzaYGsQpump','7BTXCErPLwzbzP8w7xKuYRYwxRgqh3aJErY7xrobpump','BBAvBN7qoomJpGVwhu1Af7yYVRJowiyXDJGDYtm1pump','9N4jiy6TLxgKhDcouY85MGYxmooyirNodBZVwczkhxP6','7Vh3g6ubS6uMYnhV18T3PJYhER7af4nrYJQdnbZEpump','DN5jyHj7hwpX1R1XUw68uopqGMzoQ2TGxQvgLzMgpump','BvxKWPfkPTudEJPRDCWVLoUAE685mgBtw9GcNkbbonk','C362dDrXJ1ZLXmyYhgVCBTMKsFLJKi3r6LpVqW73Cdvs','8aEybVGWUgAXSZw6Rdt814fB3Tz6tGABEEDwEzbPpump','8qtRkRrzoQHtjNiyGgkHTJ9WBDECQLX2XYuC852wpump','5KPpwc7KmQeBF3YvY8QdEBuBy1GJFU9Wy9ZM8FPJWWYL','ATrLwQ86LCEnVFkM2qTaH8kewfVvXn5FTvnm36TRmoon','DnqqpFtoyW51dWMqurXJcBuJjKPTgLkSsSxQrb5Lpump','225J3H1f2awpm4A9xQJauPrhXrBFUUqE4nkitvxqpump','7G3U3r4d8zv9cehYFU774Yr4HGjXhhazFJpczG1Fpump','FdhdDd8WBocG33XEFjgcjG6Wn9PHaDTDWZWAyQsSpump','GpotpDFiLKbz9pRVBU4SctoQ1gEgcH7gfUh1FLaVmoon','2caVcsKoXLinAeKbA5jiuTxSbpfFLqZKzfMm3nfYpump','HFxM6bmoK4VEG3FpRK4g1TA6V7U9TTcjqFkhjB9ppump','HvTe8XR5riVcZnfwMRpxtVBTXBKMdy6tkSeJqhPapump','ARty2wsKJ4QgFzTcCh4GJFaxLQycB5RSJEcbsU1ypump','GyNunks3tfqc9cLX2owTwsMD4na1HMe5dHuUtRhWpump','4NPLSS71t2LKYSXh6e2uN51MQrsJ1wd7Zsz9GnD5pump','821Wo1wY6Qh1DvU4C3hf4Bm1tiGhetyVfQC9K9AYpump','CFe4NH5gPHLhUwS2PDEMT8McgLnKHmtBiENkixL9wkhC','81d1o6BfZeaF7GjqkKW3zk3fAUae6UZtT4Q4RGNDpump','7TqLDq3gp8EYke1WQM854UjEFcijr1CjvZ6PzR7Ypump','8FXPEcoCkDmYyuGKPoy2oaZb5VBXzcMSQETBiimQpump','CcKqJQkD1QL9sahsP9umqjLnMzRq5UQRPCpYtQvVpump','9wpr5kDG9TBaQ5UJrd77NUjY1PmcxjxZnRoPKNiPpump','F7WhhHpjQZn8Gcj1aD4HSkb2FC5GceDtFi126o8Qpump','GmA7xR5hQY9V3MSQTs4v6c74CmPG6b3Uyy1WMDufpump','GnaPiyHyeGYyasMXfjWZbrHecWR8pZuiGeRH4zWRpump','H272AvHXuvrWakXxBtuYCbZdCpsimrQLj5QikucRpump','HHmiBMqFQPsFPyEcfmrSsyxkZa7EJj15hZk4fU4Apump','DyeqHF7WFGjrBQqMShNfEz619Bkgf2mdf8ZaNq7ypump','F35jXcHJH7aQXGE7hQcZQ1QvX4Dp9ELc2JLppvRrpump','8rUfTB4ecyRiYrPmAPJuGGYLVPTvAuNKDENF1ru6pump','2e6mJT3KhsGE4cmDDBZNd9XohDBWUotwjbJpMnya1to1','7yoMvegMUePxZBmJTfDqHQdaJBoWPmc7dLJaJmgnpump','AT4rUkJ5VZHQ9RBgfo61Ae1x2ztsMFvUBtsWYWKZpump','HzhhfexEbj3dnVr55mBhiq4Zzh7kSQdDWdjxrMX3pump','5KJ6ZiLMqgjtY2hcm3m6wcMEvWVaTgqHnmKZhp1UNARj','3GdbYm2VCMr2kYFgfsa9E4eTUt6JVASsJXhDQndkpump','42zE7DupV6aWqCW7Vr1csEyzhLW9q8WyNhPdjVhMpump','9zfHjbD9WkmgDxjcQs3xpFyrob9iSMrUypU93NF5pump','2jUDaKxHJ6te25NzZXEiEFky9VeYcg3VBKJ8d5Bgpump','Cx3yaNyCJz4YzkGhCf9NjY6XmKxWyJRBmLhcyXjZpump','BRqn51Ljyf1RYt3qU6EiZ8otaqw4qnan2TnNw6hopump','9HWBbPTfXxEhexogPCrvFAf469Dm4YA23J93Tw5Upump','AecH4sLaAYMeBgyiPGhAsDjrvMLBW6DJo1nVEsjApump','G6i8vaihEWon33CDHuBHLphuJBQ5Mci2zwNLjNFJpump','9nqToS47htJMPGLimnfXYVXSJgkEsFzgUkhQj6j6pump','81U1Pe815Ui1ttvDAJa1DusPEUTBn3yurk8GUGwhpump','8AuTdkmJ77kCAw3npfHeoxpxu9BpBWSst4at8ogFHHEy','BGsPmgXAa9y9kExdwURtXAM2x1nMu2CA1vbsPFuJpump','HuEbngoL5R2a1LBaAoJ35c7e8rEpuh8nPbUdAMKgpump','9vE71yxHFSDhkzUTvMbiToMQK8oS1p6SLXYfg1Qdpump','4j8hi8VLxm9qSFXe8duVSQhQsyoYsEwt93s4EGaZpump','5cwcxckszgHCV7QrV48nmyzwXTbYKCbQNWpTiLhZpump','6fyQAv5r5yFn1qQWvN4gyyM28qyRdb7EFtHd9tsopump','47F8NBNSJ3XnckW2XW9eSD658PkVpSk7XJV5LCZtpump','RQL1D64aLtV3braLQNeuvyngmtZuHAa4dMYAD9Wpump','9vx9v44G1g6KBCKnTXxavkXat1vxNz51MK6pnV1QdDyY','3i9NcecgiFHbYtTLBryQcMRqMGFPeK9LzeSX5oCspump','6mpTGjXzrmaCQthEwLHJzNSbUgtCBjJG16Vs4fX7pump','4SeHd8XZZfCwACQAmjYZ5DBnvy4AxBG4EWmKa3ZyB5Et','66fCnx96A9x1Jv7JYHzbe42MNbtUtftRaAtZEcavmoon','ArkzVfcXyEpwRTNNNvpM7NiM2LFH6Jf4dPshEFf1pump','BUzqZ2EQKQkXjWKV3AKyozRxqD3xJcwdLXE7KzfEpump','Ceda7mNCXsd5gdPmPL2mp7e4anjPBskYqfAsu2Gzpump','ELnKkMoyFjjv8aL1GtLnF1gNtQwtwP4k4h3B5sxcDWdj','7V6X2dehhqsiaPoswNuK2GDMqoBFteNXsQqcatugpump','7pFAR3mFLWYetmPmRcyv1tcenmGRZKqTfAHncHQhsdqe','8kJ3sn6L7gBPyHGTtHCJfmX8kYxhL7N9yX1jbxtBpump','6p74MadAKmC3WDchGysPzW8E8yc381EDDswcgpLopump','D43jjiRAwztiGEcCXUh9ktEZ33eBLbdi6wNvZ44cpump','4p3cNL2aQ9vGD4XDbNGYuKC91D8RihMWEXsqG2FF8mG8','EV6RsDuYABctYPxpxcxHUKrNGdJixcassGapV93LBAGS','pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL','HN5u8ZZMvmw6MhARv9VPpeTvK3Bs3R5FTpU6AGAzpump','9NPmnDgL39NmoivaE1XfiFWm7o61repcfkVyvyv9pump','1wScgCDgy8YjfPZSP5kED9fMqzVki9hixeBnNMXpump','6eN1RvN5xo8najYpou5tjJ7hcLweontu5EHPqSJBpump','EjGC8d9NUkWev6reQMurFpVCj4JrbUFebDmJr3AJtgmh','5Asucn9Soe7F2APWWKkKaRQcWG6vGwksbjViFD9uNvc3','FQgYjdCWUr9256riprNAREU2d4BJX1QYLtggSZbopump','Fx6whAw2Kc1AuekPiBtmZZVZibnTMjSgUD11Rf4kpump','5YEQSNYNBKXbe9nkr5KpAjRKR8GByvpvjU1QnJyHpump','7zLSQNANbuM153t3SvKuaqQAxNkgNJGooxVaQ1BHpump','2XRaWHAASk2Sg89edKunsQczds236gi3cMLG7Lrwpump','5veRg42samPqX7nNPHS3yn7ryvd7e22D8E2wThhnpump','XJEBLqtbTmRaRcV9TGDu3PXbR8of9jTs4uVBSwqmgBa','7wT1iQRLrzYN39936K2okLVvxCzs3RjzVvuAkErDpump','BGiur8wzHpiNkQcJ2xGadxagByE5HRrkLkRQ6NXZpump','FGjiNNGmtKcRzJYhC8YS2HMsJrLL1NsiWpUDmFLXpump','8gtVEd9FNFEzQUDiR5bQ8pd9bWmk6a5jfq9hX6MUbonk','3qYVvs3NT2tvBwYe5KSmDMZDWwVbAsJq6aTAC95opump','4Xsek7r9RwjdVBCv5kHKYS9zXRAVAZrutU1SjjB7bonk','EJ3u4cqtCAyNZbCsWkKkZzCtH8LAYB7BzZYFZpVPpump','65jKvVkvEwcdWQ9cPFGriDD7SGbUeM3oZGXB4Qfcodex','7Pc3CxotXyEaSQ8seMXcm1f39P2DHsvusRj3ybbCpump','2VJAJYE5tzUPELrNXJcGXrYiu9Ehf6spcrUdZXKFpump','8pxFuZxyww4NonszKGtSxNfqnZS3PdP7T3Hz3yvRpump','2p5Tz9uBiiU1B3Ymdi5hir4mhFt2QwVk3HWQWvb7pump','99y6h9mtSMssPU2FkuMa972PfhFjx5zxgr7RANsRpump','9thFwTACZCZKNGfCSrHATaZeQMgmjZ8t7UFbMgLZHEuS','DoUEgAADvmNwHqm8yiHNuPrfKWMpGNdwAdhU6xpFEZ65','4jTGsJbumG9mz6NZ8m1L6XwCU7mQpM1apUdwDAjoe6jd','6KgNMGiWyMQY3LUHhbX7WtvJbTFquT8Gkbpm4oHPpump','tgm8L4paGToQF1q5yNHSVqY8KWQTRGmLCvFqKorbonk','DgvQFtdVh7TwfHW6Wk1ukAii9F7HQfzhbqGqxkCApump','SVDY7J7YJogVwtsu4CkMSAj7F5f8M1QsTCqXqaAdoge','8asrgmgXwhiZ3RhviMpFzvQLxPeenGNZheLKVAjYpump','61FKJmc4BxKVET3bhyb1XxDGxwfyzpmo8N35rUpMbonk','GSSD1wLFh1YJLrJbv4LZB857phtAMUDjTZx99T1zpump','6g9dxSQjt6RD2w9Uf7wmEx2X8RJ8VQP5PvNvvvEmpump','D5peKwYrfanWdR1XngnEMXbf4HUJ8DQtqD8eQW5ppump','BHnw2oEWcmFwCEEf4mkj4BF9GhEv8UHT9nYjftQRpump','HiNxP42GFTQGfYkXTX2Duewfh2ADq2LPQhWFq5otpump','2wNetMbAig7uArFE3np7a9yUnpzWTKZtbhxZ2LxSQPsf','2njJwNRH9Kao7sB9Vr9kVhjs1WvNUbEQjqi9imYhmoon','9YFS6vVkZN7VT7LFd2oHoxSQwvaQjmyDCVRuYZVwpump','499QHcKgW2dvgTaxipAqPxhb8Peyb8EFYVLid3Fxpump','D6XYP9PpkTzKfXc2MK4xV61KsCRUWyYFbMdDCRjGpump','DpCS65A4TP4k1BcmSy6byDRgfh5R4HaUeQ5bvFTfbonk','wfDQozMw7gEJMBC2tYqpayUBjVMHfnd5pa42xFdpump','EYr3WqNrHs84wmbZPKMSgVzJsQ4goqWwE1z38bU6bonk','HBJb1nPHCkXdugyW5i4yGe9mDdGN41YktJ69wMMwG8rA','4CiuWc45q1B4ji3saMu1yZniPferUMreHyf7e5DEpump','HbCycHexm2QVQkrE2KKNvvzUJD4hTAnLPsU7qVkapump','CjWgfCig7rxE8frPqP5UsDJa7oKMsnnZ7CdWZpb8pump','Swqn7srCsXhRx1dAcjJ82EvKMaotuRvmCd4cfzSpump','qZPiEkMAhACGMFLQMdxYcuYWWnbsgpsgupZLAgqpump','HghPv3d6hpJ1KRRx1mCD9Bk346iKGC1porVuhpqwpump','H7vAAZ6finyRk9jWw1hYovQER3R8wkt5Zb7QrxNTpump','H6M3nycmXLnVWuXjX7rZv7MPSQ3Rhkp9AeFG7Jo8pump','gkqyFRJmdsPtJu11ZqEZgMGdaHDtpXujCytGBecpump','LX2mJPsutHkUc6iXNFgumSC6LVKyc66xpy2zDTZpump','BUiQQY6wctLWiLNf2hpPf8wKJJm5NKLM2hXAQKPzpump','2sza6yrHApcEZ6A6vwcVXLaxwJcTHKip7zvqK2vZZnDk','4YmSkGZEmQqCk8mz3fDRt5hcajDYtjAGqhqoQbbybonk','Fs1DHmk12v8HDuis4EWTxvs7kcn6FxyRjf6JrnLppump','416rHTwUwfxUfNx8eGGMmRRDQ8yXX1f64wXW4scKpump','yrEPfWEpZLAx8Np1TDn7TkgdyMZBfGvKmsnMATSpump','vR5GxwZXYJrMn1N5ofUQNRsVRSLyaP5LmnwySqJpump','6r7CM7xqEjUtQ4WkQb52EXJUJGb9oZ3VH2XGuLdJbonk','8vGnoP39aeAH7yYr8abLyvX68WEghQUR9gr286W2ZxdT','8ou4iDNdWzEiAQ97YMJqazhehXkwU9n5J5to6LHXpump','EZG8a9VgVnvg48hWgR2m1eb2fYapDudLPXQbhqMwpump','6yTzNFbUmzBNZXD7S8V1fK2HwYRAmYK5YYTJKFNupump','FJpAGJQztWAPYnfovwm49pQYdJYzZusV2gkTQTpvpump','5QPZLCPi7R3hGEodgqnEw1oPG2JFB2BTsZBdnm29pump') ORDER BY mint, ver DESC LIMIT 1 BY mint FORMAT TSV SETTINGS max_threads = 1, max_execution_time = 5, max_memory_usage = 268435456, max_bytes_before_external_group_by = 89478485, max_bytes_before_external_sort = 89478485
+

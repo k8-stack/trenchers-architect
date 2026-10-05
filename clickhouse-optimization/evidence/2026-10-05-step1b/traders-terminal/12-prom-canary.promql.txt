@@ -1,0 +1,24 @@
+# 2026-10-05T09:47:19Z time=2026-10-05T08:00:00Z
+sum by (result,outcome) (increase({__name__=~"rt_canary_tape.*_total",namespace="trenchers"}[24h]))
+# output:
+2080911.269 {'result': 'checked'}
+54923.535 {'outcome': 'complete'}
+2195.381 {'outcome': 'truncated'}
+240.042 {'outcome': 'skipped'}
+2.0 {'result': 'missing'}
+1.0 {'outcome': 'missing'}
+0.0 {'outcome': 'error'}
+series: 7
+
+# 2026-10-05T09:47:20Z time=2026-10-05T08:00:00Z
+count(rt_canary_token_info{namespace="trenchers"})
+# output:
+10.0 {}
+series: 1
+
+# 2026-10-05T09:47:21Z time=2026-10-05T08:00:00Z
+count(count by (mint) (count_over_time(rt_canary_token_info{namespace="trenchers"}[24h])))
+# output:
+126.0 {}
+series: 1
+

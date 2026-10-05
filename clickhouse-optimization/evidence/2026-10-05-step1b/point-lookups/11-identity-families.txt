@@ -1,0 +1,17 @@
+wt_token_identity calls 830 errors [('04-13', 210, 200), ('04-13', 210, 200), ('04-13', 210, 200), ('04-13', 210, 200)]
+ per hour: [('04-13', 381), ('04-17', 24), ('04-19', 147), ('04-20', 20), ('04-21', 62), ('04-22', 59), ('05-04', 4), ('05-06', 133)]
+ scans (calls within 3s grouped): 14 mints/scan p50 12400 max 33372 scans>1000 mints 12
+ distinct mint-sets: 14 top repeats: [('15ffcca202867cc2871b315c246869d9', 1), ('9e71039290e7cb5763208e33127c85c5', 1), ('61037e3ccf9c9165b0cca93ef68a2ccc', 1), ('f2543cd340dffc25c31ff46c1d5ff73c', 1), ('c741633e8826c997653f8288e53d54e9', 1)]
+ biggest scans: [('04-13', 168, 33372), ('05-06', 120, 23984), ('04-13', 89, 17664), ('04-19', 82, 16400), ('04-13', 78, 15600), ('04-19', 65, 13000), ('04-21', 62, 12400), ('04-22', 58, 11497)]
+ mint asks=165173 rows returned=146643 (88.8% found)
+
+api_identity calls 12308 per hour: [('04-08', 494), ('04-09', 527), ('04-10', 588), ('04-11', 654), ('04-12', 696), ('04-13', 577), ('04-14', 472), ('04-15', 415), ('04-16', 587), ('04-17', 899), ('04-18', 643), ('04-19', 580), ('04-20', 528), ('04-21', 537), ('04-22', 615), ('04-23', 476), ('05-00', 484), ('05-01', 540), ('05-02', 486), ('05-03', 198), ('05-04', 191), ('05-05', 209), ('05-06', 298), ('05-07', 614)]
+ mint asks=84435 rows returned=62243 (73.7% found)  -> negative mint-asks=22192
+ distinct mints 15339  asks on mints asked>=24 times: 23219 mints: 42
+ top 12: [('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 3147), ('pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', 1845), ('8Fs2YLsayR4awLB79nMM3QCpG3pqvcAGP7hHb8fX4L2G', 836), ('3RRGi7ZcodyqNRNDJEySgCuteuE9AV5MsYjXiZLQpCJH', 661), ('HiKS1Czq9x16ALXL7bHMirHBzT2MwkeuNojZHoikUqwu', 654), ('3vSD9xyKCfRBpP3uDEUJaPyWGNWZDFkv4C4qHbjLpump', 610), ('4EKDKWJDrqrCQtAD6j9sM5diTeZiKBepkEB8GLP9Dark', 605), ('Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump', 602), ('J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump', 600), ('B1HCB1Trw2Aa1WhQDBn5mHUXT6FSa2bM6R84qtFQbrrr', 600), ('FQzTTVrxnmBMAT6xN5XLsFd9mpkcMsYtyzGafbe3Johc', 600), ('FATJiES1fhHujB3FCohum7JK4K6rwJRMDPhdwx6Xpump', 600)]
+
+identity rung1 wt.token_identity: calls=10811 mint asks=12699 rows returned=7871 (62.0%) distinct mints=8945 asks/mint=1.42
+ per hour: [('04-08', 557), ('04-09', 435), ('04-10', 475), ('04-11', 359), ('04-12', 395), ('04-13', 418), ('04-14', 567), ('04-15', 542), ('04-16', 500), ('04-17', 469), ('04-18', 534), ('04-19', 451), ('04-20', 492), ('04-21', 517), ('04-22', 429), ('04-23', 444), ('05-00', 396), ('05-01', 412), ('05-02', 290), ('05-03', 524), ('05-04', 327), ('05-05', 483), ('05-06', 433), ('05-07', 362)]
+
+identity rung2 pulse.creates: calls=6541 mint asks=8014 rows returned=5056 (63.1%) distinct mints=4545 asks/mint=1.76
+ per hour: [('04-08', 292), ('04-09', 227), ('04-10', 304), ('04-11', 201), ('04-12', 228), ('04-13', 241), ('04-14', 354), ('04-15', 345), ('04-16', 324), ('04-17', 242), ('04-18', 254), ('04-19', 263), ('04-20', 290), ('04-21', 343), ('04-22', 293), ('04-23', 304), ('05-00', 254), ('05-01', 267), ('05-02', 174), ('05-03', 389), ('05-04', 224), ('05-05', 278), ('05-06', 264), ('05-07', 186)]

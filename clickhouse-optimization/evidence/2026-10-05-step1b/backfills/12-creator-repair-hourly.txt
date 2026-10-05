@@ -1,0 +1,28 @@
+-- 2026-10-05T09:43:44Z
+SELECT hour, sum(calls) c, round(sum(read_bytes)/1e9,2) gb, countDistinct(shape_hash) arms FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-02 18:00:00' AND shape='creator_repair' AND query_kind='Select' GROUP BY hour ORDER BY hour
+-- output:
+   ┌────────────────hour─┬────c─┬─────gb─┬─arms─┐
+1. │ 2026-10-02 18:00:00 │ 4308 │  99.19 │    3 │
+2. │ 2026-10-03 12:00:00 │ 1141 │  42.78 │    4 │
+3. │ 2026-10-03 13:00:00 │ 6957 │ 172.55 │    3 │
+4. │ 2026-10-03 14:00:00 │ 8119 │ 216.91 │    4 │
+5. │ 2026-10-04 07:00:00 │ 2467 │   61.8 │    4 │
+6. │ 2026-10-04 08:00:00 │ 5883 │ 129.64 │    3 │
+7. │ 2026-10-05 08:00:00 │ 2148 │  14.86 │    7 │
+   └─────────────────────┴──────┴────────┴──────┘
+
+-- 2026-10-05T09:44:14Z
+SELECT toStartOfTenMinutes(event_time) t, count() calls, round(sum(read_bytes)/1e9,2) gb, uniqExact(normalized_query_hash) arms FROM system.query_log WHERE event_date='2026-10-05' AND event_time >= '2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Select' AND log_comment LIKE '%shape=creator_repair %' GROUP BY t ORDER BY t
+-- output:
+   ┌───────────────────t─┬─calls─┬───gb─┬─arms─┐
+1. │ 2026-10-05 08:20:00 │   350 │ 2.59 │    7 │
+2. │ 2026-10-05 08:30:00 │   599 │ 4.54 │    6 │
+3. │ 2026-10-05 08:40:00 │   600 │ 3.96 │    6 │
+4. │ 2026-10-05 08:50:00 │   599 │ 3.76 │    6 │
+5. │ 2026-10-05 09:00:00 │   595 │ 3.87 │    6 │
+6. │ 2026-10-05 09:10:00 │   585 │ 3.91 │    6 │
+7. │ 2026-10-05 09:20:00 │   604 │ 4.01 │    6 │
+8. │ 2026-10-05 09:30:00 │   595 │ 3.95 │    5 │
+9. │ 2026-10-05 09:40:00 │   253 │ 1.38 │    6 │
+   └─────────────────────┴───────┴──────┴──────┘
+

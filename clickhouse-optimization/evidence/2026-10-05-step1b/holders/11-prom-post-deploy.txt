@@ -1,0 +1,47 @@
+## 2026-10-05T09:44:46Z time=2026-10-05T09:35:00Z
+sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[75m])) > 0
+{"outcome":"not_complete"}	3344.584664032421
+{"outcome":"no_meta"}	2224.2093864235057
+{"outcome":"ram_not_complete"}	10.087508274231677
+{"outcome":"read_failed"}	1.0052047281323877
+
+## 2026-10-05T09:44:47Z time=2026-10-05T09:35:00Z
+sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[75m])) > 0
+{"reason":"not_complete"}	2274.4895554204663
+{"reason":"trusted"}	2055.9122025667
+{"reason":"epoch_mismatch"}	364.9888401553529
+{"reason":"partial_book"}	49.35455552178318
+{"reason":"no_meta"}	35.18216548463357
+{"reason":"ram_not_complete"}	33.1717560283688
+{"reason":"read_failed"}	32.16655130023641
+
+## 2026-10-05T09:44:47Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[24h])) > 0
+
+## 2026-10-05T09:44:48Z time=2026-10-05T09:35:00Z
+sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[75m])) > 0
+{"outcome":"complete"}	4826.987899763593
+{"outcome":"no_accounts"}	2100.8778817966904
+{"outcome":"all_vault_complete"}	1382.156501182033
+{"outcome":"incomplete"}	460.38376548463356
+{"outcome":"implausible"}	56.291464775413715
+
+## 2026-10-05T09:44:48Z time=2026-10-05T08:00:00Z
+st_indexer_holder_board_cards{namespace="trenchers"}
+{"book":"trusted","column":"new"}	60
+{"book":"trusted","column":"migrated"}	60
+{"book":"trusted","column":"final_stretch"}	60
+{"book":"untrusted","column":"new"}	0
+{"book":"untrusted","column":"migrated"}	0
+{"book":"untrusted","column":"final_stretch"}	0
+
+## 2026-10-05T09:44:49Z time=2026-10-05T08:00:00Z
+sum by (lane,outcome) (increase(st_indexer_holder_top10_lane_total{namespace="trenchers"}[24h])) > 0
+
+## 2026-10-05T09:44:50Z time=2026-10-05T08:00:00Z
+sum by (source) (increase(st_indexer_room_holder_rows_total{namespace="trenchers"}[24h]))
+
+no_meta	234 216 237 251 198 241 286 353 321 315 334 333
+not_complete	288 277 298 310 790 286 360 432 463 478 391 374
+ram_not_complete	0 0 0 0 7 1 0 0 0 1 1 1
+read_failed	0 0 0 0 0 0 0 1 0 0 0 0

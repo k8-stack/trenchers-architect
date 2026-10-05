@@ -1,0 +1,52 @@
+Code references, repo solana-terminal at deployed commit af9b3b44b05186db2997391a9e24e7b6ce1b4baf (st-indexerd and st-api both run this image; read via git show/grep only).
+The measurement window (2026-10-04 08:00 -> 2026-10-05 08:00 UTC) ran c26c8d42. Differences seen in these families: genesis_sql and create_anchor_sql gained "AND slot > 0" in af9b3b44b and the token_card SELECT list gained the 0139 fee columns, so normalized hashes change at 08:21:
+  4606877484984550836 -> 9333238134890225883 ; 10408035028725610466 -> 12179270703265086821 ; 6412803169857033964 -> 15556229262943770487 ; 12720331212694678937 -> 16636997645992233787 (09-trend-and-restart.txt).
+Per-call raw data: exported per hour with 03-export-per-call.sh (system.query_log, bounded by event_date + event_time, one hour per statement) into the scratch directory; the analysis scripts (04/07/10/11-analysis-*.py) read those files.
+
+ARM -> SQL -> call site
+creates_lookup
+  4606877484984550836 "SELECT toInt64(toUnixTimestamp(block_time)), slot FROM pulse.creates WHERE mint=? LIMIT 1"
+      genesis_sql                 crates/st-indexer/src/cohort_backfill.rs:3535
+      genesis_lookup (the read)   cohort_backfill.rs:3616-3651 ; miss memo genesis_miss_memo :3597, CH_MISS_TTL=1800s :3568, CH_MISS_MEMO_MAX 65,536
+      callers: anchor_true_age    cohort_backfill.rs:4698 (genesis_cache -> pulse.creates -> Helius Enhanced-Tx) ; called from adoption worker :5537 and sweep :5828
+               anchor_migration_time fallback  cohort_backfill.rs:4986-4988 (after a graduation miss; the answer is NOT stored in genesis_cache)
+               curve_age_anchor::free_genesis  crates/st-indexer/src/curve_age_anchor.rs:1006 (lane produced 0 outcomes in the window: indexer_adopted_age_curve_total all zero)
+      genesis_cache: DashMap capped at 8,192, never evicted  cohort_backfill.rs:3656-3683
+  10408035028725610466 "SELECT slot, creator FROM pulse.creates WHERE mint=? LIMIT 1"
+      create_anchor_sql           cohort_backfill.rs:2122
+      callers: cohort_from_ch     cohort_backfill.rs:2148-2160 (from reconstruct_cohort_answer :5124, entered when registry.needs_cohort_load or a forced resettle)
+               anchored_create_slot_from_ch :2135 <- hot_transfers.rs:1275 (only when the ledger has no anchored create slot)
+  14087932174195370166 "SELECT toUInt64(min(slot)), toInt64(toUnixTimestamp(min(block_time))) FROM pulse.creates WHERE mint=?"
+      creates_floor               crates/st-indexer/src/ch_bounds.rs:802 ; resolve_floor :737 (card anchor -> mint_daily rollup -> this)
+      callers: trade_backfill.rs:3808,3846,4569 ; search_ch.rs:1294 ; terminal/traders.rs:1175
+  (lane=interactive variant terminal/traders.rs:516: 0 calls in the window)
+graduations_lookup
+  18301733352434587862 "SELECT toInt64(toUnixTimestamp(min(block_time))) FROM pulse.graduations WHERE mint=?"
+      graduation_from_ch          cohort_backfill.rs:4875-4909 ; miss memo graduation_miss_memo :3603
+      callers: anchor_migration_time  cohort_backfill.rs:4935-5000 (gate registry.migration_provisional registry/mod.rs:15092, pacing migration_anchor_due :4797, ANCHOR_RETRY=600s :155)
+                 called from adoption worker :5541, visible sweep :5698, backlog drain :5857-5861 (MIGRATION_DRAIN_PER_SWEEP=150 :4768, SWEEP_INTERVAL=30s :61)
+               curve_age_anchor::prove_card  curve_age_anchor.rs:1105 (lane idle in the window)
+      consumer: TokenRegistry::anchor_migration registry/mod.rs:15631 -> TokenState.migration_anchored :4364 -> Migrated column serve reads (page_migrated :29739)
+  13957654366702969828 "SELECT min(slot) FROM pulse.graduations WHERE mint=?"
+      graduation_slot_from_ch     cohort_backfill.rs:4845-4862 (no miss memo)
+      callers: cohort_from_ch :2182 ; hot_transfers.rs:1289 ; transfers_backfill.rs:1017 (open_job, one per worklist mint)
+token_card_lookup (both hashes: same statement, 1 mint vs an IN list)
+      latest_token_cards_sql      crates/st-indexer/src/persistence/clickhouse.rs:13747 ; fetch_latest_token_cards :13783
+      callers: sticky merge stage crates/st-indexer/src/token_card_sticky.rs (run_sticky_merge_stage :561, process_batch :655: ALWAYS reads ClickHouse for the batch's distinct mints, then merges against newest(durable row, `recent`); RECENT_CAP 16,384, MAX_BATCH 128, BATCH_WINDOW 50 ms :118-134)
+                 wired at bin/st-indexerd.rs:25074-25090 ; restore hook -> TokenRegistry::restore_from_durable_image registry/mod.rs:19485 (restores identity, enrichment, proven birth, creator, launchpad; it does not touch graduated_at / migration_anchored)
+               curve_age_anchor::durable_birth curve_age_anchor.rs:974 (lane idle)
+      write triggers: CardWriteTrigger token_card.rs:601 (Create, Enrichment, SupplyResolved, DexPaid, Graduation, Eviction, CreatorRepair, AgeAnchor)
+      state already in memory: durable known-mint set registry/durable_mints.rs (every mint in pulse.creates / creates_provisional / token_card at boot + every card evicted since); prior_existence registry/mod.rs:19430-19447; re-adoption recorded at registry/mod.rs:20356
+identity_lookup (indexer; lane=interactive, but no user request is behind it)
+  9421138780635998006 / 1304163293069688974   wt.token_identity  identity_ch.rs:148 build_identity_cache_sql, read_identities :168 <- registry_metadata.rs:827 (rung 1)
+  13972497452371788556 / 12535925981454212358 pulse.creates      identity_ch.rs:255 build_creates_identity_sql, read_create_identities :279 <- registry_metadata.rs:888 (rung 2)
+      then rung 3 Helius DAS getAssetBatch and a write-back to wt.token_identity (identity_ch.rs:437, shape=wt_token_identity lane=writer: 4,137 inserts in the window)
+      trigger: identity collector batch (cap 100, 100 ms debounce) fed by adoptions/creates and by the 8 s visible-card sweep registry_metadata.rs:1172 (backoff 8 s..300 s, cap 40 attempts)
+api_identity_lookup (st-api)
+      read_token_identity         crates/st-api/src/clickhouse_trades.rs:425-466 ; behind IdentityCache crates/st-api/src/token_identity_cache.rs (POSITIVE_TTL 6 h, NEGATIVE_TTL 60 s, MAX_ENTRIES 100k, one per replica, no singleflight)
+      callers: enrich_identity_via_clickhouse routes/portfolio.rs:183 <- get_portfolio :1397, get_positions :2647, read_wallet_holdings :3662, routes/trackers.rs:2707 (resolve_tokens_meta), routes/trades.rs:242 (build_trade_responses)
+               routes/internal_ai.rs:1006 (internal_token_identity), :1373 (internal_market_migrations), :1907 (internal_market_token_analysis)
+wt_token_identity (st-api, lane=interactive)
+      read_token_identities       crates/st-api/src/wallet_ledger/ch.rs:685-720 (chunks of 200 mints, no cache)
+      caller: wallet_ledger/identity.rs:99 resolve <- wallet_ledger/card.rs:814 <- card::augment <- routes/trackers.rs:1049 build_priced_scan (wallet Scan/PNL card; Redis scan cache 300 s trackers.rs:796)
+Frontend (trenchers_fe @ 456f26383): creation_anchored read in src/lib/terminal-token.ts:459 and src/lib/discover-top.ts:93; migration_anchored referenced in src/lib/discover-top.ts:192.

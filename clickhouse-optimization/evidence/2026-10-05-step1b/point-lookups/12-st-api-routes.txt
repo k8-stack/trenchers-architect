@@ -1,0 +1,50 @@
+=== PromQL @ 2026-10-05T08:00:00Z ===
+topk(40, sum by (path,route,method,handler) (increase(st_api_http_requests_total{namespace="trenchers"}[24h])))
+--- output ---
+(empty)
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+sum by (result,pod) (increase(st_api_token_identity_cache_total{namespace="trenchers"}[24h]))
+--- output ---
+6820360.5 {'result': 'hit'}
+4785989.22 {'result': 'hit'}
+2480382.76 {'result': 'hit'}
+184248.98 {'result': 'negative_hit'}
+130366.12 {'result': 'negative_hit'}
+70779.92 {'result': 'negative_hit'}
+38724.45 {'result': 'miss'}
+25678.16 {'result': 'miss'}
+25357.5 {'result': 'hit'}
+19034.31 {'result': 'miss'}
+2651.25 {'result': 'miss'}
+329.7 {'result': 'negative_hit'}
+
+=== PromQL @ 2026-10-05T08:00:00Z ===
+topk(25, sum by (path,route,method,handler,status) (increase(http_requests_total{namespace="trenchers"}[24h])))
+--- output ---
+1193911.92 {'method': 'GET', 'path': '/portfolio/holdings', 'status': '200'}
+458135.15 {'method': 'GET', 'path': '/bots/notifications', 'status': '200'}
+327797.85 {'method': 'GET', 'path': '/bots', 'status': '200'}
+196678.07 {'method': 'GET', 'path': '/bots/{id}/positions', 'status': '200'}
+163012.43 {'method': 'GET', 'path': '/bots/{id}', 'status': '200'}
+85877.44 {'method': 'GET', 'path': '/bots/notifications/unread-count', 'status': '200'}
+83647.07 {'method': 'GET', 'path': '/price/sol', 'status': '200'}
+45571.44 {'method': 'GET', 'path': '/portfolio/positions', 'status': '200'}
+45473.45 {'method': 'GET', 'path': '/orders', 'status': '200'}
+44596.67 {'method': 'GET', 'path': '/portfolio', 'status': '200'}
+44382.86 {'method': 'GET', 'path': '/portfolio/realized', 'status': '200'}
+37664.59 {'method': 'GET', 'path': '/bots/{id}/trades', 'status': '200'}
+35494.98 {'method': 'GET', 'path': '/bots/{id}/watching', 'status': '200'}
+34498.54 {'method': 'GET', 'path': '/health', 'status': '200'}
+30087.22 {'method': 'GET', 'path': '/trades', 'status': '200'}
+28566.1 {'method': 'GET', 'path': '/trackers', 'status': '200'}
+25091.65 {'method': 'GET', 'path': '/health/live', 'status': '200'}
+24001.75 {'method': 'GET', 'path': '/wallets', 'status': '200'}
+19291.53 {'method': 'GET', 'path': '/bots/{id}/stats', 'status': '200'}
+16189.39 {'method': 'POST', 'path': '/telemetry/realtime', 'status': '204'}
+9536.69 {'method': 'GET', 'path': '/bots/wallets', 'status': '200'}
+7890.38 {'method': 'GET', 'path': '/bots/stats', 'status': '200'}
+5672.07 {'method': 'POST', 'path': '/trackers/tokens-meta', 'status': '200'}
+3327.31 {'method': 'GET', 'path': '/paper-wallet', 'status': '200'}
+3144.83 {'method': 'GET', 'path': '/auth/managed-wallets', 'status': '200'}
+

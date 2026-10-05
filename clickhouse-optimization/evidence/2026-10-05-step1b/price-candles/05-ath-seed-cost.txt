@@ -1,0 +1,52 @@
+### 2026-10-05T09:41:20Z
+SELECT normalized_query_hash h, type, exception_code ec, count() c, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res, quantiles(0.5,0.95,0.99)(query_duration_ms) q, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions)),1) partns, uniqExact(extract(query, 'mint = \'([A-Za-z0-9]+)\'')) mints FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=ath_seed %' GROUP BY h, type, ec ORDER BY gb DESC LIMIT 30
+--- output
+   ┌────────────────────h─┬─type─────────────────────┬──ec─┬─────c─┬────gb─┬─rows_call─┬─res─┬─q───────────────────────────────────────────────┬─parts─┬─marks─┬─partns─┬─mints─┐
+1. │ 10444051889615586931 │ QueryFinish              │   0 │  1687 │ 974.4 │  10099378 │   1 │ [836,9548.699999999997,16372.739999999989]      │    97 │  1277 │   43.6 │  1491 │
+2. │  4294519044218804057 │ QueryFinish              │   0 │ 42146 │ 117.6 │     50767 │   1 │ [5,11,22]                                       │     9 │     9 │      1 │ 37669 │
+3. │ 10444051889615586931 │ ExceptionWhileProcessing │ 307 │    42 │  90.2 │  32401369 │   0 │ [14156.5,27156.699999999997,34890.159999999974] │   171 │  5112 │   54.7 │    42 │
+4. │ 14528953258638153979 │ QueryFinish              │   0 │    41 │  27.3 │  11656387 │   1 │ [1068,3443,4900.200000000002]                   │   114 │  1482 │   49.9 │    37 │
+5. │ 15126005548266121906 │ QueryFinish              │   0 │     7 │   6.6 │  17938458 │   1 │ [715,952.3,980.8599999999999]                   │   229 │  2277 │  108.9 │     7 │
+6. │ 10444051889615586931 │ ExceptionBeforeStart     │ 158 │    90 │     0 │         0 │   0 │ [137,209.84999999999997,589.76]                 │     0 │     0 │      0 │    90 │
+   └──────────────────────┴──────────────────────────┴─────┴───────┴───────┴───────────┴─────┴─────────────────────────────────────────────────┴───────┴───────┴────────┴───────┘
+
+### 2026-10-05T09:41:23Z
+SELECT h, countIf(n=1) m1, countIf(n=2) m2, countIf(n BETWEEN 3 AND 5) m3_5, countIf(n BETWEEN 6 AND 20) m6_20, countIf(n>20) m20p, max(n) mx, count() mints, sum(n) calls FROM (SELECT if(has(tables,'pulse.trades'),'raw','summary') h, extract(query, 'mint = \'([A-Za-z0-9]+)\'') m, count() n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_seed %' GROUP BY h, m) GROUP BY h LIMIT 10
+--- output
+   ┌─h───────┬────m1─┬───m2─┬─m3_5─┬─m6_20─┬─m20p─┬─mx─┬─mints─┬─calls─┐
+1. │ summary │ 34652 │ 2340 │  561 │   116 │    0 │ 13 │ 37669 │ 42146 │
+2. │ raw     │  1420 │   73 │   34 │     8 │    0 │  9 │  1535 │  1735 │
+   └─────────┴───────┴──────┴──────┴───────┴──────┴────┴───────┴───────┘
+
+### 2026-10-05T09:57:15Z
+SELECT toStartOfHour(event_time) h, countIf(NOT has(tables,'pulse.trades')) summary_calls, countIf(has(tables,'pulse.trades')) raw_calls FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 09:50:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_seed %' GROUP BY h ORDER BY h LIMIT 30
+--- output
+    ┌───────────────────h─┬─summary_calls─┬─raw_calls─┐
+ 1. │ 2026-10-04 08:00:00 │          1654 │        59 │
+ 2. │ 2026-10-04 09:00:00 │          2057 │        84 │
+ 3. │ 2026-10-04 10:00:00 │          1796 │        63 │
+ 4. │ 2026-10-04 11:00:00 │          1638 │        50 │
+ 5. │ 2026-10-04 12:00:00 │          1609 │        82 │
+ 6. │ 2026-10-04 13:00:00 │          1402 │        36 │
+ 7. │ 2026-10-04 14:00:00 │          1899 │       103 │
+ 8. │ 2026-10-04 15:00:00 │          1742 │        92 │
+ 9. │ 2026-10-04 16:00:00 │          1772 │        76 │
+10. │ 2026-10-04 17:00:00 │          1493 │        54 │
+11. │ 2026-10-04 18:00:00 │          2273 │        55 │
+12. │ 2026-10-04 19:00:00 │          2283 │        69 │
+13. │ 2026-10-04 20:00:00 │          2174 │        99 │
+14. │ 2026-10-04 21:00:00 │          2051 │        86 │
+15. │ 2026-10-04 22:00:00 │          1447 │        63 │
+16. │ 2026-10-04 23:00:00 │          1637 │        70 │
+17. │ 2026-10-05 00:00:00 │          1561 │        76 │
+18. │ 2026-10-05 01:00:00 │          1661 │        72 │
+19. │ 2026-10-05 02:00:00 │          1228 │        40 │
+20. │ 2026-10-05 03:00:00 │          1262 │        59 │
+21. │ 2026-10-05 04:00:00 │          1651 │        69 │
+22. │ 2026-10-05 05:00:00 │          1709 │        92 │
+23. │ 2026-10-05 06:00:00 │          2057 │        93 │
+24. │ 2026-10-05 07:00:00 │          2090 │        93 │
+25. │ 2026-10-05 08:00:00 │          1855 │       148 │
+26. │ 2026-10-05 09:00:00 │          1600 │       130 │
+    └─────────────────────┴───────────────┴───────────┘
+

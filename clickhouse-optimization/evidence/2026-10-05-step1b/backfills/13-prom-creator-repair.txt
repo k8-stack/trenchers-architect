@@ -1,0 +1,130 @@
+-- 2026-10-05T09:43:46Z PromQL: st_indexer_creator_repair_total{namespace="trenchers"}
+{"kind":"empty","outcome":"already_ok"}  0
+{"kind":"empty","outcome":"repaired"}  34888
+{"kind":"empty","outcome":"unresolved"}  80450
+{"kind":"platform","outcome":"already_ok"}  0
+{"kind":"platform","outcome":"repaired"}  5546
+{"kind":"platform","outcome":"unresolved"}  0
+
+-- 2026-10-05T09:43:47Z PromQL @ 2026-10-05T08:00:00Z: increase(st_indexer_creator_repair_total{namespace="trenchers"}[24h])
+
+-- 2026-10-05T09:43:48Z PromQL @ 2026-10-05T08:00:00Z: increase(st_indexer_creator_repair_total{namespace="trenchers"}[7d]) > 0
+
+-- 2026-10-05T09:43:48Z PromQL: {__name__=~"st_indexer_backfill_(aborts_total|days_pending)",namespace="trenchers",task="creator_repair"}
+{"reason":"consecutive_day_failures","task":"creator_repair"}  0
+{"reason":"cutover_unknown","task":"creator_repair"}  0
+{"reason":"day_delete_failed","task":"creator_repair"}  0
+{"reason":"day_probe_failed","task":"creator_repair"}  0
+{"reason":"ledger_read_failed","task":"creator_repair"}  0
+{"reason":"partition_list_failed","task":"creator_repair"}  0
+{"reason":"parts_guard","task":"creator_repair"}  0
+{"reason":"recent_pass_failed","task":"creator_repair"}  0
+{"reason":"staging_ddl_failed","task":"creator_repair"}  0
+{"reason":"table_wait","task":"creator_repair"}  0
+{"reason":"ver_refused","task":"creator_repair"}  0
+{"reason":"ver_space_exhausted","task":"creator_repair"}  0
+{"reason":"writer_channel_closed","task":"creator_repair"}  0
+{"task":"creator_repair"}  0
+
+-- 2026-10-05T09:43:49Z PromQL: changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[7d])
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+
+-- 2026-10-05T09:43:50Z PromQL: process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}
+{}  1791188504
+
+-- 2026-10-05T09:44:10Z PromQL @ 2026-10-05T08:00:00Z: {__name__=~"st_indexer_creator.*|st_indexer_card_creator.*",namespace="trenchers"}
+
+-- 2026-10-05T09:44:11Z PromQL @ 2026-10-04T12:00:00Z: {__name__=~"st_indexer_creator.*",namespace="trenchers"}
+
+{"kind":"empty","outcome":"already_ok"} 0 0 0 0 0 0 0 0
+{"kind":"empty","outcome":"repaired"} 2307 6274 10403 14371 18372 22393 26518 30709
+{"kind":"empty","outcome":"unresolved"} 5200 15300 25362 35313 45160 55123 65218 75172
+{"kind":"platform","outcome":"already_ok"} 0 0 0 0 0 0 0 0
+{"kind":"platform","outcome":"repaired"} 344 1052 1760 2439 3144 3905 4612 5329
+{"kind":"platform","outcome":"unresolved"} 0 0 0 0 0 0 0 0
+-- range: st_indexer_backfill_days_pending{task=creator_repair} 6h step, 7d
+2026-09-28T08:00:00Z 27150
+2026-09-28T12:00:00Z 27150
+2026-09-28T16:00:00Z 27150
+2026-09-28T20:00:00Z 27150
+2026-09-29T00:00:00Z 27150
+2026-09-29T04:00:00Z 27150
+2026-09-29T08:00:00Z 27150
+2026-09-29T12:00:00Z 27150
+2026-09-29T16:00:00Z 27150
+2026-09-29T20:00:00Z 27375
+2026-09-30T00:00:00Z 27404
+2026-09-30T04:00:00Z 27404
+2026-09-30T08:00:00Z 27404
+2026-09-30T12:00:00Z 27404
+2026-09-30T16:00:00Z 27470
+2026-09-30T20:00:00Z 27470
+2026-10-01T00:00:00Z 27470
+2026-10-01T04:00:00Z 27470
+2026-10-01T08:00:00Z 27531
+2026-10-01T12:00:00Z 27531
+2026-10-01T16:00:00Z 27568
+2026-10-01T20:00:00Z 27586
+2026-10-02T00:00:00Z 27586
+2026-10-02T04:00:00Z 27586
+2026-10-02T08:00:00Z 27586
+2026-10-02T12:00:00Z 27586
+2026-10-02T16:00:00Z 27641
+2026-10-02T20:00:00Z 27651
+2026-10-03T00:00:00Z 27651
+2026-10-03T04:00:00Z 27651
+2026-10-03T08:00:00Z 27651
+2026-10-03T12:00:00Z 27651
+2026-10-03T16:00:00Z 27696
+2026-10-03T20:00:00Z 27696
+2026-10-04T00:00:00Z 27696
+2026-10-04T04:00:00Z 27696
+2026-10-04T08:00:00Z 0
+2026-10-04T12:00:00Z 27717
+2026-10-04T16:00:00Z 27717
+2026-10-04T20:00:00Z 27717
+2026-10-05T00:00:00Z 27717
+2026-10-05T04:00:00Z 27717
+2026-10-05T08:00:00Z 27717
+-- indexer boots (distinct process_start_time), 7d
+2026-09-27T16:48:53Z
+2026-09-29T17:58:44Z
+2026-09-29T20:42:06Z
+2026-09-29T22:40:25Z
+2026-09-29T23:13:07Z
+2026-09-30T14:04:33Z
+2026-10-01T05:05:34Z
+2026-10-01T15:05:19Z
+2026-10-01T15:59:16Z
+2026-10-01T17:58:00Z
+2026-10-01T19:20:01Z
+2026-10-02T13:32:57Z
+2026-10-02T17:42:54Z
+2026-10-03T12:49:43Z
+2026-10-03T14:07:57Z
+2026-10-04T07:43:41Z
+2026-10-05T08:21:44Z
+-- 2026-10-05T09:49:18Z PromQL: st_indexer_creator_repair_total{namespace="trenchers"}
+{"kind":"empty","outcome":"already_ok"}  0
+{"kind":"empty","outcome":"repaired"}  35866
+{"kind":"empty","outcome":"unresolved"}  142138
+{"kind":"platform","outcome":"already_ok"}  0
+{"kind":"platform","outcome":"repaired"}  5585
+{"kind":"platform","outcome":"unresolved"}  0
+

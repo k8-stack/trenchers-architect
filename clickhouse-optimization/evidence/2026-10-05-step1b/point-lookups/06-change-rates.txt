@@ -1,0 +1,110 @@
+=== 2026-10-05T09:45:22Z SQL ===
+EXPLAIN ESTIMATE SELECT toDate(block_time) d, count() FROM pulse.creates WHERE block_time >= '2026-09-28 00:00:00' GROUP BY d
+--- output ---
+pulse	creates	10	4406015	545
+
+=== 2026-10-05T09:45:24Z SQL ===
+SELECT toDate(block_time) d, count() rows, uniqExact(mint) mints, countIf(slot=0) slot0 FROM pulse.creates WHERE block_time >= '2026-09-28 00:00:00' GROUP BY d ORDER BY d FORMAT TSV
+--- output ---
+2026-09-28	52063	51583	0
+2026-09-29	54767	54414	0
+2026-09-30	60937	60937	0
+2026-10-01	61996	61996	0
+2026-10-02	58535	58535	0
+2026-10-03	62206	62206	0
+2026-10-04	60615	60615	0
+2026-10-05	18975	18975	0
+
+=== 2026-10-05T09:45:26Z SQL ===
+SELECT count() rows, uniq(mint) mints_approx, countIf(slot=0) slot0, min(block_time), max(block_time), countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') ingested_in_window, countIf(block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') created_in_window, countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00' AND block_time < '2026-10-04 00:00:00') late_ingested_old FROM pulse.creates FORMAT Vertical
+--- output ---
+Row 1:
+──────
+rows:               4406015
+mints_approx:       4277413
+slot0:              145831
+min(block_time):    2025-09-01 00:00:00.000
+max(block_time):    2026-10-05 09:45:17.000
+ingested_in_window: 57758
+created_in_window:  57763
+late_ingested_old:  0
+
+=== 2026-10-05T09:45:28Z SQL ===
+SELECT toDate(block_time) d, count() rows, uniqExact(mint) mints FROM pulse.graduations WHERE block_time >= '2026-09-28 00:00:00' GROUP BY d ORDER BY d FORMAT TSV
+--- output ---
+2026-09-28	4587	4587
+2026-09-29	4651	4651
+2026-09-30	5608	5608
+2026-10-01	5583	5583
+2026-10-02	5448	5448
+2026-10-03	5957	5957
+2026-10-04	5629	5629
+2026-10-05	1956	1956
+
+=== 2026-10-05T09:45:30Z SQL ===
+SELECT count() rows, uniqExact(mint) mints, min(block_time), max(block_time), countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') ingested_in_window, countIf(block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') grad_in_window, countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00' AND block_time < '2026-10-04 00:00:00') late_old, countIf(ingest_time - block_time > 600 AND ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') late_gt10m FROM pulse.graduations FORMAT Vertical
+--- output ---
+Received exception from server (version 24.8.14):
+Code: 43. DB::Exception: Received from localhost:9000. DB::Exception: Illegal types DateTime64(3, 'UTC') and DateTime64(3, 'UTC') of arguments of function minus: In scope SELECT count() AS rows, uniqExact(mint) AS mints, min(block_time), max(block_time), countIf((ingest_time >= '2026-10-04 08:00:00') AND (ingest_time < '2026-10-05 08:00:00')) AS ingested_in_window, countIf((block_time >= '2026-10-04 08:00:00') AND (block_time < '2026-10-05 08:00:00')) AS grad_in_window, countIf((ingest_time >= '2026-10-04 08:00:00') AND (ingest_time < '2026-10-05 08:00:00') AND (block_time < '2026-10-04 00:00:00')) AS late_old, countIf(((ingest_time - block_time) > 600) AND (ingest_time >= '2026-10-04 08:00:00') AND (ingest_time < '2026-10-05 08:00:00')) AS late_gt10m FROM pulse.graduations. (ILLEGAL_TYPE_OF_ARGUMENT)
+(query: SELECT count() rows, uniqExact(mint) mints, min(block_time), max(block_time), countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') ingested_in_window, countIf(block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') grad_in_window, countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00' AND block_time < '2026-10-04 00:00:00') late_old, countIf(ingest_time - block_time > 600 AND ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') late_gt10m FROM pulse.graduations FORMAT Vertical)
+command terminated with exit code 43
+
+=== 2026-10-05T09:45:46Z SQL ===
+SELECT count() rows, uniqExact(mint) mints, min(block_time), max(block_time), countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') ingested_in_window, countIf(block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') grad_in_window, countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00' AND block_time < '2026-10-04 00:00:00') late_old, countIf(dateDiff('second', block_time, ingest_time) > 600 AND ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') late_gt10m FROM pulse.graduations FORMAT Vertical
+--- output ---
+Row 1:
+──────
+rows:               359661
+mints:              359599
+min(block_time):    2026-06-12 19:29:11.533
+max(block_time):    2026-10-05 09:45:17.000
+ingested_in_window: 5505
+grad_in_window:     5505
+late_old:           0
+late_gt10m:         0
+
+=== 2026-10-05T09:45:47Z SQL ===
+SELECT count() rows, uniqExact(mint) mints, round(count()/uniqExact(mint),2) ver_per_mint, countIf(updated_at >= '2026-10-04 08:00:00' AND updated_at < '2026-10-05 08:00:00') rows_updated_in_window, uniqExactIf(mint, updated_at >= '2026-10-04 08:00:00' AND updated_at < '2026-10-05 08:00:00') mints_updated_in_window, min(updated_at), max(updated_at) FROM pulse.token_card FORMAT Vertical
+--- output ---
+Row 1:
+──────
+rows:                    3257769
+mints:                   1920564
+ver_per_mint:            1.7
+rows_updated_in_window:  182769
+mints_updated_in_window: 181407
+min(updated_at):         2026-09-09 12:53:27
+max(updated_at):         2026-10-05 09:45:48
+
+=== 2026-10-05T09:45:50Z SQL ===
+SELECT n, count() mints FROM (SELECT mint, count() n FROM pulse.token_card GROUP BY mint) GROUP BY n ORDER BY n LIMIT 15 FORMAT TSV
+--- output ---
+1	931462
+2	771638
+3	110051
+4	89032
+5	14851
+6	2450
+7	857
+8	212
+9	10
+10	1
+
+=== 2026-10-05T09:45:52Z SQL ===
+SELECT count() rows, uniqExact(mint) mints, countIf(ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') ingested_in_window, uniqExactIf(mint, ingest_time >= '2026-10-04 08:00:00' AND ingest_time < '2026-10-05 08:00:00') mints_in_window, min(ingest_time), max(ingest_time) FROM wt.token_identity FORMAT Vertical
+--- output ---
+Row 1:
+──────
+rows:               592014
+mints:              591233
+ingested_in_window: 12689
+mints_in_window:    12685
+min(ingest_time):   2026-08-31 13:10:56.823
+max(ingest_time):   2026-10-05 09:45:54.072
+
+=== 2026-10-05T09:45:54Z SQL ===
+SELECT src, count(), countIf(name=''), countIf(symbol=''), countIf(image_uri='') FROM wt.token_identity GROUP BY src FORMAT TSV
+--- output ---
+das	592007	468	1425	20106
+das_miss	7	7	7	7
+

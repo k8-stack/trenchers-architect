@@ -1,0 +1,101 @@
+-- 2026-10-05T09:47:01Z PromQL @ 2026-10-05T08:00:00Z: sum by (lane,filter)(increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[24h]))
+{"filter":"boot_band","lane":"catch_up"}  0
+{"filter":"boot_band","lane":"gap_heal"}  0
+{"filter":"boot_band","lane":"history_heal"}  0
+{"filter":"boot_band","lane":"history_walk"}  0
+{"filter":"boot_band","lane":"live"}  0
+{"filter":"boot_band","lane":"pool_poll"}  0
+{"filter":"boot_band","lane":"redrive"}  0
+{"filter":"boot_band","lane":"restart_replay"}  0
+{"filter":"boot_band","lane":"seven_day_backfill"}  0
+{"filter":"boot_band","lane":"untagged"}  0
+{"filter":"committed","lane":"catch_up"}  0
+{"filter":"committed","lane":"gap_heal"}  17.00452841264328
+{"filter":"committed","lane":"history_heal"}  0
+{"filter":"committed","lane":"history_walk"}  0
+{"filter":"committed","lane":"live"}  0
+{"filter":"committed","lane":"pool_poll"}  0
+{"filter":"committed","lane":"redrive"}  0
+{"filter":"committed","lane":"restart_replay"}  0
+{"filter":"committed","lane":"seven_day_backfill"}  0
+{"filter":"committed","lane":"untagged"}  0
+{"filter":"old_partition","lane":"catch_up"}  28.009725599166376
+{"filter":"old_partition","lane":"gap_heal"}  0
+{"filter":"old_partition","lane":"history_heal"}  0
+{"filter":"old_partition","lane":"history_walk"}  0
+{"filter":"old_partition","lane":"live"}  0
+{"filter":"old_partition","lane":"pool_poll"}  0
+{"filter":"old_partition","lane":"redrive"}  0
+{"filter":"old_partition","lane":"restart_replay"}  0
+{"filter":"old_partition","lane":"seven_day_backfill"}  0
+{"filter":"old_partition","lane":"untagged"}  0
+
+-- 2026-10-05T09:47:02Z PromQL @ 2026-10-05T08:00:00Z: sum by (lane,reason)(increase(st_indexer_heal_rows_unjudged_total{namespace="trenchers"}[24h]))
+{"lane":"catch_up","reason":"before_first_flush"}  0
+{"lane":"catch_up","reason":"filter_off"}  0
+{"lane":"catch_up","reason":"probe_failed"}  0
+{"lane":"gap_heal","reason":"before_first_flush"}  0
+{"lane":"gap_heal","reason":"filter_off"}  0
+{"lane":"gap_heal","reason":"probe_failed"}  0
+{"lane":"history_heal","reason":"before_first_flush"}  0
+{"lane":"history_heal","reason":"filter_off"}  0
+{"lane":"history_heal","reason":"probe_failed"}  0
+{"lane":"history_walk","reason":"before_first_flush"}  0
+{"lane":"history_walk","reason":"filter_off"}  0
+{"lane":"history_walk","reason":"probe_failed"}  0
+{"lane":"live","reason":"before_first_flush"}  0
+{"lane":"live","reason":"filter_off"}  0
+{"lane":"live","reason":"probe_failed"}  0
+{"lane":"pool_poll","reason":"before_first_flush"}  0
+{"lane":"pool_poll","reason":"filter_off"}  0
+{"lane":"pool_poll","reason":"probe_failed"}  0
+{"lane":"redrive","reason":"before_first_flush"}  0
+{"lane":"redrive","reason":"filter_off"}  0
+{"lane":"redrive","reason":"probe_failed"}  0
+{"lane":"restart_replay","reason":"before_first_flush"}  0
+{"lane":"restart_replay","reason":"filter_off"}  0
+{"lane":"restart_replay","reason":"probe_failed"}  0
+{"lane":"seven_day_backfill","reason":"before_first_flush"}  0
+{"lane":"seven_day_backfill","reason":"filter_off"}  0
+{"lane":"seven_day_backfill","reason":"probe_failed"}  0
+{"lane":"untagged","reason":"before_first_flush"}  0
+{"lane":"untagged","reason":"filter_off"}  0
+{"lane":"untagged","reason":"probe_failed"}  0
+
+-- 2026-10-05T09:47:02Z PromQL @ 2026-10-05T08:00:00Z: sum by (lane)(increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[24h]))
+{"lane":"live"}  0
+
+-- 2026-10-05T09:47:03Z PromQL @ 2026-10-05T08:00:00Z: sum by (lane,filter)(increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[7d]))
+{"filter":"boot_band","lane":"catch_up"}  190.1506340728846
+{"filter":"boot_band","lane":"gap_heal"}  0
+{"filter":"boot_band","lane":"history_heal"}  0
+{"filter":"boot_band","lane":"history_walk"}  0
+{"filter":"boot_band","lane":"live"}  0
+{"filter":"boot_band","lane":"pool_poll"}  0
+{"filter":"boot_band","lane":"redrive"}  0
+{"filter":"boot_band","lane":"restart_replay"}  0
+{"filter":"boot_band","lane":"seven_day_backfill"}  1.0004152823920265
+{"filter":"boot_band","lane":"untagged"}  0
+{"filter":"committed","lane":"catch_up"}  117.11315428352235
+{"filter":"committed","lane":"gap_heal"}  17.00447863277224
+{"filter":"committed","lane":"history_heal"}  0
+{"filter":"committed","lane":"history_walk"}  0
+{"filter":"committed","lane":"live"}  2.000245158126992
+{"filter":"committed","lane":"pool_poll"}  0
+{"filter":"committed","lane":"redrive"}  0
+{"filter":"committed","lane":"restart_replay"}  0
+{"filter":"committed","lane":"seven_day_backfill"}  1.0009920634920635
+{"filter":"committed","lane":"untagged"}  0
+{"filter":"old_partition","lane":"catch_up"}  549.8202743724388
+{"filter":"old_partition","lane":"gap_heal"}  0
+{"filter":"old_partition","lane":"history_heal"}  0
+{"filter":"old_partition","lane":"history_walk"}  0
+{"filter":"old_partition","lane":"live"}  0
+{"filter":"old_partition","lane":"pool_poll"}  0
+{"filter":"old_partition","lane":"redrive"}  0
+{"filter":"old_partition","lane":"restart_replay"}  0
+{"filter":"old_partition","lane":"seven_day_backfill"}  0
+{"filter":"old_partition","lane":"untagged"}  0
+
+-- 2026-10-05T09:47:04Z PromQL @ 2026-10-05T08:00:00Z: sum by (table)(increase(st_indexer_ch_rows_inserted_total{namespace="trenchers",table=~"trades|transfers|trades_unpriced"}[24h]))
+

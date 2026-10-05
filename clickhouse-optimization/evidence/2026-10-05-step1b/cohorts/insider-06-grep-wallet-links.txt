@@ -1,0 +1,107 @@
+## git grep wallet_links / WalletLink @ af9b3b44b05186db2997391a9e24e7b6ce1b4baf (non-test lines trimmed)
+crates/st-api/src/wallet_ledger/ch.rs:374:         funder, funder_name, funder_type, funded_lamports, funded_slot, \
+crates/st-api/src/wallet_ledger/ch.rs:466:        "funded_lamports": funding.map(|f| f.lamports).unwrap_or(0),
+crates/st-api/src/wallet_ledger/ch.rs:946:            "funded_lamports",
+crates/st-common/src/metrics.rs:8841:    ("wallet_links", ChDropReplay::Replayable),
+crates/st-common/src/metrics.rs:14605:        "Top Traders rows served, by whether the wallet_links lookup filled the Funding column",
+crates/st-common/src/metrics.rs:21658:        record_ch_last_insert("wallet_links", 1_753_000_100);
+crates/st-common/src/metrics.rs:21661:                .with_label_values(&["wallet_links"])
+crates/st-common/src/metrics.rs:21665:        record_ch_last_insert("wallet_links", 1_753_000_200);
+crates/st-common/src/metrics.rs:21668:                .with_label_values(&["wallet_links"])
+crates/st-indexer/src/insider_graph.rs:786:            "Fresh wallet_links rows written, by what the funding tx did to the wallet's SOL",
+crates/st-indexer/src/insider_graph.rs:829:            "Fresh wallet_links rows not written on the attempt that met them, by reason",
+crates/st-indexer/src/insider_graph.rs:903:            "SELECT count() FROM pulse.wallet_links \
+crates/st-indexer/src/insider_graph.rs:904:             WHERE wallet = '{wallet}' AND funded_lamports IS NOT NULL"
+crates/st-indexer/src/insider_graph.rs:950:        crate::persistence::clickhouse::wallet_links_funding_ok(),
+crates/st-indexer/src/insider_graph.rs:1141:    let sent = tx.try_send(WriterEvent::WalletLink(WalletLinkRecord {
+crates/st-indexer/src/insider_graph.rs:1870:        let Ok(WriterEvent::WalletLink(l)) = rx.try_recv() else {
+crates/st-indexer/src/insider_graph.rs:1907:                Ok(WriterEvent::WalletLink(l)) => l.funding,
+crates/st-indexer/src/insider_graph.rs:2053:                "SELECT count() FROM pulse.wallet_links \
+crates/st-indexer/src/insider_graph.rs:2054:                 WHERE wallet = '{w}' AND funded_lamports IS NOT NULL"
+crates/st-indexer/src/insider_graph.rs:2097:        let missing = "Code: 47. DB::Exception: Missing columns: 'funded_lamports' \
+crates/st-indexer/src/insider_graph.rs:2098:                       while processing query: 'SELECT count() FROM pulse.wallet_links' \
+crates/st-indexer/src/insider_graph.rs:2105:                      processing query: '... funded_lamports IS NOT NULL' (MEMORY_LIMIT_EXCEEDED)";
+crates/st-indexer/src/insider_graph.rs:2182:        while let Ok(WriterEvent::WalletLink(l)) = rx.try_recv() {
+crates/st-indexer/src/insider_graph.rs:2246:        assert!(matches!(rx.try_recv(), Ok(WriterEvent::WalletLink(l)) if l.wallet == "W0"));
+crates/st-indexer/src/insider_graph.rs:2248:        assert!(matches!(rx.try_recv(), Ok(WriterEvent::WalletLink(l)) if l.wallet == "W1"));
+crates/st-indexer/src/insider_reconciler.rs:150:fn wallet_links_warm_sql() -> String {
+crates/st-indexer/src/insider_reconciler.rs:153:        "SELECT wallet, funder FROM pulse.wallet_links FINAL \
+crates/st-indexer/src/insider_reconciler.rs:196:        .query(&wallet_links_warm_sql())
+crates/st-indexer/src/insider_reconciler.rs:203:            warn!(error = %e, "insider graph: wallet_links warm-load failed; starting cold");
+crates/st-indexer/src/insider_reconciler.rs:306:                    limit, "insider graph: funder cache warm-loaded from pulse.wallet_links"
+crates/st-indexer/src/insider_reconciler.rs:530:        let sql = wallet_links_warm_sql();
+crates/st-indexer/src/insider_reconciler.rs:531:        assert!(sql.contains("FROM pulse.wallet_links FINAL"), "{sql}");
+crates/st-indexer/src/persistence/clickhouse.rs:216:    pub wallet_links_inserted: u64,
+crates/st-indexer/src/persistence/clickhouse.rs:260:    pub wallet_links_dropped: u64,
+crates/st-indexer/src/persistence/clickhouse.rs:587:    sync!(wallet_links_inserted, wallet_links_dropped, "wallet_links");
+crates/st-indexer/src/persistence/clickhouse.rs:723:    "wallet_links",
+crates/st-indexer/src/persistence/clickhouse.rs:5846:    include_str!("../../../../migrations/clickhouse/0096_wallet_links_funding.sql");
+crates/st-indexer/src/persistence/clickhouse.rs:10299:                "ClickHouse: 0096 wallet_links funding-columns DDL failed; retrying"
+crates/st-indexer/src/persistence/clickhouse.rs:10307:            "ClickHouse: 0096 wallet_links funding columns not provisioned after retries; \
+crates/st-indexer/src/persistence/clickhouse.rs:10312:    st_common::metrics::record_ch_schema_ok("wallet_links_funding", funding_schema_ok);
+crates/st-indexer/src/persistence/clickhouse.rs:15184:pub(crate) fn wallet_links_funding_ok() -> bool {
+crates/st-indexer/src/persistence/clickhouse.rs:15203:    funded_lamports: Option<u64>,
+crates/st-indexer/src/persistence/clickhouse.rs:15955:        let (funded_lamports, funded_at) = l
+crates/st-indexer/src/persistence/clickhouse.rs:15964:            funded_lamports,
+crates/st-indexer/src/persistence/clickhouse.rs:18338:    let mut wallet_links_inserter: Option<Inserter<WalletLinkRow>> = None;
+crates/st-indexer/src/persistence/clickhouse.rs:18341:    let mut wallet_links_pre0096_inserter: Option<Inserter<WalletLinkRowPre0096>> = None;
+crates/st-indexer/src/persistence/clickhouse.rs:18896:                "wallet_links" => wallet_links_inserter,
+crates/st-indexer/src/persistence/clickhouse.rs:18897:                "wallet_links" => wallet_links_pre0096_inserter,
+crates/st-indexer/src/persistence/clickhouse.rs:19778:                WriterEvent::WalletLink(l) => {
+crates/st-indexer/src/persistence/clickhouse.rs:19783:                    let (written, committed) = if wallet_links_funding_ok() {
+crates/st-indexer/src/persistence/clickhouse.rs:19784:                        let ins = wallet_links_inserter.get_or_insert_with(|| {
+crates/st-indexer/src/persistence/clickhouse.rs:19785:                            build::<WalletLinkRow>(&client, "wallet_links", batch_size, period)
+crates/st-indexer/src/persistence/clickhouse.rs:19789:                        let ins = wallet_links_pre0096_inserter.get_or_insert_with(|| {
+crates/st-indexer/src/persistence/clickhouse.rs:19792:                                "wallet_links",
+crates/st-indexer/src/persistence/clickhouse.rs:19800:                        warn!(error = %e, "ClickHouse: wallet_links write failed");
+crates/st-indexer/src/persistence/clickhouse.rs:19801:                        stats.wallet_links_dropped += 1;
+crates/st-indexer/src/persistence/clickhouse.rs:19803:                        stats.wallet_links_inserted += 1;
+crates/st-indexer/src/persistence/clickhouse.rs:19806:                        Ok(q) => note_table_commit("wallet_links", q.rows),
+crates/st-indexer/src/persistence/clickhouse.rs:19808:                            warn!(error = %e, "ClickHouse: wallet_links commit failed");
+crates/st-indexer/src/persistence/clickhouse.rs:20497:                if let Some(ins) = wallet_links_inserter.take() {
+crates/st-indexer/src/persistence/clickhouse.rs:20499:                        warn!(error = %e, "ClickHouse final wallet_links flush failed");
+crates/st-indexer/src/persistence/clickhouse.rs:20506:                if let Some(ins) = wallet_links_pre0096_inserter.take() {
+crates/st-indexer/src/persistence/clickhouse.rs:20508:                        warn!(error = %e, "ClickHouse final wallet_links (pre-0096) flush failed");
+crates/st-indexer/src/persistence/clickhouse.rs:20874:            "wallet_links_funding".to_string()
+crates/st-indexer/src/persistence/clickhouse.rs:23641:            "wallet_links_inserter",
+crates/st-indexer/src/persistence/clickhouse.rs:23644:            "wallet_links_pre0096_inserter",
+crates/st-indexer/src/persistence/clickhouse.rs:23749:            "wallet_links_inserter",
+crates/st-indexer/src/persistence/clickhouse.rs:23750:            "wallet_links_pre0096_inserter",
+crates/st-indexer/src/persistence/clickhouse.rs:23989:            ("wallet_links", "gap: needs a cadence decision"),
+crates/st-indexer/src/persistence/clickhouse.rs:24060:            "wallet_links",
+crates/st-indexer/src/persistence/clickhouse.rs:29287:            stmts[2].starts_with("CREATE TABLE IF NOT EXISTS pulse.wallet_links"),
+crates/st-indexer/src/persistence/clickhouse.rs:29393:        assert_eq!(row.funded_lamports, Some(19_722_000));
+crates/st-indexer/src/persistence/clickhouse.rs:29412:        assert_eq!((row.funded_lamports, row.funded_at), (None, None));
+crates/st-indexer/src/persistence/clickhouse.rs:29423:                (row.funded_lamports, row.funded_at),
+crates/st-indexer/src/persistence/clickhouse.rs:29437:            (row.funded_lamports, row.funded_at),
+crates/st-indexer/src/persistence/clickhouse.rs:29448:    fn should_append_the_0096_funding_columns_to_wallet_links_in_struct_order() {
+crates/st-indexer/src/persistence/clickhouse.rs:29452:            ("funded_lamports", "Nullable(UInt64)"),
+crates/st-indexer/src/persistence/clickhouse.rs:29456:            assert!(stmt.starts_with("ALTER TABLE pulse.wallet_links"), "{stmt}");
+crates/st-indexer/src/persistence/clickhouse.rs:29481:                "funded_lamports",
+crates/st-indexer/src/persistence/clickhouse.rs:29514:            .find("record_ch_schema_ok(\"wallet_links_funding\", funding_schema_ok)")
+crates/st-indexer/src/persistence/clickhouse.rs:29530:    fn should_write_wallet_links_without_funding_while_0096_is_absent() {
+crates/st-indexer/src/persistence/clickhouse.rs:29572:            .find("WriterEvent::WalletLink(l) => {")
+crates/st-indexer/src/persistence/clickhouse.rs:29575:        assert!(arm.contains("if wallet_links_funding_ok()"), "{arm}");
+crates/st-indexer/src/persistence/clickhouse.rs:29577:        assert!(src.contains("\"wallet_links\" => wallet_links_pre0096_inserter,"));
+crates/st-indexer/src/persistence/clickhouse.rs:31008:    const COLD_TTL_GATED_OUT_TABLES: &[&str] = &["creates", "graduations", "wallet_links"];
+crates/st-indexer/src/slot_gate.rs:85:        | WriterEvent::WalletLink(_)
+crates/st-indexer/src/slot_gate.rs:551:                WriterEvent::WalletLink(WalletLinkRecord {
+crates/st-indexer/src/terminal/traders.rs:1524:    funded_lamports: Option<u64>,
+crates/st-indexer/src/terminal/traders.rs:1555:            .funded_lamports
+crates/st-indexer/src/terminal/traders.rs:1620:        "wallet, funder, funded_lamports, funded_at"
+crates/st-indexer/src/terminal/traders.rs:1626:            SELECT {cols} FROM pulse.wallet_links \
+crates/st-indexer/src/terminal/traders.rs:1719:        "terminal funder read: pulse.wallet_links has no funding columns (migration 0096 \
+crates/st-indexer/src/terminal/traders.rs:2571:            assert!(sql.contains("FROM pulse.wallet_links"), "{sql}");
+crates/st-indexer/src/terminal/traders.rs:2654:            include_str!("../../../../migrations/clickhouse/0096_wallet_links_funding.sql");
+crates/st-indexer/src/terminal/traders.rs:2669:            .find("CREATE TABLE IF NOT EXISTS pulse.wallet_links")
+crates/st-indexer/src/terminal/traders.rs:2670:            .expect("0004 creates wallet_links")..];
+crates/st-indexer/src/terminal/traders.rs:2681:        let row = |funded_lamports, funded_at| FunderRow {
+crates/st-indexer/src/terminal/traders.rs:2684:            funded_lamports,
+crates/st-indexer/src/terminal/traders.rs:2713:             'funded_lamports' in scope SELECT wallet, funder, funded_lamports, funded_at FROM \
+crates/st-indexer/src/terminal/traders.rs:2714:             pulse.wallet_links. (UNKNOWN_IDENTIFIER)"
+crates/st-indexer/src/terminal/traders.rs:2722:             while executing SELECT wallet, funder, funded_lamports, funded_at"
+crates/st-indexer/src/writer.rs:2228:            | WriterEvent::WalletLink(_)
+crates/st-indexer/src/writer.rs:2960:        b.push(WriterEvent::WalletLink(WalletLinkRecord {
+crates/st-support/src/st_support/product/db_read.py:188:            AS net_funded_lamports,
+crates/st-support/src/st_support/product/db_read.py:198:            "net_funded_display": _sol(r["net_funded_lamports"]),
+crates/st-wallet-tracking/src/rekey.rs:628:            ("wt.wallet_coverage", &["funded_lamports"]),

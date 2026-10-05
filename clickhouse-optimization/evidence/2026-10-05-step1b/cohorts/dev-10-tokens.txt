@@ -1,0 +1,65 @@
+### 2026-10-05T09:44:39Z
+SQL: SELECT count() calls, uniqExact(k) distinct_keys, max(n) max_per_key, round(avg(n),2) avg_per_key, countIf(n=1) asked_once FROM (SELECT extract(query,'creator = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') k, count() n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_tokens%' AND query LIKE '%LIMIT 1 BY mint%' GROUP BY k)
+--- output
+   ┌─calls─┬─distinct_keys─┬─max_per_key─┬─avg_per_key─┬─asked_once─┐
+1. │   167 │           167 │         152 │        2.69 │        114 │
+   └───────┴───────────────┴─────────────┴─────────────┴────────────┘
+
+### 2026-10-05T09:44:40Z
+SQL: SELECT sum(n) calls, count() distinct_mints, max(n) max_per_mint, countIf(n=1) once FROM (SELECT extract(query,'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') k, count() n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_tokens%' AND query LIKE '%any(creator)%' GROUP BY k)
+--- output
+   ┌─calls─┬─distinct_mints─┬─max_per_mint─┬─once─┐
+1. │   477 │            186 │          152 │  129 │
+   └───────┴────────────────┴──────────────┴──────┘
+
+### 2026-10-05T09:44:43Z
+SQL: SELECT type, exception_code, count() c, uniqExact(http_user_agent) ua, any(user) u FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND log_comment LIKE 'shape=dev_tokens%' AND type!='QueryStart' GROUP BY 1,2 LIMIT 10
+--- output
+   ┌─type────────┬─exception_code─┬────c─┬─ua─┬─u─────────┐
+1. │ QueryFinish │              0 │ 1377 │  1 │ trenchers │
+   └─────────────┴────────────────┴──────┴────┴───────────┘
+
+### 2026-10-05T09:44:44Z
+SQL: SELECT toStartOfHour(event_time) h, count() c FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_tokens%' AND query LIKE '%any(creator)%' GROUP BY h ORDER BY h LIMIT 30
+--- output
+    ┌───────────────────h─┬──c─┐
+ 1. │ 2026-10-04 08:00:00 │ 62 │
+ 2. │ 2026-10-04 09:00:00 │ 26 │
+ 3. │ 2026-10-04 10:00:00 │ 17 │
+ 4. │ 2026-10-04 11:00:00 │ 20 │
+ 5. │ 2026-10-04 12:00:00 │ 34 │
+ 6. │ 2026-10-04 13:00:00 │ 93 │
+ 7. │ 2026-10-04 14:00:00 │ 11 │
+ 8. │ 2026-10-04 15:00:00 │ 27 │
+ 9. │ 2026-10-04 16:00:00 │ 18 │
+10. │ 2026-10-04 17:00:00 │ 20 │
+11. │ 2026-10-04 18:00:00 │  8 │
+12. │ 2026-10-04 19:00:00 │ 13 │
+13. │ 2026-10-04 20:00:00 │ 18 │
+14. │ 2026-10-04 21:00:00 │ 28 │
+15. │ 2026-10-04 22:00:00 │ 18 │
+16. │ 2026-10-04 23:00:00 │  7 │
+17. │ 2026-10-05 00:00:00 │ 22 │
+18. │ 2026-10-05 01:00:00 │ 12 │
+19. │ 2026-10-05 02:00:00 │  2 │
+20. │ 2026-10-05 03:00:00 │  2 │
+21. │ 2026-10-05 04:00:00 │ 11 │
+22. │ 2026-10-05 05:00:00 │  1 │
+23. │ 2026-10-05 06:00:00 │  2 │
+24. │ 2026-10-05 07:00:00 │  5 │
+    └─────────────────────┴────┘
+
+### 2026-10-05T09:45:04Z
+SQL: SELECT k, count() n, min(event_time) first, max(event_time) last, round(sum(read_bytes)/1e9,1) gb FROM (SELECT extract(query,'creator = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') k, event_time, read_bytes FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_tokens%' AND query LIKE '%LIMIT 1 BY mint%') GROUP BY k ORDER BY n DESC LIMIT 8
+--- output
+   ┌─k────────────────────────────────────────────┬───n─┬───────────────first─┬────────────────last─┬───gb─┐
+1. │ GT5au36AvFTxc4yfRHh1dMWkLtsxDRHz2VW5MmvcKjM7 │ 152 │ 2026-10-04 08:11:11 │ 2026-10-04 14:52:18 │ 46.3 │
+2. │ Fk6aSJfML6bxQcCXkyVpu898sgB5ZjgNUTcX3jzXywqa │  16 │ 2026-10-04 10:40:45 │ 2026-10-05 01:52:36 │  3.7 │
+3. │ DAR7byxGpLWWdWUkRYM7Lqycvk5KGXMwoHkUJcD4se4r │  13 │ 2026-10-04 12:39:19 │ 2026-10-05 00:57:22 │    3 │
+4. │ D9gQ6RhKEpnobPBUdWY5bPQt2p3zGk3iVz6ChpUi2ArA │   9 │ 2026-10-04 10:40:37 │ 2026-10-05 02:51:01 │  5.8 │
+5. │ BAGSB9TpGrZxQbEsrEznv5jXXdwyP6AXerN8aVRiAmcv │   8 │ 2026-10-04 13:38:24 │ 2026-10-04 21:21:23 │  4.9 │
+6. │ cJSgF6az6m8pnU45AeBpoDJhbYYz4xqAjbVzGeZoFUw  │   8 │ 2026-10-04 21:52:18 │ 2026-10-05 07:14:46 │  1.9 │
+7. │ G8xsXadFYDrjqxbzaj7TXFsAzKPEuY6gXy9sDcf3DkR1 │   6 │ 2026-10-04 15:44:02 │ 2026-10-04 20:58:33 │  1.4 │
+8. │ 8H1LBqJmS3cuyEYYNC7G7rH2uUHbd3c54oL6yMSoBYtF │   5 │ 2026-10-04 13:37:18 │ 2026-10-04 15:28:27 │  1.2 │
+   └──────────────────────────────────────────────┴─────┴─────────────────────┴─────────────────────┴──────┘
+

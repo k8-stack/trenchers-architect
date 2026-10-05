@@ -1,0 +1,14 @@
+### 2026-10-05T09:45:38Z
+SQL: EXPLAIN ESTIMATE SELECT complete, count() FROM pulse.creator_launch_history GROUP BY complete
+--- output
+   ┌─database─┬─table──────────────────┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ creator_launch_history │     4 │ 56159 │    10 │
+   └──────────┴────────────────────────┴───────┴───────┴───────┘
+
+### 2026-10-05T09:45:40Z
+SQL: SELECT complete, count() rows, uniqExact(creator) creators, min(filled_at) mn, max(filled_at) mx, sum(pump_created+dbc_created+launchlab_created) chain_created FROM pulse.creator_launch_history GROUP BY complete
+--- output
+   ┌─complete─┬──rows─┬─creators─┬──────────────────────mn─┬──────────────────────mx─┬─chain_created─┐
+1. │        0 │ 56159 │    54919 │ 2026-09-25 13:18:10.667 │ 2026-10-05 08:23:59.257 │        389793 │
+   └──────────┴───────┴──────────┴─────────────────────────┴─────────────────────────┴───────────────┘
+

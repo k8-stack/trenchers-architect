@@ -1,0 +1,36 @@
+-- 2026-10-05T09:48:02Z PromQL @ 2026-10-05T08:00:00Z: sum by (source,outcome)(increase(st_indexer_transfers_live_rows_total{namespace="trenchers"}[24h]))
+{"outcome":"dropped","source":"stream_a"}  0
+{"outcome":"dropped","source":"stream_t"}  0
+{"outcome":"sent","source":"stream_a"}  78865.38381382424
+{"outcome":"sent","source":"stream_t"}  5483665.050364709
+{"outcome":"unresolved","source":"stream_a"}  0
+{"outcome":"unresolved","source":"stream_t"}  0
+
+-- 2026-10-05T09:48:02Z PromQL @ 2026-10-05T08:00:00Z: sum by (reason)(increase(st_indexer_transfers_live_mints_skipped_total{namespace="trenchers"}[24h]))
+{"reason":"program_owned"}  2421302.730114623
+{"reason":"traded"}  753293.5602639805
+
+-- 2026-10-05T09:48:03Z PromQL @ 2026-10-05T08:00:00Z: min_over_time(st_indexer_transfers_live_mints_1h{namespace="trenchers"}[24h])
+{"source":"stream_a"}  95
+{"source":"stream_t"}  792
+
+-- 2026-10-05T09:48:04Z PromQL @ 2026-10-05T08:00:00Z: sum by (table,reason)(increase(st_indexer_ch_old_lane_dropped_total{namespace="trenchers"}[7d])) > 0
+
+-- 2026-10-05T09:48:04Z PromQL @ 2026-10-05T08:00:00Z: sum by (outcome)(increase(st_indexer_hot_transfers_rows_total{namespace="trenchers"}[24h]))
+{"outcome":"deferred"}  0
+{"outcome":"sent"}  75932.3654046544
+
+-- 2026-10-05T09:48:05Z
+SELECT normalized_query_hash h, any(substring(replaceRegexpAll(query,'\\s+',' '),1,80)) q, count() calls, uniqExact(extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, round(sum(read_bytes)/1e9,2) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),1) res_call, round(countIf(result_rows=0)/count(),3) zero_share, quantilesExact(0.5,0.99)(query_duration_ms) p, countIf(exception_code!=0) exc FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 09:45:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND has(tables,'pulse.transfers') AND log_comment NOT LIKE '%shape=transfers_backfill %' AND log_comment LIKE '%shape=%' AND log_comment NOT LIKE '%lane=ops%' GROUP BY h ORDER BY gb DESC LIMIT 10
+-- output:
+   ┌────────────────────h─┬─q────────────────────────────────────────────────────────────────────────────────┬─calls─┬─mints─┬─────gb─┬─rows_call─┬─res_call─┬─zero_share─┬─p──────────┬─exc─┐
+1. │  2274781702963511153 │ SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = 'DocgkCMXrEdaV1QP8 │   493 │   382 │ 223.55 │   8427681 │    246.8 │       0.46 │ [882,5236] │   0 │
+2. │ 11126847189677113956 │ SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kin │   101 │    20 │  44.59 │   8273863 │       15 │      0.535 │ [358,4925] │   4 │
+3. │  1851192226441566715 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_ │    21 │    10 │   9.29 │   8174930 │        1 │      0.048 │ [333,721]  │   1 │
+4. │ 11926270581183349596 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_ │    10 │     4 │   4.58 │   8530722 │        2 │          0 │ [372,505]  │   0 │
+5. │  6027267249936502602 │ SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kin │     3 │     3 │   1.82 │   8700353 │      0.3 │      0.667 │ [567,1510] │   0 │
+6. │   439501652213316568 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_ │     4 │     3 │   1.81 │   8514616 │      2.8 │          0 │ [307,420]  │   0 │
+7. │  3025671507407564469 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_ │     2 │     2 │   0.57 │   5383594 │      1.5 │        0.5 │ [329,329]  │   1 │
+8. │ 10081871713280438883 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_ │     1 │     1 │   0.46 │   8559216 │       10 │          0 │ [368,368]  │   0 │
+   └──────────────────────┴──────────────────────────────────────────────────────────────────────────────────┴───────┴───────┴────────┴───────────┴──────────┴────────────┴────────────┴─────┘
+

@@ -1,0 +1,118 @@
+-- 2026-10-05T09:44:28Z
+SELECT main_table, shape, lane, query_kind, uniqExact(shape_hash) hashes, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, sum(result_rows) res, min(hour) first_h, max(hour) last_h FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-28 00:00:00' AND hour < '2026-10-05 09:00:00' AND main_table IN ('pulse.holder_state','pulse.holder_book','pulse.holder_book_meta','pulse.holder_snapshots') GROUP BY 1,2,3,4 ORDER BY 1, gb DESC
+-- output:
+    ┌─main_table─────────────┬─shape───────────────────┬─lane────────┬─query_kind─┬─hashes─┬──────c─┬─────gb─┬───────res─┬─────────────first_h─┬──────────────last_h─┐
+ 1. │ pulse.holder_book      │                         │ background  │ Select     │      1 │    601 │    0.9 │      9329 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+ 2. │ pulse.holder_book      │ holder_book             │ background  │ Insert     │      1 │   2839 │    0.4 │   2899020 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+ 3. │ pulse.holder_book      │                         │ unlaned     │ Insert     │      1 │   3559 │    0.4 │   3635046 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+ 4. │ pulse.holder_book      │ holder_book_read        │ interactive │ Select     │      1 │    186 │    0.2 │         0 │ 2026-10-02 18:00:00 │ 2026-10-05 07:00:00 │
+ 5. │ pulse.holder_book      │                         │ unlaned     │ Create     │      1 │      2 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+ 6. │ pulse.holder_book      │                         │ ops         │ Select     │      1 │      1 │      0 │         1 │ 2026-10-01 12:00:00 │ 2026-10-01 12:00:00 │
+ 7. │ pulse.holder_book      │ schema_boot             │ writer      │ Create     │      1 │      1 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+ 8. │ pulse.holder_book_meta │                         │ background  │ Select     │      2 │ 589020 │ 2127.3 │    773603 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+ 9. │ pulse.holder_book_meta │ holder_book_meta_lookup │ background  │ Select     │      2 │ 348044 │ 1300.5 │    438259 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+10. │ pulse.holder_book_meta │                         │ unlaned     │ Select     │      4 │ 145181 │  639.1 │    167375 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+11. │ pulse.holder_book_meta │ holder_meta             │ background  │ Select     │      2 │  83087 │  392.5 │      3917 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+12. │ pulse.holder_book_meta │ 15332553535108581002    │ ops         │ Select     │      1 │      1 │    3.1 │        12 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+13. │ pulse.holder_book_meta │ 16544295282254159237    │ ops         │ Select     │      1 │      1 │    3.1 │        12 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+14. │ pulse.holder_book_meta │ 3041651930897022223     │ ops         │ Select     │      1 │      1 │    3.1 │         1 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+15. │ pulse.holder_book_meta │ 8091975038173541119     │ ops         │ Select     │      1 │      1 │    2.5 │         1 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+16. │ pulse.holder_book_meta │ 17304139838988744790    │ ops         │ Select     │      1 │      1 │    0.8 │        10 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+17. │ pulse.holder_book_meta │                         │ ops         │ Select     │      6 │      6 │    0.7 │        27 │ 2026-09-28 06:00:00 │ 2026-10-01 12:00:00 │
+18. │ pulse.holder_book_meta │                         │ unlaned     │ Insert     │      1 │  84787 │    0.3 │   2884097 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+19. │ pulse.holder_book_meta │ persist_insert          │ writer      │ Insert     │      1 │  46957 │    0.2 │   1690267 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+20. │ pulse.holder_book_meta │ 2423568758771574157     │ ops         │ Select     │      1 │      1 │    0.2 │         2 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+21. │ pulse.holder_book_meta │ persist_probe           │ writer      │ Select     │      1 │     11 │    0.2 │        11 │ 2026-10-03 12:00:00 │ 2026-10-05 08:00:00 │
+22. │ pulse.holder_book_meta │ schema_boot             │ writer      │ Create     │      1 │      1 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+23. │ pulse.holder_book_meta │ 9645247123448856169     │ ops         │ Select     │      1 │      1 │      0 │         1 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+24. │ pulse.holder_book_meta │ 3191918136270997554     │ ops         │ Select     │      1 │      1 │      0 │         3 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+25. │ pulse.holder_book_meta │                         │ ops         │ Explain    │      1 │      1 │      0 │        14 │ 2026-10-01 11:00:00 │ 2026-10-01 11:00:00 │
+26. │ pulse.holder_book_meta │ 9475518924104639726     │ ops         │ Select     │      1 │      1 │      0 │        15 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+27. │ pulse.holder_book_meta │ 15664771764971907103    │ ops         │ Select     │      1 │      1 │      0 │         3 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+28. │ pulse.holder_book_meta │ 2189089304907975897     │ ops         │ Select     │      1 │      1 │      0 │         2 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+29. │ pulse.holder_book_meta │ 1329468812052133980     │ ops         │ Select     │      1 │      1 │      0 │         2 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+30. │ pulse.holder_book_meta │ 14275540516258211818    │ ops         │ Select     │      1 │      2 │      0 │         7 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+31. │ pulse.holder_book_meta │ 15479469917472583423    │ ops         │ Select     │      1 │      1 │      0 │         6 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+32. │ pulse.holder_book_meta │ schema_boot             │ writer      │ Alter      │      2 │      2 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+33. │ pulse.holder_book_meta │                         │ unlaned     │ Alter      │      2 │      4 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+34. │ pulse.holder_book_meta │ 7907916876221578553     │ ops         │ Select     │      1 │      1 │      0 │         2 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+35. │ pulse.holder_book_meta │ 6621444519276840137     │ ops         │ Select     │      1 │      1 │      0 │         4 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+36. │ pulse.holder_book_meta │                         │ unlaned     │ Create     │      1 │      2 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+37. │ pulse.holder_snapshots │                         │ background  │ Select     │      1 │ 180889 │  433.7 │     28249 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+38. │ pulse.holder_snapshots │ holder_meta             │ background  │ Select     │      1 │  85693 │  204.9 │     14554 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+39. │ pulse.holder_snapshots │                         │ interactive │ Select     │      2 │  11915 │   24.1 │     11299 │ 2026-09-28 01:00:00 │ 2026-10-02 17:00:00 │
+40. │ pulse.holder_snapshots │ search_mint_in          │ interactive │ Select     │      2 │   7977 │   20.8 │      4689 │ 2026-10-02 18:00:00 │ 2026-10-05 07:00:00 │
+41. │ pulse.holder_snapshots │ 15632521422052234467    │ ops         │ Select     │      1 │      1 │    1.7 │         8 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+42. │ pulse.holder_snapshots │ 9863511452143964106     │ ops         │ Select     │      1 │      1 │    1.6 │        11 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+43. │ pulse.holder_snapshots │ 697383297524536188      │ ops         │ Select     │      1 │      1 │    1.4 │         3 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+44. │ pulse.holder_snapshots │ 15520083671294326584    │ ops         │ Select     │      1 │      1 │    1.4 │         7 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+45. │ pulse.holder_snapshots │ 446783170599585370      │ unlaned     │ Select     │      1 │      1 │    0.6 │         1 │ 2026-10-03 21:00:00 │ 2026-10-03 21:00:00 │
+46. │ pulse.holder_snapshots │                         │ unlaned     │ Select     │      1 │      3 │    0.2 │    141162 │ 2026-10-02 12:00:00 │ 2026-10-02 13:00:00 │
+47. │ pulse.holder_snapshots │                         │ ops         │ Select     │      6 │      6 │    0.2 │        58 │ 2026-09-28 06:00:00 │ 2026-10-01 12:00:00 │
+48. │ pulse.holder_snapshots │ 6104142271187588961     │ unlaned     │ Select     │      1 │      1 │    0.1 │         1 │ 2026-10-03 21:00:00 │ 2026-10-03 21:00:00 │
+49. │ pulse.holder_snapshots │ 17693401403269128324    │ unlaned     │ Select     │      1 │      1 │    0.1 │         1 │ 2026-10-03 15:00:00 │ 2026-10-03 15:00:00 │
+50. │ pulse.holder_snapshots │ 2820237203666195385     │ ops         │ Select     │      1 │      1 │      0 │         1 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+51. │ pulse.holder_snapshots │ persist_insert          │ writer      │ Insert     │      1 │   5837 │      0 │     13195 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+52. │ pulse.holder_snapshots │                         │ unlaned     │ Insert     │      1 │   9968 │      0 │     21952 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+53. │ pulse.holder_snapshots │                         │ unlaned     │ Alter      │      2 │      4 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+54. │ pulse.holder_snapshots │ schema_boot             │ writer      │ Create     │      1 │      1 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+55. │ pulse.holder_snapshots │ 17804263462116282832    │ ops         │ Select     │      1 │      1 │      0 │         5 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+56. │ pulse.holder_snapshots │ 17775980231962132915    │ unlaned     │ Explain    │      1 │      1 │      0 │         1 │ 2026-10-03 21:00:00 │ 2026-10-03 21:00:00 │
+57. │ pulse.holder_snapshots │                         │ unlaned     │ Create     │      1 │      2 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+58. │ pulse.holder_snapshots │ 17680495473780558976    │ ops         │ Select     │      1 │      1 │      0 │         1 │ 2026-10-03 20:00:00 │ 2026-10-03 20:00:00 │
+59. │ pulse.holder_snapshots │ 12219015824211610583    │ ops         │ Select     │      1 │      1 │      0 │         0 │ 2026-10-03 16:00:00 │ 2026-10-03 16:00:00 │
+60. │ pulse.holder_snapshots │ 9324796375990194981     │ ops         │ Select     │      1 │      1 │      0 │         2 │ 2026-10-03 16:00:00 │ 2026-10-03 16:00:00 │
+61. │ pulse.holder_snapshots │ schema_boot             │ writer      │ Alter      │      2 │      2 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+62. │ pulse.holder_state     │                         │ background  │ Select     │     35 │  27072 │ 3588.6 │   1278988 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+63. │ pulse.holder_state     │ holder_state_owners     │ background  │ Select     │     34 │  15072 │ 1630.4 │    799079 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+64. │ pulse.holder_state     │                         │ ops         │ Select     │     10 │     10 │    116 │        47 │ 2026-09-28 06:00:00 │ 2026-10-01 12:00:00 │
+65. │ pulse.holder_state     │                         │ unlaned     │ Select     │      2 │     30 │   39.8 │   8424584 │ 2026-09-29 18:00:00 │ 2026-10-02 17:00:00 │
+66. │ pulse.holder_state     │                         │ unlaned     │ Insert     │      1 │  82979 │   23.8 │ 176863410 │ 2026-09-28 00:00:00 │ 2026-10-02 17:00:00 │
+67. │ pulse.holder_state     │ persist_insert          │ writer      │ Insert     │      1 │  46349 │   14.9 │ 110619194 │ 2026-10-02 18:00:00 │ 2026-10-05 08:00:00 │
+68. │ pulse.holder_state     │ persist_probe           │ writer      │ Select     │      1 │     11 │   14.6 │        11 │ 2026-10-03 12:00:00 │ 2026-10-05 08:00:00 │
+69. │ pulse.holder_state     │ 10206799374816005361    │ ops         │ Select     │      1 │      1 │    1.4 │         5 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+70. │ pulse.holder_state     │ 10284018044058614340    │ ops         │ Select     │      1 │      1 │    0.1 │         5 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+71. │ pulse.holder_state     │ 15021880484530502113    │ ops         │ Select     │      1 │      1 │    0.1 │         5 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+72. │ pulse.holder_state     │ 16472809678746329883    │ ops         │ Select     │      1 │      1 │    0.1 │        15 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+73. │ pulse.holder_state     │ 10962998939520148568    │ ops         │ Select     │      1 │      1 │      0 │         2 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+74. │ pulse.holder_state     │                         │ unlaned     │ Create     │      1 │      2 │      0 │         0 │ 2026-09-29 18:00:00 │ 2026-10-01 05:00:00 │
+75. │ pulse.holder_state     │ 3645160406939655085     │ ops         │ Select     │      1 │      1 │      0 │         4 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+76. │ pulse.holder_state     │ schema_boot             │ writer      │ Create     │      1 │      1 │      0 │         0 │ 2026-10-05 08:00:00 │ 2026-10-05 08:00:00 │
+77. │ pulse.holder_state     │ 14468571014466734146    │ ops         │ Select     │      1 │      1 │      0 │        12 │ 2026-10-03 08:00:00 │ 2026-10-03 08:00:00 │
+78. │ pulse.holder_state     │                         │ ops         │ Explain    │      1 │      1 │      0 │        12 │ 2026-10-01 11:00:00 │ 2026-10-01 11:00:00 │
+79. │ pulse.holder_state     │ 2462066535495249529     │ ops         │ Select     │      1 │      1 │      0 │        12 │ 2026-10-03 09:00:00 │ 2026-10-03 09:00:00 │
+    └─main_table─────────────┴─shape───────────────────┴─lane────────┴─query_kind─┴─hashes─┴──────c─┴─────gb─┴───────res─┴─────────────first_h─┴──────────────last_h─┘
+
+-- 2026-10-05T09:44:30Z
+SELECT toDate(hour) d, shape, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rr FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-09-28 00:00:00' AND hour < '2026-10-05 00:00:00' AND query_kind='Select' AND shape IN ('holder_state_owners','holder_book_meta_lookup','holder_meta') GROUP BY 1,2 ORDER BY 2,1
+-- output:
+   ┌──────────d─┬─shape───────────────────┬──────c─┬────gb─┬──────rr─┐
+1. │ 2026-10-02 │ holder_book_meta_lookup │  40571 │ 144.5 │   62901 │
+2. │ 2026-10-03 │ holder_book_meta_lookup │ 134925 │ 460.6 │   60760 │
+3. │ 2026-10-04 │ holder_book_meta_lookup │ 131810 │   514 │   69860 │
+4. │ 2026-10-02 │ holder_meta             │  17039 │  64.7 │   71450 │
+5. │ 2026-10-03 │ holder_meta             │  59038 │ 205.4 │   65355 │
+6. │ 2026-10-04 │ holder_meta             │  66683 │ 236.7 │   66709 │
+7. │ 2026-10-02 │ holder_state_owners     │   1440 │ 202.4 │ 1699984 │
+8. │ 2026-10-03 │ holder_state_owners     │   5750 │ 666.4 │ 1359357 │
+9. │ 2026-10-04 │ holder_state_owners     │   5733 │ 538.6 │ 1069371 │
+   └────────────┴─────────────────────────┴────────┴───────┴─────────┘
+
+-- 2026-10-05T09:44:32Z
+SELECT hour, shape, sum(calls) c, round(sum(read_bytes)/1e9,1) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-05 05:00:00' AND query_kind='Select' AND shape IN ('holder_state_owners','holder_book_meta_lookup','holder_meta') GROUP BY 1,2 ORDER BY 2,1
+-- output:
+    ┌────────────────hour─┬─shape───────────────────┬────c─┬───gb─┐
+ 1. │ 2026-10-05 05:00:00 │ holder_book_meta_lookup │ 3849 │ 17.8 │
+ 2. │ 2026-10-05 06:00:00 │ holder_book_meta_lookup │ 5969 │   26 │
+ 3. │ 2026-10-05 07:00:00 │ holder_book_meta_lookup │ 3214 │ 16.2 │
+ 4. │ 2026-10-05 08:00:00 │ holder_book_meta_lookup │ 4132 │ 19.4 │
+ 5. │ 2026-10-05 05:00:00 │ holder_meta             │ 3312 │ 10.3 │
+ 6. │ 2026-10-05 06:00:00 │ holder_meta             │ 3048 │   13 │
+ 7. │ 2026-10-05 07:00:00 │ holder_meta             │ 2428 │  7.7 │
+ 8. │ 2026-10-05 08:00:00 │ holder_meta             │ 2379 │    8 │
+ 9. │ 2026-10-05 05:00:00 │ holder_state_owners     │  240 │ 13.2 │
+10. │ 2026-10-05 06:00:00 │ holder_state_owners     │  240 │ 15.3 │
+11. │ 2026-10-05 07:00:00 │ holder_state_owners     │  240 │ 18.1 │
+12. │ 2026-10-05 08:00:00 │ holder_state_owners     │  234 │ 17.5 │
+    └─────────────────────┴─────────────────────────┴──────┴──────┘
+

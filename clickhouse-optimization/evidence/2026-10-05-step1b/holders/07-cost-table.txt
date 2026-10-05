@@ -1,0 +1,179 @@
+-- 2026-10-05T09:43:06Z
+SELECT multiIf(normalized_query_hash=6861338784830780276,'A3 recon_meta_batch', normalized_query_hash=13144923561936856657,'B1 hydrate_meta_single', normalized_query_hash=5490166259359471156,'A1 recon_epoch_groups', query LIKE '%(mint, owner) IN%','A2 recon_creator_balance', query LIKE 'SELECT owner, tupleElement%','B2 hydrate_book_rows', query LIKE '%argMax(supply_raw, ver)%','C sticky_supply', query LIKE 'SELECT holders, top10_pct, dev_pct FROM pulse.holder_snapshots%','D snapshot_newest_row', query LIKE '%argMaxIf(holders, ts%','E search_holder_metrics', query LIKE '%pulse.holder_book WHERE%','F holder_book_read', 'Z other') arm, extract(log_comment,'shape=(\\S+)') sh, any(user) u, count() calls, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rr_call, round(avg(result_rows),2) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95, round(quantile(0.99)(query_duration_ms)) p99, countIf(type='ExceptionWhileProcessing') exc, countIf(exception_code=159) c159, groupUniqArrayIf(exception_code, exception_code!=0) codes, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions)),1) partns, round(100*countIf(result_rows=0 AND type='QueryFinish')/count(),1) zero_pct, round(avg(memory_usage)/1e6) mem_mb, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time>='2026-10-04 08:00:00' AND event_time<'2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND hasAny(tables,['pulse.holder_state','pulse.holder_book','pulse.holder_book_meta','pulse.holder_snapshots']) GROUP BY 1,2 ORDER BY gb DESC LIMIT 40 FORMAT Vertical
+-- output:
+Row 1:
+──────
+arm:      B1 hydrate_meta_single
+sh:       holder_book_meta_lookup
+u:        trenchers
+calls:    124325
+gb:       365.4
+rr_call:  52956
+res_call: 0.59
+p50:      7
+p95:      17
+p99:      83
+exc:      2
+c159:     2
+codes:    [159]
+parts:    9.3
+marks:    9
+partns:   1
+zero_pct: 41.1
+mem_mb:   3
+hashes:   1
+
+Row 2:
+──────
+arm:      A2 recon_creator_balance
+sh:       holder_state_owners
+u:        trenchers
+calls:    2870
+gb:       335.9
+rr_call:  1082528
+res_call: 16.42
+p50:      262
+p95:      523
+p99:      730
+exc:      0
+c159:     0
+codes:    []
+parts:    11.6
+marks:    134
+partns:   1
+zero_pct: 0
+mem_mb:   6
+hashes:   28
+
+Row 3:
+──────
+arm:      A1 recon_epoch_groups
+sh:       holder_state_owners
+u:        trenchers
+calls:    2872
+gb:       229.4
+rr_call:  1167075
+res_call: 93.87
+p50:      148
+p95:      361
+p99:      609
+exc:      2
+c159:     1
+codes:    [159,394]
+parts:    11.7
+marks:    145
+partns:   1
+zero_pct: 0
+mem_mb:   12
+hashes:   1
+
+Row 4:
+──────
+arm:      C sticky_supply
+sh:       holder_meta
+u:        trenchers
+calls:    31202
+gb:       159.7
+rr_call:  96350
+res_call: 0.08
+p50:      6
+p95:      14
+p99:      24
+exc:      0
+c159:     0
+codes:    []
+parts:    9.4
+marks:    15
+partns:   1
+zero_pct: 95.6
+mem_mb:   4
+hashes:   2
+
+Row 5:
+──────
+arm:      A3 recon_meta_batch
+sh:       holder_book_meta_lookup
+u:        trenchers
+calls:    2880
+gb:       152.5
+rr_call:  936491
+res_call: 31.7
+p50:      83
+p95:      232
+p99:      757
+exc:      8
+c159:     7
+codes:    [159,394]
+parts:    9.6
+marks:    119
+partns:   1
+zero_pct: 0
+mem_mb:   3
+hashes:   1
+
+Row 6:
+──────
+arm:      D snapshot_newest_row
+sh:       holder_meta
+u:        trenchers
+calls:    33336
+gb:       79.5
+rr_call:  44420
+res_call: 0.18
+p50:      5
+p95:      14
+p99:      52
+exc:      0
+c159:     0
+codes:    []
+parts:    7.3
+marks:    7
+partns:   1
+zero_pct: 82
+mem_mb:   3
+hashes:   1
+
+Row 7:
+──────
+arm:      E search_holder_metrics
+sh:       search_mint_in
+u:        trenchers
+calls:    7392
+gb:       19.2
+rr_call:  46807
+res_call: 0.59
+p50:      8
+p95:      28
+p99:      47
+exc:      0
+c159:     0
+codes:    []
+parts:    7.3
+marks:    7
+partns:   1
+zero_pct: 41.6
+mem_mb:   4
+hashes:   2
+
+Row 8:
+──────
+arm:      F holder_book_read
+sh:       holder_book_read
+u:        trenchers
+calls:    64
+gb:       0.1
+rr_call:  19502
+res_call: 0
+p50:      5
+p95:      182
+p99:      315
+exc:      0
+c159:     0
+codes:    []
+parts:    3.9
+marks:    4
+partns:   1
+zero_pct: 100
+mem_mb:   3
+hashes:   1
+

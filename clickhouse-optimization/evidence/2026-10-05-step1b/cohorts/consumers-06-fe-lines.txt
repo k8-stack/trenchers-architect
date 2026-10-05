@@ -1,0 +1,80 @@
+## FE @ 14b65713e0e10cceca1f6ae40d71b9b91a5f2513 key lines
+src/components/trenches/token-list-row.tsx:1643:                      kol_count / creator_stats (were previously stubbed with
+src/lib/apply-trenches-stage-filters.ts:317:      view.riskBadges.devPct ?? raw?.dev_pct,
+src/lib/apply-trenches-stage-filters.ts:325:      view.riskBadges.sniperPct ?? raw?.sniper_pct,
+src/lib/apply-trenches-stage-filters.ts:333:      view.riskBadges.insiderPct ?? raw?.insider_pct,
+src/lib/apply-trenches-stage-filters.ts:341:      view.riskBadges.bundlerPct ?? raw?.bundler_pct,
+src/lib/apply-trenches-stage-filters.ts:365:      raw?.creator_stats?.mints_graduated,
+src/lib/apply-trenches-stage-filters.ts:372:    !matchesNumericRange(raw?.creator_stats?.mints_created, audit.devPairsCreated)
+src/lib/terminal-token.ts:153:    bundler_count: null,
+src/lib/terminal-token.ts:426:  view.dev_holding_pct = numOrNull(s.dev_pct);
+src/lib/terminal-token.ts:427:  view.insider_holding_pct = numOrNull(s.insider_pct);
+src/lib/terminal-token.ts:428:  view.sniper_holding_pct = numOrNull(s.sniper_pct);
+src/lib/terminal-token.ts:429:  view.bundler_holding_pct = numOrNull(s.bundler_pct);
+src/lib/terminal-token.ts:431:    // The indexer surfaces the bundler COUNT (`bundler_count`: members still
+src/lib/terminal-token.ts:432:    // holding a non-dust balance) and the held % (`bundler_pct`), not the
+src/lib/terminal-token.ts:436:    holding_pct: numOrNull(s.bundler_pct),
+src/lib/terminal-panels.ts:25:  is_sniper: boolean;
+src/lib/terminal-panels.ts:26:  is_bundler: boolean;
+src/lib/terminal-panels.ts:27:  is_insider: boolean;
+src/lib/terminal-panels.ts:119:  is_sniper: false,
+src/lib/terminal-panels.ts:120:  is_bundler: false,
+src/lib/terminal-panels.ts:121:  is_insider: false,
+src/lib/terminal-panels.ts:131:    is_sniper: !!o.is_sniper,
+src/lib/terminal-panels.ts:132:    is_bundler: !!o.is_bundler,
+src/lib/terminal-trade.ts:98:  is_sniper?: boolean;
+src/lib/terminal-trade.ts:99:  is_bundler?: boolean;
+src/lib/terminal-trade.ts:106:  is_insider?: boolean;
+src/lib/terminal-trade.ts:169:    is_sniper: p.is_sniper ?? false,
+src/lib/terminal-trade.ts:170:    is_bundler: p.is_bundler ?? false,
+src/lib/terminal-trade.ts:173:    is_insider: p.is_insider ?? false,
+src/components/terminal/trades-table.tsx:185:  // resolved `creator_stats` yet (older cards / cold indexer). Its `total` is
+src/components/terminal/trades-table.tsx:280:    is_sniper: !!row.is_sniper,
+src/components/terminal/trades-table.tsx:281:    is_bundler: !!row.is_bundler,
+src/components/terminal/trades-table.tsx:282:    is_insider: false,
+src/components/terminal/terminal-trader-table-shared.tsx:55:    key: "is_sniper",
+src/components/terminal/terminal-trader-table-shared.tsx:61:    key: "is_bundler",
+src/components/terminal/terminal-trader-table-shared.tsx:67:    key: "is_insider",
+src/lib/tradingview/trade-bubble-kind.ts:40:  is_sniper?: boolean;
+src/lib/tradingview/trade-bubble-kind.ts:41:  is_bundler?: boolean;
+src/lib/tradingview/trade-bubble-kind.ts:74:  sniper: "is_sniper",
+src/lib/tradingview/trade-bubble-kind.ts:75:  bundler: "is_bundler",
+src/pages/token-detail-page.tsx:293:          view.creator_stats?.mints_created,
+src/pages/token-detail-page.tsx:294:          view.creator_stats?.mints_graduated,
+src/lib/bot-config-catalog.ts:733:        key: "max_sniper_held_pct",
+src/lib/bot-config-catalog.ts:734:        label: "aiAgent.cfg.max_sniper_held_pct.label",
+src/lib/bot-config-catalog.ts:735:        hint: "aiAgent.cfg.max_sniper_held_pct.hint",
+src/lib/bot-config-catalog.ts:742:        key: "max_bundle_supply_pct",
+src/lib/bot-config-catalog.ts:743:        label: "aiAgent.cfg.max_bundle_supply_pct.label",
+src/lib/bot-config-catalog.ts:744:        hint: "aiAgent.cfg.max_bundle_supply_pct.hint",
+src/lib/bot-config-catalog.ts:751:        key: "max_insider_held_pct",
+src/lib/bot-config-catalog.ts:752:        label: "aiAgent.cfg.max_insider_held_pct.label",
+src/components/watch-gate-icon-strip.tsx:76:    case "max_sniper_pct":
+src/components/watch-gate-icon-strip.tsx:80:    case "max_insider_pct":
+src/components/watch-gate-icon-strip.tsx:82:    case "max_bundler_pct":
+src/components/watch-gate-icon-strip.tsx:169:    case "max_sniper_pct":
+src/components/watch-gate-icon-strip.tsx:174:    case "max_insider_pct":
+src/components/watch-gate-icon-strip.tsx:176:    case "max_bundler_pct":
+src/components/discover/discover-token-info-cell.tsx:62:          value={row.dev_pct ?? null}
+src/components/discover/discover-token-info-cell.tsx:70:          value={row.sniper_pct ?? null}
+src/components/discover/discover-token-info-cell.tsx:80:          value={row.insider_pct ?? null}
+src/components/discover/discover-token-info-cell.tsx:88:          value={row.bundler_pct ?? null}
+src/lib/discover-top.ts:75:  dev_pct?: number | null;
+src/lib/discover-top.ts:77:  sniper_pct?: number | null;
+src/lib/discover-top.ts:78:  bundler_pct?: number | null;
+src/lib/discover-top.ts:79:  insider_pct?: number | null;
+src/lib/discover-top.ts:82:  creator_stats?: {
+src/lib/discover-top.ts:338:    dev_pct: numOrNull(card.dev_pct),
+src/lib/discover-top.ts:340:    sniper_pct: numOrNull(card.sniper_pct),
+src/lib/discover-top.ts:341:    bundler_pct: numOrNull(card.bundler_pct),
+src/lib/pulse.ts:260:    dev_pct: numOrNull(state.dev_pct) ?? undefined,
+src/lib/pulse.ts:284:    sniper_pct: numOrNull(state.sniper_pct) ?? undefined,
+src/lib/pulse.ts:285:    bundler_pct: numOrNull(state.bundler_pct) ?? undefined,
+src/lib/pulse.ts:286:    insider_pct: numOrNull(state.insider_pct) ?? undefined,
+src/lib/pulse.ts:308:    creator_stats:
+src/lib/pulse.ts:309:      state.creator_stats && typeof state.creator_stats === "object"
+src/lib/pulse.ts:313:                (state.creator_stats as Record<string, unknown>).mints_created,
+src/lib/pulse.ts:317:                (state.creator_stats as Record<string, unknown>)
+src/components/ai-agent/global-watch-rich-card.tsx:305:  const sniper = bpToPct(entry.sniper_pct_bp);
+src/components/ai-agent/global-watch-rich-card.tsx:316:  const bundler = bpToPct(entry.bundler_pct_bp);
+src/components/ai-agent/global-watch-rich-card.tsx:327:  const insider = bpToPct(entry.insider_pct_bp);

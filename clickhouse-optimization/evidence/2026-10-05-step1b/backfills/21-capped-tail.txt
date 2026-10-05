@@ -1,0 +1,14 @@
+-- 2026-10-05T09:48:45Z
+EXPLAIN ESTIMATE SELECT count() capped_mints, sum(t) first_day_trades_total, quantilesExact(0.5,0.9,0.99)(t) q, max(t) mx, round(sum(t)/100) pages_upper_bound FROM (SELECT mint, argMin(tr, day) t FROM (SELECT mint, day, sum(trades) tr FROM pulse.mint_daily WHERE mint IN (SELECT mint FROM pulse.transfers_backfill_capped FINAL WHERE done = 0) GROUP BY mint, day) GROUP BY mint)
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    44 │ 7066486 │   895 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- 2026-10-05T09:48:51Z
+SELECT count() capped_mints, sum(t) first_day_trades_total, quantilesExact(0.5,0.9,0.99)(t) q, max(t) mx, round(sum(t)/100) pages_upper_bound FROM (SELECT mint, argMin(tr, day) t FROM (SELECT mint, day, sum(trades) tr FROM pulse.mint_daily WHERE mint IN (SELECT mint FROM pulse.transfers_backfill_capped FINAL WHERE done = 0) GROUP BY mint, day) GROUP BY mint)
+-- output:
+   ┌─capped_mints─┬─first_day_trades_total─┬─q─────────────────┬─────mx─┬─pages_upper_bound─┐
+1. │         4318 │               18368802 │ [2693,8008,27285] │ 186818 │            183688 │
+   └──────────────┴────────────────────────┴───────────────────┴────────┴───────────────────┘
+

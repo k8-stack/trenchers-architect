@@ -1,0 +1,19 @@
+-- 2026-10-05T09:45:46Z
+EXPLAIN ESTIMATE SELECT mint, ver, complete, boot_epoch, as_of, holders_est, last_walk_slot, armed_slot, supply_resolved, _part FROM pulse.holder_book_meta WHERE mint IN ('4Yo1YVSoF3wxeUp4vbTb5j9HnzA7F8CsFdSwpuC5pump','8qfyGBXhN43m8nWcLeTVZVdCVyH554F5gpEWFBAYpump','FiywNWCbQjZFA9wtKdczKff1kYimNU1d6je1DwJUQB5d','AhGsKVPBkZTibPuFcQu4rX6ptCFJ8d7euwtUHCQopump')
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ holder_book_meta │    11 │ 212203 │    30 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- 2026-10-05T09:45:47Z
+SELECT substring(mint,1,8) m, ver, complete c, boot_epoch ep, as_of, holders_est h, last_walk_slot walk, armed_slot armed, supply_resolved sr, _part FROM pulse.holder_book_meta WHERE mint IN ('4Yo1YVSoF3wxeUp4vbTb5j9HnzA7F8CsFdSwpuC5pump','8qfyGBXhN43m8nWcLeTVZVdCVyH554F5gpEWFBAYpump','FiywNWCbQjZFA9wtKdczKff1kYimNU1d6je1DwJUQB5d','AhGsKVPBkZTibPuFcQu4rX6ptCFJ8d7euwtUHCQopump') ORDER BY mint, ver LIMIT 200
+-- output:
+   ┌─m────────┬──────────ver─┬─c─┬─ep─┬───────────────────as_of─┬────h─┬──────walk─┬─────armed─┬─sr─┬─_part───────────────────┐
+1. │ 4Yo1YVSo │ 259089866302 │ 1 │  3 │ 2026-10-05 09:44:06.877 │  227 │ 453538185 │ 453524383 │  1 │ all_828143_832813_3351  │
+2. │ 8qfyGBXh │ 259089867845 │ 1 │  3 │ 2026-10-05 09:44:06.878 │ 1950 │ 453538184 │ 453524383 │  1 │ all_828143_832813_3351  │
+3. │ AhGsKVPB │ 224655928852 │ 1 │  9 │ 2026-10-03 22:15:23.696 │  123 │ 453062240 │ 452995026 │  0 │ all_787611_806400_10382 │
+4. │ AhGsKVPB │ 241896057927 │ 0 │  0 │ 2026-10-05 03:08:35.965 │    0 │         0 │         0 │  1 │ all_806401_828142_5367  │
+5. │ AhGsKVPB │ 259089304466 │ 0 │  4 │ 2026-10-05 09:20:14.935 │  134 │ 453536862 │ 453536894 │  1 │ all_828143_832813_3351  │
+6. │ FiywNWCb │ 259089778736 │ 0 │  0 │ 2026-10-05 09:39:56.894 │    0 │         0 │         0 │  1 │ all_828143_832813_3351  │
+   └──────────┴──────────────┴───┴────┴─────────────────────────┴──────┴───────────┴───────────┴────┴─────────────────────────┘
+

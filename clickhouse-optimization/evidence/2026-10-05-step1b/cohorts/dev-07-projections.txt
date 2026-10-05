@@ -1,0 +1,21 @@
+### 2026-10-05T09:44:05Z
+SQL: SELECT table, name, count() parts, sum(rows) rows FROM system.projection_parts WHERE database='pulse' AND table IN ('creates','graduations') AND active GROUP BY table, name
+--- output
+   ┌─table───┬─name─────────┬─parts─┬────rows─┐
+1. │ creates │ p_by_creator │     8 │ 6228407 │
+   └─────────┴──────────────┴───────┴─────────┘
+
+### 2026-10-05T09:44:07Z
+SQL: SELECT multiIf(log_comment LIKE 'shape=dev_lifetime%','dev_lifetime', log_comment LIKE 'shape=dev_tokens%', multiIf(query LIKE '%any(creator)%','tokens_creator', query LIKE '%uniqExact(mint)) AS total%','tokens_count','tokens_list'), query LIKE '%groupUniqArrayIf(mint%','ratio_fast', query LIKE '%birth_creator%','ratio_non_birth', query LIKE '%INNER JOIN pulse.creates%','ratio_sweep_migrated','ratio_sweep_launched') arm, projections, count() c, round(avg(read_rows)) rows_call, round(avg(read_bytes)/1e6,1) mb_call FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND log_comment LIKE 'shape=dev_%' GROUP BY arm, projections ORDER BY arm, c DESC LIMIT 30
+--- output
+   ┌─arm──────────────────┬─projections────────────────────┬─────c─┬─rows_call─┬─mb_call─┐
+1. │ dev_lifetime         │ []                             │   443 │     44616 │     3.5 │
+2. │ ratio_fast           │ ['pulse.creates.p_by_creator'] │ 24943 │    579258 │    47.2 │
+3. │ ratio_non_birth      │ []                             │    23 │  18192444 │    1526 │
+4. │ ratio_sweep_launched │ []                             │   288 │   4369195 │   501.8 │
+5. │ ratio_sweep_migrated │ []                             │   288 │   4725840 │   488.6 │
+6. │ tokens_count         │ ['pulse.creates.p_by_creator'] │   450 │     66722 │     7.1 │
+7. │ tokens_creator       │ []                             │   477 │     66277 │     3.7 │
+8. │ tokens_list          │ []                             │   450 │   4357598 │   295.2 │
+   └──────────────────────┴────────────────────────────────┴───────┴───────────┴─────────┘
+

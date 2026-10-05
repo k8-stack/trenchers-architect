@@ -1,0 +1,64 @@
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_total{namespace="trenchers"}[24h]))
+{'outcome': 'no_sol_received'} 7519.610976033345
+{'outcome': 'not_first_funding'} 4407.530392497395
+{'outcome': 'sol_funding'} 60683.070510593956
+{'outcome': 'truncated'} 464.16116707189997
+{'outcome': 'undated'} 0
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_guard_total{namespace="trenchers"}[24h]))
+{'outcome': 'check_failed'} 19.00851772823779
+{'outcome': 'kept_known_funding'} 331.11497047585965
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome) (increase(st_indexer_insider_graph_walks_total{namespace="trenchers"}[24h]))
+{'outcome': 'complete'} 57872.09447724904
+{'outcome': 'incomplete'} 1.0002663772143106
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (rule,outcome,verdict,kind) (increase(st_indexer_insider_rule_wallets_total{namespace="trenchers"}[24h]))
+{'rule': 'both'} 1424.4946161861758
+{'rule': 'legacy_only'} 45502.79958318861
+{'rule': 'shape_only'} 45131.67071899965
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome,result,kind) (increase(st_indexer_insider_shape_total{namespace="trenchers"}[24h]))
+{} 31970510.871830493
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome,reason) (increase(st_indexer_cohort_insider_blank_total{namespace="trenchers"}[24h]))
+{'outcome': 'guarded'} 369.1281695032998
+{'outcome': 'held_back'} 0
+{'outcome': 'resolved'} 1725.5991663772143
+{'outcome': 'undecodable'} 0
+
+### PromQL @time=2026-10-05T08:00:00Z: st_indexer_insider_cap_markers{namespace="trenchers"}
+
+### PromQL @time=2026-10-05T08:00:00Z: sum(increase(st_indexer_insider_cap_markers_recorded_total{namespace="trenchers"}[24h]))
+{} 1.0003473428273706
+
+### PromQL @time=2026-10-05T08:00:00Z: sum(increase(st_indexer_insider_cap_markers_taken_total{namespace="trenchers"}[24h]))
+{} 1.0002663772143106
+
+### PromQL @time=2026-10-05T08:00:00Z: changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+
+### PromQL @time=2026-10-05T08:00:00Z: process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 1791099821
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace="trenchers",pod=~"st-indexerd.*"}[24h]))
+{'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (shape,status,outcome) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape="insider_graph"}[24h]))
+{'outcome': 'ok', 'shape': 'insider_graph'} 12723.417853421326
+{'outcome': 'server_error', 'shape': 'insider_graph'} 19.00851772823779
+
+### PromQL @time=2026-10-05T09:40:00Z: process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}
+{'pod': 'st-indexerd-65796d8c85-bstj6'} 1791188504
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_total{namespace="trenchers"}[7d]))
+{'outcome': 'no_sol_received'} 44718.25453085227
+{'outcome': 'not_first_funding'} 32981.63081478938
+{'outcome': 'sol_funding'} 421609.2249282386
+{'outcome': 'truncated'} 2695.5827839075264
+{'outcome': 'undated'} 0
+
+### PromQL @time=2026-10-05T08:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_guard_total{namespace="trenchers"}[7d]))
+{'outcome': 'check_failed'} 62.05770980164441
+{'outcome': 'kept_known_funding'} 1801.0607111233123
+

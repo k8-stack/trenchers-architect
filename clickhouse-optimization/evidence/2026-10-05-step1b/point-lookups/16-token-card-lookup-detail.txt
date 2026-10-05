@@ -1,0 +1,7 @@
+token_card_lookup: calls=146454 mint-asks=286540 rows returned=177136 (61.8% of asks found a durable row; 109404 asks found none)
+ single-mint arm: calls=127364 mint-asks=127364 found=46963 (36.9%) GB=78.7
+ multi-mint arm: calls=19090 mint-asks=159176 found=130173 (81.8%) GB=96.9
+ every mint-ask by time since the previous ask of the same mint: {'first ask of the mint in the window': '183616 (64.1%)', '<1s': '44570 (15.6%)', '1-60s': '37018 (12.9%)', '1-10m': '13139 (4.6%)', '10-80m': '4529 (1.6%)', '>80m': '3668 (1.3%)'}
+ distinct mints: 183616
+ multi arm calls by batch size: {'2-8': 16288, '33-76': 1647, '9-32': 1155} mint-asks by batch size: {'2-8': 35421, '33-76': 99204, '9-32': 24551}
+ single arm mints: 61492; first read empty then later found=20744; asked once and empty=12692; always found=9848

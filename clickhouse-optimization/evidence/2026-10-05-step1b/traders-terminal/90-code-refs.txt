@@ -1,0 +1,39 @@
+CODE REFERENCES (solana-terminal). Window 2026-10-04 08:00 -> 10-05 08:00 UTC ran image c26c8d420b46 ; current image af9b3b44b051 (live 10-05 08:21:40Z).
+313 commits between them; diff --stat for this area: traders.rs +655, pools.rs +1297, pro_trader_reconciler.rs +2154, search_ch.rs +186, marks.rs +35, http_server.rs +592; trades.rs and kol_leaderboard.rs unchanged.
+Line numbers below are @af9b3b44b unless marked @c26c8d42.
+
+top_traders
+  crates/st-indexer/src/terminal/traders.rs:612 build_trader_agg_sql_inner ; :606 bounded (7 d, env TERMINAL_TRADER_AGG_WINDOW_DAYS default 7) ; :596 floored full-lifetime ; :577 unfloored
+  :322-333 rollup_read_enabled() -> rollup_read_admissible(flag, has_token_decimal_provenance=false)  => rollup arm can never run
+  :347-393 rollup SQL over pulse.trader_pnl_daily (fixed /1e6) ; :479 ROLLUP_RETENTION_DAYS 90
+  :658 AGG_CACHE_TTL 20 s ; :660 AGG_CACHE_MAX 512 ; :700 AGG_FULL_STALE_MAX 90 s (stale-while-revalidate, NEW in af9b3b44b: commits 31c188e71, 6935057fd)
+  :1205 run_full_refresh (phase 2) ; :1405 fetch_trader_aggregates_scoped_with (phase 1 + spawn phase 2)
+  crates/st-indexer/src/http_server.rs:5764 handle_holders (:5803 call) ; :6002 handle_top_traders (:6025 call, :6077 fetch_funders)
+  @c26c8d42 http_server.rs:5747 (holders), :5922 (top_traders), :5966 (fetch_funders)
+  in-RAM equivalent: crates/st-indexer/src/terminal/rooms.rs:941 WalletStats (bought/sold sol+tokens, counts, first/last ts, folded per trade since room creation); http_server.rs:6225 ram_top_traders (used by /snapshot)
+trader_funders
+  traders.rs:1618 build_funders_sql ; :1673 fetch_funders (no cache) ; @c26c8d42 :1457/:1512
+  in-RAM funder cache: crates/st-indexer/src/insider_reconciler.rs:112 WALLET_LINKS_WARM_LIMIT_DEFAULT 50_000 ; :150 wallet_links_warm_sql ; pod log 2026-10-05T08:24:16Z "insider graph: funder cache warm-loaded from pulse.wallet_links links=50000 limit=50000"
+  sole writer of pulse.wallet_links: crates/st-indexer/src/insider_graph.rs
+tape_page
+  crates/st-indexer/src/terminal/trades.rs:583 fetch_recent_trades ; :628 FIRST_STAGE_HOURS 1 ; :653 first_stage_cutoff_unix ; :670 run_recent_trades ; :29 DEFAULT 50 / :31 MAX 200 / :42 trader-filter MAX 1000
+  http_server.rs:3036 handle_terminal_trades ; :3120 `if ram.len() >= limit` RAM early return ; :6755 ram_trades (room tape) ; rooms.rs:52 TAPE_CAP 500
+  caller: crates/st-rt-canary/src/main.rs:65 TAPE_CHECK_EVERY 15 s ; :68 TAPE_PAGE_LIMIT 200 ; :720 GET /terminal/{mint}/trades?limit=200 ; docs/architecture/st-rt-canary.md (10 board-head mints, rotated hourly, CANARY_ROTATE_SECS 3600)
+terminal_marks
+  crates/st-indexer/src/terminal/marks.rs:2044 marks_query ; :2437 fetch_trade_marks (counts + tops = 2 statements per lane) ; :119-124 TTLs 60/10/5 s ; :1333 cache_key
+  http_server.rs:2417 handle_marks (GET /terminal/{mint}/marks) ; :2636 handle_marks_wallets (POST /terminal/{mint}/marks/wallets)
+terminal_pools
+  crates/st-indexer/src/terminal/pools.rs:1876 build_pool_volume_sql ; :1915 VOLUME_CACHE_TTL 60 s ; :2023 fetch_pool_rows (no cache) ; http_server.rs:5429 handle_token_pools (GET /pulse/token/{mint}/pools)
+search_mint_in
+  crates/st-indexer/src/search_ch.rs:2160 cold_card_for_mint ; :2560 cold_card_from_token_card (token_card point read + fetch_search_metrics + last_activity + holder metrics) ; :1438 search_cold_tokens
+  callers @c26c8d42 http_server.rs:4669 (handle_terminal_open), :5378 (handle_token, GET /pulse/token/{mint}), :5468 (handle_token_pools), :7640 (handle_search)
+  ws search lane: crates/st-ws-server/src/search_lane.rs:455 (forwards to indexer GET /search)
+pro_trader
+  crates/st-indexer/src/pro_trader_reconciler.rs:1248 router_users_sql ; :1187 ROUTER_REHYDRATE 6 h ; :2308 spawn_router_lane ; :1381 axiom_users_sql (NEW durable set pulse.axiom_users, commit 869eed6be)
+  :719 classify_rollup_sql ; :970 spawn_profitable_lane (SHADOW under PRO_TRADER_ROUTER default ON) ; env PRO_TRADER_REFRESH_SECS=21600
+  shadow consumer: st_indexer_pro_compare_* only; `git grep pro_compare af9b3b44b` -> daemon_metrics.rs, pro_trader_reconciler.rs, docs/architecture/st-indexerd.md (no dashboard, no alert rule)
+api_kol_day_chunk
+  crates/st-api/src/providers/kol_leaderboard.rs:303 build_day_chunk_sql ; :676 fetch_chunk (:686 query) ; :89 DEFAULT_REFRESH_SECS 600 ; :386 is_sealed
+  consumers of Redis kols:leaderboard:{daily,weekly,monthly}: st-api routes/trackers.rs:1792 (GET /trackers/kols) ; routes/internal_ai.rs:2237,2915 (AI tool get_kol_leaderboard) ; st-indexer kol_reconciler.rs (wallet membership only)
+viewer gauge: crates/st-common/src/metrics_realtime.rs:1044 rt_room_viewers = mints with >=1 live (pod,session) key; st-ws-server ws_route.rs:301 is_canary_session is used for metrics only (canary rooms count as viewed)
+Indexer env (names/values, non-secret): PRO_TRADER_REFRESH_SECS=21600, SEARCH_METRICS_ROLLUP=1, TRADER_PNL_MV=1, TRADER_PNL_BACKFILL=0, TRADER_PNL_CUTOVER=2026-08-08, ST_ROOM_INTEREST_WS=1, TERMINAL_SEARCH_METRICS_MAX_SECS=5. NOT set: TRADER_PNL_ROLLUP_READ, PRO_TRADER_ROUTER, TERMINAL_TRADER_AGG_*, KOL_SOURCE (st-api has only KOL_SCAN_WARM_ENABLED=false).

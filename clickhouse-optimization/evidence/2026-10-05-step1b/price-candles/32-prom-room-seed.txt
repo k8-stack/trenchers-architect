@@ -1,0 +1,66 @@
+### 2026-10-05T09:55:24Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[24h]))
+--- output
+outcome=error 0
+outcome=no_client 0
+outcome=ok 86742.11879124696
+outcome=timeout 0
+
+### 2026-10-05T09:55:25Z time=2026-10-05T08:00:00Z
+sum by (kind) (increase(rt_room_seed_rows_count{namespace="trenchers"}[24h]))
+--- output
+kind=tape 53963.737408822504
+kind=traders 53963.737408822504
+
+### 2026-10-05T09:55:26Z time=2026-10-05T08:00:00Z
+sum by (kind) (increase(rt_room_seed_rows_sum{namespace="trenchers"}[24h]))
+--- output
+kind=tape 80848.0722473081
+kind=traders 79533.61583883292
+
+### 2026-10-05T09:55:40Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(st_indexer_room_bar_reload_reads_total{namespace="trenchers"}[24h]))
+--- output
+outcome=error 0
+outcome=no_client 0
+outcome=ok 5127.7804793331015
+outcome=timeout 0
+
+### 2026-10-05T09:55:41Z time=2026-10-05T08:00:00Z
+sum by (outcome,result,kind) (increase(rt_viewer_open_total{namespace="trenchers"}[24h]))
+--- output
+outcome=created 89.03091351163599
+outcome=existing 11590.024313997916
+outcome=no_room 0
+outcome=unknown_mint 50.01331886071553
+
+### 2026-10-05T09:55:42Z time=2026-10-05T08:00:00Z
+quantile_over_time(0.5, st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 4
+
+### 2026-10-05T09:55:42Z time=2026-10-05T08:00:00Z
+quantile_over_time(0.99, st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 6
+
+### 2026-10-05T09:55:43Z time=2026-10-05T08:00:00Z
+max_over_time(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 7
+
+### 2026-10-05T09:55:44Z time=2026-10-05T08:00:00Z
+avg_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 12.477777777777778
+
+### 2026-10-05T09:55:44Z time=2026-10-05T08:00:00Z
+max_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 19
+
+### 2026-10-05T09:55:45Z time=2026-10-05T08:00:00Z
+avg_over_time(rt_room_viewer_keys{namespace="trenchers"}[24h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 12.708333333333334
+

@@ -1,0 +1,12 @@
+### 2026-10-05T09:47:14Z
+SQL: SELECT a anchored_now, w sniper_window_now, written_after_window_start, count() mints FROM (SELECT mint, argMax(anchored, updated_at) a, argMax(sniper_window, updated_at) w, max(updated_at) >= '2026-10-04 08:00:00' written_after_window_start FROM pulse.cohorts WHERE mint IN (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=5746543909704258593 AND result_rows>0) GROUP BY mint) GROUP BY 1,2,3 ORDER BY mints DESC SETTINGS max_threads=2
+--- output
+   ┌─anchored_now─┬─sniper_window_now─┬─written_after_window_start─┬─mints─┐
+1. │            2 │                 5 │                          1 │  7670 │
+2. │            2 │                 0 │                          1 │  1614 │
+3. │            2 │                 2 │                          1 │   385 │
+4. │            2 │                 5 │                          0 │     2 │
+5. │            0 │                 0 │                          1 │     1 │
+6. │            0 │                 2 │                          1 │     1 │
+   └──────────────┴───────────────────┴────────────────────────────┴───────┘
+

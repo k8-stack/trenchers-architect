@@ -1,0 +1,14 @@
+### 2026-10-05T09:42:07Z
+SQL: SELECT normalized_query_hash h, type, exception_code ec, count() calls, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95, round(quantile(0.99)(query_duration_ms)) p99, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions)),1) partitions, round(countIf(result_rows=0)/count(),3) zero_share FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %') GROUP BY h, type, ec ORDER BY gb DESC LIMIT 40
+--- output
+   ┌────────────────────h─┬─type────────┬─ec─┬─calls─┬─────gb─┬─rows_call─┬─res_call─┬──p50─┬──p95─┬──p99─┬──parts─┬─marks─┬─partitions─┬─zero_share─┐
+1. │ 11105056517820972097 │ QueryFinish │  0 │ 17152 │   1711 │   1459294 │    18.75 │  202 │  784 │ 1553 │  116.4 │   228 │         30 │      0.562 │
+2. │  2047730818414740887 │ QueryFinish │  0 │  1573 │ 1450.4 │  17432174 │        1 │ 1118 │ 2332 │ 6985 │  233.2 │  2217 │      110.5 │          0 │
+3. │  5746543909704258593 │ QueryFinish │  0 │ 19182 │  184.2 │     41926 │     0.64 │   26 │  136 │  307 │   12.8 │    13 │          1 │      0.357 │
+4. │  2274781702963511153 │ QueryFinish │  0 │   356 │  160.8 │   8426501 │   227.92 │  914 │ 2375 │ 4998 │ 1558.9 │  1559 │      538.7 │      0.534 │
+5. │ 13254855883517696508 │ QueryFinish │  0 │   356 │   36.3 │   1528081 │     5.29 │  214 │  764 │ 1224 │  116.8 │   236 │       30.2 │      0.809 │
+6. │  7829940261182563815 │ QueryFinish │  0 │ 17510 │   12.9 │      9326 │      5.2 │   23 │   87 │  145 │    1.2 │     1 │          1 │      0.315 │
+7. │    34844931963085507 │ QueryFinish │  0 │  1725 │    4.3 │     42150 │      0.1 │    5 │   31 │  110 │   12.9 │    13 │          1 │      0.903 │
+8. │ 16010553785717465779 │ QueryFinish │  0 │     2 │    0.2 │   1456326 │        0 │  184 │  188 │  188 │  117.5 │   222 │         30 │          1 │
+   └──────────────────────┴─────────────┴────┴───────┴────────┴───────────┴──────────┴──────┴──────┴──────┴────────┴───────┴────────────┴────────────┘
+

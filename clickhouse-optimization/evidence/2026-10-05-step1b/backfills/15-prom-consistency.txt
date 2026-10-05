@@ -1,0 +1,156 @@
+-- 2026-10-05T09:45:54Z PromQL @ 2026-10-05T08:00:00Z: sum by (consistency_job,outcome)(increase(st_consistency_job_passes_total{namespace="trenchers"}[24h]))
+{"consistency_job":"j3","outcome":"empty"}  0
+{"consistency_job":"j3","outcome":"error"}  0
+{"consistency_job":"j3","outcome":"ok"}  1.0003473428273706
+{"consistency_job":"j4","outcome":"empty"}  0
+{"consistency_job":"j4","outcome":"error"}  0
+{"consistency_job":"j4","outcome":"ok"}  1.0003473428273706
+{"consistency_job":"j5","outcome":"empty"}  0
+{"consistency_job":"j5","outcome":"error"}  0
+{"consistency_job":"j5","outcome":"ok"}  1.0001620022123894
+{"consistency_job":"j8","outcome":"empty"}  0
+{"consistency_job":"j8","outcome":"error"}  0
+{"consistency_job":"j8","outcome":"ok"}  1440.5001736714137
+
+-- 2026-10-05T09:45:54Z PromQL @ 2026-10-05T08:00:00Z: sum by (consistency_job,outcome,app,service)(increase(st_consistency_job_passes_total{namespace="trenchers"}[7d])) > 0
+{"consistency_job":"j3","outcome":"ok"}  18.028180719805196
+{"consistency_job":"j4","outcome":"ok"}  18.028180719805196
+{"consistency_job":"j5","outcome":"ok"}  19.030002644069505
+{"consistency_job":"j8","outcome":"ok"}  10076.075050854308
+
+-- 2026-10-05T09:45:55Z PromQL @ 2026-10-05T08:00:00Z: {__name__=~"st_indexer_candle_fold_.*|st_indexer_final_parity_.*|st_indexer_canary_mints|st_indexer_watermark_lag_slots|st_indexer_watermark_age_secs|st_indexer_phantom_skipped_slot_rows",namespace="trenchers"}
+{}  20
+{}  0
+{}  50
+{}  50
+{}  0
+{}  1011345
+{}  0
+{}  8
+{}  48
+
+-- 2026-10-05T09:45:56Z PromQL @ 2026-10-05T08:00:00Z: max_over_time(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"}[24h])
+{}  10
+
+-- 2026-10-05T09:45:56Z PromQL @ 2026-10-05T08:00:00Z: quantile_over_time(0.99, st_indexer_canary_mint_staleness_seconds{namespace="trenchers"}[24h])
+{}  6
+
+-- 2026-10-05T09:45:57Z PromQL @ 2026-10-05T08:00:00Z: max_over_time(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"}[7d])
+{}  552
+{}  13
+{}  5
+{}  31
+{}  7
+{}  9
+{}  6
+{}  10
+{}  58
+{}  778
+{}  11
+{}  7
+{}  177
+{}  37
+{}  900
+{}  6
+
+-- 2026-10-05T09:45:58Z PromQL @ 2026-10-05T08:00:00Z: max_over_time(st_indexer_candle_fold_mismatches{namespace="trenchers"}[7d])
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  1
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+
+-- 2026-10-05T09:45:58Z PromQL @ 2026-10-05T08:00:00Z: max_over_time(st_indexer_final_parity_band_rows{namespace="trenchers"}[7d])
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+{}  0
+
+-- 2026-10-05T09:46:04Z PromQL @ 2026-10-05T08:00:00Z: sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[24h]))
+{}  563.1499703716569
+
+-- 2026-10-05T09:46:05Z PromQL @ 2026-10-05T08:00:00Z: sum by (outcome,result)(increase(st_indexer_phantom_audit_windows_total{namespace="trenchers"}[24h]))
+{"outcome":"ch_failed"}  0
+{"outcome":"ok"}  24.008336227856894
+{"outcome":"rpc_failed"}  0
+
+-- 2026-10-05T09:46:07Z PromQL: sum by (kind,status)(st_indexer_ingest_breaks{namespace="trenchers"})
+{"kind":"candle_fold_parity","status":"open"}  14
+{"kind":"candle_fold_parity","status":"other"}  0
+{"kind":"candle_fold_parity","status":"resolved"}  0
+{"kind":"cap_refused","status":"open"}  0
+{"kind":"cap_refused","status":"other"}  0
+{"kind":"cap_refused","status":"resolved"}  0
+{"kind":"coverage_spotcheck","status":"open"}  0
+{"kind":"coverage_spotcheck","status":"other"}  0
+{"kind":"coverage_spotcheck","status":"resolved"}  0
+{"kind":"deploy_discard","status":"open"}  1
+{"kind":"deploy_discard","status":"other"}  0
+{"kind":"deploy_discard","status":"resolved"}  0
+{"kind":"expected_lost","status":"open"}  1
+{"kind":"expected_lost","status":"other"}  0
+{"kind":"expected_lost","status":"resolved"}  0
+{"kind":"forced_eviction","status":"open"}  0
+{"kind":"forced_eviction","status":"other"}  0
+{"kind":"forced_eviction","status":"resolved"}  0
+{"kind":"gap_queue","status":"open"}  1
+{"kind":"gap_queue","status":"other"}  358
+{"kind":"gap_queue","status":"resolved"}  14961
+{"kind":"gap_queue_scan","status":"open"}  0
+{"kind":"gap_queue_scan","status":"other"}  0
+{"kind":"gap_queue_scan","status":"resolved"}  1
+{"kind":"other","status":"open"}  0
+{"kind":"other","status":"other"}  0
+{"kind":"other","status":"resolved"}  0
+{"kind":"pg_pulse_parity","status":"open"}  40
+{"kind":"pg_pulse_parity","status":"other"}  0
+{"kind":"pg_pulse_parity","status":"resolved"}  0
+{"kind":"phantom_finalized","status":"open"}  4917
+{"kind":"phantom_finalized","status":"other"}  0
+{"kind":"phantom_finalized","status":"resolved"}  0
+{"kind":"recount_delta","status":"open"}  1960
+{"kind":"recount_delta","status":"other"}  0
+{"kind":"recount_delta","status":"resolved"}  0
+{"kind":"restart_gap","status":"open"}  0
+{"kind":"restart_gap","status":"other"}  0
+{"kind":"restart_gap","status":"resolved"}  22
+{"kind":"slot_expected_short","status":"open"}  0
+{"kind":"slot_expected_short","status":"other"}  0
+{"kind":"slot_expected_short","status":"resolved"}  0
+{"kind":"slot_missing_rows","status":"open"}  141760
+{"kind":"slot_missing_rows","status":"other"}  3833
+{"kind":"slot_missing_rows","status":"resolved"}  4038
+
+-- 2026-10-05T09:46:08Z PromQL @ 2026-10-05T08:00:00Z: sum by (kind,outcome,verdict)(increase(st_indexer_ingest_breaks_census_total{namespace="trenchers"}[24h]))
+{"outcome":"failed"}  0
+{"outcome":"ok"}  262.0910038207711
+
+-- 2026-10-05T09:46:10Z PromQL: ALERTS{namespace="trenchers",alertname=~".*(Canary|Watermark|Parity|Fold|Consistency|Phantom|Break).*"}
+{"alertname":"XApiBreakerOpen","alertstate":"firing","lane":"api_x_tracker","severity":"warning","tier":"app"}  1
+{"alertname":"XApiBreakerOpen","alertstate":"firing","lane":"indexer_x_stats","severity":"warning","tier":"app"}  1
+{"alertname":"XApiBreakerOpen","alertstate":"firing","lane":"api_x_tracker","severity":"warning","tier":"app"}  1
+{"alertname":"RealtimeUsersSlowerThanCanary","alertstate":"firing","severity":"warning","tier":"app"}  1
+

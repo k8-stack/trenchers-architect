@@ -1,9 +1,9 @@
 # ClickHouse workload map (redesign Step 1)
 
-**Written:** 2026-10-05 · **Status:** Step 1 complete for the four highest-priority areas; stopped here as instructed
+**Written:** 2026-10-05 · **Status:** Step 1 COMPLETE (all in-scope families); stopped before Step 2 as instructed
 **Plan:** `01-redesign-plan.md` (step A1) · **Brief:** `redesign/00-BRIEF.md`
 **Scope of this step:** decide what work should exist. No schema, sort key, partition, index, projection, view or production query was changed or designed.
-**Evidence:** `evidence/2026-10-05-A1/{counters,exec-fee,coverage,ops}/` (every SQL and PromQL with raw output, and code references at the deployed commit). Summary numbers below were re-checked independently against `ops.ch_query_shapes_hourly` and Prometheus.
+**Evidence:** `evidence/2026-10-05-A1/{counters,exec-fee,coverage,ops}/` and `evidence/2026-10-05-step1b/{backfills,cohorts,price-candles,traders-terminal,holders,point-lookups}/` (every SQL and PromQL with raw output, and code references at the deployed commit). Summary numbers below were re-checked independently against `ops.ch_query_shapes_hourly` and Prometheus.
 
 **Measurement window:** 2026-10-04 08:00 → 2026-10-05 08:00 UTC, unless stated. That window ran indexer image `c26c8d42`. Image `af9b3b44b` (which carries Q-F1) went live at 08:21 UTC on 10-05; the code paths analysed here are the same in both except the gap healer's rebuild deadline. Code references are `file:line` at `af9b3b44b`.
 
@@ -12,6 +12,39 @@ Labels used: **MEASURED** (a production number or code read at the deployed comm
 ---
 
 ## 1. Executive summary
+
+Step 1 is complete. **67.9 of the 68.7 TB read each day (98.8 %) is mapped**, across ten areas and about 110 distinct statements. Every family was traced from its trigger to its consumer and split by statement, because one family name usually hides several unrelated callers.
+
+**The headline.** Only about **2 TB/day (3 %)** is work that should stay as it is. Everything else is the indexer re-checking, re-deriving, rediscovering or retrying something, a job with no consumer, a monitor or script counted as a user, or an unbounded ad-hoc scan.
+
+| Verdict | TB/day | Share | What it is |
+|---|---:|---:|---|
+| FIX UPSTREAM | 57.0 | 83 % | A cause elsewhere makes the query run: verify policies, lost in-memory state, distrusted stored answers, retry loops, an unbounded tool |
+| PRECOMPUTE | 3.4 | 5 % | A running total or fixed fact re-derived from raw data on every ask |
+| REMOVE | 3.2 | 5 % | No consumer, or a duplicate of another query |
+| MOVE TO MEMORY | 2.7 | 4 % | The process asks ClickHouse for what it wrote or parsed itself |
+| KEEP | 2.0 | 3 % | Real product reads, the working rollup reads, real monitoring |
+| CACHE | 0.03 | | One negative-cache policy |
+
+**Forecast (INFERRED from measured shares; not a measurement).** If the verdicts were carried out, daily reads would fall from 68.7 TB to roughly **4 to 7 TB**, and lost queries from about 4,000 a day to a few dozen, **before any table is redesigned**. Nearly all lost queries sit in families whose verdict is FIX UPSTREAM or REMOVE. The redesign's read target (< 5 TB) is therefore mostly a question of removing work, and the schema steps should be sized for the workload in §8, not for today's.
+
+**What the first belief got wrong, family after family.**
+- Counters rebuild is a post-write audit, not a gate fallback (§3A). The "36.5 % refused" metric is an artefact.
+- Exec fee re-reads a total computed at ingestion (§3B).
+- "Coverage lookups" are mostly a pool probe for a backfill that never runs (§3C).
+- The "ops" lane is ad-hoc analysis through the ops MCP; monitoring is 31 GB/day (§3D).
+- The transfers backfill's cost is a "did my rows land" check that has never found a loss (§3E).
+- Cohort scans re-read launches whose result is already stored (§3F).
+- Candle repair mostly rebuilds candles that were already right; Q-F1 made its two statements cheaper while the release made the batch dearer (§3G).
+- About 70 % of "interactive" chart queries and 97 % of tape reads are our own rooms and our own canary; "search" was one scripted sweep (§3G, §3H).
+- 96 % of holder reads feed lanes that have served nothing in 30 days (§3I).
+- The largest point-lookup block is a retry loop on a fact that does not exist (§3J).
+
+**Ten causes explain almost all of it** (§5): state that lives only in process memory and is lost on every restart; card eviction followed by "thin" re-adoption; stored answers the indexer wrote itself but does not trust or read back; verification and shadow lanes with no consumer and no end; retry loops on answers that cannot change; one distrust flag (`CH_ZERO_AUTHORITATIVE=0`); non-user traffic counted as user traffic; ingestion at Processed commitment; jobs that recompute everything when only the newest slice changed; and unattributed callers.
+
+**A lesson for the plan.** Q-F1 tuned four queries on the current tables. Measured after deploy: it removed 6 % of the transfers-backfill family, and candle repair became more expensive per batch because the same release added work. This is the trap `01-redesign-plan.md` §4 now forbids, and the evidence supports the rule.
+
+### The first four areas in detail
 
 The four areas cover **50.4 of 68.7 TB/day (73 %)** of all ClickHouse reads. None of that work is a user asking a question. Each area turned out to be something other than what we believed.
 
@@ -57,9 +90,26 @@ How the four areas sit inside it (window 10-04 08:00 → 10-05 08:00):
 | Ops MCP ad-hoc + unlaned one-off | 5.50 | 2,410 | ~10 | ops, unlaned |
 | **Four areas** | **50.4** | | **~3,740** | |
 
+All ten areas (same window):
+
+| Area | Section | TB/day | Removable by the verdicts (INFERRED) |
+|---|---|---:|---:|
+| Counters rebuild | 3A | 26.7 | ~24-26 |
+| Coverage lookups | 3C | 10.3 | ~10 |
+| Exec fee | 3B | 7.8 | ~7.8 |
+| Ops MCP ad-hoc and unlaned one-off | 3D | 5.5 | ~5 (bursty) |
+| Cohort, bundle, dev, insider | 3F | 5.2 | 4.4-4.9 |
+| Transfer backfill and repair | 3E | 3.5 | 2.8 now; 3.2 when the job ends |
+| Trader and terminal reads | 3H | 3.3 | ~2.9 |
+| Price, ATH, candles | 3G | 3.2 | ~3.0 |
+| Holder data | 3I | 1.3 | ~1.28 |
+| Point lookups and identity | 3J | 1.0 | ~0.8 |
+| **Mapped** | | **67.9** | **~61-64** |
+| Not mapped (below the scope thresholds) | | 0.8 | |
+
 ---
 
-## 3. The four investigations
+## 3. The investigations
 
 ### 3A. Counters rebuild
 
@@ -332,9 +382,174 @@ The in-memory map with read-through preserves each invariant, because a miss deg
 
 ---
 
+### 3E to 3J · The remaining families
+
+Six more groups, 35 families, **17.5 TB/day**. Evidence: `evidence/2026-10-05-step1b/{backfills,cohorts,price-candles,traders-terminal,holders,point-lookups}/`. Same window as above. Per-statement costs, the main outcome counters, the environment flags and the disabled-rollup code path were re-checked independently. One shape id usually hides several different statements with different callers; every family below is split by statement.
+
+### 3E. Transfer backfill and repair jobs (3.5 TB/day)
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| `transfers_backfill` landed check (`pulse.transfers`) | 1,310 | 2,819 | **FIX UPSTREAM** | The job re-reads its own writes because the writer gives it no commit answer. It has never found a lost row (`rewalk` = 0 in 7 days). 87 % of the family |
+| `transfers_backfill` trade filter (`pulse.mint_daily`) | 670 | 207 | **KEEP** (finite) | Decides which launches are in scope; ends with the job |
+| `transfers_backfill` worklist (`pulse.creates`) | 670 | 205 | **KEEP** (finite) | Q-F1 already reduced it to one read per 50,000 launches |
+| `creator_repair` boot walk | 5,883 | 130 | **FIX UPSTREAM** | Every restart re-walks the whole card table to rediscover damage; nothing durable records what is repaired or unrepairable |
+| `consistency_jobs` (canary, candle parity, band, phantom audit, break census) | 3,340 | 92 | **KEEP** | Real monitoring with alert consumers; 0.13 % of reads |
+| `persist_probe` pre-existence filters and gap-healer probes | 16,518 | 14 | **KEEP** | Cheap guard against a re-delivered trade folding twice into rollups; finds ~1 duplicate per 330 probes |
+
+**Transfers backfill is a real one-time job (MEASURED).** A fixed historical window (2026-08-25 → 09-27), walking every launch and fetching its launch-era transfers over RPC at a capped 60,000 credits an hour. The durable cursor is at 44.5 % (623,882 of 1,401,982 launches). At the current rate the main walk ends around 10 to 11 October and the capped tail around 11 to 13 October (INFERRED). It is not "done but still reading": `done = 0`, and the loop exits when `done` is written.
+
+**Who needs the result.** Two readers of `pulse.transfers`: the airdrop arm of cohort reconstruction for DBC-family launches (feeds Bundler %), and the new holder-flow columns (live since 08:21 on 10-05). Measured demand for the backfilled window: about 150 window-era mints a day. The backfill walks about 34,000 mints a day to pre-answer them.
+
+**Where the 3.2 TB goes.** The landed check runs every 60 s, reads 40.7 M rows across 751 partitions to return 366 keys, and reads 53 billion rows a day to confirm 421,000 written rows. The writer already knows each commit's outcome, and an acknowledged-commit path exists for card rows; this lane does not use one.
+
+**Q-F1 on this family (MEASURED, 08:30 to 09:50 UTC on 10-05).** Worklist 9.6 GB/h → about 0. Family 131 GB/h → 124 GB/h. Q-F1 fixed the 6 % arm.
+
+**`creator_repair` is a per-restart cost, not a daily one.** All 5,883 calls fell in one hour: the tail of the walk begun at the 07:43 boot. A full walk was 191 GB on the old image; the indexer booted 17 times in 7 days. On the new image the first walk repaired a real backlog (40,313 cards written) that the old image could not see, and a 6-hourly recent pass now exists. 81,542 cards have no provable creator and are re-read on every boot.
+
+**UNKNOWN.** Whether the `COHORT_RESETTLE=1` boot the arm script prescribes after `done` will be run (without it most of the backfill changes nothing users see). The exact capped tail. Holes in live transfer coverage after 09-27. Why the old creator repair never converged.
+
+### 3F. Cohort, bundle, dev and insider jobs (5.2 TB/day)
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| `cohort_backfill` bundle-block scan | 17,152 | 1,711 | **FIX UPSTREAM** | 69 % re-scan a mint whose cohort is already stored; 95 % are for mints older than 7 days |
+| `cohort_birth` raw first-trade probe | 1,573 | 1,450 | **FIX UPSTREAM** | Runs only because the rollup's "zero trades" is not trusted (`CH_ZERO_AUTHORITATIVE=0`); 92.8 % then find nothing |
+| `cohort_backfill` stored-cohort read-back | 19,182 | 184 | **KEEP** | The cheap path that should make the rest unnecessary |
+| `cohort_backfill` transfers airdrop scan | 356 | 161 | **REMOVE** (until the table is complete) | 53 % return nothing; reads history the transfers backfill has not finished |
+| `cohort_backfill` DBC bundle scan | 356 | 36 | **FIX UPSTREAM** | Same cause as the main bundle scan |
+| `cohort_birth` launch-window buys | 17,510 | 13 | **KEEP** | Cheap; doing a real one-time re-derivation (sniper window changed 5 → 2 on 10-03) |
+| `dev_ratio` fast lane | 24,980 | 1,179 | **PRECOMPUTE** | One read per new token for a per-creator count that changes only when the indexer itself ingests a create or graduation |
+| `dev_ratio` 300 s sweep | 576 | 285 | **PRECOMPUTE** | Reads nearly all of `pulse.creates` twice every 5 minutes for ~256 on-screen creators |
+| `dev_ratio` hourly non-birth list | 23 | 35 | **FIX UPSTREAM** | Exists to subtract pool-opener rows stored as if they were creates |
+| `dev_tokens` list of newest 30 | 450 | 133 | **KEEP** | A real user question (Dev Tokens panel) |
+| `dev_tokens` count and mint → creator | 927 | 5 | **PRECOMPUTE** / **MOVE TO MEMORY** | Same per-creator count; the card already holds the creator |
+| `insider_graph` known-funding check | 12,742 | 34 | **FIX UPSTREAM** | A guard so a re-walked wallet's empty row does not erase a stored funding amount; changes the outcome 2.6 % of the time |
+
+**The live path already computes cohorts for tokens born while the indexer runs.** Only 1.2 % of bundle scans were for mints under an hour old. The work is for old tokens: 95 % are older than 7 days.
+
+**Why old tokens are scanned again (MEASURED).**
+- Every restore of a stored cohort marks its bundler set "stale", so the birth-window scan runs again each time the in-memory book is rebuilt. The window being scanned closed days or weeks ago.
+- Books are rebuilt constantly: token cards were evicted about 243,000 times that day, 175,000 of them in one "emergency" hour at 92 % of the memory limit. An old token that trades again is re-adopted and reconstructed from scratch.
+- The repeat scans return the same result: 8,174 of 8,185 same-day repeats, and 1,211 of 1,214 next-day repeats, gave the same block count.
+- 1,197 mints have no create row, never "settle", are never stored, and are rescanned every 10 minutes (4,550 scans, 342 GB).
+
+**Dev ratio.** "This dev migrated X of Y tokens", shown as a badge and used by two filters; no bot reads it. The answer changed 63,268 times that day, every one an event the indexer ingested, and was asked 139,579 creator-times. 1,077 creators that can never resolve (the card names a different wallet than the create row) account for half the asks. All 37 lost queries are fast-lane reads killed at their own 5 s limit.
+
+**Consumers (MEASURED).** Sniper, bundler, insider and dev percentages on cards and the terminal; filters; per-wallet tags; bot entry gates (51 of 505 live bots use a cohort gate). An unmeasured cohort already renders as 0 % on most screens.
+
+**UNKNOWN.** The exact share of rescans that add a bundler to the stored set (a log sample says 7 %; no counter exists). Why 113 mints had raw trades when the rollup said zero. Whether never-settling mints show wrong values on cards.
+
+### 3G. Price history, all-time high and candles (3.2 TB/day of SELECTs)
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| `ath_seed` summary point read | 42,146 | 118 | **FIX UPSTREAM** | Runs after every counter rebuild; the card tracks ATH live per trade; 98.7 % of these answers change nothing |
+| `ath_seed` raw trades scan | 1,909 | 1,098 | **PRECOMPUTE** | A finite backfill of peaks from before 2026-08-20, done lazily one mint at a time; the answer never changes and it does carry real information |
+| `ath_candle_floor` | 16,963 | 220 | **FIX UPSTREAM** | Built as a one-time legacy conversion; fires for every newborn token's first fill |
+| `candle_repair` rebuild and verify | 33 batches | 814 (+ 828 in INSERT…SELECT) | **FIX UPSTREAM** | Most rebuilds reproduce the same candle |
+| `candle_trust` | 4,818 | 62 | **FIX UPSTREAM** | One old day (2026-08-25) re-verified 13 times a day, always "trusted"; benefit 51 chart reads a day |
+| `chart_1m` history-floor probe | 5,054 | 256 | **PRECOMPUTE** | Reads 28 days of minute candles to learn where a token's history starts, a per-token fact that already exists |
+| `chart_1m` real windows (1m to 1D) | ~11,900 | ~74 | **KEEP** | User chart reads |
+| `chart_1s` room seed and reload | ~90,000 | ~190 | **MOVE TO MEMORY** | The indexer's own chart rooms re-reading the last ~2 minutes every 1 to 10 s; not a user request |
+| `chart_1s` real windows and pages | ~30,000 | ~98 | **KEEP** | User chart reads |
+| `chart_trades_exist` | 12,501 | 185 | **REMOVE** | 99.4 % answer "no"; 6 useful answers a day |
+| `quote_price_pool` | 720 | 73 | **MOVE TO MEMORY** | Asks which pools had a fill in the last 300 s, which this process parsed itself |
+
+**All-time high.** Shown on the terminal header and token page; bots gate on drawdown from it. It is raised live for every landed fill. The summary re-read happens once per token the first time it gets a counter rebuild, and the "seeded" stamp is in memory only, so every deploy re-arms every card. The raw scan is different: for tokens born before the summary existed, the logged peak was above the tracked one in 59 of 60 sampled raises, sometimes by 1.3× to 5.2×. So it is needed once per old token for a true lifetime high, not lazily forever (407 over-cap and 900 deferred seeds a day never complete today).
+
+**Candle repair.** It rebuilds a (token, day) when the same signature was seen at two slots (a fork re-inclusion) or a slot was a phantom (never finalized). MEASURED:
+- The writer already drops the later copy of a forked trade before insert, but still ledgers both copies, and the ledger still queues a full rebuild. In a sample of 32 fork events, 27 were stored once and 5 twice: 84 % of those rebuilds had nothing to fix.
+- Phantom rows are rebuilt "as they stand" (code comment): the repair cannot remove a phantom, so the candle comes out the same.
+- The independent parity sampler found 0 mismatches that day and 1 in 7 days.
+- **Q-F1 before and after:** the two statements Q-F1 changed fell 54 %. The same image added USD and quote candle rebuilds, so a 32-mint batch went from 49.5 GB to 84.2 GB.
+
+**Charts: who is really asking (MEASURED).** 41,301 HTTP candle requests against 136,981 ClickHouse candle queries. 86,742 room-seed reads plus 5,128 reloads are the indexer's own rooms. About 70 % of "interactive" chart queries are not users. Some seeds never settle: one mint was read 1,096 times in 83 minutes with zero rows every time.
+
+**Real chart requirement (from the frontend; subagent-reported).** Resolutions 1S to 1D; default 1S; first load 1,500 buckets; scroll-back in 200-bucket steps; the live bar comes over WebSocket with a 2 s resync poll; server caps at 2,000 bars and 28 days. Half of HTTP chart requests are served partly from the in-memory ring, half fully from ClickHouse. 22 to 36 % of window reads return nothing.
+
+**UNKNOWN.** The size of the remaining pre-08-20 population and so the end date of the ATH backfill. Why 14,108 newborn cards a day sit below their own candle max seconds after the first fill. The share of phantom repair keys that really have both copies stored. Which writer trickles rows into the 2026-08-25 partition. Why 6 windows a day have priced trades and no minute candle.
+
+### 3H. Trader and terminal reads (3.3 TB/day)
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| `top_traders` 7-day serve | 1,227 | 900 | **REMOVE** | For 99.6 % of mints the token is younger than 7 days, so it covers the same trades as the lifetime query that always follows; the screen has no 7-day view |
+| `top_traders` lifetime | 1,172 | 536 | **PRECOMPUTE** | A per-trader running total per token, re-derived from raw trades every 20 to 40 s per viewed token; two partial copies already exist |
+| `trader_funders` | 1,540 | 216 | **MOVE TO MEMORY** | A wallet's funder is written once by this process; 150,421 wallet asks covered 19,096 wallets |
+| `tape_page` canary arm | ~1,206 | ~310 | **MOVE TO MEMORY** | 97 % of the family is our own realtime canary, not a user |
+| `tape_page` user arm | ~100 | ~10 | **KEEP** | Real first-page load for quiet tokens and wallet-filtered history |
+| `terminal_marks` live tail | ~6,200 | ~435 | **MOVE TO MEMORY** | 94.7 % ask for flagged trades in the trailing ~5 minutes, re-asked every ~15 s, scanning the same rows four times per poll |
+| `terminal_marks` historic ranges and point reads | ~1,700 | ~25 | **KEEP** | Real pan-back requests |
+| `terminal_pools` | 3,320 | 97 | **REMOVE** (pending product answer) | No frontend code calls the route; 95 % came from three scripted sweeps |
+| `search_mint_in` cold-card arm | ~37,800 | ~440 | **FIX UPSTREAM** | Not search: 95 % was one 18-minute sweep of the token route over 7,225 cold mints by an unidentified caller |
+| `search_mint_in` real cold opens and text search | ~400 | ~10 | **KEEP** | The steady-state requirement |
+| `pro_trader` 28-day router re-read | 4 | 99 | **FIX UPSTREAM** | The set is fed live and now stored durably; the re-read only recovers trades missed during a restart |
+| `pro_trader` profitable-wallet classify | 4 | 57 | **REMOVE** | Shadow of a retired rule; its only consumer is a comparison metric nobody reads |
+| `api_kol_day_chunk` | 151 | 175 | **REMOVE** (pending product answer; else PRECOMPUTE) | Recomputes KOL PnL every 10 minutes, re-reading the whole day, for numbers the UI does not show |
+
+**Much of this "user" traffic is not users (MEASURED).**
+- The `/trades` route: 57,802 requests a day against 57,356 canary tape checks. The canary polls a 200-row page every 15 s for 10 tokens; when a quiet token's in-memory tape holds fewer than 200 rows, the server reads 72 hours from ClickHouse. One mint was read 238 times in 59 minutes for 235 GB.
+- The viewer gauge (average 12.5) counts rooms with any live viewer key, and the canary holds 10 rooms. Real concurrently viewed rooms are about 2 to 3 (INFERRED from the code path; not measured directly).
+- The token sweep ran 06:19 to 06:37 UTC on 10-05, inside the same 48 minutes as the ops MCP sweep in §3D. The timing suggests one session ran both (INFERRED, not proven). Public indexer routes log no caller.
+
+**Top traders, the one large real user read.** The frontend asks for 100 rows, lifetime only, on every terminal open (not only when the tab is selected), and again on live trades throttled to 20 s. 289 distinct mints a day. 4,025 HTTP asks became 1,237 queries, 2,066 cache hits and **770 shed responses (19 %)**: a stale or empty panel during a failure cooldown. Tokens above 20 M rows are 120 calls, 699 GB and 47 of the 51 lost queries; seven mints never answered once.
+
+**What already holds the answer.** `pulse.trader_pnl_daily` has every output column per (mint, trader, day). Its read path exists but can never run: a hard-coded `false` for "has token decimal provenance" (`terminal/traders.rs:322-333`), because the rollup stores raw token sums and the read divides by a fixed 1e6. The caller holds the mint's decimals in memory. Whether that rollup is exact (it is filled by a view on insert, like the daily rollup that was known to double-count re-inserted rows) is UNKNOWN.
+
+**UNKNOWN.** Who ran the sweeps. Whether a pool switcher or a KOL PnL leaderboard is planned. Whether a 500-row tape covers 5 minutes on the busiest tokens.
+
+### 3I. Holder data (1.3 TB/day)
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| Reconciler "durable trust" pass (three reads: `holder_state_owners` ×2, `holder_book_meta_lookup` batch) | 8,622 | 718 | **REMOVE** | Runs in shadow mode; its result feeds only counters; 0 dev % fills in 30 days |
+| Boot-hydration meta lookup (`holder_book_meta_lookup`) | 124,325 | 365 | **FIX UPSTREAM** | Hydration has never succeeded: 0 of 2.4 million attempts in 30 days; every call ends in the RPC walk anyway |
+| Sticky-supply lookup (`holder_meta`) | 31,202 | 160 | **MOVE TO MEMORY** | Asks what this process already knows; 95.6 % return nothing |
+| Snapshot newest-row read (`holder_meta`) | 33,336 | 80 | **KEEP** the first ask per mint; **MOVE TO MEMORY** the repeats | 51 % of calls re-ask a mint already asked; 82 % find no row |
+| Cold-card holder metrics, Holders-tab book read | 7,456 | 19 | **KEEP** | User-triggered |
+
+**About 96 % of the bytes here produce an answer nothing uses (MEASURED).**
+- The "durable trust" lane was built to save an RPC call measured at 120,042 a day in August. A guard added in the same change already removed that spend: the call now runs once a day. Production runs the lane in `shadow`, which the code defines as "assess, count and compare; serve nothing". The soak has no end condition. An existing flag (`HOLDER_DURABLE_TRUST=off`) turns it off.
+- The hydration lane was built to skip RPC holder walks by loading a stored book. Outcomes over 30 days: 1.36 M "not complete", 1.03 M "no meta", 0 hydrated. The walk it was meant to retire now costs about 515,000 RPC calls a day. The likely cause (INFERRED from code, not proven on data): the indexer writes a "not complete" row for the mint just before it asks, and then reads its own downgrade.
+
+**Where holder state really lives.** In process memory, fed by the holder stream. Every screen and bot gets holder count, top-10 %, dev %, sniper %, insider % and bundler % from the in-memory card. No product path reads holder data from ClickHouse, and **no feature uses holder history** (both readers of `holder_snapshots` take the latest row only).
+
+**Write side (for later steps, not decided here).** `pulse.holder_state` receives 54.3 M inserted rows a day and `holder_book_meta` 630,000. Their only readers are the two lanes above, neither of which serves anything.
+
+**UNKNOWN.** Proof on data that the self-downgrade blocks hydration. Whether hydration would pass its checks if the downgrade were removed.
+
+### 3J. Point lookups and identity reads (1.0 TB/day, 440,000 calls)
+
+This group is 29 % of all SELECT statements and 1.4 % of bytes. It is a call-count problem.
+
+| Arm | Calls | GB | Verdict | Reason |
+|---|---:|---:|---|---|
+| `graduations_lookup` graduation instant | 85,975 | 150 | **FIX UPSTREAM** | 94.8 % ask for a row that does not exist and never arrived |
+| `creates_lookup` genesis | 98,814 | 311 | **FIX UPSTREAM** | 80 % are the fallback of the lane above (same stuck cards) |
+| `creates_lookup` create anchor; `graduations_lookup` slot (cohort part) | ~37,900 | ~82 | **FIX UPSTREAM** | One read per cohort rebuild of a re-adopted card; 86 % of hits are tokens older than 7 days |
+| `graduations_lookup` slot (transfers-backfill part) | ~38,600 | ~68 | **REMOVE** (ends with the job) | One read per mint of the one-time backfill |
+| `token_card_lookup` | 146,454 | 176 | **MOVE TO MEMORY** | Read-before-write of the indexer's own row; only 9.5 % of card images take anything from the read |
+| `api_identity_lookup` single mint | 9,334 | 33 | **CACHE** (exists; fix the negative policy) | 79 % re-ask 147 mints that can never have a create row (USDC and similar), once a minute per replica |
+| `api_identity_lookup` multi mint | 2,974 | 97 | **KEEP** | Real misses behind a cache that already serves 99.4 % |
+| `identity_lookup` on `pulse.creates` | 6,541 | 29 | **FIX UPSTREAM** | 77 % of hits are re-adopted tokens whose name the indexer's own card row already holds |
+| `identity_lookup` on `wt.token_identity`; `wt_token_identity`; creates floor | 12,951 | 42 | **KEEP** | Small and legitimate |
+
+**The hypothesis was half right.** These are immutable facts the indexer wrote. But for creates and graduations the asker is mostly not the process that just wrote the fact: 86 to 90 % of positive answers are for tokens more than 7 days old, re-adopted after eviction. And the largest block is not a lookup of a fact at all.
+
+**The migration-anchor loop (about 172,000 calls a day).** Every 30 s, each Migrated card with no proven graduation time is checked: first `pulse.graduations`, then on a miss `pulse.creates`. 7,100 mints have no graduation row and were asked 81,530 times. **No mint went from "no row" to "row" all day.** A miss is remembered for 30 minutes in process memory, then asked again, for up to 7 days. The stated reason for retrying (a late row from a heal or replay) did not occur once: 0 late rows in either table. For the cards that do hit, the indexer's own `pulse.token_card` row already holds the graduation time, but the restore path does not copy it back.
+
+**`token_card_lookup`.** Every card image passes a merge stage that reads the mint's latest stored row so a thinner image cannot replace a fuller one. Of 292,229 images: 68.9 % unchanged, 21.6 % had no stored row, 9.5 % used the read. The guard is real (12,205 cards lost their name on 2026-09-26 before it existed); the knowledge of which mints can have a row is already in memory.
+
+**UNKNOWN.** Why the 7,100 Migrated cards have no graduation row. Total re-adoptions a day across all lanes (only one lane has a counter).
+
+---
+
 ## 4. Query-family verdict table
 
-### 4.1 Verdicts
+### 4.1 Verdicts for the first four areas
+
+Verdicts for the other six areas are in the tables at the head of §3E to §3J; the complete list by verdict is §7.
 
 | Query family | Cost/day | Consumer | Verdict | Reason | Expected after (INFERRED) |
 |---|---:|---|---|---|---:|
@@ -357,7 +572,9 @@ The in-memory map with read-through preserves each invariant, because a miss deg
 
 So roughly **45 TB/day** would no longer be read. That is a forecast from measured shares, not a measurement, and it depends on the decisions in §6.
 
-### 4.2 Workload map fields (Step 1E)
+### 4.2 Workload map fields for the first four areas (Step 1E)
+
+The same fields for the other six areas are in each area's evidence folder (cost tables per statement) and summarised in §3E to §3J.
 
 Values are for the measurement window. "n/m" = not measured.
 
@@ -438,9 +655,26 @@ Values are for the measurement window. "n/m" = not measured.
 
 ---
 
-## 5. Root-cause candidates
+## 5. Root causes
 
-Queries that are symptoms. Each line is the upstream behaviour, then what it costs. These are candidates to fix at the cause, not queries to tune.
+### 5.1 Ten causes that recur across families
+
+These are the upstream behaviours. Each produces several of the query families above; fixing a cause retires its families together.
+
+| # | Cause | Families it produces | TB/day behind it (overlapping) |
+|---|---|---|---:|
+| T1 | **"Already checked" lives only in process memory.** Settled maps, seeded stamps, miss memos, repair floors and funder caches are lost at every restart (17 boots in 7 days), so every sweep starts again | exec fee, coverage probes, ATH seed, cohort memos, migration-anchor memo, creator repair walk, sticky supply, insider guard | ~12 |
+| T2 | **Card eviction, then thin re-adoption.** ~243,000 evictions that day (175,000 in one emergency hour at 92 % of the memory limit). A returning card comes back without name, birth, creator, graduation, fee total, cohort or counters, and each lane rediscovers its own fact | cohort scans, create anchor, graduation lookups, identity, exec fee restores, counter rebuilds, token-card merge reads | ~10 |
+| T3 | **Stored answers the indexer wrote itself are not trusted or not read back.** Stored cohorts are marked stale on restore; the card row holds the graduation time but the restore skips it; the stored holder book has hydrated 0 of 2.4 M times; the card's fee total does not reach its durable row | cohort bundle scan, migration-anchor loop, holder hydration, exec fee | ~10 |
+| T4 | **Verification, shadow and soak lanes with no consumer and no end condition** | counters post-write verify, bound shadow, holder durable-trust shadow, pro-trader shadow compare, transfers landed check, candle day-trust re-verify | ~31 |
+| T5 | **Retry loops on answers that cannot change** | pool probe (every 5 min), migration anchor (every 30 min for 7 days), never-settling cohorts (every 10 min), unresolvable dev-ratio creators, USDC identity (every minute), room seeds that never settle, snapshot "no row" re-asks, killed scans that re-queue | ~14 |
+| T6 | **`CH_ZERO_AUTHORITATIVE=0`:** the rollup's "zero rows" is not trusted, so a raw scan confirms it | unfloored coverage probe, `cohort_birth` raw probe, 19,000 coverage refusals a day | 2.3 |
+| T7 | **Non-user traffic counted as user traffic, and callers nobody can identify** | canary tape reads, room chart seeds, scripted sweeps of public routes, ops MCP scans; the viewer gauge includes the canary | ~6 |
+| T8 | **Ingestion at Processed commitment** creates fork twins and phantom rows, and writers can re-deliver rows the rollups then fold twice | candle repair, post-write verify, persist probes, consistency audits | ~28 (mostly via T4) |
+| T9 | **Recompute everything when only the newest slice changed** | KOL day chunk, pro-trader 28-day re-read, dev-ratio sweep, top-traders lifetime, AI 30-day count | ~2.5 |
+| T10 | **Lazy one-mint-at-a-time backfills that never finish** | ATH raw seed, launch-cohort reconstruction of old tokens, creator repair remainder | ~3 |
+
+### 5.2 Root-cause candidates by family
 
 | # | Upstream behaviour | Symptom in ClickHouse | Cost/day |
 |---|---|---|---:|
@@ -456,8 +690,30 @@ Queries that are symptoms. Each line is the upstream behaviour, then what it cos
 | RC10 | The status lane polls ClickHouse for ~2,000 pre-warmed rooms, for rows this process wrote | `terminal_completeness` | 0.53 TB, 233 k calls |
 | RC11 | The ops MCP read path has no byte limit, no attribution and normal priority | bursts of multi-TB ad-hoc scans on the serving node | 0.1 to 4.2 TB (median 0.7) |
 | RC12 | The scoreboard's "rollup refused" ratio counts a door that is closed by construction | the 36.5 % figure misleads; it is our metric's defect | no bytes; wrong signal |
+| RC13 | The transfers backfill sends rows with no commit answer and then scans the table to see whether they arrived | `transfers_backfill` landed check | 2.8 TB |
+| RC14 | Every restore of a stored cohort marks its bundler set stale | `cohort_backfill` bundle scans of already-stored cohorts | 1.3 TB |
+| RC15 | Mints with no create row never settle and are rescanned every 10 minutes | `cohort_backfill` never-settling class | 0.34 TB |
+| RC16 | No per-creator running count exists; unresolvable creators re-arm every 300 s | `dev_ratio` | 1.5 TB |
+| RC17 | Pool-opener rows are stored in `pulse.creates` as if they were creates | `dev_ratio` non-birth list; identity misses | 35 GB |
+| RC18 | The ATH "seeded" stamp is in memory only, and the summary read runs for every first counter rebuild | `ath_seed` summary arm | 0.12 TB |
+| RC19 | The ATH floor conversion fires for every newborn token, not only legacy cards | `ath_candle_floor` | 0.22 TB |
+| RC20 | The fork ledger queues a full candle rebuild even when the writer already dropped the twin; phantom keys are queued although a rebuild cannot remove a phantom | `candle_repair` | 0.8 TB of SELECTs + 0.8 TB of INSERT…SELECT |
+| RC21 | Any late row in an old partition marks the whole day unverified | `candle_trust` | 61 GB |
+| RC22 | The frontend asks "where does history start" by requesting 28 days of hourly bars | `chart_1m` history-floor probe | 0.26 TB |
+| RC23 | Chart rooms fold only trades that arrive after creation and poll ClickHouse for the seconds before | `chart_1s` room seeds | 0.19 TB |
+| RC24 | A 7-day "fast first paint" query runs in front of the lifetime query for tokens younger than 7 days | `top_traders` 7-day arm | 0.9 TB, 43 lost |
+| RC25 | The per-trader rollup read is disabled by a hard-coded `false` (decimal provenance) | `top_traders` lifetime arm | 0.54 TB |
+| RC26 | The canary asks for a 200-row page to check the last 30 s; the room tape is never seeded | `tape_page` canary arm | 0.31 TB |
+| RC27 | Chart marks for the live tail are re-read from raw trades every 15 s with a new range | `terminal_marks` live tail | 0.44 TB |
+| RC28 | Public indexer routes have no caller identity and no budget | `search_mint_in` sweep, `terminal_pools` sweeps | 0.5 TB |
+| RC29 | The holder durable-trust lane is left in shadow mode | reconciler trust pass | 0.72 TB |
+| RC30 | The indexer writes a "not complete" holder meta row just before asking for it (INFERRED) | holder hydration: 0 of 2.4 M | 0.37 TB, and ~515 k RPC walks a day |
+| RC31 | A Migrated card with no provable graduation is re-checked every 30 minutes for 7 days | migration-anchor loop | 0.46 TB, 172 k calls |
+| RC32 | The card merge stage reads the stored row on every batch | `token_card_lookup` | 0.18 TB, 146 k calls |
+| RC33 | Permanently negative identity answers expire after 60 s | `api_identity_lookup` single-mint arm | 33 GB |
+| RC34 | A wallet's funder cache warm-loads only the newest 50,000 of 3.76 M links | `insider_graph` guard, `trader_funders` | 0.25 TB |
 
-Legitimate product queries, for contrast: `mint_daily_counters` (counters), the AI chat tools, and the monitoring jobs. None of the four areas contained a user-facing query that needs raw trades.
+Legitimate product queries, for contrast, are listed in §8.
 
 Defects among these have **not** been filed in `architect/redesign/FINDINGS.md`. That ledger takes verified defects only and assigns IDs; filing is a separate action for Anand to approve.
 
@@ -481,75 +737,153 @@ Only what code and production evidence cannot settle.
 9. **Coverage re-verification:** is "re-probe everything after every deploy" intended, or an accident of where the settled map lives?
 10. **Scoreboard:** redefine the rollup-refused metric to exclude the door that is closed by construction, so the acceptance criterion measures the gate.
 
+### Added by the remaining families
+
+**Product**
+11. **Transfers backfill:** is the rest of the historical window worth finishing? Remaining cost is about 6 to 8 days and 9 to 11 M RPC credits; measured demand is about 150 window-era mints a day. And will the cohort re-settle that makes its result visible be run when it finishes?
+12. **Launch cohorts for old tokens we did not see born:** worth reconstructing at all? Unknown already shows as 0 % on most screens, and 51 live bots gate on it.
+13. **Dev ratio:** is a window-only count (since 2026-06-12) acceptable? The "lifetime" scope delivers nothing today.
+14. **All-time high:** must it be the true lifetime high for tokens born before 2026-08-20? For those, the earlier peak is often 1.3× to 5× the tracked one, and bots gate on drawdown from it.
+15. **Phantom (never-finalized) trades:** should they stay on charts? Today they do, and candle repair does not remove them.
+16. **Doubled volume on about 40 token-days a day** (real fork double-stores): worth a nightly repair, or acceptable until ingestion is gated on confirmed commitment?
+17. **Hourly chart history beyond 28 days:** a requirement? The day-trust machinery exists only for it and extends 51 reads a day.
+18. **Default chart resolution of 1 second:** intended? It drives the empty first loads and the per-second room seeding.
+19. **Top traders:** is ~20 s freshness acceptable, and must the panel answer for the largest tokens? Today 19 % of responses are stale or empty.
+20. **Pools route** and **KOL PnL leaderboard:** planned features? Neither has a displayed consumer today.
+21. **Holder data in ClickHouse:** fix the stored holder book so it retires RPC walks (about 515,000 calls a day is the prize), or stop writing 54 M rows a day that nothing uses? And does anything need a last-known holder count for an adopted token before the first live measurement?
+22. **Migrated column:** a card whose graduation cannot be proven is held out for up to 7 days. Intended?
+23. **Portfolio names for non-launchpad tokens** (USDC, wrapped assets): should they have a name source at all?
+24. **Wallet card:** name, image and supply for every token a wallet ever traded, or only for what is shown?
+
+**Engineering decisions for Anand**
+25. **Who ran the sweeps** of the token route (10-05 06:19 to 06:37 UTC) and the pools route (10-04 21:30 to 22:10 UTC)? If internal they need a budget; if external the routes need attribution.
+26. **Canary subjects:** should the realtime canary watch quiet tokens? Its own doc says busy tokens are intended.
+27. **Shadow lanes:** is anyone reading the holder durable-trust counters, the pro-trader comparison metric, or the counters bound-shadow? Each has an existing off switch or is dead code.
+28. **Creator-less cards:** are the 81,542 cards with no provable creator accepted as permanent, so they stop being re-read on every boot?
+
 ---
 
 ## 7. Step 1 verdict
 
 ```text
-Queries to KEEP:
-  mint_daily_counters (counters arm)                      0.47 TB
-  coverage_lookup / zero-confirm probe                    0.4 GB
-  mint_daily_counters coverage arm, for adopted and
-    restored mints only                                   ~0.23 TB
-  ai_token_traders, ai_pulse_window, ai_migrations        0.03 TB
-  burn ledger, scoreboard exporter, rollup CronJob,
-    daily duplicate and fork checks                       0.03 TB
+Queries to KEEP  (~2.0 TB/day)
+  mint_daily_counters: counters arm; coverage arm for adopted/restored mints
+  coverage zero-confirm probe
+  transfers_backfill trade filter and worklist (finite; ends ~11-13 Oct)
+  consistency_jobs; persist_probe; burn ledger; scoreboard exporter; rollup CronJob
+  cohort stored-cohort read-back; launch-window buys
+  dev_tokens list
+  chart_1s / chart_1m real windows and pages
+  tape_page user arm; terminal_marks historic ranges
+  cold token open and real text search; Holders-tab book read
+  holder snapshot read, first ask per adopted mint
+  api_identity_lookup multi-mint; identity on wt.token_identity; wt_token_identity
+  AI chat tools (traders, pulse window, migrations)
 
-Queries to PRECOMPUTE:
-  ai_token_summary 30-day trade count (or CACHE)          0.09 TB
+Queries to PRECOMPUTE  (~3.4 TB/day)
+  top_traders lifetime           per-trader running total per token
+  dev_ratio fast lane and sweep  per-creator launched / graduated counts
+  ath_seed raw scan              one-time fold of pre-08-20 peaks
+  chart_1m history-floor probe   "where does this token's history start"
+  dev_tokens count; ai_token_summary 30-day count
 
-Queries to CACHE:
-  (none as a first choice; see MOVE TO MEMORY)
+Queries to CACHE
+  api_identity_lookup single mint (negative answers that are permanent)
 
-Queries to MOVE (to memory):
-  terminal_completeness                                   0.53 TB, 233 k calls
-  coverage_lookup / prior_coverage and cohort arms        0.04 TB
-  mint_daily_counters coverage arm, for mints born live   ~0.58 TB
+Queries to MOVE TO MEMORY  (~2.7 TB/day)
+  terminal_completeness; coverage prior/cohort arms; coverage arm for born-live mints
+  chart_1s room seeds; quote_price_pool
+  trader_funders; tape_page canary arm; terminal_marks live tail
+  holder sticky-supply lookup; snapshot repeats
+  token_card_lookup; dev_tokens mint -> creator
 
-Queries to REMOVE:
-  counters_bound_shadow (with the bounded raw read)       0.26 TB
-  unlaned freshness loop                                  0.59 TB (one-off)
-  writes to pulse.exec_fee_inflated                       4.3 k parts/day
+Queries to REMOVE  (~3.2 TB/day)
+  top_traders 7-day arm
+  holder durable-trust pass (shadow)
+  chart_trades_exist
+  counters_bound_shadow (with the bounded raw read)
+  cohort transfers airdrop scan (until the table is complete)
+  pro_trader profitable-wallet classify (shadow)
+  api_kol_day_chunk; terminal_pools          (pending product answers)
+  graduation-slot read of the transfers backfill (ends with the job)
+  unlaned freshness loop; writes to pulse.exec_fee_inflated
 
-Queries requiring UPSTREAM FIX:
-  counters_rebuild        verify scope and marking        26.44 TB, 2,875 kills
-  exec_fee                durable card total              7.83 TB, 147 kills
-  coverage_lookup / pool  probe for a walk that never
-                          starts; retry without backoff   8.12 TB, 700 kills
-  coverage_lookup /
-    unfloored probe       zero-authority flag, anchoring  0.84 TB
-  ops MCP ad-hoc reads    limits, attribution, or a copy  0.1 to 4.2 TB
+Queries requiring UPSTREAM FIX  (~57 TB/day)
+  counters_rebuild                 verify scope and marking            26.4 TB
+  coverage pool probe              walk never starts; no backoff        8.1 TB
+  exec_fee                         durable card total                   7.8 TB
+  ops MCP ad-hoc reads             limits, attribution, or a copy       0.1-4.2 TB
+  transfers_backfill landed check  use the writer's commit answer       2.8 TB
+  cohort bundle scans              trust the stored cohort              1.7 TB
+  cohort_birth raw probe           zero-authority flag                  1.45 TB
+  coverage unfloored probe         zero-authority flag, anchoring       0.84 TB
+  candle_repair                    queue only real double-stores        0.8 TB (+0.8 inserts)
+  migration-anchor loop            stop re-asking; restore from card    0.46 TB
+  search_mint_in sweep             caller identity and budget           0.44 TB
+  holder hydration                 fix or switch off                    0.37 TB
+  ath_candle_floor; ath_seed summary arm                               0.34 TB
+  creator_repair boot walk         durable repair state                 0.13 TB (per boot)
+  pro_trader 28-day re-read; candle_trust; insider guard;
+  identity on pulse.creates; dev_ratio non-birth list                  0.26 TB
 
-Queries requiring PRODUCT DECISION before the fix is chosen:
-  counters_rebuild        question 1 (narrow vs sample vs off)
-  exec_fee                questions 2, 3, 4
-  coverage_lookup / pool  question 5
-  terminal_completeness   question 6
+Queries requiring PRODUCT DECISION before the fix is chosen
+  questions 1-6 and 11-24 in section 6
 ```
 
-**None of the four areas contains a query that the future schema must be designed around.** Every expensive statement here is the indexer auditing, re-deriving or rediscovering something, or an unbounded ad-hoc scan.
+---
 
-### Completion criteria
+## 8. What survives: the workload the redesign must serve
+
+This is the input to Step 2 (query requirements and logical query review). It is the list of answers the product needs from ClickHouse once the work above is gone. Volumes are today's; several will change with the product answers in §6.
+
+| Requirement (in product terms) | Today's family | Today's volume | Note for Step 2 |
+|---|---|---|---|
+| A token's lifetime counters (trades, buys, sells, volume, venue fees) for a card that missed trades | `mint_daily_counters` | ~47,000 reads/day | Served by the rollup today |
+| Durable trade bounds for a token (earliest, latest, count) for adopted or restored tokens | `mint_daily_counters` coverage arm | ≤ ~24,000/day | |
+| Top traders of a token, lifetime, top 100 | `top_traders` lifetime | 289 mints/day, re-asked every ~20-40 s while viewed | Returns every trader today; the screen shows 100. Largest tokens fail |
+| Recent trades of a token (first page; wallet-filtered history) | `tape_page` user arm | ~100/day | Live tape is in memory |
+| Chart candles: 1S to 1D, first load 1,500 buckets, scroll-back, ≤ 28 days | `chart_1s`, `chart_1m` real windows | ~42,000 requests/day | 22-36 % of reads return nothing |
+| Chart marks for a panned-back range | `terminal_marks` historic | ~1,700/day | |
+| A creator's newest tokens | `dev_tokens` list | ~450/day | Re-asked every 60 s |
+| A token header for a token not in memory (cold open) | `search_mint_in` cold arm | ~375/day in steady state | Five statements per open |
+| Token search by text | `search_mint_in` text | ~22/day | |
+| A token's launch cohort (snipers, bundlers) for a token not seen at birth | cohort reconstruction, first time only | ~700 first-time scans/day | Depends on question 12 |
+| Stored cohort for a returning token | `cohort_backfill` read-back | ~19,000/day | |
+| A token's all-time high before tracking began | `ath_seed` raw (as a one-time fold) | finite | Depends on question 14 |
+| Launch-era transfers of a token (airdrop cohort; holder flows) | readers of `pulse.transfers` | ~400 mints/day | Each reads ~8.3 M rows today whatever the token |
+| Holder list of a token when the live book is incomplete; last-known holder numbers for an adopted token | `holder_book_read`, snapshot read | ~64 + ~16,000/day | Depends on question 21 |
+| Names and identity for portfolio and wallet-tracker tokens | `api_identity_lookup` multi, `wt` identity | ~14,000/day | |
+| AI chat tool answers about a token or the market | `ai_*` | ~1,000/day | |
+| Operational checks: freshness canary, candle parity sample, duplicate and fork counts, workload rollups | `consistency_jobs`, rollup job, burn ledger | continuous | Real monitoring |
+| Writer guards against duplicate rows | `persist_probe` | ~16,500/day | Exists because of T8 |
+
+Everything not in this table is, by this map, work that should not reach ClickHouse.
+
+---
+
+## 9. Completion
 
 | # | Criterion | State |
 |---|---|---|
-| 1 | Four areas traced end to end | Done |
-| 2 | Consumers known or proven unknown | Done. Counters: the card fields, with the screen INFERRED. Exec fee: routes, frames, frontend, bots. Coverage: scheduler and the chart badge. Ops: sessions; per-person attribution UNRESOLVED with what was checked |
+| 1 | Every in-scope family traced end to end | Done: 10 areas, 41 families, ~110 statements, 67.9 of 68.7 TB/day |
+| 2 | Consumers known or proven unknown | Done; unknown callers are named as such (the route sweeps; per-person attribution of ops MCP bursts) |
 | 3 | Triggers known | Done |
-| 4 | Product requirements understood | Done, with six product questions open (§6) |
-| 5 | Production costs quantified | Done (§2, §4.2) |
+| 4 | Product requirements understood | Done, with 20 product questions open (§6) |
+| 5 | Production costs quantified | Done, per statement; evidence in `evidence/2026-10-05-A1/` and `evidence/2026-10-05-step1b/` |
 | 6 | Reason each query exists understood | Done |
-| 7 | Preliminary verdict for each | Done (§4.1, §7) |
-| 8 | Root-cause queries separated from product queries | Done (§5) |
-| 9 | The 3.6 TB unnamed ops workload identified | Done: one ad-hoc sweep through the ops MCP |
+| 7 | A verdict for each | Done (§3, §7) |
+| 8 | Root-cause queries separated from product queries | Done (§5, §8) |
+| 9 | Unnamed ops workload identified | Done |
 | 10 | Only genuinely unresolved questions handed over | Done (§6) |
 | 11 | No production data or schema changed | Confirmed: read-only |
-| 12 | No schema redesign in this step | Confirmed |
+| 12 | No schema redesign and no query tuning in this step | Confirmed |
 
 ### Notes on the measurement itself
 
-- One agent ran a spot-check SELECT on production that read about 509 M rows / 60 GiB and took about 135 s (four mints, no slot bound). It was read-only, completed, and was not repeated. It is the same class of unbounded ad-hoc read §3D describes.
-- The window ran the previous indexer image. Q-F1 (PR #3014) went live at 08:21 UTC on 10-05 and changes the gap healer's rebuild deadline; the counters numbers should be re-measured after 24 h on the new image.
-- The frontend was read from local checkouts (dated 09-17 and 10-04), not confirmed against what is deployed.
+- In the first round one agent ran a spot-check SELECT that read about 60 GiB on production. For the second round agents were capped at 2 GB per own read with `EXPLAIN ESTIMATE` first; the largest data-table read reported was a 40,000-row keyed check. Where a check would have cost more, the answer is recorded as UNKNOWN.
+- The window ran the previous indexer image (`c26c8d42`). The image with Q-F1 (`af9b3b44b`) went live at 08:21 UTC on 10-05; where a family changed, the hourly rate after the deploy is given in its section. Daily figures for the new image need a full day.
+- Several families are one-off or bursty and should not be read as steady state: the ops MCP sweep, the token-route sweep, the pools sweeps, the exec-fee tripped-bound episode, the emergency-eviction hour, and `creator_repair` (a per-boot cost).
+- Frontend facts come from local checkouts read without a fetch (commits named in each evidence folder), not from what is deployed.
+- Root causes have **not** been filed in `architect/redesign/FINDINGS.md`.
 
-**Stopped here.** Step 2 (access-pattern map) is not started.
+**Stopped here.** Step 2 (query requirements and logical query review) is not started.

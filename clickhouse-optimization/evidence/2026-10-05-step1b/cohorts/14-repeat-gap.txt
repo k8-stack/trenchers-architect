@@ -1,0 +1,12 @@
+### 2026-10-05T09:45:28Z
+SQL: SELECT multiIf(gap<60,'a <1min',gap<600,'b 1-10min',gap<900,'c 10-15min',gap<3600,'d 15-60min',gap<21600,'e 1-6h','f >6h') gap_bucket, count() repeats FROM (SELECT mint, arrayJoin(arrayDifference(arraySort(groupArray(toUnixTimestamp(event_time))))) gap FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, event_time FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND query_kind='Select' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097) GROUP BY mint HAVING count()>1) WHERE gap>0 GROUP BY gap_bucket ORDER BY gap_bucket
+--- output
+   ┌─gap_bucket─┬─repeats─┐
+1. │ a <1min    │    1011 │
+2. │ b 1-10min  │     586 │
+3. │ c 10-15min │    1817 │
+4. │ d 15-60min │    1580 │
+5. │ e 1-6h     │     713 │
+6. │ f >6h      │     249 │
+   └────────────┴─────────┘
+

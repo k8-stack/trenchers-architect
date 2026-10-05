@@ -1,0 +1,7 @@
+-- 2026-10-05T09:50:04Z
+SELECT count() calls, uniqExact(cityHash64(query)) distinct_lists, uniqExactArray(ws) distinct_wallets, sum(length(ws)) wallet_asks, round(avg(length(ws)),1) wallets_per_call, quantiles(0.5,0.9)(length(ws)) q_wallets, round(avg(result_rows),1) res, round(sum(read_bytes)/1e9,1) gb FROM (SELECT query, extractAll(query, '\'([A-Za-z0-9]{32,44})\'') ws, result_rows, read_bytes FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND log_comment LIKE 'shape=trader_funders %')
+-- output:
+   ┌─calls─┬─distinct_lists─┬─distinct_wallets─┬─wallet_asks─┬─wallets_per_call─┬─q_wallets─┬──res─┬────gb─┐
+1. │  1540 │           1493 │            19096 │      150421 │             97.7 │ [100,100] │ 66.3 │ 216.4 │
+   └───────┴────────────────┴──────────────────┴─────────────┴──────────────────┴───────────┴──────┴───────┘
+

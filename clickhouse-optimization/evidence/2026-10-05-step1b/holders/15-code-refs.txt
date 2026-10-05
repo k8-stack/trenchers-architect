@@ -1,0 +1,28 @@
+Code references. Unchanged between c26c8d420 (window image) and af9b3b44b (deployed): holder_state_reader.rs, holder_hydrate.rs,
+holder_meta_sticky.rs, holder_snapshot_read.rs. holder_stream.rs, holder_reconciler.rs, cohort_backfill.rs changed (lines moved; the
+cited sites exist in both). @c26 = c26c8d420, @af9 = af9b3b44b. All paths under crates/st-indexer/src/.
+
+A  reconciler durable-trust pass
+   holder_state_reader.rs:654-692 TrustMode (Shadow = "Assess, count and compare. Serve NOTHING."); :693 trust_mode() reads HOLDER_DURABLE_TRUST
+   holder_state_reader.rs:846 build_meta_sql; :867 build_epoch_groups_sql; :883 build_creator_balance_sql; :1075 load_trusted (3 reads per pass)
+   holder_reconciler.rs @c26:57 SWEEP_INTERVAL 30 s; :142 DURABLE_SAMPLE_PER_SWEEP=32; :360-366 client built when mode.observes()
+   holder_reconciler.rs @c26:789 load_trusted call; :842 `if dev_due && durable_mode.serves()` (the only use of a value); :1369-1385 counters  (@af9: 864, 917)
+   holder_state_reader.rs:1-60 header: the lane exists to save getTokenAccountsByOwner (120,042/day on 2026-08-10)
+B  boot hydration
+   holder_hydrate.rs:304 hydrate_mode() default ON; :584 build_book_sql; :615 hydrate(): load_meta(&[mint]); any verdict but NoRows -> Walk(reason)
+   holder_stream.rs @c26:4095-4124 offered only for the first book this process applies for the mint (@af9: 4418-4430)
+   holder_stream.rs @c26:3411-3416 drain loop calls registry.clear_holder_complete(&m,&shared.ch_tx) BEFORE the bootstrap is queued (@af9: 3734)
+   registry/mod.rs @c26:8944-8990 clear_holder_complete writes a holder_book_meta row complete=0, boot_epoch=0 at a new highest ver
+C  sticky supply
+   holder_meta_sticky.rs:1-45 module doc (defect measured 2026-09-26); :62 MEMO_CAP 200,000 (cleared, not trimmed); :198 send_holder_meta; :236 durable_resolved_sql; :269 resolver
+   holder_ledger.rs @c26:2994 LedgerBookExport carries supply_raw + supply_resolved in the Redis ledger image (persistence/snapshot.rs:75 "registry:ledger")
+D  snapshot newest-row hydrate
+   cohort_backfill.rs:234 hydrate_holder_snapshot (shape holder_meta); callers @c26:4970 adoption worker, :5123 visible sweep gated on
+   top10_pct.is_none() ("This is_none() gate IS the read's retry") (@af9: 5525, 5681); :61 SWEEP_INTERVAL 30 s
+   holder_snapshot_read.rs:1-90 module doc: three writer lanes; read -> write loop back into the same table
+E  search / cold card
+   http_server.rs @af9:7816 cold search only when warm results < limit; search_ch.rs @af9:1555, 2012 fill_holder_metrics; :2650 single-mint cold card
+F  Holders tab
+   http_server.rs @c26:5775-5812 holder_book read only when !is_holder_complete(mint); holder_book.rs:1-20, :43 DEFAULT_SNAPSHOT_SECS 1800
+Write side
+   holder_state.rs:1-40 purpose ("a record that OUTLIVES THE PROCESS"); holder_stream.rs @c26:2926 emit_holder_meta, :3048 heartbeat, :4596 bootstrap

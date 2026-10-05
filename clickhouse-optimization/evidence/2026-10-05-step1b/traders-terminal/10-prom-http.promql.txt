@@ -1,0 +1,54 @@
+# 2026-10-05T09:42:47Z time=2026-10-05T08:00:00Z
+sum by (route,status,method,outcome,code) (increase(st_indexer_terminal_http_requests_total{namespace="trenchers"}[24h]))
+# output:
+57802.07 {'route': 'trades'}
+41303.344 {'route': 'candles'}
+34461.966 {'route': 'snapshot'}
+28754.984 {'route': 'token'}
+2102.73 {'route': 'holders'}
+1922.668 {'route': 'top_traders'}
+1663.955 {'route': 'pools'}
+769.267 {'route': 'status'}
+415.144 {'route': 'dev_tokens'}
+228.079 {'route': 'open'}
+22.013 {'route': 'search'}
+series: 11
+
+# 2026-10-05T09:42:48Z time=2026-10-05T08:00:00Z
+sum by (outcome) (increase(trader_agg_serve_reads_total{namespace="trenchers"}[24h]))
+# output:
+2065.717 {'outcome': 'cached'}
+1237.43 {'outcome': 'queried'}
+770.205 {'outcome': 'shed'}
+0.0 {'outcome': 'not_configured'}
+series: 4
+
+# 2026-10-05T09:42:48Z time=2026-10-05T08:00:00Z
+sum(increase(trader_agg_serve_shed_total{namespace="trenchers"}[24h]))
+# output:
+767.34 {}
+series: 1
+
+# 2026-10-05T09:42:49Z time=2026-10-05T08:00:00Z
+sum by (cache,outcome,shape,result,kind) (increase(st_indexer_ch_cache_requests_total{namespace="trenchers"}[24h]))
+# output:
+15159.264 {'cache': 'chart_probe_negative', 'result': 'hit'}
+7482.598 {'cache': 'search_unknown_mint', 'result': 'miss'}
+2579.896 {'cache': 'chart_probe_negative', 'result': 'stale'}
+1720.597 {'cache': 'chart_probe_negative', 'result': 'miss'}
+129.034 {'cache': 'search_unknown_mint', 'result': 'stale'}
+101.027 {'cache': 'search_unknown_mint', 'result': 'hit'}
+series: 6
+
+# 2026-10-05T09:42:49Z time=2026-10-05T08:00:00Z
+sum by (__name__,outcome,result,kind,source,reason) (increase({__name__=~"st_indexer_terminal_funder_rows_total|st_indexer_search_metrics_route_total|st_indexer_room_seed_reads_total|st_indexer_room_holder_rows_total",namespace="trenchers"}[24h]))
+# output:
+102038.43 {'outcome': 'filled'}
+86742.119 {'outcome': 'ok'}
+48034.679 {'outcome': 'absent'}
+7689.062 {}
+0.0 {'outcome': 'error'}
+0.0 {'outcome': 'no_client'}
+0.0 {'outcome': 'timeout'}
+series: 7
+

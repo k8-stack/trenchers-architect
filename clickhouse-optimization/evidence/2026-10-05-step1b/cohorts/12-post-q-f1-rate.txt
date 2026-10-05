@@ -1,0 +1,21 @@
+### 2026-10-05T09:45:02Z
+SQL: SELECT toStartOfHour(hour) h, shape, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-05 06:00:00' AND shape IN ('cohort_backfill','cohort_birth','dev_ratio','insider_graph','dev_tokens') GROUP BY h, shape ORDER BY shape, h
+--- output
+    ┌───────────────────h─┬─shape───────────┬─calls─┬────gb─┐
+ 1. │ 2026-10-05 06:00:00 │ cohort_backfill │  1813 │   112 │
+ 2. │ 2026-10-05 07:00:00 │ cohort_backfill │  1715 │ 108.6 │
+ 3. │ 2026-10-05 08:00:00 │ cohort_backfill │  3713 │ 266.9 │
+ 4. │ 2026-10-05 06:00:00 │ cohort_birth    │   893 │  45.2 │
+ 5. │ 2026-10-05 07:00:00 │ cohort_birth    │   843 │  46.3 │
+ 6. │ 2026-10-05 08:00:00 │ cohort_birth    │  1754 │  51.1 │
+ 7. │ 2026-10-05 06:00:00 │ dev_ratio       │  1021 │  57.6 │
+ 8. │ 2026-10-05 07:00:00 │ dev_ratio       │   972 │  51.7 │
+ 9. │ 2026-10-05 08:00:00 │ dev_ratio       │  1067 │  64.4 │
+10. │ 2026-10-05 06:00:00 │ dev_tokens      │     6 │   0.5 │
+11. │ 2026-10-05 07:00:00 │ dev_tokens      │    15 │   1.2 │
+12. │ 2026-10-05 08:00:00 │ dev_tokens      │     9 │   1.1 │
+13. │ 2026-10-05 06:00:00 │ insider_graph   │   258 │   0.7 │
+14. │ 2026-10-05 07:00:00 │ insider_graph   │   233 │   0.6 │
+15. │ 2026-10-05 08:00:00 │ insider_graph   │  1519 │   4.4 │
+    └─────────────────────┴─────────────────┴───────┴───────┘
+

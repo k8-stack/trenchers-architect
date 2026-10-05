@@ -1,0 +1,36 @@
+### 2026-10-05T09:48:37Z
+SELECT rung, trusted, source, count() days, min(day) d0, max(day) d1 FROM (SELECT rung, day, argMax(trusted, version) trusted, argMax(source, version) source FROM pulse.candle_day_trust GROUP BY rung, day) GROUP BY rung, trusted, source ORDER BY rung, trusted LIMIT 20
+--- output
+   ┌─rung─┬─trusted─┬─source───┬─days─┬───────d0─┬───────d1─┐
+1. │ 1m   │       1 │ verifier │  339 │ 20250927 │ 20260831 │
+   └──────┴─────────┴──────────┴──────┴──────────┴──────────┘
+
+### 2026-10-05T09:48:39Z
+SELECT rung, day, trusted, source, substring(detail,1,150) detail, toDateTime(intDiv(version,1000)) v FROM pulse.candle_day_trust ORDER BY version DESC LIMIT 16
+--- output
+    ┌─rung─┬──────day─┬─trusted─┬─source───┬─detail─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬───────────────────v─┐
+ 1. │ 1m   │ 20260825 │       1 │ verifier │ raw_dedup_mints=85134 raw_dedup_trades=20249262 folded_mints=85134 folded_trades=20249262 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-05 08:40:16 │
+ 2. │ 1m   │ 20260825 │       1 │ verifier │ raw_dedup_mints=85133 raw_dedup_trades=20249253 folded_mints=85133 folded_trades=20249253 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-05 07:55:56 │
+ 3. │ 1m   │ 20260827 │       1 │ verifier │ raw_dedup_mints=86914 raw_dedup_trades=21529593 folded_mints=86914 folded_trades=21529593 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-01 16:35:14 │
+ 4. │ 1m   │ 20260828 │       1 │ verifier │ raw_dedup_mints=81124 raw_dedup_trades=20404368 folded_mints=81124 folded_trades=20404368 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-01 16:19:36 │
+ 5. │ 1m   │ 20260829 │       1 │ verifier │ raw_dedup_mints=71741 raw_dedup_trades=18579673 folded_mints=71741 folded_trades=18579673 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-01 16:18:09 │
+ 6. │ 1m   │ 20260830 │       1 │ verifier │ raw_dedup_mints=67012 raw_dedup_trades=17968246 folded_mints=67012 folded_trades=17968246 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-01 16:17:28 │
+ 7. │ 1m   │ 20260831 │       1 │ verifier │ raw_dedup_mints=68439 raw_dedup_trades=19081101 folded_mints=68439 folded_trades=19081101 short_mints=0 min_percent=99 max_percent=102 │ 2026-10-01 16:16:43 │
+ 8. │ 1m   │ 20251001 │       1 │ verifier │ raw_dedup_mints=4 raw_dedup_trades=25 folded_mints=4 folded_trades=25 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:08:45 │
+ 9. │ 1m   │ 20251002 │       1 │ verifier │ raw_dedup_mints=2 raw_dedup_trades=33 folded_mints=2 folded_trades=33 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:08:15 │
+10. │ 1m   │ 20251003 │       1 │ verifier │ raw_dedup_mints=4 raw_dedup_trades=54 folded_mints=4 folded_trades=54 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:07:45 │
+11. │ 1m   │ 20251004 │       1 │ verifier │ raw_dedup_mints=2 raw_dedup_trades=46 folded_mints=2 folded_trades=46 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:07:15 │
+12. │ 1m   │ 20251005 │       1 │ verifier │ raw_dedup_mints=6 raw_dedup_trades=31 folded_mints=6 folded_trades=31 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:06:45 │
+13. │ 1m   │ 20251006 │       1 │ verifier │ raw_dedup_mints=4 raw_dedup_trades=24 folded_mints=4 folded_trades=24 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:06:15 │
+14. │ 1m   │ 20251007 │       1 │ verifier │ raw_dedup_mints=5 raw_dedup_trades=15 folded_mints=5 folded_trades=15 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:05:44 │
+15. │ 1m   │ 20251008 │       1 │ verifier │ raw_dedup_mints=4 raw_dedup_trades=17 folded_mints=4 folded_trades=17 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:05:14 │
+16. │ 1m   │ 20251009 │       1 │ verifier │ raw_dedup_mints=3 raw_dedup_trades=19 folded_mints=3 folded_trades=19 short_mints=0 min_percent=99 max_percent=102                     │ 2026-10-01 08:04:44 │
+    └──────┴──────────┴─────────┴──────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
+
+### 2026-10-05T09:48:54Z
+SELECT toDate(toUInt32(extract(query, 'ts >= toDateTime\\((\\d+)\\)'))) verified_day, count() c, min(event_time) t0, max(event_time) t1 FROM system.query_log WHERE event_date >= '2026-10-02' AND event_time >= '2026-10-02 14:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=candle_trust %' AND normalized_query_hash = 2900323469238221676 GROUP BY verified_day ORDER BY c DESC LIMIT 20
+--- output
+   ┌─verified_day─┬──c─┬──────────────────t0─┬──────────────────t1─┐
+1. │   2026-08-25 │ 37 │ 2026-10-02 15:51:18 │ 2026-10-05 08:40:33 │
+   └──────────────┴────┴─────────────────────┴─────────────────────┘
+

@@ -1,0 +1,27 @@
+### 2026-10-05T09:42:45Z
+SQL: SELECT table, sum(rows) rows, count() parts, round(sum(bytes_on_disk)/1e6,1) mb, min(modification_time) oldest_part, max(modification_time) newest_part FROM system.parts WHERE database='pulse' AND table IN ('wallet_links','cohorts') AND active GROUP BY table
+--- output
+   ┌─table────────┬────rows─┬─parts─┬─────mb─┬─────────oldest_part─┬─────────newest_part─┐
+1. │ cohorts      │ 4563777 │    12 │ 2958.3 │ 2026-09-10 00:03:33 │ 2026-10-05 09:42:43 │
+2. │ wallet_links │ 3763359 │    10 │  321.2 │ 2026-09-09 04:43:23 │ 2026-10-05 09:42:23 │
+   └──────────────┴─────────┴───────┴────────┴─────────────────────┴─────────────────────┘
+
+### 2026-10-05T09:42:47Z
+SQL: SHOW CREATE TABLE pulse.wallet_links
+--- output
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.wallet_links
+(
+    `wallet` String,
+    `funder` String,
+    `source` LowCardinality(String),
+    `first_seen` DateTime64(3, 'UTC'),
+    `venue` LowCardinality(String) DEFAULT 'pump.fun',
+    `funded_lamports` Nullable(UInt64),
+    `funded_at` Nullable(DateTime('UTC'))
+)
+ENGINE = ReplacingMergeTree(first_seen)
+ORDER BY wallet
+SETTINGS index_granularity = 8192 │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

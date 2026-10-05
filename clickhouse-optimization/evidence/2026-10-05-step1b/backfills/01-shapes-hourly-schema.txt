@@ -1,0 +1,27 @@
+-- 2026-10-05T09:40:01Z
+DESCRIBE ops.ch_query_shapes_hourly
+-- output:
+    ┌─name────────────┬─type───────────────────┬─default_type─┬─default_expression─┬─comment─┬─codec_expression─┬─ttl_expression─┐
+ 1. │ hour            │ DateTime               │              │                    │         │                  │                │
+ 2. │ lane            │ LowCardinality(String) │              │                    │         │                  │                │
+ 3. │ outcome         │ LowCardinality(String) │              │                    │         │                  │                │
+ 4. │ main_table      │ LowCardinality(String) │              │                    │         │                  │                │
+ 5. │ query_kind      │ LowCardinality(String) │              │                    │         │                  │                │
+ 6. │ shape_hash      │ UInt64                 │              │                    │         │                  │                │
+ 7. │ bounded         │ UInt8                  │              │                    │         │                  │                │
+ 8. │ calls           │ UInt64                 │              │                    │         │                  │                │
+ 9. │ read_rows       │ UInt64                 │              │                    │         │                  │                │
+10. │ read_bytes      │ UInt64                 │              │                    │         │                  │                │
+11. │ result_rows     │ UInt64                 │              │                    │         │                  │                │
+12. │ written_rows    │ UInt64                 │              │                    │         │                  │                │
+13. │ azure_bytes     │ UInt64                 │              │                    │         │                  │                │
+14. │ azure_get       │ UInt64                 │              │                    │         │                  │                │
+15. │ cache_bytes     │ UInt64                 │              │                    │         │                  │                │
+16. │ duration_ms_sum │ UInt64                 │              │                    │         │                  │                │
+17. │ duration_ms_p50 │ Float32                │              │                    │         │                  │                │
+18. │ duration_ms_p95 │ Float32                │              │                    │         │                  │                │
+19. │ duration_ms_p99 │ Float32                │              │                    │         │                  │                │
+20. │ memory_peak_max │ UInt64                 │              │                    │         │                  │                │
+21. │ shape           │ LowCardinality(String) │ DEFAULT      │ ''                 │         │                  │                │
+    └─────────────────┴────────────────────────┴──────────────┴────────────────────┴─────────┴──────────────────┴────────────────┘
+

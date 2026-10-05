@@ -1,0 +1,7 @@
+### 2026-10-05T09:45:42Z
+SQL: EXPLAIN ESTIMATE SELECT creator, uniqExact(mint) n, uniqExactIf(mint, block_time >= '2026-10-04 08:00:00' AND block_time < '2026-10-05 08:00:00') n_win FROM pulse.creates GROUP BY creator
+--- output
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    10 │ 4406026 │   545 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+

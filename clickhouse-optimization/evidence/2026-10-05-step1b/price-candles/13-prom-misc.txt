@@ -1,0 +1,22 @@
+### 2026-10-05T09:44:43Z time=2026-10-05T08:00:00Z
+sum(increase(st_indexer_ath_provisional_peak_ignored_total{namespace="trenchers"}[24h])) by (source)
+--- output
+
+### 2026-10-05T09:44:57Z time=2026-10-05T08:00:00Z
+sum by (__name__,source,site,bucket,le) (increase({__name__=~"st_indexer_ath_provisional_peak_ignored.*",namespace="trenchers"}[24h]))
+--- output
+
+### 2026-10-05T09:45:04Z time=now
+sum by (source,gap) (increase(st_indexer_ath_provisional_peak_ignored_total{namespace="trenchers"}[1h]))
+--- output
+gap=over_10x,source=history_seed 0
+gap=over_10x,source=live_fill 60.50420168067227
+gap=unpriced,source=history_seed 0
+gap=unpriced,source=live_fill 0
+gap=within_10x,source=history_seed 0
+gap=within_10x,source=live_fill 2619.831932773109
+
+### 2026-10-05T09:45:05Z time=2026-10-05T08:00:00Z
+sum by (kind) (increase(st_indexer_registry_events_total{namespace="trenchers"}[24h]))
+--- output
+

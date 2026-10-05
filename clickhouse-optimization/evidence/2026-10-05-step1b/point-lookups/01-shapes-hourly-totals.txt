@@ -1,0 +1,23 @@
+=== 2026-10-05T09:40:02Z SQL ===
+SELECT shape, lane, main_table, outcome, shape_hash, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rows_call, round(sum(result_rows)/sum(calls),2) res_call, round(avg(duration_ms_p50)) p50, round(max(duration_ms_p99)) p99max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND shape IN ('token_card_lookup','graduations_lookup','creates_lookup','api_identity_lookup','identity_lookup','wt_token_identity') GROUP BY ALL ORDER BY shape, c DESC FORMAT PrettyCompactMonoBlock
+--- output ---
+    ┌─shape───────────────┬─lane────────┬─main_table────────┬─outcome──┬───────────shape_hash─┬──────c─┬────gb─┬─rows_call─┬─res_call─┬─p50─┬─p99max─┐
+ 1. │ api_identity_lookup │ interactive │ pulse.creates     │ finished │ 15189793567460291542 │   9334 │  32.6 │     65502 │     0.21 │   6 │     31 │
+ 2. │ api_identity_lookup │ interactive │ pulse.creates     │ finished │  1129802049035356567 │   2966 │  94.3 │    566233 │    14.12 │  19 │    346 │
+ 3. │ api_identity_lookup │ interactive │ pulse.creates     │ finished │ 12938346354197947470 │      8 │     3 │   4347513 │  2300.75 │ 425 │    537 │
+ 4. │ creates_lookup      │ background  │ pulse.creates     │ finished │  4606877484984550836 │  98814 │ 311.4 │     59266 │     0.19 │   5 │     63 │
+ 5. │ creates_lookup      │ background  │ pulse.creates     │ finished │ 10408035028725610466 │  20231 │  50.9 │     44664 │     0.49 │   5 │    266 │
+ 6. │ creates_lookup      │ background  │ pulse.creates     │ finished │ 14087932174195370166 │   1310 │   4.8 │     68243 │        1 │   8 │   3782 │
+ 7. │ graduations_lookup  │ background  │ pulse.graduations │ finished │ 18301733352434587862 │  85975 │ 149.8 │     32877 │        1 │   3 │     53 │
+ 8. │ graduations_lookup  │ background  │ pulse.graduations │ finished │ 13957654366702969828 │  56274 │  99.5 │     33126 │        1 │   3 │   1067 │
+ 9. │ identity_lookup     │ interactive │ wt.token_identity │ finished │  9421138780635998006 │   9630 │   3.4 │      5005 │     0.59 │   4 │     32 │
+10. │ identity_lookup     │ interactive │ pulse.creates     │ finished │ 13972497452371788556 │   5676 │  21.9 │     68168 │     0.57 │   5 │     32 │
+11. │ identity_lookup     │ interactive │ wt.token_identity │ finished │  1304163293069688974 │   1181 │     1 │     11357 │     1.85 │   5 │     43 │
+12. │ identity_lookup     │ interactive │ pulse.creates     │ finished │ 12535925981454212358 │    865 │   7.3 │    153173 │     2.11 │   7 │     49 │
+13. │ token_card_lookup   │ background  │ pulse.token_card  │ finished │  6412803169857033964 │ 127364 │  78.7 │      8500 │     0.37 │  10 │    335 │
+14. │ token_card_lookup   │ background  │ pulse.token_card  │ finished │ 12720331212694678937 │  19090 │  96.9 │     50525 │     6.82 │  20 │   2638 │
+15. │ wt_token_identity   │ writer      │ wt.token_identity │ finished │  9461660216977145687 │   4137 │     0 │         4 │     3.81 │   2 │     13 │
+16. │ wt_token_identity   │ interactive │ wt.token_identity │ finished │  8633830126121060552 │    826 │  32.6 │    273043 │   177.53 │ 116 │    400 │
+17. │ wt_token_identity   │ interactive │ wt.token_identity │ error    │  8633830126121060552 │      4 │   0.2 │    273655 │        0 │ 134 │    208 │
+    └─────────────────────┴─────────────┴───────────────────┴──────────┴──────────────────────┴────────┴───────┴───────────┴──────────┴─────┴────────┘
+

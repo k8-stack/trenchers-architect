@@ -1,0 +1,46 @@
+### 2026-10-05T09:47:04Z
+SELECT kind, kept, count() c, uniqExact(signature, event_index) evs FROM pulse.trade_key_breaks WHERE day >= '2026-10-01' GROUP BY kind, kept ORDER BY c DESC LIMIT 10
+--- output
+   ┌─kind─────────────┬─kept─┬────c─┬──evs─┐
+1. │ fork_reinclusion │    1 │ 5960 │ 3409 │
+2. │ fork_reinclusion │    0 │ 5960 │ 3409 │
+   └──────────────────┴──────┴──────┴──────┘
+
+### 2026-10-05T09:47:07Z
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='ingest_breaks' ORDER BY position LIMIT 30
+--- output
+    ┌─name────────┬─type───────────────────┐
+ 1. │ kind        │ LowCardinality(String) │
+ 2. │ slot_from   │ UInt64                 │
+ 3. │ slot_to     │ UInt64                 │
+ 4. │ expected    │ UInt64                 │
+ 5. │ landed      │ UInt64                 │
+ 6. │ detail      │ String                 │
+ 7. │ status      │ LowCardinality(String) │
+ 8. │ detected_at │ DateTime               │
+ 9. │ updated_at  │ DateTime64(3)          │
+10. │ chain       │ LowCardinality(String) │
+    └─────────────┴────────────────────────┘
+
+### 2026-10-05T09:48:19Z
+SELECT toDate(detected_at) d, kind, status, count() rows_, uniqExact(slot_from) slots, sum(landed) landed, sum(expected) expected FROM pulse.ingest_breaks WHERE detected_at >= '2026-09-28 00:00:00' AND kind='phantom_finalized' GROUP BY d, kind, status ORDER BY d LIMIT 30
+--- output
+   ┌──────────d─┬─kind──────────────┬─status─┬─rows_─┬─slots─┬─landed─┬─expected─┐
+1. │ 2026-09-28 │ phantom_finalized │ open   │   299 │   299 │  16966 │    12641 │
+2. │ 2026-09-29 │ phantom_finalized │ open   │   271 │   271 │  16735 │    16327 │
+3. │ 2026-09-30 │ phantom_finalized │ open   │   300 │   300 │  19760 │    13694 │
+4. │ 2026-10-02 │ phantom_finalized │ open   │   282 │   282 │  14531 │    14039 │
+5. │ 2026-10-03 │ phantom_finalized │ open   │   292 │   292 │  15814 │    11717 │
+6. │ 2026-10-04 │ phantom_finalized │ open   │   296 │   296 │  20646 │    18275 │
+7. │ 2026-10-05 │ phantom_finalized │ open   │   284 │   284 │  18838 │    17564 │
+   └────────────┴───────────────────┴────────┴───────┴───────┴────────┴──────────┘
+
+### 2026-10-05T09:48:21Z
+SELECT detail FROM pulse.ingest_breaks WHERE kind='phantom_finalized' AND detected_at >= '2026-10-04 00:00:00' LIMIT 3
+--- output
+   ┌─detail────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ J7 phantom check: 8 landed signature(s) absent from the finalized replay, first=15UBGuLdn3h6N6i51T9UvmL8gVf552eaJ6s5hXAX5roED5i947NThqC9UhepTZSGuikxY3ARBeFqy4x8YN3HE6P   │
+2. │ J7 phantom check: 11 landed signature(s) absent from the finalized replay, first=2Gau1gRkCR6eivEkZHUpSuBst39tmTuWWMjNXkbGvATbJd3xgXsca3peEKXeSbqayt4QACwdcK5Cm4jSYpGqBBBg │
+3. │ J7 phantom check: 9 landed signature(s) absent from the finalized replay, first=2sUF8ag2MMuZ4K5oq7FbQGSxjqWzpQkm45rPwbvwK1MkdmtdMzY9SoVctpQbcF1RCEHvfUukSikVhUaH5jjxBWAf  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

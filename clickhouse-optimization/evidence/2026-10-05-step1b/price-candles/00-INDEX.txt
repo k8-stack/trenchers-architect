@@ -1,0 +1,11 @@
+Evidence index: price history, all-time-high and candles (Step 1b), gathered 2026-10-05 09:39-09:58 UTC.
+Window: 2026-10-04 08:00 -> 2026-10-05 08:00 UTC (indexer image c26c8d42, pod st-indexerd-7c564fbc87-5cbz8, started 10-04 07:43). Code read at af9b3b44b (deployed since 10-05 08:21).
+Helpers: ch.sh (clickhouse-client --readonly 1), prom.sh (Prometheus :19103), loki.sh (Loki svc/loki in monitoring, :19113).
+01 shapes by hash; 02 sample SQL (ATH, charts); 03 Prometheus metric names; 04 ATH seed outcome counters;
+05 ATH seed cost, repeat, hourly; 06 Loki: seeds that raised a card; 07 raw ATH read window ages; 08 raw ATH mints across days;
+09 indexer restarts; 10 raised "uncovered" seeds vs summary (60 sample); 11 ATH candle floor cost; 12 Loki: floor checked/answered/raised;
+13 provisional-peak metric; 14 candle repair counters; 15 repair queue contents; 16 sample SQL candle repair + trust;
+17 repair hourly; 18 repair statements after Q-F1; 19 break ledgers (fork, phantom); 20 J4 fold parity;
+21 fork pairs stored once or twice; 22 candle day trust state + re-verified day; 23 trust counters; 24 chart request counters;
+25 chart cost by hash/interval; 26 chart reads by window size; 27 Loki candle read paths + probe outcomes; 28 raw fallbacks after a positive probe;
+29-31 short-window 1s reads (room seed); 32 room seed counters, viewers; 33-35 quote price pool; fe-subagent-report-note.txt

@@ -1,0 +1,51 @@
+-- 2026-10-05T09:40:06Z
+SELECT shape, main_table, lane, toString(shape_hash) h, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rows_per_call, round(sum(result_rows)/sum(calls),2) res_per_call, countIf(outcome!='ok') non_ok_rows, groupUniqArray(outcome) outc FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND query_kind='Select' AND (main_table ILIKE '%holder%' OR shape ILIKE '%holder%') GROUP BY 1,2,3,4 ORDER BY gb DESC LIMIT 60
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(calls) AS calls is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT shape, main_table, lane, toString(shape_hash) h, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/sum(calls)) rows_per_call, round(sum(result_rows)/sum(calls),2) res_per_call, countIf(outcome!='ok') non_ok_rows, groupUniqArray(outcome) outc FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND query_kind='Select' AND (main_table ILIKE '%holder%' OR shape ILIKE '%holder%') GROUP BY 1,2,3,4 ORDER BY gb DESC LIMIT 60)
+command terminated with exit code 184
+
+-- 2026-10-05T09:40:12Z
+SELECT shape, main_table, lane, toString(shape_hash) h, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(read_rows)/c) rows_per_call, round(sum(result_rows)/c,2) res_per_call, sumIf(calls, outcome!='ok') non_ok, groupUniqArray(outcome) outc, max(duration_ms_p50) p50max, max(duration_ms_p99) p99max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND query_kind='Select' AND (main_table ILIKE '%holder%' OR shape ILIKE '%holder%') GROUP BY 1,2,3,4 ORDER BY gb DESC LIMIT 60
+-- output:
+    ┌─shape───────────────────┬─main_table─────────────┬─lane────────┬─h────────────────────┬──────c─┬────gb─┬─rows_per_call─┬─res_per_call─┬─non_ok─┬─outc───────────────────────────────┬─p50max─┬──p99max─┐
+ 1. │ holder_book_meta_lookup │ pulse.holder_book_meta │ background  │ 13144923561936856657 │ 124325 │ 365.4 │         52956 │         0.59 │ 124325 │ ['finished','timeout']             │   5120 │    5120 │
+ 2. │ holder_state_owners     │ pulse.holder_state     │ background  │ 5490166259359471156  │   2872 │ 229.4 │       1167075 │        93.87 │   2872 │ ['cancelled','finished','timeout'] │   5206 │    5206 │
+ 3. │ holder_book_meta_lookup │ pulse.holder_book_meta │ background  │ 6861338784830780276  │   2880 │ 152.5 │        936491 │         31.7 │   2880 │ ['cancelled','finished','timeout'] │   5627 │    5627 │
+ 4. │ holder_meta             │ pulse.holder_book_meta │ background  │ 6548562085056628663  │  16836 │ 119.5 │        133500 │         0.14 │  16836 │ ['finished']                       │     11 │   83.96 │
+ 5. │ holder_meta             │ pulse.holder_snapshots │ background  │ 7518957546531772271  │  33336 │  79.5 │         44420 │         0.18 │  33336 │ ['finished']                       │      7 │ 2163.02 │
+ 6. │ holder_meta             │ pulse.holder_book_meta │ background  │ 3210727734544270959  │  14366 │  40.2 │         52812 │         0.02 │  14366 │ ['finished']                       │      7 │      32 │
+ 7. │ holder_state_owners     │ pulse.holder_state     │ background  │ 8831535658827518849  │    167 │  25.1 │       1390474 │        21.09 │    167 │ ['finished']                       │    505 │  740.52 │
+ 8. │ holder_state_owners     │ pulse.holder_state     │ background  │ 13358154340605931831 │    197 │  24.4 │       1147378 │        17.19 │    197 │ ['finished']                       │    414 │   772.6 │
+ 9. │ holder_state_owners     │ pulse.holder_state     │ background  │ 6372703522057912391  │    195 │  23.8 │       1127416 │        18.23 │    195 │ ['finished']                       │    433 │  885.06 │
+10. │ holder_state_owners     │ pulse.holder_state     │ background  │ 13435801285843706002 │    169 │  23.6 │       1292736 │        19.89 │    169 │ ['finished']                       │    497 │  995.04 │
+11. │ holder_state_owners     │ pulse.holder_state     │ background  │ 11853539446704530539 │    236 │    23 │        902594 │        13.57 │    236 │ ['finished']                       │    342 │  858.51 │
+12. │ holder_state_owners     │ pulse.holder_state     │ background  │ 17518729194370549908 │    203 │  22.4 │       1021985 │        15.48 │    203 │ ['finished']                       │    378 │ 1155.88 │
+13. │ holder_state_owners     │ pulse.holder_state     │ background  │ 6364280166548841456  │    152 │  22.4 │       1362503 │        21.39 │    152 │ ['finished']                       │    468 │  792.38 │
+14. │ holder_state_owners     │ pulse.holder_state     │ background  │ 11552681252907805413 │    162 │  21.4 │       1224239 │        18.88 │    162 │ ['finished']                       │  497.5 │     671 │
+15. │ holder_state_owners     │ pulse.holder_state     │ background  │ 6401502255037029592  │    174 │  20.6 │       1095989 │        16.25 │    174 │ ['finished']                       │    517 │ 1202.48 │
+16. │ holder_state_owners     │ pulse.holder_state     │ background  │ 1795464148771818396  │    198 │  20.6 │        962361 │         14.4 │    198 │ ['finished']                       │    349 │  758.75 │
+17. │ search_mint_in          │ pulse.holder_snapshots │ interactive │ 16126124945275394178 │   7387 │  19.1 │         46604 │         0.58 │   7387 │ ['finished']                       │    8.5 │      47 │
+18. │ holder_state_owners     │ pulse.holder_state     │ background  │ 13706435300102225117 │    192 │    18 │        866607 │        12.73 │    192 │ ['finished']                       │    305 │ 1961.37 │
+19. │ holder_state_owners     │ pulse.holder_state     │ background  │ 3238451094733191599  │    106 │  16.3 │       1418875 │        22.49 │    106 │ ['finished']                       │  572.5 │ 1705.35 │
+20. │ holder_state_owners     │ pulse.holder_state     │ background  │ 5168334503142039501  │    171 │  15.5 │        841141 │        11.89 │    171 │ ['finished']                       │    319 │   689.3 │
+21. │ holder_state_owners     │ pulse.holder_state     │ background  │ 9891440305918404045  │     64 │  10.6 │       1523782 │         23.3 │     64 │ ['finished']                       │  984.5 │ 1642.57 │
+22. │ holder_state_owners     │ pulse.holder_state     │ background  │ 10143678170598414959 │     57 │  10.2 │       1645369 │        23.84 │     57 │ ['finished']                       │  560.5 │     960 │
+23. │ holder_state_owners     │ pulse.holder_state     │ background  │ 484762677536954288   │    122 │  10.1 │        769464 │        10.96 │    122 │ ['finished']                       │    325 │  621.94 │
+24. │ holder_state_owners     │ pulse.holder_state     │ background  │ 15825071223622615487 │    113 │   8.5 │        692819 │        10.22 │    113 │ ['finished']                       │    308 │  370.72 │
+25. │ holder_state_owners     │ pulse.holder_state     │ background  │ 17157285225154037404 │     30 │   5.2 │       1585085 │        24.47 │     30 │ ['finished']                       │    619 │  669.96 │
+26. │ holder_state_owners     │ pulse.holder_state     │ background  │ 14169084591665394040 │     64 │   4.5 │        654196 │         9.25 │     64 │ ['finished']                       │    201 │  408.68 │
+27. │ holder_state_owners     │ pulse.holder_state     │ background  │ 17553404277807979344 │     24 │   4.2 │       1597127 │        25.92 │     24 │ ['finished']                       │    515 │  713.24 │
+28. │ holder_state_owners     │ pulse.holder_state     │ background  │ 14617242607654187321 │     34 │     2 │        548356 │          8.5 │     34 │ ['finished']                       │    217 │  277.76 │
+29. │ holder_state_owners     │ pulse.holder_state     │ background  │ 16531753286866924535 │     10 │     2 │       1845120 │         26.4 │     10 │ ['finished']                       │    669 │     669 │
+30. │ holder_state_owners     │ pulse.holder_state     │ background  │ 7357553653702692385  │     13 │   0.6 │        450387 │         7.31 │     13 │ ['finished']                       │    194 │     194 │
+31. │ holder_state_owners     │ pulse.holder_state     │ background  │ 926518933204321047   │     10 │   0.5 │        432846 │          6.5 │     10 │ ['finished']                       │    162 │     162 │
+32. │ holder_state_owners     │ pulse.holder_state     │ background  │ 17897580821175983475 │      3 │   0.3 │        910114 │        27.33 │      3 │ ['finished']                       │    307 │     307 │
+33. │ search_mint_in          │ pulse.holder_snapshots │ interactive │ 9090157125254981276  │      5 │   0.1 │        346410 │          2.8 │      5 │ ['finished']                       │     23 │      28 │
+34. │ holder_book_read        │ pulse.holder_book      │ interactive │ 3900701987523812407  │     64 │   0.1 │         19502 │            0 │     64 │ ['finished']                       │  252.5 │  319.76 │
+35. │ holder_state_owners     │ pulse.holder_state     │ background  │ 11467069946242296742 │      2 │   0.1 │        399128 │          5.5 │      2 │ ['finished']                       │    114 │     114 │
+36. │ holder_state_owners     │ pulse.holder_state     │ background  │ 15013896101768383116 │      1 │     0 │        229519 │            4 │      1 │ ['finished']                       │     49 │      49 │
+37. │ holder_state_owners     │ pulse.holder_state     │ background  │ 7906531644336273356  │      1 │     0 │        257767 │            5 │      1 │ ['finished']                       │     78 │      78 │
+    └─────────────────────────┴────────────────────────┴─────────────┴──────────────────────┴────────┴───────┴───────────────┴──────────────┴────────┴────────────────────────────────────┴────────┴─────────┘
+

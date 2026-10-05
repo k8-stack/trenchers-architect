@@ -1,0 +1,33 @@
+-- 2026-10-05T09:40:02Z
+SELECT shape, shape_hash, lane, outcome, main_table, query_kind, sum(calls) c, round(sum(read_bytes)/1e9,2) gb, round(sum(read_rows)/sum(calls)) rows_per_call, round(sum(result_rows)/sum(calls),1) res_per_call, max(duration_ms_p50) p50max, max(duration_ms_p99) p99max FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 08:00:00' AND hour < '2026-10-05 08:00:00' AND shape IN ('transfers_backfill','creator_repair','consistency_jobs','persist_probe') GROUP BY ALL ORDER BY shape, gb DESC
+-- output:
+    ┌─shape──────────────┬───────────shape_hash─┬─lane───────┬─outcome──┬─main_table──────────────────────┬─query_kind─┬─────c─┬──────gb─┬─rows_per_call─┬─res_per_call─┬─p50max─┬───p99max─┐
+ 1. │ consistency_jobs   │  2046672752496246302 │ background │ finished │ pulse.trades                    │ Select     │  1440 │   41.26 │        475184 │           20 │   44.5 │  2562.85 │
+ 2. │ consistency_jobs   │ 17614004447410992795 │ background │ finished │ pulse.trades                    │ Select     │    50 │   31.98 │       6744840 │            1 │  576.5 │  1875.98 │
+ 3. │ consistency_jobs   │  7329249755956618876 │ background │ finished │ pulse.trades                    │ Select     │    50 │    15.7 │       5445067 │            1 │    128 │  1098.28 │
+ 4. │ consistency_jobs   │  1384330129221164461 │ background │ finished │ pulse.ingest_breaks             │ Select     │   262 │    2.35 │        299270 │           14 │   38.5 │    86.84 │
+ 5. │ consistency_jobs   │  7134410237038132912 │ background │ finished │ pulse.ingest_breaks             │ Select     │    24 │    0.17 │        291010 │            2 │     30 │       30 │
+ 6. │ consistency_jobs   │  3407650746768711478 │ background │ finished │ pulse.trades                    │ Select     │     4 │    0.11 │        260045 │            1 │    315 │    332.7 │
+ 7. │ consistency_jobs   │ 17074473421313147822 │ background │ finished │ pulse.candles_1s                │ Select     │    50 │    0.08 │         19660 │            1 │      9 │    34.04 │
+ 8. │ consistency_jobs   │ 13723328083518396708 │ background │ finished │ pulse.trades                    │ Select     │    19 │    0.01 │         26575 │            1 │     14 │       14 │
+ 9. │ consistency_jobs   │ 16632370972909145457 │ background │ finished │ pulse.trades                    │ Select     │     1 │       0 │          8192 │            1 │      5 │        5 │
+10. │ consistency_jobs   │  7170565880263510949 │ background │ finished │ pulse.watermark                 │ Select     │  1440 │       0 │             3 │            1 │      4 │   1645.7 │
+11. │ creator_repair     │ 16256084089101632651 │ background │ finished │ pulse.token_card                │ Select     │  1961 │   111.5 │       1054919 │       1998.5 │    166 │    450.4 │
+12. │ creator_repair     │  7753978572175885343 │ background │ finished │ pulse.creates                   │ Select     │  1961 │     9.5 │         80315 │            0 │     17 │     48.4 │
+13. │ creator_repair     │ 12861232450004084216 │ background │ finished │ pulse.token_card                │ Select     │  1961 │    8.64 │         10666 │           30 │     32 │       79 │
+14. │ persist_probe      │ 13519996673054271386 │ writer     │ finished │ pulse.trades_unpriced           │ Select     │   318 │    8.44 │       1332009 │        223.4 │  124.5 │  1103.46 │
+15. │ persist_probe      │  7148059315729177680 │ writer     │ finished │ pulse.trades                    │ Select     │ 13694 │    4.13 │          1836 │          9.4 │      8 │    774.4 │
+16. │ persist_probe      │ 11590695963900381658 │ writer     │ finished │ pulse.trades                    │ Select     │   702 │    0.55 │         10741 │       1153.7 │   31.5 │  1373.06 │
+17. │ persist_probe      │  8720232663597920685 │ writer     │ finished │ pulse.trades                    │ Select     │   836 │    0.41 │          3808 │         48.5 │     11 │    373.6 │
+18. │ persist_probe      │ 12741656217695163692 │ writer     │ finished │ pulse.trades                    │ Select     │   512 │    0.11 │          2184 │          1.9 │    8.5 │  1309.64 │
+19. │ persist_probe      │ 11685614200138328802 │ writer     │ finished │ other                           │ Select     │   405 │    0.04 │          2221 │            1 │    6.5 │    22.81 │
+20. │ persist_probe      │ 15540507551385766894 │ writer     │ finished │ pulse.trades                    │ Select     │    24 │    0.03 │         18500 │        451.6 │     57 │       57 │
+21. │ persist_probe      │  9923871512738600088 │ writer     │ finished │ pulse.trades                    │ Select     │    16 │       0 │          4096 │          0.1 │     12 │       12 │
+22. │ persist_probe      │  5602987491246655426 │ writer     │ finished │ pulse.trades                    │ Select     │    11 │       0 │          5307 │         29.6 │     20 │       20 │
+23. │ transfers_backfill │  5913323443115246823 │ background │ finished │ pulse.transfers                 │ Select     │  1310 │ 2818.97 │      40653515 │        366.5 │   3979 │ 21860.28 │
+24. │ transfers_backfill │   784307426746801688 │ background │ finished │ pulse.mint_daily                │ Select     │   670 │  207.42 │       5746390 │         33.9 │  567.5 │   3680.2 │
+25. │ transfers_backfill │  4006092265760427333 │ background │ finished │ pulse.creates                   │ Select     │   670 │  204.81 │       4371179 │          200 │   1303 │ 15004.93 │
+26. │ transfers_backfill │   315556685869222689 │ background │ finished │ pulse.transfers_backfill_capped │ Insert     │   371 │       0 │             2 │          2.4 │      2 │     6.28 │
+27. │ transfers_backfill │ 13964444915363251882 │ background │ finished │ pulse.transfers_backfill_cursor │ Insert     │   542 │       0 │             1 │            1 │      1 │    13.55 │
+    └────────────────────┴──────────────────────┴────────────┴──────────┴─────────────────────────────────┴────────────┴───────┴─────────┴───────────────┴──────────────┴────────┴──────────┘
+

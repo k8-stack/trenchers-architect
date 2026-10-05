@@ -1,0 +1,27 @@
+### 2026-10-05T09:42:55Z time=now
+changes(process_start_time_seconds{namespace="trenchers",job=~".*indexer.*"}[72h])
+--- output
+container=st-indexerd,endpoint=metrics,instance=10.224.0.101:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7b946786cb-xnq7j,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.101:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-bcd7977db-dvhm9,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.105:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7c564fbc87-5cbz8,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.110:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-849466559-ln5cl,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.113:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-b6c668664-vvrsj,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.125:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-65796d8c85-bstj6,service=st-indexerd-metrics 0
+container=st-indexerd,endpoint=metrics,instance=10.224.0.125:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-7dd66499b7-cw9c7,service=st-indexerd-metrics 0
+
+### 2026-10-05T09:42:55Z time=now
+process_start_time_seconds{namespace="trenchers",job=~".*indexer.*"}
+--- output
+__name__=process_start_time_seconds,container=st-indexerd,endpoint=metrics,instance=10.224.0.125:8092,job=st-indexerd-metrics,namespace=trenchers,pod=st-indexerd-65796d8c85-bstj6,service=st-indexerd-metrics 1791188504
+
+### 2026-10-05T09:57:14Z time=2026-10-05T09:50:00Z
+max by (pod) (max_over_time(process_start_time_seconds{namespace="trenchers",job="st-indexerd-metrics"}[72h]))
+--- output
+pod=st-indexerd-7b946786cb-xnq7j 1790962974
+pod=st-indexerd-bcd7977db-dvhm9 1790882401
+pod=st-indexerd-7c564fbc87-5cbz8 1791099821
+pod=st-indexerd-849466559-ln5cl 1791036477
+pod=st-indexerd-b6c668664-vvrsj 1790947977
+pod=st-indexerd-65796d8c85-bstj6 1791188504
+pod=st-indexerd-7dd66499b7-cw9c7 1791031783
+

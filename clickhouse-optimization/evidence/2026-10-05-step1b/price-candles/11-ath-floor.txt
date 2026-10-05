@@ -1,0 +1,34 @@
+### 2026-10-05T09:44:05Z
+SELECT count() calls, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, quantiles(0.5,0.95,0.99)(query_duration_ms) q, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks']),1) marks, round(avg(n_m),1) mints_per_call, quantiles(0.5,0.95,1)(n_m) qm, round(avg(result_rows),2) res, countIf(result_rows=0) zero_calls, sum(n_m) mint_asks, sum(result_rows) mint_answers, countIf(type!='QueryFinish') failed FROM (SELECT *, length(extractAll(query, '\'([A-Za-z0-9]{32,44})\'')) n_m FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND log_comment LIKE 'shape=ath_candle_floor %') LIMIT 1
+--- output
+   ┌─calls─┬────gb─┬─rows_call─┬─q─────────────────────────┬─parts─┬─marks─┬─mints_per_call─┬─qm────────┬──res─┬─zero_calls─┬─mint_asks─┬─mint_answers─┬─failed─┐
+1. │ 16963 │ 220.3 │    243250 │ [19,52,167.1800000000003] │     9 │  32.8 │            5.8 │ [5,11,83] │ 4.22 │        284 │     98013 │        71512 │      0 │
+   └───────┴───────┴───────────┴───────────────────────────┴───────┴───────┴────────────────┴───────────┴──────┴────────────┴───────────┴──────────────┴────────┘
+
+### 2026-10-05T09:44:09Z
+SELECT countIf(n=1) once, countIf(n BETWEEN 2 AND 6) n2_6, countIf(n BETWEEN 7 AND 30) n7_30, countIf(n>30) n30p, max(n) mx, count() mints, sum(n) asks FROM (SELECT arrayJoin(extractAll(query, '\'([A-Za-z0-9]{32,44})\'')) m, count() n FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND log_comment LIKE 'shape=ath_candle_floor %' GROUP BY m) LIMIT 1
+--- output
+   ┌──once─┬──n2_6─┬─n7_30─┬─n30p─┬─mx─┬─mints─┬──asks─┐
+1. │ 42781 │ 27036 │    62 │    0 │ 27 │ 69879 │ 98013 │
+   └───────┴───────┴───────┴──────┴────┴───────┴───────┘
+
+### 2026-10-05T09:44:12Z
+SELECT toDate(hour) d, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, round(sum(result_rows)/sum(calls),1) res FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-01 00:00:00' AND shape='ath_candle_floor' GROUP BY d ORDER BY d LIMIT 10
+--- output
+   ┌──────────d─┬─────c─┬────gb─┬─res─┐
+1. │ 2026-10-03 │  7899 │ 131.7 │ 5.2 │
+2. │ 2026-10-04 │ 16958 │ 257.8 │ 4.3 │
+3. │ 2026-10-05 │  6326 │  45.4 │ 3.6 │
+   └────────────┴───────┴───────┴─────┘
+
+### 2026-10-05T09:45:06Z
+SELECT hour, sum(calls) c, round(sum(read_bytes)/1e9,1) gb, sum(result_rows) answers FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-05 04:00:00' AND shape='ath_candle_floor' GROUP BY hour ORDER BY hour LIMIT 10
+--- output
+   ┌────────────────hour─┬───c─┬──gb─┬─answers─┐
+1. │ 2026-10-05 04:00:00 │ 704 │ 4.7 │    2302 │
+2. │ 2026-10-05 05:00:00 │ 698 │ 4.8 │    2297 │
+3. │ 2026-10-05 06:00:00 │ 704 │ 4.7 │    2305 │
+4. │ 2026-10-05 07:00:00 │ 685 │ 4.2 │    2004 │
+5. │ 2026-10-05 08:00:00 │ 706 │ 5.5 │    2673 │
+   └─────────────────────┴─────┴─────┴─────────┘
+

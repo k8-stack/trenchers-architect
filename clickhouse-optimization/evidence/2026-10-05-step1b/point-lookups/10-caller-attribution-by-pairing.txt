@@ -1,0 +1,17 @@
+genesis calls with a grad_time call for the same mint within [-5,0.001]s: 79479/98814 (80.4%)
+grad_time calls with a genesis call for the same mint within [0,5]s: 79479/85975 (92.4%)
+create_anchor calls with a grad_slot call for the same mint within [0,60]s: 17688/20231 (87.4%)
+grad_slot calls with a create_anchor call for the same mint within [-60,0.001]s: 17650/56274 (31.4%)
+genesis calls with a card1 call for the same mint within [-31,0.001]s: 34/98814 (0.0%)
+genesis calls with a cardN call for the same mint within [-31,0.001]s: 29/98814 (0.0%)
+grad_time calls with a card1 call for the same mint within [-31,0.001]s: 53/85975 (0.1%)
+create_anchor calls with a genesis call for the same mint within [-5,5]s: 13620/20231 (67.3%)
+create_anchor calls with a card1 call for the same mint within [-5,5]s: 6062/20231 (30.0%)
+grad_slot calls with a grad_time call for the same mint within [-5,5]s: 6638/56274 (11.8%)
+creates_floor calls with a create_anchor call for the same mint within [-5,5]s: 10/1310 (0.8%)
+genesis positive calls=18317 of which right after grad_time=3588; negative calls=80497 of which right after grad_time=75891
+mints genesis=17607 grad_time=11075 both=11062
+mints create_anchor=12912 grad_slot=47637 both=11519
+mints card1=61492 genesis=17607 both=6682
+mints card1=61492 create_anchor=12912 both=6792
+create_anchor mints found 8546 never 4366
