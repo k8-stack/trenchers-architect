@@ -12,8 +12,10 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 |---|---|---|---|
 | R1 | Counters | **IN FORCE (2026-10-05, supersedes D1, D1a, D1b, D1c)** | The counter must be correct for the product. The exact required counter must be made cheap; the cost is not removed by accepting errors, disabling, sampling or weakening |
 | R2 | Global Fees Paid | **IN FORCE (2026-10-05, supersedes D2, D2a to D2f)** | Exact fee tracking from the point the new system becomes authoritative. No historical backfill in this redesign unless evidence shows the product needs it. A tracked value is never mistaken for a lifetime value |
+| R3 | Existing (inflated) fee values | **IN FORCE (2026-10-05, replaces question 3)** | Existing fee values cannot be blindly trusted as the authoritative source. The new fee state must be correct, durable, and correctable in either direction |
+| R4 | Bots using the fee floor | **IN FORCE (2026-10-05, replaces question 4)** | Bots must receive a trustworthy fee value and must never make a buy decision on a silently incorrect or misleading fee total |
 | C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
-| 3 to 28 | Remaining questions in `../workload-map.md` §6 | open | Question 3 is absorbed by R2 (how existing totals are treated is now part of the analysis, not a question) |
+| 5 to 28 | Remaining questions in `../workload-map.md` §6 | open | Questions 1 to 4 are now requirements R1 to R4 |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -33,6 +35,26 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 - The product, the interface and the bots must **never mistake a tracked value for a complete lifetime value**.
 - To be determined: the best way to establish, maintain, correct, persist and query that state.
 - Do not assume a new table is necessary. Inspect the existing token, state and card models first.
+
+### R3 · Existing fee values (the "inflated cards")
+
+Anand's statement of the problem: 76,901 token cards currently hold fee values higher than the underlying data supports, about 711 SOL in total. (Evidence note, 2026-10-05: in 52 of 52 sampled *recent* cases this was a measurement artefact of the check reading ClickHouse a few seconds behind the card; whether the September observations contain real inflation is unknown. The requirement below holds either way.)
+
+- Existing fee values cannot be blindly trusted as the authoritative source.
+- The new fee state must be **correct, durable, and capable of being corrected in either direction**.
+- No repair mechanism is assumed. To be determined from the architecture and evidence: how the current state transitions to the new authoritative state; what the source of truth is; whether correction can be incremental rather than a repeated full-history scan; whether the existing token or state table can be reused; how corrections and retractions work once live; behaviour after restart or partial failure; the cheapest architecture that preserves exactness.
+- Not acceptable: setting values to zero, carrying them forward blindly, or creating a new table without analysis.
+- Desired outcome: a trustworthy fee state the application and bots can safely consume, with a cheap and durable mechanism for maintaining and correcting it.
+
+### R4 · Bots using the fee floor
+
+Anand's statement of the problem: 13 live bots use the fee total in their buy decision; after a token card is reloaded the value can be understated, which can make a bot wrongly block a buy.
+
+- Bots must receive a **trustworthy** fee value and must **never make a buy decision based on a silently incorrect or misleading fee total**.
+- To be determined from the actual system: what state the bot should consume; what happens when the fee state is unavailable, stale or being reconciled; how `0`, a valid tracked value and an unknown value are distinguished; how quickly the value must be correct after a new trade; how restarts, corrections and retractions affect the bot-facing value; whether the bot reads ClickHouse or a lower-latency state layer; how the decision path is guaranteed never to trigger an expensive ClickHouse scan.
+- Not assumed: "block the buy for unknown" or "allow the buy with the last value". The safest and most efficient behaviour is to be determined, with trade-offs explained.
+
+**R3 and R4 are one connected problem:** correct fee state → durable authoritative state → cheap, low-latency access → reliable bot decision. The design optimizes the whole path, not only the ClickHouse query. The analysis is `R3-R4-fee-state-and-bots.md` (this folder), building on `R1-R2-counters-and-fees.md`.
 
 ### Common requirements (both problems, and the rest of the redesign)
 
