@@ -1,0 +1,38 @@
+# Brief for Step 1 agents (workload map, remaining families)
+
+You are doing a READ-ONLY investigation for Trenchers (a Solana trading terminal). We are redesigning production ClickHouse. **Step 1 is a workload map: for each expensive query family, decide whether the work should exist at all.** It is not query tuning and not schema design.
+
+Read first:
+- `/home/anand/TrenchersAI/architect/clickhouse-optimization/01-redesign-plan.md` §4 (the order of work; what Step 1 may and may not decide).
+- `/home/anand/TrenchersAI/architect/clickhouse-optimization/workload-map.md` (Step 1 already done for four areas: use it as the model for depth, structure and tone; note how often the first belief about a family was wrong).
+
+## Context you need
+- 85 % of all ClickHouse reads (58 of 68.7 TB/day) come from the indexer's own background jobs. In the four areas already done, every expensive family turned out to be the indexer re-checking, re-deriving or rediscovering something, or a job compensating for an upstream defect. **Be skeptical. "This query should disappear" is a successful result. Do not assume a family needs optimizing.**
+- Every query carries a family name in `log_comment`, e.g. `shape=top_traders lane=interactive`. One shape id can hide several different statements (different `normalized_query_hash`) with different callers: **always split a family by hash first** and identify each arm separately.
+- Standard measurement window: **2026-10-04 08:00 → 2026-10-05 08:00 UTC** (ran indexer image `c26c8d42`). A new image `af9b3b44b` went live 2026-10-05 08:21 UTC; it contains "Q-F1", which changed candle_repair (slot-bounded dedup), transfers_backfill (worklist read 50,000 rows at a time), creator_repair (window read without DISTINCT) and the gap healer's rebuild deadline. If your family is one of those, ALSO report the hourly rate after 08:30 UTC on 10-05 next to the window rate.
+
+## For each family (and each arm inside it) answer, with evidence
+1. **Lifecycle:** trigger (HTTP route / WebSocket push / timer with cadence and batch size / another job) → code (file:line at the deployed commit) → SQL → tables really read → result → who consumes the result (card field, Redis key, API route, WS frame, bot gate, frontend screen). Trace to a real consumer or prove there is none (list what you searched).
+2. **The five product questions:** who needs the answer; what answer exactly (semantic, not SQL); how fresh it must be; how often the answer changes vs how often it is asked (measure both); should the query exist.
+3. **Root cause:** does it exist only to repair, verify, backfill or rediscover something? If so: what upstream defect or missing state, how often that defect occurs NOW (measure), whether it is a one-time historical backfill with an end (when does it end? is it already done but still running?) or permanent, and how often the job actually finds/changes something (look for outcome counters in Prometheus; search the code for the metric names).
+4. **What the caller already knows** in memory / Redis / another table at the moment it asks (is there an existing rollup or state that holds the same answer? is an existing cheaper path disabled by a flag?).
+5. **Cost table** for the window: calls, bytes read, rows read/call, rows returned/call, p50/p95/p99 ms, killed/day (exception_code 159 and others), parts per query (`ProfileEvents['SelectedParts']`), marks (`SelectedMarks`), partitions per query (`length(partitions)`), share of calls returning zero rows, repeat-ask distribution per key (the mint/wallet literal is in the query text).
+6. **Verdict**, exactly one per arm: KEEP / PRECOMPUTE / CACHE / MOVE TO REDIS / MOVE TO MEMORY / REMOVE / FIX UPSTREAM. Reason, and the arithmetic for how much of the cost would go.
+7. **UNKNOWN:** anything you could not determine, with exactly what you checked. Separately: questions that genuinely need a human/product answer (not ones code or production can answer).
+
+## Not in scope (Step 1 must not decide these)
+- No schema proposals: no ORDER BY, PARTITION BY, index, projection, granularity, materialized view design.
+- No query tuning: do not propose bounds, PREWHERE, hints, caches-in-front or rewrites to make today's SQL cheaper on today's tables. You may note a LOGICAL defect in one line (e.g. "reads 30 days when the screen shows 7") as input for Step 2.
+
+## Access and hard rules
+- **Read-only. Change nothing** in production, in any repo, or in any existing doc. Never run cargo. Never print secrets. Do not write to `architect/redesign/FINDINGS.md`. Do not git commit.
+- Production ClickHouse: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client --readonly 1 -q "<SELECT>"`. Always `--readonly 1`. One statement at a time.
+- **Keep your own reads cheap. This is a hard rule: an earlier agent ran a 60 GiB spot check on production.** Prefer `ops.ch_query_shapes_hourly` (hour, lane, outcome, main_table, query_kind, shape_hash, shape, calls, read_rows, read_bytes, result_rows, duration_ms_p50/p95/p99) and `system.query_log` (always bounded by `event_date` AND `event_time`, with `LIMIT`). Do NOT run a query against a data table (`pulse.trades`, `pulse.transfers`, `pulse.candles_*`, `pulse.holder_state`, `pulse.trader_pnl_daily`, ...) unless it has a time/partition bound and a key filter, you ran `EXPLAIN ESTIMATE` first, and the estimate is under 2 GB / 20 M rows. If a check would cost more, do not run it: write UNKNOWN and say what the check would be.
+- Production Prometheus: port-forward `svc/monitoring-kube-prometheus-prometheus` in namespace `monitoring` (find the exact name with `kubectl --context franktrench-production-admin -n monitoring get svc | grep prometheus`) to the local port given in your task, wait `until curl -s localhost:<port>/-/ready; do sleep 1; done`, query `curl -s --get localhost:<port>/api/v1/query --data-urlencode 'query=...'`, kill the port-forward when done. Filter `namespace="trenchers"` (a staging indexer also reports). App metrics: `st_indexer_*`, `st_api_*`; client-side per-shape metrics `st_indexer_ch_query_duration_seconds_*{shape=...}`, cache metrics `st_indexer_ch_cache_requests_total`.
+- Code: repo `/home/anand/TrenchersAI/solana-terminal`. Do NOT checkout, pull or modify (other sessions share it). Deployed commit = image tag of `kubectl --context franktrench-production-admin -n trenchers get deploy st-indexerd -o jsonpath='{.spec.template.spec.containers[0].image}'` (st-api: deploy `st-api`). `git -C /home/anand/TrenchersAI/solana-terminal fetch -q origin`, then read only via `git -C ... grep -n <pattern> <sha> -- crates/ docs/` and `git -C ... show <sha>:<path>`. Indexer env: `kubectl ... get deploy st-indexerd -o json` (env names/values; never print secret values). Frontend repo `/home/anand/TrenchersAI/trenchers_fe` (read-only; grep for field names; say which commit you read).
+- Older notes (2026-09-30/10-01, may be stale; line numbers moved): query cards in `/home/anand/TrenchersAI/architect/clickhouse-optimization/queries/`, table cards and `INVENTORY.md` in `.../tables/`.
+- Use your own scratch directory for helper scripts (name it after your area); other agents run in parallel.
+
+## Output
+1. Evidence: every SQL/PromQL you ran with raw output, and code references, under the evidence directory named in your task.
+2. Final report (your last message): lead with one line per arm: verdict + the one-sentence reason. Then per family the 7 points above, every claim followed by its evidence (file:line@sha or evidence file name). Separate MEASURED / INFERRED / UNKNOWN.
