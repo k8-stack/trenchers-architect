@@ -18,7 +18,8 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | P3 | Fee counted per fill or per transaction | **DECIDED (Anand, 2026-10-05): keep the current definition** | Per trade event (per fill), as built today: a transaction with several fills adds its fee per fill |
 | U1, U2 | Start the two no-schema units from `R3-R4-fee-state-and-bots.md` §8 | **APPROVED, DEFERRED (Anand, 2026-10-05): recorded in `BACKLOG.md`, to start later** | U1 bot gate outcome metric (unknown / below / pass); U2 build check that keeps ClickHouse and indexer HTTP off the bot's dependency tree |
 | C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
-| 5 to 28 | Remaining questions in `../workload-map.md` §6 | open | Questions 1 to 4 are now requirements R1 to R4 |
+| 5 to 28 | Remaining questions in `../workload-map.md` §6 | **being decided one at a time (from 2026-10-05)**; see "Decisions on questions 5 to 28" below | Questions 1 to 4 are now requirements R1 to R4 |
+| Dec-5 | Quote-asset cards: deep pool history or live-only | **PROPOSED 2026-10-05, awaiting Anand's approval** | Live-only from first sighting, labelled "tracked since"; no pool probe, no pool walk; live-era gap repair kept |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -79,6 +80,59 @@ Current requirement → current workload → why the current computation is expe
 ```
 
 Per problem the analysis must: explain the current architecture and why it is expensive; identify unnecessary work; identify what must remain exact; propose the best data model, the best ClickHouse physical organization and the best query pattern; say whether an existing table can be reused; list any genuinely unresolved product decisions; and quantify the expected improvement from the existing metrics.
+
+---
+
+## Decisions on questions 5 to 28
+
+Method (Anand, 2026-10-05): one question at a time, in order; each is investigated from code, schema, workload and metrics; the agent recommends; Anand approves before the next. Each entry records decision, evidence, current and recommended behaviour, why, impact, and whether schema, query or upstream change. Status is PROPOSED until approved, then IN FORCE. Nothing here is built.
+
+### Decision 5 · Quote-asset cards (mSOL, jupSOL, xStocks and similar): deep pool history or live-only
+
+**Status:** PROPOSED 2026-10-05, awaiting approval. Evidence: `../evidence/2026-10-05-decisions/q05-quote-assets/README.txt`, `../evidence/2026-10-05-A1/coverage/`.
+
+**The question restated.** These are established assets (543 mints in 7 days) that Trenchers adopts as cards when one of their own pools trades, so tokens quoted in them get a market. The question assumed "deep history" was being delivered at a cost. It is not: the cost is paid and nothing is delivered. The real question is whether any consumer needs these cards' trade history from before we first saw them.
+
+**Current behaviour (MEASURED).**
+- Adoption (`registry/mod.rs:20497`) builds a shell card and asks for a history walk of its primary pool (`QUOTE_ASSET_BACKFILL_MODE` unset → `primary_pool`). A card evicted and re-adopted asks again: 905 requests a day for ~380 mints.
+- Before each walk decision the sweep runs the pool probe on `pulse.trades`: 43.7 M rows and 2.76 GB per call. 21.5 TB since it shipped on 09-30; 6.06 TB and 498 killed queries on 10-04; 4.48 TB and 453 killed on 10-05 by 14:00 UTC. It is the largest single source of killed queries after the counter verify.
+- **No pool walk has ever started** (`walk_pool_address` 0 in 7 days): the legacy scheduler runs one walk at a time and the slot is always taken (`trade_backfill.rs:12088`). Each pair returns the same answer on every call.
+- If walks did start, the default budget is 30,000 Helius credits per card per day (`quote_asset_backfill.rs:248`), a ceiling of ~16 M credits a day over 543 cards (ESTIMATE).
+- The cards already hold history from when we first saw them: median first stored day 2026-09-06, p10 2026-06-21, median 10 trading days, 3.3 M trades in `pulse.mint_daily`.
+- Gap heal and chain catch-up write ~15,000 primary-pool fills a day for these cards (`fill_written`); that is live-era repair, not deep history.
+
+**Who consumes it (MEASURED, 7 days, reads touching the 543 mints).** Background work: ~21 TB. Everything interactive (users, pre-warmed rooms and canary together): ~0.13 TB. User chart history loads (`chart_1m`): 253 calls on 45 mints, ~36 a day. Tape pages: 11 calls. Top traders: 6. Bots cannot enter these cards: adoption sets `seen_create = false` and `migration_witnessed = false`, and both entry kinds need one of them.
+
+**Recommended behaviour.**
+1. **Live-only from first sighting.** A quote-asset card's history is what we have stored since we first saw it trade, plus live fills. No pool probe, no pool walk, no history walk request at adoption or re-adoption.
+2. **Live-era gap repair stays.** Gap heal and catch-up keep writing primary-pool fills, so the tracked period has no holes (R1, C5).
+3. **The coverage is explicit.** Counters, fees and charts of these cards are "tracked since first sighting", never lifetime (R2, C7). This is the same rule as P2 and needs no separate wording decision here.
+
+**Why.** Nothing consumes pre-sighting history: bots cannot enter, user demand is ~36 chart history loads a day, and the deep walk has delivered nothing for a week without any consumer noticing (no metric, alert or reader depends on `walk_pool_birth_reached`). The cost is real and growing: 4 to 6 TB/day, about 450 to 500 killed queries a day, disk time on the serving node, and a latent RPC bill if the scheduler fuse ever opens. Historical charts of mSOL or xStocks are available on every other venue; they are not what Trenchers trades.
+
+**Why not the existing `skip` switch as it is.** `skip` refuses every walker's fills for these cards, including gap heal and catch-up (`quote_asset_backfill.rs:353`, called from `gap_heal.rs:2682`, `:5906`, `chain_catchup.rs:2771` and others). Turning it on would leave holes in the tracked period and make counters and candles wrong after any outage. The change needed is narrow: "request no deep walk and run no pool probe" without "refuse repair fills".
+
+**Implementation direction.** Upstream change in the indexer only:
+- adoption requests no walk for a quote-asset card;
+- the sweep runs no pool probe for it;
+- repair writers keep the primary-pool admit rule;
+- the pool-walk code path can then be removed.
+
+No schema change. No new query. The pool probe query is removed entirely.
+
+**Expected impact (ESTIMATE from measured rates).**
+
+| | Today | After |
+|---|---:|---:|
+| Pool probe reads | 4 to 6 TB/day, rising | 0 |
+| Killed queries | ~450 to 500/day | 0 from this family |
+| Helius credits | 0 now; up to ~16 M/day if walks start | 0 |
+| Correctness | gap repair kept; deep history never arrives | same gap repair; coverage stated as tracked |
+| Schema / query / upstream | | none / pool probe removed / indexer change |
+
+**Remaining dependencies (recorded, not decided here).**
+- Re-adoption after eviction (cause T2) also re-runs other rediscovery lanes on these cards: counter verify 2.3 TB, exec fee 1.1 TB, ATH seed 0.25 TB, cohort lanes 0.2 TB, creates and graduations lookups ~35,000 calls over 7 days. These are covered by R1 to R4 and by `../workload-map.md` §6 questions 12 (cohorts), 14 (ATH) and 22 (migrated column). Adoption marks these cards `phase = Migrated, migration_anchored = false`, which feeds the migration-anchor loop of question 22.
+- Rows written before the side-pool fix of #2819 may include side-pool prices for some of these mints. The number is UNKNOWN. The test is one bounded read per mint of `pool != primary` on `pulse.trades`. It belongs to the canonical-store cleanup (R1-R2 §4), not to this decision.
 
 ---
 
