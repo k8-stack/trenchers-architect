@@ -1,0 +1,39 @@
+### SQL (2026-10-05T12:20:57Z):
+EXPLAIN ESTIMATE SELECT day, sum(trades) FROM pulse.mint_daily WHERE day >= '2026-09-25' AND day <= '2026-10-04' GROUP BY day
+--- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    11 │ 1028852 │   132 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+### SQL (2026-10-05T12:20:59Z):
+SELECT toUInt32(toYYYYMMDD(m.day)) d, sum(m.trades) rollup_trades, count() cells, any(c.physical_rows) physical_rows_at_confirm, any(c.deduped_rows) deduped_rows_at_confirm, toInt64(rollup_trades) - toInt64(deduped_rows_at_confirm) rollup_minus_deduped FROM pulse.mint_daily AS m LEFT JOIN (SELECT day, physical_rows, deduped_rows FROM pulse.mint_daily_confirmed FINAL) AS c ON c.day = toUInt32(toYYYYMMDD(m.day)) WHERE m.day >= '2026-09-25' AND m.day <= '2026-10-04' GROUP BY d ORDER BY d
+--- output:
+    ┌────────d─┬─rollup_trades─┬──cells─┬─physical_rows_at_confirm─┬─deduped_rows_at_confirm─┬─rollup_minus_deduped─┐
+ 1. │ 20260925 │      15178982 │  80191 │                 15178666 │                15178666 │                  316 │
+ 2. │ 20260926 │      17836405 │  89490 │                 17836378 │                17836378 │                   27 │
+ 3. │ 20260927 │      17885572 │  92269 │                 17878435 │                17878435 │                 7137 │
+ 4. │ 20260928 │      20165241 │  85565 │                 20165164 │                20165164 │                   77 │
+ 5. │ 20260929 │      18209161 │  96410 │                 18206681 │                18206681 │                 2480 │
+ 6. │ 20260930 │      20455043 │ 109621 │                 20455042 │                20455042 │                    1 │
+ 7. │ 20261001 │      20604188 │  95779 │                 20604188 │                20604188 │                    0 │
+ 8. │ 20261002 │      21161396 │  91764 │                 21160985 │                21160985 │                  411 │
+ 9. │ 20261003 │      21344650 │  88928 │                 21337540 │                21337540 │                 7110 │
+10. │ 20261004 │      21292949 │ 108729 │                 21278720 │                21278720 │                14229 │
+    └──────────┴───────────────┴────────┴──────────────────────────┴─────────────────────────┴──────────────────────┘
+
+### SQL (2026-10-05T12:21:01Z):
+SELECT partition, sum(rows) physical_rows_now, count() parts FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition >= '20260925' AND partition <= '20261004' GROUP BY partition ORDER BY partition
+--- output:
+    ┌─partition─┬─physical_rows_now─┬─parts─┐
+ 1. │ 20260925  │          15178982 │     9 │
+ 2. │ 20260926  │          17836405 │    10 │
+ 3. │ 20260927  │          17885572 │     6 │
+ 4. │ 20260928  │          20165241 │    12 │
+ 5. │ 20260929  │          18209161 │    14 │
+ 6. │ 20260930  │          20455043 │     8 │
+ 7. │ 20261001  │          20604188 │     8 │
+ 8. │ 20261002  │          21161396 │     8 │
+ 9. │ 20261003  │          21344650 │     9 │
+10. │ 20261004  │          21292949 │     9 │
+    └───────────┴───────────────────┴───────┘
+

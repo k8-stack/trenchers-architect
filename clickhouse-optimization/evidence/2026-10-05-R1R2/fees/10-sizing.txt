@@ -1,0 +1,16 @@
+-- SQL: SELECT day, uniqExact(mint) mints, sum(trades) trades FROM (SELECT day, mint, sum(trade_count) trades FROM pulse.mint_daily WHERE day >= '2026-09-28' GROUP BY day, mint) GROUP BY day ORDER BY day
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression or function identifier 'trade_count' in scope SELECT day, mint, sum(trade_count) AS trades FROM pulse.mint_daily WHERE day >= '2026-09-28' GROUP BY day, mint. (UNKNOWN_IDENTIFIER)
+(query: SELECT day, uniqExact(mint) mints, sum(trades) trades FROM (SELECT day, mint, sum(trade_count) trades FROM pulse.mint_daily WHERE day >= '2026-09-28' GROUP BY day, mint) GROUP BY day ORDER BY day)
+command terminated with exit code 47
+
+-- SQL: SELECT day, uniqExact(mint) mints, sum(t) trades_folded FROM (SELECT day, mint, sum(trades) t FROM pulse.mint_daily WHERE day >= '2026-09-28' AND day <= '2026-10-05' GROUP BY day, mint) GROUP BY day ORDER BY day
+2026-09-28	85564	20165241
+2026-09-29	86884	18209161
+2026-09-30	93430	20455043
+2026-10-01	95779	20604188
+2026-10-02	90400	21161396
+2026-10-03	88541	21344650
+2026-10-04	91042	21292949
+2026-10-05	44338	9499929
+

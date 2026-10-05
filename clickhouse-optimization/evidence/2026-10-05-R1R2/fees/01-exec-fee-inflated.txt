@@ -1,0 +1,49 @@
+-- SQL: SHOW CREATE TABLE pulse.exec_fee_inflated
+CREATE TABLE pulse.exec_fee_inflated\n(\n    `chain` LowCardinality(String) DEFAULT \'solana\',\n    `mint` String CODEC(ZSTD(1)),\n    `state` LowCardinality(String),\n    `card_lamports` UInt64,\n    `derived_lamports` UInt64,\n    `gap_lamports` UInt64,\n    `observed_at` DateTime64(3, \'UTC\'),\n    `ingest_time` DateTime64(3, \'UTC\') MATERIALIZED now64(3) CODEC(DoubleDelta, ZSTD(1))\n)\nENGINE = ReplacingMergeTree(observed_at)\nPARTITION BY tuple()\nORDER BY mint\nSETTINGS index_granularity = 8192
+
+-- SQL: SELECT state, count() mints, round(sum(gap_lamports)/1e9,2) gap_sol, countIf(gap_lamports<100000) lt_100k, countIf(gap_lamports>=100000 AND gap_lamports<1000000) lt_1m, countIf(gap_lamports>=1000000 AND gap_lamports<10000000) lt_10m, countIf(gap_lamports>=10000000 AND gap_lamports<100000000) lt_100m, countIf(gap_lamports>=100000000) ge_100m, round(sumIf(gap_lamports,gap_lamports>=100000000)/1e9,1) sol_ge_100m, round(sumIf(gap_lamports,gap_lamports>=10000000 AND gap_lamports<100000000)/1e9,1) sol_10m_100m FROM pulse.exec_fee_inflated FINAL GROUP BY state
+cleared	297570	0	297570	0	0	0	0	0	0
+inflated	77747	714.7	32570	23958	10971	8855	1393	376.9	291.5
+
+-- SQL: SELECT multiIf(derived_lamports=0,'a derived=0', gap_lamports*100 < card_lamports,'b gap<1% of card', gap_lamports*10 < card_lamports,'c gap 1-10%', gap_lamports*2 < card_lamports,'d gap 10-50%', gap_lamports*10 < card_lamports*9,'e gap 50-90%','f gap>=90%') bucket, count() mints, round(sum(gap_lamports)/1e9,2) gap_sol, round(sum(card_lamports)/1e9,1) card_sol, round(quantileExact(0.5)(gap_lamports)/1e9,6) p50_gap_sol, round(quantileExact(0.5)(card_lamports)/1e9,4) p50_card_sol FROM pulse.exec_fee_inflated FINAL WHERE state='inflated' GROUP BY bucket ORDER BY bucket
+a derived=0	17	0.54	0.5	0.00062	0.0006
+b gap<1% of card	25683	44.86	40885.9	0.000058	0.0505
+c gap 1-10%	28230	172.71	5799.1	0.00013	0.0048
+d gap 10-50%	15603	193.88	907.5	0.000378	0.0017
+e gap 50-90%	5817	159.17	218.7	0.000457	0.0007
+f gap>=90%	2397	143.54	148.7	0.00964	0.01
+
+-- SQL: SELECT toDate(observed_at) d, countIf(state='inflated') inflated, round(sumIf(gap_lamports,state='inflated')/1e9,1) gap_sol, countIf(state='cleared') cleared FROM pulse.exec_fee_inflated FINAL GROUP BY d ORDER BY d
+2026-09-21	1079	17	10194
+2026-09-22	5881	65.3	16313
+2026-09-23	6616	67.8	17075
+2026-09-24	6274	73.2	16922
+2026-09-25	5971	71.4	16935
+2026-09-26	6319	82.3	15199
+2026-09-27	5610	46.3	20337
+2026-09-28	3278	13.2	28945
+2026-09-29	3912	26.2	27266
+2026-09-30	6267	49.6	17804
+2026-10-01	7540	78.3	22795
+2026-10-02	5566	47.8	26644
+2026-10-03	5003	24.3	21392
+2026-10-04	5585	36.1	27686
+2026-10-05	2846	15.9	12063
+
+-- SQL: SELECT toDate(observed_at) d, countIf(gap_lamports>=100000000) n_ge_0_1, round(sumIf(gap_lamports,gap_lamports>=100000000)/1e9,1) sol_ge_0_1, countIf(gap_lamports>=1000000000) n_ge_1, round(sumIf(gap_lamports,gap_lamports>=1000000000)/1e9,1) sol_ge_1, round(max(gap_lamports)/1e9,2) max_gap FROM pulse.exec_fee_inflated FINAL WHERE state='inflated' GROUP BY d ORDER BY d
+2026-09-21	24	14.2	5	8.2	2.66
+2026-09-22	154	38.2	3	5.1	2.68
+2026-09-23	123	37.8	7	12.9	3.67
+2026-09-24	132	43.5	2	12.2	10.23
+2026-09-25	129	42.5	6	17.9	4.88
+2026-09-26	204	47	3	4.3	1.54
+2026-09-27	82	23.1	2	7	4.87
+2026-09-28	15	3.1	0	0	0.63
+2026-09-29	39	10.9	2	4.4	3.04
+2026-09-30	103	23.4	3	4.6	2.38
+2026-10-01	186	41.8	3	3.2	1.14
+2026-10-02	72	23.8	2	7.2	5.01
+2026-10-03	39	8	0	0	0.82
+2026-10-04	65	14.5	1	2.6	2.57
+2026-10-05	26	5.3	0	0	0.78
+

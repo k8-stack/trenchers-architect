@@ -1,0 +1,77 @@
+### PromQL (run 2026-10-05T12:20:30Z, eval at 2026-10-05T08:00:00Z): sum by (distance) (increase(st_indexer_stream_late_frames_total{namespace="trenchers"}[24h])) > 0
+         2733.73  {'distance': '3_8'}
+          499.17  {'distance': '0'}
+
+### PromQL (run 2026-10-05T12:20:30Z, eval at 2026-10-05T08:00:00Z): max_over_time(st_indexer_stream_late_frame_max_distance_slots{namespace="trenchers"}[24h])
+            8.00  {}
+
+### PromQL (run 2026-10-05T12:20:31Z, eval at 2026-10-05T08:00:00Z): sum (increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[7d]))
+           22.01  {}
+
+### PromQL (run 2026-10-05T12:20:31Z, eval at 2026-10-05T08:00:00Z): sum by (outcome) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[7d])) > 0
+           12.59  {'outcome': 'refused'}
+            8.01  {'outcome': 'from_slot'}
+
+### PromQL (run 2026-10-05T12:20:32Z, eval at 2026-10-05T08:00:00Z): sum by (outcome) (increase(st_indexer_cutover_total{namespace="trenchers"}[7d])) > 0
+(empty)
+
+### PromQL (run 2026-10-05T12:20:33Z, eval at 2026-10-05T08:00:00Z): sum by (side) (increase(st_indexer_cutover_late_frames_total{namespace="trenchers"}[7d])) > 0
+(empty)
+
+### PromQL (run 2026-10-05T12:20:33Z, eval at 2026-10-05T08:00:00Z): sum by (outcome) (increase(st_indexer_handover_total{namespace="trenchers"}[7d])) > 0
+           14.02  {'outcome': 'resumed_from_handover'}
+            1.00  {'outcome': 'absent'}
+
+### PromQL (run 2026-10-05T12:20:34Z, eval at 2026-10-05T08:00:00Z): sum by (outcome) (increase(st_indexer_frontier_resume_total{namespace="trenchers"}[7d])) > 0
+            1.00  {'outcome': 'resumed_from_frontier'}
+
+### PromQL (run 2026-10-05T12:20:35Z, eval at 2026-10-05T08:00:00Z): sum by (outcome) (increase(st_indexer_restart_gap_total{namespace="trenchers"}[7d])) > 0
+           14.02  {'outcome': 'zero_width'}
+            1.00  {'outcome': 'healed'}
+            1.00  {'outcome': 'recorded'}
+
+### PromQL (run 2026-10-05T12:20:35Z, eval at 2026-10-05T08:00:00Z): sum by (chain_verdict) (increase(st_indexer_slot_audit_missing_slots_total{namespace="trenchers"}[24h])) > 0
+           30.01  {'chain_verdict': 'produced'}
+           17.00  {'chain_verdict': 'skipped'}
+
+### PromQL (run 2026-10-05T12:20:36Z, eval at 2026-10-05T08:00:00Z): sum by (kind,status) (st_indexer_ingest_breaks{namespace="trenchers"}) > 0
+       141760.00  {'kind': 'slot_missing_rows', 'status': 'open'}
+        14958.00  {'kind': 'gap_queue', 'status': 'resolved'}
+         4917.00  {'kind': 'phantom_finalized', 'status': 'open'}
+         4038.00  {'kind': 'slot_missing_rows', 'status': 'resolved'}
+         3833.00  {'kind': 'slot_missing_rows', 'status': 'other'}
+         1960.00  {'kind': 'recount_delta', 'status': 'open'}
+          358.00  {'kind': 'gap_queue', 'status': 'other'}
+           40.00  {'kind': 'pg_pulse_parity', 'status': 'open'}
+           21.00  {'kind': 'restart_gap', 'status': 'resolved'}
+           14.00  {'kind': 'candle_fold_parity', 'status': 'open'}
+            1.00  {'kind': 'deploy_discard', 'status': 'open'}
+            1.00  {'kind': 'expected_lost', 'status': 'open'}
+            1.00  {'kind': 'gap_queue', 'status': 'open'}
+            1.00  {'kind': 'gap_queue_scan', 'status': 'resolved'}
+
+### PromQL (run 2026-10-05T12:20:36Z, eval at 2026-10-05T08:00:00Z): sum (increase(st_indexer_ingest_missing_rows_total{namespace="trenchers"}[24h]))
+         2263.60  {}
+
+### PromQL (run 2026-10-05T12:20:37Z, eval at 2026-10-05T08:00:00Z): sum by (set) (increase(st_indexer_catchup_walks_total{namespace="trenchers"}[24h])) > 0
+        13513.69  {'set': 'scope'}
+        12919.49  {'set': 'visible'}
+
+### PromQL (run 2026-10-05T12:20:38Z, eval at 2026-10-05T08:00:00Z): sum by (path,source,route) (increase(st_indexer_registry_out_of_order_fills_total{namespace="trenchers"}[24h])) > 0
+          686.24  {'path': 'pumpswap', 'route': 'single_mint', 'source': 'live'}
+          383.10  {'path': 'curve', 'route': 'single_mint', 'source': 'live'}
+          217.08  {'path': 'pumpswap', 'route': 'multi_mint', 'source': 'live'}
+          195.05  {'path': 'curve', 'route': 'multi_mint', 'source': 'live'}
+            1.00  {'path': 'pumpswap', 'route': 'unknown', 'source': 'non_live'}
+
+### PromQL (run 2026-10-05T12:20:38Z, eval at 2026-10-05T08:00:00Z): sum by (lane,size_bucket) (increase(st_indexer_heal_inserted_rows_total{namespace="trenchers"}[24h])) > 0
+         7191.92  {'lane': 'j7_recount', 'size_bucket': '0.001_0.01'}
+         6975.86  {'lane': 'j7_recount', 'size_bucket': 'ge_0.01'}
+          823.29  {'lane': 'gap_replay', 'size_bucket': '0.001_0.01'}
+          407.14  {'lane': 'gap_replay', 'size_bucket': 'ge_0.01'}
+           65.02  {'lane': 'block_walk', 'size_bucket': 'ge_0.01'}
+           65.02  {'lane': 'j7_recount', 'size_bucket': '0.0005_0.001'}
+           16.00  {'lane': 'block_walk', 'size_bucket': '0.001_0.01'}
+            9.00  {'lane': 'gap_replay', 'size_bucket': '0.0005_0.001'}
+            8.00  {'lane': 'block_walk', 'size_bucket': '0.0005_0.001'}
+

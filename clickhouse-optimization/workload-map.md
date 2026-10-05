@@ -113,6 +113,8 @@ All ten areas (same window):
 
 ### 3A. Counters rebuild
 
+> **Added by the R1 analysis (2026-10-05, `redesign/R1-R2-counters-and-fees.md` §2, evidence `evidence/2026-10-05-R1R2/counters/`):** the daily rollup equals the stored trade rows exactly on 10 of 10 closed days, so it is not double-folding; the ~470 daily disagreements are the two sides counting different identities (stored rows against distinct signatures, for transactions stored at two slots) plus the lifecycle floor; the copy with real errors is the in-memory card (540 trades applied twice in the window, raise-only, zero after eviction). The proposed design is in that document.
+
 **Verdict: FIX UPSTREAM.**
 
 **What it produces.** A token's lifetime totals (trade count, buys, sells, SOL and USD volume, venue fees), applied raise-only to the in-memory token card (`registry.set_cumulative_counters`, `registry/mod.rs:15768`). These are the Txns / Volume / Buys / Sells figures on token cards (INFERRED; the screen itself was not traced). A card adopted mid-life, or one that missed trades in a gap, starts low; the rebuild raises it.
@@ -200,6 +202,8 @@ The fee door is closed because production's baked fee-model cutover (2026-08-07)
 ---
 
 ### 3B. Exec fee
+
+> **Corrections from the R2 analysis (2026-10-05, `redesign/R1-R2-counters-and-fees.md` §3.2, evidence `evidence/2026-10-05-R1R2/fees/`):** (1) the statement below that a raised value "did not reach the durable row" is not a defect: the durable column (`pulse.token_card.global_fees_paid_lamports`, migration 0139) first existed on 2026-10-05 08:24 UTC, after this window. (2) The "76,901 inflated cards" are a measurement artefact for recent cards: in 52 of 52 sampled cases the card equalled or trailed the raw rows by block time; the check read ClickHouse 3 to 6 s behind the card. The verdict (FIX UPSTREAM, make the total durable) is unchanged.
 
 **Verdict: FIX UPSTREAM.**
 

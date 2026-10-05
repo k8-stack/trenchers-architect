@@ -1,0 +1,34 @@
+-- SQL: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453477512 AND slot < 453567512
+pulse	trades	2	4908145	627
+
+-- SQL: SELECT min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_all_legs, countIf(tx_index=4294967295) txidx_unknown, countIf(tx_index=4294967295 AND network_fee_lamports=0) unknown_and_zero, countIf(tx_index!=4294967295 AND network_fee_lamports=0) live_guard_but_zero, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 60000) ingested_gt60s_late, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 60000 AND network_fee_lamports=0) late_and_zero, round(sum(network_fee_lamports)/1e9,1) net_sol, round(sum(counted_tip_lamports)/1e9,1) tip_sol, round(sum(router_fee_gross_lamports)/1e9,1) router_gross_sol, countIf(router_fee_gross_lamports>0) router_rows, countIf(counted_tip_lamports>0) tip_rows FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453477512 AND slot < 453567512 FORMAT Vertical
+Row 1:
+──────
+t0:                  2026-10-05 04:55:41.000
+t1:                  2026-10-05 11:35:42.000
+rows:                4901341
+mints:               24845
+zero_netfee:         114
+zero_all_legs:       114
+txidx_unknown:       0
+unknown_and_zero:    0
+live_guard_but_zero: 114
+ingested_gt60s_late: 111
+late_and_zero:       110
+net_sol:             626.1
+tip_sol:             1420.1
+router_gross_sol:    2046.2
+router_rows:         317705
+tip_rows:            606484
+
+-- SQL: SELECT venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(tx_index=4294967295) txidx_unknown FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453477512 AND slot < 453567512 GROUP BY venue HAVING zero_netfee>0 OR txidx_unknown>0 ORDER BY zero_netfee DESC LIMIT 15
+pump.fun	3237956	50	0
+raydium_cpmm	80091	24	0
+meteora_dbc	249311	19	0
+meteora_damm_v2	1143613	14	0
+raydium_clmm	37703	3	0
+meteora_dlmm	34589	1	0
+whirlpool	63516	1	0
+stonkfun	45665	1	0
+raydium_launchpad	2691	1	0
+

@@ -1,0 +1,346 @@
+GLOBAL FEES PAID - CONSUMER CODE TRACE (read-only)
+Written 2026-10-05. Scope: consumers of TokenState.global_fees_paid_sol / global_fees_since only
+(how the value is computed/stored inside the indexer is covered elsewhere).
+
+SOURCES READ
+- Backend: exported tree at deployed commit af9b3b44b (scratchpad fees-src/), other crates via
+  `git -C solana-terminal grep/show af9b3b44b`. Cited as path:line@af9b3b44b.
+- Frontend trenchers_fe after `git fetch origin`:
+    origin/main = 549af3a4febd53f752ed17c3ea176b7857627d17 (2026-10-05T15:58:56+05:30, merge of dev PR #7576)
+    origin/dev  = 19ec491077296b0de4b00d985a135adaef03ff0d (2026-10-05T15:05:27+05:30)
+  main is 16 commits ahead of dev, 0 behind. `git diff origin/main origin/dev` touches 10 files
+  (docs/apex-domain.md, docs/arena-wallet-domain.md, docs/pwa.md, docs/security-headers.md,
+  public/.well-known/assetlinks.json, public/staticwebapp.config.json, 3 scripts/arena-wallet-domain*,
+  src/lib/arena-wallet-domain.test.ts). NONE concerns fees. For this feature main == dev; all FE
+  citations below are @origin/main 549af3a4 and hold for dev too.
+
+HEADLINE FINDINGS
+A. "Unknown" CANNOT be represented end to end today. The value is a plain f64 on TokenState, on
+   SignalsStateCore and in pulse.signals_frames (Float64 DEFAULT 0). 0 means both "nothing paid yet"
+   and "we do not know". Only the terminal room Stats frame uses Option, and it wraps the same f64
+   (0.0 becomes Some(0.0)).
+B. `global_fees_since` (the coverage label) is produced and served by the indexer (HTTP card, structural
+   pulse frames, board) but has ZERO consumers: no hit in the frontend on main or dev, none in
+   st-common / st-sniper / st-ai / st-api / st-ws-server / st-lab-schema. It is not on the bot wire
+   (SignalsStateCore), not on the room Stats frame, not in signals_frames.
+C. The bot gate, the server pulse filter, the client filter and replay all compare the raw partial sum
+   against one threshold across tokens of any age, with no coverage awareness.
+D. The bot gate is fail-closed on 0; every display surface prints 0 as "0"; a max-only filter lets a
+   0/unknown token through.
+E. No backend doc or FE copy calls the figure "lifetime" or "all-time". The label everywhere is
+   "Global Fees Paid" / "Axiom parity" with no "since". Only terminal.md / st-indexerd.md (2026-10-03)
+   and one FE bot-config hint admit it is partial.
+
+=====================================================================================================
+1. INDEXER HTTP ROUTES
+=====================================================================================================
+VERIFIED IN CODE
+- Field type: plain f64, always serialized, rounded to 6 significant figures.
+  crates/st-indexer/src/registry/mod.rs:4125-4126@af9b3b44b
+    `#[serde(serialize_with = "crate::wire_round::f64_sig6")] pub global_fees_paid_sol: f64,`
+  Constructors start it at `global_fees_paid_sol: 0.0` (registry/mod.rs:5198, 5374, 5506, 5652, 14571, 20245).
+- Label type: Option, omitted when None.
+  registry/mod.rs:4169-4170 `#[serde(default, skip_serializing_if = "Option::is_none")] pub global_fees_since: Option<DateTime<Utc>>,`
+  doc at 4164-4166: "ADDITIVE on the wire (`/pulse/token`, `/terminal/{mint}/snapshot`, the pulse card
+  frames and the board), an RFC3339 string, absent when `None`; the board's projection is TOTAL, so there it is `null`."
+  Test: registry/global_fees_since_tests.rs:74 `assert!(wire.get("global_fees_since").is_none(), "omitted when None");`
+- Routes that serialize the whole TokenState (so: number always present, 0 when unknown; since = RFC3339 or ABSENT):
+  * GET /pulse/new, /pulse/final_stretch, /pulse/migrated -> PageResponse { states: Vec<Arc<TokenState>> }
+    http_server.rs:7855-7857, 301-326 (`states: Vec<Arc<TokenState>>`), module doc :40 "Each returns `Vec<TokenState>` serialized as JSON."
+  * GET /discover/top|trending|early|surging|dex_screener -> discover_page, same card list (http_server.rs:7858-7862, 573-585)
+  * GET /search -> SearchResponse { results: Vec<serde_json::Value> } warm = TokenState, cold = ColdCard (http_server.rs:276-286, 7787-7789)
+  * GET /pulse/token/{mint} WARM -> ServedCard (http_server.rs:5385-5396 `if let Some(served) = s.registry.served_card(..) { return Json(served)`),
+    ServedCard = `card: Arc<TokenState>` + optional quote fee, "Serializes to EXACTLY the card's own JSON when there is no quote fee"
+    (registry/served_quote_fee.rs:94-110)
+  * GET /terminal/{mint}/snapshot -> SnapshotResponse.card: Option<ServedCard> (http_server.rs:6161, 6176-6185); `card` is null when the registry has no live card
+  * GET /terminal/{mint}/open -> OpenResponse { snapshot: SnapshotResponse, .. } (http_server.rs:4324-4325)
+- COLD /pulse/token/{mint} (and cold search results) serve ColdCard, which has NO fee field at all:
+  search_ch.rs:412 `pub struct ColdCard` fields = mint, name, symbol, image_url, uri, source, price_usd, market_cap_usd,
+  liquidity_usd, volume_5m/1h/24h_usd, last_trade_ts, holder_count, top10_pct, dev_pct, creator, stale.
+  So on a cold card both `global_fees_paid_sol` and `total_fees_sol` and `global_fees_since` are ABSENT keys.
+  The cold point read also deliberately does not select the durable fee column:
+  search_ch.rs:2477-2483 "The 0139 fee columns are NOT read on this user-facing point read, on purpose ... `global_fees_paid_lamports: None,`"
+INFERRED
+- /terminal/{mint}/open cold branch (`cold_card`, http_server.rs:4331-4338) is the same ColdCard shape (not opened field by field).
+
+=====================================================================================================
+2. BOARD WS FRAMES, PULSE FRAMES, TERMINAL ROOM FRAMES
+=====================================================================================================
+VERIFIED IN CODE
+- Board: both keys are in the allowlist: board_publisher.rs:194-195 `"global_fees_paid_sol", "global_fees_since",`.
+  Projection is total: board_publisher.rs:261-272 `if !map.contains_key(*k) { map.insert((*k).to_string(), Value::Null); }`
+  -> on the board `global_fees_paid_sol` is always a number (0 when unknown) and `global_fees_since` is an RFC3339 string or `null`
+  (test board_publisher.rs:2133-2156). Snapshot/checkpoint/`add` carry the full projected card; changes travel as `cells` diffs:
+  board_publisher.rs:148-159 "Cost: one key on EVERY card in every snapshot and checkpoint (`null` on most ...); a `cells` entry only when it moves".
+  So the fee number is delta-patched per change; 0 is sent as 0.
+- pulse:events JSON frames: structural frames carry the FULL TokenState (so the number, and `global_fees_since` when Some):
+  fanout/redis_bridge.rs:225-228 "The structural card frames (`new`, `final_stretch_entry`, `migrated`, `metadata_update`) still carry the full `TokenState`".
+  `trade` keyframes are narrowed to TRADE_STATE_FIELDS (fanout/redis_bridge.rs:231-297), and that list contains NEITHER
+  `global_fees_paid_sol` NOR `total_fees_sol` NOR `global_fees_since`. PriceUpdate frames carry price fields only (fanout/broadcast.rs:186-207).
+  So live fee movement reaches the Trenches F pill through board `cells`, not through pulse trade frames.
+- Terminal room: only the `Stats` frame carries it, as an Option that is omitted when None:
+  terminal/rooms.rs:1568-1571 `/// Execution cost ("Global Fees Paid"). Raise-only. Additive.
+  #[serde(default, skip_serializing_if = "Option::is_none")] global_fees_paid_sol: Option<f64>,`
+  Fed from the card on every room trade: terminal/room_feed.rs:203-208 `.with_card_tallies(card.ath_market_cap_usd, card.ath_reset_slot, card.global_fees_paid_sol, card.total_fees_sol)`
+  Mapping f64 -> Option: terminal/rooms.rs:424-426 `self.global_fees_paid_sol = (global_fees_paid_sol.is_finite() && global_fees_paid_sol >= 0.0).then_some(global_fees_paid_sol);`
+  with the comment at :411 "Fees of `0.0` are a measured start, not missing." -> a card value of 0 is sent as 0, never as absent.
+  Raise-only in the room actor: terminal/rooms.rs:2336-2344 `.map(|prev| prev.max(fee))` then `self.dirty_stats = true`.
+  Not a field-level delta: the whole Stats frame is re-emitted when dirty (terminal/rooms.rs:2477-2486).
+  Absent only when the room never saw a card snapshot (rooms.rs:1551-1553 "`None` when the room has never been fed a card snapshot").
+- The room frame has no `global_fees_since`: docs/architecture/terminal.md:3594-3598 "The terminal ROOM frame ... streams `global_fees_paid_sol` to the header but does NOT carry `global_fees_since`."
+  (grep `global_fees_since` in terminal/rooms.rs, fanout/room_bridge.rs: no hit.)
+- fanout/room_bridge.rs only has test fixtures (`global_fees_paid_sol: None`, :301, :372); it encodes frames as `<mint>|<msgpack map>`.
+- st-ws-server is a pass-through: no `global_fees` hit in crates/st-ws-server (grep at af9b3b44b); redis_bridge.rs:1299-1304 forwards `room:events`
+  binary frames, :667-684 forwards `pulse:events`.
+
+=====================================================================================================
+3. SERVER-SIDE PULSE FILTER
+=====================================================================================================
+VERIFIED IN CODE (crates/st-indexer/src/pulse_filter.rs@af9b3b44b)
+- Params: `fees_min`, `fees_max` (:92-93), units SOL, inclusive: doc :31-36 "`{key}_min`, `{key}_max` | inclusive range ... `fees` (SOL)".
+- Predicate (:319-330):
+    let fees = if s.global_fees_paid_sol.is_finite() && s.global_fees_paid_sol >= 0.0 {
+        Some(s.global_fees_paid_sol)
+    } else if s.total_fees_sol.is_finite() && s.total_fees_sol >= 0.0 {
+        Some(s.total_fees_sol)
+    } else { None };
+    ... && self.fees.matches(fees)
+- Range::matches (:125-133): "A missing or non-finite value fails an active bound"; `self.min.is_none_or(|m| v >= m) && self.max.is_none_or(|m| v <= m)`.
+- Consequences: 0 is treated as a measured value (Some(0.0)); the venue-fee fallback only fires for NaN/negative, never for 0.
+  With `fees_min > 0` a card at 0 (unknown or genuinely unpaid) is excluded. With only `fees_max` set a card at 0/unknown PASSES.
+  An old pool whose count started late is compared on its partial sum.
+- It does NOT read `global_fees_since` (no occurrence in pulse_filter.rs).
+- Applied on /pulse/new|final_stretch|migrated (http_server.rs:429-431, 465-467, 497-499) and all /discover/* tabs (http_server.rs:583).
+
+=====================================================================================================
+4. pulse.signals_frames / st-lab-schema
+=====================================================================================================
+VERIFIED IN CODE
+- Column: NOT Nullable. migrations/clickhouse/0080_signals_frames.sql:367 `global_fees_paid_sol Float64 DEFAULT 0,`
+  and migrations/clickhouse/0087_signals_frames_global_fees.sql:19-20 `ALTER TABLE pulse.signals_frames ADD COLUMN IF NOT EXISTS global_fees_paid_sol Float64 DEFAULT 0;`
+  with the note (:15-18) "historical rows read 0 rather than a wrong figure".
+- Row struct: crates/st-lab-schema/src/frames.rs:310 `global_fees_paid_sol: f64,`; written from the frame at :693
+  `global_fees_paid_sol: *global_fees_paid_sol,`; rebuilt into SignalsStateCore at :868 `global_fees_paid_sol: r.global_fees_paid_sol,`.
+  Seal column list: st-lab-schema/src/seal.rs:241 `"global_fees_paid_sol",` (no `?`, i.e. non-optional, unlike `"bundler_count?"`).
+- Populated by st-labd from the `signals:trades` / `signals:frames` wire: crates/st-labd/src/feed/reader.rs:201 `FrameRow::observed(&ev, received_at, shadow_bytes)`.
+  The source value is the indexer projection registry/mod.rs:12152 `global_fees_paid_sol: state.global_fees_paid_sol,` inside `signals_state_core` (:12048).
+- Readers: st-replay re-runs the production buy evaluator on stored frames: crates/st-replay/src/engine/not_held.rs:50
+  `let eval = evaluate_buy_signals_at(ev, &c.cfg, now_ts);` (reader in crates/st-replay/src/reader.rs). st-labd shadow check
+  rebuilds events (crates/st-labd/src/frames/shadow.rs:26).
+- No `global_fees_since` column or field anywhere in st-lab-schema / migrations 0080-0097 (grep: no hit).
+INFERRED
+- A replay over frames written before 0087 (value 0) with a floor > 0 blocks every buy as "unknown", by the gate rule in section 5.
+- The tuner consumes replay output; no direct read of this column by st-ai (grep `global_fees` in st-ai finds only the floor param).
+
+=====================================================================================================
+5. BOT GATE min_global_fees_paid_sol
+=====================================================================================================
+VERIFIED IN CODE
+- Config type: Decimal, not Option, default 0 = off. crates/st-common/src/types.rs:1266-1276@af9b3b44b
+    "/// Minimum "Global Fees Paid" on the token, in SOL (`state.global_fees_paid_sol`: what traders have spent to get their
+     /// trades executed on it - NOT `total_fees_sol`, the venue fees). Applies in BOTH entry modes. `0` = disabled. When enabled,
+     /// an UNKNOWN value BLOCKS the buy: a wire value of 0, NaN/inf or negative fails the gate rather than skipping it ..."
+    `#[serde(default)] pub min_global_fees_paid_sol: Decimal,`
+- Validation: only >= 0, no upper bound. st-common/src/validation.rs:227-233
+    `if cfg.min_global_fees_paid_sol < Decimal::ZERO { return Err(format!("min_global_fees_paid_sol ({}) must be >= 0 (0 disables the gate)", ..)) }`
+- Where the token value comes from: the indexer publishes SignalsEvent JSON on Redis pub/sub `signals:trades`
+  (st-common/src/redis_keys.rs:308; st-indexer/src/fanout/signals_bridge.rs:1-2, 41-42); st-sniper subscribes
+  (st-sniper/src/bot_engine.rs:6565, 6639). The frame carries `pub state: SignalsStateCore` (st-common/src/signals.rs:584-622, non-optional),
+  whose field is a plain f64 with a serde default: st-common/src/signals.rs:491-492 `#[serde(default)] pub global_fees_paid_sol: f64,`
+  So a frame from an older producer, or a card that is unknown, both arrive as 0.0. There is no HTTP read and no Redis key lookup for this gate.
+- The rule (st-sniper/src/bot_decision.rs:1309-1352):
+    fn global_fees_paid_decimal(st: &SignalsStateCore) -> Option<Decimal> {
+        let raw = st.global_fees_paid_sol;
+        if !raw.is_finite() { return None; }
+        Decimal::from_f64(raw).filter(|fees| *fees > Decimal::ZERO)
+    }
+    fn push_min_global_fees_gate(gates, st, cfg) {
+        if cfg.min_global_fees_paid_sol > dec!(0) {
+            let threshold = format!(">= {} SOL", cfg.min_global_fees_paid_sol);
+            match global_fees_paid_decimal(st) {
+                Some(fees) => push_gate(gates, "min_global_fees_paid", fees >= cfg.min_global_fees_paid_sol, format!("{fees:.3} SOL"), threshold),
+                None => push_gate(gates, "min_global_fees_paid", false, "unknown".into(), threshold),
+            }
+        }
+    }
+  Doc at :1321-1328: "FAIL-CLOSED, unlike the other indexer-backed gates: the wire field is a plain `f64` with a `0` default, so
+  "unknown" and "nothing paid yet" look the same."
+- Outcomes:
+    floor == 0                      -> no gate row at all (test :7693-7706 "a disabled floor adds no row")
+    value 0 / negative / NaN / inf  -> failing row, pass=false, skipped=false, actual "unknown" (test :7673-7690)
+    0 < value < floor               -> failing row, actual "{fees:.3} SOL" (test :7642-7653)
+    value >= floor                  -> pass (inclusive; test :7656-7670)
+    token value "None"              -> not expressible; the struct field is f64
+    no frame for the mint           -> nothing is evaluated; evaluation only runs on a received SignalsEvent (bot_engine.rs:8908-8955)
+- Reject reason: there is no free-text reason; the scorecard row is GateResult { name: "min_global_fees_paid", pass: false, skipped: false,
+  actual: "unknown" | "0.200 SOL", threshold: ">= 0.5 SOL" } (bot_decision.rs:693-700, 714-728). The buy is skipped because
+  `finish_evaluation` sets `all_pass = gates.iter().all(|g| g.pass)` (:1454-1464) and the engine does `if !eval.all_pass { return; }`
+  (bot_engine.rs:9128). FE label for the row: "Min fees paid" (trenchers_fe src/lib/bot-gate-labels.ts:42).
+- Both entry modes: launch path bot_decision.rs:1765-1766 "// 15d2. Min Global Fees Paid (SOL; unknown BLOCKS)" and migration path :1971.
+- Legacy observed-trade path refuses outright when the floor is on: bot_decision.rs:556-561
+  "this path carries no fee total, so an enabled floor reads it as UNKNOWN, and unknown BLOCKS" `if cfg.min_global_fees_paid_sol > dec!(0) { return false; }`
+- Paper AND live: one decision path. `handle_signals_event` calls `evaluate_buy_signals_at(ev, &ctx.config, now_ts)` (bot_engine.rs:8955)
+  for every bot task; paper vs live differ only in the executor chosen at spawn (bot_engine.rs:5091-5096
+  `if bot.paper_mode { ... PaperBotTradeExecutor ... }`).
+- Sells/exits do not use it: the gate is only pushed in the two buy evaluators; `should_sell` (bot_decision.rs:2162) has no reference
+  (grep `global_fees` in st-sniper: bot_decision.rs buy gates + tests, bot_lifecycle.rs:1357 default `dec!(0)` only).
+- Manual buys (watch-feed Buy button) skip the strategy gates: bot_engine.rs:12718-12720 "Not a strategy decision: skips `decide_buy` entirely".
+- Does NOT read `global_fees_since`: no occurrence in st-common or st-sniper; the field is not on SignalsStateCore.
+- Replay uses the same function (st-replay/src/engine/not_held.rs:50).
+
+=====================================================================================================
+6. st-ai
+=====================================================================================================
+VERIFIED IN CODE (crates/st-ai/src/st_ai@af9b3b44b)
+- Domain model: domain/bot_config.py:169-172 `min_global_fees_paid_sol: Decimal = Field('0', description='Minimum "Global Fees Paid" on the token, in SOL
+  (`state.global_fees_paid_sol`: what traders have spent to get their trades executed on it - NOT `total_fees_sol`, the venue fees). Applies in BOTH
+  entry modes. `0` = disabled. When enabled, an UNKNOWN value BLOCKS the buy: a wire value of 0, NaN/inf or negative fails the gate ...')`
+  No ge/le bounds on the Field.
+- Validation: domain/validation.py:185-190 `if cfg.min_global_fees_paid_sol < _ZERO: return "min_global_fees_paid_sol (..) must be >= 0 (0 disables the gate)"`.
+  Tool-side: agent/tools/interaction.py:478-490 refuses non-decimals and `if Decimal(text) < 0: return f"{path} must be a SOL amount >= 0 (0 = off)"`.
+- Listed in KNOWN_PARAM_PATHS (interaction.py:70, entry at :110), `_DECIMAL_PATHS` (:172-181), and WIZARD_PENDING_PARAM_PATHS (:889-893
+  "shared-update-32: the FE control ships after the backend field.").
+- Text shown to the LLM, PARAM_DOCS in agent/tools/read.py:425-440:
+    description: "Skip a buy when the token's Global Fees Paid is below this many SOL. Global Fees Paid is what traders have spent in fees
+      to get their trades on that token executed (network fee, tips, terminal fees) - NOT the venue's own fees. Applies in both launch and
+      migration mode. 0 = off."
+    kind: 'decimal string (SOL), e.g. "0.5"'   safe_range: '"0" (off) or any positive SOL amount'
+    note: "When on, the gate BLOCKS the buy of a token whose fee total is still unknown or zero - it never lets an unknown through. The bot waits
+      until a known positive total meets the floor. A brand-new launch has paid little, so a high floor waits for real trading activity before buying."
+  The word "lifetime" does not appear. Nothing says the figure is counted only since tracking started / since a cutover.
+- Prompt: agent/prompt/blocks.py:1047-1048 "EXCEPTION: min_global_fees_paid_sol has no slider yet. For it, ask the user for the SOL amount, then set_param and apply_config once they confirm it."
+NOT FOUND
+- Any st-ai text describing the token-side figure's coverage, or `global_fees_since` (grep -i "global fees|fees paid|global_fees" over st_ai: only the hits above).
+
+=====================================================================================================
+7. st-api, st-db, st-mcp, arena templates
+=====================================================================================================
+VERIFIED IN CODE
+- st-api: no `global_fees` occurrence in crates/st-api (git grep at af9b3b44b). The floor travels inside the BotConfig JSONB like any other
+  field; no dedicated route, DTO or SQL column. The token value is not served by st-api.
+- st-db: only a default in a test/builder, crates/st-db/src/repo_bots.rs:6211 `min_global_fees_paid_sol: dec!(0),`.
+- Arena templates: migrations/20261002140001_arena_templates_backfill_config_fields.sql:19, 48 adds `'min_global_fees_paid_sol', '0'` to every
+  stored template ("Each field takes its serde default ... so no template's behaviour changes"). Arena bots run with the floor OFF.
+- st-mcp: no hit in crates/st-mcp/src; only fixtures carry `"min_global_fees_paid_sol": "0"` (tests/fixtures/st-api/bot.json:58,
+  bot_config.json:51, bot_config_patch.json:52, config_history.json:57). st-mcp does not expose the token-side value (grep
+  `pulse/token|global_fees|TokenState` in crates/st-mcp/src: no hit).
+- st-replay fixtures/synthetic config all `"0"` (src/synthetic.rs:924).
+- ClickHouse durable card column (producer side, for reference only): migrations/clickhouse/0139_token_card_fee_fields.sql:51
+  `global_fees_paid_lamports UInt64 DEFAULT 0`.
+
+=====================================================================================================
+8. FRONTEND (origin/main 549af3a4 == origin/dev 19ec4910 for this feature)
+=====================================================================================================
+VERIFIED IN CODE
+- Resolver, src/lib/global-fees.ts:34-47, 61-63:
+    export function globalFeesPaidSol(row) : number | null {
+      if (!row) return null;
+      const exec = row.global_fees_paid_sol;
+      if (usable(exec)) return exec;
+      return usable(row.total_fees_sol) ? row.total_fees_sol : null;
+    }
+    function usable(v) { return typeof v === "number" && Number.isFinite(v) && v >= 0; }
+  Reads wire keys `global_fees_paid_sol` then falls back to `total_fees_sol` (venue fees). Returns: value for any finite >= 0 number
+  INCLUDING 0; falls back to total_fees_sol for null/undefined/NaN/negative; null when both unusable.
+  Stated intent :20-32: "THE FALLBACK IS FOR ROLLOUT ... `0` is deliberately NOT treated as missing. ... a card that existed before the model
+  shipped starts at 0 and climbs from its next trade."
+  Net effect: on a cold card (no fee keys at all, section 1) the resolver returns null.
+- Wire types: src/lib/api.ts:166 and :606 `global_fees_paid_sol?: number | null;` (optional + nullable on the FE type). Mappers:
+  src/lib/pulse.ts:176 `global_fees_paid_sol: numOrNull(state.global_fees_paid_sol)`, src/lib/terminal-token.ts:408.
+- `global_fees_since`: NOT read, typed or rendered anywhere. `git grep -i -E "global_fees_since|globalFeesSince|fees_since|feesSince"` over the
+  whole repo on origin/main and origin/dev returns nothing. The key served by the backend is silently ignored.
+- Trenches "F" pill, src/components/trenches/live-cells.tsx:97-126: subscribes live store fields `global_fees_paid_sol` and `total_fees_sol`
+  (:101-102), `if (fees == null)` renders the row-snapshot fallback string (:115-120), else
+  `<SubscriptDigits text={compactFeesSol(fees) || "0"} />` (:123). So 0 renders "0"; small values render in subscript notation
+  (src/lib/format.ts:384-390 "`0.00196` reads `0.0₂19`"). Row snapshot string: src/lib/format.ts:969 `const feesSol = globalFeesPaidSol(safeRow) || 0;`
+  and :1029-1032 `feesSol > 0 ? compactFeesSol(feesSol) || "0" : "0"` -> null and 0 both render "0" ("explicit "0" when zero (not "-")", :1071-1072).
+  Tooltip: live-cells.tsx:137-151 -> `t("trenches.listRow.feesTooltip", { value })`; en copy src/locales/en/trenches.json:350
+  "Global Fees Paid (SOL): {value}" (exact lamport-precision value). No "since", no "lifetime".
+- Bot watch card reuses the same cell: src/components/ai-agent/global-watch-rich-card.tsx:1293-1300, tooltip en aiAgent.json:739 "Global Fees Paid (SOL): {value}".
+- Terminal header (desktop strip): src/components/terminal/terminal-metrics.ts:204 `globalFeesPaid: fmtSol(globalFeesPaidSol(token))`;
+  fmtSol :176-180 `if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) return "0"; if (v >= 1000) return compactUsd(v).replace("$", "");
+  return (v >= 1 ? v.toFixed(2) : v.toFixed(3)).replace(/\.?0+$/, "");`
+  -> null, undefined and 0 all render "0" (never a dash, never hidden). Also any value below 0.0005 SOL renders "0" (toFixed(3) then zero-trim).
+  Label key terminal.tokenHeader.globalFeesPaid = "Global Fees Paid" (src/locales/en/terminal.json:316); settings label
+  opts.pairSummary.globalFeesPaid = "Global Fees Paid" (src/locales/en/common.json:164). No tooltip text found for the header metric.
+- Compact header: src/components/terminal/terminal-token-header.tsx:1272-1277 label `terminal.tokenHeader.fees` = "Fees" (terminal.json:307),
+  value `fmtSol(globalFeesPaidSol(token))` (local fmtSol :93-97, same rule).
+- Info drawer: src/components/terminal/terminal-token-info-drawer.tsx:21-25 (formatFeesSol, same rule, "0" for null/0) and :65-73, label
+  terminal.infoDrawer.globalFeesPaid = "Global Fees Paid" (terminal.json:218).
+- Live header updates: room Stats frame -> src/hooks/use-terminal-fast-paint.ts:108-118 (`global_fees_paid_sol: frame.global_fees_paid_sol`),
+  and the pulse-plane live store mirror src/hooks/use-token-view.ts:372-382. Merge is raise-only: src/lib/token-view-patch.ts:150-152
+  `usableFee(frame.global_fees_paid_sol) ? maxFee(prev.global_fees_paid_sol, frame.global_fees_paid_sol) : (prev.global_fees_paid_sol ?? null)`.
+- User filter (min AND max, SOL): panel row src/components/trenches/dollar-metrics-filter-panel.tsx:24, label
+  trenches.dollarMetrics.globalFeesPaidSol = "Global Fees Paid (SOL)" (src/locales/en/trenches.json:179); state `globalFeesPaidSol: AuditRangeFilter`
+  (src/components/trenches/trenches-filters-constants.ts:188).
+  Client predicate: src/lib/apply-trenches-stage-filters.ts:406 `if (!matchesNumericRange(globalFeesPaidSol(raw), metrics.globalFeesPaidSol)) return false;`
+  with :59-70 `if (value == null || !Number.isFinite(value)) return false; if (min != null && value < min) return false; if (max != null && value > max) return false;`
+  Server predicate is requested with the same bounds: src/lib/pulse-filter-params.ts:65 `setRange(params, "fees", metrics.globalFeesPaidSol);`
+  (-> `fees_min` / `fees_max`, section 3).
+  Behaviour: token at 0 (unknown or unpaid) fails any min > 0, passes a max-only filter; a row with no usable fee field fails any active bound.
+  Filter import alias: src/lib/discover-filters-foreign.ts:205 `globalFeesPaid: "globalFeesPaidSol"`.
+- Bot config form: src/lib/bot-config-catalog.ts:538-555 key `min_global_fees_paid_sol`, `kind: "decimal", display: "sol",
+  gateOff: { off: "0", restore: "0.5" }, sliderMin: 0.1, sliderMax: 2, sliderStep: 0.1`; comment "Unlike its neighbours this gate FAILS CLOSED:
+  an unknown or zero fee total blocks the buy".
+  en copy (src/locales/en/aiAgent.json): :1049 label "Min fees paid"; :1050 hint "Skip tokens where traders have paid less SOL than this in fees.
+  0 = off. The token page can show a fallback fee number that the bot does not use. Tokens that were already trading when fee tracking started
+  count up from zero."; :1093 "Pool depth, volume and fee screens. Most skip a check when the number is unknown. Min fees paid does not.";
+  :1369 "Only buy after traders have paid at least {value:0.5 SOL} in fees on it."; :1370 "Not checking the fees traders have paid. A floor shows
+  people are really trading it."; :1371 "blocks the buy when the fee total is unknown or zero".
+  Gate strip icon/label: src/components/watch-gate-icon-strip.tsx:102-105, 199-202; src/lib/bot-gate-labels.ts:42 "Min fees paid".
+NOT FOUND
+- Any sort by this field. Searched src/ for sort keys/options mentioning fee(s) (`sort.*fee|fee.*sort`, `"fees"` keys): only the row-field toggle
+  `{ id: "fees", labelKey: "trenches.rowFields.fees" }` (src/lib/trenches-row-fields.ts:15) and unrelated chart/timeline uses. Discover components
+  reference fees only via `TokenTaxChip` (pool fee, a different field).
+- Any "since <date>" rendering, any "lifetime"/"all-time" wording in FE copy for this metric.
+
+=====================================================================================================
+9. DOCUMENTATION / COPY STATEMENTS
+=====================================================================================================
+"Axiom parity" / unqualified total:
+- crates/st-indexer/src/registry/mod.rs:4103 `/// Axiom-parity "Global Fees Paid": what traders spent to get their trades EXECUTED on this token, in SOL.`
+- crates/st-common/src/signals.rs:470-471 same sentence on the bot wire.
+- docs/architecture/st-common.md:7998 "| `global_fees_paid_sol` | Axiom parity: `meta.fee` + counted tips and terminal fees + the counted share of the Axiom router fee |"
+- docs/architecture/st-indexerd.md:60987 "## Axiom parity: what "Global Fees Paid" actually is (2026-09-16)"
+- docs/architecture/st-sniper.md:2640-2642 ""Global Fees Paid" is what traders have spent to get their trades executed on the token (network fee, counted tips and terminal fees ...)"
+  and :801-802 "`min_global_fees_paid` (the indexer keeps accumulating Global Fees Paid after graduation)"; :6933 table row
+  "| min_global_fees_paid_sol | Decimal | 0 | `if > dec!(0)`; unknown / 0 / NaN wire value => BLOCK (failing row, not skipped); both entry modes |"
+- docs/architecture/st-common.md:4149-4157 floor validation text; docs/architecture/st-ai.md:3682-3688 floor param text. Neither mentions coverage.
+- docs/architecture/terminal-rooms.md:182 "climb-only `ath_market_cap_usd`, raise-only `global_fees_paid_sol`".
+- FE: src/lib/api.ts:159 and :603 `Axiom-parity "Global Fees Paid"`; src/components/trenches/live-cells.tsx:91 `F column: Axiom's "Global Fees Paid" pill in SOL`;
+  src/lib/format.ts:1071 "F-column = REAL cumulative fees paid in SOL."
+"Tracked since" / partial:
+- crates/st-indexer/src/registry/mod.rs:4127-4137 "SINCE WHEN [`Self::global_fees_paid_sol`] is counted ... So an old pool can never match Axiom's
+  lifetime figure (CODEC's main pool: 545 SOL over a year), and a full RPC backfill is unaffordable. The decision is to LABEL the figure, not backfill it".
+- crates/st-indexer/src/board_publisher.rs:150-153 "without it a Trenches cell would print a partial sum for an old pool as if it were the pool's lifetime total."
+- docs/architecture/terminal.md:3577-3598: "The card's `global_fees_paid_sol` is only counted from the fee-leg cutover (2026-09-16) and from our first
+  sighting of the token, so for an old pool it is a partial sum." and "A reader shows `since <date>` next to Global Fees Paid when the key is present
+  and the plain value otherwise." (No reader does this today, section 8.)
+- docs/architecture/st-indexerd.md:61294-61304 "**Decision: LABEL, not backfill, for pools older than our count.** ... a pool older than our count can
+  never match Axiom's lifetime figure"; :61325-61327 "card 1.01 SOL against Axiom's 545 SOL".
+- FE hint, src/locales/en/aiAgent.json:1050 "Tokens that were already trading when fee tracking started count up from zero."
+- FE src/lib/global-fees.ts:29-31 "a card that existed before the model shipped starts at 0 and climbs from its next trade."
+NOT FOUND
+- The literal words "lifetime", "all-time", "all time" describing OUR figure in st-sniper.md, st-common.md, st-ai.md, terminal-rooms.md or FE locales
+  (grep -i over those files and src/locales/en). "lifetime" only appears to describe AXIOM's figure, in the passages quoted above.
+
+=====================================================================================================
+10. CONSUMERS THAT COMPARE THE VALUE ACROSS TOKENS OF DIFFERENT AGES
+=====================================================================================================
+1. Bot entry floor `min_global_fees_paid_sol` (st-sniper bot_decision.rs:1329-1352): one SOL threshold applied to every candidate in both launch
+   and migration mode; a migrated/adopted pool whose count started late is judged on its partial sum; 0 blocks. No coverage input.
+2. Replay / tuner path (st-replay engine/not_held.rs:50) re-applies rule 1 to stored frames (Float64 DEFAULT 0).
+3. Server pulse filter `fees_min`/`fees_max` (st-indexer pulse_filter.rs:319-330) on /pulse/* and /discover/*: whole-index scan, one range for all ages.
+4. Client Trenches/Discover filter "Global Fees Paid (SOL)" (trenchers_fe src/lib/apply-trenches-stage-filters.ts:406), same range client-side.
+5. Visual comparison only: the F pill in Trenches rows and bot watch cards, the terminal header and drawer print the raw number side by side for
+   tokens of any age with no label.
+Sort by this field: NOT FOUND in the frontend or in the indexer routes read (pages are ordered by registry indexes: "newest first for new/migrated,
+highest bcurve_pct first for final_stretch", http_server.rs:41-42).
+
+CAN "UNKNOWN" BE REPRESENTED END TO END TODAY? No.
+- Producer struct f64 (registry/mod.rs:4126), bot wire f64 `#[serde(default)]` (signals.rs:491-492), frames store Float64 DEFAULT 0 (0087:20).
+- The bot treats 0 as unknown and blocks (fail-closed); the filters and every display surface treat 0 as a measured zero.
+- The only Option on the path is the room Stats frame, and it maps 0.0 to Some(0.0) (rooms.rs:424-426).
+- The FE type is `number | null` and the resolver distinguishes null from 0, but no backend surface with a live card ever sends null or omits the
+  key; only the cold card omits it, and then the header prints "0" anyway.
+- The partial-coverage signal `global_fees_since` exists on the HTTP/board/structural-frame wire but is read by nobody.

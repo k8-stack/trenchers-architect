@@ -1,0 +1,34 @@
+### SQL (2026-10-05T12:19:40Z):
+SELECT name, engine, total_rows, create_table_query FROM system.tables WHERE database='pulse' AND name LIKE '%break%' FORMAT Vertical
+--- output:
+Row 1:
+──────
+name:               ingest_breaks
+engine:             ReplacingMergeTree
+total_rows:         242040
+create_table_query: CREATE TABLE pulse.ingest_breaks (`kind` LowCardinality(String), `slot_from` UInt64, `slot_to` UInt64, `expected` UInt64, `landed` UInt64, `detail` String DEFAULT '', `status` LowCardinality(String) DEFAULT 'open', `detected_at` DateTime DEFAULT now(), `updated_at` DateTime64(3) DEFAULT now64(3), `chain` LowCardinality(String) DEFAULT 'solana') ENGINE = ReplacingMergeTree(updated_at) PARTITION BY tuple() ORDER BY (kind, slot_from, slot_to) SETTINGS index_granularity = 8192
+
+Row 2:
+──────
+name:               trade_key_breaks
+engine:             MergeTree
+total_rows:         48270
+create_table_query: CREATE TABLE pulse.trade_key_breaks (`chain` LowCardinality(String) DEFAULT 'solana', `day` Date, `mint` String, `kind` LowCardinality(String), `slot` UInt64, `signature` String, `event_index` Int32, `venue` LowCardinality(String), `kept` UInt8, `other_mint` String, `other_slot` UInt64, `detected_at` DateTime64(3, 'UTC') DEFAULT now64(3)) ENGINE = MergeTree PARTITION BY toYYYYMM(detected_at) ORDER BY (day, mint, kind) TTL toDateTime(detected_at) + toIntervalDay(400) SETTINGS ttl_only_drop_parts = 1, index_granularity = 8192
+
+### SQL (2026-10-05T12:19:41Z):
+SELECT kind, toDate(detected_at) d, count() n FROM pulse.trade_key_breaks WHERE detected_at >= '2026-09-28 00:00:00' GROUP BY kind, d ORDER BY d, kind LIMIT 60
+--- output:
+    ┌─kind─────────────┬──────────d─┬────n─┐
+ 1. │ fork_reinclusion │ 2026-09-28 │  890 │
+ 2. │ key_collision    │ 2026-09-28 │ 2218 │
+ 3. │ fork_reinclusion │ 2026-09-29 │ 1600 │
+ 4. │ key_collision    │ 2026-09-29 │ 3550 │
+ 5. │ fork_reinclusion │ 2026-09-30 │ 1892 │
+ 6. │ key_collision    │ 2026-09-30 │ 5956 │
+ 7. │ fork_reinclusion │ 2026-10-01 │ 5586 │
+ 8. │ fork_reinclusion │ 2026-10-02 │ 1952 │
+ 9. │ fork_reinclusion │ 2026-10-03 │ 2602 │
+10. │ fork_reinclusion │ 2026-10-04 │ 1446 │
+11. │ fork_reinclusion │ 2026-10-05 │  768 │
+    └──────────────────┴────────────┴──────┘
+

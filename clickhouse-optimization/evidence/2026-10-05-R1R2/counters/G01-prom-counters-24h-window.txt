@@ -1,0 +1,544 @@
+# Window: increase over 24h evaluated at 2026-10-05T08:00:00Z (= 2026-10-04 08:00 -> 10-05 08:00 UTC, image c26c8d42), namespace=trenchers
+### PromQL (run 2026-10-05T12:08:05Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+       179255.74  {'reason': 'emergency'}
+        63460.03  {'reason': 'budget'}
+           17.01  {'reason': 'cold'}
+
+### PromQL (run 2026-10-05T12:08:19Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+         2942.78  {'lane': 'pumpswap', 'outcome': 'still_thin_1h'}
+         1144.30  {'lane': 'pumpswap', 'outcome': 'evicted_before_1h'}
+          807.21  {'lane': 'pumpswap', 'outcome': 'repaired_1h'}
+           58.02  {'lane': 'pumpswap', 'outcome': 'live_only_1h'}
+            0.00  {'lane': 'pumpswap', 'outcome': 'untracked'}
+
+### PromQL (run 2026-10-05T12:08:20Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h]))
+         4130.10  {'outcome': 'not_requested'}
+         1260.44  {'outcome': 'requested'}
+         1231.43  {'outcome': 'done'}
+           16.01  {'outcome': 'failed'}
+           13.00  {'outcome': 'deadline'}
+
+### PromQL (run 2026-10-05T12:08:21Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[24h]))
+        43349.05  {'lane': 'trade_backfill', 'outcome': 'done'}
+         2501.87  {'lane': 'trade_backfill', 'outcome': 'deadline'}
+         1010.35  {'lane': 'trade_backfill', 'outcome': 'failed'}
+
+### PromQL (run 2026-10-05T12:08:21Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[24h]))
+        65099.60  {'read': 'coverage', 'reason': 'ok', 'state': 'served'}
+        46861.27  {'read': 'counters', 'reason': 'gate_closed', 'state': 'unavailable'}
+        46837.26  {'read': 'counters_without_fees', 'reason': 'ok', 'state': 'served'}
+        19777.87  {'read': 'coverage', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+         6363.21  {'read': 'earliest_floor', 'reason': 'ok', 'state': 'served'}
+         1582.55  {'read': 'earliest_slot', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+         1043.36  {'read': 'earliest_slot', 'reason': 'ok', 'state': 'served'}
+          139.05  {'read': 'earliest_floor', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+           24.01  {'read': 'counters_without_fees', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+            4.00  {'read': 'earliest_floor', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'ok', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'counters', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'counters', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'counters', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'counters_without_fees', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'coverage', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'coverage', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'coverage', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_floor', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'earliest_slot', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'ok', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'newest_sig', 'reason': 'zero_young', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'authoritative', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'authoritative', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'authoritative', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'disabled', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'disabled', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'disabled', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'gate_closed', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'gate_closed', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'gate_closed', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'ok', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'ok', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'ok', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'query_error', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'query_error', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'query_error', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_coverage_unknown', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_coverage_unknown', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_coverage_unknown', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_flag_off', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_flag_off', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_tripped', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_tripped', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_tripped', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_unanchored', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_unanchored', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_unanchored', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_uncovered_day', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_uncovered_day', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_uncovered_day', 'state': 'zero'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_young', 'state': 'served'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_young', 'state': 'unavailable'}
+            0.00  {'read': 'oldest_covered', 'reason': 'zero_young', 'state': 'zero'}
+
+### PromQL (run 2026-10-05T12:08:22Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[24h]))
+        16344.68  {'outcome': 'agree', 'trigger': 'post_write'}
+          488.17  {'outcome': 'disagree', 'trigger': 'post_write'}
+          467.16  {'outcome': 'agree', 'trigger': 'sampled'}
+          399.14  {'outcome': 'error', 'trigger': 'post_write'}
+            6.00  {'outcome': 'disagree', 'trigger': 'sampled'}
+            2.00  {'outcome': 'error', 'trigger': 'sampled'}
+            1.00  {'outcome': 'skipped', 'trigger': 'sampled'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'post_write'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'sampled'}
+            0.00  {'outcome': 'skipped', 'trigger': 'post_write'}
+            0.00  {'outcome': 'agree', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'agree', 'trigger': 'operator'}
+            0.00  {'outcome': 'agree', 'trigger': 'recovered'}
+            0.00  {'outcome': 'agree', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'disagree', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'disagree', 'trigger': 'operator'}
+            0.00  {'outcome': 'disagree', 'trigger': 'recovered'}
+            0.00  {'outcome': 'disagree', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'error', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'error', 'trigger': 'operator'}
+            0.00  {'outcome': 'error', 'trigger': 'recovered'}
+            0.00  {'outcome': 'error', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'operator'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'recovered'}
+            0.00  {'outcome': 'inconclusive', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'skipped', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'skipped', 'trigger': 'operator'}
+            0.00  {'outcome': 'skipped', 'trigger': 'recovered'}
+            0.00  {'outcome': 'skipped', 'trigger': 'unfolded'}
+
+### PromQL (run 2026-10-05T12:08:23Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_repair_total{namespace="trenchers"}[24h]))
+            0.00  {'outcome': 'failed', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'failed', 'trigger': 'operator'}
+            0.00  {'outcome': 'failed', 'trigger': 'post_write'}
+            0.00  {'outcome': 'failed', 'trigger': 'recovered'}
+            0.00  {'outcome': 'failed', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'refused', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'refused', 'trigger': 'operator'}
+            0.00  {'outcome': 'refused', 'trigger': 'post_write'}
+            0.00  {'outcome': 'refused', 'trigger': 'recovered'}
+            0.00  {'outcome': 'refused', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'repaired', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'repaired', 'trigger': 'operator'}
+            0.00  {'outcome': 'repaired', 'trigger': 'post_write'}
+            0.00  {'outcome': 'repaired', 'trigger': 'recovered'}
+            0.00  {'outcome': 'repaired', 'trigger': 'unfolded'}
+            0.00  {'outcome': 'still_disagree', 'trigger': 'fail_open'}
+            0.00  {'outcome': 'still_disagree', 'trigger': 'operator'}
+            0.00  {'outcome': 'still_disagree', 'trigger': 'post_write'}
+            0.00  {'outcome': 'still_disagree', 'trigger': 'recovered'}
+            0.00  {'outcome': 'still_disagree', 'trigger': 'unfolded'}
+
+### PromQL (run 2026-10-05T12:08:23Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_repair_ledger_overflow_total{namespace="trenchers"}[24h]))
+            0.00  {'class': 'evidence'}
+            0.00  {'class': 'routine'}
+
+### PromQL (run 2026-10-05T12:08:24Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:25Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_rollup_distrust_fallback_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:25Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_heal_inserted_rows_total{namespace="trenchers"}[24h]))
+        14232.79  {'lane': 'j7_recount'}
+         1239.43  {'lane': 'gap_replay'}
+           89.03  {'lane': 'block_walk'}
+            0.00  {'lane': 'restart_gap'}
+            0.00  {'lane': 'targeted_other'}
+
+### PromQL (run 2026-10-05T12:08:26Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[24h]))
+           28.01  {'lane': 'catch_up'}
+           17.00  {'lane': 'gap_heal'}
+            0.00  {'lane': 'history_heal'}
+            0.00  {'lane': 'history_walk'}
+            0.00  {'lane': 'live'}
+            0.00  {'lane': 'pool_poll'}
+            0.00  {'lane': 'redrive'}
+            0.00  {'lane': 'restart_replay'}
+            0.00  {'lane': 'seven_day_backfill'}
+            0.00  {'lane': 'untagged'}
+
+### PromQL (run 2026-10-05T12:08:27Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_heal_rows_unjudged_total{namespace="trenchers"}[24h]))
+            0.00  {'lane': 'catch_up', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'catch_up', 'reason': 'filter_off'}
+            0.00  {'lane': 'catch_up', 'reason': 'probe_failed'}
+            0.00  {'lane': 'gap_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'gap_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'gap_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_walk', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_walk', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_walk', 'reason': 'probe_failed'}
+            0.00  {'lane': 'live', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'live', 'reason': 'filter_off'}
+            0.00  {'lane': 'live', 'reason': 'probe_failed'}
+            0.00  {'lane': 'pool_poll', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'pool_poll', 'reason': 'filter_off'}
+            0.00  {'lane': 'pool_poll', 'reason': 'probe_failed'}
+            0.00  {'lane': 'redrive', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'redrive', 'reason': 'filter_off'}
+            0.00  {'lane': 'redrive', 'reason': 'probe_failed'}
+            0.00  {'lane': 'restart_replay', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'restart_replay', 'reason': 'filter_off'}
+            0.00  {'lane': 'restart_replay', 'reason': 'probe_failed'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'filter_off'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'probe_failed'}
+            0.00  {'lane': 'untagged', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'untagged', 'reason': 'filter_off'}
+            0.00  {'lane': 'untagged', 'reason': 'probe_failed'}
+
+### PromQL (run 2026-10-05T12:08:27Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_heal_touched_requeued_total{namespace="trenchers"}[24h]))
+        22713.89  {}
+
+### PromQL (run 2026-10-05T12:08:28Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_walk_preexisting_rows_total{namespace="trenchers"}[24h]))
+        25205.75  {}
+
+### PromQL (run 2026-10-05T12:08:28Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_trade_duplicate_keys_total{namespace="trenchers"}[24h]))
+          890.24  {}
+
+### PromQL (run 2026-10-05T12:08:29Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h]))
+          876.27  {}
+
+### PromQL (run 2026-10-05T12:08:30Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_trade_fork_reinclusions_total{namespace="trenchers"}[24h]))
+          890.24  {}
+
+### PromQL (run 2026-10-05T12:08:30Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_recount_phantom_rows_total{namespace="trenchers"}[24h]))
+         1518.40  {}
+
+### PromQL (run 2026-10-05T12:08:31Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[24h]))
+          563.15  {}
+
+### PromQL (run 2026-10-05T12:08:31Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_phantom_audit_slots_total{namespace="trenchers"}[24h]))
+       324133.55  {}
+
+### PromQL (run 2026-10-05T12:08:32Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_phantom_audit_skipped_slots_total{namespace="trenchers"}[24h]))
+          270.09  {}
+
+### PromQL (run 2026-10-05T12:08:33Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_phantom_audit_windows_total{namespace="trenchers"}[24h]))
+           24.01  {'outcome': 'ok'}
+            0.00  {'outcome': 'ch_failed'}
+            0.00  {'outcome': 'rpc_failed'}
+
+### PromQL (run 2026-10-05T12:08:33Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_ingest_duplicate_band_rows_total{namespace="trenchers"}[24h]))
+        38119.24  {}
+
+### PromQL (run 2026-10-05T12:08:34Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_registry_fills_total{namespace="trenchers"}[24h]))
+     15755387.62  {'path': 'pumpswap', 'source': 'live'}
+     10620847.79  {'path': 'curve', 'source': 'live'}
+           87.03  {'path': 'curve', 'source': 'non_live'}
+           25.01  {'path': 'pumpswap', 'source': 'non_live'}
+            0.00  {'path': 'curve', 'source': 'band_unknown'}
+            0.00  {'path': 'pumpswap', 'source': 'band_unknown'}
+
+### PromQL (run 2026-10-05T12:08:35Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_registry_out_of_order_fills_total{namespace="trenchers"}[24h]))
+          903.31  {'path': 'pumpswap', 'source': 'live'}
+          578.15  {'path': 'curve', 'source': 'live'}
+            1.00  {'path': 'pumpswap', 'source': 'non_live'}
+            0.00  {'path': 'curve', 'source': 'band_unknown'}
+            0.00  {'path': 'curve', 'source': 'non_live'}
+            0.00  {'path': 'pumpswap', 'source': 'band_unknown'}
+
+### PromQL (run 2026-10-05T12:08:35Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_mint_daily_fold_rows_total{namespace="trenchers"}[24h]))
+            0.00  {'outcome': 'fold_failed'}
+            0.00  {'outcome': 'folded'}
+            0.00  {'outcome': 'skipped_backfill_running'}
+            0.00  {'outcome': 'skipped_not_ready'}
+            0.00  {'outcome': 'skipped_unfiltered'}
+
+### PromQL (run 2026-10-05T12:08:36Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_mint_daily_auto_ledger_total{namespace="trenchers"}[24h]))
+            0.00  {'outcome': 'disagree'}
+            0.00  {'outcome': 'ledgered'}
+            0.00  {'outcome': 'probe_failed'}
+            0.00  {'outcome': 'too_large'}
+
+### PromQL (run 2026-10-05T12:08:37Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_queue_enqueued_total{namespace="trenchers"}[24h]))
+           14.00  {'source': 'fresh_gap'}
+           10.00  {'source': 'reload'}
+            9.00  {'source': 'loss_floor'}
+            6.00  {'source': 'history_hold'}
+            0.00  {'source': 'backfill_scan'}
+            0.00  {'source': 'legacy_cursor'}
+            0.00  {'source': 'restart_gap'}
+            0.00  {'source': 'stream_reset'}
+
+### PromQL (run 2026-10-05T12:08:37Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_queue_results_total{namespace="trenchers"}[24h]))
+           35.01  {'lane': 'replay', 'outcome': 'healed'}
+           24.01  {'lane': 'replay', 'outcome': 'failed'}
+           18.01  {'lane': 'walk', 'outcome': 'failed'}
+           13.00  {'lane': 'walk', 'outcome': 'parked'}
+            6.00  {'lane': 'walk', 'outcome': 'healed'}
+            2.00  {'lane': 'walk', 'outcome': 'gave_up'}
+            0.00  {'lane': 'replay', 'outcome': 'gave_up'}
+
+### PromQL (run 2026-10-05T12:08:38Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_queue_stream_jumps_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:38Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_queue_density_slots_total{namespace="trenchers"}[24h]))
+            0.00  {'verdict': 'dense'}
+            0.00  {'verdict': 'sparse'}
+
+### PromQL (run 2026-10-05T12:08:39Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_blockmeta_slot_gaps_total{namespace="trenchers"}[24h]))
+          270.07  {}
+
+### PromQL (run 2026-10-05T12:08:40Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_restart_gap_total{namespace="trenchers"}[24h]))
+            0.00  {'outcome': 'enqueue_refused'}
+            0.00  {'outcome': 'heal_incomplete'}
+            0.00  {'outcome': 'heal_unconfirmed'}
+            0.00  {'outcome': 'healed'}
+            0.00  {'outcome': 'no_stream'}
+            0.00  {'outcome': 'recorded'}
+            0.00  {'outcome': 'unknown_prev'}
+            0.00  {'outcome': 'write_failed'}
+            0.00  {'outcome': 'zero_width'}
+
+### PromQL (run 2026-10-05T12:08:40Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_heal_rebuild_deferred_total{namespace="trenchers"}[24h]))
+(empty)
+
+### PromQL (run 2026-10-05T12:08:41Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_heal_rebuild_failures_total{namespace="trenchers"}[24h]))
+         2501.87  {'kind': 'deadline'}
+            0.00  {'kind': 'refused'}
+
+### PromQL (run 2026-10-05T12:08:42Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_gap_heal_rebuilds_skipped_total{namespace="trenchers"}[24h]))
+        20640.17  {'reason': 'deadline'}
+         1073.37  {'reason': 'budget'}
+         1000.27  {'reason': 'breaker'}
+
+### PromQL (run 2026-10-05T12:08:42Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_token_card_writes_total{namespace="trenchers"}[24h]))
+       292229.47  {'outcome': 'enqueued'}
+            0.00  {'outcome': 'refused_channel'}
+            0.00  {'outcome': 'refused_flag'}
+            0.00  {'outcome': 'refused_ver'}
+
+### PromQL (run 2026-10-05T12:08:43Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_cold_card_reads_total{namespace="trenchers"}[24h]))
+         7388.92  {'outcome': 'served'}
+          216.08  {'outcome': 'absent'}
+          100.04  {'outcome': 'neg_cached'}
+
+### PromQL (run 2026-10-05T12:08:43Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_slot_ledger_sealed_slots_total{namespace="trenchers"}[24h]))
+       322219.88  {}
+
+### PromQL (run 2026-10-05T12:08:44Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_slot_ledger_late_writer_copies_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:45Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_slot_rejudge_total{namespace="trenchers"}[24h]))
+        20170.00  {'outcome': 'stale_open'}
+           56.01  {'outcome': 'routed'}
+           52.01  {'outcome': 'waiting'}
+           32.01  {'outcome': 'resolved'}
+           24.01  {'outcome': 'written_off'}
+
+### PromQL (run 2026-10-05T12:08:45Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_slot_audit_missing_slots_total{namespace="trenchers"}[24h]))
+           47.01  {}
+
+### PromQL (run 2026-10-05T12:08:46Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_shadow_reconcile_rows_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:47Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_shadow_trade_keys_dropped_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:47Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_snapshot_fence_rejections_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:48Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_snapshot_flush_failures_total{namespace="trenchers"}[24h]))
+            0.00  {}
+
+### PromQL (run 2026-10-05T12:08:48Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[24h]))
+            0.00  {'lane': 'live'}
+
+### PromQL (run 2026-10-05T12:08:49Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_catchup_walks_total{namespace="trenchers"}[24h]))
+        26433.18  {}
+
+### PromQL (run 2026-10-05T12:08:50Z, eval at 2026-10-05T08:00:00Z): sum by (reason,outcome,lane,read,kind,trigger,result,table,source,stage,verdict,status,class,path,venue,cause,why,op,state) (increase(st_indexer_trade_backfill_queue_evictions_total{namespace="trenchers"}[24h]))
+        76219.47  {'reason': 'ttl', 'state': 'served'}
+        13585.62  {'reason': 'capacity', 'state': 'served'}
+            0.00  {'reason': 'capacity', 'state': 'coverage'}
+            0.00  {'reason': 'capacity', 'state': 'heavy'}
+            0.00  {'reason': 'capacity', 'state': 'pending'}
+            0.00  {'reason': 'ttl', 'state': 'coverage'}
+            0.00  {'reason': 'ttl', 'state': 'heavy'}
+            0.00  {'reason': 'ttl', 'state': 'pending'}
+

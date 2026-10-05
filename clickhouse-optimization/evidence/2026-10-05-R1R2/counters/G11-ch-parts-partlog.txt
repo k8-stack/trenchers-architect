@@ -1,0 +1,100 @@
+### SQL (2026-10-05T12:10:01Z):
+SELECT table, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) bytes, uniqExact(partition) partitions, max(c) max_parts_in_partition FROM (SELECT table, partition, rows, bytes_on_disk, count() OVER (PARTITION BY table, partition) c FROM system.parts WHERE database='pulse' AND table IN ('mint_daily','token_card','mint_daily_confirmed','mint_daily_backfill_ledger','mint_daily_repair_pending') AND active) GROUP BY table
+--- output:
+   ┌─table──────────────────────┬─parts─┬────rows─┬─bytes──────┬─partitions─┬─max_parts_in_partition─┐
+1. │ mint_daily                 │    48 │ 7075771 │ 1.81 GiB   │         20 │                      9 │
+2. │ token_card                 │    15 │ 3274149 │ 781.81 MiB │          1 │                     15 │
+3. │ mint_daily_confirmed       │     2 │      66 │ 2.29 KiB   │          1 │                      2 │
+4. │ mint_daily_backfill_ledger │     2 │     448 │ 4.12 KiB   │          1 │                      2 │
+   └────────────────────────────┴───────┴─────────┴────────────┴────────────┴────────────────────────┘
+
+### SQL (2026-10-05T12:10:02Z):
+SELECT partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) bytes FROM system.parts WHERE database='pulse' AND table='mint_daily' AND active GROUP BY partition ORDER BY partition
+--- output:
+    ┌─partition─┬─parts─┬────rows─┬─bytes──────┐
+ 1. │ 202408    │     1 │       1 │ 1.43 KiB   │
+ 2. │ 202502    │     1 │       1 │ 1.43 KiB   │
+ 3. │ 202505    │     1 │     125 │ 34.60 KiB  │
+ 4. │ 202506    │     1 │     572 │ 151.31 KiB │
+ 5. │ 202507    │     1 │     465 │ 124.07 KiB │
+ 6. │ 202508    │     1 │     343 │ 88.94 KiB  │
+ 7. │ 202509    │     1 │     366 │ 96.02 KiB  │
+ 8. │ 202510    │     1 │     235 │ 61.12 KiB  │
+ 9. │ 202511    │     2 │     637 │ 167.71 KiB │
+10. │ 202512    │     1 │     786 │ 207.91 KiB │
+11. │ 202601    │     1 │     439 │ 115.44 KiB │
+12. │ 202602    │     1 │     916 │ 242.22 KiB │
+13. │ 202603    │     2 │    1021 │ 269.24 KiB │
+14. │ 202604    │     2 │    1287 │ 337.36 KiB │
+15. │ 202605    │     2 │    2680 │ 693.55 KiB │
+16. │ 202606    │     3 │  659893 │ 170.49 MiB │
+17. │ 202607    │     2 │ 1305371 │ 337.99 MiB │
+18. │ 202608    │     7 │ 2431298 │ 624.72 MiB │
+19. │ 202609    │     9 │ 2229686 │ 594.34 MiB │
+20. │ 202610    │     8 │  439649 │ 119.83 MiB │
+    └───────────┴───────┴─────────┴────────────┘
+
+### SQL (2026-10-05T12:10:04Z):
+SELECT table, event_type, count() events, sum(rows) rows, formatReadableSize(sum(size_in_bytes)) bytes, round(avg(rows),1) avg_rows FROM system.part_log WHERE event_date BETWEEN '2026-10-04' AND '2026-10-05' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND database='pulse' AND table IN ('mint_daily','token_card','trades') GROUP BY table, event_type ORDER BY table, event_type
+--- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(rows) AS rows is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT table, event_type, count() events, sum(rows) rows, formatReadableSize(sum(size_in_bytes)) bytes, round(avg(rows),1) avg_rows FROM system.part_log WHERE event_date BETWEEN '2026-10-04' AND '2026-10-05' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND database='pulse' AND table IN ('mint_daily','token_card','trades') GROUP BY table, event_type ORDER BY table, event_type)
+command terminated with exit code 184
+
+### SQL (2026-10-05T12:10:06Z):
+SELECT name, type, formatReadableSize(data_compressed_bytes) c FROM system.columns WHERE database='pulse' AND table='mint_daily' ORDER BY data_compressed_bytes DESC
+--- output:
+    ┌─name──────────┬─type──────────────────────────────────────────────────────────────────┬─c──────────┐
+ 1. │ last_sig      │ AggregateFunction(argMax, String, Tuple(UInt64, Int32))               │ 666.83 MiB │
+ 2. │ first_sig     │ AggregateFunction(argMin, String, Tuple(UInt64, Int32))               │ 666.79 MiB │
+ 3. │ mint          │ String                                                                │ 212.03 MiB │
+ 4. │ first_time    │ AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)) │ 88.37 MiB  │
+ 5. │ vol_lamports  │ SimpleAggregateFunction(sum, UInt64)                                  │ 41.43 MiB  │
+ 6. │ fees_lamports │ SimpleAggregateFunction(sum, UInt64)                                  │ 32.77 MiB  │
+ 7. │ min_slot      │ SimpleAggregateFunction(min, UInt64)                                  │ 32.09 MiB  │
+ 8. │ max_slot      │ SimpleAggregateFunction(max, UInt64)                                  │ 32.04 MiB  │
+ 9. │ trades        │ SimpleAggregateFunction(sum, UInt64)                                  │ 19.28 MiB  │
+10. │ sells         │ SimpleAggregateFunction(sum, UInt64)                                  │ 18.29 MiB  │
+11. │ buys          │ SimpleAggregateFunction(sum, UInt64)                                  │ 17.91 MiB  │
+12. │ day           │ Date                                                                  │ 8.65 MiB   │
+    └───────────────┴───────────────────────────────────────────────────────────────────────┴────────────┘
+
+### SQL (2026-10-05T12:10:08Z):
+SELECT name, create_table_query FROM system.tables WHERE database='pulse' AND name IN ('mint_daily_confirmed','mint_daily_backfill_ledger','mint_daily_repair_pending','mint_daily_backfill_null','slot_shortfall','slot_shortfall_judged','ingest_pins') FORMAT Vertical
+--- output:
+Row 1:
+──────
+name:               ingest_pins
+create_table_query: CREATE TABLE pulse.ingest_pins (`name` LowCardinality(String), `value` UInt64, `pinned_at` DateTime64(3, 'UTC') DEFAULT now64(3), `chain` LowCardinality(String) DEFAULT 'solana', CONSTRAINT value_names_a_slot CHECK value > 0) ENGINE = MergeTree ORDER BY (name, pinned_at) SETTINGS index_granularity = 8192
+
+Row 2:
+──────
+name:               mint_daily_backfill_ledger
+create_table_query: CREATE TABLE pulse.mint_daily_backfill_ledger (`day` UInt32, `done_at` DateTime) ENGINE = ReplacingMergeTree(done_at) ORDER BY day SETTINGS index_granularity = 8192
+
+Row 3:
+──────
+name:               mint_daily_backfill_null
+create_table_query: CREATE TABLE pulse.mint_daily_backfill_null (`block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)), `slot` UInt64, `signature` String, `event_index` Int32, `mint` String, `trader` String, `creator` String, `side` LowCardinality(String), `ix_name` LowCardinality(String), `sol_amount_lamports` UInt64, `token_amount_raw` UInt64, `token_decimals` UInt8 DEFAULT 0, `token_decimals_known` UInt8 DEFAULT 0, `token_decimals_authority` UInt8 DEFAULT 0, `token_decimals_source` LowCardinality(String) DEFAULT 'unknown', `fee_lamports` UInt64, `creator_fee_lamports` UInt64, `buyback_fee_lamports` UInt64, `is_mayhem` UInt8, `virtual_sol_reserves` UInt64, `virtual_token_reserves` UInt64, `real_sol_reserves` UInt64, `real_token_reserves` UInt64, `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3), `venue` LowCardinality(String) DEFAULT 'pump.fun', `writer_epoch` UInt64 DEFAULT 0, `network_fee_lamports` UInt64 DEFAULT 0, `counted_tip_lamports` UInt64 DEFAULT 0, `router_fee_gross_lamports` UInt64 DEFAULT 0, `pool` String DEFAULT '') ENGINE = Null
+
+Row 4:
+──────
+name:               mint_daily_confirmed
+create_table_query: CREATE TABLE pulse.mint_daily_confirmed (`day` UInt32, `physical_rows` UInt64, `deduped_rows` UInt64, `confirmed_at` DateTime DEFAULT now()) ENGINE = ReplacingMergeTree(confirmed_at) PARTITION BY tuple() ORDER BY day SETTINGS index_granularity = 8192
+
+Row 5:
+──────
+name:               mint_daily_repair_pending
+create_table_query: CREATE TABLE pulse.mint_daily_repair_pending (`mint` String, `day` UInt32, `reason` LowCardinality(String), `state` UInt8, `ver` UInt64) ENGINE = ReplacingMergeTree(ver) PARTITION BY tuple() ORDER BY (mint, day) TTL toDateTime(intDiv(ver, 1000)) + toIntervalDay(30) WHERE state = 0 SETTINGS index_granularity = 8192
+
+Row 6:
+──────
+name:               slot_shortfall
+create_table_query: CREATE TABLE pulse.slot_shortfall (`slot` UInt64, `notes` UInt32, `version` UInt64 DEFAULT (toUInt64(toUnixTimestamp64Milli(now64(3))) * 1048576) + least(toUInt64(notes), 1048575), `updated_at` DateTime64(3) DEFAULT now64(3), `chain` LowCardinality(String) DEFAULT 'solana') ENGINE = ReplacingMergeTree(version) PARTITION BY tuple() ORDER BY slot SETTINGS index_granularity = 8192
+
+Row 7:
+──────
+name:               slot_shortfall_judged
+create_table_query: CREATE TABLE pulse.slot_shortfall_judged (`slot` UInt64, `judged_version` UInt64, `judged_at` DateTime64(3) DEFAULT now64(3), `chain` LowCardinality(String) DEFAULT 'solana') ENGINE = ReplacingMergeTree(judged_at) PARTITION BY tuple() ORDER BY slot SETTINGS index_granularity = 8192
+

@@ -1,0 +1,201 @@
+-- SQL: SELECT name, total_rows, total_bytes, formatReadableSize(total_bytes) sz, (SELECT count() FROM system.parts WHERE database='pulse' AND table='token_card' AND active) parts FROM system.tables WHERE database='pulse' AND name IN ('token_card','exec_fee_inflated','mint_daily','signals_frames','trades')
+exec_fee_inflated	378405	20439337	19.49 MiB	13
+mint_daily	7076271	1939893627	1.81 GiB	13
+token_card	3274110	819768220	781.79 MiB	13
+trades	1862284865	326745236645	304.31 GiB	13
+
+-- SQL: EXPLAIN ESTIMATE SELECT mint FROM pulse.token_card WHERE chain='solana' AND mint='AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto'
+pulse	token_card	14	11335	14
+
+-- SQL: SELECT mint, ver, updated_at, global_fees_paid_lamports/1e9 fee_sol, created_at, create_slot, creation_anchored, graduated, graduated_at, launchpad, identity_src, _part FROM pulse.token_card WHERE chain='solana' AND mint='AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto' ORDER BY ver DESC LIMIT 20 FORMAT Vertical
+Row 1:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152974281165054217
+updated_at:        2026-10-05 09:06:17
+fee_sol:           0.00105067
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_1071706_1072100_15
+
+Row 2:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152974281164995089
+updated_at:        2026-10-05 08:29:42
+fee_sol:           0.000015
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_1066471_1071705_882
+
+Row 3:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152973181653526604
+updated_at:        2026-10-04 22:41:31
+fee_sol:           0
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_1050788_1066470_601
+
+Row 4:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152972082141730481
+updated_at:        2026-10-03 14:27:17
+fee_sol:           0
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_910159_1040611_1489
+
+Row 5:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152951191421033270
+updated_at:        2026-09-25 22:29:31
+fee_sol:           0
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_844349_910158_1719
+
+Row 6:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152947892886083895
+updated_at:        2026-09-22 06:25:23
+fee_sol:           0
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_710928_844348_7505
+
+Row 7:
+──────
+mint:              AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto
+ver:               1152945693862779121
+updated_at:        2026-09-20 04:17:05
+fee_sol:           0
+created_at:        2026-09-17 15:08:58.000
+create_slot:       447825622
+creation_anchored: 1
+graduated:         1
+graduated_at:      2026-09-17 15:12:10.000
+launchpad:         pump.fun
+identity_src:      create
+_part:             all_1_710927_13257
+
+-- SQL: SELECT mint, ver, updated_at, round(global_fees_paid_lamports/1e9,6) fee_sol, created_at, graduated, launchpad FROM pulse.token_card WHERE chain='solana' AND mint IN ('9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1','EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc','SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb','M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h','SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3','GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump','AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump','JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d','25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump') ORDER BY mint, ver DESC LIMIT 100
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152974281165012002	2026-10-05 08:39:42	0.000075	2026-09-15 11:12:09.000	0	pump.fun
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152973181653787154	2026-10-05 08:23:55	0	2026-09-15 11:12:09.000	0	pump.fun
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152973181653550749	2026-10-05 01:11:39	0	2026-09-15 11:12:09.000	0	pump.fun
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152969883118680226	2026-10-03 12:10:33	0	2026-09-15 11:12:09.000	0	pump.fun
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152948992398304418	2026-09-25 10:50:49	0	2026-09-15 11:12:09.000	0	pump.fun
+25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump	1152940196304673390	2026-09-18 02:29:46	0	2026-09-15 11:12:09.000	0	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152974281165043607	2026-10-05 08:59:17	278.002652	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152974281164987220	2026-10-05 08:26:28	278.002074	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152973181653494168	2026-10-04 20:02:22	0	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152972082141886920	2026-10-04 03:05:33	0	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152970982630104623	2026-10-03 13:17:34	0	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152951191421080310	2026-09-26 03:16:37	0	2026-09-17 19:11:49.000	1	pump.fun
+9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1	1152940196304613941	2026-09-17 20:48:39	0	2026-09-17 19:11:49.000	1	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152974281165048847	2026-10-05 09:02:42	0.003315	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152973181653781017	2026-10-05 07:33:53	0	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152973181653547480	2026-10-05 00:51:29	0	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152958888002210172	2026-09-29 21:49:48	0	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152951191421057025	2026-09-26 00:59:29	0	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152947892886053405	2026-09-22 02:45:35	0	2026-09-13 19:36:41.000	0	pump.fun
+AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump	1152944594351109497	2026-09-19 21:45:46	0	2026-09-13 19:36:41.000	0	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152974281165088379	2026-10-05 09:34:08	0.000198	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152973181653781647	2026-10-05 07:40:24	0	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152973181653537909	2026-10-04 23:48:53	0	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152972082141738089	2026-10-03 15:00:56	0	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152970982630110429	2026-10-03 13:36:57	0	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152948992397872820	2026-09-23 12:30:06	0	2026-09-20 18:25:15.000	1	pump.fun
+EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc	1152947892886033340	2026-09-22 00:39:25	0	2026-09-20 18:25:15.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152974281165015555	2026-10-05 08:41:57	0.000398	2026-09-25 03:15:07.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152973181653759257	2026-10-05 05:37:13	0	2026-09-25 03:15:07.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152973181653353682	2026-10-04 07:51:22	0	2026-09-25 03:15:07.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152972082141815632	2026-10-03 21:05:29	0	2026-09-25 03:15:07.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152963286048747094	2026-10-01 09:47:08	0	2026-09-25 03:15:07.000	1	pump.fun
+GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump	1152951191421100579	2026-09-26 05:36:24	0	2026-09-25 03:15:07.000	1	pump.fun
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152974281165019442	2026-10-05 08:44:12	0.000022	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152973181653781158	2026-10-05 07:34:51	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152973181653547387	2026-10-05 00:51:24	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152962186537179522	2026-09-30 21:42:15	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152951191420946067	2026-09-25 14:35:34	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152947892886074516	2026-09-22 05:05:30	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d	1152944594351119601	2026-09-19 22:45:35	0	2026-08-24 09:11:59.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152974281165132070	2026-10-05 12:09:40	0.535953	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152974281164996409	2026-10-05 08:30:27	0.000117	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152973181653406914	2026-10-04 13:06:52	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152972082141894209	2026-10-04 03:54:28	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152969883118682019	2026-10-03 12:20:44	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152951191421064348	2026-09-26 01:39:39	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152947892886117748	2026-09-22 10:55:29	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h	1152941295816221650	2026-09-19 08:22:52	0	2026-08-25 14:30:51.000	0	meteora_damm_v2_native
+SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3	1152974281164993644	2026-10-05 08:28:57	93.968237	2026-09-01 15:44:01.000	1	meteora_dlmm_native
+SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3	1152973181653549825	2026-10-05 01:05:52	0	2026-09-01 15:44:01.000	1	meteora_dlmm_native
+SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3	1152970982630105101	2026-10-03 13:19:15	0	2026-09-01 15:44:01.000	1	meteora_dlmm_native
+SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3	1152951191420946857	2026-09-25 14:36:22	0	2026-09-01 15:44:01.000	1	raydium_cpmm_native
+SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3	1152933599234858391	2026-09-13 20:34:43	0	2026-09-01 15:44:01.000	1	raydium_cpmm_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152974281164993648	2026-10-05 08:28:57	153.48388	2026-09-15 06:00:00.000	1	raydium_clmm_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152973181653463451	2026-10-04 17:42:11	0	2026-09-15 06:00:00.000	1	raydium_clmm_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152972082141889421	2026-10-04 03:20:55	0	2026-09-15 06:00:00.000	1	meteora_dlmm_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152972082141728778	2026-10-03 14:22:29	0	2026-09-15 06:00:00.000	1	meteora_dlmm_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152951191421076718	2026-09-26 02:53:49	0	2026-09-15 06:00:00.000	0	meteora_damm_v2_native
+SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb	1152936897769724919	2026-09-16 01:13:02	0	2026-09-15 06:00:00.000	0	meteora_damm_v2_native
+
+-- SQL: EXPLAIN ESTIMATE SELECT count() FROM pulse.token_card WHERE updated_at >= '2026-10-05 08:24:00'
+pulse	token_card	15	3274881	3221
+
+-- SQL: SELECT count() phys_rows, uniqExact(mint) mints, countIf(updated_at >= '2026-10-05 08:24:00') rows_since_0139, uniqExactIf(mint, updated_at >= '2026-10-05 08:24:00') mints_imaged_since_0139, countIf(global_fees_paid_lamports>0) rows_fee_gt0, uniqExactIf(mint, global_fees_paid_lamports>0) mints_fee_gt0, round(sumIf(global_fees_paid_lamports, global_fees_paid_lamports>0)/1e9,1) sum_fee_sol_phys_rows, min(updated_at), max(updated_at) FROM pulse.token_card
+3274881	1927387	151952	145852	108315	103089	167443.4	2026-09-09 12:53:27	2026-10-05 12:14:10
+
+-- SQL: SELECT toStartOfHour(updated_at) h, count() images, uniqExact(mint) mints, countIf(global_fees_paid_lamports>0) fee_gt0, countIf(global_fees_paid_lamports>=10000000) fee_ge_0_01, countIf(global_fees_paid_lamports>=1000000000) fee_ge_1 FROM pulse.token_card WHERE updated_at >= '2026-10-04 20:00:00' GROUP BY h ORDER BY h
+2026-10-04 20:00:00	7490	7490	0	0	0
+2026-10-04 21:00:00	6828	6828	0	0	0
+2026-10-04 22:00:00	5941	5941	0	0	0
+2026-10-04 23:00:00	5270	5270	0	0	0
+2026-10-05 00:00:00	5197	5197	0	0	0
+2026-10-05 01:00:00	5132	5109	0	0	0
+2026-10-05 02:00:00	5135	5135	0	0	0
+2026-10-05 03:00:00	4858	4858	0	0	0
+2026-10-05 04:00:00	25324	25324	0	0	0
+2026-10-05 05:00:00	32906	32906	0	0	0
+2026-10-05 06:00:00	3518	3518	0	0	0
+2026-10-05 07:00:00	3383	3383	0	0	0
+2026-10-05 08:00:00	72555	71879	54132	22505	4029
+2026-10-05 09:00:00	67561	67107	43331	20344	3984
+2026-10-05 10:00:00	5766	5766	4638	1337	321
+2026-10-05 11:00:00	5912	5810	4616	1167	258
+2026-10-05 12:00:00	1664	1657	1593	437	135
+

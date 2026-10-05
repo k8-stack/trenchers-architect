@@ -1,0 +1,7 @@
+git -C solana-terminal: migration 0139 added by 2cf7ea2c3 (2026-10-04 04:05 +0530), merged as #3101 (de955f111, 2026-10-04 16:04 +0530); global_fees_since merged as #3085 (825fc0da2)
+git merge-base --is-ancestor 2cf7ea2c3 <sha>:
+  c26c8d420b46 (ran 2026-10-04 07:43Z -> 2026-10-05 08:21Z = the Step 1 window)  does NOT contain 0139 (grep -c global_fees_paid token_card.rs@c26c8d42 = 0)
+  f8cdf7743fe6 (ran 2026-10-03 14:07Z -> 10-04 07:43Z)                            does NOT contain 0139
+  af9b3b44b    (live since 2026-10-05 08:21Z)                                     CONTAINS 0139
+system.tables pulse.token_card metadata_modification_time = 2026-10-05 08:24:03 (the ALTER ADD COLUMN ran at this boot)
+=> The durable fee column and global_fees_since did not exist during the Step 1 measurement window.

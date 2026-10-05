@@ -38,6 +38,12 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Say whether the root causes in `workload-map.md` §5 should be filed as findings in `architect/redesign/FINDINGS.md` (not filed).
 - [ ] Say go for Step 2 (query requirements and logical query review of the surviving workload, `workload-map.md` §8), and whether any upstream fix should start as its own unit in parallel.
 
+### R1 / R2 · Counters and Global Fees Paid (analysis written 2026-10-05)
+- [ ] Read `redesign/R1-R2-counters-and-fees.md` (§0 is the one-page version).
+- [ ] Three product decisions (§7): P1 what a bot fee floor does with a tracked-but-not-lifetime value, and the on-screen wording; P2 how lifetime counters of tokens not seen from birth are shown; P3 fee counted per fill or per transaction.
+- [ ] Say where the benchmark may run (§6): the staging lab ClickHouse, the ft-1 harness, or the P1 restore copy. It needs scratch tables and one bounded export of a few day partitions from prod.
+- [ ] Optional: say whether the three no-schema upstream changes at the end of §8 should start as their own units.
+
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
 

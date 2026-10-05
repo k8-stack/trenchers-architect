@@ -323,7 +323,7 @@ In `architect/clickhouse-optimization/` (`redesign/` unless shown otherwise).
 |---|---|---|
 | (the brief) | `redesign/00-BRIEF.md` | done |
 | (requirements and decisions from Anand, with rationale; superseded answers kept as record) | `redesign/DECISIONS.md` | every step reads it first |
-| (R1 counters and R2 fees: full chain from requirement to proposed model, organization, query and benchmark plan; a vertical slice through steps 2 to 7 for these two problems, done first at Anand's request) | `redesign/R1-R2-counters-and-fees.md` | in progress |
+| (R1 counters and R2 fees: full chain from requirement to proposed model, organization, query and benchmark plan; a vertical slice through steps 2 to 7 for these two problems, done first at Anand's request) | `redesign/R1-R2-counters-and-fees.md` | analysis and proposal written 2026-10-05; benchmark not run |
 | 2. Workload map | `workload-map.md` | 1 |
 | (requirement cards and logical queries) | `redesign/02-query-requirements.md` | 2 |
 | (access patterns) | `redesign/03-access-patterns.md` | 3 |

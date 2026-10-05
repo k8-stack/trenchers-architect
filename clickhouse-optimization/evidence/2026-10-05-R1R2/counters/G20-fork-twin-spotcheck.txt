@@ -1,0 +1,7 @@
+### SQL (2026-10-05T12:11:42Z):
+EXPLAIN ESTIMATE SELECT signature, event_index, count() c, uniqExact(slot) slots, min(slot), max(slot) FROM pulse.trades WHERE mint='7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump' AND block_time >= '2026-10-02 00:00:00' AND block_time < '2026-10-03 00:00:00' GROUP BY signature, event_index HAVING c > 1 LIMIT 20
+--- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     7 │ 21160043 │  2706 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+

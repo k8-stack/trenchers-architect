@@ -1,0 +1,8 @@
+-- SQL: SELECT multiIf(c.created IS NULL OR c.created = toDateTime64(0,3), 'z no token_card row/created', c.created < '2026-09-16 00:00:00', 'a created before 2026-09-16 (legs did not exist)', c.created < '2026-09-27 00:00:00', 'b 09-16..09-26 (>7d old)', c.created < '2026-10-03 00:00:00', 'c 09-27..10-02', c.created < '2026-10-04 00:00:00', 'd 10-03', 'e created on the day (10-04)') age, count() mints, sum(d.t) trades, round(sum(d.t)*100/(SELECT sum(trades) FROM pulse.mint_daily WHERE day='2026-10-04'),1) pct_trades, countIf(c.anch=1) creation_anchored FROM (SELECT mint, sum(trades) t FROM pulse.mint_daily WHERE day='2026-10-04' GROUP BY mint) d LEFT JOIN (SELECT mint, argMax(created_at, ver) created, argMax(creation_anchored, ver) anch FROM pulse.token_card WHERE chain='solana' GROUP BY mint) c ON c.mint = d.mint GROUP BY age ORDER BY age SETTINGS join_use_nulls=1
+a created before 2026-09-16 (legs did not exist)	11768	557300	2.6	11107
+b 09-16..09-26 (>7d old)	6823	322730	1.5	4567
+c 09-27..10-02	9584	1276338	6	9028
+d 10-03	6656	1823159	8.6	6630
+e created on the day (10-04)	55608	17311652	81.3	55353
+z no token_card row/created	603	1770	0	0
+

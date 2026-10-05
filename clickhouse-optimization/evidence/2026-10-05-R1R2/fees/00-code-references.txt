@@ -1,0 +1,39 @@
+Global Fees Paid - code references. Repo solana-terminal, deployed commit af9b3b44b (st-indexerd, st-api, st-ws-server; live since 2026-10-05 08:21Z). Read via git archive/show only.
+Paths relative to crates/st-indexer/src unless stated. Consumers: see 20-consumers-code-trace.txt.
+
+A. DEFINITION
+ axiom_fees.rs:11-18        perEvent = meta.fee + signer->counted tip accounts + signer->counted terminal fee wallets + round(axiomRouterGross * r); per EVENT
+ axiom_fees.rs:848-942      per_event_legs(): failed tx => all legs 0; signer rule; router leg by invoker (FLASHX8...), vault-delta fallback
+ axiom_fees.rs:538-555      router share = AXIOM_ROUTER_NET_RATIO_BPS env, default 5000 bps, integer round-half-up (not set in prod env)
+ axiom_fees.rs:562-625      clamp: router leg dropped when trade > 0.01 SOL AND gross*10 > sol*9
+ axiom_fees.rs:74-399       counted account lists are compiled constants (a snapshot of Axiom's backend)
+ registry/mod.rs:3370-3374  FEE_LEGS_CUTOVER_UNIX = 2026-09-16 00:00Z
+ registry/mod.rs:4103-4170  TokenState.global_fees_paid_sol: f64 (always present) ; global_fees_since: Option<DateTime> (derived label)
+B. LIVE PATH
+ laser.rs:1020              DEFAULT_PUMP_COMMITMENT = Processed
+ bin/st-indexerd.rs:10907-10908  per tx: per_event_legs(info) -> enter_tx(&keys, legs) thread-local guard
+ registry/mod.rs:35078      update_with_trade: s.global_fees_paid_sol += per_event_for_trade(sol)/1e9   (f64 accumulation)
+ registry/mod.rs:22101      PumpSwap handler, only when counts_toward_volume
+ bin/st-indexerd.rs:234-270 row stamping at the one choke point: network_fee, counted_tip, router gross RAW; "Zero outside a transaction guard (backfills and gap heal)"
+ bin/st-indexerd.rs:4184,17853  parked PumpSwap fills replay with their parked legs (enter_tx_fees)
+ bin/st-indexerd.rs:425-455 replay_gap_trade: restart replay re-applies the ROW's legs to the card
+ bin/st-indexerd.rs:6398-6411, 7044-7100  durable replay dedup: key set (slot,sig,event_index) + per-card "slot <= card last_slot" skip
+ persistence/clickhouse.rs:13054-13075  replay read prefers the stamped copy (ORDER BY legs DESC LIMIT 1 BY signature,event_index)
+ registry/mod.rs:13781ff    handle_trade is the single fold for live, restart replay, chain_catchup, seven_day_backfill (comment ~14005)
+ zero-leg writers (network_fee_lamports: 0): gap_heal.rs:1873,2031,2614,5295; chain_catchup.rs:1133,1539,2593,2697,2992,4784; seven_day_backfill.rs:2713,3306; trade_backfill.rs:5376,5442,8808,8942,9000,9242,9345,9455; history_venues.rs:676; unpriced.rs:1601,1656,1773; unpriced_reprice.rs:734
+ registry/mod.rs:16118-16150 commit doors MAX-merge the field; "two writers from the same base keep the larger, not the sum, so a single increment can still vanish"
+C. DURABLE COPIES
+ persistence/snapshot.rs:1-17,69,2416-2417,2455  Redis hash registry:snapshot, once per second, serde key total_network_fees_sol; global_fees_since persisted
+ token_card.rs:601-661      CardWriteTrigger list (Create, Enrichment, SupplyResolved, DexPaid, Graduation, Eviction, CreatorRepair, Readoption, CreatorLearned, AgeAnchor, MintFacts). No trigger on a fee change or on a reconcile raise.
+ token_card.rs:747-752,931  image carries global_fees_paid_lamports = sol_to_lamports(card f64)
+ token_card.rs:1711-1723    eviction image through the acked DemotionQueue
+ token_card_sticky.rs:498-506  sticky merge: image takes max(image, durable row)
+ registry/mod.rs:31462-31513   restore_from_durable_image: RAM card takes max(card, durable); "THE MAX, NOT THE SUM"; fills between re-adoption and next image are dropped
+ registry/mod.rs:20343-20369   only the PumpSwap graduate re-adoption writes an immediate Readoption image
+ search_ch.rs:2477-2483 (per consumer trace)  cold-card point read does not select the fee column
+ migrations/clickhouse/0139_token_card_fee_fields.sql ; 0091_exec_fee_inflated.sql ; 0087_signals_frames_global_fees.sql
+D. RECONCILE / REFEREE
+ trade_backfill.rs:4084-4131  rebuild_exec_fees_sql_bounded (dedup LIMIT 1 BY signature,event_index preferring stamped copy)
+ registry/mod.rs:15940-16045  reconcile_global_fees_paid_sol: raise-only, want = derived, no carry; lower => RefusedLower
+ holder_reconciler.rs:70,78,600-660 ; memory_budget.rs:241-268  eviction: off-page AND idle > 3600s (scaled to 300s under memory pressure), budget evictor idle > 300s
+ docs/architecture/st-indexerd.md "Global Fees Paid: since when it is counted", "Backfilling Global Fees Paid", "Durable across eviction (0139)", "Which cards are inflated"

@@ -1,0 +1,94 @@
+### PromQL (run 2026-10-05T12:15:43Z, eval at 2026-10-05T08:00:00Z): sum by (check,trigger,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[24h])) > 0
+        16344.68  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+          488.17  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+          399.14  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+          257.09  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+          171.06  {'check': 'bound_vs_unbounded', 'outcome': 'agree', 'trigger': 'sampled'}
+           39.01  {'check': 'zero_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+            6.00  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'sampled'}
+            2.00  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'sampled'}
+            1.00  {'check': 'zero_vs_raw', 'outcome': 'skipped', 'trigger': 'sampled'}
+
+### PromQL (run 2026-10-05T12:15:44Z, eval at 2026-10-05T08:00:00Z): sum by (check,trigger,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[7d])) > 0
+       123556.50  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+         3376.99  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+         2316.07  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+         1676.74  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+          679.40  {'check': 'bound_vs_unbounded', 'outcome': 'agree', 'trigger': 'sampled'}
+          229.07  {'check': 'zero_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+           41.02  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'sampled'}
+           17.01  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'sampled'}
+            2.00  {'check': 'bound_vs_unbounded', 'outcome': 'error', 'trigger': 'sampled'}
+            2.00  {'check': 'zero_vs_raw', 'outcome': 'skipped', 'trigger': 'sampled'}
+            2.00  {'check': 'bound_vs_unbounded', 'outcome': 'disagree', 'trigger': 'sampled'}
+
+### PromQL (run 2026-10-05T12:15:44Z, eval at 2026-10-05T08:00:00Z): sum by (table,outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table=~"trades|token_card"}[24h])) > 0
+     20787014.71  {'outcome': 'inserted', 'table': 'trades'}
+       292241.47  {'outcome': 'inserted', 'table': 'token_card'}
+          890.24  {'outcome': 'dedup_in_batch', 'table': 'trades'}
+           74.03  {'outcome': 'dedup_committed', 'table': 'trades'}
+           28.01  {'outcome': 'dedup_preexisting', 'table': 'trades'}
+
+### PromQL (run 2026-10-05T12:15:45Z, eval at 2026-10-05T08:00:00Z): sum by (lane,filter) (increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[24h])) > 0
+           28.01  {'filter': 'old_partition', 'lane': 'catch_up'}
+           17.00  {'filter': 'committed', 'lane': 'gap_heal'}
+
+### PromQL (run 2026-10-05T12:15:46Z, eval at 2026-10-05T08:00:00Z): sum by (lane,filter) (increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[7d]))/7 > 0
+           78.55  {'filter': 'old_partition', 'lane': 'catch_up'}
+           27.16  {'filter': 'boot_band', 'lane': 'catch_up'}
+           16.73  {'filter': 'committed', 'lane': 'catch_up'}
+            2.43  {'filter': 'committed', 'lane': 'gap_heal'}
+            0.29  {'filter': 'committed', 'lane': 'live'}
+            0.14  {'filter': 'committed', 'lane': 'seven_day_backfill'}
+            0.14  {'filter': 'boot_band', 'lane': 'seven_day_backfill'}
+
+### PromQL (run 2026-10-05T12:15:46Z, eval at 2026-10-05T08:00:00Z): sum by (lane,reason) (increase(st_indexer_heal_rows_unjudged_total{namespace="trenchers"}[7d])) > 0
+         8061.02  {'lane': 'live', 'reason': 'before_first_flush'}
+
+### PromQL (run 2026-10-05T12:15:47Z, eval at 2026-10-05T08:00:00Z): sum by (scope,kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h])) > 0
+          540.14  {'dropped_lane': 'live', 'kept_lane': 'live', 'scope': 'within_batch'}
+          191.09  {'dropped_lane': 'gap_heal', 'kept_lane': 'committed', 'scope': 'across_batches'}
+          145.04  {'dropped_lane': 'live', 'kept_lane': 'committed', 'scope': 'across_batches'}
+
+### PromQL (run 2026-10-05T12:15:48Z, eval at 2026-10-05T08:00:00Z): sum by (scope) (increase(st_indexer_trade_duplicate_keys_total{namespace="trenchers"}[24h])) > 0
+          540.14  {'scope': 'within_batch'}
+          350.09  {'scope': 'across_batches'}
+
+### PromQL (run 2026-10-05T12:15:48Z): sum by (class) (st_indexer_rollup_repair_pending_cells{namespace="trenchers"})
+            0.00  {'class': 'evidence'}
+            0.00  {'class': 'routine'}
+
+### PromQL (run 2026-10-05T12:15:49Z, eval at 2026-10-05T08:00:00Z): sum by (lane,decision,prior) (increase(st_indexer_prior_existence_total{namespace="trenchers"}[24h])) > 0
+         3106.08  {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'evicted'}
+         1876.65  {'decision': 'readopted', 'lane': 'pumpswap', 'prior': 'durable'}
+            5.00  {'decision': 'refused_birth', 'lane': 'meteora_damm_v2', 'prior': 'evicted'}
+            2.00  {'decision': 'refused_birth', 'lane': 'raydium_cpmm', 'prior': 'durable'}
+            2.00  {'decision': 'refused_birth', 'lane': 'raydium_cpmm', 'prior': 'evicted'}
+
+### PromQL (run 2026-10-05T12:16:16Z): sum by (check,trigger,outcome) (st_indexer_rollup_shadow_total{namespace="trenchers",check="mint_day_vs_raw"})
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'agree', 'trigger': 'fail_open'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'agree', 'trigger': 'operator'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'agree', 'trigger': 'recovered'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'agree', 'trigger': 'unfolded'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'disagree', 'trigger': 'fail_open'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'disagree', 'trigger': 'operator'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'disagree', 'trigger': 'recovered'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'disagree', 'trigger': 'unfolded'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'error', 'trigger': 'fail_open'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'error', 'trigger': 'operator'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'error', 'trigger': 'recovered'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'error', 'trigger': 'unfolded'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'inconclusive', 'trigger': 'fail_open'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'inconclusive', 'trigger': 'operator'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'inconclusive', 'trigger': 'post_write'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'inconclusive', 'trigger': 'recovered'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'inconclusive', 'trigger': 'unfolded'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'skipped', 'trigger': 'fail_open'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'skipped', 'trigger': 'operator'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'skipped', 'trigger': 'post_write'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'skipped', 'trigger': 'recovered'}
+            0.00  {'check': 'mint_day_vs_raw', 'outcome': 'skipped', 'trigger': 'unfolded'}
+

@@ -1,0 +1,84 @@
+### SQL (2026-10-05T12:09:46Z):
+SELECT database, name, engine, total_rows, formatReadableSize(total_bytes) b FROM system.tables WHERE database IN ('pulse','ops') AND (name ILIKE '%mint_daily%' OR name ILIKE '%token_card%' OR name ILIKE '%ledger%' OR name ILIKE '%slot%' OR name ILIKE '%ingest%' OR name ILIKE '%coverage%' OR name ILIKE '%trades%' OR name ILIKE '%rollup%' OR name ILIKE '%repair%' OR name ILIKE '%fork%' OR name ILIKE '%phantom%' OR name ILIKE '%inflated%' OR name ILIKE '%watermark%') ORDER BY database, name
+--- output:
+    ┌─database─┬─name───────────────────────┬─engine───────────────┬─total_rows─┬─b──────────┐
+ 1. │ ops      │ v_ch_trades_scans_daily    │ View                 │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+ 2. │ pulse    │ candle_repair_owner        │ ReplacingMergeTree   │          1 │ 430.00 B   │
+ 3. │ pulse    │ candle_repair_queue        │ ReplacingMergeTree   │      19486 │ 1.08 MiB   │
+ 4. │ pulse    │ candles_1m_backfill_ledger │ ReplacingMergeTree   │        356 │ 6.31 KiB   │
+ 5. │ pulse    │ coverage                   │ ReplacingMergeTree   │    2659251 │ 161.22 MiB │
+ 6. │ pulse    │ exec_fee_inflated          │ ReplacingMergeTree   │     378405 │ 19.49 MiB  │
+ 7. │ pulse    │ ingest_breaks              │ ReplacingMergeTree   │     242040 │ 6.67 MiB   │
+ 8. │ pulse    │ ingest_pins                │ MergeTree            │          4 │ 1.07 KiB   │
+ 9. │ pulse    │ mint_daily                 │ AggregatingMergeTree │    7076692 │ 1.81 GiB   │
+10. │ pulse    │ mint_daily_backfill_ledger │ ReplacingMergeTree   │        448 │ 4.12 KiB   │
+11. │ pulse    │ mint_daily_backfill_mv     │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+12. │ pulse    │ mint_daily_backfill_null   │ Null                 │          0 │ 0.00 B     │
+13. │ pulse    │ mint_daily_confirmed       │ ReplacingMergeTree   │         66 │ 2.29 KiB   │
+14. │ pulse    │ mint_daily_mv              │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+15. │ pulse    │ mint_daily_repair_pending  │ ReplacingMergeTree   │          0 │ 0.00 B     │
+16. │ pulse    │ slot_expected              │ ReplacingMergeTree   │    7927379 │ 99.24 MiB  │
+17. │ pulse    │ slot_shortfall             │ ReplacingMergeTree   │          1 │ 598.00 B   │
+18. │ pulse    │ slot_shortfall_judged      │ ReplacingMergeTree   │          1 │ 506.00 B   │
+19. │ pulse    │ token_card                 │ ReplacingMergeTree   │    3274176 │ 781.82 MiB │
+20. │ pulse    │ token_card_backfill_ledger │ ReplacingMergeTree   │         64 │ 1.17 KiB   │
+21. │ pulse    │ trader_pnl_backfill_ledger │ ReplacingMergeTree   │          0 │ 0.00 B     │
+22. │ pulse    │ trades                     │ ReplacingMergeTree   │ 1862287114 │ 304.31 GiB │
+23. │ pulse    │ trades_ohlc                │ View                 │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+24. │ pulse    │ trades_unpriced            │ ReplacingMergeTree   │   36098850 │ 3.44 GiB   │
+25. │ pulse    │ watermark                  │ ReplacingMergeTree   │          5 │ 3.77 KiB   │
+    └──────────┴────────────────────────────┴──────────────────────┴────────────┴────────────┘
+
+### SQL (2026-10-05T12:09:48Z):
+SELECT name, create_table_query FROM system.tables WHERE database='pulse' AND name IN ('mint_daily','mint_daily_mv','mint_daily_backfill_mv','token_card','trades','slot_expected','ingest_breaks','mint_daily_ledger','mint_daily_days','coverage','exec_fee_inflated','watermark') FORMAT Vertical
+--- output:
+Row 1:
+──────
+name:               coverage
+create_table_query: CREATE TABLE pulse.coverage (`mint` String, `birth_slot` UInt64, `have_from` UInt64, `have_to` UInt64, `reached_birth` UInt8, `updated_at` DateTime64(3, 'UTC'), `venue` LowCardinality(String) DEFAULT 'pump.fun') ENGINE = ReplacingMergeTree(updated_at) ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+
+Row 2:
+──────
+name:               exec_fee_inflated
+create_table_query: CREATE TABLE pulse.exec_fee_inflated (`chain` LowCardinality(String) DEFAULT 'solana', `mint` String CODEC(ZSTD(1)), `state` LowCardinality(String), `card_lamports` UInt64, `derived_lamports` UInt64, `gap_lamports` UInt64, `observed_at` DateTime64(3, 'UTC'), `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3) CODEC(DoubleDelta, ZSTD(1))) ENGINE = ReplacingMergeTree(observed_at) PARTITION BY tuple() ORDER BY mint SETTINGS index_granularity = 8192
+
+Row 3:
+──────
+name:               ingest_breaks
+create_table_query: CREATE TABLE pulse.ingest_breaks (`kind` LowCardinality(String), `slot_from` UInt64, `slot_to` UInt64, `expected` UInt64, `landed` UInt64, `detail` String DEFAULT '', `status` LowCardinality(String) DEFAULT 'open', `detected_at` DateTime DEFAULT now(), `updated_at` DateTime64(3) DEFAULT now64(3), `chain` LowCardinality(String) DEFAULT 'solana') ENGINE = ReplacingMergeTree(updated_at) PARTITION BY tuple() ORDER BY (kind, slot_from, slot_to) SETTINGS index_granularity = 8192
+
+Row 4:
+──────
+name:               mint_daily
+create_table_query: CREATE TABLE pulse.mint_daily (`mint` String, `day` Date, `min_slot` SimpleAggregateFunction(min, UInt64), `max_slot` SimpleAggregateFunction(max, UInt64), `first_sig` AggregateFunction(argMin, String, Tuple(UInt64, Int32)), `first_time` AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)), `last_sig` AggregateFunction(argMax, String, Tuple(UInt64, Int32)), `trades` SimpleAggregateFunction(sum, UInt64), `buys` SimpleAggregateFunction(sum, UInt64), `sells` SimpleAggregateFunction(sum, UInt64), `vol_lamports` SimpleAggregateFunction(sum, UInt64), `fees_lamports` SimpleAggregateFunction(sum, UInt64)) ENGINE = AggregatingMergeTree PARTITION BY toYYYYMM(day) ORDER BY (mint, day) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000
+
+Row 5:
+──────
+name:               mint_daily_backfill_mv
+create_table_query: CREATE MATERIALIZED VIEW pulse.mint_daily_backfill_mv TO pulse.mint_daily (`mint` String, `day` Date, `min_slot` UInt64, `max_slot` UInt64, `first_sig` AggregateFunction(argMin, String, Tuple(UInt64, Int32)), `first_time` AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)), `last_sig` AggregateFunction(argMax, String, Tuple(UInt64, Int32)), `trades` UInt64, `buys` UInt64, `sells` UInt64, `vol_lamports` UInt64, `fees_lamports` UInt64) AS SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_sig, argMinState(block_time, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_time, argMaxState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS last_sig, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side = 'sell')) AS sells, toUInt64(sum(sol_amount_lamports)) AS vol_lamports, toUInt64(sum(multiIf(fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), fee_lamports) + multiIf(creator_fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), creator_fee_lamports))) AS fees_lamports FROM pulse.mint_daily_backfill_null GROUP BY mint, day
+
+Row 6:
+──────
+name:               mint_daily_mv
+create_table_query: CREATE MATERIALIZED VIEW pulse.mint_daily_mv TO pulse.mint_daily (`mint` String, `day` Date, `min_slot` UInt64, `max_slot` UInt64, `first_sig` AggregateFunction(argMin, String, Tuple(UInt64, Int32)), `first_time` AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)), `last_sig` AggregateFunction(argMax, String, Tuple(UInt64, Int32)), `trades` UInt64, `buys` UInt64, `sells` UInt64, `vol_lamports` UInt64, `fees_lamports` UInt64) AS SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_sig, argMinState(block_time, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_time, argMaxState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS last_sig, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side = 'sell')) AS sells, toUInt64(sum(sol_amount_lamports)) AS vol_lamports, toUInt64(sum(multiIf(fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), fee_lamports) + multiIf(creator_fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), creator_fee_lamports))) AS fees_lamports FROM pulse.trades WHERE block_time >= toDateTime64('2026-08-07 00:00:00', 3, 'UTC') GROUP BY mint, day
+
+Row 7:
+──────
+name:               slot_expected
+create_table_query: CREATE TABLE pulse.slot_expected (`slot` UInt64, `writer_epoch` UInt64, `expected_txs` UInt32, `expected_rows` UInt32, `committed_rows` UInt32, `chain` LowCardinality(String) DEFAULT 'solana', `flushed_at` DateTime DEFAULT now()) ENGINE = ReplacingMergeTree(flushed_at) PARTITION BY toYYYYMMDD(flushed_at) ORDER BY (slot, writer_epoch) TTL flushed_at + toIntervalDay(90) SETTINGS ttl_only_drop_parts = 1, index_granularity = 8192
+
+Row 8:
+──────
+name:               token_card
+create_table_query: CREATE TABLE pulse.token_card (`chain` LowCardinality(String) DEFAULT 'solana', `mint` String, `ver` UInt64, `name` String DEFAULT '', `symbol` String DEFAULT '', `uri` String DEFAULT '', `creator` String DEFAULT '', `launchpad` LowCardinality(String) DEFAULT '', `also_on` Array(LowCardinality(String)), `created_at` DateTime64(3) DEFAULT toDateTime64(0, 3), `create_slot` UInt64 DEFAULT 0, `creation_anchored` UInt8 DEFAULT 0, `decimals` UInt8 DEFAULT 0, `decimals_known` UInt8 DEFAULT 0, `supply_raw` UInt128 DEFAULT 0, `supply_resolved` UInt8 DEFAULT 0, `token_program` LowCardinality(String) DEFAULT '', `image_url` String DEFAULT '', `description` String DEFAULT '', `twitter` String DEFAULT '', `website` String DEFAULT '', `telegram` String DEFAULT '', `dex_paid` UInt8 DEFAULT 0, `dex_paid_at` DateTime DEFAULT toDateTime(0), `lp_burned` UInt8 DEFAULT 0, `graduated` UInt8 DEFAULT 0, `graduated_at` DateTime64(3) DEFAULT toDateTime64(0, 3), `identity_src` LowCardinality(String) DEFAULT 'unknown', `identity_rank` UInt8 DEFAULT 0, `updated_at` DateTime MATERIALIZED now(), `lp_burned_known` UInt8 DEFAULT 0, `global_fees_paid_lamports` UInt64 DEFAULT 0, `pool_fee_bps` Nullable(UInt32), `pool_fee_venue` LowCardinality(String) DEFAULT '', `pool_fee_at` DateTime64(3) DEFAULT 0, INDEX idx_symbol_lc lower(symbol) TYPE bloom_filter(0.01) GRANULARITY 1, INDEX idx_name_ngram lower(name) TYPE ngrambf_v1(3, 4096, 2, 0) GRANULARITY 1) ENGINE = ReplacingMergeTree(ver) PARTITION BY tuple() ORDER BY (chain, mint) SETTINGS index_granularity = 1024, non_replicated_deduplication_window = 1000
+
+Row 9:
+───────
+name:               trades
+create_table_query: CREATE TABLE pulse.trades (`block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)), `slot` UInt64, `signature` String, `event_index` Int32, `mint` String, `trader` String, `creator` String, `side` LowCardinality(String), `ix_name` LowCardinality(String), `sol_amount_lamports` UInt64, `token_amount_raw` UInt64, `token_decimals` UInt8 DEFAULT 0, `token_decimals_known` UInt8 DEFAULT 0, `token_decimals_authority` UInt8 DEFAULT 0, `token_decimals_source` LowCardinality(String) DEFAULT 'unknown', `fee_lamports` UInt64, `creator_fee_lamports` UInt64, `buyback_fee_lamports` UInt64, `is_mayhem` UInt8, `virtual_sol_reserves` UInt64, `virtual_token_reserves` UInt64, `real_sol_reserves` UInt64, `real_token_reserves` UInt64, `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3), `venue` LowCardinality(String) DEFAULT 'pump.fun', `writer_epoch` UInt64 DEFAULT 0, `network_fee_lamports` UInt64 DEFAULT 0, `counted_tip_lamports` UInt64 DEFAULT 0, `router_fee_gross_lamports` UInt64 DEFAULT 0, `pool` String DEFAULT '', `quote_mint` String DEFAULT '', `quote_amount_raw` UInt64 DEFAULT 0, `quote_decimals` UInt8 DEFAULT 0, `quote_virtual_reserve_raw` UInt128 DEFAULT 0, `quote_real_reserve_raw` UInt128 DEFAULT 0, `quote_usd` Float64 DEFAULT 0, `sol_usd` Float64 DEFAULT 0, `quote_path` String DEFAULT '', `quote_trust` LowCardinality(String) DEFAULT '', `pre_price_sol` Float64 DEFAULT 0, `post_price_sol` Float64 DEFAULT 0, `ohlc_side_pool` UInt8 DEFAULT 0, `tx_index` UInt32 DEFAULT 4294967295, `ohlc_main` UInt8 DEFAULT 2, INDEX idx_mint mint TYPE bloom_filter(0.01) GRANULARITY 4, INDEX idx_trader trader TYPE bloom_filter(0.01) GRANULARITY 4) ENGINE = ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+
+Row 10:
+───────
+name:               watermark
+create_table_query: CREATE TABLE pulse.watermark (`id` UInt8, `last_slot` UInt64, `heal_from` UInt64, `heal_to` UInt64, `heal_lossy` UInt8 DEFAULT 0, `heal_lossy_from` UInt64 DEFAULT 0, `heal_lossy_to` UInt64 DEFAULT 0, `updated_at` DateTime64(3, 'UTC')) ENGINE = ReplacingMergeTree(updated_at) ORDER BY id SETTINGS index_granularity = 8192
+
