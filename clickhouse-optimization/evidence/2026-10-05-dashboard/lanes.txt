@@ -1,0 +1,16 @@
+Read cost by lane, SELECTs, trailing 24 h to 2026-10-05 07:00 UTC.
+Source: ops.ch_query_shapes_hourly (lane = the lane each statement stamps in log_comment, P2). Read-only, admin kubectl.
+
+lane         calls      TB read  TB in unfinished  lost calls (timeout/cancelled/read_limit/memory)
+background   1,042,762  58.41    22.65             3,936
+ops              2,209   4.91     0.16                10
+interactive    476,849   4.69     0.38                71
+unlaned            201   0.59     0.00                 0
+ai               1,069   0.13     0.00                 0
+writer          16,530   0.01     0.00                 0
+total        1,539,620  68.74    23.19             4,017
+
+Top non-background families (TB/day): ops <hash 1548…> 1.68 (401 calls), ops <hash 1808…> 1.50 (403 calls),
+interactive top_traders 1.44, unlaned <hash 1050…> 0.59 (40 calls), terminal_completeness 0.53, terminal_marks 0.46,
+search_mint_in 0.44, chart_1m 0.33, tape_page 0.32, chart_1s 0.29, ops <hash 5376…> 0.26, trader_funders 0.22,
+ops <hash 1769…> 0.19, chart_trades_exist 0.18.

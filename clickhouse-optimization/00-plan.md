@@ -80,6 +80,8 @@ Starting hypothesis for each table = the DDL in `final-production-clickhouse.md`
 
 One card per query family (by shape id after P2; by normalized hash until then). Start from the top 30 by bytes, then the top 30 by calls, then everything that is killed or returns zero rows. For each: the SQL, the caller and trigger, calls/day, rows read vs rows returned, p95, kills; then the best possible shape (served by a rollup? bounded? a different key? cached? removed?). Output: `queries/CATALOGUE.md` with the ranking and one card per family.
 
+> **2026-10-05: superseded as a plan by `01-redesign-plan.md`.** Stage U is now step A1 (workload map) of the redesign plan, which answers Anand's brief (`redesign/00-BRIEF.md`). The text below is kept as the record of why it started.
+
 ### Stage U: Use-case review — should each query exist, and is it the right way to get the answer (added 2026-10-05)
 
 Stage Q asked what each query costs and how to make it cheaper. Stage U asks the product question first, because the cheapest query is the one we no longer need. Anand, 2026-10-05: "we don't have to just fix ClickHouse, we have to fix all these queries as well; it is very possible the query we do is not the correct way for our use case."
@@ -175,7 +177,7 @@ Measured basis: `queries/CATALOGUE.md` (49 families = 94.9 % of 60.4 TB/day) and
 | 7 | Stage S schema review (26 REDESIGN tables) | — | I, Q |
 | 8+ | Stage T: GRANULARITY tables (2,055 → 265), then KEY units incl. the trades re-sort (4,576 → 217), then W/C/O as in the initial queue | | P1, S |
 
-**2026-10-05:** Stage U (use-case review) runs before units 2-6; its verdicts may replace a unit (e.g. Q-R1b for `counters_rebuild` may become "fix the rollup gate") or remove one entirely. Q-F1 stays first.
+**2026-10-05:** the redesign plan (`01-redesign-plan.md`) now governs the order. Units 2-6 below are frozen until their families have A1 verdicts. Earlier note: Stage U (use-case review) runs before units 2-6; its verdicts may replace a unit (e.g. Q-R1b for `counters_rebuild` may become "fix the rollup gate") or remove one entirely. Q-F1 stays first.
 
 Removals from Stage I (17 tables, 2 move-outs) are scheduled as one O unit after their writers are switched off in code and 7 quiet days pass.
 
@@ -218,6 +220,8 @@ Baseline source: `ops/P4-baseline.md`, raw values and conditions in `evidence/20
 | File | What it holds | Updated when |
 |---|---|---|
 | `00-plan.md` | this plan, the queue, the scoreboard | queue re-ranked; scoreboard row added |
+| `01-redesign-plan.md` | the query + schema redesign plan (steps A1-A8, hypotheses, deliverables, gates) | a step changes scope or order |
+| `redesign/` | the brief (`00-BRIEF.md`) and the redesign deliverables `01`-`09` | each step A1-A8 |
 | `final-production-clickhouse.md` | the living target architecture (today: the 2026-10-01 decision); each unit edits the sections it settles and adds a line to its changelog | same session as the unit |
 | `HAND-STEPS.md` | every step only Anand can run (prod applies, secrets, grants, merges, promotions), Open / Done | same turn a unit creates one; reminded at the start of every next unit |
 | `LEDGER.md` | one row per unit: id, date opened, date done, verdict, before→after headline, card link | every unit state change |
