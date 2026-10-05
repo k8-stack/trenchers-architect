@@ -21,7 +21,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | 5 to 28 | Remaining questions in `../workload-map.md` §6 | **being decided one at a time (from 2026-10-05)**; see "Decisions on questions 5 to 28" below | Questions 1 to 4 are now requirements R1 to R4 |
 | Dec-5 | Quote-asset cards: deep pool history or live-only | **SKIPPED by Anand 2026-10-06** (proposal kept on file, not in force) | Proposal: live-only from first sighting, tracked label; no pool probe or walk; gap repair kept |
 | Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
-| Dec-12 | Launch cohorts for tokens not seen born | **PROPOSED 2026-10-06, awaiting approval** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
+| Dec-12 | Launch cohorts for tokens not seen born | **IN FORCE (approved by Anand 2026-10-06)** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -142,7 +142,7 @@ No schema change. No new query. The pool probe query is removed entirely.
 
 ### Decision 12 · Launch cohorts (snipers, bundlers, insiders) for tokens not seen born
 
-**Status:** PROPOSED 2026-10-06, awaiting approval. Evidence: `../evidence/2026-10-06-decisions/q12-cohorts-old-tokens/README.txt`, `../evidence/2026-10-05-step1b/cohorts/`.
+**Status:** IN FORCE, approved by Anand 2026-10-06. Evidence: `../evidence/2026-10-06-decisions/q12-cohorts-old-tokens/README.txt`, `../evidence/2026-10-05-step1b/cohorts/`.
 
 **The question restated.** It assumed the cost is rebuilding cohorts for old tokens nobody needs. Both halves are wrong.
 - **Most of the cost is not reconstruction. It is re-scanning cohorts already stored.** `pulse.cohorts` holds a cohort for about every token (4.56 M rows against 4.41 M creates). Of the day's scans, 9,621 tokens (1.31 TB) already had a stored cohort and were re-scanned because a restore marks the bundler set stale (RC14). Genuine first-time reconstructions were 2,038 tokens (42 GB of bundle scans plus 1,448 birth probes).
