@@ -1,0 +1,496 @@
+-- run 2026-10-05T08:46:31Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, user, client_name, http_user_agent ua, toString(initial_address) ia, interface, log_comment lc, query_kind, arrayStringConcat(tables,',') tb, count() n, min(event_time) first, max(event_time) last, round(avg(read_rows)) rr_call, round(avg(read_bytes)/1e9,2) gb_call, round(avg(result_rows)) res_call, quantiles(0.5,0.95,0.99)(query_duration_ms) q, countIf(type!='QueryFinish') exc, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions))) nparts, Settings['max_execution_time'] met, Settings['readonly'] ro, Settings['max_result_rows'] mrr FROM system.query_log WHERE event_date >= '2026-10-03' AND event_time >= '2026-10-03 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type != 'QueryStart' AND normalized_query_hash IN (15484661416121498626,18085973874166954979,5376070157177241347,17694389843456987103,2666968135746384359,18032740832284579528,10488667827605408157,18175372489780017831,8395011573382723451,10504654246073436660) GROUP BY ALL ORDER BY n DESC LIMIT 40 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:           15484661416121498626
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           243
+first:       2026-10-05 06:06:33
+last:        2026-10-05 06:36:48
+rr_call:     73270920
+gb_call:     4.17
+res_call:    79
+q:           [1786,3190.7999999999984,5224.28]
+exc:         0
+parts:       702
+marks:       9295
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 2:
+──────
+h:           18085973874166954979
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           240
+first:       2026-10-05 06:35:19
+last:        2026-10-05 06:52:24
+rr_call:     68022873
+gb_call:     3.73
+res_call:    98
+q:           [1807.5,3140.25,3567.5499999999993]
+exc:         0
+parts:       683
+marks:       9144
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 3:
+──────
+h:           18085973874166954979
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           163
+first:       2026-10-05 06:34:38
+last:        2026-10-05 06:52:26
+rr_call:     67718085
+gb_call:     3.71
+res_call:    97
+q:           [2194,3260.5,3826.6399999999994]
+exc:         0
+parts:       682
+marks:       9101
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 4:
+──────
+h:           15484661416121498626
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           158
+first:       2026-10-05 06:06:28
+last:        2026-10-05 06:35:21
+rr_call:     73922996
+gb_call:     4.22
+res_call:    80
+q:           [1850,3402.4000000000005,4915.500000000001]
+exc:         0
+parts:       704
+marks:       9382
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 5:
+──────
+h:           18175372489780017831
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m
+n:           113
+first:       2026-10-05 06:23:24
+last:        2026-10-05 06:26:33
+rr_call:     3612955
+gb_call:     0.2
+res_call:    136
+q:           [110,179.99999999999994,208.27999999999997]
+exc:         0
+parts:       19
+marks:       451
+nparts:      4
+met:         30
+ro:          2
+mrr:         501
+
+Row 6:
+──────
+h:           10504654246073436660
+user:        trenchers
+client_name: ClickHouse client
+ua:          
+ia:          ::1
+interface:   1
+lc:          
+query_kind:  Select
+tb:          pulse.trades
+n:           40
+first:       2026-10-04 12:30:16
+last:        2026-10-04 12:32:36
+rr_call:     1841835990
+gb_call:     14.73
+res_call:    1
+q:           [2976,4046.9999999999995,11018.189999999993]
+exc:         0
+parts:       1663
+marks:       234398
+nparts:      500
+met:         600
+ro:          1
+mrr:         
+
+Row 7:
+──────
+h:           5376070157177241347
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           35
+first:       2026-10-05 06:18:25
+last:        2026-10-05 06:22:05
+rr_call:     77773110
+gb_call:     4.32
+res_call:    111
+q:           [1606,4495.9,5118.519999999999]
+exc:         0
+parts:       701
+marks:       9882
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 8:
+──────
+h:           17694389843456987103
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m
+n:           33
+first:       2026-10-05 06:20:47
+last:        2026-10-05 06:30:19
+rr_call:     67574378
+gb_call:     3.76
+res_call:    99
+q:           [2313,3170.3999999999996,4032.92]
+exc:         0
+parts:       672
+marks:       8615
+nparts:      364
+met:         30
+ro:          2
+mrr:         501
+
+Row 9:
+───────
+h:           5376070157177241347
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           25
+first:       2026-10-05 06:18:02
+last:        2026-10-05 06:21:57
+rr_call:     76497019
+gb_call:     4.24
+res_call:    107
+q:           [1958,4315,4424.32]
+exc:         0
+parts:       701
+marks:       9730
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 10:
+───────
+h:           17694389843456987103
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m
+n:           18
+first:       2026-10-05 06:28:09
+last:        2026-10-05 06:30:15
+rr_call:     67715393
+gb_call:     3.78
+res_call:    100
+q:           [2026,2598.9499999999994,2893.3899999999994]
+exc:         0
+parts:       673
+marks:       8634
+nparts:      364
+met:         30
+ro:          2
+mrr:         501
+
+Row 11:
+───────
+h:           2666968135746384359
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           14
+first:       2026-10-05 06:31:46
+last:        2026-10-05 06:32:40
+rr_call:     67737640
+gb_call:     3.73
+res_call:    100
+q:           [2243,2748.55,2932.1099999999997]
+exc:         0
+parts:       680
+marks:       9106
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 12:
+───────
+h:           8395011573382723451
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           10
+first:       2026-10-05 06:45:45
+last:        2026-10-05 06:46:00
+rr_call:     4212999
+gb_call:     0.25
+res_call:    65
+q:           [157,287.75,289.55]
+exc:         0
+parts:       25
+marks:       531
+nparts:      3
+met:         30
+ro:          2
+mrr:         501
+
+Row 13:
+───────
+h:           18032740832284579528
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           9
+first:       2026-10-05 06:33:33
+last:        2026-10-05 06:34:14
+rr_call:     67474132
+gb_call:     3.72
+res_call:    100
+q:           [1477,2284.2,2542.4399999999996]
+exc:         0
+parts:       677
+marks:       9048
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 14:
+───────
+h:           18175372489780017831
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m
+n:           7
+first:       2026-10-05 06:23:40
+last:        2026-10-05 06:26:17
+rr_call:     3609048
+gb_call:     0.2
+res_call:    134
+q:           [152,209.8,210.76]
+exc:         0
+parts:       19
+marks:       450
+nparts:      4
+met:         30
+ro:          2
+mrr:         501
+
+Row 15:
+───────
+h:           18032740832284579528
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           7
+first:       2026-10-05 06:33:37
+last:        2026-10-05 06:34:23
+rr_call:     59453686
+gb_call:     3.26
+res_call:    86
+q:           [2157,2402.3,2435.66]
+exc:         0
+parts:       676
+marks:       8059
+nparts:      364
+met:         30
+ro:          2
+mrr:         501
+
+Row 16:
+───────
+h:           10488667827605408157
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           6
+first:       2026-10-05 06:04:50
+last:        2026-10-05 06:06:12
+rr_call:     85759763
+gb_call:     5.11
+res_call:    450
+q:           [2504,4732.75,4965.75]
+exc:         0
+parts:       694
+marks:       10850
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 17:
+───────
+h:           2666968135746384359
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.token_card
+n:           4
+first:       2026-10-05 06:31:21
+last:        2026-10-05 06:32:35
+rr_call:     53565321
+gb_call:     2.94
+res_call:    76
+q:           [1361,2028.7499999999998,2116.95]
+exc:         0
+parts:       669
+marks:       7252
+nparts:      364
+met:         30
+ro:          2
+mrr:         501
+
+Row 18:
+───────
+h:           10488667827605408157
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.172
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           2
+first:       2026-10-05 06:04:59
+last:        2026-10-05 06:05:12
+rr_call:     86810846
+gb_call:     5.53
+res_call:    503
+q:           [2956.5,3029.85,3036.37]
+exc:         0
+parts:       698
+marks:       11014
+nparts:      365
+met:         30
+ro:          2
+mrr:         501
+
+Row 19:
+───────
+h:           8395011573382723451
+user:        ops_mcp_ro
+client_name: 
+ua:          
+ia:          ::ffff:10.224.0.128
+interface:   2
+lc:          
+query_kind:  Select
+tb:          pulse.candles_1m,pulse.mint_price_summary
+n:           2
+first:       2026-10-05 06:45:47
+last:        2026-10-05 06:45:54
+rr_call:     4213043
+gb_call:     0.25
+res_call:    70
+q:           [235.5,287.25,291.85]
+exc:         0
+parts:       25
+marks:       531
+nparts:      3
+met:         30
+ro:          2
+mrr:         501

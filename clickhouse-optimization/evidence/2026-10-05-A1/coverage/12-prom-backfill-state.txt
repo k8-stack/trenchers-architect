@@ -1,0 +1,65 @@
+-- run 2026-10-05T08:49:01Z prod prometheus
+PROMQL: st_indexer_trade_backfill_queue_depth{namespace="trenchers"}
+0.0 {'state': 'coverage'}
+0.0 {'state': 'heavy'}
+0.0 {'state': 'pending'}
+0.0 {'state': 'served'}
+
+-- run 2026-10-05T08:49:02Z prod prometheus
+PROMQL: sum by (reason) (increase(st_indexer_trade_backfill_deep_walk_skipped_total{namespace="trenchers"}[24h]))
+34.553 {'reason': 'beyond_hot_horizon'}
+
+-- run 2026-10-05T08:49:02Z prod prometheus
+PROMQL: sum by (outcome) (increase(st_indexer_coverage_probe_backoff_total{namespace="trenchers"}[24h]))
+11.019 {'outcome': 'tripped'}
+0.0 {'outcome': 'skipped'}
+
+-- run 2026-10-05T08:49:03Z prod prometheus
+PROMQL: sum by (shape,bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape=~"coverage.*|oldest.*|newest.*"}[24h]))
+18212.052 {'bound': 'zero_confirm', 'shape': 'coverage'}
+1782.532 {'bound': 'lifecycle_rollup', 'shape': 'coverage'}
+1188.332 {'bound': 'lifecycle', 'shape': 'coverage'}
+662.147 {'bound': 'unanchored', 'shape': 'coverage'}
+313.208 {'bound': 'by_design', 'shape': 'coverage'}
+0.0 {'bound': 'by_design', 'shape': 'newest_sig'}
+0.0 {'bound': 'by_design', 'shape': 'oldest_covered'}
+0.0 {'bound': 'flag_off', 'shape': 'coverage'}
+0.0 {'bound': 'flag_off', 'shape': 'newest_sig'}
+0.0 {'bound': 'flag_off', 'shape': 'oldest_covered'}
+0.0 {'bound': 'lifecycle', 'shape': 'newest_sig'}
+0.0 {'bound': 'lifecycle', 'shape': 'oldest_covered'}
+0.0 {'bound': 'lifecycle_creates', 'shape': 'coverage'}
+0.0 {'bound': 'lifecycle_creates', 'shape': 'newest_sig'}
+0.0 {'bound': 'lifecycle_creates', 'shape': 'oldest_covered'}
+0.0 {'bound': 'lifecycle_rollup', 'shape': 'newest_sig'}
+0.0 {'bound': 'lifecycle_rollup', 'shape': 'oldest_covered'}
+0.0 {'bound': 'no_card', 'shape': 'coverage'}
+0.0 {'bound': 'no_card', 'shape': 'newest_sig'}
+0.0 {'bound': 'no_card', 'shape': 'oldest_covered'}
+0.0 {'bound': 'slot_floor_only', 'shape': 'coverage'}
+0.0 {'bound': 'slot_floor_only', 'shape': 'newest_sig'}
+0.0 {'bound': 'slot_floor_only', 'shape': 'oldest_covered'}
+0.0 {'bound': 'tripped', 'shape': 'coverage'}
+0.0 {'bound': 'tripped', 'shape': 'newest_sig'}
+0.0 {'bound': 'tripped', 'shape': 'oldest_covered'}
+0.0 {'bound': 'unanchored', 'shape': 'newest_sig'}
+0.0 {'bound': 'unanchored', 'shape': 'oldest_covered'}
+0.0 {'bound': 'zero_confirm', 'shape': 'newest_sig'}
+0.0 {'bound': 'zero_confirm', 'shape': 'oldest_covered'}
+
+-- run 2026-10-05T08:49:03Z prod prometheus
+PROMQL: sum by (shape,outcome,lane) (increase(st_indexer_ch_query_failures_total{namespace="trenchers",shape=~"coverage_lookup|terminal_completeness"}[24h]))
+682.203 {'lane': 'background', 'shape': 'coverage_lookup'}
+
+-- run 2026-10-05T08:49:04Z prod prometheus
+PROMQL: sum by (shape) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape=~"coverage_lookup|terminal_completeness|mint_daily_counters"}[24h]))
+232211.341 {'shape': 'terminal_completeness'}
+147948.693 {'shape': 'mint_daily_counters'}
+39229.169 {'shape': 'coverage_lookup'}
+
+-- run 2026-10-05T08:49:05Z prod prometheus
+PROMQL: sum by (cache,outcome) (increase(st_indexer_ch_cache_requests_total{namespace="trenchers"}[24h]))
+19521.569 {'cache': 'chart_probe_negative'}
+7703.542 {'cache': 'search_unknown_mint'}
+
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"kind":"cancelled","lane":"background","shape":"coverage_lookup"},"value":[1791190382.342,"682.2511404348339"]},{"metric":{"kind":"cancelled","lane":"background","shape":"mint_daily_counters"},"value":[1791190382.342,"7.001625392886683"]},{"metric":{"kind":"server_timeout","lane":"background","shape":"mint_daily_counters"},"value":[1791190382.342,"1.00036469730124"]}]}}

@@ -218,6 +218,8 @@ When a deliverable settles a point, `final-production-clickhouse.md` (the living
 
 ## 6. Starting hypotheses
 
+> **Results so far (2026-10-05, `workload-map.md`):** H1 refuted (the counters rebuild is 99.9 % post-write verification; the gate causes 24 calls/day). H2 partly (exec fee is triggered when the coverage sweep settles a mint, and re-reads a total ingestion already computed). H3 confirmed for terminal completeness and tokens born live; the larger cost was a pool probe nobody had costed (8.1 TB). H11 refuted (monitoring is 31 GB/day; the ops lane is ad-hoc ops MCP scans). The "36.5 % refused" criterion in §1 counts a door that is closed by construction and needs redefining. H4 to H10 and H12 are not yet tested.
+
 From the brief's "important existing findings" and today's lane split. These are evidence to test, not conclusions. Each names the test that settles it.
 
 | # | Hypothesis | Evidence today | The test (step) | If true |

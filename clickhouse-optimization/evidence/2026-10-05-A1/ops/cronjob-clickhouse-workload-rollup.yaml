@@ -1,0 +1,118 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+  creationTimestamp: "2026-09-16T14:28:30Z"
+  generation: 3
+  name: clickhouse-workload-rollup
+  namespace: trenchers
+  resourceVersion: "47608803"
+  uid: 2b745b93-871c-4f6c-9985-c2081639834f
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata: {}
+    spec:
+      activeDeadlineSeconds: 600
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: clickhouse-workload-rollup
+        spec:
+          containers:
+          - args:
+            - |
+              set -eu
+              ch() {
+                clickhouse-client \
+                  --host clickhouse.trenchers.svc.cluster.local --port 9000 \
+                  --multiquery --receive_timeout 300 --send_timeout 300 \
+                  --history_file /dev/null "$@"
+              }
+              ch --queries-file /sql/schema.sql
+              ch --param_window_hours="${ROLLUP_WINDOW_HOURS:-26}" --queries-file /sql/rollup.sql
+              ch -q "SELECT 'rolled', (SELECT max(hour) FROM ops.ch_query_shapes_hourly) AS latest_hour, (SELECT count() FROM ops.ch_query_shapes_hourly) AS shape_rows"
+              # Scoreboard (unit P4a): hourly folds, then 15 and 16 once
+              # per day for yesterday's trades partition. Each daily pair
+              # runs only while ITS measure is absent for yesterday, so
+              # it costs one ~10 s pass a day, a failed pair is retried
+              # next hour on its own, and neither fails the hourly folds.
+              ch --param_window_hours="${ROLLUP_WINDOW_HOURS:-26}" --queries-file /sql/scoreboard.sql
+              day=$(ch -q "SELECT toString(yesterday())")
+              for pair in forked:forked_signatures dups:dup_rows_sig_evt; do
+                file=${pair%%:*}; measure=${pair#*:}
+                have=$(ch -q "SELECT count() FROM ops.ch_scoreboard_daily WHERE day = yesterday() AND measure = '$measure'")
+                if [ "$have" = "0" ]; then
+                  ch --param_day="$day" --queries-file "/sql/scoreboard_daily_$file.sql" \
+                    || echo "scoreboard daily $file for $day failed; retried next run"
+                fi
+              done
+              ch -q "SELECT 'scoreboard', (SELECT max(hour) FROM ops.ch_scoreboard_reads_hourly) AS latest_hour, (SELECT max(day) FROM ops.ch_scoreboard_daily) AS latest_day"
+            command:
+            - /bin/sh
+            - -c
+            env:
+            - name: CLICKHOUSE_USER
+              valueFrom:
+                  key: CLICKHOUSE_USER
+                  optional: true
+              valueFrom:
+            - name: HOME
+              value: /tmp
+            - name: ROLLUP_WINDOW_HOURS
+              value: "26"
+            image: docker.io/clickhouse/clickhouse-server:24.8.14.39
+            imagePullPolicy: IfNotPresent
+            name: rollup
+            resources:
+              limits:
+                cpu: 500m
+                memory: 256Mi
+              requests:
+                cpu: 20m
+                memory: 64Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+              readOnlyRootFilesystem: true
+            terminationMessagePath: /dev/termination-log
+            terminationMessagePolicy: File
+            volumeMounts:
+            - mountPath: /sql
+              name: sql
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          dnsPolicy: ClusterFirst
+          nodeSelector:
+            agentpool: apparm
+          restartPolicy: Never
+          schedulerName: default-scheduler
+          securityContext:
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+          - configMap:
+              defaultMode: 420
+              name: clickhouse-workload-rollup-sql
+            name: sql
+          - emptyDir:
+              sizeLimit: 16Mi
+            name: tmp
+      ttlSecondsAfterFinished: 3600
+  schedule: 20 * * * *
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  suspend: false
+status:
+  lastScheduleTime: "2026-10-05T08:20:00Z"
+  lastSuccessfulTime: "2026-10-05T08:20:05Z"

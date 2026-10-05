@@ -1,0 +1,20 @@
+-- SQL: SELECT toDate(block_time) d, count() n, round(countIf(network_fee_lamports>0)/count()*100,1) pct_with_network_fee, round(sum(network_fee_lamports+counted_tip_lamports+router_fee_gross_lamports)/1e9,1) legs_sol_gross FROM pulse.trades WHERE _partition_id IN ('20260914','20260915','20260916','20260917','20261003') GROUP BY d ORDER BY d LIMIT 10
+2026-09-14	19571273	0	0
+2026-09-15	18967773	0	0
+2026-09-16	17533392	19.8	499
+2026-09-17	18420892	95.7	12488.1
+2026-10-03	21344650	99.9	21407.6
+-- SQL: SELECT mint, ver, global_fees_paid_lamports/1e9 fee_sol, _part FROM pulse.token_card WHERE chain='solana' AND mint='AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto' ORDER BY ver DESC LIMIT 10
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152974281164995089	0.000015	all_1066471_1071705_882
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152973181653526604	0	all_1050788_1066470_601
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152972082141730481	0	all_910159_1040611_1489
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152951191421033270	0	all_844349_910158_1719
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152947892886083895	0	all_710928_844348_7505
+AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto	1152945693862779121	0	all_1_710927_13257
+-- SQL: SELECT event_time, read_rows, round(read_bytes/1e9,1) gb, query_duration_ms ms, exception_code FROM system.query_log WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' AND position(query,'AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto')>0 ORDER BY event_time LIMIT 20
+2026-10-04 11:23:36	235734395	31.2	58141	0
+2026-10-04 19:31:42	238313749	31.5	59594	0
+2026-10-04 19:44:27	238411164	31.5	55632	0
+2026-10-04 23:27:30	239576175	31.6	56887	0
+-- SQL (mints whose bound starts before fee legs existed, 2026-09-16): SELECT count() mints_min_age_14d, round(sum(b)/1e12,2) tb, sum(c) calls FROM (SELECT extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') mint, count() c, sum(read_bytes) b, any(toUInt32OrZero(extract(query,'toDateTime64\\((\\d+)'))) t FROM system.query_log WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' GROUP BY mint HAVING t < toUnixTimestamp(toDateTime('2026-09-16 00:00:00')))
+419	4.16	823

@@ -1,0 +1,15 @@
+-- run 2026-10-05T08:56:31Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) AS d, countIf(normalized_query_hash = 609493496697812899) AS pool_calls, round(sumIf(read_bytes, normalized_query_hash = 609493496697812899)/1e12,2) AS pool_tb, countIf(normalized_query_hash = 609493496697812899 AND exception_code=159) AS pool_159, uniqExactIf(extract(query, 'mint = \'(\\w+)\''), normalized_query_hash = 609493496697812899) AS pool_mints, countIf(normalized_query_hash = 6421796252461947740) AS unfloored_calls, round(sumIf(read_bytes, normalized_query_hash = 6421796252461947740)/1e12,2) AS unfloored_tb, countIf(normalized_query_hash = 9357563112033748167) AS completeness_calls
+FROM system.query_log
+WHERE event_date >= today()-8 AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash IN (609493496697812899, 6421796252461947740, 9357563112033748167)
+GROUP BY d ORDER BY d LIMIT 12
+-- output:
+   ┌──────────d─┬─pool_calls─┬─pool_tb─┬─pool_159─┬─pool_mints─┬─unfloored_calls─┬─unfloored_tb─┬─completeness_calls─┐
+1. │ 2026-09-29 │          0 │       0 │        0 │          0 │            4128 │          3.6 │             125189 │
+2. │ 2026-09-30 │        498 │    0.81 │       60 │        150 │            2344 │         2.05 │             228949 │
+3. │ 2026-10-01 │       1343 │    2.78 │      241 │        216 │           18476 │        16.39 │             212008 │
+4. │ 2026-10-02 │       1516 │    3.54 │      256 │        245 │            1080 │         0.97 │             192462 │
+5. │ 2026-10-03 │       1489 │     3.8 │      344 │        257 │             972 │         0.88 │             272064 │
+6. │ 2026-10-04 │       2128 │    6.06 │      498 │        381 │             748 │         0.69 │             228005 │
+7. │ 2026-10-05 │       1215 │    3.16 │      291 │        297 │             389 │         0.36 │              82267 │
+   └────────────┴────────────┴─────────┴──────────┴────────────┴─────────────────┴──────────────┴────────────────────┘

@@ -1,0 +1,125 @@
+-- run 2026-10-05T08:47:09Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, user, client_name, substring(http_user_agent,1,40) ua, interface, toString(initial_address) ia, log_comment = '' AS empty_lc, extract(log_comment,'lane=(\w+)') lane_lc, query_kind, count() n, round(sum(read_bytes)/1e9,1) gb, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date >= '2026-10-02' AND event_time >= '2026-10-02 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type != 'QueryStart' AND (user != 'trenchers' OR log_comment = '' OR extract(log_comment,'lane=(\w+)') IN ('ops','ai','')) GROUP BY ALL ORDER BY d, gb DESC LIMIT 120 FORMAT PrettyCompactMonoBlock
+-- output:
+     ┌──────────d─┬─user───────┬─client_name───────┬─ua───────────────────────────────────────┬─interface─┬─ia──────────────────┬─empty_lc─┬─lane_lc─┬─query_kind─┬──────n─┬──────gb─┬─hashes─┐
+  1. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        1 │         │ Select     │ 294751 │ 25830.9 │    191 │
+  2. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::1                 │        1 │         │ Select     │    167 │   104.5 │    107 │
+  3. │ 2026-10-02 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.1.36  │        1 │         │ Select     │   1398 │    60.6 │     14 │
+  4. │ 2026-10-02 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.172 │        1 │         │ Select     │     25 │    40.5 │     25 │
+  5. │ 2026-10-02 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.161 │        0 │ ai      │ Select     │    335 │    37.4 │      9 │
+  6. │ 2026-10-02 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.160 │        1 │         │ Select     │   1347 │    32.3 │     12 │
+  7. │ 2026-10-02 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.1.2   │        0 │ ai      │ Select     │    162 │    14.6 │      6 │
+  8. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.5   │        0 │         │ Insert     │     20 │    10.3 │     11 │
+  9. │ 2026-10-02 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.167 │        0 │ ai      │ Select     │     84 │       8 │      6 │
+ 10. │ 2026-10-02 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.128 │        1 │         │ Select     │     28 │     6.7 │     28 │
+ 11. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        1 │         │ Insert     │  66126 │     3.1 │     36 │
+ 12. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.16  │        0 │         │ Insert     │      6 │     2.9 │      6 │
+ 13. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        0 │ ops     │ Insert     │     12 │     1.1 │      2 │
+ 14. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        0 │         │ Insert     │     15 │     0.9 │     10 │
+ 15. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        0 │         │ Insert     │      9 │     0.7 │      9 │
+ 16. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.24  │        0 │         │ Insert     │     12 │     0.7 │      6 │
+ 17. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.113 │        0 │ ops     │ Insert     │      8 │     0.7 │      2 │
+ 18. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.6   │        0 │         │ Insert     │      9 │     0.7 │      9 │
+ 19. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        0 │         │ Insert     │      9 │     0.6 │      9 │
+ 20. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.27  │        0 │         │ Insert     │      6 │     0.4 │      6 │
+ 21. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.28  │        0 │         │ Insert     │      6 │     0.3 │      6 │
+ 22. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.33  │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 23. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.177 │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 24. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.164 │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 25. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.162 │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 26. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.29  │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 27. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.13  │        0 │         │ Insert     │      6 │     0.2 │      6 │
+ 28. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        0 │ ops     │ Select     │    211 │     0.1 │      8 │
+ 29. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.162 │        0 │         │ Create     │     14 │       0 │     14 │
+ 30. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.13  │        1 │         │ Select     │      1 │       0 │      1 │
+ 31. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::1                 │        1 │         │ System     │      1 │       0 │      1 │
+ 32. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.16  │        1 │         │ Select     │      1 │       0 │      1 │
+ 33. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.27  │        0 │         │ Create     │     14 │       0 │     14 │
+ 34. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.113 │        0 │ ops     │ Select     │    143 │       0 │      8 │
+ 35. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.164 │        1 │         │ Select     │      1 │       0 │      1 │
+ 36. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.6   │        1 │         │ Select     │      5 │       0 │      4 │
+ 37. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.13  │        0 │         │ Create     │     14 │       0 │     14 │
+ 38. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.6   │        0 │         │ Alter      │      1 │       0 │      1 │
+ 39. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.29  │        0 │         │ Create     │     14 │       0 │     14 │
+ 40. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.162 │        1 │         │ Select     │      1 │       0 │      1 │
+ 41. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.5   │        0 │         │ Alter      │      2 │       0 │      1 │
+ 42. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        0 │         │ Alter      │      1 │       0 │      1 │
+ 43. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.24  │        1 │         │ Select     │      2 │       0 │      1 │
+ 44. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.33  │        0 │         │ Create     │     14 │       0 │     14 │
+ 45. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::1                 │        1 │         │ Explain    │      7 │       0 │      6 │
+ 46. │ 2026-10-02 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.128 │        1 │         │ None       │      1 │       0 │      1 │
+ 47. │ 2026-10-02 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        1 │         │ Alter      │   1380 │       0 │      2 │
+ 48. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.177 │        0 │         │ Create     │     14 │       0 │     14 │
+ 49. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.16  │        0 │         │ Create     │     14 │       0 │     14 │
+ 50. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        1 │         │ Select     │      5 │       0 │      4 │
+ 51. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.28  │        1 │         │ Select     │      1 │       0 │      1 │
+ 52. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        1 │         │ Select     │      6 │       0 │      4 │
+ 53. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::1                 │        1 │         │ Describe   │      1 │       0 │      1 │
+ 54. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.24  │        0 │         │ Create     │     28 │       0 │     14 │
+ 55. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.33  │        1 │         │ Select     │      1 │       0 │      1 │
+ 56. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.164 │        0 │         │ Create     │     14 │       0 │     14 │
+ 57. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.5   │        0 │         │ Create     │     34 │       0 │     17 │
+ 58. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.6   │        0 │         │ Create     │     17 │       0 │     17 │
+ 59. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        1 │         │ Select     │      5 │       0 │      4 │
+ 60. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        0 │         │ Create     │     17 │       0 │     17 │
+ 61. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        0 │         │ Alter      │      1 │       0 │      1 │
+ 62. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        0 │         │ Create     │     31 │       0 │     18 │
+ 63. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.28  │        0 │         │ Create     │     14 │       0 │     14 │
+ 64. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.29  │        1 │         │ Select     │      1 │       0 │      1 │
+ 65. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.177 │        1 │         │ Select     │      1 │       0 │      1 │
+ 66. │ 2026-10-02 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.172 │        1 │         │ None       │      2 │       0 │      2 │
+ 67. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.5   │        1 │         │ Select     │     10 │       0 │      4 │
+ 68. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.27  │        1 │         │ Select     │      1 │       0 │      1 │
+ 69. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        0 │         │ Create     │     17 │       0 │     17 │
+ 70. │ 2026-10-02 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        0 │         │ Alter      │      1 │       0 │      1 │
+ 71. │ 2026-10-03 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.172 │        1 │         │ Select     │    691 │   376.5 │    508 │
+ 72. │ 2026-10-03 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.128 │        1 │         │ Select     │    596 │   332.6 │    463 │
+ 73. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.167 │        0 │ ai      │ Select     │    538 │    64.2 │      9 │
+ 74. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::1                 │        1 │         │ Select     │    116 │    52.2 │    114 │
+ 75. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.161 │        0 │ ai      │ Select     │    332 │    35.3 │      9 │
+ 76. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.14  │        0 │ ai      │ Select     │    292 │    34.3 │      9 │
+ 77. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.1.34  │        0 │ ai      │ Select     │    156 │    15.9 │      9 │
+ 78. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.159 │        0 │ ai      │ Select     │    116 │    14.6 │      9 │
+ 79. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.162 │        0 │ ai      │ Select     │     81 │     8.1 │      6 │
+ 80. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.1.24  │        0 │ ai      │ Select     │     72 │     6.9 │      6 │
+ 81. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.27  │        0 │         │ Insert     │     20 │     6.6 │     11 │
+ 82. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        0 │         │ Insert     │      9 │     3.2 │      9 │
+ 83. │ 2026-10-03 │ trenchers  │                   │                                          │         2 │ ::ffff:10.224.0.160 │        0 │ ai      │ Select     │     28 │     2.7 │      9 │
+ 84. │ 2026-10-03 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        0 │ ops     │ Insert     │     26 │     1.9 │      2 │
+ 85. │ 2026-10-03 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.110 │        0 │ ops     │ Insert     │     18 │     1.8 │      2 │
+ 86. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.161 │        0 │         │ Insert     │     18 │     1.6 │      9 │
+ 87. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.20  │        0 │         │ Insert     │     18 │     1.4 │      9 │
+ 88. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.163 │        0 │         │ Insert     │     18 │     1.4 │      9 │
+ 89. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.24  │        0 │         │ Insert     │     18 │     1.2 │      9 │
+ 90. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.160 │        0 │         │ Insert     │      9 │       1 │      9 │
+ 91. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.170 │        0 │         │ Insert     │      9 │     0.8 │      9 │
+ 92. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.175 │        0 │         │ Insert     │      9 │     0.8 │      9 │
+ 93. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.162 │        0 │         │ Insert     │      9 │     0.8 │      9 │
+ 94. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.16  │        0 │         │ Insert     │      9 │     0.7 │      9 │
+ 95. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.6   │        0 │         │ Insert     │      9 │     0.7 │      9 │
+ 96. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        0 │         │ Insert     │      9 │     0.6 │      9 │
+ 97. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        0 │         │ Insert     │      9 │     0.6 │      9 │
+ 98. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.33  │        0 │         │ Insert     │      9 │     0.6 │      9 │
+ 99. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.34  │        0 │         │ Insert     │      9 │     0.6 │      9 │
+100. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.168 │        0 │         │ Insert     │      9 │     0.6 │      9 │
+101. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.32  │        0 │         │ Insert     │      9 │     0.5 │      9 │
+102. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.31  │        0 │         │ Insert     │      9 │     0.5 │      9 │
+103. │ 2026-10-03 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.125 │        0 │ ops     │ Insert     │      4 │     0.4 │      2 │
+104. │ 2026-10-03 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.101 │        0 │ ops     │ Select     │    427 │     0.2 │      8 │
+105. │ 2026-10-03 │ trenchers  │                   │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os │         2 │ ::ffff:10.224.0.110 │        0 │ ops     │ Select     │    324 │     0.1 │      8 │
+106. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.24  │        1 │         │ Select     │     10 │       0 │      4 │
+107. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.30  │        1 │         │ Select     │      5 │       0 │      4 │
+108. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.170 │        1 │         │ Select     │      5 │       0 │      4 │
+109. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.33  │        1 │         │ Select     │      5 │       0 │      4 │
+110. │ 2026-10-03 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.128 │        1 │         │ Show       │      1 │       0 │      1 │
+111. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.168 │        0 │         │ Alter      │      1 │       0 │      1 │
+112. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.34  │        0 │         │ Alter      │      1 │       0 │      1 │
+113. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.25  │        0 │         │ Alter      │      1 │       0 │      1 │
+114. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.16  │        0 │         │ Alter      │      1 │       0 │      1 │
+115. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.163 │        0 │         │ Create     │     34 │       0 │     17 │
+116. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.20  │        0 │         │ Create     │     34 │       0 │     17 │
+117. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.1.3   │        0 │         │ Alter      │      1 │       0 │      1 │
+118. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.160 │        0 │         │ Create     │     17 │       0 │     17 │
+119. │ 2026-10-03 │ trenchers  │ ClickHouse client │                                          │         1 │ ::ffff:10.224.0.161 │        1 │         │ Select     │     10 │       0 │      4 │
+120. │ 2026-10-03 │ ops_mcp_ro │                   │                                          │         2 │ ::ffff:10.224.0.128 │        0 │         │ Select     │      1 │       0 │      1 │
+     └──────────d─┴─user───────┴─client_name───────┴─ua───────────────────────────────────────┴─interface─┴─ia──────────────────┴─empty_lc─┴─lane_lc─┴─query_kind─┴──────n─┴──────gb─┴─hashes─┘

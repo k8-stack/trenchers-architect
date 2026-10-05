@@ -1,0 +1,16 @@
+### SQL (2026-10-05T08:56:02Z):
+
+WITH q AS (SELECT extract(query,'WHERE mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') mint, count() calls, countIf(exception_code=0) ok, sum(read_bytes) b FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY mint),
+     t AS (SELECT mint, sum(trades) trades FROM pulse.mint_daily WHERE day IN ('2026-10-04','2026-10-05') AND mint IN (SELECT mint FROM q) GROUP BY mint)
+SELECT multiIf(t.trades=0,'a 0 trades', t.trades<10,'b 1-9', t.trades<100,'c 10-99', t.trades<1000,'d 100-999', t.trades<10000,'e 1k-10k','f >=10k') trades_on_1004_1005, count() mints, sum(q.calls) calls, round(sum(q.b)/1e12,2) tb, sum(t.trades) trades_sum, round(sum(q.calls)/count(),2) calls_per_mint
+FROM q LEFT JOIN t ON q.mint=t.mint GROUP BY trades_on_1004_1005 ORDER BY trades_on_1004_1005 LIMIT 10
+--- output:
+   ┌─trades_on_1004_1005─┬─mints─┬─calls─┬────tb─┬─trades_sum─┬─calls_per_mint─┐
+1. │ a 0 trades          │   241 │   331 │  0.22 │          0 │           1.37 │
+2. │ b 1-9               │  1442 │  1680 │  1.23 │       6545 │           1.17 │
+3. │ c 10-99             │  4611 │  5097 │   2.7 │     199073 │           1.11 │
+4. │ d 100-999           │  5092 │  6190 │  6.16 │    1872689 │           1.22 │
+5. │ e 1k-10k            │  3473 │  5674 │ 10.96 │    9556828 │           1.63 │
+6. │ f >=10k             │   235 │  1054 │  5.15 │    6338721 │           4.49 │
+   └─────────────────────┴───────┴───────┴───────┴────────────┴────────────────┘
+

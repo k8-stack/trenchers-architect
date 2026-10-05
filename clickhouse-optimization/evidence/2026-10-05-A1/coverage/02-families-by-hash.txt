@@ -1,0 +1,135 @@
+-- run 2026-10-05T08:46:13Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, 'shape=(\\w+)') AS shape, extract(log_comment, 'lane=(\\w+)') AS lane, normalized_query_hash AS h, arrayStringConcat(tables, ',') AS tbls, count() AS calls, countIf(type='QueryFinish') AS ok, countIf(type!='QueryFinish') AS failed, round(sum(read_bytes)/1e9,1) AS gb, round(sumIf(read_bytes, type!='QueryFinish')/1e9,1) AS gb_failed, round(avg(read_rows)) AS rows_call, round(avg(result_rows),2) AS res_rows, quantilesExact(0.5,0.95,0.99)(query_duration_ms) AS p, substring(any(normalizeQuery(query)),1,330) AS q
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toStartOfHour(now()) - INTERVAL 24 HOUR AND event_time < toStartOfHour(now())
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select'
+  AND (extract(log_comment, 'shape=(\\w+)') IN ('coverage_lookup','terminal_completeness') OR has(tables,'pulse.coverage'))
+GROUP BY shape, lane, h, tbls ORDER BY gb DESC LIMIT 40 FORMAT Vertical
+-- output:
+Row 1:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         609493496697812899
+tbls:      pulse.trades
+calls:     2936
+ok:        2236
+failed:    700
+gb:        8117.6
+gb_failed: 3563.4
+rows_call: 43660161
+res_rows:  0.76
+p:         [2267,5001,5006]
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = ? AND pool = ? AND slot >= ? AND block_time >= toDateTime64(?..) SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_
+
+Row 2:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         6421796252461947740
+tbls:      pulse.trades
+calls:     912
+ok:        912
+failed:    0
+gb:        842
+gb_failed: 0
+rows_call: 17454428
+res_rows:  1
+p:         [993,1488,1916]
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHERE mint = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, `?` = ?, max_execution_time = ? FORMAT RowBinary 
+
+Row 3:
+──────
+shape:     terminal_completeness
+lane:      interactive
+h:         9357563112033748167
+tbls:      pulse.coverage
+calls:     233453
+ok:        233453
+failed:    0
+gb:        527.4
+gb_failed: 0
+rows_call: 40616
+res_rows:  0.31
+p:         [3,8,14]
+q:         SELECT birth_slot, have_from, have_to, reached_birth FROM pulse.coverage WHERE mint = ? ORDER BY updated_at DESC LIMIT ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, max_execution_time = ? FORMAT RowBinary 
+
+Row 4:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         18155510452545523578
+tbls:      pulse.coverage
+calls:     9228
+ok:        9228
+failed:    0
+gb:        21.4
+gb_failed: 0
+rows_call: 40565
+res_rows:  0.72
+p:         [5,16,35]
+q:         SELECT slot FROM ( SELECT have_from AS slot FROM pulse.coverage WHERE mint = ? ORDER BY updated_at DESC LIMIT ? ) WHERE slot > ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, `?` = ?, max_execution_time = ? FORMAT RowBinary 
+
+Row 5:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         12984914113831991533
+tbls:      pulse.coverage
+calls:     7096
+ok:        7096
+failed:    0
+gb:        16.6
+gb_failed: 0
+rows_call: 40396
+res_rows:  1
+p:         [6,12,23]
+q:         SELECT argMaxIf(birth_slot, updated_at, birth_slot > ?) AS known_birth, groupUniqArrayIf(birth_slot, reached_birth = ? AND birth_slot > ?) AS reached_births FROM pulse.coverage WHERE mint = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, 
+
+Row 6:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         16389557400168765737
+tbls:      pulse.trades
+calls:     2
+ok:        2
+failed:    0
+gb:        1.9
+gb_failed: 0
+rows_call: 18082348
+res_rows:  1
+p:         [620,620,620]
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = ? AND pool = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, `?` = ?, 
+
+Row 7:
+──────
+shape:     coverage_lookup
+lane:      background
+h:         15163968441040966627
+tbls:      pulse.trades
+calls:     18914
+ok:        18914
+failed:    0
+gb:        0.4
+gb_failed: 0
+rows_call: 387
+res_rows:  1
+p:         [4,6,11]
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHERE mint = ? AND slot >= ? AND block_time >= toDateTime64(?..) SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, `?` = ?, max
+
+Row 8:
+──────
+shape:     
+lane:      
+h:         15900994503927896980
+tbls:      pulse.coverage
+calls:     1
+ok:        1
+failed:    0
+gb:        0
+gb_failed: 0
+rows_call: 128823
+res_rows:  4
+p:         [7,7,7]
+q:         SELECT mint, min(have_from) AS have_from FROM pulse.coverage WHERE mint IN (?..) GROUP BY mint LIMIT ?

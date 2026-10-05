@@ -1,0 +1,26 @@
+-- run 2026-10-05T08:47:44Z prod clickhouse-0 --readonly 1
+SELECT count() AS pairs, uniqExact(mint) AS mints, sum(c) AS total_calls, quantilesExact(0.5,0.95,1)(c) AS calls_per_pair_p50_p95_max, sum(t159) AS timeouts, countIf(okc=0) AS pairs_never_answered, sumIf(c, okc=0) AS calls_on_never_answered, round(sumIf(g, okc=0),1) AS gb_never_answered, sumIf(c, c>=10) AS calls_from_pairs_10plus, countIf(c>=10) AS pairs_10plus, countIf(c=1) AS pairs_once, sum(floors) AS sum_distinct_floors, countIf(res0>0) AS pairs_with_empty_answer, sum(res0) AS calls_empty_answer
+FROM (
+WITH extract(query, 'mint = \'(\\w+)\'') AS mint, extract(query, 'pool = \'(\\w+)\'') AS pool
+SELECT mint, pool, count() AS c, countIf(type='QueryFinish') AS okc, countIf(exception_code=159) AS t159, sum(read_bytes)/1e9 AS g, uniqExact(extract(query,'slot >= (\\d+)')) AS floors, countIf(type='QueryFinish' AND result_rows=0) AS res0
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash = 609493496697812899
+GROUP BY mint, pool) FORMAT Vertical
+-- output:
+Row 1:
+──────
+pairs:                      537
+mints:                      459
+total_calls:                2936
+calls_per_pair_p50_p95_max: [4,17,33]
+timeouts:                   700
+pairs_never_answered:       83
+calls_on_never_answered:    509
+gb_never_answered:          2704
+calls_from_pairs_10plus:    1290
+pairs_10plus:               85
+pairs_once:                 102
+sum_distinct_floors:        547
+pairs_with_empty_answer:    0
+calls_empty_answer:         0

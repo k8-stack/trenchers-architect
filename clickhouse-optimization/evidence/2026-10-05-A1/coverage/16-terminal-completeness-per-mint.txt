@@ -1,0 +1,26 @@
+-- run 2026-10-05T08:51:51Z prod clickhouse-0 --readonly 1
+SELECT count() AS mints, sum(c) AS total_calls, quantilesExact(0.5,0.9,0.95,0.99,1)(c) AS calls_per_mint_p50_p90_p95_p99_max, sum(z) AS calls_zero_rows, round(sum(z)/sum(c),4) AS frac_zero_rows, countIf(z=c) AS mints_always_absent, sumIf(c, z=c) AS calls_on_always_absent, countIf(z=0) AS mints_always_row, sumIf(c, z=0) AS calls_on_always_row, countIf(z>0 AND z<c) AS mints_both, sumIf(c, z>0 AND z<c) AS calls_on_both, sum(flips) AS total_rowcount_flips, sumIf(c, c>=100) AS calls_from_mints_100plus, countIf(c>=100) AS mints_100plus, countIf(c=1) AS mints_once
+FROM (
+ SELECT mint, count() AS c, countIf(result_rows=0) AS z, length(arrayFilter(x -> x != 0, arrayDifference(arrayMap(x -> toInt64(x.2), arraySort(groupArray((t, result_rows))))))) AS flips
+ FROM (SELECT extract(query, 'mint = \'(\\w+)\'') AS mint, event_time_microseconds AS t, result_rows FROM system.query_log
+  WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type = 'QueryFinish' AND normalized_query_hash = 9357563112033748167)
+ GROUP BY mint) FORMAT Vertical
+-- output:
+Row 1:
+──────
+mints:                              63714
+total_calls:                        233453
+calls_per_mint_p50_p90_p95_p99_max: [2,7,8,18,280]
+calls_zero_rows:                    161935
+frac_zero_rows:                     0.6937
+mints_always_absent:                25654
+calls_on_always_absent:             148517
+mints_always_row:                   27123
+calls_on_always_row:                59099
+mints_both:                         10937
+calls_on_both:                      25837
+total_rowcount_flips:               10937
+calls_from_mints_100plus:           17502
+mints_100plus:                      95
+mints_once:                         24110

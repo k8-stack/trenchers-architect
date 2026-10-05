@@ -1,0 +1,16 @@
+-- run 2026-10-05T08:54:53Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'mint = \'(\\w+)\'') AS mint, count() AS c, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)/1e6,1) AS mrows, min(event_time) AS first, max(event_time) AS last
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash = 6421796252461947740
+GROUP BY mint ORDER BY c DESC LIMIT 8
+-- output:
+   ┌─mint─────────────────────────────────────────┬─c─┬──gb─┬─mrows─┬───────────────first─┬────────────────last─┐
+1. │ Dqdshp9irA9fhXkBpi5GaMUk3HEf3aTevVim94S3Hj2m │ 7 │ 5.8 │  15.6 │ 2026-10-04 08:27:03 │ 2026-10-05 00:06:58 │
+2. │ 7Mnw1zEEQFmbvxfpkXXPtEhgPYQEKyggB5fHQa8Cpump │ 7 │ 6.4 │  17.3 │ 2026-10-05 04:06:17 │ 2026-10-05 05:35:30 │
+3. │ EMtAUZbc2jxcaFSugkVxzenTH9xsUpbcEpSuksWPpump │ 6 │ 5.8 │  18.3 │ 2026-10-05 04:36:02 │ 2026-10-05 05:24:01 │
+4. │ 24U9gS3SWcTNKToRByDmHvhAHdDsHZHYNqsgo9fM1AMa │ 6 │ 5.8 │  18.1 │ 2026-10-04 11:20:22 │ 2026-10-05 04:26:39 │
+5. │ AYwaCM76BqenzEUFMbtZoggDPgJtCMzzKf23TgYzBFmo │ 5 │   4 │    15 │ 2026-10-05 04:39:51 │ 2026-10-05 05:23:59 │
+6. │ HdTtPXSzETdTymYfrnar9AepUEaxRwFoPDRPW9sUs35b │ 5 │ 4.3 │  16.1 │ 2026-10-04 09:07:49 │ 2026-10-04 10:38:55 │
+7. │ 3ATzi7o1pfpJE2g7zBMJhT3g3UunJQmEZvMrpMp7YnYr │ 5 │ 4.7 │  17.7 │ 2026-10-04 08:00:35 │ 2026-10-04 12:25:41 │
+8. │ B2F6FvjKcvTw9hVLZh2bHqvW3Es526RiNE2aGiLYpump │ 5 │ 4.9 │  18.4 │ 2026-10-05 04:01:34 │ 2026-10-05 05:22:51 │
+   └──────────────────────────────────────────────┴───┴─────┴───────┴─────────────────────┴─────────────────────┘

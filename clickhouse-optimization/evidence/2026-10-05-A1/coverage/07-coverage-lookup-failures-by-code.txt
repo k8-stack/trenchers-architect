@@ -1,0 +1,17 @@
+-- run 2026-10-05T08:47:25Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash AS h, type, exception_code, count() AS n, round(sum(read_bytes)/1e9,1) AS gb, quantileExact(0.5)(query_duration_ms) AS p50ms, max(query_duration_ms) AS maxms, any(substring(exception,1,160)) AS ex
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND extract(log_comment, 'shape=(\\w+)') IN ('coverage_lookup','terminal_completeness')
+GROUP BY h, type, exception_code ORDER BY h, n DESC LIMIT 40
+-- output:
+   ┌────────────────────h─┬─type─────────────────────┬─exception_code─┬──────n─┬─────gb─┬─p50ms─┬─maxms─┬─ex────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │   609493496697812899 │ QueryFinish              │              0 │   2236 │ 4554.2 │  1621 │  4999 │                                                                                                                                               │
+2. │   609493496697812899 │ ExceptionWhileProcessing │            159 │    700 │ 3563.4 │  5000 │  5569 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.000341249 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build)) │
+3. │  6421796252461947740 │ QueryFinish              │              0 │    912 │    842 │   993 │  4274 │                                                                                                                                               │
+4. │  9357563112033748167 │ QueryFinish              │              0 │ 233453 │  527.4 │     3 │   312 │                                                                                                                                               │
+5. │ 12984914113831991533 │ QueryFinish              │              0 │   7096 │   16.6 │     6 │   266 │                                                                                                                                               │
+6. │ 15163968441040966627 │ QueryFinish              │              0 │  18914 │    0.4 │     4 │   232 │                                                                                                                                               │
+7. │ 16389557400168765737 │ QueryFinish              │              0 │      2 │    1.9 │   620 │   620 │                                                                                                                                               │
+8. │ 18155510452545523578 │ QueryFinish              │              0 │   9228 │   21.4 │     5 │   663 │                                                                                                                                               │
+   └──────────────────────┴──────────────────────────┴────────────────┴────────┴────────┴───────┴───────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

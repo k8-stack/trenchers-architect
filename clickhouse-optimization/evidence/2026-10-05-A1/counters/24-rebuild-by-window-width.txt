@@ -1,0 +1,15 @@
+### SQL (2026-10-05T08:55:59Z):
+
+SELECT multiIf(w=0,'0 no floor/ceiling', d<1,'a <1 day', d<3,'b 1-3 d', d<7,'c 3-7 d', d<30,'d 7-30 d','e >=30 d') window_bucket, count() calls, uniqExact(mint) mints, countIf(exception_code=159) killed, round(sum(read_bytes)/1e12,2) tb, round(sumIf(read_bytes,exception_code=159)/1e12,2) tb_killed, round(avg(read_rows)/1e6,2) mrows_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95
+FROM (SELECT extract(query,'WHERE mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') mint, toUInt64OrZero(extract(query,'AND slot >= (\\d+)')) f, toUInt64OrZero(extract(query,'AND slot <= (\\d+) ORDER')) c, if(f>0 AND c>=f, c-f, 0) w, w/216000 d, read_bytes, read_rows, exception_code, query_duration_ms FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild')
+GROUP BY window_bucket ORDER BY window_bucket LIMIT 10
+--- output:
+   ┌─window_bucket──────┬─calls─┬─mints─┬─killed─┬────tb─┬─tb_killed─┬─mrows_call─┬───p50─┬───p95─┐
+1. │ 0 no floor/ceiling │   139 │   129 │      0 │  0.01 │         0 │       0.91 │     7 │   120 │
+2. │ a <1 day           │ 14590 │ 13036 │      0 │  0.84 │         0 │       0.36 │    12 │   295 │
+3. │ b 1-3 d            │   917 │   531 │     19 │     2 │      0.06 │      13.84 │  2106 │  8026 │
+4. │ c 3-7 d            │   636 │   275 │    162 │   3.5 │       1.2 │      35.66 │  7983 │ 15006 │
+5. │ d 7-30 d           │   913 │   338 │    537 │  5.51 │      3.92 │      45.73 │ 12000 │ 15769 │
+6. │ e >=30 d           │  2831 │   989 │   2157 │ 14.57 │        12 │      47.08 │ 15001 │ 60018 │
+   └────────────────────┴───────┴───────┴────────┴───────┴───────────┴────────────┴───────┴───────┘
+

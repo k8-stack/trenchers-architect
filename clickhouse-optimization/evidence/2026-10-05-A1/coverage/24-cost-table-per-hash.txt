@@ -1,0 +1,154 @@
+-- run 2026-10-05T08:52:59Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, 'shape=(\\w+)') AS shape, normalized_query_hash AS h, arrayStringConcat(tables, ',') AS tbl, count() AS calls, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)) AS rows_read_call, round(avg(read_bytes)/1e6,2) AS mb_call, round(avgIf(result_rows, type='QueryFinish'),3) AS rows_ret_call, quantilesExact(0.5,0.95,0.99)(query_duration_ms) AS p50_95_99_ms, countIf(exception_code=159) AS killed_159, countIf(type!='QueryFinish' AND exception_code!=159) AS other_fail, round(avg(ProfileEvents['SelectedParts']),1) AS parts_avg, quantileExact(0.95)(ProfileEvents['SelectedParts']) AS parts_p95, round(avg(ProfileEvents['SelectedMarks'])) AS marks_avg, quantileExact(0.95)(ProfileEvents['SelectedMarks']) AS marks_p95, round(avg(length(partitions)),1) AS partitions_avg, quantileExact(0.95)(length(partitions)) AS partitions_p95, max(length(partitions)) AS partitions_max
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select'
+  AND extract(log_comment, 'shape=(\\w+)') IN ('coverage_lookup','terminal_completeness')
+GROUP BY shape, h, tbl ORDER BY gb DESC LIMIT 20 FORMAT Vertical
+-- output:
+Row 1:
+──────
+shape:          coverage_lookup
+h:              609493496697812899
+tbl:            pulse.trades
+calls:          2936
+gb:             8117.6
+rows_read_call: 43660161
+mb_call:        2764.86
+rows_ret_call:  1
+p50_95_99_ms:   [2267,5001,5006]
+killed_159:     700
+other_fail:     0
+parts_avg:      142.7
+parts_p95:      342
+marks_avg:      7367
+marks_p95:      18402
+partitions_avg: 47.8
+partitions_p95: 109
+partitions_max: 118
+
+Row 2:
+──────
+shape:          coverage_lookup
+h:              6421796252461947740
+tbl:            pulse.trades
+calls:          912
+gb:             842
+rows_read_call: 17454428
+mb_call:        923.22
+rows_ret_call:  1
+p50_95_99_ms:   [993,1488,1916]
+killed_159:     0
+other_fail:     0
+parts_avg:      233.1
+parts_p95:      251
+marks_avg:      2221
+marks_p95:      2442
+partitions_avg: 110.6
+partitions_p95: 116
+partitions_max: 128
+
+Row 3:
+──────
+shape:          terminal_completeness
+h:              9357563112033748167
+tbl:            pulse.coverage
+calls:          233453
+gb:             527.4
+rows_read_call: 40616
+mb_call:        2.26
+rows_ret_call:  0.306
+p50_95_99_ms:   [3,8,14]
+killed_159:     0
+other_fail:     0
+parts_avg:      6.8
+parts_p95:      9
+marks_avg:      7
+marks_p95:      9
+partitions_avg: 1
+partitions_p95: 1
+partitions_max: 1
+
+Row 4:
+──────
+shape:          coverage_lookup
+h:              18155510452545523578
+tbl:            pulse.coverage
+calls:          9228
+gb:             21.4
+rows_read_call: 40565
+mb_call:        2.32
+rows_ret_call:  0.715
+p50_95_99_ms:   [5,16,35]
+killed_159:     0
+other_fail:     0
+parts_avg:      6.8
+parts_p95:      9
+marks_avg:      7
+marks_p95:      9
+partitions_avg: 1
+partitions_p95: 1
+partitions_max: 1
+
+Row 5:
+──────
+shape:          coverage_lookup
+h:              12984914113831991533
+tbl:            pulse.coverage
+calls:          7096
+gb:             16.6
+rows_read_call: 40396
+mb_call:        2.34
+rows_ret_call:  1
+p50_95_99_ms:   [6,12,23]
+killed_159:     0
+other_fail:     0
+parts_avg:      7
+parts_p95:      9
+marks_avg:      7
+marks_p95:      9
+partitions_avg: 1
+partitions_p95: 1
+partitions_max: 1
+
+Row 6:
+──────
+shape:          coverage_lookup
+h:              16389557400168765737
+tbl:            pulse.trades
+calls:          2
+gb:             1.9
+rows_read_call: 18082348
+mb_call:        956.44
+rows_ret_call:  1
+p50_95_99_ms:   [620,620,620]
+killed_159:     0
+other_fail:     0
+parts_avg:      232
+parts_p95:      234
+marks_avg:      2298
+marks_p95:      2375
+partitions_avg: 110.5
+partitions_p95: 115
+partitions_max: 115
+
+Row 7:
+──────
+shape:          coverage_lookup
+h:              15163968441040966627
+tbl:            pulse.trades
+calls:          18914
+gb:             0.4
+rows_read_call: 387
+mb_call:        0.02
+rows_ret_call:  1
+p50_95_99_ms:   [4,6,11]
+killed_159:     0
+other_fail:     0
+parts_avg:      0
+parts_p95:      0
+marks_avg:      0
+marks_p95:      0
+partitions_avg: 0
+partitions_p95: 0
+partitions_max: 3

@@ -1,0 +1,59 @@
+### SQL (2026-10-05T08:55:01Z):
+
+SELECT extract(log_comment,'writer=(\\w+)') writer, extract(log_comment,'lane=(\\w+)') lane, count() inserts, sum(written_rows) rows
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.trades')
+GROUP BY writer, lane ORDER BY rows DESC LIMIT 30
+--- output:
+   ┌─writer────────┬─lane───┬─inserts─┬─────rows─┐
+1. │ live          │ writer │   19278 │ 57921505 │
+2. │               │ writer │      33 │  3357120 │
+3. │ old_partition │ writer │      14 │      347 │
+4. │               │        │       2 │        4 │
+   └───────────────┴────────┴─────────┴──────────┘
+
+### SQL (2026-10-05T08:55:10Z):
+
+SELECT log_comment, count() inserts, sum(ProfileEvents['InsertedRows']) inserted_rows_incl_mvs, sum(written_rows) written
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.trades') AND query ILIKE 'INSERT INTO%trades%'
+GROUP BY log_comment ORDER BY inserts DESC LIMIT 30
+--- output:
+    ┌─log_comment─────────────────────────────────────────────────────────────────────────────────────────────┬─inserts─┬─inserted_rows_incl_mvs─┬──written─┐
+ 1. │ shape=trades_insert lane=writer writer=live table=trades producer=live                                  │   18957 │               57433797 │ 57433797 │
+ 2. │ shape=candle_repair lane=writer                                                                         │      33 │                3357120 │  3357120 │
+ 3. │ shape=trades_insert lane=writer writer=old_partition table=trades producer=gap_heal                     │      12 │                    299 │      299 │
+ 4. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:192,gap_heal:1   │       2 │                   1362 │     1362 │
+ 5. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:313,gap_heal:2   │       2 │                   2017 │     2017 │
+ 6. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:335,gap_heal:1   │       2 │                   2177 │     2177 │
+ 7. │ shape=trades_insert lane=writer writer=old_partition table=trades producer=catch_up                     │       2 │                     48 │       48 │
+ 8. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:419,gap_heal:6   │       2 │                   2686 │     2686 │
+ 9. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:54,gap_heal:1    │       2 │                    492 │      492 │
+10. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:437,gap_heal:9   │       1 │                   1377 │     1377 │
+11. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:374,gap_heal:14  │       1 │                   1260 │     1260 │
+12. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:426,gap_heal:1   │       1 │                   1380 │     1380 │
+13. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:909,gap_heal:72  │       1 │                   2776 │     2776 │
+14. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:498,gap_heal:150 │       1 │                   1865 │     1865 │
+15. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:280,gap_heal:5   │       1 │                    960 │      960 │
+16. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:563,gap_heal:12  │       1 │                   1751 │     1751 │
+17. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:800,gap_heal:1   │       1 │                   2162 │     2162 │
+18. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:549,gap_heal:37  │       1 │                   1717 │     1717 │
+19. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:219,gap_heal:29  │       1 │                    840 │      840 │
+20. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:425,gap_heal:9   │       1 │                   1369 │     1369 │
+21. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:433,gap_heal:12  │       1 │                   1369 │     1369 │
+22. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:408,gap_heal:45  │       1 │                   1476 │     1476 │
+23. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:743,catch_up:1   │       1 │                   2220 │     2220 │
+24. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:400,gap_heal:3   │       1 │                   1217 │     1217 │
+25. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:550,gap_heal:9   │       1 │                   1692 │     1692 │
+26. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:213,gap_heal:14  │       1 │                    801 │      801 │
+27. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:230,gap_heal:54  │       1 │                    968 │      968 │
+28. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:174,gap_heal:15  │       1 │                    657 │      657 │
+29. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:437,gap_heal:5   │       1 │                   1314 │     1314 │
+30. │ shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:674,gap_heal:38  │       1 │                   2083 │     2083 │
+    └─────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────┴────────────────────────┴──────────┘
+
+### SQL (2026-10-05T08:55:13Z):
+SELECT toDate(block_time) d, count() rows FROM pulse.trades WHERE block_time >= '2026-10-04 00:00:00' AND block_time < '2026-10-05 00:00:00' GROUP BY d LIMIT 3
+--- output:
+   ┌──────────d─┬─────rows─┐
+1. │ 2026-10-04 │ 21292949 │
+   └────────────┴──────────┘
+

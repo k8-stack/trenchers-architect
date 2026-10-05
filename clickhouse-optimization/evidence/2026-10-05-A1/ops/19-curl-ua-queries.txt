@@ -1,0 +1,62 @@
+-- run 2026-10-05T08:52:00Z prod clickhouse-0 --readonly 1
+SELECT event_time, toString(initial_address) ia, log_comment, round(read_bytes/1e9,1) gb, query_duration_ms ms, type, substring(replaceRegexpAll(query,'\s+',' '),1,200) q FROM system.query_log WHERE event_date >= '2026-09-29' AND event_time < '2026-10-05 09:00:00' AND type != 'QueryStart' AND http_user_agent LIKE 'curl%' ORDER BY event_time LIMIT 10 FORMAT Vertical
+-- output:
+Row 1:
+──────
+event_time:  2026-09-29 19:21:58
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          3.2
+ms:          1574
+type:        QueryFinish
+q:           SELECT day, count() FROM (SELECT day, mint FROM ( SELECT toYYYYMMDD(ts) AS day, mint, sum(trades) AS n FROM pulse.candles_1s WHERE ts >= toDateTime(today() - 7) AND ts < toDateTime(today()) GROUP BY d
+
+Row 2:
+──────
+event_time:  2026-09-29 19:22:12
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          13.8
+ms:          14101
+type:        QueryFinish
+q:           SELECT day, count() FROM (SELECT day, mint FROM ( SELECT toYYYYMMDD(hr) AS day, mint, sum(lost) AS harm FROM ( SELECT mint, hr, sum(v) - max(v) AS lost FROM ( SELECT mint, toStartOfHour(block_time) AS
+
+Row 3:
+──────
+event_time:  2026-09-29 19:22:36
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          3.2
+ms:          2711
+type:        QueryFinish
+q:           SELECT day, count() FROM (SELECT day, mint FROM ( SELECT toYYYYMMDD(ts) AS day, mint, sum(trades) AS n FROM pulse.candles_1s WHERE ts >= toDateTime(today() - 7) AND ts < toDateTime(today()) GROUP BY d
+
+Row 4:
+──────
+event_time:  2026-09-29 19:22:38
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          3.2
+ms:          1865
+type:        QueryFinish
+q:           INSERT INTO pulse.candle_repair_queue (day, mint, reason, state, attempts, detail, ver) SELECT day, mint, 'formula_0122', 'queued', 0, 'rebuild both rungs under candle formula 122 (migration 0122)', t
+
+Row 5:
+──────
+event_time:  2026-09-29 19:22:56
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          13.8
+ms:          17165
+type:        QueryFinish
+q:           SELECT day, count() FROM (SELECT day, mint FROM ( SELECT toYYYYMMDD(hr) AS day, mint, sum(lost) AS harm FROM ( SELECT mint, hr, sum(v) - max(v) AS lost FROM ( SELECT mint, toStartOfHour(block_time) AS
+
+Row 6:
+──────
+event_time:  2026-09-29 19:23:08
+ia:          ::ffff:127.0.0.1
+log_comment: 
+gb:          13.8
+ms:          11432
+type:        QueryFinish
+q:           INSERT INTO pulse.candle_repair_queue (day, mint, reason, state, attempts, detail, ver) SELECT day, mint, 'formula_0127', 'queued', 0, 'rebuild both rungs under candle formula 127 (migration 0127, one

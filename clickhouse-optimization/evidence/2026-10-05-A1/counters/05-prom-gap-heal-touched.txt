@@ -1,0 +1,25 @@
+### PromQL (2026-10-05T08:54:57Z): avg_over_time(st_indexer_gap_heal_touched_mints{namespace="trenchers"}[24h])
+       1033.00  {}
+          0.00  {}
+
+### PromQL (2026-10-05T08:54:58Z): max_over_time(st_indexer_gap_heal_touched_mints{namespace="trenchers"}[24h])
+       3256.00  {}
+          0.00  {}
+
+### PromQL (2026-10-05T08:54:58Z): min_over_time(st_indexer_gap_heal_touched_mints{namespace="trenchers"}[24h])
+        392.00  {}
+          0.00  {}
+
+### PromQL (2026-10-05T08:54:59Z): sum(increase(st_indexer_heal_touched_requeued_total{namespace="trenchers"}[24h]))
+      22088.79  {}
+
+### PromQL (2026-10-05T08:54:59Z): sum by (lane,outcome,writer,reason) (increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[24h]))
+          0.00  {'lane': 'live'}
+
+### PromQL (2026-10-05T08:55:00Z): changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])
+          0.00  {}
+          0.00  {}
+
+### PromQL (2026-10-05T08:55:01Z): count_over_time(kube_pod_start_time{namespace="trenchers",pod=~"st-indexerd.*"}[24h:1h])
+         24.00  {'uid': 'dc2dd6fc-3fe5-4627-a359-a8a7cf8264c7'}
+

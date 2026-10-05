@@ -1,0 +1,13 @@
+-- run 2026-10-05T08:46:29Z prod clickhouse-0 --readonly 1
+SELECT lane, shape, any(main_table) mt, sum(calls) n, round(sum(read_bytes)/1e9,2) gb, sum(read_rows) rr, sum(result_rows) res, sumIf(calls,outcome!='finished') lost, round(max(duration_ms_p95)) maxp95 FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-04 07:00:00' AND hour < '2026-10-05 07:00:00' AND query_kind='Select' AND lane IN ('unlaned') GROUP BY lane, shape ORDER BY lane, gb DESC LIMIT 25 FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─lane────┬─shape────────────────┬─mt─────────────────────────┬──n─┬─────gb─┬──────────rr─┬─res─┬─lost─┬─maxp95─┐
+1. │ unlaned │ 10504654246073436660 │ pulse.trades               │ 40 │ 589.39 │ 73673439585 │  40 │    0 │   4047 │
+2. │ unlaned │ 222753472090467316   │ pulse.trades               │  1 │   0.01 │      430057 │   1 │    0 │     18 │
+3. │ unlaned │ 3825889350084799434  │ pulse.trades               │ 30 │   0.01 │      513487 │  30 │    0 │      8 │
+4. │ unlaned │ 18260528987933760424 │ other                      │ 24 │      0 │          24 │  24 │    0 │      1 │
+5. │ unlaned │ 5969507053407935294  │ other                      │  1 │      0 │          44 │   2 │    0 │      1 │
+6. │ unlaned │ 13919133212915949601 │ ops.ch_query_shapes_hourly │ 24 │      0 │         168 │  24 │    0 │     10 │
+7. │ unlaned │ 13685319983073402907 │ ops.ch_scoreboard_daily    │ 24 │      0 │         110 │  24 │    0 │      5 │
+8. │ unlaned │ 8337990708003849693  │ ops.ch_scoreboard_daily    │ 48 │      0 │         600 │  48 │    0 │      9 │
+   └─────────┴──────────────────────┴────────────────────────────┴────┴────────┴─────────────┴─────┴──────┴────────┘

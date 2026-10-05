@@ -1,0 +1,22 @@
+### SQL (2026-10-05T08:48:32Z):
+
+SELECT toUInt32OrZero(extract(query,'max_execution_time = (\\d+)')) AS max_exec, count() calls, countIf(exception_code=159) killed, round(sum(read_bytes)/1e12,3) tb
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY max_exec ORDER BY max_exec LIMIT 70
+--- output:
+    ┌─max_exec─┬─calls─┬─killed─┬─────tb─┐
+ 1. │        3 │   116 │     65 │  0.122 │
+ 2. │        4 │   105 │     52 │  0.127 │
+ 3. │        5 │   129 │     62 │  0.196 │
+ 4. │        6 │   129 │     48 │  0.173 │
+ 5. │        7 │   133 │     50 │  0.217 │
+ 6. │        8 │   168 │     69 │  0.311 │
+ 7. │        9 │   171 │     75 │  0.404 │
+ 8. │       10 │   233 │     80 │  0.488 │
+ 9. │       11 │   231 │     81 │   0.51 │
+10. │       12 │   279 │     95 │  0.777 │
+11. │       13 │   341 │    110 │   0.74 │
+12. │       14 │   509 │    159 │  1.275 │
+13. │       15 │  4495 │   1528 │ 12.426 │
+14. │       60 │ 12987 │    401 │  8.671 │
+    └──────────┴───────┴────────┴────────┘
+

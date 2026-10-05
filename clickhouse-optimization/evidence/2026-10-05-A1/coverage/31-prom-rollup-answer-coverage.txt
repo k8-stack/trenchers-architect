@@ -1,0 +1,14 @@
+-- run 2026-10-05T08:55:32Z prod prometheus
+PROMQL: sum by (shape,answer,reason,outcome,tier,read) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[24h])) > 0
+64982.381 {'read': 'coverage', 'reason': 'ok'}
+47088.226 {'read': 'counters', 'reason': 'gate_closed'}
+47063.22 {'read': 'counters_without_fees', 'reason': 'ok'}
+19093.742 {'read': 'coverage', 'reason': 'zero_flag_off'}
+6406.151 {'read': 'earliest_floor', 'reason': 'ok'}
+1602.861 {'read': 'earliest_slot', 'reason': 'zero_flag_off'}
+1135.645 {'read': 'earliest_slot', 'reason': 'ok'}
+139.033 {'read': 'earliest_floor', 'reason': 'zero_unanchored'}
+25.006 {'read': 'counters_without_fees', 'reason': 'zero_flag_off'}
+4.001 {'read': 'earliest_floor', 'reason': 'query_error'}
+2.026 {'read': 'earliest_slot', 'reason': 'gate_closed'}
+

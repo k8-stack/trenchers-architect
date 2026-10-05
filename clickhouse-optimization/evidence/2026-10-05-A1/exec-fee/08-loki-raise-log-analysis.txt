@@ -1,0 +1,25 @@
+source: Loki query_range {namespace="trenchers", pod=~"st-indexerd.*"} |= "Global Fees Paid re-derived from ClickHouse" 2026-10-04T08:00Z..2026-10-05T08:00Z limit 5000; status success
+parsed 816 by pod {'st-indexerd-7c564fbc87-5cbz8': 816}
+raised_by SOL: sum 3498.65 p50 0.071671 p90 4.6211 p99 93.43 max 409.53
+  raise in [0,0.0001) SOL: n=94 sum=0.003 SOL
+  raise in [0.0001,0.001) SOL: n=97 sum=0.040 SOL
+  raise in [0.001,0.01) SOL: n=108 sum=0.445 SOL
+  raise in [0.01,0.1) SOL: n=143 sum=6.184 SOL
+  raise in [0.1,1) SOL: n=148 sum=52.793 SOL
+  raise in [1,10) SOL: n=187 sum=639.232 SOL
+  raise in [10,100000) SOL: n=39 sum=2799.951 SOL
+card was < 0.01 SOL before raise: n=624 sum raised 2823.34 SOL
+raise < 1% of prior card value: n=148 sum 1.189 SOL
+distinct mints 653 raised >1x: 97 [('AW5oqBrzhybDVvNkr6TAqWUPx6m34xFgvRc9LTbcpump', 9), ('JAXDPeV7FkZ9niKckjLEoX7WixGf5SJR3TprmDcswr1d', 7), ('25eDKrPdeZWbSVhYjzcpdcuEtBT2RbgsqEyDnRoMpump', 7)]
+raises by hour-of-day: [('00', 37), ('01', 20), ('02', 26), ('03', 23), ('04', 53), ('05', 60), ('06', 65), ('07', 56), ('08', 15), ('09', 43), ('10', 25), ('11', 23), ('12', 26), ('13', 23), ('14', 30), ('15', 28), ('16', 28), ('17', 28), ('18', 34), ('19', 31), ('20', 34), ('21', 33), ('22', 49), ('23', 26)]
+top 10:
+   2026-10-04T23:27:30 AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto was 0.0002 -> 409.5312 (+409.5310 SOL)
+   2026-10-04T19:31:42 AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto was 0.0003 -> 409.5212 (+409.5201 SOL)
+   2026-10-04T11:23:36 AyYNfPtftg2zDP4ZbgcoQMggQtwLh4zpfVVmUJs2thto was 0.0142 -> 409.4683 (+409.4540 SOL)
+   2026-10-04T20:16:59 9U1f18idDeySFnYrurxqT1f5n5nE4g4Uk5LLzP69bh1 was 0.0005 -> 277.9644 (+277.9639 SOL)
+   2026-10-04T12:22:00 EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc was 0.0000 -> 254.6924 (+254.6924 SOL)
+   2026-10-04T17:42:09 SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb was 0.0000 -> 149.2223 (+149.2223 SOL)
+   2026-10-05T06:10:48 M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h was 0.0001 -> 141.9256 (+141.9256 SOL)
+   2026-10-04T14:57:21 M1M6sdffCs3ozzhpRveweRCWdZhxth4mvVujPtYEC3h was 0.0008 -> 141.8718 (+141.8710 SOL)
+   2026-10-04T17:26:53 SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3 was 0.0237 -> 93.4579 (+93.4341 SOL)
+   2026-10-04T21:23:29 GavQxkBXLg9Qwvxgni8SLJAnxLL592j55jVS2fnFpump was 0.0653 -> 61.2011 (+61.1358 SOL)

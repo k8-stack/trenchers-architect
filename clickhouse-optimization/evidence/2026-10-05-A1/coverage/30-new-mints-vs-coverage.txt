@@ -1,0 +1,8 @@
+-- run 2026-10-05T08:55:15Z prod clickhouse-0 --readonly 1
+SELECT (SELECT uniqExact(mint) FROM pulse.creates WHERE block_time >= toDateTime64('2026-10-04 08:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-05 08:00:00',3,'UTC')) AS mints_created_24h, (SELECT count() FROM pulse.coverage WHERE updated_at >= toDateTime64('2026-10-04 08:00:00',3,'UTC') AND updated_at < toDateTime64('2026-10-05 08:00:00',3,'UTC')) AS coverage_rows_24h, (SELECT uniqExact(mint) FROM pulse.coverage WHERE updated_at >= toDateTime64('2026-10-04 08:00:00',3,'UTC') AND updated_at < toDateTime64('2026-10-05 08:00:00',3,'UTC') AND mint IN (SELECT mint FROM pulse.creates WHERE block_time >= toDateTime64('2026-10-04 07:00:00',3,'UTC'))) AS coverage_mints_that_were_created_in_window FORMAT Vertical
+-- output:
+Row 1:
+──────
+mints_created_24h:                          57763
+coverage_rows_24h:                          47855
+coverage_mints_that_were_created_in_window: 34382

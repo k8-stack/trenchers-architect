@@ -1,0 +1,11 @@
+### SQL (2026-10-05T08:48:52Z):
+
+SELECT count() distinct_mints, sum(c) calls, quantileExact(0.5)(c) p50, quantileExact(0.9)(c) p90, quantileExact(0.95)(c) p95, quantileExact(0.99)(c) p99, max(c) mx,
+  countIf(c=1) mints_1call, countIf(c>=10) mints_ge10, sumIf(c,c>=10) calls_in_ge10, round(sumIf(b,c>=10)/1e12,2) tb_in_ge10,
+  countIf(ok=0) mints_never_succeeded, sumIf(c,ok=0) calls_never_succ, round(sumIf(b,ok=0)/1e12,2) tb_never_succ
+FROM (SELECT extract(query,'WHERE mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') mint, count() c, sum(read_bytes) b, countIf(exception_code=0) ok FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY mint)
+--- output:
+   ┌─distinct_mints─┬─calls─┬─p50─┬─p90─┬─p95─┬─p99─┬─mx─┬─mints_1call─┬─mints_ge10─┬─calls_in_ge10─┬─tb_in_ge10─┬─mints_never_succeeded─┬─calls_never_succ─┬─tb_never_succ─┐
+1. │          15094 │ 20026 │   1 │   2 │   3 │   7 │ 24 │       12915 │         84 │          1082 │        8.6 │                   583 │             2414 │         14.52 │
+   └────────────────┴───────┴─────┴─────┴─────┴─────┴────┴─────────────┴────────────┴───────────────┴────────────┴───────────────────────┴──────────────────┴───────────────┘
+

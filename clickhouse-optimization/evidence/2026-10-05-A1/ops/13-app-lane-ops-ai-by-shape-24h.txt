@@ -1,0 +1,128 @@
+-- run 2026-10-05T08:49:18Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'lane=(\w+)') lane, extract(log_comment,'shape=(\w+)') shape, query_kind k, substring(http_user_agent,1,20) ua, arrayStringConcat(arraySort(groupUniqArray(toString(initial_address))),',') ips, arrayStringConcat(arrayFilter(t->NOT startsWith(t,'system.'),any(tables)),',') tb, count() calls, round(sum(read_bytes)/1e9,2) gb_day, round(avg(read_rows)) rows_call, round(avg(result_rows)) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95, round(quantile(0.99)(query_duration_ms)) p99, countIf(type!='QueryFinish') killed, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions))) partitions, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type != 'QueryStart' AND extract(log_comment,'lane=(\w+)') IN ('ops','ai') GROUP BY lane, shape, k, ua ORDER BY lane, gb_day DESC LIMIT 40 FORMAT Vertical
+-- output:
+Row 1:
+──────
+lane:       ai
+shape:      ai_token_summary
+k:          Select
+ua:         
+ips:        ::ffff:10.224.0.13,::ffff:10.224.0.162,::ffff:10.224.1.34,::ffff:10.224.1.4
+tb:         pulse.creates
+calls:      670
+gb_day:     92.29
+rows_call:  2245392
+res_call:   1
+p50:        10
+p95:        410
+p99:        1073
+killed:     0
+parts:      27
+marks:      288
+partitions: 10
+hashes:     3
+
+Row 2:
+──────
+lane:       ai
+shape:      ai_token_traders
+k:          Select
+ua:         
+ips:        ::ffff:10.224.0.13,::ffff:10.224.0.162,::ffff:10.224.1.4
+tb:         pulse.cohorts
+calls:      69
+gb_day:     18.67
+rows_call:  4187666
+res_call:   6
+p50:        162
+p95:        522
+p99:        671
+killed:     0
+parts:      50
+marks:      537
+partitions: 21
+hashes:     3
+
+Row 3:
+──────
+lane:       ai
+shape:      ai_pulse_window
+k:          Select
+ua:         
+ips:        ::ffff:10.224.0.13,::ffff:10.224.0.162,::ffff:10.224.1.34,::ffff:10.224.1.4
+tb:         pulse.creates,pulse.graduations
+calls:      178
+gb_day:     13.67
+rows_call:  3694879
+res_call:   1
+p50:        140
+p95:        256
+p99:        314
+killed:     0
+parts:      14
+marks:      468
+partitions: 2
+hashes:     2
+
+Row 4:
+──────
+lane:       ai
+shape:      ai_migrations
+k:          Select
+ua:         
+ips:        ::ffff:10.224.0.13,::ffff:10.224.0.162,::ffff:10.224.1.34,::ffff:10.224.1.4
+tb:         pulse.graduations
+calls:      89
+gb_day:     0.34
+rows_call:  356072
+res_call:   20
+p50:        10
+p95:        16
+p99:        36
+killed:     0
+parts:      8
+marks:      49
+partitions: 1
+hashes:     1
+
+Row 5:
+──────
+lane:       ops
+shape:      ops_burn_ledger
+k:          Insert
+ua:         clickhouse-rs/0.13.3
+ips:        ::ffff:10.224.0.105,::ffff:10.224.0.110
+tb:         ops.query_burn_hourly
+calls:      48
+gb_day:     3.6
+rows_call:  77617
+res_call:   218
+p50:        246
+p95:        1106
+p99:        1210
+killed:     0
+parts:      2
+marks:      13
+partitions: 0
+hashes:     2
+
+Row 6:
+──────
+lane:       ops
+shape:      ops_burn_ledger
+k:          Select
+ua:         clickhouse-rs/0.13.3
+ips:        ::ffff:10.224.0.105,::ffff:10.224.0.110
+tb:         ops.query_burn_hourly
+calls:      801
+gb_day:     0.29
+rows_call:  29900
+res_call:   176
+p50:        17
+p95:        62
+p99:        182
+killed:     0
+parts:      4
+marks:      7
+partitions: 2
+hashes:     8

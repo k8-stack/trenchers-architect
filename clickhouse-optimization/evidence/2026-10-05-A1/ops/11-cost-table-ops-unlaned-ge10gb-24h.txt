@@ -1,0 +1,882 @@
+-- run 2026-10-05T08:48:26Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, user, arrayStringConcat(arrayFilter(t->NOT startsWith(t,'system.'),tables),',') tb, count() calls, round(sum(read_bytes)/1e9,1) gb_day, round(avg(read_rows)) rows_call, round(avg(result_rows)) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95, round(quantile(0.99)(query_duration_ms)) p99, countIf(type!='QueryFinish') killed, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions))) partitions, min(event_time) first, max(event_time) last, substring(replaceRegexpAll(any(query),'\s+',' '),1,230) q FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type != 'QueryStart' AND query_kind='Select' AND (user='ops_mcp_ro' OR (client_name='ClickHouse client' AND log_comment='')) GROUP BY h, user, tb HAVING gb_day >= 10 ORDER BY gb_day DESC LIMIT 80 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:          15484661416121498626
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.mint_price_summary
+calls:      401
+gb_day:     1679.7
+rows_call:  73527848
+res_call:   79
+p50:        1810
+p95:        3326
+p99:        5215
+killed:     0
+parts:      703
+marks:      9329
+partitions: 365
+first:      2026-10-05 06:06:28
+last:       2026-10-05 06:36:48
+q:           WITH cands AS ( SELECT mint FROM pulse.candles_1m WHERE ts >= '2026-10-02 13:35:00' AND ts < '2026-10-03 12:53:00' AND cityHash64(mint) % 400 = 0 GROUP BY mint ), summ AS (SELECT mint, max(ath_high) s_high, min(first_ts) s_first 
+
+Row 2:
+──────
+h:          18085973874166954979
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.token_card
+calls:      403
+gb_day:     1499.5
+rows_call:  67899596
+res_call:   98
+p50:        1900
+p95:        3223
+p99:        3659
+killed:     0
+parts:      682
+marks:      9127
+partitions: 365
+first:      2026-10-05 06:34:38
+last:       2026-10-05 06:52:26
+q:          SELECT mint, max(if((ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toUnixTimestamp(argMax(ts, if((ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0
+
+Row 3:
+──────
+h:          10504654246073436660
+user:       trenchers
+tb:         pulse.trades
+calls:      40
+gb_day:     589.4
+rows_call:  1841835990
+res_call:   1
+p50:        2976
+p95:        4047
+p99:        11018
+killed:     0
+parts:      1663
+marks:      234398
+partitions: 500
+first:      2026-10-04 12:30:16
+last:       2026-10-04 12:32:36
+q:          SELECT round(dateDiff('millisecond', max(ingest_time), now64(3))/1000, 2) FROM pulse.trades WHERE ingest_time > now() - INTERVAL 2 MINUTE
+
+Row 4:
+──────
+h:          5376070157177241347
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.mint_price_summary
+calls:      60
+gb_day:     257.1
+rows_call:  77241405
+res_call:   109
+p50:        1662
+p95:        4407
+p99:        4963
+killed:     0
+parts:      701
+marks:      9819
+partitions: 365
+first:      2026-10-05 06:18:02
+last:       2026-10-05 06:22:05
+q:           WITH cands AS ( SELECT mint FROM pulse.mint_price_summary WHERE cityHash64(mint) % 60 = 0 GROUP BY mint HAVING max(ath_high) >= 0.001 ), summ AS (SELECT mint, max(ath_high) s_high, min(first_ts) s_first FROM pulse.mint_price_summ
+
+Row 5:
+──────
+h:          17694389843456987103
+user:       ops_mcp_ro
+tb:         pulse.candles_1m
+calls:      51
+gb_day:     191.9
+rows_call:  67624148
+res_call:   99
+p50:        2215
+p95:        3075
+p99:        3814
+killed:     0
+parts:      672
+marks:      8622
+partitions: 364
+first:      2026-10-05 06:20:47
+last:       2026-10-05 06:30:19
+q:           WITH bars AS ( SELECT mint, ts, max(high) high, min(low) low, sum(vol_sol) vs, sum(vol_token) vt, sum(trades) tr FROM pulse.candles_1m WHERE mint IN ('Hy3q5X2iaL9idGZ9f89JJC1MbGXEnup1zhtWc12epump','GkSRHNy9twXxq7fZdi6T8KjU47HTPfz
+
+Row 6:
+──────
+h:          2666968135746384359
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.token_card
+calls:      18
+gb_day:     64
+rows_call:  64588236
+res_call:   95
+p50:        2182
+p95:        2678
+p99:        2918
+killed:     0
+parts:      677
+marks:      8694
+partitions: 365
+first:      2026-10-05 06:31:21
+last:       2026-10-05 06:32:40
+q:           WITH bars AS ( SELECT b.mint AS mint, b.ts AS ts, b.bar_high AS high FROM (SELECT mint, ts, max(high) AS bar_high FROM pulse.candles_1m WHERE mint IN ('Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump','6orpg9pNFwTh1uYwXq5CeuYocm34Nb
+
+Row 7:
+──────
+h:          517974548369332499
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     61.8
+rows_call:  964219004
+res_call:   0
+p50:        30004
+p95:        30004
+p99:        30004
+killed:     1
+parts:      488
+marks:      132652
+partitions: 53
+first:      2026-10-04 22:06:52
+last:       2026-10-04 22:06:52
+q:          SELECT toStartOfMonth(block_time) m, count() n, countIf(network_fee_lamports>0 OR counted_tip_lamports>0 OR router_fee_gross_lamports>0) stamped FROM pulse.trades WHERE mint='Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump' AND block
+
+Row 8:
+──────
+h:          18032740832284579528
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.token_card
+calls:      16
+gb_day:     56.3
+rows_call:  63965187
+res_call:   94
+p50:        1667
+p95:        2485
+p99:        2583
+killed:     0
+parts:      677
+marks:      8616
+partitions: 364
+first:      2026-10-05 06:33:33
+last:       2026-10-05 06:34:23
+q:          SELECT mint, max(if((nb = 0 OR high <= 10.0 * nb) AND (ts < first_ts + 3600 OR high <= 100.0 * mh), high, 0.)) AS clean_high, max(high) AS raw_high, toUnixTimestamp(argMax(ts, if((nb = 0 OR high <= 10.0 * nb) AND (ts < first_ts + 
+
+Row 9:
+───────
+h:          6995634564875451527
+user:       ops_mcp_ro
+tb:         pulse.token_card,pulse.trades
+calls:      1
+gb_day:     52.7
+rows_call:  571366399
+res_call:   1
+p50:        24601
+p95:        24601
+p99:        24601
+killed:     0
+parts:      199
+marks:      75509
+partitions: 32
+first:      2026-10-04 21:49:27
+last:       2026-10-04 21:49:27
+q:          WITH dbc AS (SELECT mint FROM pulse.token_card FINAL WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','moonshot','printr')) SELECT countIf(d>=5) ge5, countIf(d>=20) ge20, cou
+
+Row 10:
+───────
+h:          2930825808715479446
+user:       ops_mcp_ro
+tb:         pulse.token_card,pulse.trades
+calls:      1
+gb_day:     48.2
+rows_call:  571340276
+res_call:   1
+p50:        29868
+p95:        29868
+p99:        29868
+killed:     0
+parts:      203
+marks:      75510
+partitions: 32
+first:      2026-10-04 21:47:58
+last:       2026-10-04 21:47:58
+q:          WITH dbc AS (SELECT mint FROM pulse.token_card FINAL WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','moonshot','printr')) SELECT count() pairs, uniqExact(mint) mints, count
+
+Row 11:
+───────
+h:          2653759129816819223
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      3
+gb_day:     47.8
+rows_call:  150225878
+res_call:   372
+p50:        5403
+p95:        5958
+p99:        6008
+killed:     0
+parts:      91
+marks:      21837
+partitions: 10
+first:      2026-10-04 21:40:28
+last:       2026-10-04 21:41:00
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 12:
+───────
+h:          10488667827605408157
+user:       ops_mcp_ro
+tb:         pulse.candles_1m,pulse.mint_price_summary
+calls:      8
+gb_day:     41.7
+rows_call:  86022534
+res_call:   464
+p50:        2840
+p95:        4616
+p99:        4942
+killed:     0
+parts:      695
+marks:      10891
+partitions: 365
+first:      2026-10-05 06:04:50
+last:       2026-10-05 06:06:12
+q:           WITH cands AS ( SELECT mint FROM pulse.candles_1m WHERE ts >= '2026-10-02 13:35:00' AND ts < '2026-10-03 12:53:00' AND cityHash64(mint) % 80 = 0 GROUP BY mint ), summ AS (SELECT mint, max(ath_high) s_high, min(first_ts) s_first F
+
+Row 13:
+───────
+h:          8228124611223525516
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36.1
+rows_call:  571845990
+res_call:   1
+p50:        21795
+p95:        21795
+p99:        21795
+killed:     0
+parts:      210
+marks:      75583
+partitions: 33
+first:      2026-10-04 21:47:52
+last:       2026-10-04 21:47:52
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 14:
+───────
+h:          9157448096677339327
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36.1
+rows_call:  571808874
+res_call:   1
+p50:        14407
+p95:        14407
+p99:        14407
+killed:     0
+parts:      204
+marks:      75573
+partitions: 33
+first:      2026-10-04 21:45:40
+last:       2026-10-04 21:45:40
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 15:
+───────
+h:          2853033309257139094
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571780576
+res_call:   1
+p50:        14224
+p95:        14224
+p99:        14224
+killed:     0
+parts:      202
+marks:      75569
+partitions: 33
+first:      2026-10-04 21:44:04
+last:       2026-10-04 21:44:04
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 16:
+───────
+h:          1594750667662215278
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571754165
+res_call:   1
+p50:        14214
+p95:        14214
+p99:        14214
+killed:     0
+parts:      206
+marks:      75570
+partitions: 33
+first:      2026-10-04 21:42:44
+last:       2026-10-04 21:42:44
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 17:
+───────
+h:          7570357381059868555
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571772143
+res_call:   1
+p50:        10901
+p95:        10901
+p99:        10901
+killed:     0
+parts:      210
+marks:      75575
+partitions: 33
+first:      2026-10-04 21:43:36
+last:       2026-10-04 21:43:36
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 18:
+───────
+h:          11681899134718934578
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571764309
+res_call:   50
+p50:        14338
+p95:        14338
+p99:        14338
+killed:     0
+parts:      209
+marks:      75573
+partitions: 33
+first:      2026-10-04 21:43:13
+last:       2026-10-04 21:43:13
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 19:
+───────
+h:          5714446238586159146
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571788778
+res_call:   4
+p50:        13327
+p95:        13327
+p99:        13327
+killed:     0
+parts:      205
+marks:      75572
+partitions: 33
+first:      2026-10-04 21:44:27
+last:       2026-10-04 21:44:27
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 20:
+───────
+h:          18243565498542816955
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     36
+rows_call:  571792639
+res_call:   1
+p50:        9673
+p95:        9673
+p99:        9673
+killed:     0
+parts:      206
+marks:      75573
+partitions: 33
+first:      2026-10-04 21:44:42
+last:       2026-10-04 21:44:42
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 21:
+───────
+h:          6466195451992699515
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      2
+gb_day:     33.6
+rows_call:  115120802
+res_call:   20
+p50:        21987
+p95:        22244
+p99:        22267
+killed:     0
+parts:      46
+marks:      14716
+partitions: 6
+first:      2026-10-05 06:06:08
+last:       2026-10-05 06:06:44
+q:          SELECT substring(mint,1,6) m, arrayStringConcat(groupArray(r), ';') rows FROM (SELECT mint, toDate(block_time) d, concat(toString(d), ',', toString(count()), ',', toString(sum(network_fee_lamports)), ',', toString(sum(counted_tip_
+
+Row 22:
+───────
+h:          15247466314779923300
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      4
+gb_day:     33.4
+rows_call:  78880343
+res_call:   8
+p50:        3096
+p95:        3653
+p99:        3711
+killed:     0
+parts:      30
+marks:      10070
+partitions: 4
+first:      2026-10-04 21:56:39
+last:       2026-10-04 21:57:07
+q:          SELECT toDate(block_time) d, multiIf(pool='HMzvsEEmtzHhvZNw9uwbaG85HCTmFnkbhzUx16cy7ca3','main',pool='','nopool','side') p, count() n, round(sum(network_fee_lamports + counted_tip_lamports + router_fee_gross_lamports/2)/1e9,3) F_s
+
+Row 23:
+───────
+h:          3108382522595843704
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     31.9
+rows_call:  300934262
+res_call:   500
+p50:        7415
+p95:        7415
+p99:        7415
+killed:     0
+parts:      197
+marks:      43745
+partitions: 10
+first:      2026-10-04 21:39:21
+last:       2026-10-04 21:39:21
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 24:
+───────
+h:          14252362502232518072
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     27.4
+rows_call:  358178405
+res_call:   20
+p50:        11609
+p95:        11609
+p99:        11609
+killed:     0
+parts:      127
+marks:      45737
+partitions: 20
+first:      2026-10-05 06:01:54
+last:       2026-10-05 06:01:54
+q:          SELECT toDate(block_time) d, count() ev, round(avg(network_fee_lamports)) nf, round(avg(counted_tip_lamports)) tip, round(avg(router_fee_gross_lamports)) rg, round(avg(network_fee_lamports+counted_tip_lamports+router_fee_gross_lam
+
+Row 25:
+───────
+h:          17045958829453449477
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     25.9
+rows_call:  203915747
+res_call:   0
+p50:        30022
+p95:        30022
+p99:        30022
+killed:     1
+parts:      113
+marks:      40536
+partitions: 17
+first:      2026-10-05 06:03:40
+last:       2026-10-05 06:03:40
+q:          SELECT 'Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump' AS mint, sumIf(n, isF) nF, sumIf(n, NOT isF) nT, round(sumIf(s, NOT isF)/1e9, 3) actual_sol, round(sumIf(n, NOT isF)*5000/1e9, 3) m0_floor, round(any(tS)/any(tN) * sumIf(n, NOT
+
+Row 26:
+───────
+h:          17684155028117744191
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     25.6
+rows_call:  334032667
+res_call:   18
+p50:        7730
+p95:        7730
+p99:        7730
+killed:     0
+parts:      122
+marks:      42650
+partitions: 18
+first:      2026-10-04 22:05:42
+last:       2026-10-04 22:05:42
+q:          SELECT toDate(block_time) d, count() n, round(sum(network_fee_lamports+counted_tip_lamports)/1e9 + sum(router_fee_gross_lamports)/2e9,2) F_sol, round((sum(network_fee_lamports+counted_tip_lamports) + sum(router_fee_gross_lamports)
+
+Row 27:
+───────
+h:          18175372489780017831
+user:       ops_mcp_ro
+tb:         pulse.candles_1m
+calls:      120
+gb_day:     23.9
+rows_call:  3612727
+res_call:   136
+p50:        112
+p95:        183
+p99:        211
+killed:     0
+parts:      19
+marks:      450
+partitions: 4
+first:      2026-10-05 06:23:24
+last:       2026-10-05 06:26:33
+q:          SELECT mint, toString(max(ts)) last_ts FROM pulse.candles_1m WHERE ts >= now() - INTERVAL 30 HOUR AND cityHash64(mint) % 120 = 0 AND mint IN (SELECT mint FROM pulse.candles_1m WHERE ts >= '2026-10-02 13:35:00' AND ts < '2026-10-03
+
+Row 28:
+───────
+h:          591466123593254115
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     20.3
+rows_call:  113059501
+res_call:   3
+p50:        9691
+p95:        9691
+p99:        9691
+killed:     0
+parts:      60
+marks:      14491
+partitions: 6
+first:      2026-10-04 13:41:44
+last:       2026-10-04 13:41:44
+q:          SELECT mint, count() n, round(sum(network_fee_lamports + counted_tip_lamports + router_fee_gross_lamports/2)/1e9, 4) f_sol_r05, round(sum(network_fee_lamports)/1e9,4) nf, round(sum(counted_tip_lamports)/1e9,4) tips, round(sum(rout
+
+Row 29:
+───────
+h:          17030284545930423300
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     20
+rows_call:  154890914
+res_call:   1
+p50:        22522
+p95:        22522
+p99:        22522
+killed:     0
+parts:      47
+marks:      19799
+partitions: 8
+first:      2026-10-05 06:04:19
+last:       2026-10-05 06:04:19
+q:          SELECT 'Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump' AS mint, sumIf(n, isF) nF, sumIf(n, NOT isF) nT, round(sumIf(s, NOT isF)/1e9, 3) actual_sol, round(sumIf(n, NOT isF)*5000/1e9, 3) m0_floor, round(any(tS)/any(tN) * sumIf(n, NOT
+
+Row 30:
+───────
+h:          17020138716218029983
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      2
+gb_day:     19.4
+rows_call:  73081020
+res_call:   10
+p50:        29462
+p95:        29947
+p99:        29990
+killed:     1
+parts:      31
+marks:      9490
+partitions: 4
+first:      2026-10-05 06:10:29
+last:       2026-10-05 06:10:30
+q:          SELECT substring(mint,1,6) m, count() n, sum(network_fee_lamports) nf, sum(counted_tip_lamports) tip, sum(router_fee_gross_lamports) rg, uniq(trader) tr FROM pulse.trades WHERE block_time >= '2026-09-28 00:00:00' AND block_time < 
+
+Row 31:
+───────
+h:          7259441995935408268
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      2
+gb_day:     18.9
+rows_call:  61499330
+res_call:   0
+p50:        30024
+p95:        30028
+p99:        30029
+killed:     2
+parts:      52
+marks:      17223
+partitions: 8
+first:      2026-10-05 06:00:21
+last:       2026-10-05 06:00:21
+q:          SELECT toDate(block_time) d, count() ev, uniqExact(signature) sigs, round(avg(network_fee_lamports)) nf, round(avg(counted_tip_lamports)) tip, round(avg(router_fee_gross_lamports)) rg, round(avg(network_fee_lamports+counted_tip_la
+
+Row 32:
+───────
+h:          15382900250807949760
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     18.4
+rows_call:  116825131
+res_call:   0
+p50:        30071
+p95:        30071
+p99:        30071
+killed:     1
+parts:      488
+marks:      132652
+partitions: 53
+first:      2026-10-04 22:06:18
+last:       2026-10-04 22:06:18
+q:          SELECT toStartOfMonth(block_time) m, count() n, countIf(network_fee_lamports>0 OR counted_tip_lamports>0 OR router_fee_gross_lamports>0) stamped, uniqExact(signature) sigs, round(sum(if(side='buy', 1, 0))/count(),3) buy_share FROM
+
+Row 33:
+───────
+h:          14285648984521990873
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     16.2
+rows_call:  1867841954
+res_call:   2
+p50:        2735
+p95:        2735
+p99:        2735
+killed:     0
+parts:      1683
+marks:      237739
+partitions: 501
+first:      2026-10-05 00:19:45
+last:       2026-10-05 00:19:45
+q:          WITH (SELECT max(slot) FROM pulse.trades WHERE slot > 0) AS ms SELECT side, count() n, min(r) mn, max(r) mx, countIf(r < 0.95 OR r > 1.05) outside, countIf(r > 1.0325001) over_325, countIf(r<0.999) under_999 FROM (SELECT side, toF
+
+Row 34:
+───────
+h:          2659749934510242864
+user:       ops_mcp_ro
+tb:         pulse.graduations,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     16
+rows_call:  164709892
+res_call:   1
+p50:        7379
+p95:        7379
+p99:        7379
+killed:     0
+parts:      103
+marks:      23681
+partitions: 11
+first:      2026-10-04 21:51:27
+last:       2026-10-04 21:51:27
+q:          WITH g AS (SELECT mint FROM pulse.graduations GROUP BY mint HAVING max(block_time) >= now() - INTERVAL 7 DAY), dbc AS (SELECT mint FROM pulse.token_card FINAL WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','believe','
+
+Row 35:
+───────
+h:          5206348216871538115
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     15.9
+rows_call:  150179744
+res_call:   4
+p50:        7679
+p95:        7679
+p99:        7679
+killed:     0
+parts:      95
+marks:      21833
+partitions: 10
+first:      2026-10-04 21:38:12
+last:       2026-10-04 21:38:12
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 36:
+───────
+h:          10085601127486891170
+user:       ops_mcp_ro
+tb:         pulse.pools,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     15.9
+rows_call:  150194092
+res_call:   1
+p50:        6021
+p95:        6021
+p99:        6021
+killed:     0
+parts:      92
+marks:      21833
+partitions: 10
+first:      2026-10-04 21:39:00
+last:       2026-10-04 21:39:00
+q:          WITH ps AS (SELECT pool FROM pulse.pools WHERE venue='pumpswap' AND mint IN (SELECT mint FROM pulse.token_card WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','soar','believe','jupiter_studio','daos_fun','moonshot','pr
+
+Row 37:
+───────
+h:          9403144749332473764
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     14.9
+rows_call:  1854380359
+res_call:   2
+p50:        2518
+p95:        2518
+p99:        2518
+killed:     0
+parts:      1678
+marks:      236016
+partitions: 501
+first:      2026-10-05 00:19:36
+last:       2026-10-05 00:19:36
+q:          WITH (SELECT max(slot) FROM pulse.trades WHERE slot > 0) AS ms SELECT side, count() n, quantiles(0.0001,0.001,0.01,0.5,0.99,0.999,0.9999)(toFloat64(sol_amount_lamports)*(toFloat64(real_token_reserves) + if(side='buy',-1.0,1.0)*toF
+
+Row 38:
+───────
+h:          4777106029221364817
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     14.9
+rows_call:  1854375567
+res_call:   2
+p50:        2815
+p95:        2815
+p99:        2815
+killed:     0
+parts:      1678
+marks:      236015
+partitions: 501
+first:      2026-10-05 00:19:14
+last:       2026-10-05 00:19:14
+q:          WITH (SELECT max(slot) FROM pulse.trades WHERE slot > 0) AS ms SELECT side, venue, count() n, quantiles(0.001,0.01,0.5,0.99,0.999)(sol_amount_lamports*(real_token_reserves - if(side='buy',toInt64(token_amount_raw),-toInt64(token_a
+
+Row 39:
+───────
+h:          11953962405393528067
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     14.9
+rows_call:  1854374635
+res_call:   2
+p50:        2477
+p95:        2477
+p99:        2477
+killed:     0
+parts:      1686
+marks:      236022
+partitions: 501
+first:      2026-10-05 00:19:28
+last:       2026-10-05 00:19:28
+q:          WITH (SELECT max(slot) FROM pulse.trades WHERE slot > 0) AS ms SELECT virtual_token_reserves = 0 AS vt0, virtual_token_reserves = real_token_reserves AS vteq, virtual_sol_reserves>0 vs, count() n, any(virtual_sol_reserves) ex_v, a
+
+Row 40:
+───────
+h:          3829753907134847990
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     14.9
+rows_call:  1854372301
+res_call:   8
+p50:        2060
+p95:        2060
+p99:        2060
+killed:     0
+parts:      1682
+marks:      236018
+partitions: 501
+first:      2026-10-05 00:19:20
+last:       2026-10-05 00:19:20
+q:          WITH (SELECT max(slot) FROM pulse.trades WHERE slot > 0) AS ms SELECT venue, countIf(virtual_sol_reserves>0) v, count() n FROM pulse.trades WHERE slot > ms - 18000 AND pool != '' GROUP BY venue ORDER BY n DESC LIMIT 15
+
+Row 41:
+───────
+h:          12023347223962529351
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     13
+rows_call:  89568446
+res_call:   20
+p50:        7622
+p95:        7622
+p99:        7622
+killed:     0
+parts:      23
+marks:      11415
+partitions: 5
+first:      2026-10-05 06:05:33
+last:       2026-10-05 06:05:33
+q:          SELECT mint, arrayStringConcat(groupArray(r), ';') rows FROM (SELECT mint, toDate(block_time) d, concat(toString(d), ',', toString(count()), ',', toString(sum(network_fee_lamports)), ',', toString(sum(counted_tip_lamports)), ',', 
+
+Row 42:
+───────
+h:          4695586312706870839
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     12.8
+rows_call:  88400990
+res_call:   5
+p50:        24171
+p95:        24171
+p99:        24171
+killed:     0
+parts:      23
+marks:      11287
+partitions: 5
+first:      2026-10-05 05:59:42
+last:       2026-10-05 05:59:42
+q:          SELECT toDate(block_time) d, count() ev, uniqExact(signature) sigs, round(avg(network_fee_lamports)) nf, round(avg(counted_tip_lamports)) tip, round(avg(router_fee_gross_lamports)) rg, round(avg(network_fee_lamports+counted_tip_la
+
+Row 43:
+───────
+h:          6782317237701915413
+user:       ops_mcp_ro
+tb:         pulse.trades
+calls:      1
+gb_day:     10.4
+rows_call:  71362405
+res_call:   80
+p50:        8072
+p95:        8072
+p99:        8072
+killed:     0
+parts:      19
+marks:      9100
+partitions: 4
+first:      2026-10-05 06:05:02
+last:       2026-10-05 06:05:02
+q:          SELECT substring(mint,1,6) m, toDate(block_time) d, count() n, sum(network_fee_lamports) nf, sum(counted_tip_lamports) tip, sum(router_fee_gross_lamports) rg, toFloat64(sum(sol_amount_lamports)) v, uniq(trader) tr, countIf(ix_name
+
+Row 44:
+───────
+h:          7273560190982288787
+user:       ops_mcp_ro
+tb:         pulse.graduations,pulse.token_card,pulse.trades
+calls:      1
+gb_day:     10.2
+rows_call:  164720867
+res_call:   1
+p50:        3437
+p95:        3437
+p99:        3437
+killed:     0
+parts:      104
+marks:      23684
+partitions: 11
+first:      2026-10-04 21:51:46
+last:       2026-10-04 21:51:46
+q:          WITH g AS (SELECT mint FROM pulse.graduations GROUP BY mint HAVING max(block_time) >= now() - INTERVAL 7 DAY), dbc AS (SELECT mint FROM pulse.token_card FINAL WHERE chain='solana' AND launchpad IN ('meteora_dbc','bags','believe','

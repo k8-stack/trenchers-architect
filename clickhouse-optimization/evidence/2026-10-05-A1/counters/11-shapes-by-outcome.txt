@@ -1,0 +1,16 @@
+### SQL (2026-10-05T08:48:10Z):
+
+SELECT extract(log_comment,'shape=(\\w+)') AS shape, type, exception_code, count() c, round(sum(read_bytes)/1e12,3) tb, round(avg(read_rows)) rows_per_call
+FROM system.query_log
+WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00'
+  AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') IN ('counters_rebuild','counters_bound_shadow','mint_daily_counters')
+GROUP BY shape, type, exception_code ORDER BY shape, c DESC LIMIT 50
+--- output:
+   ┌─shape─────────────────┬─type─────────────────────┬─exception_code─┬──────c─┬─────tb─┬─rows_per_call─┐
+1. │ counters_bound_shadow │ QueryFinish              │              0 │    210 │  0.257 │      18088790 │
+2. │ counters_rebuild      │ QueryFinish              │              0 │  17151 │  9.255 │       4531983 │
+3. │ counters_rebuild      │ ExceptionWhileProcessing │            159 │   2875 │ 17.182 │      48013531 │
+4. │ mint_daily_counters   │ QueryFinish              │              0 │ 148508 │  1.454 │        171012 │
+5. │ mint_daily_counters   │ ExceptionWhileProcessing │            159 │     13 │      0 │         38897 │
+   └───────────────────────┴──────────────────────────┴────────────────┴────────┴────────┴───────────────┘
+

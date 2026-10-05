@@ -1,0 +1,55 @@
+exec_fee workload map - code references (read-only, git show / git grep)
+Repo /home/anand/TrenchersAI/solana-terminal
+Deployed NOW: af9b3b44b05186db2997391a9e24e7b6ce1b4baf (rs st-indexerd-65796d8c85, created 2026-10-05T08:21:40Z)
+Ran during the measured 24 h window (2026-10-04 08:00 -> 10-05 08:00 UTC): c26c8d420b46073610a6700bc1996e4af53e95cf (rs 7c564fbc87, created 2026-10-04T07:43:36Z)
+Before that: f8cdf7743fe6 (rs 849466559, 2026-10-03T14:07:52Z) - the pod whose rebuild bound was TRIPPED (07-step-change-10-03.txt)
+git diff c26c8d42..af9b3b44 -- trade_backfill.rs: no exec_fee/global_fees line changed (only a context line). Line numbers below are @af9b3b44.
+
+WHAT IT IS
+ crates/st-common/src/signals.rs:470-492      wire field global_fees_paid_sol = meta.fee + counted tips/terminal fees + counted share of Axiom router fee ("Global Fees Paid", Axiom parity); differs from total_fees_sol (venue fees)
+ migrations/clickhouse/0087_signals_frames_global_fees.sql  same definition
+ docs/architecture/st-indexerd.md:61418-61440  "Backfilling Global Fees Paid": legs exist only from 2026-09-16; card holds only what THIS process saw
+LIVE ACCUMULATION (ingestion already computes it per event)
+ crates/st-indexer/src/registry/mod.rs:35078   s.global_fees_paid_sol += tx_per_event_fee_lamports_for_trade(...)  (update_with_trade)
+ crates/st-indexer/src/registry/mod.rs:22101   same for PumpSwap handler
+THE QUERY
+ crates/st-indexer/src/trade_backfill.rs:4084-4131  rebuild_exec_fees_sql_bounded (SQL)
+ crates/st-indexer/src/trade_backfill.rs:4024-4028  "can be served by the 0022 daily rollup, which has no fee-leg columns"
+ crates/st-indexer/src/trade_backfill.rs:4837-4860  gate: coverage_complete && !served_zero; "A fee-leg rollup would let it run more often; there is none."
+ crates/st-indexer/src/trade_backfill.rs:4889-4899  bound + query + .shape(shape::EXEC_FEE, Lane::Background)
+ crates/st-indexer/src/trade_backfill.rs:4914-4959  outcomes raised / unchanged / refused_lower / absent -> metrics
+ crates/st-indexer/src/trade_backfill.rs:4977-4984  EVERY sweep writes one pulse.exec_fee_inflated row (state inflated|cleared)
+ crates/st-indexer/src/trade_backfill.rs:4992-5012  stale (card moved during query) or failed read => return false => mint NOT settled => retried
+CALLERS (coverage_complete argument)
+ trade_backfill.rs:10630 rebuild_counters(..., reached_birth, None)   coverage-only queue
+ trade_backfill.rs:11024 rebuild_counters(..., reached_birth, None)   rebuild_after_durable_coverage
+ trade_backfill.rs:11748 rebuild_counters(..., false, None)           never runs exec_fee
+ gap_heal.rs:6488        rebuild_counters_for_with_deadline(..., false, deadline)  never runs exec_fee
+ trade_backfill.rs:283   SETTLED_TTL_SECS = 86_400 ; :11859/:12295 settled map is a process-local DashMap (empty after every restart)
+RESULT STORE
+ registry/mod.rs:15940-16045 reconcile_global_fees_paid_sol: RAISE-ONLY write into the in-RAM card (TokenState.global_fees_paid_sol, mod.rs:4126), fan-out of a full-row patch
+ token_card.rs:747-752,931   durable copy pulse.token_card.global_fees_paid_lamports (migration 0139), max-merged on re-adoption/boot (st-indexerd.md "Durable across eviction (0139, 2026-10-03)")
+BOUND
+ ch_bounds.rs:29,60,278  lifecycle bound = slot >= create_slot AND block_time >= created_at - 600s (the mint's WHOLE life)
+ ch_bounds.rs:573-596    trip_rebuild_bound(): first bounded-vs-unbounded shadow disagreement switches the bound OFF "until restart"
+CONSUMERS
+ st-indexer/src/http_server.rs:5354        GET /pulse/token/{mint} (whole TokenState)
+ st-indexer/src/board_publisher.rs:194     board field list carries global_fees_paid_sol
+ st-indexer/src/terminal/rooms.rs:277,419,1571  terminal room frames
+ st-indexer/src/pulse_filter.rs:319        server-side pulse filter on fees
+ st-common/src/types.rs:1267-1276          BotConfig.min_global_fees_paid_sol (0 = off; unknown/0 BLOCKS the buy)
+ st-sniper/src/bot_decision.rs:559,1309-1346  the bot gate "min_global_fees_paid"
+ st-ai (bot_config.py:169, tools/interaction.py) AI agent can set the bot floor
+ pulse.signals_frames.global_fees_paid_sol (0087) lab/replay frames
+ Frontend /home/anand/TrenchersAI/trenchers_fe (local checkout main@456f2638, 2026-09-17 - may be behind prod):
+   src/lib/global-fees.ts:34                      globalFeesPaidSol() the one resolver
+   src/components/trenches/live-cells.tsx:91-103,166  the "F" pill on Trenches/Pulse rows
+   src/components/terminal/terminal-token-header.tsx:512,1109,1192  token header "Global Fees Paid"
+   src/components/terminal/terminal-token-info-drawer.tsx:65-73
+   src/lib/apply-trenches-stage-filters.ts:391-395, trenches/dollar-metrics-filter-panel.tsx:24  user filter on it
+exec_fee_inflated
+ migrations/clickhouse/0091_exec_fee_inflated.sql ; st-indexer/src/exec_fee_inflation.rs:235-271 (ST_STORE_EXEC_FEE_INFLATION default ON, not set in prod env)
+ git grep 'FROM pulse.exec_fee_inflated' @af9b3b44 crates/: only doc strings/tests (exec_fee_inflation.rs:744), no reader
+Postgres (ops MCP db_query platform_production, 2026-10-05): bots total 2610; min_global_fees_paid_sol > 0 on 48 bots / 20 users
+ (running live 13 [floors 1..200 SOL], running paper 29, dormant 6)
+Prod env (deploy st-indexerd): CH_BOUND_RAW_READS=1 CH_BOUND_REBUILD=1 CH_MINT_DAILY_READ=1 CH_MINT_DAILY_WRITE_FOLD=1 ; no ST_STORE_EXEC_FEE_INFLATION, no exec-fee kill flag exists in code

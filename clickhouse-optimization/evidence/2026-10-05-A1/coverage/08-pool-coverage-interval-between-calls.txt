@@ -1,0 +1,18 @@
+-- run 2026-10-05T08:47:46Z prod clickhouse-0 --readonly 1
+SELECT quantilesExact(0.1,0.5,0.9,0.99)(gap_s) AS gap_s_p10_p50_p90_p99, count() AS n, countIf(gap_s<=10) AS le10s, countIf(gap_s BETWEEN 11 AND 600) AS s11_600, countIf(gap_s BETWEEN 601 AND 3000) AS s601_3000, countIf(gap_s BETWEEN 3001 AND 4200) AS around_1h, countIf(gap_s>4200) AS gt70min
+FROM (
+SELECT extract(query, 'mint = \'(\\w+)\'') AS mint, event_time, dateDiff('second', lagInFrame(event_time) OVER (PARTITION BY mint ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), event_time) AS gap_s, row_number() OVER (PARTITION BY mint ORDER BY event_time) AS rn
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash = 609493496697812899
+) WHERE rn > 1 FORMAT Vertical
+-- output:
+Row 1:
+──────
+gap_s_p10_p50_p90_p99: [299,3732,10054,49097]
+n:                     2477
+le10s:                 0
+s11_600:               869
+s601_3000:             202
+around_1h:             399
+gt70min:               1007

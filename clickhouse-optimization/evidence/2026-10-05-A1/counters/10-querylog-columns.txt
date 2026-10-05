@@ -1,0 +1,16 @@
+### SQL (2026-10-05T08:48:08Z):
+SELECT name FROM system.columns WHERE database='system' AND table='query_log' AND name IN ('partitions','log_comment','normalized_query_hash','exception_code','read_rows','read_bytes','result_rows','query_duration_ms','Settings','ProfileEvents') LIMIT 20
+--- output:
+    ┌─name──────────────────┐
+ 1. │ query_duration_ms     │
+ 2. │ read_rows             │
+ 3. │ read_bytes            │
+ 4. │ result_rows           │
+ 5. │ normalized_query_hash │
+ 6. │ partitions            │
+ 7. │ exception_code        │
+ 8. │ log_comment           │
+ 9. │ ProfileEvents         │
+10. │ Settings              │
+    └───────────────────────┘
+

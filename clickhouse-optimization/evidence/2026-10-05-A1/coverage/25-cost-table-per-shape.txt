@@ -1,0 +1,33 @@
+-- run 2026-10-05T08:53:01Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, 'shape=(\\w+)') AS shape, count() AS calls, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)) AS rows_read_call, round(avgIf(result_rows, type='QueryFinish'),3) AS rows_ret_call, quantilesExact(0.5,0.95,0.99)(query_duration_ms) AS p50_95_99_ms, countIf(exception_code=159) AS killed_159, round(avg(ProfileEvents['SelectedParts']),1) AS parts_avg, round(avg(ProfileEvents['SelectedMarks'])) AS marks_avg, round(avg(length(partitions)),1) AS partitions_avg
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select'
+  AND extract(log_comment, 'shape=(\\w+)') IN ('coverage_lookup','terminal_completeness')
+GROUP BY shape ORDER BY gb DESC LIMIT 5 FORMAT Vertical
+-- output:
+Row 1:
+──────
+shape:          coverage_lookup
+calls:          39088
+gb:             8999.9
+rows_read_call: 3704695
+rows_ret_call:  0.932
+p50_95_99_ms:   [5,1480,5000]
+killed_159:     700
+parts_avg:      19.1
+marks_avg:      608
+partitions_avg: 6.6
+
+Row 2:
+──────
+shape:          terminal_completeness
+calls:          233453
+gb:             527.4
+rows_read_call: 40616
+rows_ret_call:  0.306
+p50_95_99_ms:   [3,8,14]
+killed_159:     0
+parts_avg:      6.8
+marks_avg:      7
+partitions_avg: 1

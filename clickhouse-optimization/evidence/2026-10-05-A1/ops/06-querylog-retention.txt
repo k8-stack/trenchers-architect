@@ -1,0 +1,4 @@
+-- run 2026-10-05T08:47:06Z prod clickhouse-0 --readonly 1
+SELECT min(event_date), max(event_date), count() FROM system.query_log WHERE event_date >= '2026-08-01' AND user IN ('ops_mcp_ro','st_ai_ro') LIMIT 1
+-- output:
+2026-09-29	2026-10-05	8536

@@ -1,0 +1,20 @@
+-- run 2026-10-05T08:51:54Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'mint = \'(\\w+)\'') AS mint, count() AS c, countIf(result_rows=0) AS zero_rows, min(event_time) AS first, max(event_time) AS last
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type = 'QueryFinish' AND normalized_query_hash = 9357563112033748167
+GROUP BY mint ORDER BY c DESC LIMIT 12
+-- output:
+    ┌─mint─────────────────────────────────────────┬───c─┬─zero_rows─┬───────────────first─┬────────────────last─┐
+ 1. │ vRseBFqTy9QLmmo5qGiwo74AVpdqqMTnxPqWoWMpump  │ 280 │         0 │ 2026-10-04 08:02:38 │ 2026-10-05 07:59:33 │
+ 2. │ pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn  │ 278 │         0 │ 2026-10-04 08:02:27 │ 2026-10-05 07:59:17 │
+ 3. │ DvNcJZTiSMD1RBCtZ2J31mh7s42CVCwrzGapv1Lypump │ 276 │         0 │ 2026-10-04 08:00:08 │ 2026-10-05 07:55:58 │
+ 4. │ Tqj8yFmagrg7oorpQkVGYR52r96RFTamvWfth9bpump  │ 275 │         0 │ 2026-10-04 08:02:43 │ 2026-10-05 07:59:43 │
+ 5. │ 4vMsoUT2BWatFweudnQM1xedRLfJgJ7hswhcpz4xgBTy │ 275 │         0 │ 2026-10-04 08:01:18 │ 2026-10-05 07:57:32 │
+ 6. │ 8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump │ 275 │         0 │ 2026-10-04 08:16:12 │ 2026-10-05 07:59:03 │
+ 7. │ Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump │ 275 │         0 │ 2026-10-04 08:06:02 │ 2026-10-05 07:58:22 │
+ 8. │ 5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2 │ 274 │         0 │ 2026-10-04 08:02:43 │ 2026-10-05 07:59:38 │
+ 9. │ 2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv │ 273 │         0 │ 2026-10-04 08:02:17 │ 2026-10-05 07:59:03 │
+10. │ Et44nuUcsdzhuDvob71YtF4mYGpFMgUuawzDf6cpump  │ 273 │         0 │ 2026-10-04 08:03:28 │ 2026-10-05 07:55:27 │
+11. │ J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump │ 273 │         0 │ 2026-10-04 08:03:18 │ 2026-10-05 07:55:07 │
+12. │ 7646pD8Nha1LsQSdUk2uewiagQneurYd93dqM97uSYEp │ 272 │       272 │ 2026-10-04 08:01:42 │ 2026-10-05 07:58:13 │
+    └──────────────────────────────────────────────┴─────┴───────────┴─────────────────────┴─────────────────────┘

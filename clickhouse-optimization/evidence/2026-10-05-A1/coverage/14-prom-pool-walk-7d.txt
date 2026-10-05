@@ -1,0 +1,17 @@
+-- run 2026-10-05T08:49:44Z prod prometheus
+PROMQL: sum by (outcome) (increase(st_indexer_quote_asset_backfill_total{namespace="trenchers",mode="primary_pool"}[7d]))
+179695.472 {'outcome': 'fill_refused_side_pool'}
+67598.738 {'outcome': 'fill_written'}
+2001.813 {'outcome': 'walk_requested'}
+371.191 {'outcome': 'walk_held_no_decoder'}
+247.669 {'outcome': 'fill_refused_no_primary'}
+71.096 {'outcome': 'walk_held_no_primary'}
+0.0 {'outcome': 'fill_refused_skip'}
+0.0 {'outcome': 'walk_budget_exhausted'}
+0.0 {'outcome': 'walk_hole_unsettled'}
+0.0 {'outcome': 'walk_pool_address'}
+0.0 {'outcome': 'walk_pool_birth_found'}
+0.0 {'outcome': 'walk_pool_birth_reached'}
+0.0 {'outcome': 'walk_seat_moved'}
+0.0 {'outcome': 'walk_skipped'}
+

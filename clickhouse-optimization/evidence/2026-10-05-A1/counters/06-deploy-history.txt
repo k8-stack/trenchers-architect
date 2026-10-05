@@ -1,0 +1,40 @@
+st-indexerd-7b946786cb   2026-10-02T17:42:46Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:200010ba48df6a779eeee5ca3103f971bf978e14
+st-indexerd-7dd66499b7   2026-10-03T12:49:39Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:9708c2e71fe78e047689ea478767318e0d42dd53
+st-indexerd-849466559    2026-10-03T14:07:52Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:f8cdf7743fe6ecaab66c2aeb7c4665e14c6b5e78
+st-indexerd-7c564fbc87   2026-10-04T07:43:36Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:c26c8d420b46073610a6700bc1996e4af53e95cf
+st-indexerd-65796d8c85   2026-10-05T08:21:40Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:af9b3b44b05186db2997391a9e24e7b6ce1b4baf
+### SQL (2026-10-05T08:56:25Z):
+
+SELECT toStartOfInterval(event_time, INTERVAL 3 HOUR) h, count() calls, countIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)'))<15) ladder_lt15, countIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)'))=15) d15, countIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)'))=60) d60, countIf(exception_code=159) killed, round(sum(read_bytes)/1e12,2) tb
+FROM system.query_log WHERE event_date >= '2026-10-03' AND event_time >= '2026-10-03 00:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY h ORDER BY h LIMIT 40
+--- output:
+    ┌───────────────────h─┬─calls─┬─ladder_lt15─┬─d15─┬──d60─┬─killed─┬───tb─┐
+ 1. │ 2026-10-03 00:00:00 │  1890 │         103 │ 404 │ 1383 │    347 │ 2.69 │
+ 2. │ 2026-10-03 03:00:00 │  1503 │          82 │ 287 │ 1134 │    270 │ 2.05 │
+ 3. │ 2026-10-03 06:00:00 │  1778 │         198 │ 515 │ 1065 │    378 │ 2.87 │
+ 4. │ 2026-10-03 09:00:00 │  1839 │         155 │ 491 │ 1193 │    378 │ 2.95 │
+ 5. │ 2026-10-03 12:00:00 │  2383 │         372 │ 532 │ 1479 │    355 │ 3.73 │
+ 6. │ 2026-10-03 15:00:00 │  2816 │         443 │ 469 │ 1904 │    376 │ 4.95 │
+ 7. │ 2026-10-03 18:00:00 │  2576 │         310 │ 390 │ 1876 │    374 │  4.7 │
+ 8. │ 2026-10-03 21:00:00 │  2819 │         157 │ 355 │ 2307 │    365 │ 4.54 │
+ 9. │ 2026-10-04 00:00:00 │  2356 │         244 │ 329 │ 1783 │    357 │ 4.39 │
+10. │ 2026-10-04 03:00:00 │  3002 │         398 │ 388 │ 2216 │    375 │  5.1 │
+11. │ 2026-10-04 06:00:00 │  3060 │         789 │ 517 │ 1754 │    297 │ 4.86 │
+12. │ 2026-10-04 09:00:00 │  2952 │         525 │ 698 │ 1729 │    370 │ 3.83 │
+13. │ 2026-10-04 12:00:00 │  2314 │         124 │ 413 │ 1777 │    389 │ 3.47 │
+14. │ 2026-10-04 15:00:00 │  2366 │         200 │ 439 │ 1727 │    347 │ 3.14 │
+15. │ 2026-10-04 18:00:00 │  2854 │         281 │ 528 │ 2045 │    378 │ 3.41 │
+16. │ 2026-10-04 21:00:00 │  2228 │         297 │ 569 │ 1362 │    348 │ 2.94 │
+17. │ 2026-10-05 00:00:00 │  2022 │         217 │ 521 │ 1284 │    352 │  3.1 │
+18. │ 2026-10-05 03:00:00 │  2234 │         270 │ 546 │ 1418 │    381 │ 3.16 │
+19. │ 2026-10-05 06:00:00 │  2670 │         415 │ 594 │ 1661 │    226 │ 2.41 │
+    └─────────────────────┴───────┴─────────────┴─────┴──────┴────────┴──────┘
+
+### SQL (2026-10-05T08:56:41Z):
+
+SELECT toUInt32OrZero(extract(query,'max_execution_time = (\\d+)')) max_exec, count() c, countIf(exception_code=159) killed FROM system.query_log WHERE event_date >= '2026-10-05' AND event_time >= '2026-10-05 08:30:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY max_exec ORDER BY max_exec LIMIT 20
+--- output:
+   ┌─max_exec─┬───c─┬─killed─┐
+1. │       60 │ 296 │      2 │
+   └──────────┴─────┴────────┘
+

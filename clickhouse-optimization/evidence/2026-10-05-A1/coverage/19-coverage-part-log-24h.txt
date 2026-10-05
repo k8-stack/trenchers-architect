@@ -1,0 +1,9 @@
+-- run 2026-10-05T08:51:30Z prod clickhouse-0 --readonly 1
+SELECT event_type, count() AS events, sum(rows) AS rows, round(sum(size_in_bytes)/1e6,1) AS mb
+FROM system.part_log WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND database='pulse' AND table='coverage' GROUP BY event_type ORDER BY events DESC LIMIT 10
+-- output:
+   ┌─event_type─┬─events─┬─────rows─┬─────mb─┐
+1. │ RemovePart │   9045 │ 60922613 │ 3794.9 │
+2. │ NewPart    │   5509 │    50811 │      8 │
+3. │ MergeParts │   3583 │ 60867234 │ 3786.7 │
+   └────────────┴────────┴──────────┴────────┘

@@ -1,0 +1,15 @@
+# servicemonitor clickhouse endpoints
+[{"interval":"30s","port":"metrics"}]
+{"matchLabels":{"monitoring":"clickhouse"}}
+# grafana datasource types
+      1 type: alertmanager
+      1 type: loki
+      1 type: prometheus
+      1 type: tempo
+# other grafana datasource CMs (label grafana_datasource)
+configmap/monitoring-kube-prometheus-grafana-datasource
+# dashboards grep for ClickHouse SQL (FROM pulse./FROM ops./system.query_log)
+configmap/grafana-dashboard-clickhouse-scoreboard 2
+configmap/grafana-dashboard-clickhouse-workload 2
+(end)
+# holmes toolsets mentioning clickhouse

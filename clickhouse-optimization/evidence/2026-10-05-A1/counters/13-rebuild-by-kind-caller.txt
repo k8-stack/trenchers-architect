@@ -1,0 +1,17 @@
+### SQL (2026-10-05T08:48:30Z):
+
+SELECT multiIf(match(query, 'AND slot <= \\d+ ORDER BY'), 'verify_slot_ceiling', match(query,'AND block_time <= '), 'verify_zero_blocktime_ceiling', 'no_ceiling_fallback') AS kind,
+       match(query,'AND slot >= \\d+') AS floored,
+       multiIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)')) = 60, 'd60_coverage_lane', toUInt32OrZero(extract(query,'max_execution_time = (\\d+)')) <= 21, 'd<=21_gap_heal', 'other') AS caller,
+       count() calls, countIf(exception_code=159) killed, round(sum(read_bytes)/1e12,3) tb, round(sumIf(read_bytes,exception_code=159)/1e12,3) tb_killed,
+       round(avg(read_rows)) rows_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY kind, floored, caller ORDER BY calls DESC LIMIT 30
+--- output:
+   ┌─kind────────────────┬─floored─┬─caller────────────┬─calls─┬─killed─┬─────tb─┬─tb_killed─┬─rows_call─┬──p50─┬───p95─┐
+1. │ verify_slot_ceiling │       1 │ d60_coverage_lane │ 12979 │    401 │  8.665 │     5.273 │   5715134 │   12 │  6436 │
+2. │ verify_slot_ceiling │       1 │ d<=21_gap_heal    │  7023 │   2474 │ 17.766 │    11.909 │  20142953 │ 2667 │ 15016 │
+3. │ no_ceiling_fallback │       1 │ d<=21_gap_heal    │    16 │      0 │      0 │         0 │     43075 │    7 │    23 │
+4. │ no_ceiling_fallback │       0 │ d60_coverage_lane │     7 │      0 │  0.007 │         0 │  17938458 │  981 │  1239 │
+5. │ no_ceiling_fallback │       1 │ d60_coverage_lane │     1 │      0 │      0 │         0 │       903 │    6 │     6 │
+   └─────────────────────┴─────────┴───────────────────┴───────┴────────┴────────┴───────────┴───────────┴──────┴───────┘
+

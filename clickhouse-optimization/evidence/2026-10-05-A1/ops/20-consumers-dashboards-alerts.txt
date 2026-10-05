@@ -1,0 +1,55 @@
+## grafana-dashboard-clickhouse-scoreboard
+clickhouse-scoreboard.json title= ClickHouse scoreboard panels= 58 datasources= {'{"type": "prometheus", "uid": "prometheus"}'}
+ metric prefixes: ['clickhouse:scoreboard:active_parts', 'clickhouse:scoreboard:backup_age_hours', 'clickhouse:scoreboard:day_age_seconds', 'clickhouse:scoreboard:disk_busy:ratio5m', 'clickhouse:scoreboard:disk_busy_avg:24h', 'clickhouse:scoreboard:disk_busy_p95:24h', 'clickhouse:scoreboard:duplicate_rows:1d', 'clickhouse:scoreboard:export_age_seconds', 'clickhouse:scoreboard:family_rows_per_call:24h', 'clickhouse:scoreboard:forked_rows:1d', 'clickhouse:scoreboard:forked_signatures:1d', 'clickhouse:scoreboard:max_parts_per_partition', 'clickhouse:scoreboard:memory_tracking_peak:24h', 'clickhouse:scoreboard:merge_write_bytes:24h', 'clickhouse:scoreboard:mutations_total:24h', 'clickhouse:scoreboard:new_parts:24h', 'clickhouse:scoreboard:query_timeouts:increase24h', 'clickhouse:scoreboard:rollup_refused:ratio24h', 'clickhouse:scoreboard:rows_read_per_row_returned:24h', 'clickhouse:scoreboard:select_blob_bytes:24h', 'clickhouse:scoreboard:select_blob_gets:24h', 'clickhouse:scoreboard:select_code159:24h', 'clickhouse:scoreboard:select_latency_ms:24h', 'clickhouse:scoreboard:select_read_bytes:24h', 'clickhouse:scoreboard:server_errors:increase24h', 'clickhouse:scoreboard:trades_bytes_on_disk', 'clickhouse:scoreboard:trades_bytes_per_row', 'clickhouse:scoreboard:window_hours', 'clickhouse:scoreboard:writer_rows_dropped:increase7d', 'clickhouse:scoreboard:writer_rows_heal_refused:increase7d']
+  text mention: _comment carries one, else the normalized query hash (decode: SELECT normalized FROM ops.ch_query_shapes WHERE shape_hash = <hash>).
+  text mention: _comment carries one, else the normalized query hash (decode: SELECT normalized FROM ops.ch_query_shapes WHERE shape_hash = <hash>).
+## grafana-dashboard-clickhouse-workload
+clickhouse-workload.json title= ClickHouse — Workload panels= 46 datasources= {'{"type": "prometheus", "uid": "prometheus"}'}
+ metric prefixes: ['ClickHouseAsyncMetrics_DiskAvailable_default', 'ClickHouseAsyncMetrics_FilesystemCacheBytes', 'ClickHouseAsyncMetrics_MarkCacheBytes', 'ClickHouseAsyncMetrics_MaxPartCountForPartition', 'ClickHouseAsyncMetrics_MemoryResident', 'ClickHouseAsyncMetrics_OSMemoryCached', 'ClickHouseAsyncMetrics_TotalBytesOfMergeTreeTables', 'ClickHouseMetrics_MemoryTracking', 'ClickHouseMetrics_PartsActive', 'ClickHouseMetrics_PartsOutdated', 'blob_get_object', 'blob_read_bytes', 'clickhouse:blob_get_object:rate1h', 'clickhouse:blob_read_bytes:rate1h', 'clickhouse:blob_read_bytes:rate5m', 'clickhouse:blob_upload:rate1h', 'clickhouse:cache_byte_hit_ratio:1h', 'clickhouse:cache_evicted_bytes:rate1h', 'clickhouse:cache_read_bytes:rate1h', 'clickhouse:data_disk_busy:ratio10m', 'clickhouse:data_disk_read_iops:rate5m', 'clickhouse:data_disk_throughput_bytes:rate5m', 'clickhouse:data_disk_write_iops:rate5m', 'clickhouse:disk_days_to_full:7d', 'clickhouse:disk_free_slope_bytes_per_day:7d', 'clickhouse:failed_select_queries:rate5m', 'clickhouse:inserted_rows:rate5m', 'clickhouse:inserted_rows_per_insert:5m', 'clickhouse:memory_limit_exceeded:increase6h', 'clickhouse:merge_row_amplification:1h', 'clickhouse:merged_rows:rate1h', 'clickhouse:merged_uncompressed_bytes:rate1h', 'clickhouse:parts_created:rate15m', 'clickhouse:read_compressed_bytes:rate5m', 'clickhouse:select_queries:rate5m', 'clickhouse:selected_rows:rate5m', 'clickhouse:selected_rows_per_select:5m', 'container_cpu_usage_*', 'psi:pressure_ratio:rate5m', 'read_bytes']
+  text mention: ecomputed hourly. The legend is the hash; its text is `SELECT any(sample_query) FROM ops.query_burn_hourly WHERE normalized_query_hash = <hash>`. A l
+## all dashboards using st_indexer_ch_burn / ch_scoreboard series
+configmap/grafana-dashboard-clickhouse-scoreboard burn_series=0 scoreboard_series=2
+configmap/grafana-dashboard-clickhouse-workload burn_series=5 scoreboard_series=0
+## prometheus rules using them
+clickhouse-program-alerts | ClickHouseQueryBurnRegression | ['st_indexer_ch_burn_hash_read_bytes_1h', 'st_indexer_ch_burn_hash_read_bytes_p95_7d', 'st_indexer_ch_burn_hash_read_bytes_1h']
+clickhouse-program-alerts | ClickHouseBurnLedgerStale | ['st_indexer_ch_burn_ledger_newest_hour_seconds']
+clickhouse-program-alerts | ClickHouseBurnLedgerFailing | ['st_indexer_ch_burn_ledger_hours_total', 'st_indexer_ch_burn_ledger_hours_total']
+clickhouse-program-alerts | ClickHouseBurnLedgerBacklogStuck | ['st_indexer_ch_burn_ledger_missing_hours', 'st_indexer_ch_burn_ledger_missing_hours', 'st_indexer_ch_burn_ledger_hours_total']
+clickhouse-program-alerts | ClickHouseBurnLedgerEmpty | ['st_indexer_ch_burn_ledger_missing_hours', 'st_indexer_ch_burn_ledger_missing_hours', 'st_indexer_ch_burn_ledger_newest_hour_seconds']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_read_bytes:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_read_bytes:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_calls:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_calls:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:rows_read_per_row_returned:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_latency_ms:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_latency_ms:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_latency_ms:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_code159:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:family_rows_per_call:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:family_calls:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:family_calls_killed:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:family_read_bytes:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:family_latency_p95_ms:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:new_parts:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:merge_write_bytes:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutate_parts:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutations:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutations:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutations:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutations:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:mutations_total:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_blob_gets:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_blob_gets:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_blob_bytes:24h | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:select_blob_bytes:24h | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:trades_bytes_on_disk | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:trades_rows | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:trades_parts | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:trades_bytes_per_row | ['st_indexer_ch_scoreboard', 'st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:forked_signatures:1d | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:forked_rows:1d | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:duplicate_rows:1d | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:duplicate_rows:1d | ['st_indexer_ch_scoreboard']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:export_age_seconds | ['st_indexer_ch_scoreboard_window_end_seconds']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:window_hours | ['st_indexer_ch_scoreboard_window_hours']
+trenchers-clickhouse-scoreboard | clickhouse:scoreboard:day_age_seconds | ['st_indexer_ch_scoreboard_day_seconds']

@@ -1,0 +1,173 @@
+-- run 2026-10-05T08:48:49Z prod clickhouse-0 --readonly 1
+SELECT mint, count() AS versions, argMax(birth_slot, updated_at) AS newest_birth, argMax(have_from, updated_at) AS newest_have_from, argMax(have_to, updated_at) AS newest_have_to, argMax(reached_birth, updated_at) AS newest_reached, max(reached_birth) AS any_reached, argMaxIf(birth_slot, updated_at, birth_slot > 0) AS known_birth, groupUniqArrayIf(birth_slot, reached_birth = 1 AND birth_slot > 0) AS reached_births, min(updated_at) AS first_upd, max(updated_at) AS last_upd
+FROM pulse.coverage
+WHERE mint IN ('CARSsxWPkpQWvfyRBwfGMGvysJBHdHGfE46X5MNgmeta','9oXA1VWKNiYDYa6VKHBFFBBvZdvuhw1b2eD5Aka7YrVt','G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT','BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT','5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5','Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re','mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So','jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v','he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A','rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof','F5DxM11fK1PAkQRRooCRsox9fKFjgdUdgkzvZHz1f5ho','CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn')
+GROUP BY mint ORDER BY mint LIMIT 20 FORMAT Vertical
+-- output:
+Row 1:
+──────
+mint:             5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5
+versions:         1
+newest_birth:     0
+newest_have_from: 451057975
+newest_have_to:   451958454
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-09-30 12:03:20.422
+last_upd:         2026-09-30 12:03:20.422
+
+Row 2:
+──────
+mint:             9oXA1VWKNiYDYa6VKHBFFBBvZdvuhw1b2eD5Aka7YrVt
+versions:         1
+newest_birth:     446126885
+newest_have_from: 446132391
+newest_have_to:   450941926
+newest_reached:   0
+any_reached:      0
+known_birth:      446126885
+reached_births:   []
+first_upd:        2026-09-27 09:20:06.943
+last_upd:         2026-09-27 09:20:06.943
+
+Row 3:
+──────
+mint:             BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT
+versions:         1
+newest_birth:     0
+newest_have_from: 451141890
+newest_have_to:   451953192
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-09-30 12:02:57.682
+last_upd:         2026-09-30 12:02:57.682
+
+Row 4:
+──────
+mint:             CARSsxWPkpQWvfyRBwfGMGvysJBHdHGfE46X5MNgmeta
+versions:         4
+newest_birth:     435174214
+newest_have_from: 435174210
+newest_have_to:   453470488
+newest_reached:   1
+any_reached:      1
+known_birth:      435174214
+reached_births:   [435174214]
+first_upd:        2026-08-13 01:18:10.878
+last_upd:         2026-10-05 04:30:15.104
+
+Row 5:
+──────
+mint:             CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn
+versions:         1
+newest_birth:     0
+newest_have_from: 451088881
+newest_have_to:   451965146
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-09-30 12:43:46.220
+last_upd:         2026-09-30 12:43:46.220
+
+Row 6:
+──────
+mint:             F5DxM11fK1PAkQRRooCRsox9fKFjgdUdgkzvZHz1f5ho
+versions:         1
+newest_birth:     0
+newest_have_from: 0
+newest_have_to:   0
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-10-02 23:26:09.984
+last_upd:         2026-10-02 23:26:09.984
+
+Row 7:
+──────
+mint:             G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT
+versions:         4
+newest_birth:     446216729
+newest_have_from: 446216729
+newest_have_to:   453294118
+newest_reached:   1
+any_reached:      1
+known_birth:      446216729
+reached_births:   [446216729]
+first_upd:        2026-09-11 17:44:31.258
+last_upd:         2026-10-04 15:19:05.965
+
+Row 8:
+──────
+mint:             Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re
+versions:         3
+newest_birth:     447722895
+newest_have_from: 436807854
+newest_have_to:   451972084
+newest_reached:   1
+any_reached:      1
+known_birth:      447722895
+reached_births:   [447722895]
+first_upd:        2026-08-13 15:58:03.631
+last_upd:         2026-09-30 13:02:14.802
+
+Row 9:
+───────
+mint:             he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A
+versions:         3
+newest_birth:     0
+newest_have_from: 437802934
+newest_have_to:   451978856
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-08-07 14:12:26.423
+last_upd:         2026-09-30 13:40:41.274
+
+Row 10:
+───────
+mint:             jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v
+versions:         2
+newest_birth:     430989860
+newest_have_from: 430989863
+newest_have_to:   451959293
+newest_reached:   1
+any_reached:      1
+known_birth:      430989860
+reached_births:   [430989860]
+first_upd:        2026-08-26 20:24:15.485
+last_upd:         2026-09-30 12:04:43.053
+
+Row 11:
+───────
+mint:             mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So
+versions:         1
+newest_birth:     0
+newest_have_from: 441740841
+newest_have_to:   451944122
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-09-30 11:01:40.891
+last_upd:         2026-09-30 11:01:40.891
+
+Row 12:
+───────
+mint:             rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof
+versions:         1
+newest_birth:     0
+newest_have_from: 451059149
+newest_have_to:   451959996
+newest_reached:   0
+any_reached:      0
+known_birth:      0
+reached_births:   []
+first_upd:        2026-09-30 12:12:05.949
+last_upd:         2026-09-30 12:12:05.949

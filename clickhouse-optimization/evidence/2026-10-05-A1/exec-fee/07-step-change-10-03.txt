@@ -1,0 +1,95 @@
+-- SQL: SELECT if(event_time < toDateTime('2026-10-03 16:00:00'),'A 10-03 06-16', if(event_time < toDateTime('2026-10-04 07:43:00'),'B 10-03 16 to 10-04 07:43','C after')) period, multiIf(position(query,'slot >=')>0 AND position(query,'block_time >=')>0,'slot+time', position(query,'slot >=')>0,'slot_only','UNBOUNDED') bound, count() calls, round(sum(read_bytes)/1e12,2) tb, quantilesExact(0.5,0.9,0.99)(read_bytes) bytes_q, quantilesExact(0.5,0.9,0.99)(length(partitions)) partitions_q, quantilesExact(0.5,0.9)(ProfileEvents['SelectedMarks']) marks_q, quantilesExact(0.5,0.9)(dateDiff('hour', toDateTime(toUInt32OrZero(extract(query,'toDateTime64\\((\\d+)'))), event_time)) bound_age_h_q, countIf(exception_code=159) killed, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date >= toDate('2026-10-03') AND event_time >= toDateTime('2026-10-03 06:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' GROUP BY period, bound ORDER BY period LIMIT 20 FORMAT Vertical
+Row 1:
+──────
+period:        A 10-03 06-16
+bound:         UNBOUNDED
+calls:         225
+tb:            0.26
+bytes_q:       [915138630,1011707542,5691222680]
+partitions_q:  [109,113,119]
+marks_q:       [2188,2411]
+bound_age_h_q: [497511,497511]
+killed:        0
+hashes:        1
+
+Row 2:
+──────
+period:        A 10-03 06-16
+bound:         slot+time
+calls:         10498
+tb:            2.78
+bytes_q:       [3082307,25361407,7597794994]
+partitions_q:  [1,1,36]
+marks_q:       [3,23]
+bound_age_h_q: [0,1]
+killed:        34
+hashes:        1
+
+Row 3:
+──────
+period:        B 10-03 16 to 10-04 07:43
+bound:         UNBOUNDED
+calls:         23505
+tb:            23.95
+bytes_q:       [922372633,1007339656,3400507667]
+partitions_q:  [110,114,119]
+marks_q:       [2207,2404]
+bound_age_h_q: [497519,497526]
+killed:        44
+hashes:        1
+
+Row 4:
+──────
+period:        C after
+bound:         UNBOUNDED
+calls:         132
+tb:            0.13
+bytes_q:       [925305154,1075603670,3434889328]
+partitions_q:  [110,115,119]
+marks_q:       [2219,2534]
+bound_age_h_q: [497527,497527]
+killed:        0
+hashes:        1
+
+Row 5:
+──────
+period:        C after
+bound:         slot+time
+calls:         35068
+tb:            7.99
+bytes_q:       [3346040,22393772,6218084158]
+partitions_q:  [1,1,51]
+marks_q:       [4,19]
+bound_age_h_q: [0,1]
+killed:        148
+hashes:        1
+-- PromQL: sum by (bound,pod) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape="exec_fees"}[15h])) @ 2026-10-04T07:30:00Z
+   {'bound': 'tripped', 'pod': 'st-indexerd-849466559-ln5cl'} 22440.46692607004
+   {'bound': 'unanchored', 'pod': 'st-indexerd-849466559-ln5cl'} 2.0003057254030017
+-- PromQL: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[15h])) @ 2026-10-04T07:30:00Z
+   {'outcome': 'query_failed'} 44.02445803224013
+   {'outcome': 'raised'} 221.12284602556977
+   {'outcome': 'refused_lower'} 3666.0366870483604
+   {'outcome': 'unchanged'} 18512.284602556974
+-- PromQL: sum by (bound,pod) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape="exec_fees"}[9h])) @ 2026-10-03T14:00:00Z
+   {'bound': 'lifecycle', 'pod': 'st-indexerd-7b946786cb-xnq7j'} 7734.565416330859
+   {'bound': 'lifecycle', 'pod': 'st-indexerd-7dd66499b7-cw9c7'} 1283.8859524875622
+   {'bound': 'lifecycle_rollup', 'pod': 'st-indexerd-7b946786cb-xnq7j'} 17.023253764581124
+-- SQL: SELECT toStartOfHour(event_time) h, countIf(position(query,'slot >=')=0) unbounded, countIf(position(query,'slot >=')>0) bounded FROM system.query_log WHERE event_date >= toDate('2026-10-03') AND event_time >= toDateTime('2026-10-03 12:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' GROUP BY h HAVING unbounded>0 ORDER BY h LIMIT 60
+2026-10-03 15:00:00	225	1058
+2026-10-03 16:00:00	1431	0
+2026-10-03 17:00:00	1256	0
+2026-10-03 18:00:00	1345	0
+2026-10-03 19:00:00	1003	0
+2026-10-03 20:00:00	1766	0
+2026-10-03 21:00:00	1673	0
+2026-10-03 22:00:00	1623	0
+2026-10-03 23:00:00	2111	0
+2026-10-04 00:00:00	1548	0
+2026-10-04 01:00:00	961	0
+2026-10-04 02:00:00	1321	0
+2026-10-04 03:00:00	1771	0
+2026-10-04 04:00:00	1687	0
+2026-10-04 05:00:00	1529	0
+2026-10-04 06:00:00	1480	0
+2026-10-04 07:00:00	1132	228

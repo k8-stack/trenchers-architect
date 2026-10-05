@@ -1,0 +1,42 @@
+-- SQL: SELECT now(), toStartOfHour(now()) - INTERVAL 24 HOUR AS t0, toStartOfHour(now()) AS t1
+2026-10-05 08:46:49	2026-10-04 08:00:00	2026-10-05 08:00:00
+
+-- SQL: SELECT type, exception_code, count() calls, round(sum(read_bytes)/1e12,3) tb, round(sum(read_rows)/1e9,2) grows, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res_rows, quantilesExact(0.5,0.95,0.99)(query_duration_ms) q, round(avg(ProfileEvents['SelectedParts'])) parts, quantileExact(0.95)(ProfileEvents['SelectedParts']) parts95, round(avg(ProfileEvents['SelectedMarks'])) marks, quantileExact(0.95)(ProfileEvents['SelectedMarks']) marks95, round(avg(length(partitions)),1) partitions_avg, max(length(partitions)) partitions_max, round(avg(memory_usage)/1e6) mem_mb, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date >= today()-2 AND event_time >= toStartOfHour(now()) - INTERVAL 24 HOUR AND event_time < toStartOfHour(now()) AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' GROUP BY type, exception_code ORDER BY calls DESC LIMIT 20 FORMAT Vertical
+Row 1:
+──────
+type:           QueryFinish
+exception_code: 0
+calls:          34693
+tb:             6.02
+grows:          57.86
+rows_call:      1667681
+res_rows:       1
+q:              [9,450,9040]
+parts:          6
+parts95:        21
+marks:          213
+marks95:        550
+partitions_avg: 2.2
+partitions_max: 113
+mem_mb:         8
+hashes:         1
+
+Row 2:
+──────
+type:           ExceptionWhileProcessing
+exception_code: 159
+calls:          147
+tb:             1.811
+grows:          16.35
+rows_call:      111202246
+res_rows:       0
+q:              [60008,60098,60223]
+parts:          337
+parts95:        521
+marks:          48244
+marks95:        122370
+partitions_avg: 75.5
+partitions_max: 108
+mem_mb:         94
+hashes:         1
+

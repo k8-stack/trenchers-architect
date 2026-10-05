@@ -1,0 +1,95 @@
+-- run 2026-10-05T08:47:03Z prod clickhouse-0 --readonly 1
+SELECT event_time, type, exception_code, query_duration_ms AS ms, read_rows, formatReadableSize(read_bytes) AS rb, result_rows, ProfileEvents['SelectedParts'] AS parts, ProfileEvents['SelectedMarks'] AS marks, length(partitions) AS nparts, substring(query,1,420) AS q, substring(exception,1,200) AS ex
+FROM system.query_log
+WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 2 HOUR AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash = 609493496697812899
+ORDER BY event_time DESC LIMIT 6 FORMAT Vertical
+-- output:
+Row 1:
+──────
+event_time:     2026-10-05 08:44:51
+type:           QueryFinish
+exception_code: 0
+ms:             3294
+read_rows:      39505897
+rb:             2.61 GiB
+result_rows:    1
+parts:          50
+marks:          5043
+nparts:         11
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ' AND pool = '2ngTuP7xA581dqX9uJkGRqxmKuehY3k4SDfPebeoRG2J' AND slot >= 450350712 AND block_time >= toDateTime64(1790338161, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_byt
+ex:             
+
+Row 2:
+──────
+event_time:     2026-10-05 08:44:16
+type:           QueryFinish
+exception_code: 0
+ms:             3344
+read_rows:      46895743
+rb:             2.47 GiB
+result_rows:    1
+parts:          280
+marks:          5948
+nparts:         101
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'CrMwppXm5kQEbXPGNH45ASkQyRbd7uonD8heVQsEbgSA' AND pool = 'FKij2gawooipdEqjkuPX672YHFPaxMMecXMHTQoDF827' AND slot >= 428062104 AND block_time >= toDateTime64(1782086400, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_by
+ex:             
+
+Row 3:
+──────
+event_time:     2026-10-05 08:39:20
+type:           QueryFinish
+exception_code: 0
+ms:             2321
+read_rows:      38165279
+rb:             2.43 GiB
+result_rows:    1
+parts:          76
+marks:          4859
+nparts:         25
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'DKNGQFNGQmoBdXSRGKJ8tTu7uPDasw5JDcfMmWniNfow' AND pool = '431km7QTYnrbSMJqLqbaDKdsHsSB24v22w9qXYooVjDz' AND slot >= 446242266 AND block_time >= toDateTime64(1789156173, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_by
+ex:             
+
+Row 4:
+──────
+event_time:     2026-10-05 08:39:17
+type:           ExceptionWhileProcessing
+exception_code: 159
+ms:             5000
+read_rows:      77325568
+rb:             4.90 GiB
+result_rows:    0
+parts:          83
+marks:          12739
+nparts:         14
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL' AND pool = 'AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x' AND slot >= 449510764 AND block_time >= toDateTime64(1790114814, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_byt
+ex:             Code: 159. DB::Exception: Timeout exceeded: elapsed 5.000602852 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))
+
+Row 5:
+──────
+event_time:     2026-10-05 08:39:12
+type:           ExceptionWhileProcessing
+exception_code: 159
+ms:             5002
+read_rows:      72217532
+rb:             4.80 GiB
+result_rows:    0
+parts:          187
+marks:          23481
+nparts:         59
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'BPxxfRCXkUVhig4HS1Lh7kZqV6SPJhzfEk4x6fVBjPCy' AND pool = '6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd' AND slot >= 437903812 AND block_time >= toDateTime64(1786153934, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_by
+ex:             Code: 159. DB::Exception: Timeout exceeded: elapsed 5.002101317 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))
+
+Row 6:
+──────
+event_time:     2026-10-05 08:39:06
+type:           QueryFinish
+exception_code: 0
+ms:             1383
+read_rows:      18322784
+rb:             1.14 GiB
+result_rows:    1
+parts:          26
+marks:          2332
+nparts:         5
+q:              SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = '8jG1myVRvQhvMUk2A8a3hWN4scLrTM8FCQqNcxuztM4g' AND pool = 'Hmx1eHEdm67YYZYEathc6aki2q3zjhhTmw7wZPq66BnJ' AND slot >= 452292670 AND block_time >= toDateTime64(1790812800, 3, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_by
+ex:             

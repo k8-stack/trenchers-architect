@@ -1,0 +1,12 @@
+-- run 2026-10-05T08:51:28Z prod clickhouse-0 --readonly 1
+SELECT count() AS rows_written_24h, uniqExact(mint) AS mints_written, countIf(reached_birth=1) AS rows_reached, round(count()/uniqExact(mint),2) AS rows_per_mint, (SELECT count() FROM pulse.coverage) AS total_rows, (SELECT uniqExact(mint) FROM pulse.coverage) AS total_mints
+FROM pulse.coverage WHERE updated_at >= toDateTime64('2026-10-04 08:00:00',3,'UTC') AND updated_at < toDateTime64('2026-10-05 08:00:00',3,'UTC') FORMAT Vertical
+-- output:
+Row 1:
+──────
+rows_written_24h: 48339
+mints_written:    47716
+rows_reached:     45426
+rows_per_mint:    1.01
+total_rows:       2652180
+total_mints:      2484611

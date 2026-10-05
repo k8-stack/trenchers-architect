@@ -1,0 +1,34 @@
+-- PromQL: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[24h]))
+   {'outcome': 'absent'} 25.006659430357765
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 147.05105939562347
+   {'outcome': 'raised'} 816.2834317471344
+   {'outcome': 'refused_lower'} 6832.372351510941
+   {'outcome': 'unchanged'} 27011.37895102466
+-- PromQL: sum(increase(st_indexer_exec_fee_rebuild_raced_total{namespace="trenchers"}[24h]))
+   {} 462.1604723862452
+-- PromQL: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[24h]))/1e9
+   {} 3499.863689024578
+-- PromQL: st_indexer_exec_fee_inflation_lamports{namespace="trenchers"}/1e9
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 41.394277236
+-- PromQL: st_indexer_exec_fee_inflated_cards{namespace="trenchers"}
+   {'__name__': 'st_indexer_exec_fee_inflated_cards', 'pod': 'st-indexerd-7c564fbc87-5cbz8'} 6393
+-- PromQL: sum(increase(st_indexer_exec_fee_inflation_untracked_total{namespace="trenchers"}[24h]))
+   {} 0
+-- PromQL: sum(increase(st_indexer_exec_fee_inflated_rows_total{namespace="trenchers"}[24h]))
+   {} 34685.04341785342
+-- PromQL: sum by (shape,bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape="exec_fees"}[24h]))
+   {'bound': 'by_design', 'shape': 'exec_fees'} 0
+   {'bound': 'flag_off', 'shape': 'exec_fees'} 0
+   {'bound': 'lifecycle', 'shape': 'exec_fees'} 34785.07815213616
+   {'bound': 'lifecycle_creates', 'shape': 'exec_fees'} 0
+   {'bound': 'lifecycle_rollup', 'shape': 'exec_fees'} 47.012519729072594
+   {'bound': 'no_card', 'shape': 'exec_fees'} 0
+   {'bound': 'slot_floor_only', 'shape': 'exec_fees'} 0
+   {'bound': 'tripped', 'shape': 'exec_fees'} 0
+   {'bound': 'unanchored', 'shape': 'exec_fees'} 0
+   {'bound': 'zero_confirm', 'shape': 'exec_fees'} 0
+-- PromQL: changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+-- PromQL: time() - process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 87379

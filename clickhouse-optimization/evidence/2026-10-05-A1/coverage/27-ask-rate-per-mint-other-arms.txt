@@ -1,0 +1,59 @@
+-- run 2026-10-05T08:54:52Z prod clickhouse-0 --readonly 1
+SELECT h, any(lbl) AS arm, count() AS mints, sum(c) AS calls, quantilesExact(0.5,0.95,0.99,1)(c) AS calls_per_mint_p50_p95_p99_max, countIf(c=1) AS mints_once, sum(z) AS calls_zero_rows
+FROM (
+ SELECT normalized_query_hash AS h, multiIf(h=16343612425245415784,'mint_daily coverage arm', h=6421796252461947740,'raw coverage probe UNFLOORED (durable)', h=15163968441040966627,'raw coverage probe floored (zero-confirm/scheduling)', h=18155510452545523578,'cohort earliest-trade from pulse.coverage', h=12984914113831991533,'prior_coverage (pulse.coverage)', 'other') AS lbl, extract(query, 'mint = \'(\\w+)\'') AS mint, count() AS c, countIf(result_rows=0) AS z
+ FROM system.query_log
+ WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash IN (16343612425245415784, 6421796252461947740, 15163968441040966627, 18155510452545523578, 12984914113831991533)
+ GROUP BY h, mint)
+GROUP BY h ORDER BY calls DESC LIMIT 10 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:                              16343612425245415784
+arm:                            mint_daily coverage arm
+mints:                          69441
+calls:                          84901
+calls_per_mint_p50_p95_p99_max: [1,2,5,254]
+mints_once:                     64110
+calls_zero_rows:                9
+
+Row 2:
+──────
+h:                              15163968441040966627
+arm:                            raw coverage probe floored (zero-confirm/scheduling)
+mints:                          17885
+calls:                          18914
+calls_per_mint_p50_p95_p99_max: [1,1,4,7]
+mints_once:                     17528
+calls_zero_rows:                0
+
+Row 3:
+──────
+h:                              18155510452545523578
+arm:                            cohort earliest-trade from pulse.coverage
+mints:                          4363
+calls:                          9228
+calls_per_mint_p50_p95_p99_max: [1,5,13,72]
+mints_once:                     2527
+calls_zero_rows:                2626
+
+Row 4:
+──────
+h:                              12984914113831991533
+arm:                            prior_coverage (pulse.coverage)
+mints:                          3950
+calls:                          7096
+calls_per_mint_p50_p95_p99_max: [1,5,14,30]
+mints_once:                     2848
+calls_zero_rows:                0
+
+Row 5:
+──────
+h:                              6421796252461947740
+arm:                            raw coverage probe UNFLOORED (durable)
+mints:                          830
+calls:                          912
+calls_per_mint_p50_p95_p99_max: [1,1,4,7]
+mints_once:                     792
+calls_zero_rows:                0

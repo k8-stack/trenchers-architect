@@ -1,0 +1,19 @@
+### SQL (2026-10-05T08:55:23Z):
+
+SELECT writer, producer, count() batches, sum(n) trade_rows FROM (
+  SELECT extract(log_comment,'writer=(\\w+)') writer,
+         arrayJoin(if(log_comment LIKE '%producers=%',
+              arrayMap(x -> (splitByChar(':',x)[1], toUInt64OrZero(splitByChar(':',x)[2])), splitByChar(',', extract(log_comment,'producers=(\\S+)'))),
+              [(extract(log_comment,'producer=(\\w+)'), toUInt64(0))])) AS p, p.1 producer, p.2 n
+  FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND query_kind='Insert' AND log_comment LIKE 'shape=trades_insert%')
+GROUP BY writer, producer ORDER BY batches DESC LIMIT 30
+--- output:
+   ┌─writer────────┬─producer─┬─batches─┬─trade_rows─┐
+1. │ live          │ live     │   19278 │     149277 │
+2. │ live          │ gap_heal │     294 │      15189 │
+3. │ live          │ catch_up │      30 │         65 │
+4. │ old_partition │ gap_heal │      12 │          0 │
+5. │ old_partition │ catch_up │       2 │          0 │
+   └───────────────┴──────────┴─────────┴────────────┘
+
+NOTE: trade_rows is only known for mixed batches (producers=name:rows); single-producer batches (n=0 here) do not carry a row count in log_comment; old_partition single-producer batches: see inserted rows in 22-trade-inserts-by-lane.txt (299 + 48 incl. MV rows).

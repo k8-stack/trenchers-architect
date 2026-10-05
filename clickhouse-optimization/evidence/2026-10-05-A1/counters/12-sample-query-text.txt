@@ -1,0 +1,68 @@
+### SQL (2026-10-05T08:48:18Z):
+
+SELECT type, exception_code, query_duration_ms, read_rows, log_comment, substring(query, position(query,'FROM pulse.trades'), 900) q
+FROM system.query_log
+WHERE event_date >= '2026-10-05' AND event_time >= '2026-10-05 07:00:00' AND event_time < '2026-10-05 08:00:00'
+  AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild'
+ORDER BY cityHash64(query_id) LIMIT 6 FORMAT Vertical
+--- output:
+Row 1:
+──────
+type:              QueryFinish
+exception_code:    0
+query_duration_ms: 15
+read_rows:         27436
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = '3QHh4ytZFwPAMppbKWRsxFDYWJiMo5eGSF2GhZGdmxg8' AND slot >= 453511271 AND block_time >= toDateTime64(1791184545, 3, 'UTC') AND slot <= 453511832 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+
+Row 2:
+──────
+type:              QueryFinish
+exception_code:    0
+query_duration_ms: 10
+read_rows:         21058
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = '3yjFMoQGpifPVeN5ehziRbuAGaETCmAfGr9FtaA4pump' AND slot >= 453509863 AND block_time >= toDateTime64(1791184172, 3, 'UTC') AND slot <= 453510223 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+
+Row 3:
+──────
+type:              ExceptionWhileProcessing
+exception_code:    159
+query_duration_ms: 6000
+read_rows:         30477088
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = 'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij' AND slot >= 430742591 AND block_time >= toDateTime64(1783123200, 3, 'UTC') AND slot <= 453516579 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 6, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+
+Row 4:
+──────
+type:              QueryFinish
+exception_code:    0
+query_duration_ms: 9
+read_rows:         13993
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = 'BmgzdkRS6fdkPvcCZk5wQMH3BCUjR7N4pWFaeuQ6pump' AND slot >= 453511971 AND block_time >= toDateTime64(1791184730, 3, 'UTC') AND slot <= 453512194 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+
+Row 5:
+──────
+type:              QueryFinish
+exception_code:    0
+query_duration_ms: 148
+read_rows:         1808507
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = 'WWZY3dw85kRYULfpxfYbA5jSzUzhsvb5JdExmVBpump' AND slot >= 453213666 AND block_time >= toDateTime64(1791104845, 3, 'UTC') AND slot <= 453502285 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 14, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+
+Row 6:
+──────
+type:              QueryFinish
+exception_code:    0
+query_duration_ms: 16
+read_rows:         51845
+log_comment:       shape=counters_rebuild lane=background
+q:                 FROM pulse.trades WHERE mint = 'c1pKusWcWLeCKDAtYeHxvuHRsKLU8kQfMAa9b2GvKX8' AND slot >= 453514030 AND block_time >= toDateTime64(1791185278, 3, 'UTC') AND slot <= 453515016 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60, optimize_aggregation_in_order = 1, optimize_read_in_order = 0 FORMAT RowBinary
+
+

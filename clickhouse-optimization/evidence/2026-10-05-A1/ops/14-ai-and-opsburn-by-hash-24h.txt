@@ -1,0 +1,344 @@
+-- run 2026-10-05T08:49:30Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\w+)') shape, normalized_query_hash h, query_kind k, arrayStringConcat(arrayFilter(t->NOT startsWith(t,'system.'),any(tables)),',') tb, count() calls, round(sum(read_bytes)/1e9,2) gb_day, round(avg(read_rows)) rows_call, round(avg(result_rows)) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.95)(query_duration_ms)) p95, round(quantile(0.99)(query_duration_ms)) p99, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(length(partitions))) partitions, substring(replaceRegexpAll(any(query),'\s+',' '),1,420) q FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type != 'QueryStart' AND extract(log_comment,'lane=(\w+)') IN ('ops','ai') GROUP BY shape, h, k ORDER BY shape, gb_day DESC LIMIT 40 FORMAT Vertical
+-- output:
+Row 1:
+──────
+shape:      ai_migrations
+h:          10917200218740423131
+k:          Select
+tb:         pulse.graduations
+calls:      89
+gb_day:     0.34
+rows_call:  356072
+res_call:   20
+p50:        10
+p95:        16
+p99:        36
+parts:      8
+marks:      49
+partitions: 1
+q:          SELECT mint, toUnixTimestamp64Milli(migrated_at) AS migrated_at_ms, target_dex, count() OVER () AS total FROM (SELECT mint, max(block_time) AS migrated_at, argMax(target_dex, block_time) AS target_dex FROM pulse.graduations WHERE block_time >= toDateTime64('2026-10-03 07:03:53.095', 3, 'UTC') GROUP BY mint) ORDER BY migrated_at DESC LIMIT 20 SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time =
+
+Row 2:
+──────
+shape:      ai_pulse_window
+h:          9641248301804151159
+k:          Select
+tb:         pulse.trades
+calls:      89
+gb_day:     10.25
+rows_call:  2670848
+res_call:   1
+p50:        165
+p95:        265
+p99:        354
+parts:      8
+marks:      347
+partitions: 1
+q:          SELECT count() AS trades, uniqExact(mint) AS active_mints, uniqExact(trader) AS active_traders FROM pulse.trades WHERE block_time >= toDateTime64('2026-10-04 06:03:52.968', 3, 'UTC') SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 10 FORMAT TabSeparated
+
+Row 3:
+──────
+shape:      ai_pulse_window
+h:          11102882128295992961
+k:          Select
+tb:         pulse.creates,pulse.graduations
+calls:      89
+gb_day:     3.42
+rows_call:  4718910
+res_call:   1
+p50:        113
+p95:        203
+p99:        279
+parts:      20
+marks:      590
+partitions: 2
+q:          SELECT (SELECT uniqExact(mint) FROM pulse.creates WHERE block_time >= toDateTime64('2026-10-04 06:03:52.968', 3, 'UTC')) AS launches, (SELECT uniqExact(mint) FROM pulse.graduations WHERE block_time >= toDateTime64('2026-10-04 06:03:52.968', 3, 'UTC')) AS migrations SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 10 FORMAT TabSeparated
+
+Row 4:
+──────
+shape:      ai_token_summary
+h:          15435501349613599077
+k:          Select
+tb:         pulse.trades
+calls:      208
+gb_day:     90.97
+rows_call:  7120428
+res_call:   1
+p50:        222
+p95:        785
+p99:        1296
+parts:      69
+marks:      911
+partitions: 31
+q:          SELECT count() AS trades, uniqExact(trader) AS traders, toUnixTimestamp64Milli(min(block_time)) AS first_ms, toUnixTimestamp64Milli(max(block_time)) AS last_ms, countIf(side = 'buy') AS buys, countIf(side = 'sell') AS sells FROM pulse.trades WHERE mint = 'C2KTjKMDejb673bcDCUVArFzPm3fnkPmUuawWf4CfVfh' AND block_time >= toDateTime64('2026-09-04 07:03:53.129', 3, 'UTC') SETTINGS max_threads = 2, max_memory_usage = 53687
+
+Row 5:
+──────
+shape:      ai_token_summary
+h:          10872415126983543902
+k:          Select
+tb:         pulse.creates
+calls:      231
+gb_day:     0.91
+rows_call:  67853
+res_call:   1
+p50:        9
+p95:        20
+p99:        27
+parts:      11
+marks:      11
+partitions: 1
+q:          SELECT toUnixTimestamp64Milli(min(block_time)) AS launched_ms, argMin(creator, block_time) AS creator, argMin(venue, block_time) AS venue, count() AS n FROM pulse.creates WHERE mint = 'C2KTjKMDejb673bcDCUVArFzPm3fnkPmUuawWf4CfVfh' SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 10 FORMAT TabSeparated
+
+Row 6:
+──────
+shape:      ai_token_summary
+h:          11222190881066641772
+k:          Select
+tb:         pulse.graduations
+calls:      231
+gb_day:     0.41
+rows_call:  33288
+res_call:   1
+p50:        6
+p95:        13
+p99:        17
+parts:      5
+marks:      5
+partitions: 1
+q:          SELECT toUnixTimestamp64Milli(max(block_time)) AS migrated_ms, argMax(target_dex, block_time) AS target_dex, count() AS n FROM pulse.graduations WHERE mint = 'C2KTjKMDejb673bcDCUVArFzPm3fnkPmUuawWf4CfVfh' SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 10 FORMAT TabSeparated
+
+Row 7:
+──────
+shape:      ai_token_traders
+h:          5232979632328144678
+k:          Select
+tb:         pulse.trades
+calls:      23
+gb_day:     9.48
+rows_call:  6260246
+res_call:   16
+p50:        216
+p95:        584
+p99:        662
+parts:      68
+marks:      799
+partitions: 31
+q:          SELECT trader, countIf(side = 'buy') AS buys, countIf(side = 'sell') AS sells, sumIf(sol_amount_lamports, side = 'buy') AS bought_lamports, sumIf(sol_amount_lamports, side = 'sell') AS sold_lamports, sumIf(token_amount_raw, side = 'buy') AS bought_raw, sumIf(token_amount_raw, side = 'sell') AS sold_raw, toUnixTimestamp64Milli(min(block_time)) AS first_ms, toUnixTimestamp64Milli(max(block_time)) AS last_ms, count() OV
+
+Row 8:
+──────
+shape:      ai_token_traders
+h:          17963678149556217269
+k:          Select
+tb:         pulse.trades
+calls:      23
+gb_day:     8.92
+rows_call:  6260246
+res_call:   1
+p50:        163
+p95:        577
+p99:        653
+parts:      68
+marks:      799
+partitions: 31
+q:          SELECT toUnixTimestamp64Milli(max(block_time)) AS marked_ms, argMax(sol_amount_lamports, block_time) AS mark_lamports, argMax(token_amount_raw, block_time) AS mark_raw, count() AS n FROM (SELECT sol_amount_lamports, token_amount_raw, block_time FROM pulse.trades WHERE mint = 'GQZp6AquEspKpvHL5jyKCrxjm79KJNkeFWwrDLeapump' AND block_time >= toDateTime64('2026-09-04 15:38:14.091', 3, 'UTC') AND token_amount_raw > 0 AND 
+
+Row 9:
+───────
+shape:      ai_token_traders
+h:          1688500771231027142
+k:          Select
+tb:         pulse.cohorts
+calls:      23
+gb_day:     0.26
+rows_call:  42505
+res_call:   1
+p50:        30
+p95:        72
+p99:        94
+parts:      13
+marks:      13
+partitions: 1
+q:          SELECT creator, anchored, snipers, bundlers, insiders FROM pulse.cohorts WHERE mint = 'GQZp6AquEspKpvHL5jyKCrxjm79KJNkeFWwrDLeapump' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 2, max_memory_usage = 536870912, max_execution_time = 10 FORMAT TabSeparated
+
+Row 10:
+───────
+shape:      ops_burn_ledger
+h:          7133376648758007163
+k:          Insert
+tb:         ops.query_burn_hourly
+calls:      24
+gb_day:     3.6
+rows_call:  155087
+res_call:   289
+p50:        777
+p95:        1126
+p99:        1247
+parts:      3
+marks:      25
+partitions: 1
+q:          INSERT INTO ops.query_burn_hourly (hour, normalized_query_hash, user, query_kind, exception_code, queries, failed, interactive_queries, background_queries, duration_ms_sum, duration_ms_p50, duration_ms_p95, duration_ms_p99, read_rows, read_bytes, result_rows, written_rows, written_bytes, memory_peak_max, blob_read_bytes, blob_get_object, blob_read_us, cache_hit_bytes, cache_miss_bytes, os_read_bytes, disk_read_us, re
+
+Row 11:
+───────
+shape:      ops_burn_ledger
+h:          9033369022504009534
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      289
+gb_day:     0.19
+rows_call:  45661
+res_call:   144
+p50:        23
+p95:        85
+p99:        209
+parts:      5
+marks:      9
+partitions: 2
+q:          SELECT toUnixTimestamp(hour) AS h, toUInt8(count() != uniqExact(normalized_query_hash, user, query_kind, exception_code)) AS doubled FROM ops.query_burn_hourly WHERE hour >= toDateTime(1790575200, 'UTC') AND hour <= toDateTime(1791090000, 'UTC') GROUP BY hour ORDER BY hour SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000
+
+Row 12:
+───────
+shape:      ops_burn_ledger
+h:          6732371644687154230
+k:          Select
+tb:         ops.resource_pressure_hourly
+calls:      289
+gb_day:     0.06
+rows_call:  26213
+res_call:   144
+p50:        21
+p95:        63
+p99:        456
+parts:      4
+marks:      6
+partitions: 2
+q:          SELECT toUnixTimestamp(hour) AS h, toUInt8(count() != uniqExact(scope, target, resource, kind)) AS doubled FROM ops.resource_pressure_hourly WHERE hour >= toDateTime(1790575200, 'UTC') AND hour <= toDateTime(1791090000, 'UTC') GROUP BY hour ORDER BY hour SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10,
+
+Row 13:
+───────
+shape:      ops_burn_ledger
+h:          4261381800327254014
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      25
+gb_day:     0.03
+rows_call:  51706
+res_call:   2259
+p50:        11
+p95:        52
+p99:        87
+parts:      5
+marks:      10
+partitions: 2
+q:          SELECT normalized_query_hash AS hash, toUnixTimestamp(hour) AS h, toUInt64(sum(read_bytes)) AS bytes FROM ops.query_burn_hourly WHERE hour >= toDateTime(1790488800, 'UTC') AND hour < toDateTime(1791093600, 'UTC') AND normalized_query_hash IN (9599371870107165099, 4173943633693313223, 10693748186087165521, 18440340281463554643, 609493496697812899, 5913323443115246823, 566562728274620874, 8780282388546297646, 156982827
+
+Row 14:
+───────
+shape:      ops_burn_ledger
+h:          17545950440188548518
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      25
+gb_day:     0.01
+rows_call:  11045
+res_call:   1
+p50:        4
+p95:        12
+p99:        14
+parts:      3
+marks:      4
+partitions: 1
+q:          SELECT toUInt64(sum(queries)) AS queries, toUInt64(sum(failed)) AS failed, toUInt64(sum(read_bytes)) AS read_bytes, toUInt64(sum(blob_read_bytes)) AS blob_read_bytes, toUInt64(sum(blob_get_object)) AS blob_get_object FROM ops.query_burn_hourly WHERE hour >= toDateTime(1791010800, 'UTC') AND hour < toDateTime(1791097200, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before
+
+Row 15:
+───────
+shape:      ops_burn_ledger
+h:          15567131741092119684
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      25
+gb_day:     0.01
+rows_call:  52040
+res_call:   1
+p50:        3
+p95:        12
+p99:        19
+parts:      5
+marks:      10
+partitions: 2
+q:          SELECT toUInt64(uniqExact(hour)) FROM ops.query_burn_hourly WHERE hour >= toDateTime(1790488800, 'UTC') AND hour < toDateTime(1791093600, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close
+
+Row 16:
+───────
+shape:      ops_burn_ledger
+h:          14908997031493165054
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      50
+gb_day:     0.01
+rows_call:  5667
+res_call:   20
+p50:        3
+p95:        8
+p99:        20
+parts:      2
+marks:      2
+partitions: 1
+q:          SELECT normalized_query_hash AS hash, toUInt64(sum(read_bytes)) AS bytes FROM ops.query_burn_hourly WHERE hour >= toDateTime(1791093600, 'UTC') AND hour < toDateTime(1791097200, 'UTC') GROUP BY hash ORDER BY bytes DESC, hash ASC LIMIT 20 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesy
+
+Row 17:
+───────
+shape:      ops_burn_ledger
+h:          2806989047763607902
+k:          Insert
+tb:         ops.resource_pressure_hourly
+calls:      24
+gb_day:     0
+rows_call:  147
+res_call:   147
+p50:        2
+p95:        2
+p99:        3
+parts:      0
+marks:      0
+partitions: 0
+q:          INSERT INTO ops.resource_pressure_hourly(`hour`,`scope`,`target`,`resource`,`kind`,`avg_ratio`,`max_ratio`,`samples`) FORMAT RowBinary 
+
+Row 18:
+───────
+shape:      ops_burn_ledger
+h:          17684398286416326837
+k:          Select
+tb:         ops.query_burn_hourly
+calls:      74
+gb_day:     0
+rows_call:  289
+res_call:   1
+p50:        2
+p95:        9
+p99:        43
+parts:      1
+marks:      1
+partitions: 1
+q:          SELECT toUInt64(count()) AS rows, toUInt8(count() != uniqExact(normalized_query_hash, user, query_kind, exception_code)) AS doubled FROM ops.query_burn_hourly WHERE hour = toDateTime(1791093600, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypas
+
+Row 19:
+───────
+shape:      ops_burn_ledger
+h:          13968371212020472066
+k:          Select
+tb:         ops.resource_pressure_hourly
+calls:      24
+gb_day:     0
+rows_call:  147
+res_call:   1
+p50:        2
+p95:        5
+p99:        10
+parts:      1
+marks:      1
+partitions: 1
+q:          SELECT toUInt64(count()) AS rows, toUInt8(count() != uniqExact(scope, target, resource, kind)) AS doubled FROM ops.resource_pressure_hourly WHERE hour = toDateTime(1791093600, 'UTC') SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel

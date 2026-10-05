@@ -1,0 +1,138 @@
+-- git diff --stat c26c8d42..af9b3b44 (exec-fee relevant files)
+ crates/st-indexer/src/registry/mod.rs   | 8122 +++++++++++++++++++++++++++++--
+ crates/st-indexer/src/trade_backfill.rs |  215 +-
+ 2 files changed, 7917 insertions(+), 420 deletions(-)
+af9b3b44b Merge pull request #3133 from TrenchersAI/dev
+575a7cb58 Merge pull request #3014 from TrenchersAI/fix/ch-qf1-wasteful-callers
+0eab1f8ea Merge origin/dev into fix/ch-qf1-wasteful-callers (resolve creator_repair + st-indexerd.md)
+02d73a44a Merge pull request #3037 from TrenchersAI/anand/tre-5771-block-time-from-blockmeta
+c89587084 Merge pull request #3122 from TrenchersAI/dev
+acffc6a31 Merge pull request #3131 from TrenchersAI/fix/promotion-3122-corrections-2
+891355e76 fix: one rebuild lock for every run, re-check before each chunk, a TRUST apply writes the approved target itself
+9799c857e fix: ATH rebuild takes a per-run lock, keeps every run's files, and a TRUST apply writes only the approved mints at their targets
+a492ce348 fix: ATH summary rebuild runs own their scratch, apply is bound to the approved mint manifest
+9d47aed92 Merge pull request #3129 from TrenchersAI/fix/promotion-3122-corrections
+d10b8e1c1 fix: poisoned-summary LOWER needs the owner's opt-in; rebuild SQL is resumable; fmt
+89a9a3512 fix: promotion #3122 corrections (recovered graduation main, poisoned ATH summary, sweep cadence doc)
+ae348fe64 Merge pull request #3109 from TrenchersAI/fix/privy-wallet-map-fallback
+272b1a507 Merge pull request #3127 from TrenchersAI/feat/tre-5872-arena-trading-hours-backfill
+4d7c01a98 fix(arena): backfill guard skips expand-step keys; test the backfill keeps a stored window (TRE-5872)
+0718e1244 ci: gate the arena backfill DB test; st-api doc for the three-step rollout (TRE-5872)
+cd950aaae Merge pull request #3126 from TrenchersAI/fix/holder-flows-serve-stale-full-aggregate
+90ed9c51c docs: three-step rollout of new BotConfig keys into arena templates (TRE-5872)
+3409dc968 feat(arena): backfill the trading-hours keys and store them on write (TRE-5872)
+c71997d99 Merge pull request #3125 from TrenchersAI/fix/main-pool-names-drained-handoff-at-once
+188:     st_common::metrics::materialize_exec_fee_rebuild_metrics();
+-- SQL: SELECT toStartOfHour(hour) h, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, sumIf(calls, outcome!='ok') not_ok, max(duration_ms_p95) p95 FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-10-02 00:00:00') AND shape='exec_fee' GROUP BY h ORDER BY h LIMIT 120
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(calls) AS calls is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT toStartOfHour(hour) h, sum(calls) calls, round(sum(read_bytes)/1e9,1) gb, sumIf(calls, outcome!='ok') not_ok, max(duration_ms_p95) p95 FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-10-02 00:00:00') AND shape='exec_fee' GROUP BY h ORDER BY h LIMIT 120)
+command terminated with exit code 184
+-- SQL: SELECT toDate(hour) d, sum(calls) calls, round(sum(read_bytes)/1e12,2) tb, groupUniqArray(outcome) outcomes FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-09-24 00:00:00') AND shape='exec_fee' GROUP BY d ORDER BY d LIMIT 20
+2026-10-02	8305	1.19	['finished','timeout']
+2026-10-03	29145	16.56	['finished','timeout']
+2026-10-04	35967	16.92	['finished','timeout']
+2026-10-05	10530	2.74	['finished','timeout']
+-- SQL: SELECT hour, sum(calls) n, round(sum(read_bytes)/1e9,1) gb, sumIf(calls, outcome!='finished') not_finished FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-10-03 06:00:00') AND shape='exec_fee' GROUP BY hour ORDER BY hour LIMIT 80
+2026-10-03 06:00:00	902	268.5	4
+2026-10-03 07:00:00	967	187.8	2
+2026-10-03 08:00:00	875	280.7	1
+2026-10-03 09:00:00	1082	241.4	4
+2026-10-03 10:00:00	1030	324.8	5
+2026-10-03 11:00:00	946	226.6	4
+2026-10-03 12:00:00	988	291.4	3
+2026-10-03 13:00:00	1144	373.2	3
+2026-10-03 14:00:00	1506	338.4	2
+2026-10-03 15:00:00	1283	503.6	6
+2026-10-03 16:00:00	1431	1479.8	2
+2026-10-03 17:00:00	1256	1360.2	2
+2026-10-03 18:00:00	1345	1400.8	5
+2026-10-03 19:00:00	1003	1104.2	6
+2026-10-03 20:00:00	1766	1795	5
+2026-10-03 21:00:00	1673	1685.4	3
+2026-10-03 22:00:00	1623	1568.7	1
+2026-10-03 23:00:00	2111	2014.8	3
+2026-10-04 00:00:00	1548	1557.6	3
+2026-10-04 01:00:00	961	1055.2	3
+2026-10-04 02:00:00	1321	1394.3	0
+2026-10-04 03:00:00	1771	1723.3	4
+2026-10-04 04:00:00	1687	1697.3	3
+2026-10-04 05:00:00	1529	1564	1
+2026-10-04 06:00:00	1480	1504	1
+2026-10-04 07:00:00	1360	1331.6	3
+2026-10-04 08:00:00	1228	284.6	7
+2026-10-04 09:00:00	1534	514.8	8
+2026-10-04 10:00:00	1358	389	12
+2026-10-04 11:00:00	1386	418.7	10
+2026-10-04 12:00:00	1449	318.7	6
+2026-10-04 13:00:00	1335	296.5	5
+2026-10-04 14:00:00	1819	331.8	6
+2026-10-04 15:00:00	1608	240.4	5
+2026-10-04 16:00:00	1616	299	3
+2026-10-04 17:00:00	1276	298	8
+2026-10-04 18:00:00	1830	340.3	11
+2026-10-04 19:00:00	2039	292.7	4
+2026-10-04 20:00:00	1840	234.8	2
+2026-10-04 21:00:00	1438	253.4	6
+2026-10-04 22:00:00	1204	258	3
+2026-10-04 23:00:00	1350	319.6	8
+2026-10-05 00:00:00	1133	290.8	6
+2026-10-05 01:00:00	1415	259.9	4
+2026-10-05 02:00:00	1110	236.8	3
+2026-10-05 03:00:00	1130	312.2	2
+2026-10-05 04:00:00	1518	402	6
+2026-10-05 05:00:00	1362	398.4	9
+2026-10-05 06:00:00	1487	395	6
+2026-10-05 07:00:00	1375	446.1	7
+-- SQL: SELECT toStartOfHour(event_time) h, count() n, round(sum(read_bytes)/1e9,1) gb, countIf(exception_code=159) killed, uniqExact(extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]+)\'')) mints FROM system.query_log WHERE event_date >= toDate('2026-10-03') AND event_time >= toDateTime('2026-10-03 06:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND extract(log_comment, 'shape=(\\w+)') = 'exec_fee' GROUP BY h ORDER BY h LIMIT 80
+2026-10-03 06:00:00	902	268.5	4	899
+2026-10-03 07:00:00	967	187.8	2	963
+2026-10-03 08:00:00	875	280.7	1	867
+2026-10-03 09:00:00	1082	241.4	4	1075
+2026-10-03 10:00:00	1030	324.8	5	1018
+2026-10-03 11:00:00	946	226.6	4	942
+2026-10-03 12:00:00	988	291.4	3	934
+2026-10-03 13:00:00	1144	373.2	3	1125
+2026-10-03 14:00:00	1506	338.4	2	1454
+2026-10-03 15:00:00	1283	503.6	6	1263
+2026-10-03 16:00:00	1431	1479.8	2	1360
+2026-10-03 17:00:00	1256	1360.2	2	1159
+2026-10-03 18:00:00	1345	1400.8	5	1253
+2026-10-03 19:00:00	1003	1104.2	6	918
+2026-10-03 20:00:00	1766	1795	5	1676
+2026-10-03 21:00:00	1673	1685.4	3	1601
+2026-10-03 22:00:00	1623	1568.7	1	1529
+2026-10-03 23:00:00	2111	2014.8	3	2008
+2026-10-04 00:00:00	1548	1557.6	3	1472
+2026-10-04 01:00:00	961	1055.2	3	905
+2026-10-04 02:00:00	1321	1394.3	0	1240
+2026-10-04 03:00:00	1771	1723.3	4	1671
+2026-10-04 04:00:00	1687	1697.3	3	1600
+2026-10-04 05:00:00	1529	1564	1	1455
+2026-10-04 06:00:00	1480	1504	1	1412
+2026-10-04 07:00:00	1360	1331.6	3	1233
+2026-10-04 08:00:00	1228	284.6	7	1206
+2026-10-04 09:00:00	1534	514.8	8	1520
+2026-10-04 10:00:00	1358	389	12	1348
+2026-10-04 11:00:00	1386	418.7	10	1369
+2026-10-04 12:00:00	1449	318.7	6	1436
+2026-10-04 13:00:00	1335	296.5	5	1312
+2026-10-04 14:00:00	1819	331.8	6	1800
+2026-10-04 15:00:00	1608	240.4	5	1596
+2026-10-04 16:00:00	1616	299	3	1603
+2026-10-04 17:00:00	1276	298	8	1259
+2026-10-04 18:00:00	1830	340.3	11	1814
+2026-10-04 19:00:00	2039	292.7	4	2025
+2026-10-04 20:00:00	1840	234.8	2	1823
+2026-10-04 21:00:00	1438	253.4	6	1421
+2026-10-04 22:00:00	1204	258	3	1199
+2026-10-04 23:00:00	1350	319.6	8	1336
+2026-10-05 00:00:00	1133	290.8	6	1123
+2026-10-05 01:00:00	1415	259.9	4	1395
+2026-10-05 02:00:00	1110	236.8	3	1097
+2026-10-05 03:00:00	1130	312.2	2	1127
+2026-10-05 04:00:00	1518	402	6	1508
+2026-10-05 05:00:00	1362	398.4	9	1354
+2026-10-05 06:00:00	1487	395	6	1479
+2026-10-05 07:00:00	1375	446.1	7	1363
+2026-10-05 08:00:00	1084	610.2	14	1026

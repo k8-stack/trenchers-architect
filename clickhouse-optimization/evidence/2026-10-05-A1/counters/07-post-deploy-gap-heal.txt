@@ -1,0 +1,60 @@
+### PromQL (2026-10-05T08:56:59Z): st_indexer_gap_heal_touched_mints{namespace="trenchers"}
+          0.00  {}
+
+### PromQL (2026-10-05T08:57:00Z): st_indexer_gap_heal_touched_mints{namespace="trenchers"}[40m:5m]
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+KeyError: 'value'
+
+### PromQL (2026-10-05T08:57:00Z): sum by (reason) (increase(st_indexer_gap_heal_rebuilds_skipped_total{namespace="trenchers"}[30m]))
+          0.00  {'reason': 'breaker'}
+          0.00  {'reason': 'budget'}
+          0.00  {'reason': 'deadline'}
+
+### PromQL (2026-10-05T08:57:01Z): sum by (check,trigger,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers",check="rollup_vs_raw"}[30m])) > 0
+        300.00  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+          5.08  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+          5.07  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+          2.03  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+
+### PromQL (2026-10-05T08:57:02Z): st_indexer_gap_heal_rebuild_breaker_open{namespace="trenchers"}
+          0.00  {}
+
+### PromQL (2026-10-05T08:57:02Z): sum(increase(st_indexer_gap_heal_rebuild_deferred_total{namespace="trenchers"}[30m]))
+          0.00  {}
+
+### SQL (2026-10-05T08:57:03Z):
+
+SELECT toStartOfFiveMinutes(event_time) t, count() c, countIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)'))<=15) gap_heal, countIf(exception_code=159) killed, round(sum(read_bytes)/1e9,1) gb FROM system.query_log WHERE event_date >= '2026-10-05' AND event_time >= '2026-10-05 07:30:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild' GROUP BY t ORDER BY t LIMIT 30
+--- output:
+    ┌───────────────────t─┬───c─┬─gap_heal─┬─killed─┬────gb─┐
+ 1. │ 2026-10-05 07:30:00 │  41 │       26 │     11 │  95.9 │
+ 2. │ 2026-10-05 07:35:00 │  88 │       36 │     12 │ 102.9 │
+ 3. │ 2026-10-05 07:40:00 │  85 │       18 │     10 │  78.5 │
+ 4. │ 2026-10-05 07:45:00 │  61 │       27 │     10 │ 127.6 │
+ 5. │ 2026-10-05 07:50:00 │  91 │       27 │      9 │ 148.2 │
+ 6. │ 2026-10-05 07:55:00 │  64 │       22 │     10 │ 113.9 │
+ 7. │ 2026-10-05 08:00:00 │  60 │       25 │      6 │  36.3 │
+ 8. │ 2026-10-05 08:05:00 │  74 │       22 │      7 │  51.8 │
+ 9. │ 2026-10-05 08:10:00 │  71 │       20 │      4 │  51.5 │
+10. │ 2026-10-05 08:15:00 │  50 │        8 │      4 │  62.1 │
+11. │ 2026-10-05 08:20:00 │  18 │        4 │      3 │  12.7 │
+12. │ 2026-10-05 08:25:00 │  15 │        0 │      0 │  43.2 │
+13. │ 2026-10-05 08:30:00 │  24 │        0 │      1 │  57.1 │
+14. │ 2026-10-05 08:35:00 │ 110 │        0 │      0 │   9.4 │
+15. │ 2026-10-05 08:40:00 │  44 │        0 │      1 │  62.4 │
+16. │ 2026-10-05 08:45:00 │  38 │        0 │      0 │   6.4 │
+17. │ 2026-10-05 08:50:00 │  70 │        0 │      0 │   9.6 │
+18. │ 2026-10-05 08:55:00 │  10 │        0 │      0 │   7.6 │
+    └─────────────────────┴─────┴──────────┴────────┴───────┘
+
+### PromQL (2026-10-05T08:57:51Z): st_indexer_gap_heal_touched_mints{namespace="trenchers"}
+          0.00  {}
+
+### SQL (2026-10-05T08:57:51Z):
+SELECT count() c, countIf(toUInt32OrZero(extract(query,'max_execution_time = (\\d+)'))<=15) gap_heal_deadline, countIf(exception_code=159) killed, round(sum(read_bytes)/1e9,1) gb, min(event_time) t0, max(event_time) t1 FROM system.query_log WHERE event_date >= '2026-10-05' AND event_time >= '2026-10-05 08:25:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild'
+--- output:
+   ┌───c─┬─gap_heal_deadline─┬─killed─┬────gb─┬──────────────────t0─┬──────────────────t1─┐
+1. │ 331 │                 0 │      2 │ 195.7 │ 2026-10-05 08:25:05 │ 2026-10-05 08:57:23 │
+   └─────┴───────────────────┴────────┴───────┴─────────────────────┴─────────────────────┘
+

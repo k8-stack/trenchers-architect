@@ -1,0 +1,11 @@
+-- run 2026-10-05T08:56:03Z prod clickhouse-0 --readonly 1
+SELECT toUInt64(min(slot)) AS pool_min_slot, toUInt64(max(slot)) AS pool_max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue, (SELECT argMaxIf(birth_slot, updated_at, birth_slot > 0) FROM pulse.coverage WHERE mint = 'G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT') AS known_birth, (SELECT groupUniqArrayIf(birth_slot, reached_birth = 1 AND birth_slot > 0) FROM pulse.coverage WHERE mint = 'G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT') AS reached_births FROM pulse.trades WHERE mint = 'G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT' AND pool = '7PZ6HL7o2zQ5gg6TUSmgztu6brkE6YsGL7iXfvoGznBF' AND slot >= 446216729 AND block_time >= toDateTime64(1789148064, 3, 'UTC') FORMAT Vertical
+-- output:
+Row 1:
+──────
+pool_min_slot:  451067790
+pool_max_slot:  453513745
+cnt:            862
+venue:          meteora_dlmm
+known_birth:    446216729
+reached_births: [446216729]

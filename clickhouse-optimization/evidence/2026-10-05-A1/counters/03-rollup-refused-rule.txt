@@ -1,0 +1,1 @@
+clickhouse:scoreboard:rollup_refused:ratio24h = sum by (namespace) (increase(st_indexer_rollup_answer_total{namespace="trenchers",state="unavailable"}[1d])) / clamp_min(sum by (namespace) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[1d])), 1)

@@ -1,0 +1,82 @@
+-- run 2026-10-05T08:48:10Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, uniqExact(toDate(event_time)) days, count() n, round(sum(read_bytes)/1e9,1) gb, min(event_time) first, max(event_time) last, substring(replaceRegexpAll(any(query),'\s+',' '),1,160) q FROM system.query_log WHERE event_date >= '2026-09-29' AND event_time < '2026-10-05 09:00:00' AND type != 'QueryStart' AND user='ops_mcp_ro' GROUP BY h HAVING days >= 3 ORDER BY gb DESC LIMIT 25 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:     11198884645726950547
+days:  3
+n:     3
+gb:    0
+first: 2026-09-29 20:55:23
+last:  2026-10-04 13:38:37
+q:     SELECT engine_full FROM system.tables WHERE database = 'pulse' AND name IN ('ingest_breaks', 'trades', 'watermark')
+
+Row 2:
+──────
+h:     5516863561617027474
+days:  6
+n:     25
+gb:    0
+first: 2026-09-30 06:41:14
+last:  2026-10-05 05:58:52
+q:     SELECT table, sum(rows) AS rows, formatReadableSize(sum(bytes_on_disk)) AS size, max(modification_time) AS last_modified FROM system.parts WHERE active AND data
+
+Row 3:
+──────
+h:     10266919581904731583
+days:  4
+n:     10
+gb:    0
+first: 2026-09-29 19:23:50
+last:  2026-10-04 15:54:02
+q:     SELECT name, type FROM system.columns WHERE database = 'pulse' AND table = 'programs_undecoded'
+
+Row 4:
+──────
+h:     15722048748544463130
+days:  5
+n:     6
+gb:    0
+first: 2026-09-29 22:20:17
+last:  2026-10-05 06:20:32
+q:     SELECT 1
+
+Row 5:
+──────
+h:     8785356930271179517
+days:  7
+n:     299
+gb:    0
+first: 2026-09-29 13:49:50
+last:  2026-10-05 05:58:54
+q:     SELECT name, type, default_kind, compression_codec FROM system.columns WHERE database = 'pulse' AND table = 'pools' ORDER BY position
+
+Row 6:
+──────
+h:     1686822907097075544
+days:  3
+n:     7
+gb:    0
+first: 2026-09-30 06:59:23
+last:  2026-10-05 05:58:31
+q:     SELECT create_table_query FROM system.tables WHERE database='pulse' AND name='mint_price_summary_mv'
+
+Row 7:
+──────
+h:     243430385887815988
+days:  7
+n:     286
+gb:    0
+first: 2026-09-29 13:49:53
+last:  2026-10-05 05:58:54
+q:     SELECT engine, sorting_key, partition_key, primary_key FROM system.tables WHERE database = 'pulse' AND name = 'pools'
+
+Row 8:
+──────
+h:     5184949665925642889
+days:  3
+n:     3
+gb:    0
+first: 2026-10-01 14:34:18
+last:  2026-10-04 21:54:57
+q:     SELECT name, type FROM system.columns WHERE database='pulse' AND table IN ('mint_daily','exec_fee_inflated') ORDER BY table, position

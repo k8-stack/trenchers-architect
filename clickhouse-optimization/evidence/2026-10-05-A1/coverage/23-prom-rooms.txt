@@ -1,0 +1,24 @@
+-- run 2026-10-05T08:52:37Z prod prometheus
+PROMQL: avg_over_time(rt_rooms_active{namespace="trenchers"}[24h])
+2000.002 {}
+1198.86 {}
+
+-- run 2026-10-05T08:52:38Z prod prometheus
+PROMQL: max_over_time(rt_rooms_active{namespace="trenchers"}[24h])
+2001.0 {}
+1752.0 {}
+
+-- run 2026-10-05T08:52:39Z prod prometheus
+PROMQL: avg_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+12.442 {}
+10.968 {}
+
+-- run 2026-10-05T08:52:39Z prod prometheus
+PROMQL: max_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+19.0 {}
+13.0 {}
+
+-- run 2026-10-05T08:52:40Z prod prometheus
+PROMQL: rt_rooms_active{namespace="trenchers"}
+1752.0 {}
+

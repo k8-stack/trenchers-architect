@@ -1,0 +1,8 @@
+Source of unlaned hash 10504654246073436660 (40 calls 2026-10-04 12:30:16-12:32:36, 589.4 GB)
+Matched text in local Claude Code session transcript:
+  /home/anand/.claude/projects/-home-anand-TrenchersAI/129c10ab-9f90-4f4c-88a3-de8f2dfc0692.jsonl
+  timestamp 2026-10-04T12:29:58.748Z, tool Bash, description "Sample prod trade visibility lag over time"
+  command: kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- bash -c
+    'for i in $(seq 1 40); do clickhouse-client --readonly 1 -q "SELECT round(dateDiff('millisecond', max(ingest_time), now64(3))/1000, 2)
+     FROM pulse.trades WHERE ingest_time > now() - INTERVAL 2 MINUTE"; sleep 0.5; done'
+Repo grep (solana-terminal origin/main, trenchers-ops, architect, docs): no match for "ingest_time > now() - INTERVAL 2 MINUTE" -> not in any job/script.

@@ -1,0 +1,19 @@
+-- run 2026-10-05T08:49:57Z prod clickhouse-0 --readonly 1
+SELECT arrayJoin(arrayFilter(t->startsWith(t,'ops.'),tables)) t, multiIf(user='ops_mcp_ro','ops MCP ch_query', client_name='ClickHouse client' AND initial_address=toIPv6('::1'),'kubectl-exec client', client_name='ClickHouse client','rollup CronJob', http_user_agent LIKE 'clickhouse-rs%','st-indexerd (clickhouse-rs)', 'other HTTP') who, extract(log_comment,'shape=(\w+)') shape, query_kind k, count() n, uniqExact(toDate(event_time)) days, round(sum(read_bytes)/1e9,2) gb FROM system.query_log WHERE event_date >= '2026-10-02' AND event_time >= '2026-10-02 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type = 'QueryFinish' AND query_kind='Select' AND arrayExists(t->startsWith(t,'ops.'),tables) GROUP BY t, who, shape, k ORDER BY t, n DESC LIMIT 80 FORMAT PrettyCompactMonoBlock
+-- output:
+    ┌─t───────────────────────────────┬─who─────────────────────────┬─shape───────────┬─k──────┬────n─┬─days─┬───gb─┐
+ 1. │ ops.ch_query_shapes_hourly      │ rollup CronJob              │                 │ Select │   73 │    4 │    0 │
+ 2. │ ops.ch_query_shapes_hourly      │ kubectl-exec client         │                 │ Select │   33 │    1 │    0 │
+ 3. │ ops.ch_scoreboard_daily         │ st-indexerd (clickhouse-rs) │ unattributed    │ Select │  724 │    4 │    0 │
+ 4. │ ops.ch_scoreboard_daily         │ rollup CronJob              │                 │ Select │  183 │    4 │    0 │
+ 5. │ ops.ch_scoreboard_daily         │ kubectl-exec client         │                 │ Select │    1 │    1 │    0 │
+ 6. │ ops.ch_scoreboard_events_hourly │ st-indexerd (clickhouse-rs) │ unattributed    │ Select │  724 │    4 │    0 │
+ 7. │ ops.ch_scoreboard_reads_hourly  │ st-indexerd (clickhouse-rs) │ unattributed    │ Select │ 2896 │    4 │ 0.42 │
+ 8. │ ops.ch_scoreboard_reads_hourly  │ rollup CronJob              │                 │ Select │   61 │    4 │    0 │
+ 9. │ ops.ch_scoreboard_reads_hourly  │ kubectl-exec client         │                 │ Select │    2 │    1 │    0 │
+10. │ ops.ch_storage_snapshot         │ st-indexerd (clickhouse-rs) │ unattributed    │ Select │  724 │    4 │ 0.02 │
+11. │ ops.query_burn_hourly           │ st-indexerd (clickhouse-rs) │ ops_burn_ledger │ Select │ 1342 │    4 │ 0.62 │
+12. │ ops.query_burn_hourly           │ st-indexerd (clickhouse-rs) │                 │ Select │  135 │    1 │ 0.06 │
+13. │ ops.resource_pressure_hourly    │ st-indexerd (clickhouse-rs) │ ops_burn_ledger │ Select │  852 │    4 │ 0.15 │
+14. │ ops.resource_pressure_hourly    │ st-indexerd (clickhouse-rs) │                 │ Select │   86 │    1 │ 0.01 │
+    └─────────────────────────────────┴─────────────────────────────┴─────────────────┴────────┴──────┴──────┴──────┘

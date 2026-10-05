@@ -1,0 +1,6 @@
+-- run 2026-10-05T08:46:09Z prod clickhouse-0 --readonly 1
+SELECT now() AS now_utc, toStartOfHour(now()) - INTERVAL 24 HOUR AS win_from, toStartOfHour(now()) AS win_to, (SELECT min(event_time) FROM system.query_log WHERE event_date >= today()-3) AS ql_min_3d, (SELECT groupArray(name) FROM system.columns WHERE database='system' AND table='query_log' AND name IN ('partitions','tables','log_comment','normalized_query_hash','exception_code','used_aggregate_functions','projections')) AS cols, version()
+-- output:
+   ┌─────────────now_utc─┬────────────win_from─┬──────────────win_to─┬───────────ql_min_3d─┬─cols────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─version()──┐
+1. │ 2026-10-05 08:46:09 │ 2026-10-04 08:00:00 │ 2026-10-05 08:00:00 │ 2026-10-02 00:00:00 │ ['normalized_query_hash','tables','partitions','projections','exception_code','log_comment','used_aggregate_functions'] │ 24.8.14.39 │
+   └─────────────────────┴─────────────────────┴─────────────────────┴─────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴────────────┘

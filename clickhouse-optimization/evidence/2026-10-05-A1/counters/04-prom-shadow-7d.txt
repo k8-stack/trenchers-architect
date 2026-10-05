@@ -1,0 +1,22 @@
+### PromQL (2026-10-05T08:54:34Z): sum by (check,trigger,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[7d])) > 0
+     123211.60  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+       3372.02  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+       2307.05  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+       1679.78  {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+        684.41  {'check': 'bound_vs_unbounded', 'outcome': 'agree', 'trigger': 'sampled'}
+        229.06  {'check': 'zero_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+         40.02  {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'sampled'}
+         17.01  {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'sampled'}
+          2.00  {'check': 'bound_vs_unbounded', 'outcome': 'error', 'trigger': 'sampled'}
+          2.00  {'check': 'bound_vs_unbounded', 'outcome': 'disagree', 'trigger': 'sampled'}
+          2.00  {'check': 'zero_vs_raw', 'outcome': 'skipped', 'trigger': 'sampled'}
+
+### PromQL (2026-10-05T08:54:35Z): sum by (read,state,reason) (increase(st_indexer_rollup_answer_total{namespace="trenchers",read=~"counters.*"}[7d])) > 0
+     323789.96  {'read': 'counters', 'reason': 'gate_closed', 'state': 'unavailable'}
+     323663.92  {'read': 'counters_without_fees', 'reason': 'ok', 'state': 'served'}
+        124.03  {'read': 'counters_without_fees', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+          1.00  {'read': 'counters_without_fees', 'reason': 'query_error', 'state': 'unavailable'}
+
+### PromQL (2026-10-05T08:54:36Z): sum(increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[7d]))
+          0.00  {}
+

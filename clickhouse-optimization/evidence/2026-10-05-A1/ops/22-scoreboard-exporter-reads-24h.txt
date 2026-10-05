@@ -1,0 +1,9 @@
+-- run 2026-10-05T08:53:51Z prod clickhouse-0 --readonly 1
+SELECT log_comment, Settings['priority'] prio, arrayStringConcat(arrayFilter(t->startsWith(t,'ops.'),tables),',') tb, count() calls, round(sum(read_bytes)/1e9,3) gb_day, round(avg(read_rows)) rows_call, round(avg(result_rows)) res_call, round(quantile(0.5)(query_duration_ms)) p50, round(quantile(0.99)(query_duration_ms)) p99 FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 07:00:00' AND event_time < '2026-10-05 07:00:00' AND type = 'QueryFinish' AND query_kind='Select' AND http_user_agent LIKE 'clickhouse-rs%' AND arrayExists(t->startsWith(t,'ops.ch_'),tables) GROUP BY ALL ORDER BY calls DESC LIMIT 12 FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─log_comment────────────────────────┬─prio─┬─tb──────────────────────────────┬─calls─┬─gb_day─┬─rows_call─┬─res_call─┬─p50─┬─p99─┐
+1. │ shape=unattributed lane=background │ 10   │ ops.ch_scoreboard_reads_hourly  │  1156 │  0.214 │      1722 │       10 │  14 │ 119 │
+2. │ shape=unattributed lane=background │ 10   │ ops.ch_scoreboard_daily         │   289 │      0 │        26 │        4 │  11 │  57 │
+3. │ shape=unattributed lane=background │ 10   │ ops.ch_scoreboard_events_hourly │   289 │  0.002 │       519 │        7 │  10 │ 128 │
+4. │ shape=unattributed lane=background │ 10   │ ops.ch_storage_snapshot         │   289 │  0.012 │      5526 │        2 │  11 │  52 │
+   └────────────────────────────────────┴──────┴─────────────────────────────────┴───────┴────────┴───────────┴──────────┴─────┴─────┘

@@ -30,6 +30,11 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Merge PR #3134 into `dev` and promote (follow-up to #3014: transfers backfill walks creates that land inside the read-ahead; task CI green). Until it is live, prod runs Q-F1's read-ahead without this fix; `TRANSFERS_BACKFILL_WORKLIST_FETCH=200` is the kill switch if a late create matters.
 - [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
+### Redesign Step 1 · Workload map (done 2026-10-05)
+- [ ] Answer the 10 questions in `workload-map.md` §6 (6 product, 4 engineering). They decide which upstream fix is chosen for counters, exec fee, the pool probe and the completeness badge.
+- [ ] Say whether the root causes in `workload-map.md` §5 should be filed as findings in `architect/redesign/FINDINGS.md` (not filed yet).
+- [ ] Say go for Step 2 (access-pattern map) or for the remaining Step 1 families (transfers/cohort backfill, top traders, dev ratio, ATH, candle repair, …).
+
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
 

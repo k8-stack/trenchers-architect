@@ -1,0 +1,39 @@
+### SQL (2026-10-05T08:51:40Z):
+
+SELECT mint, count() physical_rows, uniqExact(signature, event_index) dedup_rows, min(slot) min_slot, max(slot) max_slot, min(toDate(block_time)) first_day, max(toDate(block_time)) last_day
+FROM pulse.trades WHERE mint IN ('ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg','DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263','98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump')
+GROUP BY mint ORDER BY mint LIMIT 10
+--- output:
+   ┌─mint─────────────────────────────────────────┬─physical_rows─┬─dedup_rows─┬──min_slot─┬──max_slot─┬──first_day─┬───last_day─┐
+1. │ 7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump │        288017 │     288013 │ 452424289 │ 453530572 │ 2026-10-01 │ 2026-10-05 │
+2. │ 98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g │         49347 │      49204 │ 428027942 │ 453527550 │ 2026-06-21 │ 2026-10-05 │
+3. │ ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg │        232776 │     232766 │ 439510360 │ 453513467 │ 2026-08-15 │ 2026-10-05 │
+4. │ DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 │        143873 │     143869 │ 391444115 │ 453530542 │ 2026-01-05 │ 2026-10-05 │
+   └──────────────────────────────────────────────┴───────────────┴────────────┴───────────┴───────────┴────────────┴────────────┘
+
+### SQL (2026-10-05T08:54:05Z):
+
+SELECT mint, sum(trades) rollup_trades, min(min_slot) min_slot, max(max_slot) max_slot, min(day) first_day, max(day) last_day, count() cells
+FROM pulse.mint_daily WHERE mint IN ('ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg','DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263','98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump')
+GROUP BY mint ORDER BY mint LIMIT 10
+--- output:
+   ┌─mint─────────────────────────────────────────┬─rollup_trades─┬──min_slot─┬──max_slot─┬──first_day─┬───last_day─┬─cells─┐
+1. │ 7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump │        288087 │ 452424289 │ 453531131 │ 2026-10-01 │ 2026-10-05 │    13 │
+2. │ 98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g │         49204 │ 428027942 │ 453527550 │ 2026-06-21 │ 2026-10-05 │    56 │
+3. │ ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg │        232780 │ 439510360 │ 453513467 │ 2026-08-15 │ 2026-10-05 │    38 │
+4. │ DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 │        143875 │ 391444115 │ 453530904 │ 2026-01-05 │ 2026-10-05 │    81 │
+   └──────────────────────────────────────────────┴───────────────┴───────────┴───────────┴────────────┴────────────┴───────┘
+
+### SQL (2026-10-05T08:54:07Z):
+
+SELECT extract(query,'WHERE mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') mint, any(extract(query,'AND slot >= (\\d+)')) floor_slot, any(extract(query,'toDateTime64\\((\\d+)')) floor_unix, count() c
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND type='QueryFinish' AND extract(log_comment,'shape=(\\w+)') = 'counters_rebuild'
+ AND extract(query,'WHERE mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') IN ('ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg','DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263','98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump') GROUP BY mint LIMIT 10
+--- output:
+   ┌─mint─────────────────────────────────────────┬─floor_slot─┬─floor_unix─┬──c─┐
+1. │ 98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g │ 440043896  │ 1787049801 │  6 │
+2. │ ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg │ 450804045  │ 1790459804 │  5 │
+3. │ DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 │ 441593749  │ 1787646917 │ 12 │
+4. │ 7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump │ 452424289  │ 1790893783 │ 17 │
+   └──────────────────────────────────────────────┴────────────┴────────────┴────┘
+

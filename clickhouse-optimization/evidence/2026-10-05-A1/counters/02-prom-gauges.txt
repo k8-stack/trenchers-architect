@@ -1,0 +1,148 @@
+### PromQL: {__name__=~"st_indexer_mint_daily_.*|st_indexer_rollup_distrust.*|st_indexer_rollup_repair_pending_cells|st_indexer_ch_read_guard_tripped|st_indexer_gap_heal_rebuild_breaker_open|st_indexer_rollup_zero_disagreements_total|st_indexer_rollup_shadow_last_rel_error",__name__!~".*_total"}
+0 {'__name__': 'st_indexer_ch_read_guard_tripped', 'guard': 'bound_rebuild', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_ch_read_guard_tripped', 'guard': 'zero_authoritative', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_mint_daily_drifted_backfill_days', 'namespace': 'staging'}
+1 {'__name__': 'st_indexer_mint_daily_fee_model_current', 'namespace': 'staging'}
+1 {'__name__': 'st_indexer_mint_daily_gate_open', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_mint_daily_inflated_days', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_mint_daily_unconfirmed_drift_days', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_mint_daily_unfolded_live_days', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_mint_daily_unledgered_days', 'namespace': 'staging'}
+100 {'__name__': 'st_indexer_mint_daily_worst_fold_ratio', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_distrust_all', 'namespace': 'staging'}
+9 {'__name__': 'st_indexer_rollup_distrusted_mints', 'namespace': 'staging'}
+9 {'__name__': 'st_indexer_rollup_repair_pending_cells', 'class': 'evidence', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_repair_pending_cells', 'class': 'routine', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'bound_vs_unbounded', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'rollup_vs_raw', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'zero_vs_raw', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'mint_day_vs_raw', 'namespace': 'staging'}
+0 {'__name__': 'st_indexer_ch_read_guard_tripped', 'guard': 'bound_rebuild', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_ch_read_guard_tripped', 'guard': 'zero_authoritative', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_gap_heal_rebuild_breaker_open', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_distrust_all', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_distrusted_mints', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_repair_pending_cells', 'class': 'evidence', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_repair_pending_cells', 'class': 'routine', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'bound_vs_unbounded', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'rollup_vs_raw', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_rollup_shadow_last_rel_error', 'check': 'zero_vs_raw', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_drifted_backfill_days', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_fee_model_current', 'namespace': 'trenchers'}
+1 {'__name__': 'st_indexer_mint_daily_gate_open', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_inflated_days', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_unconfirmed_drift_days', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_unfolded_live_days', 'namespace': 'trenchers'}
+0 {'__name__': 'st_indexer_mint_daily_unledgered_days', 'namespace': 'trenchers'}
+100 {'__name__': 'st_indexer_mint_daily_worst_fold_ratio', 'namespace': 'trenchers'}
+
+### PromQL: sum by (namespace,outcome,reason,lane) (increase(st_indexer_rollup_repair_total[24h]))
+0 {'namespace': 'trenchers', 'outcome': 'failed'}
+0 {'namespace': 'trenchers', 'outcome': 'refused'}
+0 {'namespace': 'trenchers', 'outcome': 'repaired'}
+0 {'namespace': 'trenchers', 'outcome': 'still_disagree'}
+0 {'namespace': 'staging', 'outcome': 'failed'}
+0 {'namespace': 'staging', 'outcome': 'refused'}
+0 {'namespace': 'staging', 'outcome': 'repaired'}
+0 {'namespace': 'staging', 'outcome': 'still_disagree'}
+
+### PromQL: sum by (namespace) (increase(st_indexer_rollup_distrust_fallback_total[24h]))
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'staging'}
+
+### PromQL: sum by (namespace,outcome) (increase(st_indexer_mint_daily_fold_rows_total[24h]))
+0 {'namespace': 'trenchers', 'outcome': 'fold_failed'}
+0 {'namespace': 'trenchers', 'outcome': 'folded'}
+0 {'namespace': 'trenchers', 'outcome': 'skipped_backfill_running'}
+0 {'namespace': 'trenchers', 'outcome': 'skipped_not_ready'}
+0 {'namespace': 'trenchers', 'outcome': 'skipped_unfiltered'}
+0 {'namespace': 'staging', 'outcome': 'fold_failed'}
+0 {'namespace': 'staging', 'outcome': 'folded'}
+0 {'namespace': 'staging', 'outcome': 'skipped_backfill_running'}
+0 {'namespace': 'staging', 'outcome': 'skipped_not_ready'}
+0 {'namespace': 'staging', 'outcome': 'skipped_unfiltered'}
+
+### PromQL: sum by (namespace,reason) (increase(st_indexer_gap_heal_rebuild_deferred_total[24h]))
+0 {'namespace': 'trenchers'}
+
+### PromQL: sum by (namespace,reason) (increase(st_indexer_gap_heal_rebuild_failures_total[24h]))
+2443.8955078742933 {'namespace': 'trenchers'}
+
+### PromQL: sum by (namespace,reason) (increase(st_indexer_gap_heal_rebuilds_skipped_total[24h]))
+1000.1765536723163 {'namespace': 'trenchers', 'reason': 'breaker'}
+1000.3598516949153 {'namespace': 'trenchers', 'reason': 'budget'}
+20215.27188305085 {'namespace': 'trenchers', 'reason': 'deadline'}
+
+### PromQL: sum by (namespace,outcome) (increase(st_indexer_readopted_history_rebuild_total[24h]))
+10.003531897363464 {'namespace': 'trenchers', 'outcome': 'deadline'}
+1289.236296873352 {'namespace': 'trenchers', 'outcome': 'done'}
+12.04914566148776 {'namespace': 'trenchers', 'outcome': 'failed'}
+4164.47032887241 {'namespace': 'trenchers', 'outcome': 'not_requested'}
+1310.288621242467 {'namespace': 'trenchers', 'outcome': 'requested'}
+0 {'namespace': 'staging', 'outcome': 'deadline'}
+0 {'namespace': 'staging', 'outcome': 'done'}
+0 {'namespace': 'staging', 'outcome': 'failed'}
+1548.4249217187353 {'namespace': 'staging', 'outcome': 'not_requested'}
+0 {'namespace': 'staging', 'outcome': 'requested'}
+
+### PromQL: min_over_time(st_indexer_mint_daily_gate_open{namespace="trenchers"}[7d])
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+
+### PromQL: avg_over_time(st_indexer_mint_daily_gate_open{namespace="trenchers"}[7d])
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+0.9969604863221885 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+1 {'namespace': 'trenchers'}
+
+### PromQL: max_over_time(st_indexer_rollup_distrusted_mints{namespace="trenchers"}[24h])
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+
+### PromQL: max_over_time(st_indexer_rollup_distrust_all{namespace="trenchers"}[7d])
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+0 {'namespace': 'trenchers'}
+

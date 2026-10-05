@@ -1,0 +1,62 @@
+-- SQL: SELECT table, name, type FROM system.columns WHERE database='pulse' AND table IN ('trades','mint_daily','token_card','signals_frames','mint_daily_v2') AND (name ILIKE '%fee%' OR name ILIKE '%tip%') ORDER BY table, position LIMIT 80
+mint_daily	fees_lamports	SimpleAggregateFunction(sum, UInt64)
+token_card	global_fees_paid_lamports	UInt64
+token_card	pool_fee_bps	Nullable(UInt32)
+token_card	pool_fee_venue	LowCardinality(String)
+token_card	pool_fee_at	DateTime64(3)
+trades	fee_lamports	UInt64
+trades	creator_fee_lamports	UInt64
+trades	buyback_fee_lamports	UInt64
+trades	network_fee_lamports	UInt64
+trades	counted_tip_lamports	UInt64
+trades	router_fee_gross_lamports	UInt64
+
+-- SQL: SELECT name, engine, partition_key, sorting_key FROM system.tables WHERE database='pulse' AND name IN ('trades','mint_daily','exec_fee_inflated','token_card') LIMIT 10 FORMAT Vertical
+Row 1:
+──────
+name:          exec_fee_inflated
+engine:        ReplacingMergeTree
+partition_key: tuple()
+sorting_key:   mint
+
+Row 2:
+──────
+name:          mint_daily
+engine:        AggregatingMergeTree
+partition_key: toYYYYMM(day)
+sorting_key:   mint, day
+
+Row 3:
+──────
+name:          token_card
+engine:        ReplacingMergeTree
+partition_key: tuple()
+sorting_key:   chain, mint
+
+Row 4:
+──────
+name:          trades
+engine:        ReplacingMergeTree
+partition_key: toYYYYMMDD(block_time)
+sorting_key:   slot, signature, event_index
+
+-- SQL: SELECT count() rows_physical, uniqExact(mint) mints, countIf(state='inflated') inflated_rows, min(observed_at), max(observed_at) FROM pulse.exec_fee_inflated
+374970	371524	77632	2026-09-21 13:26:34.813	2026-10-05 08:48:11.364
+
+-- SQL: SELECT state, count() mints, round(sum(gap_lamports)/1e9,2) gap_sol, round(max(gap_lamports)/1e9,2) max_gap_sol, quantilesExact(0.5,0.95)(gap_lamports) gap_q FROM pulse.exec_fee_inflated FINAL GROUP BY state LIMIT 5
+cleared	294623	0	0	[0,0]
+inflated	76901	711.26	10.23	[138548,41948856]
+
+-- SQL: SELECT user, query_kind, extract(log_comment,'shape=(\\w+)') shape, count() c, min(event_time), max(event_time) FROM system.query_log WHERE event_date >= today()-7 AND type='QueryFinish' AND has(tables,'pulse.exec_fee_inflated') GROUP BY user, query_kind, shape ORDER BY c DESC LIMIT 20
+trenchers	Insert		25701	2026-09-29 00:00:08	2026-10-02 13:35:22
+trenchers	Insert	persist_insert	16460	2026-10-02 13:35:40	2026-10-05 08:48:12
+trenchers	Create		2	2026-09-29 18:00:27	2026-10-01 05:08:17
+trenchers	Create	schema_boot	1	2026-10-05 08:24:03	2026-10-05 08:24:03
+ops_mcp_ro	Select		1	2026-10-04 21:55:02	2026-10-04 21:55:02
+trenchers	Select		1	2026-10-05 08:48:31	2026-10-05 08:48:31
+
+-- SQL: SELECT event_type, count() c, round(sum(size_in_bytes)/1e9,2) gb FROM system.part_log WHERE event_date >= today()-1 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND database='pulse' AND table='exec_fee_inflated' GROUP BY event_type LIMIT 10
+NewPart	4265	0.01
+MergeParts	3267	2.25
+RemovePart	7478	2.22
+

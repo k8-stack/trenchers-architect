@@ -1,0 +1,97 @@
+### SQL (2026-10-05T08:55:40Z):
+
+SELECT extract(log_comment,'shape=(\\w+)') shape, count() calls, round(sum(read_bytes)/1e12,3) tb_read, round(avg(read_rows)) rows_per_call, round(sum(read_rows)/1e9,2) grows, round(avg(result_rows),3) result_rows_per_call,
+  round(quantile(0.5)(query_duration_ms)) p50_ms, round(quantile(0.95)(query_duration_ms)) p95_ms, round(quantile(0.99)(query_duration_ms)) p99_ms,
+  countIf(exception_code=159) killed_159, countIf(exception_code NOT IN (0,159)) other_exc,
+  round(avg(ProfileEvents['SelectedParts']),1) parts_avg, round(quantile(0.95)(ProfileEvents['SelectedParts'])) parts_p95,
+  round(avg(ProfileEvents['SelectedMarks'])) marks_avg, round(quantile(0.95)(ProfileEvents['SelectedMarks'])) marks_p95,
+  round(avg(length(partitions)),1) partitions_avg, round(quantile(0.95)(length(partitions))) partitions_p95, max(length(partitions)) partitions_max,
+  round(sum(query_duration_ms)/3.6e6,1) query_hours
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)') IN ('counters_rebuild','counters_bound_shadow','mint_daily_counters')
+GROUP BY shape ORDER BY tb_read DESC LIMIT 5 FORMAT Vertical
+--- output:
+Row 1:
+──────
+shape:                counters_rebuild
+calls:                20026
+tb_read:              26.437
+rows_per_call:        10774341
+grows:                215.77
+result_rows_per_call: 0.856
+p50_ms:               16
+p95_ms:               15011
+p99_ms:               60006
+killed_159:           2875
+other_exc:            0
+parts_avg:            44.4
+parts_p95:            297
+marks_avg:            6579
+marks_p95:            36893
+partitions_avg:       11.6
+partitions_p95:       94
+partitions_max:       128
+query_hours:          19.9
+
+Row 2:
+──────
+shape:                mint_daily_counters
+calls:                148521
+tb_read:              1.454
+rows_per_call:        171000
+grows:                25.4
+result_rows_per_call: 0.999
+p50_ms:               16
+p95_ms:               44
+p99_ms:               92
+killed_159:           13
+other_exc:            0
+parts_avg:            41.7
+parts_p95:            47
+marks_avg:            42
+marks_p95:            47
+partitions_avg:       17.1
+partitions_p95:       18
+partitions_max:       19
+query_hours:          1
+
+Row 3:
+──────
+shape:                counters_bound_shadow
+calls:                210
+tb_read:              0.257
+rows_per_call:        18088790
+grows:                3.8
+result_rows_per_call: 1
+p50_ms:               1142
+p95_ms:               3975
+p99_ms:               7511
+killed_159:           0
+other_exc:            0
+parts_avg:            194
+parts_p95:            258
+marks_avg:            2303
+marks_p95:            5462
+partitions_avg:       90.1
+partitions_p95:       115
+partitions_max:       119
+query_hours:          0.1
+
+### SQL (2026-10-05T08:55:42Z):
+
+SELECT round(sum(read_bytes)/1e12,2) all_select_tb, count() calls FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND query_kind='Select'
+--- output:
+   ┌─all_select_tb─┬───calls─┐
+1. │         68.74 │ 1539620 │
+   └───────────────┴─────────┘
+
+### SQL (2026-10-05T08:55:44Z):
+
+SELECT multiIf(positionCaseInsensitive(query,'min(min_slot)')>0 AND positionCaseInsensitive(query,'sum(buys)')=0 AND positionCaseInsensitive(query,'GROUP BY mint')=0,'coverage/floor (min_slot…)', positionCaseInsensitive(query,'sum(buys)')>0,'counters (sum(buys)…)', positionCaseInsensitive(query,'GROUP BY mint')>0,'window_screen','other') sub, count() calls, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(quantile(0.95)(query_duration_ms)) p95
+FROM system.query_log WHERE event_date >= '2026-10-04' AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type != 'QueryStart' AND extract(log_comment,'shape=(\\w+)')='mint_daily_counters' GROUP BY sub ORDER BY calls DESC LIMIT 10
+--- output:
+   ┌─sub────────────────────────┬─calls─┬────gb─┬─rows_call─┬─p95─┐
+1. │ coverage/floor (min_slot…) │ 94039 │ 936.7 │    174764 │  41 │
+2. │ counters (sum(buys)…)      │ 46874 │ 469.2 │    174798 │  47 │
+3. │ window_screen              │  7608 │  47.9 │    101076 │  53 │
+   └────────────────────────────┴───────┴───────┴───────────┴─────┘
+

@@ -1,0 +1,15 @@
+-- run 2026-10-05T08:55:13Z prod clickhouse-0 --readonly 1
+SELECT count() AS mints, countIf(v=1) AS mints_one_version, countIf(v=2) AS two, countIf(v>=3) AS three_plus, max(v) AS max_versions, countIf(nr=1) AS newest_is_reached, countIf(nr=0 AND nb=0) AS not_reached_birth_unknown, countIf(nr=0 AND nb>0) AS not_reached_birth_known, countIf(hf=0) AS have_from_zero
+FROM (SELECT mint, count() AS v, argMax(reached_birth, updated_at) AS nr, argMax(birth_slot, updated_at) AS nb, argMax(have_from, updated_at) AS hf FROM pulse.coverage GROUP BY mint) FORMAT Vertical
+-- output:
+Row 1:
+──────
+mints:                     2484773
+mints_one_version:         2358734
+two:                       92691
+three_plus:                33348
+max_versions:              6
+newest_is_reached:         2312209
+not_reached_birth_unknown: 147819
+not_reached_birth_known:   24745
+have_from_zero:            57957

@@ -1,0 +1,18 @@
+-- run 2026-10-05T08:51:26Z prod clickhouse-0 --readonly 1
+SELECT count() AS n, countIf(gap_ms<=1000) AS le1s, countIf(gap_ms>1000 AND gap_ms<=4500) AS s1_4, countIf(gap_ms>4500 AND gap_ms<=5500) AS s5, countIf(gap_ms>5500 AND gap_ms<=16000) AS s6_16, countIf(gap_ms>16000 AND gap_ms<=60000) AS s16_60, countIf(gap_ms>60000) AS gt60s
+FROM (
+SELECT mint, dateDiff('millisecond', lagInFrame(t) OVER (PARTITION BY mint ORDER BY t ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), t) AS gap_ms, row_number() OVER (PARTITION BY mint ORDER BY t) AS rn
+FROM (SELECT extract(query, 'mint = \'(\\w+)\'') AS mint, event_time_microseconds AS t FROM system.query_log
+  WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type = 'QueryFinish' AND normalized_query_hash = 9357563112033748167)
+) WHERE rn>1 FORMAT Vertical
+-- output:
+Row 1:
+──────
+n:      169739
+le1s:   2
+s1_4:   35
+s5:     4075
+s6_16:  183
+s16_60: 265
+gt60s:  165179

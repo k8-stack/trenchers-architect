@@ -1,0 +1,12 @@
+-- run 2026-10-05T08:51:55Z prod clickhouse-0 --readonly 1
+SELECT quantilesExact(0.5,0.9,0.99,1)(n) AS calls_per_active_second, count() AS active_seconds, countIf(n>=8) AS seconds_with_8plus, sumIf(n, n>=8) AS calls_in_8plus_seconds, sum(n) AS total
+FROM (SELECT event_time, count() AS n FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00') AND type = 'QueryFinish' AND normalized_query_hash = 9357563112033748167 GROUP BY event_time) FORMAT Vertical
+-- output:
+Row 1:
+──────
+calls_per_active_second: [6,13,18,25]
+active_seconds:          34391
+seconds_with_8plus:      12102
+calls_in_8plus_seconds:  135651
+total:                   233453

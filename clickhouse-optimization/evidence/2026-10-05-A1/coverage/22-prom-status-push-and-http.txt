@@ -1,0 +1,21 @@
+-- run 2026-10-05T08:52:08Z prod prometheus
+PROMQL: sum by (kind,trigger) (increase(st_indexer_room_control_frames_total{namespace="trenchers"}[24h]))
+78891.051 {'trigger': 'status'}
+7091.625 {'trigger': 'gap_heal'}
+106.019 {'trigger': 'loss'}
+0.0 {'trigger': 'rollover'}
+
+-- run 2026-10-05T08:52:09Z prod prometheus
+PROMQL: sum by (route) (increase(st_indexer_terminal_http_requests_total{namespace="trenchers"}[24h]))
+57784.438 {'route': 'trades'}
+41146.909 {'route': 'candles'}
+34264.922 {'route': 'snapshot'}
+28674.119 {'route': 'token'}
+1976.11 {'route': 'holders'}
+1798.02 {'route': 'top_traders'}
+1663.737 {'route': 'pools'}
+755.426 {'route': 'status'}
+365.184 {'route': 'dev_tokens'}
+224.133 {'route': 'open'}
+22.01 {'route': 'search'}
+

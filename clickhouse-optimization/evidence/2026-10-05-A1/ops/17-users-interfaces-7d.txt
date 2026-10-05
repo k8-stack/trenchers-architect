@@ -1,0 +1,10 @@
+-- run 2026-10-05T08:50:11Z prod clickhouse-0 --readonly 1
+SELECT user, interface, client_name, substring(http_user_agent,1,30) ua, count() n, round(sum(read_bytes)/1e9,1) gb, uniqExact(toDate(event_time)) days FROM system.query_log WHERE event_date >= '2026-09-29' AND event_time < '2026-10-05 09:00:00' AND type != 'QueryStart' GROUP BY ALL ORDER BY n DESC LIMIT 30 FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─user───────┬─interface─┬─client_name───────┬─ua─────────────────────────────┬────────n─┬───────gb─┬─days─┐
+1. │ trenchers  │         2 │                   │ clickhouse-rs/0.13.3 (lv:rust/ │ 11135476 │ 525716.5 │    7 │
+2. │ trenchers  │         2 │                   │                                │   100592 │   3213.1 │    7 │
+3. │ trenchers  │         1 │ ClickHouse client │                                │     4404 │    927.7 │    7 │
+4. │ ops_mcp_ro │         2 │                   │                                │     4365 │   7005.7 │    7 │
+5. │ trenchers  │         2 │                   │ curl/8.5.0                     │        6 │     50.8 │    1 │
+   └────────────┴───────────┴───────────────────┴────────────────────────────────┴──────────┴──────────┴──────┘

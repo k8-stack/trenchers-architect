@@ -1,0 +1,15 @@
+-- run 2026-10-05T08:49:24Z prod prometheus
+PROMQL: changes(process_start_time_seconds{namespace="trenchers",container="st-indexerd"}[24h])
+0.0 {}
+0.0 {}
+
+-- run 2026-10-05T08:49:25Z prod prometheus
+PROMQL: count(count by (pod) (count_over_time(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h])))
+2.0 {}
+
+-- run 2026-10-05T08:49:25Z prod prometheus
+PROMQL: sum by (pod) (count_over_time(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[24h]))
+2829.0 {}
+55.0 {}
+
+walk_requested per hour: [24, 22, 17, 13, 11, 13, 10, 14, 13, 18, 84, 96, 54, 44, 42, 31, 32, 24, 21, 18, 26, 42, 88, 85, 64]

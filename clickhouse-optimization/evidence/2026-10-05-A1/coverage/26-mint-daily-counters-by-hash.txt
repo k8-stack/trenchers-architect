@@ -1,0 +1,103 @@
+-- run 2026-10-05T08:53:19Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash AS h, arrayStringConcat(tables, ',') AS tbl, count() AS calls, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)) AS rows_read_call, round(avgIf(result_rows, type='QueryFinish'),3) AS rows_ret_call, quantilesExact(0.5,0.95,0.99)(query_duration_ms) AS p50_95_99_ms, countIf(exception_code=159) AS killed_159, round(avg(ProfileEvents['SelectedParts']),1) AS parts_avg, round(avg(ProfileEvents['SelectedMarks'])) AS marks_avg, round(avg(length(partitions)),1) AS partitions_avg, uniqExact(extract(query, 'mint = \'(\\w+)\'')) AS mints, substring(any(normalizeQuery(query)),1,260) AS q
+FROM system.query_log
+WHERE event_date >= today()-2 AND event_time >= toDateTime('2026-10-04 08:00:00') AND event_time < toDateTime('2026-10-05 08:00:00')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select'
+  AND extract(log_comment, 'shape=(\\w+)') = 'mint_daily_counters'
+GROUP BY h, tbl ORDER BY calls DESC LIMIT 12 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:              16343612425245415784
+tbl:            pulse.mint_daily
+calls:          84901
+gb:             808.5
+rows_read_call: 174870
+rows_ret_call:  1
+p50_95_99_ms:   [16,31,57]
+killed_159:     9
+parts_avg:      43.1
+marks_avg:      43
+partitions_avg: 17.9
+mints:          69441
+q:              SELECT toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot, toUInt64(sum(trades)) AS cnt FROM pulse.mint_daily WHERE mint = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_
+
+Row 2:
+──────
+h:              13466350975193384584
+tbl:            pulse.mint_daily
+calls:          46874
+gb:             469.2
+rows_read_call: 174798
+rows_ret_call:  1
+p50_95_99_ms:   [16,46,84]
+killed_159:     0
+parts_avg:      43.1
+marks_avg:      43
+partitions_avg: 17.9
+mints:          38125
+q:              SELECT toUInt64(sum(trades)) AS tx_count, toUInt64(sum(buys)) AS buy_count, toUInt64(sum(sells)) AS sell_count, toUInt64(sum(vol_lamports)) AS vol_lamports, toUInt64(sum(fees_lamports)) AS fees_lamports, toUInt64(max(max_slot)) AS max_slot FROM pulse.mint_dail
+
+Row 3:
+──────
+h:              1420118597303146380
+tbl:            pulse.mint_daily
+calls:          7603
+gb:             47.6
+rows_read_call: 100555
+rows_ret_call:  0.973
+p50_95_99_ms:   [22,53,76]
+killed_159:     0
+parts_avg:      15.9
+marks_avg:      16
+partitions_avg: 2
+mints:          1
+q:              SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot FROM pulse.mint_daily WHERE mint IN (?) AND day >= today() - ? GROUP BY mint FORMAT RowBinary 
+
+Row 4:
+──────
+h:              14004396887008858754
+tbl:            pulse.mint_daily
+calls:          6512
+gb:             103.8
+rows_read_call: 173460
+rows_ret_call:  1
+p50_95_99_ms:   [34,128,274]
+killed_159:     4
+parts_avg:      43
+marks_avg:      43
+partitions_avg: 17.9
+mints:          2517
+q:              SELECT toUInt64(min(min_slot)) AS slot, toInt64(toUnixTimestamp(toDateTime(min(day), ?))) AS day_unix, toInt64(intDiv(toUnixTimestamp64Milli(argMinMerge(first_time)), ?)) AS first_time_unix FROM pulse.mint_daily WHERE mint = ? SETTINGS max_threads = ?, max_byt
+
+Row 5:
+──────
+h:              1268924795787959998
+tbl:            pulse.mint_daily
+calls:          2626
+gb:             24.3
+rows_read_call: 174588
+rows_ret_call:  1
+p50_95_99_ms:   [16,51,109]
+killed_159:     0
+parts_avg:      43.1
+marks_avg:      43
+partitions_avg: 17.9
+mints:          2178
+q:              SELECT toUInt64(min(min_slot)) AS slot FROM pulse.mint_daily WHERE mint = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` = ?, `?` = ?, max_execution_time = ? FORMA
+
+Row 6:
+──────
+h:              2997347208759801514
+tbl:            pulse.mint_daily
+calls:          5
+gb:             0.2
+rows_read_call: 892101
+rows_ret_call:  11.8
+p50_95_99_ms:   [72,225,225]
+killed_159:     0
+parts_avg:      14.8
+marks_avg:      114
+partitions_avg: 2
+mints:          1
+q:              SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot FROM pulse.mint_daily WHERE mint IN (?..) AND day >= today() - ? GROUP BY mint FORMAT RowBinary 
