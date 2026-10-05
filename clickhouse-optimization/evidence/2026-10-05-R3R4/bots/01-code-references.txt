@@ -1,0 +1,36 @@
+R3/R4 bots: code references, all at deployed sha af9b3b44b05186db2997391a9e24e7b6ce1b4baf
+(st-indexerd, st-botd, st-api, st-ws-server all run this tag; kubectl get deploy ... image, 2026-10-05 12:55Z)
+Tree read via `git archive af9b3b44b` into scratchpad (no checkout). R = crates/st-indexer/src/registry/mod.rs
+
+A. SIGNAL PATH (indexer -> bot)
+- Frame struct: crates/st-common/src/signals.rs:584-636 SignalsEvent { mint, slot, seq (u64, (epoch<<40)|counter, 0 = unstamped), trade: Option<SignalsTradeLeg>, state: SignalsStateCore, signals, producer_build }
+- Fee field: signals.rs:491-492 `#[serde(default)] pub global_fees_paid_sol: f64` (non-optional, 0 default). No coverage field on the wire (global_fees_since absent from SignalsStateCore; grep).
+- Projection: R:12048 `fn signals_state_core(state: &TokenState, now)`; fee copied at R:12152.
+- Emit sites (all call frame_seq.stamp_and_send under one mutex, R:11906/11982/12035):
+  * per-trade: R:11834 `update_signals(mint, SignalsFill, state)` called from handle_trade_with_leg at R:14106 (held-card arm) and R:14307 (general arm), AFTER commit_card and AFTER the FE PulseEvent::Trade send; and from handle_pumpswap_trade_outcome at R:22249 (counted fills only).
+  * create: R:11953 emit_create_signal (trade: None, card under shard read guard), called R:13271, R:19772.
+  * migration: R:11994 emit_migration_signal (trade: None; withheld when pricing pair unknown), called R:14821.
+- Fee accumulation happens BEFORE the frame: curve path update_with_trade R:35078 `s.global_fees_paid_sol += tx_per_event_fee_lamports_for_trade(...)/1e9` (inside the fold whose result `arc` is committed at R:14081 then passed to update_signals); pumpswap path R:22101 same, before R:22249. => frame for trade T includes T's own fee.
+- Per-event fee: crates/st-indexer/src/platform_wallets.rs:199-226 (meta.fee + counted tips + router share, per EVENT, no dedupe).
+- Zero-subscriber short-circuit: R:11844 / 11957 / 11998 `if self.signals_tx.receiver_count() == 0 { return; }`; fold kill switch hotpath_metrics::fold_enabled().
+- Bridge: crates/st-indexer/src/fanout/signals_bridge.rs:1-177; batched_bridge_loop in fanout/redis_bridge.rs:1059-1180: PUBLISH signals:trades in batches via a leader-fenced Lua script (live_fence.rs:246-268: Published / FencedOut / LockVacant); on FencedOut the bridge EXITS; on LockVacant or publish error the batch is DROPPED (redis_bridge.rs:1144-1151); broadcast receiver lag is counted and skipped frames are lost (1081-1086). Stream mirror signals:frames (XADD, MAXLEN 30,000 ~ 2 min) is for st-labd only: "bots read nothing new" (signals_bridge.rs:19-20).
+- Commitment: st-indexerd.rs:27250-27260 default `processed` (ST_PUMP_COMMITMENT); LaserStream tee at 37059 CommitmentLevel::Processed. Prod env has no ST_PUMP_COMMITMENT override (deploy env dump).
+- Consumer: crates/st-sniper/src/bot_engine.rs:6565-6640 spawn_signals_dispatcher: plain redis pubsub subscribe, reconnect with backoff, no replay, no snapshot-on-subscribe, drops non-pump.fun sources (6557 ENGINE_EXECUTABLE_SOURCES), records signals_dispatched_total; fan-out broadcast cap 4096 (170), per-bot mailbox 256 (175), forwarder at 6681-6699 (`signals lagged` warn only, no metric).
+- Decision: bot_engine.rs:8908 handle_signals_event -> 8949 evaluate_buy_signals_at(ev, cfg, now_ts) PURE from the single frame; no per-mint fee memory; the only per-mint state kept is pool_states (price) and watch entries. Entry trigger = ev.trade.is_some() || migration_trigger (8963). Buy only if eval.all_pass (9128) -> try_buy (9143).
+- Gate: crates/st-sniper/src/bot_decision.rs:1309-1352 (global_fees_paid_decimal: non-finite -> None; <=0 -> None; push_min_global_fees_gate: None -> fail "unknown"). Launch evaluator calls it at 1766; migration evaluator at 1971. migration_entry_qualifies 1805-1852 (requires phase=Migrated, migration_witnessed, migrated_at_ts; window rules).
+- Legacy observed-trade path refuses when the floor is on: bot_decision.rs:556-561.
+- Freshness: no TTL / age check on the fee field anywhere in st-sniper (grep last_updated_ts: only wire_last_trade_at_ts as a LOG field, bot_decision.rs:78-81, 2050, 2080).
+
+B. EXTERNAL READS IN try_buy: see subagent trace in the final report (bot_engine.rs:10065-11746; st-engine/src/executor.rs:4973-7901). No ClickHouse client in st-botd's dependency closure; st-common/src/redis_keys.rs:246-247 "st-botd and st-indexerd hold no ClickHouse client".
+
+C/D. GATE TALLY: bot_engine.rs:3312 tally_gates, called 9037 only for `candidate` frames (8997-9002); drained every 60 s by crates/st-botd/src/gate_stats.rs into Postgres bot_gate_stats (crates/st-db/src/repo_bot_gate_stats.rs:66-70; migrations/20260816000001_bot_gate_stats.sql; counts only, 30-day retention). bots.candidate_log (ClickHouse DDL 0081/0092) has NO writer at this sha (st-bus/src/events.rs:1025 "UNTIL LOG SHIPS, IT IS REFUSED"; redis_keys.rs:254 "Nothing publishes here yet"). Per-gate actual strings live only in the throttled BotWatchUpdate scorecard (bots:events) and botd:watching:{bot_id} Redis keys (15 s TTL). bot_trades.rationale (bot_engine.rs:8869-8893) has no fee field.
+
+E. RESTART / RELOAD / RECONCILE
+- seen_create is process-local and wiped on snapshot restore: persistence/snapshot.rs:5571-5576, 5738-5753; migration_witnessed likewise pinned false on restore: snapshot.rs:3036-3041. => after any indexer restart NO existing card can satisfy a launch bot's candidate filter (bot_engine.rs:8997 `seen_create && phase != Migrated`) nor the migration trigger; only tokens created/migrated after the restart are bot-eligible.
+- global_fees_paid_sol IS in the snapshot (snapshot.rs:2417, 2701, 2980) so a restart restores the pre-restart value; eviction loses it; re-adoption constructors start at 0.0 (R:5198, 5374, 5506, 5652, 14571, 20245).
+- Durable restore (0139): R:31490-31515 takes max(card, durable row) in lamports, applied only when a card image is restored (re-adoption lanes / boot hydrate).
+- reconcile_global_fees_paid_sol R:15940-16082: raise-only, rebased on derived total; on Raised it sends a PulseEvent (Trade or Migrated) on the FE fanout ONLY (R:16060-16075 `self.fanout.send(event)`); it does NOT call update_signals / stamp_and_send => no signals:trades frame is published on a raise; the bot sees the raised value on the NEXT trade frame.
+- Standby: crates/st-indexer/src/leader.rs:11-14, 440-540; frame_seq.rs:19-25 "A standby never gets here at all, it does not ingest". Bridges check stepped_down() and the server-side fence (fence_identity) at every publish.
+- Deploy strategy: st-indexerd RollingUpdate maxSurge 1 / maxUnavailable 0 (two pods during cutover); ST_STANDBY_SHADOW=1.
+
+F. PRODUCT TEXT: 30-product-text.txt (trenchers_fe origin/main 549af3a4, 2026-10-05; st-ai read.py PARAM_DOCS per the earlier trace at crates/st-ai/src/st_ai/agent/tools/read.py:425-440).

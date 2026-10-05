@@ -1,0 +1,22 @@
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:57:37Z
+EXPLAIN ESTIMATE SELECT source, phase, frame_kind, has_trade, seen_create, count(), countIf(global_fees_paid_sol=0), countIf(global_fees_paid_sol<0 OR NOT isFinite(global_fees_paid_sol)), uniq(mint) FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' GROUP BY 1,2,3,4,5
+--- result
+   ┌─database─┬─table──────────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ signals_frames │    13 │ 11956405 │  2141 │
+   └──────────┴────────────────┴───────┴──────────┴───────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:57:39Z
+SELECT source, phase, frame_kind, has_trade, seen_create, count() frames, countIf(global_fees_paid_sol=0) fee_zero, countIf(global_fees_paid_sol<0 OR NOT isFinite(global_fees_paid_sol)) fee_bad, uniq(mint) mints, uniqIf(mint, global_fees_paid_sol=0) mints_with_zero, uniq(producer_build) builds, uniq(writer_epoch) epochs FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' GROUP BY 1,2,3,4,5 ORDER BY frames DESC
+--- result
+   ┌─source───┬─phase─────────┬─frame_kind─┬─has_trade─┬─seen_create─┬──frames─┬─fee_zero─┬─fee_bad─┬─mints─┬─mints_with_zero─┬─builds─┬─epochs─┐
+1. │ pump.fun │ migrated      │ trade      │         1 │           1 │ 4969093 │        0 │       0 │  1579 │               0 │      2 │      2 │
+2. │ pump.fun │ on_curve      │ trade      │         1 │           1 │ 3215727 │        0 │       0 │ 47919 │               0 │      2 │      2 │
+3. │ pump.fun │ migrated      │ trade      │         1 │           0 │ 2725353 │        0 │       0 │ 14106 │               0 │      2 │      2 │
+4. │ pump.fun │ final_stretch │ trade      │         1 │           1 │  781693 │        0 │       0 │  2598 │               0 │      2 │      2 │
+5. │ pump.fun │ on_curve      │ trade      │         1 │           0 │  164347 │        0 │       0 │ 15894 │               0 │      2 │      2 │
+6. │ pump.fun │ on_curve      │ create     │         0 │           1 │   51089 │    51084 │       0 │ 51083 │           51083 │      2 │      2 │
+7. │ pump.fun │ final_stretch │ trade      │         1 │           0 │   47814 │        0 │       0 │   182 │               0 │      2 │      2 │
+8. │ pump.fun │ migrated      │ migration  │         0 │           1 │    1225 │        2 │       0 │  1225 │               2 │      2 │      2 │
+9. │ pump.fun │ migrated      │ migration  │         0 │           0 │      64 │        0 │       0 │    64 │               0 │      2 │      2 │
+   └──────────┴───────────────┴────────────┴───────────┴─────────────┴─────────┴──────────┴─────────┴───────┴─────────────────┴────────┴────────┘
+

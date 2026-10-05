@@ -1,0 +1,293 @@
+### PromQL @ 2026-10-05T12:55:36Z
+sum by (__name__)(increase(signals_dispatched_total{namespace="trenchers"}[24h]))
+--- result
+11405956.447056679 {}
+
+### PromQL @ 2026-10-05T12:55:37Z
+sum by (source)(increase(signals_dispatcher_dropped_total{namespace="trenchers"}[24h]))
+--- result
+6024974.189469509 {'source': 'meteora_dbc'}
+2150992.021777032 {'source': 'meteora_damm_v2_native'}
+593131.2905489885 {'source': 'stonkfun'}
+249036.30547225245 {'source': 'orca_native'}
+166512.7427951028 {'source': 'raydium_clmm_native'}
+58024.72568759528 {'source': 'raydium_launchpad'}
+54878.61267402127 {'source': 'meteora_dlmm_native'}
+30384.79171114631 {'source': 'raydium_cpmm_native'}
+19421.27408933303 {'source': 'pumpswap_native'}
+7131.44344033264 {'source': 'moonshot'}
+5466.590756811756 {'source': 'bags'}
+2540.6592354790037 {'source': 'jupiter_studio'}
+443.3528888312619 {'source': 'bonk'}
+37.02393778409338 {'source': 'moonit'}
+18.016793410993408 {'source': 'heaven'}
+1.0004516711833784 {'source': 'daos_fun'}
+1.0004092378092377 {'source': 'boop'}
+0 {'source': 'bonkers'}
+0 {'source': 'send_fun'}
+
+### PromQL @ 2026-10-05T12:55:37Z
+sum by (pod)(increase(signals_dispatched_total{namespace="trenchers"}[24h]))
+--- result
+9648137.337483998 {}
+1757775.4651634921 {}
+
+### PromQL @ 2026-10-05T12:55:38Z
+sum(increase(st_indexer_signals_stream_mirrored_total{namespace="trenchers"}[24h]))
+--- result
+20771704.370786842 {}
+
+### PromQL @ 2026-10-05T12:55:39Z
+sum(increase(st_indexer_signals_stream_rejected_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T12:55:40Z
+sum(increase(st_indexer_signals_stream_mirror_failed_total{namespace="trenchers"}[24h]))
+--- result
+(empty)
+
+### PromQL @ 2026-10-05T12:55:40Z
+sum by (__name__)(increase({__name__=~"frames_(received|written|dropped|filtered|parse_errors|seq_gap|seq_gap_frames|seq_regressions|redis_reconnects|epoch_changes|wire)_total",namespace="trenchers"}[24h]))
+--- result
+{'status': 'error', 'errorType': 'execution', 'error': 'vector cannot contain metrics with the same labelset'}
+
+### PromQL @ 2026-10-05T12:55:41Z
+sum by (gate,outcome,reason,mode,result)(increase(bot_buy_gate_would_reject_total{namespace="trenchers"}[24h]))
+--- result
+152669.62186649983 {'reason': 'wallet'}
+
+### PromQL @ 2026-10-05T12:55:42Z
+sum by (reason,lane,kind,cause)(increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+--- result
+180386.6117773019 {'reason': 'emergency'}
+51096.657130792286 {'reason': 'budget'}
+17.00486898232785 {'reason': 'cold'}
+
+### PromQL @ 2026-10-05T12:55:42Z
+sum by (outcome,lane,venue)(increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+--- result
+3810.729190959578 {'lane': 'pumpswap', 'outcome': 'still_thin_1h'}
+1127.5193210417735 {'lane': 'pumpswap', 'outcome': 'repaired_1h'}
+1092.6023537473234 {'lane': 'pumpswap', 'outcome': 'evicted_before_1h'}
+91.03673049884713 {'lane': 'pumpswap', 'outcome': 'live_only_1h'}
+0 {'lane': 'pumpswap', 'outcome': 'untracked'}
+
+### PromQL @ 2026-10-05T12:55:43Z
+sum by (outcome,result,lane)(increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h]))
+--- result
+4977.399987589016 {'outcome': 'not_requested'}
+1830.8479374152178 {'outcome': 'requested'}
+1779.828304335425 {'outcome': 'done'}
+37.01413431466425 {'outcome': 'failed'}
+13.00513087969288 {'outcome': 'deadline'}
+
+### PromQL @ 2026-10-05T12:55:44Z
+sum by (outcome,result,lane,reason)(increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[24h]))
+--- result
+26449.527850188617 {'outcome': 'unchanged'}
+6993.5659926048875 {'outcome': 'refused_lower'}
+900.4596730431697 {'outcome': 'raised'}
+150.07506760311958 {'outcome': 'query_failed'}
+25.005353319057814 {'outcome': 'absent'}
+0 {'outcome': 'overflow'}
+
+### PromQL @ 2026-10-05T12:55:44Z
+sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[24h]))
+--- result
+3723151984576.3486 {}
+
+### PromQL @ 2026-10-05T12:55:45Z
+sum(increase(st_indexer_exec_fee_rebuild_raced_total{namespace="trenchers"}[24h]))
+--- result
+477.2426539609303 {}
+
+### PromQL @ 2026-10-05T12:55:46Z
+botd_running_bots{namespace="trenchers"}
+--- result
+7 {'mode': 'live'}
+
+### PromQL @ 2026-10-05T12:55:46Z
+bot_engine_tasks_running{namespace="trenchers"}
+--- result
+237 {}
+
+### PromQL @ 2026-10-05T12:55:47Z
+sum by (side,mode,paper,result,kind)(increase(bot_trades_total{namespace="trenchers"}[24h]))
+--- result
+964.5829636842569 {'mode': 'live', 'side': 'buy'}
+568.4175883713 {'mode': 'live', 'side': 'sell'}
+
+### PromQL @ 2026-10-05T13:04:56Z
+sum by (reason,kind,source)(increase(frames_received_total{namespace="trenchers"}[24h]))
+--- result
+11400501.632395396 {}
+
+### PromQL @ 2026-10-05T13:04:57Z
+sum by (reason,kind,source)(increase(frames_written_total{namespace="trenchers"}[24h]))
+--- result
+11400187.37760595 {}
+
+### PromQL @ 2026-10-05T13:04:58Z
+sum by (reason,kind,source)(increase(frames_dropped_total{namespace="trenchers"}[24h]))
+--- result
+0 {'reason': 'ambiguous'}
+0 {'reason': 'carry_refused'}
+0 {'reason': 'insert_error'}
+0 {'reason': 'oversized'}
+0 {'reason': 'queue_full'}
+0 {'reason': 'rejected'}
+0 {'reason': 'shutdown'}
+0 {'reason': 'unstamped'}
+
+### PromQL @ 2026-10-05T13:04:58Z
+sum by (reason,kind,source)(increase(frames_filtered_total{namespace="trenchers"}[24h]))
+--- result
+6017968.104255262 {'source': 'meteora_dbc'}
+2147017.109130435 {'source': 'meteora_damm_v2_native'}
+592484.8809292634 {'source': 'stonkfun'}
+250052.287147388 {'source': 'orca_native'}
+222153.5902653206 {'source': 'other'}
+57814.947704309365 {'source': 'raydium_launchpad'}
+29627.433899785585 {'source': 'raydium_cpmm_native'}
+19176.406194872256 {'source': 'pumpswap_native'}
+7126.241119436678 {'source': 'moonshot'}
+5537.980260518292 {'source': 'bags'}
+2540.5707773544127 {'source': 'jupiter_studio'}
+445.3289359961858 {'source': 'bonk'}
+36.02207933577345 {'source': 'moonit'}
+18.015203104265403 {'source': 'heaven'}
+1.0004498425551056 {'source': 'daos_fun'}
+1.0004101105845182 {'source': 'boop'}
+0 {'source': 'bonkers'}
+
+### PromQL @ 2026-10-05T13:04:59Z
+sum by (reason,kind,source)(increase(frames_parse_errors_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:00Z
+sum by (reason,kind,source)(increase(frames_seq_gap_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:01Z
+sum by (reason,kind,source)(increase(frames_seq_gap_frames_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:01Z
+sum by (reason,kind,source)(increase(frames_seq_regressions_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:02Z
+sum by (reason,kind,source)(increase(frames_redis_reconnects_total{namespace="trenchers"}[24h]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:03Z
+sum by (reason,kind,source)(increase(frames_epoch_changes_total{namespace="trenchers"}[24h]))
+--- result
+1.0002154243860406 {}
+
+### PromQL @ 2026-10-05T13:05:03Z
+sum by (reason,kind,source)(increase(frames_wire_total{namespace="trenchers"}[24h]))
+--- result
+20752305.615017913 {}
+
+### PromQL @ 2026-10-05T13:05:04Z
+sum(increase(frames_seq_gap_frames_total{namespace="trenchers"}[7d]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:05Z
+sum(increase(frames_seq_gap_total{namespace="trenchers"}[7d]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:06Z
+sum(increase(st_indexer_leader_transitions_total{namespace="trenchers"}[7d]))
+--- result
+16.02800993594383 {}
+
+### PromQL @ 2026-10-05T13:05:06Z
+changes(st_indexer_leader_epoch{namespace="trenchers"}[7d])
+--- result
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+1 {}
+0 {}
+
+### PromQL @ 2026-10-05T13:05:07Z
+sum by (input,le)(increase(botd_bot_task_input_seconds_bucket{namespace="trenchers",input="signals"}[24h]))
+--- result
+2626711101.3666816 {'input': 'signals', 'le': '+Inf'}
+2626711101.3666816 {'input': 'signals', 'le': '10.0'}
+2626711101.3666816 {'input': 'signals', 'le': '120.0'}
+2626711101.3666816 {'input': 'signals', 'le': '20.0'}
+2626711101.3666816 {'input': 'signals', 'le': '30.0'}
+2626711101.3666816 {'input': 'signals', 'le': '60.0'}
+2626711097.365048 {'input': 'signals', 'le': '5.0'}
+2626711065.3472934 {'input': 'signals', 'le': '2.5'}
+2626710642.047994 {'input': 'signals', 'le': '1.0'}
+2626709687.3662305 {'input': 'signals', 'le': '0.5'}
+2626708096.3559985 {'input': 'signals', 'le': '0.25'}
+2626679934.68183 {'input': 'signals', 'le': '0.1'}
+2626661765.026183 {'input': 'signals', 'le': '0.05'}
+2626661630.9120874 {'input': 'signals', 'le': '0.025'}
+2626650808.5831637 {'input': 'signals', 'le': '0.01'}
+2626566556.7000575 {'input': 'signals', 'le': '0.005'}
+2614181855.573187 {'input': 'signals', 'le': '0.001'}
+
+### PromQL @ 2026-10-05T13:05:08Z
+histogram_quantile(0.5, sum by (le)(rate(botd_bot_task_input_seconds_bucket{namespace="trenchers",input="signals"}[24h])))
+--- result
+0.0005023964035649791 {}
+
+### PromQL @ 2026-10-05T13:05:09Z
+histogram_quantile(0.99, sum by (le)(rate(botd_bot_task_input_seconds_bucket{namespace="trenchers",input="signals"}[24h])))
+--- result
+0.000994744887793071 {}
+
+### PromQL @ 2026-10-05T13:05:09Z
+sum(increase(botd_bot_task_input_seconds_count{namespace="trenchers",input="signals"}[24h]))
+--- result
+2626696068.1827617 {}
+
+### PromQL @ 2026-10-05T13:05:10Z
+sum by (reason)(increase(st_indexer_card_evictions_total{namespace="trenchers"}[7d]))/7
+--- result
+69674.76061423092 {'reason': 'budget'}
+25844.654912238817 {'reason': 'emergency'}
+72.7827979775821 {'reason': 'cold'}
+
+### PromQL @ 2026-10-05T13:05:11Z
+sum(increase(st_indexer_cutover_late_frames_total{namespace="trenchers"}[7d]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:11Z
+sum by (reason)(increase(st_indexer_cutover_gate_skipped_total{namespace="trenchers"}[7d]))
+--- result
+0 {}
+
+### PromQL @ 2026-10-05T13:05:12Z
+sum(increase(kube_pod_container_status_restarts_total{namespace="trenchers",container=~"st-botd|st-indexerd"}[7d])) by (container)
+--- result
+0 {}
+0 {}
+

@@ -1,0 +1,285 @@
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:56:39Z
+SELECT database, name, engine, partition_key, sorting_key, primary_key, total_rows, formatReadableSize(total_bytes) AS size FROM system.tables WHERE database IN ('pulse','bots')
+--- result
+   ┌─database─┬─name───────────────┬─engine─────────────┬─partition_key────────────────┬─sorting_key──────────────────────────────────┬─primary_key──────────────────────────────────┬─total_rows─┬─size──────┐
+1. │ bots     │ candidate_log      │ MergeTree          │ toYYYYMMDD(decision_ts)      │ bot_id, chain, mint, decision_slot, eval_seq │ bot_id, chain, mint, decision_slot, eval_seq │          0 │ 0.00 B    │
+2. │ bots     │ candidate_outcomes │ ReplacingMergeTree │ toYYYYMMDD(decision_ts)      │ bot_id, chain, mint, decision_slot, eval_seq │ bot_id, chain, mint, decision_slot, eval_seq │          0 │ 0.00 B    │
+3. │ bots     │ replay_days        │ ReplacingMergeTree │ toYYYYMM(day)                │ day, provenance                              │ day, provenance                              │          6 │ 12.75 KiB │
+4. │ pulse    │ signals_frames     │ MergeTree          │ (toYYYYMMDD(ts), provenance) │ chain, mint, slot, seq                       │ chain, mint, slot, seq                       │   69517358 │ 31.21 GiB │
+5. │ pulse    │ token_card_history │ MergeTree          │ toYYYYMMDD(ts)               │ chain, mint, ts                              │ chain, mint, ts                              │          0 │ 0.00 B    │
+   └──────────┴────────────────────┴────────────────────┴──────────────────────────────┴──────────────────────────────────────────────┴──────────────────────────────────────────────┴────────────┴───────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:56:41Z
+SELECT partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND table='signals_frames' AND active GROUP BY partition ORDER BY partition DESC LIMIT 20
+--- result
+   ┌─partition─────────────┬─parts─┬─────rows─┬─size─────┬──────────────────mn─┬──────────────────mx─┐
+1. │ (20261005,'observed') │    11 │  5140377 │ 2.33 GiB │ 2026-10-05 00:00:00 │ 2026-10-05 12:56:43 │
+2. │ (20261004,'observed') │    13 │ 11956405 │ 5.41 GiB │ 2026-10-04 00:00:00 │ 2026-10-04 23:59:59 │
+3. │ (20261003,'observed') │     9 │ 11805209 │ 5.32 GiB │ 2026-10-03 00:00:00 │ 2026-10-03 23:59:59 │
+4. │ (20261002,'observed') │    12 │ 12191144 │ 5.46 GiB │ 2026-10-02 00:00:00 │ 2026-10-02 23:59:59 │
+5. │ (20261001,'observed') │    13 │ 11330639 │ 5.06 GiB │ 2026-10-01 00:00:00 │ 2026-10-01 23:59:59 │
+6. │ (20260930,'observed') │    11 │ 10250226 │ 4.58 GiB │ 2026-09-30 00:00:00 │ 2026-09-30 23:59:59 │
+7. │ (20260929,'observed') │     8 │  6843574 │ 3.06 GiB │ 2026-09-29 07:39:18 │ 2026-09-29 23:59:59 │
+   └───────────────────────┴───────┴──────────┴──────────┴─────────────────────┴─────────────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:56:55Z
+SELECT c.name, c.type, c.default_expression, formatReadableSize(sum(pc.column_data_compressed_bytes)) comp, formatReadableSize(sum(pc.column_data_uncompressed_bytes)) uncomp FROM system.columns c LEFT JOIN system.parts_columns pc ON pc.database=c.database AND pc.table=c.table AND pc.column=c.name AND pc.active AND pc.partition_id LIKE '20261004%' WHERE c.database='pulse' AND c.table='signals_frames' GROUP BY c.name,c.type,c.default_expression,c.position ORDER BY c.position
+--- result
+Received exception from server (version 25.3.8):
+Code: 497. DB::Exception: Received from localhost:9000. DB::Exception: lab_ro: Not enough privileges. To execute this query, it's necessary to have the grant SELECT(column_data_compressed_bytes, column_data_uncompressed_bytes, database, `table`, column, active, partition_id) ON system.parts_columns. (ACCESS_DENIED)
+(query: SELECT c.name, c.type, c.default_expression, formatReadableSize(sum(pc.column_data_compressed_bytes)) comp, formatReadableSize(sum(pc.column_data_uncompressed_bytes)) uncomp FROM system.columns c LEFT JOIN system.parts_columns pc ON pc.database=c.database AND pc.table=c.table AND pc.column=c.name AND pc.active AND pc.partition_id LIKE '20261004%' WHERE c.database='pulse' AND c.table='signals_frames' GROUP BY c.name,c.type,c.default_expression,c.position ORDER BY c.position
+)
+command terminated with exit code 241
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:56:57Z
+SELECT name, value FROM system.settings WHERE name IN ('max_memory_usage','max_threads','max_execution_time','max_rows_to_read','max_bytes_to_read','readonly','max_result_rows')
+--- result
+   ┌─name───────────────┬─value──────┐
+1. │ max_threads        │ 1          │
+2. │ max_rows_to_read   │ 0          │
+3. │ max_bytes_to_read  │ 0          │
+4. │ max_result_rows    │ 0          │
+5. │ max_execution_time │ 1800       │
+6. │ readonly           │ 2          │
+7. │ max_memory_usage   │ 1800000000 │
+   └────────────────────┴────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:56:59Z
+SHOW CREATE TABLE pulse.signals_frames
+--- result
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.signals_frames                                                                                                                                                                                                                         ↴│
+   │↳(                                                                                                                                                                                                                                                         ↴│
+   │↳    `chain` LowCardinality(String) DEFAULT 'solana',                                                                                                                                                                                                      ↴│
+   │↳    `mint` String CODEC(ZSTD(1)),                                                                                                                                                                                                                         ↴│
+   │↳    `slot` UInt64 CODEC(DoubleDelta, ZSTD(1)),                                                                                                                                                                                                            ↴│
+   │↳    `seq` UInt64 CODEC(DoubleDelta, ZSTD(1)),                                                                                                                                                                                                             ↴│
+   │↳    `ts` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),                                                                                                                                                                                                ↴│
+   │↳    `provenance` LowCardinality(String),                                                                                                                                                                                                                  ↴│
+   │↳    `fields_unknown` Array(LowCardinality(String)),                                                                                                                                                                                                       ↴│
+   │↳    `frame_kind` LowCardinality(String),                                                                                                                                                                                                                  ↴│
+   │↳    `frame_json` String DEFAULT '' CODEC(ZSTD(3)),                                                                                                                                                                                                        ↴│
+   │↳    `writer_epoch` UInt64 DEFAULT 0,                                                                                                                                                                                                                      ↴│
+   │↳    `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3),                                                                                                                                                                                             ↴│
+   │↳    `has_trade` UInt8,                                                                                                                                                                                                                                    ↴│
+   │↳    `trade_trader` String DEFAULT '' CODEC(ZSTD(1)),                                                                                                                                                                                                      ↴│
+   │↳    `trade_is_buy` UInt8 DEFAULT 0,                                                                                                                                                                                                                       ↴│
+   │↳    `trade_sol_lamports` UInt64 DEFAULT 0,                                                                                                                                                                                                                ↴│
+   │↳    `trade_token_raw` UInt64 DEFAULT 0,                                                                                                                                                                                                                   ↴│
+   │↳    `bc_pct_bp` UInt16,                                                                                                                                                                                                                                   ↴│
+   │↳    `virtual_sol_reserves` UInt64,                                                                                                                                                                                                                        ↴│
+   │↳    `virtual_token_reserves` UInt64,                                                                                                                                                                                                                      ↴│
+   │↳    `real_sol_reserves` UInt64,                                                                                                                                                                                                                           ↴│
+   │↳    `real_token_reserves` UInt64 DEFAULT 0,                                                                                                                                                                                                               ↴│
+   │↳    `holder_count` UInt32,                                                                                                                                                                                                                                ↴│
+   │↳    `dev_pct_bp` Nullable(UInt16),                                                                                                                                                                                                                        ↴│
+   │↳    `top10_pct_bp` Nullable(UInt16),                                                                                                                                                                                                                      ↴│
+   │↳    `sniper_pct_bp` Nullable(UInt16),                                                                                                                                                                                                                     ↴│
+   │↳    `bundler_pct_bp` Nullable(UInt16),                                                                                                                                                                                                                    ↴│
+   │↳    `insider_pct_bp` Nullable(UInt16),                                                                                                                                                                                                                    ↴│
+   │↳    `smart_trader_pct_bp` Nullable(UInt16),                                                                                                                                                                                                               ↴│
+   │↳    `pro_traders_count` Nullable(Int64),                                                                                                                                                                                                                  ↴│
+   │↳    `momentum_5m_bp` Nullable(Int32),                                                                                                                                                                                                                     ↴│
+   │↳    `momentum_1h_bp` Nullable(Int32),                                                                                                                                                                                                                     ↴│
+   │↳    `dev_sold` UInt8 DEFAULT 0,                                                                                                                                                                                                                           ↴│
+   │↳    `phase` LowCardinality(String),                                                                                                                                                                                                                       ↴│
+   │↳    `name` String DEFAULT '' CODEC(ZSTD(1)),                                                                                                                                                                                                              ↴│
+   │↳    `symbol` String DEFAULT '' CODEC(ZSTD(1)),                                                                                                                                                                                                            ↴│
+   │↳    `image_url` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                          ↴│
+   │↳    `created_at_ts` Int64,                                                                                                                                                                                                                                ↴│
+   │↳    `seen_create` UInt8 DEFAULT 0,                                                                                                                                                                                                                        ↴│
+   │↳    `has_socials` UInt8,                                                                                                                                                                                                                                  ↴│
+   │↳    `creator` String DEFAULT '' CODEC(ZSTD(1)),                                                                                                                                                                                                           ↴│
+   │↳    `uri` String DEFAULT '' CODEC(ZSTD(1)),                                                                                                                                                                                                               ↴│
+   │↳    `detected_at_ts` Int64 DEFAULT 0,                                                                                                                                                                                                                     ↴│
+   │↳    `create_slot` UInt64 DEFAULT 0,                                                                                                                                                                                                                       ↴│
+   │↳    `creation_anchored` UInt8 DEFAULT 0,                                                                                                                                                                                                                  ↴│
+   │↳    `source` LowCardinality(String) DEFAULT '',                                                                                                                                                                                                           ↴│
+   │↳    `is_mayhem` UInt8 DEFAULT 0,                                                                                                                                                                                                                          ↴│
+   │↳    `migrated_at_ts` Nullable(Int64),                                                                                                                                                                                                                     ↴│
+   │↳    `migration_target_dex` Nullable(String),                                                                                                                                                                                                              ↴│
+   │↳    `migration_witnessed` UInt8 DEFAULT 0,                                                                                                                                                                                                                ↴│
+   │↳    `migration_slot` Nullable(UInt64),                                                                                                                                                                                                                    ↴│
+   │↳    `migration_pool` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                     ↴│
+   │↳    `last_updated_ts` Int64 DEFAULT 0,                                                                                                                                                                                                                    ↴│
+   │↳    `creator_funded_by` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                  ↴│
+   │↳    `creator_first_funded_at` Nullable(Int64),                                                                                                                                                                                                            ↴│
+   │↳    `creator_wallet_age_secs` Nullable(Int64),                                                                                                                                                                                                            ↴│
+   │↳    `creator_sol_balance_lamports` Nullable(UInt64),                                                                                                                                                                                                      ↴│
+   │↳    `description` Nullable(String) CODEC(ZSTD(3)),                                                                                                                                                                                                        ↴│
+   │↳    `twitter` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                            ↴│
+   │↳    `website` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                            ↴│
+   │↳    `telegram` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                           ↴│
+   │↳    `enriched` UInt8 DEFAULT 0,                                                                                                                                                                                                                           ↴│
+   │↳    `twitter_followers` Nullable(UInt64),                                                                                                                                                                                                                 ↴│
+   │↳    `twitter_following` Nullable(UInt64),                                                                                                                                                                                                                 ↴│
+   │↳    `lp_burned` Nullable(UInt8),                                                                                                                                                                                                                          ↴│
+   │↳    `dex_paid` Nullable(UInt8),                                                                                                                                                                                                                           ↴│
+   │↳    `last_trade_at_ts` Nullable(Int64),                                                                                                                                                                                                                   ↴│
+   │↳    `last_signature` Nullable(String) CODEC(ZSTD(1)),                                                                                                                                                                                                     ↴│
+   │↳    `last_slot` Nullable(UInt64),                                                                                                                                                                                                                         ↴│
+   │↳    `price_sol` Float64 DEFAULT 0,                                                                                                                                                                                                                        ↴│
+   │↳    `price_usd` Nullable(Float64),                                                                                                                                                                                                                        ↴│
+   │↳    `liquidity_sol` Float64 DEFAULT 0,                                                                                                                                                                                                                    ↴│
+   │↳    `bonding_curve_pct` Float64 DEFAULT 0,                                                                                                                                                                                                                ↴│
+   │↳    `market_cap_usd` Nullable(Float64),                                                                                                                                                                                                                   ↴│
+   │↳    `liquidity_usd` Nullable(Float64),                                                                                                                                                                                                                    ↴│
+   │↳    `ath_market_cap_usd` Nullable(Float64),                                                                                                                                                                                                               ↴│
+   │↳    `buy_count` UInt64 DEFAULT 0,                                                                                                                                                                                                                         ↴│
+   │↳    `sell_count` UInt64 DEFAULT 0,                                                                                                                                                                                                                        ↴│
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:57:07Z
+SELECT position, name, type, default_expression FROM system.columns WHERE database='pulse' AND table='signals_frames' ORDER BY position
+--- result
+     ┌─position─┬─name─────────────────────────┬─type──────────────────────────┬─default_expression─┐
+  1. │        1 │ chain                        │ LowCardinality(String)        │ 'solana'           │
+  2. │        2 │ mint                         │ String                        │                    │
+  3. │        3 │ slot                         │ UInt64                        │                    │
+  4. │        4 │ seq                          │ UInt64                        │                    │
+  5. │        5 │ ts                           │ DateTime64(3, 'UTC')          │                    │
+  6. │        6 │ provenance                   │ LowCardinality(String)        │                    │
+  7. │        7 │ fields_unknown               │ Array(LowCardinality(String)) │                    │
+  8. │        8 │ frame_kind                   │ LowCardinality(String)        │                    │
+  9. │        9 │ frame_json                   │ String                        │ ''                 │
+ 10. │       10 │ writer_epoch                 │ UInt64                        │ 0                  │
+ 11. │       11 │ ingest_time                  │ DateTime64(3, 'UTC')          │ now64(3)           │
+ 12. │       12 │ has_trade                    │ UInt8                         │                    │
+ 13. │       13 │ trade_trader                 │ String                        │ ''                 │
+ 14. │       14 │ trade_is_buy                 │ UInt8                         │ 0                  │
+ 15. │       15 │ trade_sol_lamports           │ UInt64                        │ 0                  │
+ 16. │       16 │ trade_token_raw              │ UInt64                        │ 0                  │
+ 17. │       17 │ bc_pct_bp                    │ UInt16                        │                    │
+ 18. │       18 │ virtual_sol_reserves         │ UInt64                        │                    │
+ 19. │       19 │ virtual_token_reserves       │ UInt64                        │                    │
+ 20. │       20 │ real_sol_reserves            │ UInt64                        │                    │
+ 21. │       21 │ real_token_reserves          │ UInt64                        │ 0                  │
+ 22. │       22 │ holder_count                 │ UInt32                        │                    │
+ 23. │       23 │ dev_pct_bp                   │ Nullable(UInt16)              │                    │
+ 24. │       24 │ top10_pct_bp                 │ Nullable(UInt16)              │                    │
+ 25. │       25 │ sniper_pct_bp                │ Nullable(UInt16)              │                    │
+ 26. │       26 │ bundler_pct_bp               │ Nullable(UInt16)              │                    │
+ 27. │       27 │ insider_pct_bp               │ Nullable(UInt16)              │                    │
+ 28. │       28 │ smart_trader_pct_bp          │ Nullable(UInt16)              │                    │
+ 29. │       29 │ pro_traders_count            │ Nullable(Int64)               │                    │
+ 30. │       30 │ momentum_5m_bp               │ Nullable(Int32)               │                    │
+ 31. │       31 │ momentum_1h_bp               │ Nullable(Int32)               │                    │
+ 32. │       32 │ dev_sold                     │ UInt8                         │ 0                  │
+ 33. │       33 │ phase                        │ LowCardinality(String)        │                    │
+ 34. │       34 │ name                         │ String                        │ ''                 │
+ 35. │       35 │ symbol                       │ String                        │ ''                 │
+ 36. │       36 │ image_url                    │ Nullable(String)              │                    │
+ 37. │       37 │ created_at_ts                │ Int64                         │                    │
+ 38. │       38 │ seen_create                  │ UInt8                         │ 0                  │
+ 39. │       39 │ has_socials                  │ UInt8                         │                    │
+ 40. │       40 │ creator                      │ String                        │ ''                 │
+ 41. │       41 │ uri                          │ String                        │ ''                 │
+ 42. │       42 │ detected_at_ts               │ Int64                         │ 0                  │
+ 43. │       43 │ create_slot                  │ UInt64                        │ 0                  │
+ 44. │       44 │ creation_anchored            │ UInt8                         │ 0                  │
+ 45. │       45 │ source                       │ LowCardinality(String)        │ ''                 │
+ 46. │       46 │ is_mayhem                    │ UInt8                         │ 0                  │
+ 47. │       47 │ migrated_at_ts               │ Nullable(Int64)               │                    │
+ 48. │       48 │ migration_target_dex         │ Nullable(String)              │                    │
+ 49. │       49 │ migration_witnessed          │ UInt8                         │ 0                  │
+ 50. │       50 │ migration_slot               │ Nullable(UInt64)              │                    │
+ 51. │       51 │ migration_pool               │ Nullable(String)              │                    │
+ 52. │       52 │ last_updated_ts              │ Int64                         │ 0                  │
+ 53. │       53 │ creator_funded_by            │ Nullable(String)              │                    │
+ 54. │       54 │ creator_first_funded_at      │ Nullable(Int64)               │                    │
+ 55. │       55 │ creator_wallet_age_secs      │ Nullable(Int64)               │                    │
+ 56. │       56 │ creator_sol_balance_lamports │ Nullable(UInt64)              │                    │
+ 57. │       57 │ description                  │ Nullable(String)              │                    │
+ 58. │       58 │ twitter                      │ Nullable(String)              │                    │
+ 59. │       59 │ website                      │ Nullable(String)              │                    │
+ 60. │       60 │ telegram                     │ Nullable(String)              │                    │
+ 61. │       61 │ enriched                     │ UInt8                         │ 0                  │
+ 62. │       62 │ twitter_followers            │ Nullable(UInt64)              │                    │
+ 63. │       63 │ twitter_following            │ Nullable(UInt64)              │                    │
+ 64. │       64 │ lp_burned                    │ Nullable(UInt8)               │                    │
+ 65. │       65 │ dex_paid                     │ Nullable(UInt8)               │                    │
+ 66. │       66 │ last_trade_at_ts             │ Nullable(Int64)               │                    │
+ 67. │       67 │ last_signature               │ Nullable(String)              │                    │
+ 68. │       68 │ last_slot                    │ Nullable(UInt64)              │                    │
+ 69. │       69 │ price_sol                    │ Float64                       │ 0                  │
+ 70. │       70 │ price_usd                    │ Nullable(Float64)             │                    │
+ 71. │       71 │ liquidity_sol                │ Float64                       │ 0                  │
+ 72. │       72 │ bonding_curve_pct            │ Float64                       │ 0                  │
+ 73. │       73 │ market_cap_usd               │ Nullable(Float64)             │                    │
+ 74. │       74 │ liquidity_usd                │ Nullable(Float64)             │                    │
+ 75. │       75 │ ath_market_cap_usd           │ Nullable(Float64)             │                    │
+ 76. │       76 │ buy_count                    │ UInt64                        │ 0                  │
+ 77. │       77 │ sell_count                   │ UInt64                        │ 0                  │
+ 78. │       78 │ tx_count                     │ UInt64                        │ 0                  │
+ 79. │       79 │ total_volume_sol             │ Float64                       │ 0                  │
+ 80. │       80 │ total_volume_usd             │ Nullable(Float64)             │                    │
+ 81. │       81 │ total_fees_sol               │ Float64                       │ 0                  │
+ 82. │       82 │ volume_1m_sol                │ Float64                       │ 0                  │
+ 83. │       83 │ volume_5m_sol                │ Float64                       │ 0                  │
+ 84. │       84 │ volume_30m_sol               │ Float64                       │ 0                  │
+ 85. │       85 │ volume_1h_sol                │ Float64                       │ 0                  │
+ 86. │       86 │ volume_6h_sol                │ Float64                       │ 0                  │
+ 87. │       87 │ volume_24h_sol               │ Float64                       │ 0                  │
+ 88. │       88 │ volume_1m_usd                │ Nullable(Float64)             │                    │
+ 89. │       89 │ volume_5m_usd                │ Nullable(Float64)             │                    │
+ 90. │       90 │ volume_30m_usd               │ Nullable(Float64)             │                    │
+ 91. │       91 │ volume_1h_usd                │ Nullable(Float64)             │                    │
+ 92. │       92 │ volume_6h_usd                │ Nullable(Float64)             │                    │
+ 93. │       93 │ volume_24h_usd               │ Nullable(Float64)             │                    │
+ 94. │       94 │ buy_volume_5m_usd            │ Nullable(Float64)             │                    │
+ 95. │       95 │ sell_volume_5m_usd           │ Nullable(Float64)             │                    │
+ 96. │       96 │ buy_volume_1h_usd            │ Nullable(Float64)             │                    │
+ 97. │       97 │ sell_volume_1h_usd           │ Nullable(Float64)             │                    │
+ 98. │       98 │ buy_volume_6h_usd            │ Nullable(Float64)             │                    │
+ 99. │       99 │ sell_volume_6h_usd           │ Nullable(Float64)             │                    │
+100. │      100 │ buy_volume_24h_usd           │ Nullable(Float64)             │                    │
+101. │      101 │ sell_volume_24h_usd          │ Nullable(Float64)             │                    │
+102. │      102 │ buy_count_1m                 │ UInt32                        │ 0                  │
+103. │      103 │ sell_count_1m                │ UInt32                        │ 0                  │
+104. │      104 │ buy_count_5m                 │ UInt32                        │ 0                  │
+105. │      105 │ sell_count_5m                │ UInt32                        │ 0                  │
+106. │      106 │ buy_count_30m                │ UInt32                        │ 0                  │
+107. │      107 │ sell_count_30m               │ UInt32                        │ 0                  │
+108. │      108 │ buy_count_1h                 │ UInt32                        │ 0                  │
+109. │      109 │ sell_count_1h                │ UInt32                        │ 0                  │
+110. │      110 │ buy_count_6h                 │ UInt32                        │ 0                  │
+111. │      111 │ sell_count_6h                │ UInt32                        │ 0                  │
+112. │      112 │ buy_count_24h                │ UInt32                        │ 0                  │
+113. │      113 │ sell_count_24h               │ UInt32                        │ 0                  │
+114. │      114 │ price_change_1m              │ Nullable(Float64)             │                    │
+115. │      115 │ price_change_5m              │ Nullable(Float64)             │                    │
+116. │      116 │ price_change_30m             │ Nullable(Float64)             │                    │
+117. │      117 │ price_change_1h              │ Nullable(Float64)             │                    │
+118. │      118 │ price_change_6h              │ Nullable(Float64)             │                    │
+119. │      119 │ price_change_24h             │ Nullable(Float64)             │                    │
+120. │      120 │ sig_unique_traders           │ UInt32                        │                    │
+121. │      121 │ sig_buys                     │ UInt64                        │                    │
+122. │      122 │ sig_sells                    │ UInt64                        │                    │
+123. │      123 │ sig_total_volume_lamports    │ UInt64                        │                    │
+124. │      124 │ sig_buy_time_spread_secs     │ UInt32                        │                    │
+125. │      125 │ sig_buy_size_entropy_milli   │ UInt32                        │                    │
+126. │      126 │ sig_recent_buy_ratio_bp      │ Array(UInt16)                 │                    │
+127. │      127 │ sig_first_window_vol_bp      │ Array(UInt16)                 │                    │
+128. │      128 │ sig_max_wallet_share_bp      │ UInt16                        │                    │
+129. │      129 │ sig_non_creator_trades       │ UInt64                        │                    │
+130. │      130 │ sig_dev_buys                 │ UInt64                        │                    │
+131. │      131 │ sig_dev_sells                │ UInt64                        │                    │
+132. │      132 │ sig_dev_buy_lamports         │ UInt64                        │                    │
+133. │      133 │ sig_dev_sell_lamports        │ UInt64                        │                    │
+134. │      134 │ sig_dev_buy_tokens_raw       │ UInt64                        │                    │
+135. │      135 │ sig_dev_sell_tokens_raw      │ UInt64                        │                    │
+136. │      136 │ sig_dev_net_tokens_raw       │ UInt64                        │                    │
+137. │      137 │ sig_first_buy_offsets_secs   │ Array(UInt32)                 │                    │
+138. │      138 │ sig_spread_birth_anchored    │ Nullable(UInt8)               │                    │
+139. │      139 │ global_fees_paid_sol         │ Float64                       │ 0                  │
+140. │      140 │ bundler_count                │ Nullable(Int64)               │                    │
+141. │      141 │ kol_count                    │ Nullable(Int64)               │                    │
+142. │      142 │ creator_mints_created        │ Nullable(UInt32)              │                    │
+143. │      143 │ creator_mints_graduated      │ Nullable(UInt32)              │                    │
+144. │      144 │ producer_build               │ LowCardinality(String)        │ ''                 │
+     └─position─┴─name─────────────────────────┴─type──────────────────────────┴─default_expression─┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:57:09Z
+SELECT create_table_query FROM system.tables WHERE database='pulse' AND name='signals_frames' FORMAT TSVRaw
+--- result
+CREATE TABLE pulse.signals_frames (`chain` LowCardinality(String) DEFAULT 'solana', `mint` String CODEC(ZSTD(1)), `slot` UInt64 CODEC(DoubleDelta, ZSTD(1)), `seq` UInt64 CODEC(DoubleDelta, ZSTD(1)), `ts` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)), `provenance` LowCardinality(String), `fields_unknown` Array(LowCardinality(String)), `frame_kind` LowCardinality(String), `frame_json` String DEFAULT '' CODEC(ZSTD(3)), `writer_epoch` UInt64 DEFAULT 0, `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3), `has_trade` UInt8, `trade_trader` String DEFAULT '' CODEC(ZSTD(1)), `trade_is_buy` UInt8 DEFAULT 0, `trade_sol_lamports` UInt64 DEFAULT 0, `trade_token_raw` UInt64 DEFAULT 0, `bc_pct_bp` UInt16, `virtual_sol_reserves` UInt64, `virtual_token_reserves` UInt64, `real_sol_reserves` UInt64, `real_token_reserves` UInt64 DEFAULT 0, `holder_count` UInt32, `dev_pct_bp` Nullable(UInt16), `top10_pct_bp` Nullable(UInt16), `sniper_pct_bp` Nullable(UInt16), `bundler_pct_bp` Nullable(UInt16), `insider_pct_bp` Nullable(UInt16), `smart_trader_pct_bp` Nullable(UInt16), `pro_traders_count` Nullable(Int64), `momentum_5m_bp` Nullable(Int32), `momentum_1h_bp` Nullable(Int32), `dev_sold` UInt8 DEFAULT 0, `phase` LowCardinality(String), `name` String DEFAULT '' CODEC(ZSTD(1)), `symbol` String DEFAULT '' CODEC(ZSTD(1)), `image_url` Nullable(String) CODEC(ZSTD(1)), `created_at_ts` Int64, `seen_create` UInt8 DEFAULT 0, `has_socials` UInt8, `creator` String DEFAULT '' CODEC(ZSTD(1)), `uri` String DEFAULT '' CODEC(ZSTD(1)), `detected_at_ts` Int64 DEFAULT 0, `create_slot` UInt64 DEFAULT 0, `creation_anchored` UInt8 DEFAULT 0, `source` LowCardinality(String) DEFAULT '', `is_mayhem` UInt8 DEFAULT 0, `migrated_at_ts` Nullable(Int64), `migration_target_dex` Nullable(String), `migration_witnessed` UInt8 DEFAULT 0, `migration_slot` Nullable(UInt64), `migration_pool` Nullable(String) CODEC(ZSTD(1)), `last_updated_ts` Int64 DEFAULT 0, `creator_funded_by` Nullable(String) CODEC(ZSTD(1)), `creator_first_funded_at` Nullable(Int64), `creator_wallet_age_secs` Nullable(Int64), `creator_sol_balance_lamports` Nullable(UInt64), `description` Nullable(String) CODEC(ZSTD(3)), `twitter` Nullable(String) CODEC(ZSTD(1)), `website` Nullable(String) CODEC(ZSTD(1)), `telegram` Nullable(String) CODEC(ZSTD(1)), `enriched` UInt8 DEFAULT 0, `twitter_followers` Nullable(UInt64), `twitter_following` Nullable(UInt64), `lp_burned` Nullable(UInt8), `dex_paid` Nullable(UInt8), `last_trade_at_ts` Nullable(Int64), `last_signature` Nullable(String) CODEC(ZSTD(1)), `last_slot` Nullable(UInt64), `price_sol` Float64 DEFAULT 0, `price_usd` Nullable(Float64), `liquidity_sol` Float64 DEFAULT 0, `bonding_curve_pct` Float64 DEFAULT 0, `market_cap_usd` Nullable(Float64), `liquidity_usd` Nullable(Float64), `ath_market_cap_usd` Nullable(Float64), `buy_count` UInt64 DEFAULT 0, `sell_count` UInt64 DEFAULT 0, `tx_count` UInt64 DEFAULT 0, `total_volume_sol` Float64 DEFAULT 0, `total_volume_usd` Nullable(Float64), `total_fees_sol` Float64 DEFAULT 0, `volume_1m_sol` Float64 DEFAULT 0, `volume_5m_sol` Float64 DEFAULT 0, `volume_30m_sol` Float64 DEFAULT 0, `volume_1h_sol` Float64 DEFAULT 0, `volume_6h_sol` Float64 DEFAULT 0, `volume_24h_sol` Float64 DEFAULT 0, `volume_1m_usd` Nullable(Float64), `volume_5m_usd` Nullable(Float64), `volume_30m_usd` Nullable(Float64), `volume_1h_usd` Nullable(Float64), `volume_6h_usd` Nullable(Float64), `volume_24h_usd` Nullable(Float64), `buy_volume_5m_usd` Nullable(Float64), `sell_volume_5m_usd` Nullable(Float64), `buy_volume_1h_usd` Nullable(Float64), `sell_volume_1h_usd` Nullable(Float64), `buy_volume_6h_usd` Nullable(Float64), `sell_volume_6h_usd` Nullable(Float64), `buy_volume_24h_usd` Nullable(Float64), `sell_volume_24h_usd` Nullable(Float64), `buy_count_1m` UInt32 DEFAULT 0, `sell_count_1m` UInt32 DEFAULT 0, `buy_count_5m` UInt32 DEFAULT 0, `sell_count_5m` UInt32 DEFAULT 0, `buy_count_30m` UInt32 DEFAULT 0, `sell_count_30m` UInt32 DEFAULT 0, `buy_count_1h` UInt32 DEFAULT 0, `sell_count_1h` UInt32 DEFAULT 0, `buy_count_6h` UInt32 DEFAULT 0, `sell_count_6h` UInt32 DEFAULT 0, `buy_count_24h` UInt32 DEFAULT 0, `sell_count_24h` UInt32 DEFAULT 0, `price_change_1m` Nullable(Float64), `price_change_5m` Nullable(Float64), `price_change_30m` Nullable(Float64), `price_change_1h` Nullable(Float64), `price_change_6h` Nullable(Float64), `price_change_24h` Nullable(Float64), `sig_unique_traders` UInt32, `sig_buys` UInt64, `sig_sells` UInt64, `sig_total_volume_lamports` UInt64, `sig_buy_time_spread_secs` UInt32, `sig_buy_size_entropy_milli` UInt32, `sig_recent_buy_ratio_bp` Array(UInt16), `sig_first_window_vol_bp` Array(UInt16), `sig_max_wallet_share_bp` UInt16, `sig_non_creator_trades` UInt64, `sig_dev_buys` UInt64, `sig_dev_sells` UInt64, `sig_dev_buy_lamports` UInt64, `sig_dev_sell_lamports` UInt64, `sig_dev_buy_tokens_raw` UInt64, `sig_dev_sell_tokens_raw` UInt64, `sig_dev_net_tokens_raw` UInt64, `sig_first_buy_offsets_secs` Array(UInt32), `sig_spread_birth_anchored` Nullable(UInt8), `global_fees_paid_sol` Float64 DEFAULT 0, `bundler_count` Nullable(Int64), `kol_count` Nullable(Int64), `creator_mints_created` Nullable(UInt32), `creator_mints_graduated` Nullable(UInt32), `producer_build` LowCardinality(String) DEFAULT '', INDEX idx_ts ts TYPE minmax GRANULARITY 4, INDEX idx_creator creator TYPE bloom_filter(0.01) GRANULARITY 4, CONSTRAINT provenance_known CHECK provenance IN ('observed', 'reconstructed'), CONSTRAINT frame_kind_known CHECK frame_kind IN ('trade', 'create', 'migration'), CONSTRAINT seq_stamped CHECK seq != 0, CONSTRAINT seq_epoch_matches CHECK (provenance != 'observed') OR (writer_epoch = bitShiftRight(seq, 40)), CONSTRAINT flags_are_bits CHECK (has_trade <= 1) AND (trade_is_buy <= 1) AND (seen_create <= 1) AND (has_socials <= 1) AND (creation_anchored <= 1) AND (is_mayhem <= 1) AND (enriched <= 1) AND (dev_sold <= 1) AND (migration_witnessed <= 1) AND (ifNull(lp_burned, 0) <= 1) AND (ifNull(dex_paid, 0) <= 1), CONSTRAINT trade_leg_kind CHECK (frame_kind = 'trade') = (has_trade = 1), CONSTRAINT trade_leg_shape CHECK (has_trade = 1) OR ((trade_trader = '') AND (trade_is_buy = 0) AND (trade_sol_lamports = 0) AND (trade_token_raw = 0)), CONSTRAINT windows_fixed_len CHECK (length(sig_recent_buy_ratio_bp) = 3) AND (length(sig_first_window_vol_bp) = 3)) ENGINE = MergeTree PARTITION BY (toYYYYMMDD(ts), provenance) ORDER BY (chain, mint, slot, seq) TTL toDateTime(ingest_time) + toIntervalDay(30) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+

@@ -1,0 +1,28 @@
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T13:01:09Z
+SELECT frame_kind, seen_create sc, migration_witnessed mw, count() frames, uniq(mint) mints, quantilesExact(0.01,0.1,0.5,0.9)(round(global_fees_paid_sol,3)) fee_q, countIf(global_fees_paid_sol=0) f0, countIf(global_fees_paid_sol<1) lt1, countIf(global_fees_paid_sol<2) lt2, countIf(global_fees_paid_sol<4) lt4, countIf(global_fees_paid_sol<5) lt5, quantilesExact(0.1,0.5,0.9)(toUnixTimestamp(ts)-created_at_ts) age_q, quantilesExact(0.5,0.9)(tx_count) tx_q FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' AND phase='migrated' AND (frame_kind='migration' OR (migration_witnessed=1 AND toUnixTimestamp(ts)-migrated_at_ts<=60)) GROUP BY 1,2,3 ORDER BY 1,2,3
+--- result
+   ┌─frame_kind─┬─sc─┬─mw─┬─frames─┬─mints─┬─fee_q─────────────────────┬─f0─┬────lt1─┬────lt2─┬────lt4─┬────lt5─┬─age_q─────────────────┬─tx_q────────┐
+1. │ migration  │  0 │  1 │     64 │    64 │ [0,0.015,0.069,6.314]     │  0 │     41 │     44 │     53 │     55 │ [15921,128036,539694] │ [582,3110]  │
+2. │ migration  │  1 │  1 │   1225 │  1225 │ [0,0,0.027,4.031]         │  2 │    910 │    974 │   1102 │   1152 │ [0,77,1768]           │ [256,1718]  │
+3. │ trade      │  0 │  1 │   7493 │    64 │ [0.015,0.717,3.846,8.007] │  0 │    914 │   1741 │   3816 │   4572 │ [5170,66189,2885357]  │ [2566,5234] │
+4. │ trade      │  1 │  1 │ 339019 │  1226 │ [0.001,0.025,2.218,7.484] │  0 │ 141626 │ 164964 │ 224908 │ 256348 │ [36,252,1242]         │ [1218,2546] │
+   └────────────┴────┴────┴────────┴───────┴───────────────────────────┴────┴────────┴────────┴────────┴────────┴───────────────────────┴─────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T13:01:12Z
+SELECT phase, seen_create sc, count() frames, uniq(mint) mints, quantilesExact(0.1,0.5,0.9,0.99)(round(global_fees_paid_sol,4)) fee_q, quantilesExact(0.5,0.9)(tx_count) tx_q, quantilesExact(0.1,0.5,0.9)(toUnixTimestamp(ts)-created_at_ts) age_q, countIf(creation_anchored) anchored FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' AND has_trade AND phase!='migrated' GROUP BY 1,2 ORDER BY 1,2
+--- result
+   ┌─phase─────────┬─sc─┬──frames─┬─mints─┬─fee_q───────────────────────────┬─tx_q────────┬─age_q─────────────────┬─anchored─┐
+1. │ final_stretch │  0 │   47814 │   182 │ [0.7816,2.8578,11.4384,17.6381] │ [2004,6362] │ [6994,71085,450293]   │    45069 │
+2. │ final_stretch │  1 │  781693 │  2598 │ [0.0749,1.5822,4.9048,10.2931]  │ [812,2050]  │ [30,229,1967]         │   781693 │
+3. │ on_curve      │  0 │  164347 │ 15894 │ [0.0028,0.6394,4.9259,14.0789]  │ [545,3419]  │ [6360,115338,5349028] │   152865 │
+4. │ on_curve      │  1 │ 3215727 │ 47919 │ [0.0008,0.0997,2.1694,6.6513]   │ [122,901]   │ [5,74,1255]           │  3215727 │
+   └───────────────┴────┴─────────┴───────┴─────────────────────────────────┴─────────────┴───────────────────────┴──────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T13:01:15Z
+SELECT mint, ts, seq%1099511627776 ctr, writer_epoch, seen_create, migration_witnessed, tx_count, global_fees_paid_sol, total_fees_sol, toUnixTimestamp(ts)-created_at_ts age, source FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' AND frame_kind='migration' AND global_fees_paid_sol=0
+--- result
+   ┌─mint─────────────────────────────────────────┬──────────────────────ts─┬──────ctr─┬─writer_epoch─┬─seen_create─┬─migration_witnessed─┬─tx_count─┬─global_fees_paid_sol─┬─total_fees_sol─┬─age─┬─source───┐
+1. │ 85VCWpBPy4yCdJYVYizNDuNQs6GymB2ddiYXwD7NJH3z │ 2026-10-04 07:06:49.485 │ 16354165 │      1048622 │           1 │                   1 │        1 │                    0 │              0 │   1 │ pump.fun │
+2. │ q3WCohrre6MnGSXt5aJS17MhNaqaNCzknoEMuRkpump  │ 2026-10-04 12:09:18.555 │  3339992 │      1048623 │           1 │                   1 │        1 │                    0 │              0 │   1 │ pump.fun │
+   └──────────────────────────────────────────────┴─────────────────────────┴──────────┴──────────────┴─────────────┴─────────────────────┴──────────┴──────────────────────┴────────────────┴─────┴──────────┘
+

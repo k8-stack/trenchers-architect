@@ -1,0 +1,22 @@
+pulse.exec_fee_inflated, profiled 2026-10-05 (read-only, admin kubectl; table is 19.5 MiB, ReplacingMergeTree(observed_at) ORDER BY mint).
+Latest observation per mint, grouped by the week of that observation:
+
+wk          inflated  gap_sol  card_sol  gap_pct  mints_gap>=0.1SOL  their_gap_sol  derived_zero  cleared
+2026-09-20  32,140    377.0    13,669    2.76     766                223.2          13            92,638
+2026-09-27  37,172    285.7    23,663    1.21     536                134.0          3             165,175
+2026-10-04   8,683     53.3    10,620    0.50      92                 19.9          1             40,837
+
+Inflated mints by gap relative to the card value:
+>=50 %    8,232 mints  303.3 SOL
+10-50 %  15,630 mints  194.1 SOL
+1-10 %   28,371 mints  173.7 SOL
+0.1-1 %  16,978 mints   40.4 SOL
+<0.1 %    8,784 mints    4.5 SOL
+
+Reading: each row is the LAST time the sweep looked at that mint (one observation, never refreshed). 89 % of the
+inflated mints and 93 % of the gap were last observed before 2026-10-04. The recent-sample result (52 of 52: the card
+equals or trails the raw rows by block time; the gap is rows not yet queryable, insert lag p50 3.4 s) explains a gap
+of any relative size on a token that is seconds old when swept (its whole total is recent). It does not prove the
+September observations: the gap share was 2.76 % of card value in the week of 09-20 against 0.50 % now, which is
+either real inflation from defects fixed since, or a longer insert lag then. UNKNOWN; a check is specified in the
+analysis (it needs a token-clustered copy of trades to be affordable).

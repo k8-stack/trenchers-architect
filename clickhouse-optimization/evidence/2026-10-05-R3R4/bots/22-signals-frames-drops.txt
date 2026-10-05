@@ -1,0 +1,145 @@
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:57:57Z
+SELECT count() frames, uniq(h) mints, countIf(pf>=0 AND f < pf*(1-1e-9)) drops, uniqIf(h, pf>=0 AND f < pf*(1-1e-9)) mints_with_drop, countIf(pf>=0 AND f < pf*(1-1e-9) AND ep!=pep) drops_across_epoch, countIf(pf>0 AND f=0) to_zero, countIf(pf>=0 AND f < pf*0.5) drops_gt50pct, countIf(pf>=0 AND f < pf*0.1) drops_gt90pct, countIf(pf>=1 AND f<1) flip1, countIf(pf>=5 AND f<5) flip5, countIf(pf>=20 AND f<20) flip20, countIf(rm>0 AND f<rm*(1-1e-9)) frames_below_runmax, uniqIf(h, rm>0 AND f<rm*(1-1e-9)) mints_below_runmax, countIf(rm>=1 AND f<1) frames_gatewrong1, countIf(rm>=5 AND f<5) frames_gatewrong5, countIf(rm>=20 AND f<20) frames_gatewrong20, uniqIf(h, rm>=1 AND f<1) mints_gw1, uniqIf(h, rm>=5 AND f<5) mints_gw5, uniqIf(h, rm>=20 AND f<20) mints_gw20 FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) FORMAT Vertical
+--- result
+Row 1:
+──────
+frames:              11956405 -- 11.96 million
+mints:               80344
+drops:               994
+mints_with_drop:     817
+drops_across_epoch:  620
+to_zero:             0
+drops_gt50pct:       567
+drops_gt90pct:       444
+flip1:               74
+flip5:               28
+flip20:              10
+frames_below_runmax: 18730
+mints_below_runmax:  817
+frames_gatewrong1:   3812
+frames_gatewrong5:   655
+frames_gatewrong20:  355
+mints_gw1:           65
+mints_gw5:           21
+mints_gw20:          8
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:58:36Z
+SELECT multiIf(ht=0 AND phase!='migrated','create(watch-only)', phase!='migrated', if(sc=1,'launch-eligible seen_create=1','launch-eligible seen_create=0'), mw=0 OR isNull(mat),'migrated, not witnessed (no bot entry)', toUnixTimestamp(ts)-mat<=60,'migr witnessed age<=60s', toUnixTimestamp(ts)-mat<=300,'migr witnessed age<=300s', toUnixTimestamp(ts)-mat<=3600,'migr witnessed age<=1h','migr witnessed age>1h') cls, count() frames, uniq(h) mints, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0) fzero, countIf(f>=1) f_ge1, countIf(f>=5) f_ge5, countIf(f>=20) f_ge20 FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌─cls────────────────────────────────────┬──frames─┬─mints─┬─drops─┬─below_runmax─┬─mints_below─┬──gw1─┬─gw5─┬─gw20─┬─fzero─┬───f_ge1─┬───f_ge5─┬─f_ge20─┐
+1. │ launch-eligible seen_create=1          │ 3997420 │ 48345 │     1 │            1 │           1 │    0 │   0 │    0 │     0 │ 1138309 │  150341 │   4574 │
+2. │ migrated, not witnessed (no bot entry) │ 2604704 │ 14030 │   597 │        16932 │         558 │ 3369 │ 618 │  355 │     0 │ 1429080 │ 1144281 │ 889153 │
+3. │ migr witnessed age<=1h                 │ 2365439 │  1301 │     1 │            1 │           1 │    0 │   0 │    0 │     0 │ 1361505 │ 1061675 │ 410862 │
+4. │ migr witnessed age>1h                  │ 1525136 │  1266 │     0 │            0 │           0 │    0 │   0 │    0 │     0 │ 1021565 │  822797 │ 599587 │
+5. │ migr witnessed age<=300s               │  852655 │  1278 │     1 │            1 │           1 │    0 │   0 │    0 │     0 │  566856 │  341477 │  30341 │
+6. │ migr witnessed age<=60s                │  347801 │  1291 │     1 │            1 │           1 │    0 │   0 │    0 │     2 │  204310 │   85674 │   3927 │
+7. │ launch-eligible seen_create=0          │  212161 │ 15956 │   393 │         1794 │         256 │  443 │  37 │    0 │     0 │  111229 │   26467 │     78 │
+8. │ create(watch-only)                     │   51089 │ 51083 │     0 │            0 │           0 │    0 │   0 │    0 │ 51084 │       0 │       0 │      0 │
+   └────────────────────────────────────────┴─────────┴───────┴───────┴──────────────┴─────────────┴──────┴─────┴──────┴───────┴─────────┴─────────┴────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:58:42Z
+WITH e AS (SELECT h, grp, count() n, min(ts) t0, max(ts) t1, any(rm) rm0, min(f) fmin, max(is_last) terminal, any(ep!=pep_first) x FROM (SELECT *, countIf(NOT u) OVER (PARTITION BY h ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) grp, seq = max(seq) OVER (PARTITION BY h) is_last, pep AS pep_first FROM (SELECT *, (rm>0 AND f<rm*(1-1e-9)) u FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)))) WHERE u GROUP BY h, grp) SELECT count() episodes, countIf(terminal) not_recovered_by_end_of_day, quantilesExact(0.5,0.9,0.99)(n) frames_q, quantilesExact(0.5,0.9,0.99)(dateDiff('second',t0,t1)) secs_q, quantilesExact(0.1,0.5,0.9)(round(1-fmin/rm0,3)) drop_frac_q, quantilesExact(0.5,0.9,0.99)(round(rm0,3)) prev_value_q, round(sum(rm0-fmin),1) sol_understated_sum, countIf(rm0>=1) ep_prev_ge1, countIf(rm0>=5) ep_prev_ge5, countIf(rm0>=20) ep_prev_ge20 FROM e FORMAT Vertical
+--- result
+Row 1:
+──────
+episodes:                    865
+not_recovered_by_end_of_day: 390
+frames_q:                    [4,42,274]
+secs_q:                      [120,31233,57399]
+drop_frac_q:                 [0,0.794,1]
+prev_value_q:                [0.058,25.325,409.531]
+sol_understated_sum:         2134.3
+ep_prev_ge1:                 256
+ep_prev_ge5:                 179
+ep_prev_ge20:                100
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:58:47Z
+WITH e AS (SELECT h, grp, count() n, min(ts) t0, max(ts) t1, any(rm) rm0, min(f) fmin, max(is_last) terminal FROM (SELECT *, countIf(NOT u) OVER (PARTITION BY h ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) grp, seq = max(seq) OVER (PARTITION BY h) is_last FROM (SELECT *, (rm>0 AND f<rm*(1-1e-9)) u FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)))) WHERE u GROUP BY h, grp) SELECT toStartOfHour(t0) hr, count() episodes, sum(n) frames, round(sum(rm0-fmin),1) sol FROM e GROUP BY hr ORDER BY hr
+--- result
+    ┌──────────────────hr─┬─episodes─┬─frames─┬───sol─┐
+ 1. │ 2026-10-04 00:00:00 │        4 │     24 │   0.1 │
+ 2. │ 2026-10-04 01:00:00 │        8 │    457 │   0.5 │
+ 3. │ 2026-10-04 02:00:00 │       10 │     58 │   1.2 │
+ 4. │ 2026-10-04 03:00:00 │        6 │    495 │   0.1 │
+ 5. │ 2026-10-04 04:00:00 │       10 │     51 │   0.8 │
+ 6. │ 2026-10-04 05:00:00 │       15 │     61 │   6.1 │
+ 7. │ 2026-10-04 06:00:00 │       12 │    164 │   0.1 │
+ 8. │ 2026-10-04 07:00:00 │      332 │  12096 │ 218.3 │
+ 9. │ 2026-10-04 08:00:00 │       58 │   1473 │    63 │
+10. │ 2026-10-04 09:00:00 │       43 │    710 │ 433.2 │
+11. │ 2026-10-04 10:00:00 │       24 │    454 │ 268.1 │
+12. │ 2026-10-04 11:00:00 │       29 │    245 │   0.9 │
+13. │ 2026-10-04 12:00:00 │       20 │    223 │   0.7 │
+14. │ 2026-10-04 13:00:00 │       21 │     92 │  52.7 │
+15. │ 2026-10-04 14:00:00 │       20 │    134 │   0.9 │
+16. │ 2026-10-04 15:00:00 │       27 │    179 │    16 │
+17. │ 2026-10-04 16:00:00 │       22 │     69 │   2.2 │
+18. │ 2026-10-04 17:00:00 │       25 │    226 │  72.4 │
+19. │ 2026-10-04 18:00:00 │       27 │    614 │  59.6 │
+20. │ 2026-10-04 19:00:00 │       25 │    325 │ 430.1 │
+21. │ 2026-10-04 20:00:00 │       35 │    149 │  14.7 │
+22. │ 2026-10-04 21:00:00 │       33 │    155 │  42.2 │
+23. │ 2026-10-04 22:00:00 │       32 │    106 │  30.1 │
+24. │ 2026-10-04 23:00:00 │       27 │    170 │ 420.3 │
+    └─────────────────────┴──────────┴────────┴───────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:59:12Z
+SELECT 20260930 day, multiIf(ht=0 AND phase!='migrated','create', phase!='migrated', if(sc=1,'launch sc=1','launch sc=0'), mw=0 OR isNull(mat),'migrated not-witnessed', toUnixTimestamp(ts)-mat<=300,'migr wit <=300s','migr wit >300s') cls, count() frames, uniq(h) mints, uniq(ep) epochs, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(pf>=0 AND f<pf*(1-1e-9) AND ep!=pep) drops_x_epoch, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0 AND ht=1) trade_fzero, countIf(f=0 AND ht=0 AND phase='migrated') migr_announce_fzero FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20260930 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌──────day─┬─cls────────────────────┬──frames─┬─mints─┬─epochs─┬─drops─┬─drops_x_epoch─┬─below_runmax─┬─mints_below─┬──gw1─┬─gw5─┬─gw20─┬─trade_fzero─┬─migr_announce_fzero─┐
+1. │ 20260930 │ launch sc=1            │ 3634361 │ 44569 │      2 │     2 │             0 │            2 │           2 │    0 │   0 │    0 │           0 │                   0 │
+2. │ 20260930 │ migr wit >300s         │ 3222429 │  1262 │      2 │     2 │             0 │            2 │           2 │    0 │   0 │    0 │           0 │                   0 │
+3. │ 20260930 │ migrated not-witnessed │ 2132234 │ 14944 │      2 │   707 │           690 │        16953 │         701 │ 1205 │ 610 │    7 │           0 │                   0 │
+4. │ 20260930 │ migr wit <=300s        │ 1019833 │  1249 │      2 │     1 │             0 │            1 │           1 │    0 │   0 │    0 │           0 │                   0 │
+5. │ 20260930 │ launch sc=0            │  192986 │ 16766 │      2 │   307 │            64 │         2146 │         194 │ 1090 │  18 │    0 │           0 │                   0 │
+6. │ 20260930 │ create                 │   48383 │ 48381 │      2 │     0 │             0 │            0 │           0 │    0 │   0 │    0 │           0 │                   0 │
+   └──────────┴────────────────────────┴─────────┴───────┴────────┴───────┴───────────────┴──────────────┴─────────────┴──────┴─────┴──────┴─────────────┴─────────────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:59:18Z
+SELECT 20261001 day, multiIf(ht=0 AND phase!='migrated','create', phase!='migrated', if(sc=1,'launch sc=1','launch sc=0'), mw=0 OR isNull(mat),'migrated not-witnessed', toUnixTimestamp(ts)-mat<=300,'migr wit <=300s','migr wit >300s') cls, count() frames, uniq(h) mints, uniq(ep) epochs, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(pf>=0 AND f<pf*(1-1e-9) AND ep!=pep) drops_x_epoch, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0 AND ht=1) trade_fzero, countIf(f=0 AND ht=0 AND phase='migrated') migr_announce_fzero FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261001 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌──────day─┬─cls────────────────────┬──frames─┬─mints─┬─epochs─┬─drops─┬─drops_x_epoch─┬─below_runmax─┬─mints_below─┬──gw1─┬──gw5─┬─gw20─┬─trade_fzero─┬─migr_announce_fzero─┐
+1. │ 20261001 │ launch sc=1            │ 3850126 │ 46531 │      6 │     1 │             0 │            1 │           1 │    0 │    0 │    0 │           0 │                   0 │
+2. │ 20261001 │ migr wit >300s         │ 3124169 │  1539 │      6 │     2 │             0 │            2 │           2 │    0 │    0 │    0 │           0 │                   0 │
+3. │ 20261001 │ migrated not-witnessed │ 2879486 │ 16127 │      6 │  2518 │          2493 │        74538 │        1516 │ 8517 │ 4803 │ 3813 │           0 │                   0 │
+4. │ 20261001 │ migr wit <=300s        │ 1124788 │  1253 │      6 │     1 │             0 │            1 │           1 │    0 │    0 │    0 │           0 │                   2 │
+5. │ 20261001 │ launch sc=0            │  301856 │ 20738 │      6 │   391 │           201 │         3648 │         270 │ 1007 │   29 │    0 │           0 │                   0 │
+6. │ 20261001 │ create                 │   50214 │ 50209 │      6 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   0 │
+   └──────────┴────────────────────────┴─────────┴───────┴────────┴───────┴───────────────┴──────────────┴─────────────┴──────┴──────┴──────┴─────────────┴─────────────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:59:24Z
+SELECT 20261002 day, multiIf(ht=0 AND phase!='migrated','create', phase!='migrated', if(sc=1,'launch sc=1','launch sc=0'), mw=0 OR isNull(mat),'migrated not-witnessed', toUnixTimestamp(ts)-mat<=300,'migr wit <=300s','migr wit >300s') cls, count() frames, uniq(h) mints, uniq(ep) epochs, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(pf>=0 AND f<pf*(1-1e-9) AND ep!=pep) drops_x_epoch, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0 AND ht=1) trade_fzero, countIf(f=0 AND ht=0 AND phase='migrated') migr_announce_fzero FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261002 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌──────day─┬─cls────────────────────┬──frames─┬─mints─┬─epochs─┬─drops─┬─drops_x_epoch─┬─below_runmax─┬─mints_below─┬──gw1─┬──gw5─┬─gw20─┬─trade_fzero─┬─migr_announce_fzero─┐
+1. │ 20261002 │ launch sc=1            │ 4077341 │ 44082 │      3 │     3 │             0 │            3 │           3 │    0 │    0 │    0 │           0 │                   0 │
+2. │ 20261002 │ migr wit >300s         │ 4040732 │  1461 │      3 │     4 │             0 │            4 │           4 │    0 │    0 │    0 │           0 │                   0 │
+3. │ 20261002 │ migrated not-witnessed │ 2648789 │ 15731 │      3 │  1354 │          1313 │        35751 │        1093 │ 1825 │ 1434 │  918 │           0 │                   0 │
+4. │ 20261002 │ migr wit <=300s        │ 1142988 │  1267 │      3 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   2 │
+5. │ 20261002 │ launch sc=0            │  233702 │ 17375 │      3 │   330 │           106 │         1643 │         190 │  290 │    4 │    0 │           0 │                   0 │
+6. │ 20261002 │ create                 │   47592 │ 47585 │      3 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   0 │
+   └──────────┴────────────────────────┴─────────┴───────┴────────┴───────┴───────────────┴──────────────┴─────────────┴──────┴──────┴──────┴─────────────┴─────────────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:59:30Z
+SELECT 20261003 day, multiIf(ht=0 AND phase!='migrated','create', phase!='migrated', if(sc=1,'launch sc=1','launch sc=0'), mw=0 OR isNull(mat),'migrated not-witnessed', toUnixTimestamp(ts)-mat<=300,'migr wit <=300s','migr wit >300s') cls, count() frames, uniq(h) mints, uniq(ep) epochs, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(pf>=0 AND f<pf*(1-1e-9) AND ep!=pep) drops_x_epoch, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0 AND ht=1) trade_fzero, countIf(f=0 AND ht=0 AND phase='migrated') migr_announce_fzero FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261003 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌──────day─┬─cls────────────────────┬──frames─┬─mints─┬─epochs─┬─drops─┬─drops_x_epoch─┬─below_runmax─┬─mints_below─┬──gw1─┬──gw5─┬─gw20─┬─trade_fzero─┬─migr_announce_fzero─┐
+1. │ 20261003 │ launch sc=1            │ 4169544 │ 46374 │      3 │     3 │             0 │            3 │           3 │    0 │    0 │    0 │           0 │                   0 │
+2. │ 20261003 │ migr wit >300s         │ 3673455 │  1800 │      3 │     2 │             0 │            2 │           2 │    0 │    0 │    0 │           0 │                   0 │
+3. │ 20261003 │ migrated not-witnessed │ 2495348 │ 13681 │      3 │  1160 │          1114 │        34028 │         899 │ 2888 │ 1263 │  901 │           0 │                   0 │
+4. │ 20261003 │ migr wit <=300s        │ 1145207 │  1639 │      3 │     1 │             0 │            1 │           1 │    0 │    0 │    0 │           0 │                   3 │
+5. │ 20261003 │ launch sc=0            │  269454 │ 16057 │      3 │   317 │            91 │         3446 │         203 │ 1736 │  267 │    0 │           0 │                   0 │
+6. │ 20261003 │ create                 │   52201 │ 52198 │      3 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   0 │
+   └──────────┴────────────────────────┴─────────┴───────┴────────┴───────┴───────────────┴──────────────┴─────────────┴──────┴──────┴──────┴─────────────┴─────────────────────┘
+
+### LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-05T12:59:37Z
+SELECT 20261005 day, multiIf(ht=0 AND phase!='migrated','create', phase!='migrated', if(sc=1,'launch sc=1','launch sc=0'), mw=0 OR isNull(mat),'migrated not-witnessed', toUnixTimestamp(ts)-mat<=300,'migr wit <=300s','migr wit >300s') cls, count() frames, uniq(h) mints, uniq(ep) epochs, countIf(pf>=0 AND f<pf*(1-1e-9)) drops, countIf(pf>=0 AND f<pf*(1-1e-9) AND ep!=pep) drops_x_epoch, countIf(rm>0 AND f<rm*(1-1e-9)) below_runmax, uniqIf(h,rm>0 AND f<rm*(1-1e-9)) mints_below, countIf(rm>=1 AND f<1) gw1, countIf(rm>=5 AND f<5) gw5, countIf(rm>=20 AND f<20) gw20, countIf(f=0 AND ht=1) trade_fzero, countIf(f=0 AND ht=0 AND phase='migrated') migr_announce_fzero FROM (SELECT cityHash64(mint) h, seq, ts, global_fees_paid_sol f, phase, seen_create sc, has_trade ht, writer_epoch ep, migration_witnessed mw, migrated_at_ts mat, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(ts,1,ts) OVER w pts, lagInFrame(writer_epoch,1,writer_epoch) OVER w pep, max(global_fees_paid_sol) OVER (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) rm FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261005 AND provenance='observed' WINDOW w AS (PARTITION BY cityHash64(mint) ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) GROUP BY cls ORDER BY frames DESC
+--- result
+   ┌──────day─┬─cls────────────────────┬──frames─┬─mints─┬─epochs─┬─drops─┬─drops_x_epoch─┬─below_runmax─┬─mints_below─┬──gw1─┬──gw5─┬─gw20─┬─trade_fzero─┬─migr_announce_fzero─┐
+1. │ 20261005 │ migr wit >300s         │ 1794449 │  1015 │      2 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   0 │
+2. │ 20261005 │ launch sc=1            │ 1676080 │ 21324 │      2 │     2 │             0 │            2 │           2 │    0 │    0 │    0 │           0 │                   0 │
+3. │ 20261005 │ migrated not-witnessed │ 1154288 │  9115 │      2 │  1045 │          1002 │        13782 │        1023 │ 1684 │ 1190 │  527 │           0 │                   0 │
+4. │ 20261005 │ migr wit <=300s        │  404370 │   531 │      2 │     0 │             0 │            1 │           1 │    0 │    0 │    0 │           0 │                   4 │
+5. │ 20261005 │ launch sc=0            │  108410 │  9020 │      2 │   606 │           143 │         3616 │         356 │ 1053 │   83 │    0 │           0 │                   0 │
+6. │ 20261005 │ create                 │   23450 │ 23449 │      2 │     0 │             0 │            0 │           0 │    0 │    0 │    0 │           0 │                   0 │
+   └──────────┴────────────────────────┴─────────┴───────┴────────┴───────┴───────────────┴──────────────┴─────────────┴──────┴──────┴──────┴─────────────┴─────────────────────┘
+

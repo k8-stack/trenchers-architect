@@ -1,0 +1,29 @@
+Platform Postgres (production) via mcp__trenchers-ops-ro__db_query (SELECT only), 2026-10-05 ~13:00Z
+
+Q1 bots with min_global_fees_paid_sol > 0, grouped (paper_mode, state, run_state, entry_mode, require_fresh_launch): 55 bots total.
+  live: active/dormant launch 1 (floor 2); active/running migration 4 (floors 1.5,2,2.5,4; windows 0,60,0,0); archived/dormant migration 1+2; archived/running launch 1 (floor 1), archived/running migration 8 (floors 3..5, one 200)
+  paper: active/running launch 17 (floors 0.1..2), active/running migration 11 (1..3) +1 (require_fresh_launch=false, 1.25), active/dormant migration 1, archived 1+4, paused 2
+  => live bots with a floor: 17 (5 active, 12 archived); active+running live: 4 (all migration mode). paper with a floor: 38.
+  (the brief's "48 bots with a floor, 13 live" was an earlier count; today's count above)
+Q2 has_floor x paper_mode x state x run_state: all bots = 2,616; floor>0: 55; floor=0 explicit: 401; floor key absent (older configs): 2,160.
+
+Q3 bot_gate_stats, gate='min_global_fees_paid', floor bots only, per UTC day (evaluated = candidate frames x bots; passed; failed = evaluated-passed; skipped always 0):
+  2026-10-04: live migration 4 bots: 315,323 evaluated / 142,006 passed / 173,317 failed
+              paper launch 11 bots: 36,726,044 / 14,703,184 / 22,022,860
+              paper migration 11 bots: 3,549,955 / 1,552,356 / 1,997,599
+  2026-10-03: live migration 3: 317,714 / 127,763 / 189,951; paper launch 9: 34.69M / 13.85M / 20.85M; paper migration 7: 1.95M / 0.80M / 1.15M
+  2026-10-02: live launch 1: 680,255 / 165,016 / 515,239; live migration 4: 828,861 / 227,138 / 601,723; paper launch 9: 32.66M/11.22M/21.44M; paper migration 6: 2.50M/1.09M/1.41M
+  2026-10-01: live migration 5: 424,583/115,323/309,260; paper launch 7: 26.15M/8.97M/17.18M; paper migration 6: 2.00M/0.83M/1.17M
+  2026-09-30: live migration 5: 409,203/115,852/293,351; paper launch 7: 17.46M/5.33M/12.12M; paper migration 6: 1.52M/0.50M/1.03M
+  The table holds counts only (bot_id, hour, gate, evaluated, passed, skipped): "failed as unknown" vs "failed below floor" is NOT recorded anywhere.
+Q4 all gates last 24h (top): venue 722.6M evaluated; min_global_fees_paid 48.8M evaluated, 21.0M passed, 35 bots.
+
+Q5 bot_trades buys in the last 7 days by floor bots, joined to rationale (phase, seen_create, token_age_secs at buy); rationale never carries a fee key (has_fee_key=0 in every group):
+  live  launch    phase=migrated sc=true : 5 buys, age p10/p50/p90 = 105/403/3,382 s
+  live  migration phase=migrated sc=false: 98 buys, 9 bots, 83 mints, age p10/p50/p90/max = 1,869 / 72,854 / 3,709,532 / 35,643,885 s
+  live  migration phase=migrated sc=true : 697 buys, 12 bots, 538 mints, age 110 / 744 / 5,541 / 107,170 s
+  live  migration rationale null: 12
+  paper launch on_curve sc=true: 1,757 (age 28/160/1,186 s); final_stretch sc=true: 437 (48/149/1,324); migrated sc=true 17; sc=false: 6; null 38
+  paper migration migrated sc=true: 1,572 (49/269/1,993 s); sc=false: 81 (3,463/88,441/1,852,290 s); on_curve 1; null 2
+  => live buys by floor bots ~116/day; 12% of live migration buys (98/807) are on tokens whose CREATE this indexer never saw (median age 20 h, up to 412 days): their fee value is tracked-since-adoption.
+Q6 sample rationale (latest live buy): {"kind":"entry_gates","phase":"migrated","seen_create":true,"token_age_secs":60,"holder_count":202,...} -- no fee value, no gate rows.

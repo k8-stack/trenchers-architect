@@ -1,0 +1,110 @@
+FRONTEND trenchers_fe @ origin/main 549af3a4febd53f752ed17c3ea176b7857627d17 (2026-10-05 15:58:56 +0530)
+origin/main:src/locales/en/aiAgent.json:1049:  "aiAgent.cfg.min_global_fees_paid_sol.label": "Min fees paid",
+origin/main:src/locales/en/aiAgent.json:1050:  "aiAgent.cfg.min_global_fees_paid_sol.hint": "Skip tokens where traders have paid less SOL than this in fees. 0 = off. The token page can show a fallback fee number that the bot does not use. Tokens that were already trading when fee tracking started count up from zero.",
+origin/main:src/locales/en/aiAgent.json:1126:  "aiAgent.cfgDiff.min_global_fees_paid_sol": "Min fees paid",
+origin/main:src/locales/en/aiAgent.json:1369:  "aiAgent.cfg.sentence.min_global_fees_paid_sol.on": "Only buy after traders have paid at least {value:0.5 SOL} in fees on it.",
+origin/main:src/locales/en/aiAgent.json:1370:  "aiAgent.cfg.sentence.min_global_fees_paid_sol.off": "Not checking the fees traders have paid. A floor shows people are really trading it.",
+origin/main:src/locales/en/aiAgent.json:1371:  "aiAgent.cfg.sentence.min_global_fees_paid_sol.note": "blocks the buy when the fee total is unknown or zero",
+
+--- bot-config-catalog.ts:540-556
+        // in fees on the token. The wire is a SOL DECIMAL STRING, not
+        // lamports, hence `decimal` + `display: "sol"`. BE: st-common
+        // validation.rs only requires >= 0 (0 = off), no upper bound, so the
+        // slider range is ergonomics and typed values go higher. Unlike its
+        // neighbours this gate FAILS CLOSED: an unknown or zero fee total
+        // blocks the buy (st-sniper `push_min_global_fees_gate`).
+        key: "min_global_fees_paid_sol",
+        label: "aiAgent.cfg.min_global_fees_paid_sol.label",
+        hint: "aiAgent.cfg.min_global_fees_paid_sol.hint",
+        kind: "decimal",
+        display: "sol",
+        gateOff: { off: "0", restore: "0.5" },
+        sliderMin: 0.1,
+        sliderMax: 2,
+        sliderStep: 0.1,
+      },
+      {
+--- use-config-diff.ts:830-845
+  if (key === "trading_hours_tz" && typeof value === "string") {
+    return value === "" ? "-" : value;
+  }
+  // Min fees paid is a SOL amount as a decimal string (not lamports, so the
+  // `sol` kind does not fit). Printed by kind it would read a bare "0.5".
+  if (
+    key === "min_global_fees_paid_sol" &&
+    value !== null &&
+    value !== undefined
+  ) {
+    return `${String(value)} SOL`;
+  }
+  return formatParamValue(kind, value);
+}
+
+/** Format a single param value for display per its kind. */
+--- watch-gate-icon-strip.tsx:100-108,195-205
+    case "price_impact":
+      return "liquidity";
+    // Its own glyph, never folded into volume: it is the one gate that
+    // BLOCKS on an unknown value, so it must stay visible in the strip.
+    case "min_global_fees_paid":
+      return "fees";
+    default:
+      return name;
+  }
+    case "min_market_cap":
+    case "max_market_cap":
+    case "price_impact":
+      return <LiquidityIcon className={className} />;
+    case "min_global_fees_paid":
+      // The same ◎ mark the watch-feed "F" fee pill draws, so the fee gate
+      // and the fee number read as one thing across the app.
+      return <SolanaIcon className={className} />;
+    case "has_socials":
+      return <SocialSignalIcon className={className} />;
+    case "trading_hours":
+
+--- docs grep (st repo af9b3b44b): unknown fee semantics
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:3682:  `min_global_fees_paid_sol`, the Global Fees Paid entry floor (a Decimal SOL
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:3684:  negative value with `min_global_fees_paid_sol must be a SOL amount >= 0 (0 =
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:6739:lacks (a `BotConfig` field grown since, e.g. `min_global_fees_paid_sol`)
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:7457:2026-09-25 (`shared-update-32`): `min_global_fees_paid_sol` took exactly this
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:7459:`liquidity_drop_exit_pct` check (`min_global_fees_negative_rejected`,
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:7460:`min_global_fees_zero_disabled_ok`, `min_global_fees_positive_ok`), the SSE
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-ai.md:7461:goldens and the preset fixture carry `"min_global_fees_paid_sol": "0"`.
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-common.md:4149:- `min_global_fees_paid_sol >= 0` (`shared-update-32`, 2026-09-25). A new
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-common.md:4155:  `min_global_fees_paid_sol ({v}) must be >= 0 (0 disables the gate)`. The
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-common.md:4157:  `min_global_fees_*` cases). Gate semantics — including that an UNKNOWN
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-db.md:2056:Sync of 2026-09-25 (`shared-update-32`): `min_global_fees_paid_sol: dec!(0)`
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:801:  `entry_ath_drawdown`, `min_liquidity_usd`, `min_global_fees_paid` (the
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:2636:| `min_global_fees_paid` | `min_global_fees_paid_sol` (Decimal, SOL) | `state.global_fees_paid_sol` | ≥ floor; **unknown BLOCKS** (see below). Both entry modes |
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:2640:**`min_global_fees_paid` (shared-update-32).** "Global Fees Paid" is what
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:2654:`push_min_global_fees_gate`): launch right after `min_volume`, migration right
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:2675:≤ 10000`, `min_global_fees_paid_sol ≥ 0` (no upper bound). The former band-relationship rejects (market-cap `min < max`, token-age
+af9b3b44b05186db2997391a9e24e7b6ce1b4baf:docs/architecture/st-sniper.md:6933:| min_global_fees_paid_sol | Decimal | 0 | `if > dec!(0)`; unknown / 0 / NaN wire value ⇒ BLOCK (failing row, not skipped); both entry modes |
+| `min_global_fees_paid` | `min_global_fees_paid_sol` (Decimal, SOL) | `state.global_fees_paid_sol` | ≥ floor; **unknown BLOCKS** (see below). Both entry modes |
+| `min_market_cap` / `max_market_cap` | `min/max_market_cap_usd` | `state.market_cap_usd` | band; skipped if unknown |
+| `price_impact` | `max_price_impact_bps` | `state.virtual_sol_reserves` + `sol_buy_amount_lamports` | constant-product `buy/(vsr+buy)` in bp ≤ cap |
+
+**`min_global_fees_paid` (shared-update-32).** "Global Fees Paid" is what
+traders have spent to get their trades executed on the token (network fee,
+counted tips and terminal fees — `SignalsStateCore.global_fees_paid_sol`). It is
+NOT `total_fees_sol` (the venue's protocol + creator fees); the two disagree in
+both directions (`docs/architecture/st-indexerd.md`). `0` = off, no row. When on,
+the gate is **fail-CLOSED**, unlike every other indexer-backed gate: the wire
+field is a plain `f64` that defaults to `0`, so "unknown" and "nothing paid yet"
+look the same. A value of `0`, a negative value, or one that does not lift into
+`Decimal` (NaN/∞) is a FAILING row with actual `unknown`, never a skipped row.
+The ONE `f64 -> Decimal` conversion is `global_fees_paid_decimal` (the indexer
+publishes this total only as a display `f64`); a known value is lifted with
+`Decimal::from_f64` (shortest round-trip) and compared `Decimal`-to-`Decimal`
+against the floor (actual `"{fees:.3} SOL"`,
+threshold `">= {floor} SOL"`). It runs in BOTH entry modes (shared helper
+`push_min_global_fees_gate`): launch right after `min_volume`, migration right
+after `min_liquidity_usd`. The LEGACY observed-trade path (`should_buy` on a
+`PoolState`, reachable only with `PAPER_MODE_FAKE_EVENTS`) carries no fee total
+at all, so an enabled floor refuses it outright — unknown blocks there too.
+
+**`min_liquidity_usd` on unknown depth (LIQUIDITY-1, 2026-10-03).** The
+indexer now publishes `liquidity_usd = None`, not `0`, when nothing has named a
+pool's depth (an AMM-native card at birth, or one whose fills come only from
+Orca, Meteora DLMM, Raydium CLMM or Meteora DAMM v1, whose swap events carry no

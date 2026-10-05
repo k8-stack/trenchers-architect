@@ -40,9 +40,14 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ### R1 / R2 · Counters and Global Fees Paid (analysis written 2026-10-05)
 - [ ] Read `redesign/R1-R2-counters-and-fees.md` (§0 is the one-page version).
-- [ ] Three product decisions (§7): P1 what a bot fee floor does with a tracked-but-not-lifetime value, and the on-screen wording; P2 how lifetime counters of tokens not seen from birth are shown; P3 fee counted per fill or per transaction.
+- [ ] Two product decisions (§7): P2 how lifetime counters of tokens not seen from birth are shown; P3 fee counted per fill or per transaction. (P1 answered by the R3-R4 analysis; its wording part is Q-W there.)
 - [ ] Say where the benchmark may run (§6): the staging lab ClickHouse, the ft-1 harness, or the P1 restore copy. It needs scratch tables and one bounded export of a few day partitions from prod.
 - [ ] Optional: say whether the three no-schema upstream changes at the end of §8 should start as their own units.
+
+### R3 / R4 · Existing fee values and the bot fee floor (analysis written 2026-10-05)
+- [ ] Read `redesign/R3-R4-fee-state-and-bots.md` (§0 is the one-page version).
+- [ ] One product decision (§6, Q-W): the on-screen wording when the fee total is tracked, not lifetime (label, marker, or both). The gate rule is not a product choice (§4.2).
+- [ ] Optional: say whether the two no-schema units in §8 (gate outcome metric; build check that keeps ClickHouse off the bot path) should start now.
 
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
