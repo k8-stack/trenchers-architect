@@ -27,7 +27,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 13:22 UTC · Merged promotion PR #2995 (`dev` → `main`), deployed as 200010ba4 (#3025) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
 
 ### Q-F1 · Fix wasteful callers
-- [ ] Merge PR #3134 into `dev` and promote (follow-up to #3014: transfers backfill walks creates that land inside the read-ahead; task CI green). Until it is live, prod runs Q-F1's read-ahead without this fix; `TRANSFERS_BACKFILL_WORKLIST_FETCH=200` is the kill switch if a late create matters.
+- [x] 2026-10-05 09:39 UTC · PR #3134 merged into `dev`.
+- [ ] Promote `dev` → `main` so #3134 reaches production (as of 2026-10-05 it is not in `main`; prod runs `af9b3b44b`).
 - [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
 ### Redesign Step 1 · Workload map (COMPLETE 2026-10-05)
