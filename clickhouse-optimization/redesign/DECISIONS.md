@@ -22,6 +22,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | Dec-5 | Quote-asset cards: deep pool history or live-only | **SKIPPED by Anand 2026-10-06** (proposal kept on file, not in force) | Proposal: live-only from first sighting, tracked label; no pool probe or walk; gap repair kept |
 | Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
 | Dec-12 | Launch cohorts for tokens not seen born | **IN FORCE (approved by Anand 2026-10-06)** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
+| Dec-13 | Dev ratio: is the window count enough | **PROPOSED 2026-10-06, awaiting approval** | Yes, as a labelled "tracked since" lower bound; fix which wallet counts as the dev; keep the count as per-creator state updated on create and graduation; stop the lifetime chain fill (Helius refuses it, 0 fills in 7 days) |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -191,6 +192,55 @@ No schema change. No new query. The pool probe query is removed entirely.
 - The transfers airdrop scan (0.16 TB/day, verdict REMOVE until transfers are complete) depends on question 11, which is skipped.
 - Card eviction and reload (cause T2) is what wipes `seen_create`. It is not changed here.
 - The one-time re-derivation of stored cohorts under the current rule (to clear older-rule members) is sized in step 8.
+
+### Decision 13 · Dev ratio ("this dev migrated X of Y tokens"): is the window count enough
+
+**Status:** PROPOSED 2026-10-06, awaiting approval. Evidence: `../evidence/2026-10-06-decisions/q13-dev-ratio/README.txt`, `../evidence/2026-10-05-step1b/cohorts/dev-*`.
+
+**The question restated.** It asked whether counting only since our indexing began (2026-06-12) is acceptable, because "the lifetime scope delivers nothing today". That is now measured: the lifetime path has filled **0 creators in 7 days** (38,694 attempts truncated). Helius refuses the classic pump.fun read it depends on ("Too many accounts requested, use getProgramAccountsV2"). So every card already shows the window count, labelled "window". The real questions are: is a labelled window count correct enough for its consumers, and why does keeping it cost 1.47 TB a day?
+
+**Current behaviour (MEASURED).**
+- **Consumers.** The Trenches row badge with a scope-aware tooltip, the token detail page, two Trenches filters, and the Dev Tokens tab label. **No bot reads it.**
+- **How it is computed.**
+  - A 3-second fast lane re-counts each new card's creator from `pulse.creates` and `pulse.graduations`.
+  - A 300-second sweep re-counts every on-screen creator, reading nearly all of `pulse.creates` twice per sweep.
+  - 24 h: 24,245 calls, 1.47 TB, 0.7 M rows per call. The answer changed 63,268 times that day, each change an event the indexer itself ingested; it was asked 139,579 creator-times.
+  - Not persisted: restored cards start unknown (`snapshot.rs:3022`).
+- **Accuracy sample** (80 on-screen creators against the chain):
+  - 35 right.
+  - 8 too low because the dev launched before our window.
+  - **37 wrong because of identity.** The create row is keyed to the wallet that sent the create, often a launch service, while the card names the curve's current creator. 7 showed too many; 30 showed nothing.
+  - 1,077 never-resolvable creators cause half of all asks.
+
+**Recommended behaviour.**
+1. **The window count is the product answer, as a labelled lower bound** ("tracked since our indexing began"), as it already is on the wire and in the tooltip. It is exact for what it claims, nothing on the buy path uses it, and the pre-window error (8 of 80) is the smaller one. Lifetime is shown only where it is proven, which today is never.
+2. **Fix who "the dev" is.** Count by the same creator identity the card shows, at both ends (launched and migrated). This is the larger error today (37 of 80), and a correctness defect whatever the scope.
+3. **Make it state, not a query.** `launched` and `migrated` per creator are additive counts that change only when the indexer ingests a create or a graduation. Maintain them at that moment as state plus increments, seed them once at start, and read them from state. Pool-opener rows stored as creates (RC17) are excluded at write time instead of subtracted every hour. Where the per-creator state lives is decided in step 5. Candidates: an in-memory map seeded by one grouped read per boot, or an additive per-creator structure fed by the existing insert. `pulse.creator_launch_history` exists but holds chain baselines, not counts.
+4. **Stop the lifetime chain fill in its current form.** It fails on Helius every time. Switch it off (`DEV_LIFETIME_CREDITS_PER_HOUR=0` already exists). Rebuild it with paginated reads only if lifetime dev history becomes a product requirement.
+5. Unknown stays unknown on the wire. The card's "0/1" stand-in is an existing front-end choice, outside ClickHouse scope.
+
+**Why.** A count that changes only on events the indexer ingests should be updated on those events, not re-derived 24,000 times a day. Correctness improves more from fixing the identity key than from any lifetime fill. The lifetime fill is pure cost with zero delivered.
+
+**Implementation direction.**
+- **Upstream (indexer):** per-creator state updated on create and graduation; one creator identity; pool-opener rows excluded at write; lifetime fill off.
+- **Query:** the fast lane, the sweep and the hourly non-birth read are all removed; one bounded seed read per boot remains.
+- **Schema:** none decided here (step 5 chooses memory or an additive structure); no new table assumed.
+- **Kept:** the Dev Tokens panel list (`dev_tokens`, KEEP in Step 1).
+
+**Expected impact (ESTIMATE from measured rates).**
+
+| | Today | After |
+|---|---:|---:|
+| `dev_ratio` reads | 1.47 TB/day, 24,245 calls, 37 lost | one seed read per boot (well under 1 GB; ~17 boots a week) |
+| Time to show a new card's ratio | 4 to 9 s (waits for the create to reach ClickHouse) | at ingest |
+| Wrong because of creator identity | ~46 % of a sampled screen | 0 by construction (verified in step 7) |
+| Lifetime fills | 0 delivered; ~3,300 failing attempts/day | off |
+| Restored cards | start unknown | have their counts at boot |
+| Schema / query / upstream | | step 5 / three arms removed / indexer |
+
+**Remaining dependencies.**
+- RC17 (pool-opener rows stored in `pulse.creates`) is fixed upstream as part of this.
+- The creator identity rule touches `creator_repair` (12,494 calls/day) and question 28 (creator-less cards). Both are decided there, consistently with point 2.
 
 ---
 
