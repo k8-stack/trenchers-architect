@@ -160,29 +160,29 @@ Every unit that changes production goes through: card §2 filled → change buil
 
 ## 5. Scoreboard (the numbers the whole program is judged on)
 
-Filled at P4 (baseline) and after every unit that moves one of them. Source SQL is fixed in `evidence/scoreboard.sql`.
+Filled at P4 (baseline) and after every unit that moves one of them. "Now" = trailing 24 h to 2026-10-05 05:00 UTC, before any optimization unit is deployed (evidence `evidence/2026-10-05-dashboard/`, picture https://claude.ai/artifact/68SuZawT2L3TtHtcmuSXBV). Source SQL is fixed in `evidence/scoreboard.sql`.
 
 | Metric | Baseline (2026-09-30 UTC day, P4) | Target | Now |
 |---|---|---|---|
-| SELECT bytes/day (finished + killed) | 44.9 TB + 15.5 TB | < 5 TB | |
-| rows read per row returned | 9,175 (3,645-4,794) | < 50 | |
-| SELECT p50 / p95 / p99 | 6 / 63 / 786 ms | 4 / 30 / 200 ms | |
-| killed queries/day (Code 159) | 2,829 | < 10 | |
-| single-mint trades read, rows/call (counter family) | 8.86 M | < 150 k | |
-| point lookup rows/call (`coverage`, `creates`, …) | 36-185 k (8.5-157 k) | < 3 k | |
-| 1 s / 1 m / 1 h / 1 d chart rows/call | 21 k / 46 k / 688 k / 666 k | < 2 k / < 2 k / < 2 k / < 8 k | |
-| new parts/day (pulse) | 358,558 | < 200 k | |
-| merge write bytes/day | 184.5 GB | < 90 GB | |
-| mutations + lightweight deletes/day | 5,999 + 222 | 0 | |
-| Azure Blob GETs/day from serving | 1.07 M (2.31 TB; 87 % of bytes in killed queries) | 0 | |
-| disk busy avg / p95 | 58 % / 82 % | < 25 % / < 40 % | |
-| trades on disk | 286.7 GiB (173.4 B/row) | ~185 GiB | |
-| rows dropped by the writer / 7 d | 28 on prod (5.70 M was the staging indexer) | 0 | |
-| phantom (forked) rows visible | 270/day (79-131) | 0 | |
-| duplicate folds into rollups | 271 (signature, event_index) duplicates on 09-30, all fork re-lands; restart replays not measured | 0 | |
-| rollup answers refused by the gate | 44.5 % | 0 | |
-| backup age / restore drill | none / never | < 26 h / quarterly | |
-| Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s | |
+| SELECT bytes/day (finished + killed) | 44.9 TB + 15.5 TB | < 5 TB || 67.7 TB (45.0 + 22.7) (2026-10-05) |
+| rows read per row returned | 9,175 (3,645-4,794) | < 50 || 11,544 (2026-10-05) |
+| SELECT p50 / p95 / p99 | 6 / 63 / 786 ms | 4 / 30 / 200 ms || 7 / 80 / 861 ms (2026-10-05) |
+| killed queries/day (Code 159) | 2,829 | < 10 || 3,743 (2026-10-05) |
+| single-mint trades read, rows/call (counter family) | 8.86 M | < 150 k || 12.26 M (2026-10-05) |
+| point lookup rows/call (`coverage`, `creates`, …) | 36-185 k (8.5-157 k) | < 3 k || 33-215 k (2026-10-05) |
+| 1 s / 1 m / 1 h / 1 d chart rows/call | 21 k / 46 k / 688 k / 666 k | < 2 k / < 2 k / < 2 k / < 8 k || 10 k / 31 k / 818 k / 758 k (2026-10-05) |
+| new parts/day (pulse) | 358,558 | < 200 k || 350,909 (2026-10-05) |
+| merge write bytes/day | 184.5 GB | < 90 GB || 172.7 GB (2026-10-05) |
+| mutations + lightweight deletes/day | 5,999 + 222 | 0 || 5,500 + 68 (2026-10-05) |
+| Azure Blob GETs/day from serving | 1.07 M (2.31 TB; 87 % of bytes in killed queries) | 0 || 1.33 M (2.75 TB, 89 % killed) (2026-10-05) |
+| disk busy avg / p95 | 58 % / 82 % | < 25 % / < 40 % || 70 % / 88 % (2026-10-05) |
+| trades on disk | 286.7 GiB (173.4 B/row) | ~185 GiB || 303.4 GiB (175.4 B/row) (2026-10-05) |
+| rows dropped by the writer / 7 d | 28 on prod (5.70 M was the staging indexer) | 0 || 28 (+18,114 heal refused) (2026-10-05) |
+| phantom (forked) rows visible | 270/day (79-131) | 0 || 199/day (2026-10-05) |
+| duplicate folds into rollups | 271 (signature, event_index) duplicates on 09-30, all fork re-lands; restart replays not measured | 0 || 98 (2026-10-05) |
+| rollup answers refused by the gate | 44.5 % | 0 || 36.5 % (2026-10-05) |
+| backup age / restore drill | none / never | < 26 h / quarterly || none / never (2026-10-05) |
+| Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s || not measured (2026-10-05) |
 
 Baseline source: `ops/P4-baseline.md`, raw values and conditions in `evidence/2026-10-01-P4-baseline/results.md`, queries in `evidence/scoreboard.sql`. Values in parentheses are the earlier 2026-09-30 figures where P4 differs materially. 09-30 is not a steady-state day (re-seed until 14:39, Code-164 storm until 14:06, lightweight DELETEs from 14:00); trailing-24 h comparison values are in the card.
 
