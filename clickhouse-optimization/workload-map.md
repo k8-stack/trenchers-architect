@@ -725,7 +725,7 @@ Only what code and production evidence cannot settle. Answers are recorded with 
 
 **Product**
 1. **ANSWERED 2026-10-05 (D1): exact; no overcount is acceptable; remove the cost by redesign, not by sampling or switching the check off.** Original question: **Counters:** is a 1 to 5 trade overcount (about 0.01 %) on roughly 250 cards a day acceptable in exchange for about 26 TB/day of reads? This decides between narrowing the verify (keeps the guarantee) and sampling or switching it off.
-2. **ANSWERED 2026-10-05 (D2): no cutoff; complete historical total by a one-time backfill, then an exact running total read as stored state; reuse an existing token-state table if suitable.** Original question: **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
+2. **ANSWERED 2026-10-05 (D2, refined by D2a to D2c): an exact running total computed once per trade and read as stored state; no raw-history recompute; no historical backfill by default; the value is a *tracked* total from an activation point, never presented as lifetime; unknown until a baseline exists; reuse an existing token-state table if suitable.** Original question: **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
 3. **Inflated fee cards:** 76,901 cards show more than the raw trades support (711 SOL in total), and an inflated card passes a bot's fee floor wrongly. Will these be repaired? If not, the bookkeeping for it serves no one.
 4. **Bots with a fee floor (13 live):** how long may the fee total be understated (which blocks buys) after a card is re-adopted: minutes, or hours?
 5. **Quote-asset cards (mSOL, jupSOL, xStocks, about 460 mints):** do they need deep pool history, or is live-only acceptable? Today the read cost is paid and no history is delivered.
@@ -744,7 +744,7 @@ Only what code and production evidence cannot settle. Answers are recorded with 
 12. **Launch cohorts for old tokens we did not see born:** worth reconstructing at all? Unknown already shows as 0 % on most screens, and 51 live bots gate on it.
 13. **Dev ratio:** is a window-only count (since 2026-06-12) acceptable? The "lifetime" scope delivers nothing today.
 14. **All-time high:** must it be the true lifetime high for tokens born before 2026-08-20? For those, the earlier peak is often 1.3× to 5× the tracked one, and bots gate on drawdown from it.
-15. **Phantom (never-finalized) trades:** should they stay on charts? Today they do, and candle repair does not remove them.
+15. **PARTLY ANSWERED 2026-10-05 (D1a): phantom trades must not count toward authoritative counters, and counting them is a defect to fix upstream. For charts, to be confirmed.** Original question: **Phantom (never-finalized) trades:** should they stay on charts? Today they do, and candle repair does not remove them.
 16. **Doubled volume on about 40 token-days a day** (real fork double-stores): worth a nightly repair, or acceptable until ingestion is gated on confirmed commitment?
 17. **Hourly chart history beyond 28 days:** a requirement? The day-trust machinery exists only for it and extends 51 reads a day.
 18. **Default chart resolution of 1 second:** intended? It drives the empty first loads and the per-second room seeding.

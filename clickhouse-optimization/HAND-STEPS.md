@@ -32,7 +32,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ### Redesign Step 1 · Workload map (COMPLETE 2026-10-05)
 - [ ] Answer the remaining 26 questions in `workload-map.md` §6: product 3-6 and 11-24, engineering 7-10 and 25-28. (1 and 2 answered 2026-10-05: `redesign/DECISIONS.md` D1, D2.)
-- [ ] Answer the five sub-questions the two decisions raised (`redesign/DECISIONS.md`): 1a exact against what (do phantom trades count?), 1b exact how soon, 2a which tokens get the full fee history, 2b since first on-chain trade or since first seen, 2c what a token shows before its backfill completes.
+- [x] 2026-10-05 · Sub-questions 1a, 1b, 2a, 2b, 2c answered (`redesign/DECISIONS.md` D1a, D1b, D2a to D2c).
+- [ ] Answer the four sub-questions those answers raised (`redesign/DECISIONS.md`): 1c count a trade at once and correct if its block is abandoned, or only once confirmed; 2d the fee-accounting activation point; 2e do existing card fee totals carry over or reset; 2f does the on-screen name change when the total is not lifetime. Also confirm question 15 for charts.
 - [ ] Say whether the root causes in `workload-map.md` §5 should be filed as findings in `architect/redesign/FINDINGS.md` (not filed).
 - [ ] Say go for Step 2 (query requirements and logical query review of the surviving workload, `workload-map.md` §8), and whether any upstream fix should start as its own unit in parallel.
 
