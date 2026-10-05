@@ -100,6 +100,8 @@ Work done before the brief is input, not conclusion. Each item is listed with ho
 
 ## 3. Rules
 
+0. **Correctness is never traded for fewer reads** (Anand, 2026-10-05, `redesign/DECISIONS.md`). Preserve the product requirement, find why the current implementation is expensive, redesign the computation and state, organize the data, write the query for that organization, benchmark it.
+
 From the brief (its rules 1 to 15), plus the program's own:
 
 1. Order of work is fixed (§4): workload map → query requirements and logical query → access patterns → schema diagnosis → new schema → final queries → benchmark → migration. No step decides what belongs to a later step (§4.1).
@@ -320,6 +322,7 @@ In `architect/clickhouse-optimization/` (`redesign/` unless shown otherwise).
 | Brief deliverable | File | Step |
 |---|---|---|
 | (the brief) | `redesign/00-BRIEF.md` | done |
+| (decisions: Anand's answers to the open questions, with rationale) | `redesign/DECISIONS.md` | every step reads it first |
 | 2. Workload map | `workload-map.md` | 1 |
 | (requirement cards and logical queries) | `redesign/02-query-requirements.md` | 2 |
 | (access patterns) | `redesign/03-access-patterns.md` | 3 |

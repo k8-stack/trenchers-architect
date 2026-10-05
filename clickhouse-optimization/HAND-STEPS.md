@@ -31,7 +31,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
 ### Redesign Step 1 · Workload map (COMPLETE 2026-10-05)
-- [ ] Answer the questions in `workload-map.md` §6: 20 product (1-6, 11-24) and 8 engineering (7-10, 25-28). They decide which upstream fix is chosen and what Step 2 must specify.
+- [ ] Answer the remaining 26 questions in `workload-map.md` §6: product 3-6 and 11-24, engineering 7-10 and 25-28. (1 and 2 answered 2026-10-05: `redesign/DECISIONS.md` D1, D2.)
+- [ ] Answer the five sub-questions the two decisions raised (`redesign/DECISIONS.md`): 1a exact against what (do phantom trades count?), 1b exact how soon, 2a which tokens get the full fee history, 2b since first on-chain trade or since first seen, 2c what a token shows before its backfill completes.
 - [ ] Say whether the root causes in `workload-map.md` §5 should be filed as findings in `architect/redesign/FINDINGS.md` (not filed).
 - [ ] Say go for Step 2 (query requirements and logical query review of the surviving workload, `workload-map.md` §8), and whether any upstream fix should start as its own unit in parallel.
 

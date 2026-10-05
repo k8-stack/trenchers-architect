@@ -190,7 +190,7 @@ The fee door is closed because production's baked fee-model cutover (2026-08-07)
 **What should change upstream** (direction only; no design in this step):
 1. Verify only what the writer actually wrote (the days the healed rows landed in), not the mint's lifetime. A per-(mint, day) verify already exists for walk-written days (`rollup_repair::note_post_write`). INFERRED saving: about 23.3 TB/day (4,380 wide calls would cost like the < 1 day bucket, about 58 MB each).
 2. Mark a mint only when rows were really inserted, and stop re-marking on requeue. MEASURED exposure: 14.5 TB on mints that never succeed.
-3. Or switch the policy off or sample it: `CH_SHADOW_VERIFY_POST_WRITE=0` is an existing flag and removes about 26.2 TB/day. What is given up: on about 250 mints a day a card could be raised by typically 1 to 5 extra trades. This is a product and risk decision (§6).
+3. **Withdrawn by decision D1 (2026-10-05): accuracy is non-negotiable.** Kept for the record: switch the policy off or sample it: `CH_SHADOW_VERIFY_POST_WRITE=0` is an existing flag and removes about 26.2 TB/day. What is given up: on about 250 mints a day a card could be raised by typically 1 to 5 extra trades. This is a product and risk decision (§6).
 4. Fix the lifecycle floor for adopted and old mints. It makes the raw side wrong in the large disagreements. A correctness fix, not a byte saving.
 
 **Siblings.** `counters_bound_shadow` (0.26 TB): REMOVE together with the bounded raw read it guards; until then it is the only thing that catches wrong floors. `mint_daily_counters` (1.45 TB, 148,521 calls): KEEP; it is the rollup doing its job (its coverage arm is judged in §3C).
@@ -721,11 +721,11 @@ Defects among these have **not** been filed in `architect/redesign/FINDINGS.md`.
 
 ## 6. Questions that need a human answer
 
-Only what code and production evidence cannot settle.
+Only what code and production evidence cannot settle. Answers are recorded with their rationale in `redesign/DECISIONS.md`; answered questions are marked here.
 
 **Product**
-1. **Counters:** is a 1 to 5 trade overcount (about 0.01 %) on roughly 250 cards a day acceptable in exchange for about 26 TB/day of reads? This decides between narrowing the verify (keeps the guarantee) and sampling or switching it off.
-2. **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
+1. **ANSWERED 2026-10-05 (D1): exact; no overcount is acceptable; remove the cost by redesign, not by sampling or switching the check off.** Original question: **Counters:** is a 1 to 5 trade overcount (about 0.01 %) on roughly 250 cards a day acceptable in exchange for about 26 TB/day of reads? This decides between narrowing the verify (keeps the guarantee) and sampling or switching it off.
+2. **ANSWERED 2026-10-05 (D2): no cutoff; complete historical total by a one-time backfill, then an exact running total read as stored state; reuse an existing token-state table if suitable.** Original question: **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
 3. **Inflated fee cards:** 76,901 cards show more than the raw trades support (711 SOL in total), and an inflated card passes a bot's fee floor wrongly. Will these be repaired? If not, the bookkeeping for it serves no one.
 4. **Bots with a fee floor (13 live):** how long may the fee total be understated (which blocks buys) after a card is re-adopted: minutes, or hours?
 5. **Quote-asset cards (mSOL, jupSOL, xStocks, about 460 mints):** do they need deep pool history, or is live-only acceptable? Today the read cost is paid and no history is delivered.
@@ -827,7 +827,7 @@ Queries requiring UPSTREAM FIX  (~57 TB/day)
   identity on pulse.creates; dev_ratio non-birth list                  0.26 TB
 
 Queries requiring PRODUCT DECISION before the fix is chosen
-  questions 1-6 and 11-24 in section 6
+  questions 3-6 and 11-24 in section 6 (1 and 2 answered: redesign/DECISIONS.md)
 ```
 
 ---
@@ -868,7 +868,7 @@ Everything not in this table is, by this map, work that should not reach ClickHo
 | 1 | Every in-scope family traced end to end | Done: 10 areas, 41 families, ~110 statements, 67.9 of 68.7 TB/day |
 | 2 | Consumers known or proven unknown | Done; unknown callers are named as such (the route sweeps; per-person attribution of ops MCP bursts) |
 | 3 | Triggers known | Done |
-| 4 | Product requirements understood | Done, with 20 product questions open (§6) |
+| 4 | Product requirements understood | Done, with 18 product questions open (§6); 2 answered in `redesign/DECISIONS.md` |
 | 5 | Production costs quantified | Done, per statement; evidence in `evidence/2026-10-05-A1/` and `evidence/2026-10-05-step1b/` |
 | 6 | Reason each query exists understood | Done |
 | 7 | A verdict for each | Done (§3, §7) |
