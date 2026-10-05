@@ -6,7 +6,64 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 
 > Do not trade away correctness merely to reduce ClickHouse reads. Preserve the product requirement → identify why the current implementation is expensive → redesign the computation and state → organize the data appropriately → write the query for that organization → benchmark it.
 
-| # | Question | Status | Decision in one line |
+## Current requirements (in force)
+
+| # | Topic | Status | Requirement in one line |
+|---|---|---|---|
+| R1 | Counters | **IN FORCE (2026-10-05, supersedes D1, D1a, D1b, D1c)** | The counter must be correct for the product. The exact required counter must be made cheap; the cost is not removed by accepting errors, disabling, sampling or weakening |
+| R2 | Global Fees Paid | **IN FORCE (2026-10-05, supersedes D2, D2a to D2f)** | Exact fee tracking from the point the new system becomes authoritative. No historical backfill in this redesign unless evidence shows the product needs it. A tracked value is never mistaken for a lifetime value |
+| C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
+| 3 to 28 | Remaining questions in `../workload-map.md` §6 | open | Question 3 is absorbed by R2 (how existing totals are treated is now part of the analysis, not a question) |
+
+**How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
+
+### R1 · Counters
+
+- The counter must be **correct** for the product.
+- The current verification cost (about 26 TB/day) may **not** be solved by accepting counter errors, disabling verification, sampling verification, or weakening the correctness requirement.
+- Determine how to make the **exact required counter cheap**.
+- The system should not repeatedly scan a token's entire trade history when there is a better way to maintain or verify the required state.
+- To be determined from the actual architecture, not prescribed: the appropriate source of truth, the handling of live and unfinalized data, corrections, durability, and reconciliation.
+
+### R2 · Global Fees Paid
+
+- No historical fee backfill as part of this redesign, unless the evidence shows the product genuinely requires it.
+- **Exact fee tracking from the point the new system becomes authoritative.**
+- Existing tokens must have a meaningful tracked state.
+- The product, the interface and the bots must **never mistake a tracked value for a complete lifetime value**.
+- To be determined: the best way to establish, maintain, correct, persist and query that state.
+- Do not assume a new table is necessary. Inspect the existing token, state and card models first.
+
+### Common requirements (both problems, and the rest of the redesign)
+
+1. **C1 · Correctness is non-negotiable.** Accuracy is not traded for fewer ClickHouse reads.
+2. **C2 · Optimize the work, not just the SQL.** Ask whether the computation should happen at ingestion, be maintained as state, be aggregated, cached, moved out of ClickHouse, or queried differently.
+3. **C3 · Optimize schema and queries together.** A query tuned against the existing schema is not the final solution. Determine the physical data organization that naturally serves the required workload.
+4. **C4 · Avoid unnecessary new tables.** Reuse or redesign existing structures where possible. A new table only when the workload and physical-storage analysis justify it.
+5. **C5 · Handle corrections and failures.** Restarts, duplicate and phantom data, corrections, retractions and recovery, without falling back to expensive full historical rebuilds.
+6. **C6 · Use the existing metrics heavily.** Query-family costs, bytes read, rows read and returned, latency, parts, merges, disk busy, killed queries: to prove where the current design is wasteful and whether the proposed design improves it.
+7. **C7 · Preserve product semantics.** Never present an incomplete or partial value as a complete lifetime value. Never silently weaken a correctness requirement.
+
+### The chain the analysis follows
+
+```text
+Current requirement → current workload → why the current computation is expensive
+→ what state actually needs to exist → best physical data organization
+→ best query / access pattern → best ingestion, update and reconciliation strategy
+→ benchmark against the current system
+```
+
+Per problem the analysis must: explain the current architecture and why it is expensive; identify unnecessary work; identify what must remain exact; propose the best data model, the best ClickHouse physical organization and the best query pattern; say whether an existing table can be reused; list any genuinely unresolved product decisions; and quantify the expected improvement from the existing metrics.
+
+---
+
+## Superseded record (2026-10-05, not in force)
+
+> **Everything below this line is SUPERSEDED.** Anand withdrew the implementation-specific answers to questions 1 and 2 and their follow-ups (1a to 1c, 2a to 2f) on 2026-10-05: exact storage models, activation behaviour, zero versus unknown, reconciliation mechanics, backfill scope, table choice and query structure are **not** architecture decisions. They are kept only as a record of what was discussed and of the Step 1 facts attached to them, which remain valid evidence. Where the text below says "Decision", read "earlier answer, withdrawn". The requirements in force are R1, R2 and C1 to C7 above.
+
+Earlier status table, kept for the record:
+
+| # | Question | Status then | Earlier answer in one line |
 |---|---|---|---|
 | 1 | Counter accuracy | **DECIDED 2026-10-05** (D1) | Exact. No overcount is acceptable. Remove the cost by redesign, not by weakening the check |
 | 1a | Exact against what | **DECIDED 2026-10-05** (D1a) | The canonical, de-duplicated set of valid, finalized trades. Phantom trades do not count; counting them today is a defect to fix upstream |

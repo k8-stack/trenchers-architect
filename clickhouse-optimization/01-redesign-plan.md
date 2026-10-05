@@ -100,7 +100,7 @@ Work done before the brief is input, not conclusion. Each item is listed with ho
 
 ## 3. Rules
 
-0. **Correctness is never traded for fewer reads** (Anand, 2026-10-05, `redesign/DECISIONS.md`). Preserve the product requirement, find why the current implementation is expensive, redesign the computation and state, organize the data, write the query for that organization, benchmark it.
+0. **Correctness is never traded for fewer reads** (Anand, 2026-10-05, `redesign/DECISIONS.md` C1 to C7). Optimize the work, not just the SQL; schema and queries together; no unnecessary new tables; corrections and failures handled without full historical rebuilds; metrics as proof; product semantics preserved. Implementation is determined from code, schema, workload and metrics; only genuine product decisions go to Anand.
 
 From the brief (its rules 1 to 15), plus the program's own:
 
@@ -322,7 +322,8 @@ In `architect/clickhouse-optimization/` (`redesign/` unless shown otherwise).
 | Brief deliverable | File | Step |
 |---|---|---|
 | (the brief) | `redesign/00-BRIEF.md` | done |
-| (decisions: Anand's answers to the open questions, with rationale) | `redesign/DECISIONS.md` | every step reads it first |
+| (requirements and decisions from Anand, with rationale; superseded answers kept as record) | `redesign/DECISIONS.md` | every step reads it first |
+| (R1 counters and R2 fees: full chain from requirement to proposed model, organization, query and benchmark plan; a vertical slice through steps 2 to 7 for these two problems, done first at Anand's request) | `redesign/R1-R2-counters-and-fees.md` | in progress |
 | 2. Workload map | `workload-map.md` | 1 |
 | (requirement cards and logical queries) | `redesign/02-query-requirements.md` | 2 |
 | (access patterns) | `redesign/03-access-patterns.md` | 3 |

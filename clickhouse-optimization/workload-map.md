@@ -190,7 +190,7 @@ The fee door is closed because production's baked fee-model cutover (2026-08-07)
 **What should change upstream** (direction only; no design in this step):
 1. Verify only what the writer actually wrote (the days the healed rows landed in), not the mint's lifetime. A per-(mint, day) verify already exists for walk-written days (`rollup_repair::note_post_write`). INFERRED saving: about 23.3 TB/day (4,380 wide calls would cost like the < 1 day bucket, about 58 MB each).
 2. Mark a mint only when rows were really inserted, and stop re-marking on requeue. MEASURED exposure: 14.5 TB on mints that never succeed.
-3. **Withdrawn by decision D1 (2026-10-05): accuracy is non-negotiable.** Kept for the record: switch the policy off or sample it: `CH_SHADOW_VERIFY_POST_WRITE=0` is an existing flag and removes about 26.2 TB/day. What is given up: on about 250 mints a day a card could be raised by typically 1 to 5 extra trades. This is a product and risk decision (§6).
+3. **Ruled out by requirement R1 (2026-10-05): the cost may not be removed by disabling or sampling verification.** Kept for the record: switch the policy off or sample it: `CH_SHADOW_VERIFY_POST_WRITE=0` is an existing flag and removes about 26.2 TB/day. What is given up: on about 250 mints a day a card could be raised by typically 1 to 5 extra trades. This is a product and risk decision (§6).
 4. Fix the lifecycle floor for adopted and old mints. It makes the raw side wrong in the large disagreements. A correctness fix, not a byte saving.
 
 **Siblings.** `counters_bound_shadow` (0.26 TB): REMOVE together with the bounded raw read it guards; until then it is the only thing that catches wrong floors. `mint_daily_counters` (1.45 TB, 148,521 calls): KEEP; it is the rollup doing its job (its coverage arm is judged in §3C).
@@ -724,9 +724,9 @@ Defects among these have **not** been filed in `architect/redesign/FINDINGS.md`.
 Only what code and production evidence cannot settle. Answers are recorded with their rationale in `redesign/DECISIONS.md`; answered questions are marked here.
 
 **Product**
-1. **ANSWERED 2026-10-05 (D1): exact; no overcount is acceptable; remove the cost by redesign, not by sampling or switching the check off.** Original question: **Counters:** is a 1 to 5 trade overcount (about 0.01 %) on roughly 250 cards a day acceptable in exchange for about 26 TB/day of reads? This decides between narrowing the verify (keeps the guarantee) and sampling or switching it off.
-2. **ANSWERED 2026-10-05 (D2, refined by D2a to D2c): an exact running total computed once per trade and read as stored state; no raw-history recompute; no historical backfill by default; the value is a *tracked* total from an activation point, never presented as lifetime; unknown until a baseline exists; reuse an existing token-state table if suitable.** Original question: **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
-3. **OVERTAKEN 2026-10-05 (D2e): existing card totals are not trusted and not repaired in place; at activation a token gets a trusted baseline or unknown.** Original question: **Inflated fee cards:** 76,901 cards show more than the raw trades support (711 SOL in total), and an inflated card passes a bot's fee floor wrongly. Will these be repaired? If not, the bookkeeping for it serves no one.
+1. **REQUIREMENT R1 (2026-10-05, `redesign/DECISIONS.md`; earlier implementation answers D1 to D1c superseded): the counter must be correct; the cost may not be removed by accepting errors, disabling, sampling or weakening; the implementation is determined by analysis.** Original question: **Counters:** is a 1 to 5 trade overcount (about 0.01 %) on roughly 250 cards a day acceptable in exchange for about 26 TB/day of reads? This decides between narrowing the verify (keeps the guarantee) and sampling or switching it off.
+2. **REQUIREMENT R2 (2026-10-05, `redesign/DECISIONS.md`; earlier implementation answers D2 to D2f superseded): exact fee tracking from the point the new system becomes authoritative; no historical backfill in this redesign unless evidence shows the product needs it; a tracked value is never mistaken for lifetime; the implementation is determined by analysis.** Original question: **Global Fees Paid:** is "since 2026-09-16, or since first seen" acceptable as the permanent definition? If yes, history scans of older mints have no purpose.
+3. **ABSORBED into R2 (2026-10-05): how existing totals are treated is part of the R2 analysis, not a question for Anand.** Original question: **Inflated fee cards:** 76,901 cards show more than the raw trades support (711 SOL in total), and an inflated card passes a bot's fee floor wrongly. Will these be repaired? If not, the bookkeeping for it serves no one.
 4. **Bots with a fee floor (13 live):** how long may the fee total be understated (which blocks buys) after a card is re-adopted: minutes, or hours?
 5. **Quote-asset cards (mSOL, jupSOL, xStocks, about 460 mints):** do they need deep pool history, or is live-only acceptable? Today the read cost is paid and no history is delivered.
 6. **"Preparing full history" badge:** should it be maintained for rooms nobody is viewing?
@@ -744,7 +744,7 @@ Only what code and production evidence cannot settle. Answers are recorded with 
 12. **Launch cohorts for old tokens we did not see born:** worth reconstructing at all? Unknown already shows as 0 % on most screens, and 51 live bots gate on it.
 13. **Dev ratio:** is a window-only count (since 2026-06-12) acceptable? The "lifetime" scope delivers nothing today.
 14. **All-time high:** must it be the true lifetime high for tokens born before 2026-08-20? For those, the earlier peak is often 1.3× to 5× the tracked one, and bots gate on drawdown from it.
-15. **PARTLY ANSWERED 2026-10-05 (D1a): phantom trades must not count toward authoritative counters, and counting them is a defect to fix upstream. For charts, to be confirmed.** Original question: **Phantom (never-finalized) trades:** should they stay on charts? Today they do, and candle repair does not remove them.
+15. (An earlier partial answer, D1a, was superseded on 2026-10-05; the handling of unfinalized data is now determined by the R1 analysis. The chart part stays a product question.) Original question: **Phantom (never-finalized) trades:** should they stay on charts? Today they do, and candle repair does not remove them.
 16. **Doubled volume on about 40 token-days a day** (real fork double-stores): worth a nightly repair, or acceptable until ingestion is gated on confirmed commitment?
 17. **Hourly chart history beyond 28 days:** a requirement? The day-trust machinery exists only for it and extends 51 reads a day.
 18. **Default chart resolution of 1 second:** intended? It drives the empty first loads and the per-second room seeding.
@@ -827,7 +827,7 @@ Queries requiring UPSTREAM FIX  (~57 TB/day)
   identity on pulse.creates; dev_ratio non-birth list                  0.26 TB
 
 Queries requiring PRODUCT DECISION before the fix is chosen
-  questions 3-6 and 11-24 in section 6 (1 and 2 answered: redesign/DECISIONS.md)
+  questions 4-6 and 11-24 in section 6 (1-3 are requirements R1, R2: redesign/DECISIONS.md)
 ```
 
 ---

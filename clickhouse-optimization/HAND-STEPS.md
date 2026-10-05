@@ -34,7 +34,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Answer the remaining 25 questions in `workload-map.md` §6: product 4-6 and 11-24, engineering 7-10 and 25-28. (1 and 2 answered 2026-10-05: `redesign/DECISIONS.md` D1, D2.)
 - [x] 2026-10-05 · Sub-questions 1a, 1b, 2a, 2b, 2c answered (`redesign/DECISIONS.md` D1a, D1b, D2a to D2c).
 - [x] 2026-10-05 · Sub-questions 1c, 2d, 2e, 2f answered (`redesign/DECISIONS.md` D1c, D2d to D2f); question 3 overtaken by D2e.
-- [ ] Confirm sub-question 2g (`redesign/DECISIONS.md`): a token alive at activation with no trusted baseline shows "tracked since activation" from zero, or stays unknown? And confirm question 15 for charts (phantom trades).
+- [x] 2026-10-05 · Sub-question 2g and the earlier implementation answers (D1 to D1c, D2 to D2f) withdrawn by Anand; requirements R1, R2, C1 to C7 are in force (`redesign/DECISIONS.md`). No implementation question is pending with Anand for counters or fees; the agent determines it (`redesign/R1-R2-counters-and-fees.md`).
 - [ ] Say whether the root causes in `workload-map.md` §5 should be filed as findings in `architect/redesign/FINDINGS.md` (not filed).
 - [ ] Say go for Step 2 (query requirements and logical query review of the surviving workload, `workload-map.md` §8), and whether any upstream fix should start as its own unit in parallel.
 
