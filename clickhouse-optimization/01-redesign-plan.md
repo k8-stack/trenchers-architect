@@ -59,7 +59,7 @@ These are the judge. A design that does not explain how it moves them is not acc
 | Rollup safety-check refusals | 44.5 % | 36.5 % | 0 % | `…:rollup_refused:ratio24h` |
 | Backups | none | none | < 26 h old | `…:backup_age_hours` (after P1) |
 
-Full 19-row scoreboard: `00-plan.md` §5. Picture: https://claude.ai/artifact/68SuZawT2L3TtHtcmuSXBV.
+Full 19-row scoreboard: `00-plan.md` §5. Picture: (artifact no longer available; data in `evidence/2026-10-05-dashboard/`).
 
 **A read budget, to make "< 5 TB" concrete.** This is a working hypothesis that steps 1 to 6 must confirm or replace, not a promise:
 

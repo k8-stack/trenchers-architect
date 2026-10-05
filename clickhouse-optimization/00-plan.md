@@ -187,7 +187,7 @@ Every unit that changes production goes through: card §2 filled → change buil
 
 ## 5. Scoreboard (the numbers the whole program is judged on)
 
-Filled at P4 (baseline) and after every unit that moves one of them. "Now" = trailing 24 h to 2026-10-05 05:00 UTC, before any optimization unit is deployed (evidence `evidence/2026-10-05-dashboard/`, picture https://claude.ai/artifact/68SuZawT2L3TtHtcmuSXBV). Source SQL is fixed in `evidence/scoreboard.sql`.
+Filled at P4 (baseline) and after every unit that moves one of them. "Now" = trailing 24 h to 2026-10-05 05:00 UTC, before any optimization unit is deployed (evidence `evidence/2026-10-05-dashboard/`, picture (artifact no longer available; data in `evidence/2026-10-05-dashboard/`)). Source SQL is fixed in `evidence/scoreboard.sql`.
 
 | Metric | Baseline (2026-09-30 UTC day, P4) | Target | Now |
 |---|---|---|---|

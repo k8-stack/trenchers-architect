@@ -82,7 +82,7 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 ## 5. Where we are (2026-10-05)
 
 ### Done
-- **Groundwork live in production:** query naming (P2), 12 ClickHouse alerts (P3), live scoreboard and app metrics (P4a, P4b). Scoreboard picture: https://claude.ai/artifact/68SuZawT2L3TtHtcmuSXBV
+- **Groundwork live in production:** query naming (P2), 12 ClickHouse alerts (P3), live scoreboard and app metrics (P4a, P4b). Scoreboard picture: (artifact no longer available; data in `evidence/2026-10-05-dashboard/`)
 - **Q-F1** (an older caller-tuning unit, PR #3014) is live since 2026-10-05 08:21 UTC. Its follow-up **PR #3134** (transfers backfill late-creates fix) is **merged to dev but not yet in main or production**. Q-F1's 24-hour after-numbers are due from 2026-10-06 ~08:30 UTC.
 - **Step 1, workload map: complete.** 67.9 of 68.7 TB/day mapped across ~110 statements.
 - **R1 to R4 analyses written** (proposals, not benchmarked).
