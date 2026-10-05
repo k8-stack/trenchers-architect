@@ -177,7 +177,7 @@ Measured basis: `queries/CATALOGUE.md` (49 families = 94.9 % of 60.4 TB/day) and
 | 7 | Stage S schema review (26 REDESIGN tables) | — | I, Q |
 | 8+ | Stage T: GRANULARITY tables (2,055 → 265), then KEY units incl. the trades re-sort (4,576 → 217), then W/C/O as in the initial queue | | P1, S |
 
-**2026-10-05:** the redesign plan (`01-redesign-plan.md`) now governs the order. Units 2-6 below are frozen until their families have A1 verdicts. Earlier note: Stage U (use-case review) runs before units 2-6; its verdicts may replace a unit (e.g. Q-R1b for `counters_rebuild` may become "fix the rollup gate") or remove one entirely. Q-F1 stays first.
+**2026-10-05 (order revised):** units 2-6 below (Q-R1a, Q-B1, Q-C1, Q-R2, Q-R1b) are **retired as units**. Each is "make an existing query cheaper on the current tables", which the redesign plan forbids before the new schema exists (`01-redesign-plan.md` §4.1): the tuning would be thrown away and would make bad queries look acceptable. What they measured is input to the plan's step 2 (logical query review) and step 6 (final queries). Q-F1 is live and stays. Upstream fixes and removals from the workload map are a different kind of unit and may proceed. Earlier note: the redesign plan (`01-redesign-plan.md`) now governs the order. Units 2-6 below are frozen until their families have A1 verdicts. Earlier note: Stage U (use-case review) runs before units 2-6; its verdicts may replace a unit (e.g. Q-R1b for `counters_rebuild` may become "fix the rollup gate") or remove one entirely. Q-F1 stays first.
 
 Removals from Stage I (17 tables, 2 move-outs) are scheduled as one O unit after their writers are switched off in code and 7 quiet days pass.
 
