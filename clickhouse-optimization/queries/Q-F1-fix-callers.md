@@ -1,6 +1,6 @@
 # Q-F1 · FIX-CALLER: four wasteful query callers (st-indexer)
 
-**Opened:** 2026-10-02 · **Done:** — · **Verdict:** APPLIED-UNMEASURED (PR to `dev`, not merged, not deployed)
+**Opened:** 2026-10-02 · **Done:** — · **Verdict:** DEPLOYED-UNMEASURED (PR #3014 merged 2026-10-05 08:10 UTC, live in main `af9b3b44b` from ~08:21 UTC; follow-up PR #3134 open for the late-creates fix that missed the merge; §5 to be filled from 2026-10-06)
 **Evidence folder:** this card (prod reads run read-only 2026-10-02 11:55-12:40 UTC, `clickhouse-client --readonly 1`, query ids `qf1-*` in `system.query_log`)
 **Families:** `candle_repair_raw_counts` (shape `candle_repair`), `transfers_backfill_worklist` (`transfers_backfill`), `creator_repair_walk` (`creator_repair`), the descending-deadline ladder of `counters_rebuild` (`counters_rebuild`)
 **Code:** solana-terminal PR https://github.com/TrenchersAI/solana-terminal/pull/3014, branch `fix/ch-qf1-wasteful-callers` (5 commits on `origin/dev` `d8e645ea3`, head `09b83db6f`). Task CI green: https://github.com/TrenchersAI/solana-terminal/actions/runs/37010002488 (code head `48cdf4208`; the last commit is docs only). Greptile 5/5.

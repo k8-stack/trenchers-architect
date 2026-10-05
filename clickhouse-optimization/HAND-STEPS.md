@@ -27,7 +27,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 13:22 UTC · Merged promotion PR #2995 (`dev` → `main`), deployed as 200010ba4 (#3025) so P2 (shape ids), P3 (alerts), P4b (app metrics) and P4a reach production.
 
 ### Q-F1 · Fix wasteful callers
-- [ ] Merge PR #3014 into `dev` (then it rides the next `dev` → `main` promotion). After deploy, tell the agent: it runs the card's §5 query_log and metric checks. Kill switches if anything misbehaves: `CANDLE_REPAIR_SLOT_BOUND=0`, `TRANSFERS_BACKFILL_WORKLIST_FETCH=200`, `GAP_HEAL_REBUILD_FIXED_DEADLINE=0`.
+- [ ] Merge PR #3134 into `dev` and promote (follow-up to #3014: transfers backfill walks creates that land inside the read-ahead; task CI green). Until it is live, prod runs Q-F1's read-ahead without this fix; `TRANSFERS_BACKFILL_WORKLIST_FETCH=200` is the kill switch if a late create matters.
+- [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
@@ -37,7 +38,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 · Merge PR #2966 (P3 alerts) into `dev` (rules deploy with the normal monitoring job; no hand step).
 - [x] 2026-10-02 · Merge PR #3003 (P4b app metrics) into `dev`.
 - [x] 2026-10-02 · Merge PR #3007 (P4a live scoreboard) into `dev` (12:08 UTC).
+- [x] 2026-10-05 · Merge PR #3014 (Q-F1) into `dev` (08:10 UTC), promoted and deployed as `af9b3b44b` (~08:21 UTC).
 
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
 - [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
-- After #3014 merges: `task-ci.sh clean ch-qf1`.
+- After #3134 merges: `task-ci.sh clean ch-qf1`.
