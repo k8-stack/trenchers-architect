@@ -80,6 +80,29 @@ Starting hypothesis for each table = the DDL in `final-production-clickhouse.md`
 
 One card per query family (by shape id after P2; by normalized hash until then). Start from the top 30 by bytes, then the top 30 by calls, then everything that is killed or returns zero rows. For each: the SQL, the caller and trigger, calls/day, rows read vs rows returned, p95, kills; then the best possible shape (served by a rollup? bounded? a different key? cached? removed?). Output: `queries/CATALOGUE.md` with the ranking and one card per family.
 
+### Stage U: Use-case review — should each query exist, and is it the right way to get the answer (added 2026-10-05)
+
+Stage Q asked what each query costs and how to make it cheaper. Stage U asks the product question first, because the cheapest query is the one we no longer need. Anand, 2026-10-05: "we don't have to just fix ClickHouse, we have to fix all these queries as well; it is very possible the query we do is not the correct way for our use case."
+
+For each query family, in cost order (top 20 families = ~95 % of bytes read), the card gets a §1a "Use case" block with five answers:
+1. **Who needs it:** which screen, bot or internal job, named by route or job.
+2. **How fresh:** the freshness the product actually needs (live, seconds, minutes, daily).
+3. **Change rate vs ask rate:** how often the answer changes against how often we ask.
+4. **Right home:** ClickHouse, the writer's own memory, Redis, or a value computed once at write time.
+5. **Root cause:** does the query exist only to repair or check something that went wrong upstream?
+
+Verdict per family: KEEP, REWRITE, MOVE-OUT (memory/Redis/write-time), or REMOVE-BY-ROOT-CAUSE (fix the upstream defect and retire the query). Product answers that code cannot give (for example how fresh a screen must be) are asked of Anand or the team and recorded with who answered. Read-only: no code, no PRs.
+
+First suspects from the 2026-10-05 scoreboard:
+- `counters_rebuild` (27.9 TB/day, 41 % of reads): runs because the `mint_daily` gate refuses 36.5 % of answers. Fixing the gate may retire most calls.
+- `coverage_lookup` + `terminal_completeness` (~270 k calls/day): the indexer asks ClickHouse about data it wrote itself.
+- repair jobs (`candle_repair`, `transfers_backfill`, `cohort_backfill`, `creator_repair`): exist to patch upstream defects.
+- `top_traders` (1.6 TB/day) reads raw trades although `trader_pnl_daily` exists.
+- `ath_seed` (1.2 TB/day) recomputes a value that only ever rises.
+- `exec_fee` (9.8 TB/day): which screen, how fresh.
+
+Output: verdicts in each card, a "Use case" column in `queries/CATALOGUE.md`, and the queue below re-ranked. Q-F1 (PR #3014) is unaffected: its fixes are right whatever the answers.
+
 ### Stage S: Schema review (read-only; every kept table, before any rebuild)
 
 For each table kept in Stage I, answer the twelve schema-checklist questions column by column from the inventory facts (`system.columns` sizes and ratios, value ranges measured by SQL, the reader list from Stage Q) and write the **target DDL** into the table card with the expected bytes/row and parts-per-read. Cross-table decisions are made here once: the ordinal shared by candles and `mint_daily`, the version/tombstone columns shared by `trades`, `transfers` and `trades_recent`, the dedup window on every MV target, the codec vocabulary, the partition unit per retention class. Output: `tables/SCHEMA.md` (one row per table: current DDL summary → target DDL summary → expected gain → unit that applies it). Nothing changes on prod in this stage.
@@ -152,6 +175,8 @@ Measured basis: `queries/CATALOGUE.md` (49 families = 94.9 % of 60.4 TB/day) and
 | 7 | Stage S schema review (26 REDESIGN tables) | — | I, Q |
 | 8+ | Stage T: GRANULARITY tables (2,055 → 265), then KEY units incl. the trades re-sort (4,576 → 217), then W/C/O as in the initial queue | | P1, S |
 
+**2026-10-05:** Stage U (use-case review) runs before units 2-6; its verdicts may replace a unit (e.g. Q-R1b for `counters_rebuild` may become "fix the rollup gate") or remove one entirely. Q-F1 stays first.
+
 Removals from Stage I (17 tables, 2 move-outs) are scheduled as one O unit after their writers are switched off in code and 7 quiet days pass.
 
 Every unit that changes production goes through: card §2 filled → change built beside → parity → swap or flag → card §5 filled within 24 h → final doc updated → ledger row.
@@ -164,25 +189,25 @@ Filled at P4 (baseline) and after every unit that moves one of them. "Now" = tra
 
 | Metric | Baseline (2026-09-30 UTC day, P4) | Target | Now |
 |---|---|---|---|
-| SELECT bytes/day (finished + killed) | 44.9 TB + 15.5 TB | < 5 TB || 67.7 TB (45.0 + 22.7) (2026-10-05) |
-| rows read per row returned | 9,175 (3,645-4,794) | < 50 || 11,544 (2026-10-05) |
-| SELECT p50 / p95 / p99 | 6 / 63 / 786 ms | 4 / 30 / 200 ms || 7 / 80 / 861 ms (2026-10-05) |
-| killed queries/day (Code 159) | 2,829 | < 10 || 3,743 (2026-10-05) |
-| single-mint trades read, rows/call (counter family) | 8.86 M | < 150 k || 12.26 M (2026-10-05) |
-| point lookup rows/call (`coverage`, `creates`, …) | 36-185 k (8.5-157 k) | < 3 k || 33-215 k (2026-10-05) |
-| 1 s / 1 m / 1 h / 1 d chart rows/call | 21 k / 46 k / 688 k / 666 k | < 2 k / < 2 k / < 2 k / < 8 k || 10 k / 31 k / 818 k / 758 k (2026-10-05) |
-| new parts/day (pulse) | 358,558 | < 200 k || 350,909 (2026-10-05) |
-| merge write bytes/day | 184.5 GB | < 90 GB || 172.7 GB (2026-10-05) |
-| mutations + lightweight deletes/day | 5,999 + 222 | 0 || 5,500 + 68 (2026-10-05) |
-| Azure Blob GETs/day from serving | 1.07 M (2.31 TB; 87 % of bytes in killed queries) | 0 || 1.33 M (2.75 TB, 89 % killed) (2026-10-05) |
-| disk busy avg / p95 | 58 % / 82 % | < 25 % / < 40 % || 70 % / 88 % (2026-10-05) |
-| trades on disk | 286.7 GiB (173.4 B/row) | ~185 GiB || 303.4 GiB (175.4 B/row) (2026-10-05) |
-| rows dropped by the writer / 7 d | 28 on prod (5.70 M was the staging indexer) | 0 || 28 (+18,114 heal refused) (2026-10-05) |
-| phantom (forked) rows visible | 270/day (79-131) | 0 || 199/day (2026-10-05) |
-| duplicate folds into rollups | 271 (signature, event_index) duplicates on 09-30, all fork re-lands; restart replays not measured | 0 || 98 (2026-10-05) |
-| rollup answers refused by the gate | 44.5 % | 0 || 36.5 % (2026-10-05) |
-| backup age / restore drill | none / never | < 26 h / quarterly || none / never (2026-10-05) |
-| Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s || not measured (2026-10-05) |
+| SELECT bytes/day (finished + killed) | 44.9 TB + 15.5 TB | < 5 TB | 67.7 TB (45.0 + 22.7) (2026-10-05) |
+| rows read per row returned | 9,175 (3,645-4,794) | < 50 | 11,544 (2026-10-05) |
+| SELECT p50 / p95 / p99 | 6 / 63 / 786 ms | 4 / 30 / 200 ms | 7 / 80 / 861 ms (2026-10-05) |
+| killed queries/day (Code 159) | 2,829 | < 10 | 3,743 (2026-10-05) |
+| single-mint trades read, rows/call (counter family) | 8.86 M | < 150 k | 12.26 M (2026-10-05) |
+| point lookup rows/call (`coverage`, `creates`, …) | 36-185 k (8.5-157 k) | < 3 k | 33-215 k (2026-10-05) |
+| 1 s / 1 m / 1 h / 1 d chart rows/call | 21 k / 46 k / 688 k / 666 k | < 2 k / < 2 k / < 2 k / < 8 k | 10 k / 31 k / 818 k / 758 k (2026-10-05) |
+| new parts/day (pulse) | 358,558 | < 200 k | 350,909 (2026-10-05) |
+| merge write bytes/day | 184.5 GB | < 90 GB | 172.7 GB (2026-10-05) |
+| mutations + lightweight deletes/day | 5,999 + 222 | 0 | 5,500 + 68 (2026-10-05) |
+| Azure Blob GETs/day from serving | 1.07 M (2.31 TB; 87 % of bytes in killed queries) | 0 | 1.33 M (2.75 TB, 89 % killed) (2026-10-05) |
+| disk busy avg / p95 | 58 % / 82 % | < 25 % / < 40 % | 70 % / 88 % (2026-10-05) |
+| trades on disk | 286.7 GiB (173.4 B/row) | ~185 GiB | 303.4 GiB (175.4 B/row) (2026-10-05) |
+| rows dropped by the writer / 7 d | 28 on prod (5.70 M was the staging indexer) | 0 | 28 (+18,114 heal refused) (2026-10-05) |
+| phantom (forked) rows visible | 270/day (79-131) | 0 | 199/day (2026-10-05) |
+| duplicate folds into rollups | 271 (signature, event_index) duplicates on 09-30, all fork re-lands; restart replays not measured | 0 | 98 (2026-10-05) |
+| rollup answers refused by the gate | 44.5 % | 0 | 36.5 % (2026-10-05) |
+| backup age / restore drill | none / never | < 26 h / quarterly | none / never (2026-10-05) |
+| Processed → Confirmed lag p95 | UNKNOWN | measured, < 5 s | not measured (2026-10-05) |
 
 Baseline source: `ops/P4-baseline.md`, raw values and conditions in `evidence/2026-10-01-P4-baseline/results.md`, queries in `evidence/scoreboard.sql`. Values in parentheses are the earlier 2026-09-30 figures where P4 differs materially. 09-30 is not a steady-state day (re-seed until 14:39, Code-164 storm until 14:06, lightweight DELETEs from 14:00); trailing-24 h comparison values are in the card.
 
