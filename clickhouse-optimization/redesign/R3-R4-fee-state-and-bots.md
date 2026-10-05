@@ -227,7 +227,7 @@ One effect to watch: some tracked tokens with a partial sum below the floor were
 
 ## 6. Product decision
 
-**Q-W. Wording on screen when the total is tracked, not lifetime.** The interface shows "Global Fees Paid" and the bot form "Min fees paid". R2 requires that a tracked value is never mistaken for a lifetime one. The data for it will be on every card (coverage and starting point). How to present it is a product choice: a different label for tracked values, a marker with the starting date in a tooltip, or both. It affects the token header, the trenches "F" pill, the filter and the bot form hint. It does not affect the gate rule (§4.2).
+**Q-W. DEFERRED by Anand 2026-10-05 (not ClickHouse scope).** Wording on screen when the total is tracked, not lifetime. The interface shows "Global Fees Paid" and the bot form "Min fees paid". R2 requires that a tracked value is never mistaken for a lifetime one. The data for it will be on every card (coverage and starting point). How to present it is a product choice: a different label for tracked values, a marker with the starting date in a tooltip, or both. It affects the token header, the trenches "F" pill, the filter and the bot form hint. It does not affect the gate rule (§4.2).
 
 Two decisions from `R1-R2-counters-and-fees.md` §7 still apply here:
 - **P3** (fee per fill or per transaction) must be settled before the amount becomes authoritative.
