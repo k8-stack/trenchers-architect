@@ -19,7 +19,9 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | U1, U2 | Start the two no-schema units from `R3-R4-fee-state-and-bots.md` §8 | **APPROVED, DEFERRED (Anand, 2026-10-05): recorded in `BACKLOG.md`, to start later** | U1 bot gate outcome metric (unknown / below / pass); U2 build check that keeps ClickHouse and indexer HTTP off the bot's dependency tree |
 | C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
 | 5 to 28 | Remaining questions in `../workload-map.md` §6 | **being decided one at a time (from 2026-10-05)**; see "Decisions on questions 5 to 28" below | Questions 1 to 4 are now requirements R1 to R4 |
-| Dec-5 | Quote-asset cards: deep pool history or live-only | **PROPOSED 2026-10-05, awaiting Anand's approval** | Live-only from first sighting, labelled "tracked since"; no pool probe, no pool walk; live-era gap repair kept |
+| Dec-5 | Quote-asset cards: deep pool history or live-only | **SKIPPED by Anand 2026-10-06** (proposal kept on file, not in force) | Proposal: live-only from first sighting, tracked label; no pool probe or walk; gap repair kept |
+| Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
+| Dec-12 | Launch cohorts for tokens not seen born | **PROPOSED 2026-10-06, awaiting approval** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -89,7 +91,7 @@ Method (Anand, 2026-10-05): one question at a time, in order; each is investigat
 
 ### Decision 5 · Quote-asset cards (mSOL, jupSOL, xStocks and similar): deep pool history or live-only
 
-**Status:** PROPOSED 2026-10-05, awaiting approval. Evidence: `../evidence/2026-10-05-decisions/q05-quote-assets/README.txt`, `../evidence/2026-10-05-A1/coverage/`.
+**Status:** SKIPPED by Anand 2026-10-06. Proposed 2026-10-05; kept here as a record, not in force. Evidence: `../evidence/2026-10-05-decisions/q05-quote-assets/README.txt`, `../evidence/2026-10-05-A1/coverage/`.
 
 **The question restated.** These are established assets (543 mints in 7 days) that Trenchers adopts as cards when one of their own pools trades, so tokens quoted in them get a market. The question assumed "deep history" was being delivered at a cost. It is not: the cost is paid and nothing is delivered. The real question is whether any consumer needs these cards' trade history from before we first saw them.
 
@@ -133,6 +135,62 @@ No schema change. No new query. The pool probe query is removed entirely.
 **Remaining dependencies (recorded, not decided here).**
 - Re-adoption after eviction (cause T2) also re-runs other rediscovery lanes on these cards: counter verify 2.3 TB, exec fee 1.1 TB, ATH seed 0.25 TB, cohort lanes 0.2 TB, creates and graduations lookups ~35,000 calls over 7 days. These are covered by R1 to R4 and by `../workload-map.md` §6 questions 12 (cohorts), 14 (ATH) and 22 (migrated column). Adoption marks these cards `phase = Migrated, migration_anchored = false`, which feeds the migration-anchor loop of question 22.
 - Rows written before the side-pool fix of #2819 may include side-pool prices for some of these mints. The number is UNKNOWN. The test is one bounded read per mint of `pool != primary` on `pulse.trades`. It belongs to the canonical-store cleanup (R1-R2 §4), not to this decision.
+
+### Question 11 · Transfers backfill
+
+**Status:** SKIPPED by Anand 2026-10-06. Not investigated. Step 1 facts stand (`../workload-map.md` §3E).
+
+### Decision 12 · Launch cohorts (snipers, bundlers, insiders) for tokens not seen born
+
+**Status:** PROPOSED 2026-10-06, awaiting approval. Evidence: `../evidence/2026-10-06-decisions/q12-cohorts-old-tokens/README.txt`, `../evidence/2026-10-05-step1b/cohorts/`.
+
+**The question restated.** It assumed the cost is rebuilding cohorts for old tokens nobody needs. Both halves are wrong.
+- **Most of the cost is not reconstruction. It is re-scanning cohorts already stored.** `pulse.cohorts` holds a cohort for about every token (4.56 M rows against 4.41 M creates). Of the day's scans, 9,621 tokens (1.31 TB) already had a stored cohort and were re-scanned because a restore marks the bundler set stale (RC14). Genuine first-time reconstructions were 2,038 tokens (42 GB of bundle scans plus 1,448 birth probes).
+- **Bots do need these cohorts.** 51 of 505 live running bots gate on a cohort, and one in nine migration frames is on a card whose live flags were wiped by a reload. Those cards carry a stored cohort (931 of 936 sampled), so the value reaching the bot comes from exactly this path.
+
+**Current behaviour (MEASURED).**
+- **What a cohort is.** Membership is who sniped, bundled or was an insider at launch. It is a fact about the launch window and does not change once the window is closed (the module doc says so: `cohort_backfill.rs:1-40`). The held percentage is live, computed from in-memory balances.
+- **Re-scans.** A restore marks the stored bundler set stale and re-scans a launch window that closed days or weeks ago. 95 % of scans are for tokens older than 7 days. The result repeats 99.7 % of the time (8,174 of 8,185 same day; 1,211 of 1,214 next day).
+- **Never settles.** 1,197 tokens with no create row are re-scanned every 10 minutes (342 GB/day).
+- **Union merge.** The stored set is merged with each re-scan as a union and is never lowered. In a sample of 97 restores, the re-scan found fewer bundlers 45 times, the same 44 times and more 8 times (stored 2,294 against re-scan 10 in one case). The sniper rule changed on 2026-10-03 (window 5 → 2). So members found under an older rule stay for ever. Which set is right is UNKNOWN.
+- **Unknown skips the bot gate.** An unknown cohort skips the bot's cap (`bot_decision.rs:1090`, "not reconciled yet"), and the buy proceeds without the check. Measured on migration entry frames: 1 to 11 a day for reloaded cards, 0 to 4 a day for the others.
+
+**Recommended behaviour.**
+1. **Keep cohorts for tokens not seen born.** There is a real consumer (bot caps, card and terminal percentages, filters).
+2. **A cohort is a stored fact, computed once per token and rule version** from the token's canonical launch-window trades. A restore, eviction or reload reads the stored row and never re-scans. This removes the A and B classes.
+3. **Recompute only when its inputs change.**
+   - A repair writer inserts rows into that token's launch window. This is the same written-cell signal as R1-R2 V1.
+   - The rule changes. That triggers one bounded re-derivation per rule version.
+   Never periodically, and never by union with an earlier rule's result. The stored row says which rule produced it (`sniper_window` already does).
+4. **First-time reconstruction stays, once.** Use ClickHouse over the bounded launch window when the rows exist, else the existing RPC fallback. If neither can determine it, store a durable "cannot be determined" verdict rather than retrying every 10 minutes. This removes the D class.
+5. **Unknown is explicit and never passes a cap silently.** Same principle as R4: unknown means do not buy on this frame. The same skip-on-unknown pattern exists for `top10_pct` and `dev_holdings`; this decision covers the cohort caps and notes those two for their own question.
+
+**Why.** Membership is immutable, so re-deriving it is pure waste. The stored row is the authoritative source the system already writes but does not trust (cause T3). Exactness comes from recomputing on the events that can change the answer, not from re-scanning on a timer. The union merge and the skip-on-unknown gate are correctness defects regardless of cost.
+
+**Implementation direction.**
+- **Upstream (indexer):** trust the stored cohort on restore; event-driven recompute; durable "cannot be determined"; replace the union merge with a rule-versioned replace.
+- **Bot:** unknown cohort means do not buy on this frame.
+- **Reused:** `pulse.cohorts` as it is.
+- **Query:** the bundle re-scan is removed for stored cohorts; the first-time scan stays bounded to the launch window.
+- **Schema:** none expected. The verdict and rule version fit the existing row (`anchored`, `sniper_window`); confirmed in step 5.
+
+**Expected impact (ESTIMATE from measured rates).**
+
+| | Today | After |
+|---|---:|---:|
+| Bundle re-scans of stored cohorts (A, B) | 1.31 TB/day, 9,621 tokens | 0 |
+| Never-settling re-scans (D) | 0.34 TB/day | one attempt per token, then 0 |
+| First-time reconstruction (C, E) | ~0.06 TB/day | same |
+| Stored read-back on restore | 0.18 TB/day, 19,182 calls | same or less (KEEP) |
+| Bot buys with an unknown cohort cap | ~1 to 15 migration frames/day pass unchecked | 0 |
+| Cohort sets mixing rule versions | yes, never lowered | one rule version per stored row |
+| Schema / query / upstream | | none / re-scan removed / indexer + bot |
+
+**Remaining dependencies.**
+- `cohort_birth` raw first-trade probe (1.45 TB/day) runs because `CH_ZERO_AUTHORITATIVE=0`: question 7.
+- The transfers airdrop scan (0.16 TB/day, verdict REMOVE until transfers are complete) depends on question 11, which is skipped.
+- Card eviction and reload (cause T2) is what wipes `seen_create`. It is not changed here.
+- The one-time re-derivation of stored cohorts under the current rule (to clear older-rule members) is sized in step 8.
 
 ---
 
