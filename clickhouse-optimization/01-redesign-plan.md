@@ -122,7 +122,7 @@ Each step has inputs we already hold, the gap to close, one output file, and a d
 5. Root cause: does it exist to repair, verify or rediscover something another part of the system got wrong or already knows? If yes, name that cause and how often it fires.
 6. Verdict, one of: **KEEP** (ClickHouse, raw or rollup), **PRECOMPUTE** (rollup or value maintained at write time), **MOVE** (memory or Redis), **ELIMINATE-ROOT-CAUSE** (fix upstream, retire the query), **ELIMINATE-REDUNDANT** (another table already answers it), **BOUND** (legitimate but unbounded today).
 
-**Output.** `redesign/01-workload-map.md`: one row per family with the brief's eleven columns, and a short evidence note per verdict. Product answers that code cannot give are collected in §9 and asked once.
+**Output.** `workload-map.md` (program folder): one row per family with the brief's eleven columns, and a short evidence note per verdict. Product answers that code cannot give are collected in §9 and asked once.
 
 **Done when.** Every in-scope family has a verdict with evidence, the verdicts add up to a per-lane read forecast, and the open product questions are answered or explicitly parked.
 
@@ -201,7 +201,7 @@ All in `architect/clickhouse-optimization/redesign/`.
 | Brief deliverable | File | Produced by |
 |---|---|---|
 | (the brief) | `00-BRIEF.md` | done |
-| 2. Workload map | `01-workload-map.md` | A1 |
+| 2. Workload map | `../workload-map.md` (top of the program folder, as Anand's Step 1 instruction names it) | A1 |
 | (access patterns) | `02-access-patterns.md` | A2 |
 | (schema diagnosis) | `03-schema-diagnosis.md` | A3 |
 | 3. Table-by-table redesign | `04-target-model.md` | A4 |
