@@ -1,0 +1,50 @@
+### SQL (2026-10-06T18:34:10Z):
+SELECT table, countIf(event_type='NewPart') AS new_parts_1h, countIf(event_type='MergeParts') AS merges_1h, sumIf(rows, event_type='NewPart') AS new_rows_1h, round(new_rows_1h/greatest(new_parts_1h,1)) AS rows_per_part FROM system.part_log WHERE event_date >= today()-1 AND event_time >= now()-INTERVAL 1 HOUR AND database='pulse' GROUP BY table ORDER BY new_parts_1h DESC LIMIT 15
+--- output:
+    ┌─table──────────────┬─new_parts_1h─┬─merges_1h─┬─new_rows_1h─┬─rows_per_part─┐
+ 1. │ token_completeness │         1736 │       560 │        6860 │             4 │
+ 2. │ mint_price_summary │          786 │       163 │      190960 │           243 │
+ 3. │ trades             │          786 │       170 │     1125032 │          1431 │
+ 4. │ candles_1m         │          786 │       154 │      195927 │           249 │
+ 5. │ trader_pnl_daily   │          786 │       171 │      954500 │          1214 │
+ 6. │ mint_daily         │          786 │       164 │      190960 │           243 │
+ 7. │ candles_usd_1m     │          786 │       148 │      195927 │           249 │
+ 8. │ candles_1s         │          786 │       158 │      388347 │           494 │
+ 9. │ candles_usd_1s     │          786 │       172 │      388347 │           494 │
+10. │ candles_q_1s       │          782 │       436 │       40214 │            51 │
+11. │ candles_q_1m       │          782 │       241 │       25302 │            32 │
+12. │ transfers          │          738 │       176 │      205596 │           279 │
+13. │ pools              │          724 │       129 │      234379 │           324 │
+14. │ trades_unpriced    │          721 │       277 │       40169 │            56 │
+15. │ holder_book_meta   │          721 │       673 │       22842 │            32 │
+    └────────────────────┴──────────────┴───────────┴─────────────┴───────────────┘
+
+### SQL (2026-10-06T18:34:12Z):
+SELECT countIf(event_type='NewPart') AS all_new_parts_1h, countIf(event_type='MergeParts') AS all_merges_1h FROM system.part_log WHERE event_date >= today()-1 AND event_time >= now()-INTERVAL 1 HOUR
+--- output:
+   ┌─all_new_parts_1h─┬─all_merges_1h─┐
+1. │            25461 │          9286 │
+   └──────────────────┴───────────────┘
+
+### SQL (2026-10-06T18:34:14Z):
+SELECT name FROM system.tables WHERE database='pulse' AND engine='MaterializedView' AND has(dependencies_table, 'trades') OR (database='pulse' AND engine='MaterializedView' AND create_table_query LIKE '%FROM pulse.trades%')
+--- output:
+   ┌─name────────────────┐
+1. │ candles_1s_mv       │
+2. │ candles_q_1s_mv     │
+3. │ candles_usd_1s_mv   │
+4. │ mint_daily_mv       │
+5. │ trader_pnl_daily_mv │
+   └─────────────────────┘
+
+# Reading (2026-10-06 ~18:34Z):
+# pulse.trades: 786 inserts/h (one per ~4.6 s), 1,431 rows per insert. Each insert also writes a part into every table
+# fed from it: candles_1s, candles_usd_1s, candles_q_1s, mint_daily, trader_pnl_daily (5 MVs on trades, MEASURED above)
+# and their cascades candles_1m, candles_usd_1m, candles_q_1m, mint_price_summary: ~10 new parts per trade insert,
+# ~7,860 of the 25,461 new parts/h on the whole server, plus ~1,700 merges/h for those tables.
+# A 1 s batch (the code default) would mean ~3,600 inserts/h, ~290 rows per insert, ~36,000 parts/h from the trade
+# pipeline alone (ESTIMATE, linear), i.e. the server's total new parts roughly x2.1, merges up by a similar factor.
+# ft-1 measured the same change the other way: 1 s -> 5 s cut pulse.* new parts/h 35,844 -> 14,426 and merges
+# 17,390 -> 6,124 (clickhouse.rs:924-930 comment, 2026-09-19).
+# No user or bot decision reads trades within 5 s of the block (survey: bots have no ClickHouse; chart and tape fill
+# the unflushed seconds from RAM; only chart bubbles and the own avg-entry line wait on ClickHouse).
