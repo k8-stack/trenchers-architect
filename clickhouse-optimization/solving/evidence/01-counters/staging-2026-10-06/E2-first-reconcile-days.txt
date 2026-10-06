@@ -1,0 +1,17 @@
+2026-10-06T12:08:59.872870Z  INFO day reconciliation finished day=20260929 owner="live_mv" fp="not_tracked" clean=true cells_agree=83801 cells_disagree=0 chunks=17 elapsed_secs=72.156292341
+2026-10-06T12:12:14.792278Z  INFO day reconciliation started day=20260930 watermark=25761773 owner="live_mv" fp_tracked=false chunks=17 due=6
+2026-10-06T12:12:39.053430Z  INFO day reconciliation finished day=20260930 owner="live_mv" fp="not_tracked" clean=true cells_agree=91061 cells_disagree=0 chunks=17 elapsed_secs=24.791185485
+2026-10-06T12:16:44.706374Z  INFO day reconciliation started day=20261001 watermark=25778858 owner="live_mv" fp_tracked=false chunks=18 due=5
+2026-10-06T12:17:22.368172Z  INFO day reconciliation finished day=20261001 owner="live_mv" fp="not_tracked" clean=true cells_agree=93745 cells_disagree=0 chunks=18 elapsed_secs=38.309453061
+2026-10-06T12:17:42.069151Z  INFO DBC launch-price reconcile pass scanned=1 seeded=0 enqueued=0 no_shell=1 resolve_enqueued=1 shells_len=35
+===
+73	73	0	10.18 GiB	101191405	197.70 MiB	3.8	111.1
+
+[exited with code 0]
+### staging query_log, shape counters_reconcile, 2026-10-06T12:20:40Z
+SELECT toYYYYMMDD(event_time) d, count() q, formatReadableSize(sum(read_bytes)) rb, sum(read_rows) rr, formatReadableSize(max(memory_usage)) peak, round(max(query_duration_ms)/1000,1) max_s FROM system.query_log WHERE event_date=today() AND event_time > now() - INTERVAL 40 MINUTE AND type='QueryFinish' AND log_comment LIKE '%counters_reconcile%' GROUP BY d
+20261006	73	10.18 GiB	101191405	197.70 MiB	3.8
+SELECT toYYYYMMDD(block_time) d, count() FROM pulse.trades WHERE toYYYYMMDD(block_time) IN (20260929,20260930,20261001) GROUP BY d ORDER BY d
+20260929	14396700
+20260930	17120922
+20261001	17348346
