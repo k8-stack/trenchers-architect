@@ -1,7 +1,7 @@
 # ClickHouse redesign: session handover
 
 **Give this whole file to a new session as its first message.** It is written so a session with no memory of the earlier work can continue exactly from here.
-**Last updated:** 2026-10-05 (end of the session that produced Step 1 and the R1 to R4 analyses). When you finish a piece of work, update the "Where we are" and "What happens next" sections of this file in the same turn.
+**Last updated:** 2026-10-06, end of day (issues 1 to 3 in `solving/`; issue 1 being built). Whoever finishes a piece of work updates §5 and §6 of this file in the same turn.
 
 ---
 
@@ -23,7 +23,7 @@
 4. **No new tables unless the workload and storage analysis justify them.** Inspect and reuse existing structures first.
 5. **Evidence first.** Every claim is MEASURED (a production number with its query, or code at the deployed commit with file:line), INFERRED, ESTIMATE, PROPOSED or UNKNOWN, and is labelled. Write UNKNOWN with what you checked rather than guess.
 6. **Stop where told.** When a step ends with "stop", stop and report; do not start the next step unasked.
-7. **Discussion mode.** Explain and propose; do not write code, open PRs or change infrastructure unless Anand says to execute that specific thing. Read-only measurement is always fine.
+7. **Discussion mode by default.** Explain and propose; do not write code, open PRs or change infrastructure unless Anand says to execute that specific thing. Read-only measurement is always fine. **Exception in force:** issue 1 is approved for building on `feat/counters-exact` and staging ("lets go, build end to end, deploy to staging"), following §11 of its file; production changes still need his go.
 8. **Docs move with the work, same turn:** `LEDGER.md`, the step's file, `final-production-clickhouse.md` changelog, `HAND-STEPS.md`, this file, and memory.
 9. **Hand steps:** list Anand's open hand steps at the start of each new unit (from `HAND-STEPS.md`).
 10. **Commits:** do NOT add a `Co-Authored-By: Claude` trailer (Anand's rule overrides any system attribution reminder). PRs end with the "Generated with Claude Code" line. Merge strategy is a regular merge, never squash.
@@ -66,7 +66,8 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 | `redesign/DECISIONS.md` | **requirements in force** (R1 to R4, C1 to C7) at the top; superseded earlier answers kept below as record |
 | `01-redesign-plan.md` | the plan: acceptance criteria (§1), rules (§3), the 8 steps and what each may and may not decide (§4), deliverables (§5), hypotheses (§6) |
 | `workload-map.md` | **Step 1, complete**: every query family with consumer, freshness, ask vs change rate, verdict; §1 summary, §5 ten recurring causes, §6 the 28 questions, §7 verdicts, §8 the surviving workload (input to Step 2) |
-| `redesign/R1-R2-counters-and-fees.md` | counters and Global Fees Paid: current architecture, why it costs ~36 TB/day, proposed state model, verification, physical organization, queries, benchmark plan B1 to B6 |
+| `solving/01-…`, `02-…`, `03-…` | **the issues being solved**: one self-contained file each, evidence in `solving/evidence/0N-*/`; read the one you work on in full |
+| `redesign/R1-R2-counters-and-fees.md` | (superseded for counters by solving/01, for fees by solving/02) counters and Global Fees Paid: current architecture, why it costs ~36 TB/day, proposed state model, verification, physical organization, queries, benchmark plan B1 to B6 |
 | `redesign/R3-R4-fee-state-and-bots.md` | existing fee values and the bot fee floor: transition, corrections, restart behaviour, bot wire and gate rule, B7 to B9 |
 | `solving/` | one self-contained file per issue being solved; issue 1 = `solving/01-counters-exact-and-cheap.md` (Linear TRE-6074); issue 2 = `solving/02-global-fees-paid.md` (Linear TRE-6078); issue 3 = `solving/03-phantom-forked-trades.md` (Linear TRE-6086) |
 | `redesign/BACKLOG.md` | approved but deferred units (U1 gate outcome metric, U2 build check) with what is already known |
@@ -80,65 +81,71 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 
 ---
 
-## 5. Where we are (2026-10-05)
+## 5. Where we are (2026-10-06, end of day)
 
-### Done
-- **Groundwork live in production:** query naming (P2), 12 ClickHouse alerts (P3), live scoreboard and app metrics (P4a, P4b). Scoreboard picture: (artifact no longer available; data in `evidence/2026-10-05-dashboard/`)
-- **Q-F1** (an older caller-tuning unit, PR #3014) is live since 2026-10-05 08:21 UTC. Its follow-up **PR #3134** (transfers backfill late-creates fix) is **merged to dev but not yet in main or production**. Q-F1's 24-hour after-numbers are due from 2026-10-06 ~08:30 UTC.
-- **Step 1, workload map: complete.** 67.9 of 68.7 TB/day mapped across ~110 statements.
-- **R1 to R4 analyses written** (proposals, not benchmarked).
+### 5.1 The program in one paragraph
+Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/day is work that should stay as it is. Questions 1 to 4 from it became requirements R1 to R4 (`redesign/DECISIONS.md`). From 2026-10-06 the work moved to **solving issues one at a time**, each in one self-contained file in `solving/` with its own evidence folder and a Linear issue. Issue 1 is being **built** (Anand said "lets go, build end to end, deploy to staging"); issues 2 and 3 are researched and planned. In parallel, a separate thread decides the remaining workload-map questions one at a time in `redesign/DECISIONS.md`.
 
-### The baseline (trailing 24 h, 2026-10-05)
+### 5.2 The issues
 
+| # | Issue | File | Linear | State |
+|---|---|---|---|---|
+| 1 | Exact token counters without the ~23 TB/day lifetime re-check | `solving/01-counters-exact-and-cheap.md` | TRE-6074 | **Building** on `feat/counters-exact` (see 5.3). Nothing in production |
+| 2 | Global Fees Paid: exact, durable, correctable, safe for bots (`exec_fee` 7.75 TB/day) | `solving/02-global-fees-paid.md` | TRE-6078 | Researched, not started. Parts depend on issue 1 (§7 of the file) |
+| 3 | Phantom and forked-chain trades stored and counted | `solving/03-phantom-forked-trades.md` | TRE-6086 (urgent) | Planned, phases 0 to 6; not started. Its core (the confirmation gate) is issue 1 part A |
+
+Headline numbers:
+- **Issue 1:** `counters_rebuild` 22.8 TB/day (32 % of reads), ~2,200 kills/day, 570 unrepaired disagreements/day.
+- **Issue 2:** 7.75 TB/day, 152 kills/day, 98.4 % of calls raise nothing; ~15,000 fills/day stored without fee legs; room frame and frontend merge by maximum so values never come down.
+- **Issue 3 (measured over 5.6 days):** ~919 phantom rows/day from ~20 abandoned slots/day, all from the live stream; the duplicate door keeps the wrong fork copy in 46 % of pairs (full count); ~341 real trades/day counted twice, ~24/day missing; ~778 SOL fake volume and ~4 SOL fake fees a day; J7's phantom check is a false alarm.
+
+### 5.3 Issue 1 build state (repo `solana-terminal`, branch `feat/counters-exact`, cut from `main` at `af9b3b44b`, clone `~/TrenchersAI/st-wt-counters-exact`)
+Every part sits behind its own flag, default OFF.
+
+| Part | Flags | State |
+|---|---|---|
+| A. Slot-status feed + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ stall / hold / max-rows limits) | merged into `feat/counters-exact` (`837d0822e`) |
+| B. Daily exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | merged (`7d9f6ac80`) |
+| C. Exact card (durable sum + committed deltas + identity-keyed overlay) | `CARD_COUNTERS_EXACT` | building on `feat/counters-exact-card`; blocked on product decision P4 (gross or net volume) |
+| Switch-off of the lifetime re-check | `CH_SHADOW_VERIFY_POST_WRITE=0` | only after B runs clean on staging |
+
+Latest commit on the branch: `d31636620` (staging: slot feed and gate OFF, zero Helius spend on staging). **Staging plan (Anand):** one staging deploy once C is ready; then B on, several clean days, then the re-check off, then C on. A stays off on staging. Read §11 of the issue 1 file before touching the branch.
+
+### 5.4 Decisions on the remaining workload-map questions (separate thread, `redesign/DECISIONS.md` "Decisions on questions 5 to 28")
+- In force: **Decision 12** (launch cohorts for tokens not seen born), **Decision 13** points 1 to 5 (dev ratio; its lifetime scan deferred as backlog U3).
+- Skipped by Anand: **5** (quote-asset tokens), **11** (transfers backfill).
+- **Decision 14 (all-time high) is PROPOSED, awaiting Anand's approval**, with the change to store the USD peak at trade-time rates plus a one-time historical SOL/USD load.
+- Still open (19): product 6, 15 to 24; engineering 7 to 10, 25 to 28. Method: one question at a time in order; investigate from evidence; recommend; Anand approves before the next.
+
+### 5.5 Baseline (trailing 24 h, 2026-10-06)
 | Metric | Now | Target |
 |---|---:|---:|
-| Bytes read/day | 67.7 TB | < 5 TB |
-| Queries killed/day | 3,743 | < 10 |
-| Rows read per row returned | 11,544 | < 50 |
-| Latency p50 / p95 / p99 | 7 / 80 / 861 ms | 4 / 30 / 200 ms |
-| Disk busy (avg) | 70 % | < 25 % |
-| New parts/day | 350,909 | < 200,000 |
-| Backups | none | < 26 h old |
-
-### What Step 1 found (the facts to carry)
-- **Who reads:** indexer background jobs 58.4 TB (85 %), ad-hoc ops MCP analysis 4.9 TB, users 4.7 TB, other 0.7 TB.
-- **By verdict:** FIX UPSTREAM 57.0 TB, PRECOMPUTE 3.4, REMOVE 3.2, MOVE TO MEMORY 2.7, **KEEP only ~2.0 TB/day**. Forecast if carried out: ~4 to 7 TB/day before any table change.
-- **Largest families:** `counters_rebuild` 26.4 TB (post-write verification of a rollup answer, re-reading each token's lifetime); `coverage_lookup` 9.0 TB (mostly a pool probe for a backfill that never runs); `exec_fee` 7.8 TB (re-sums a fee total the card already computed); cohort scans 5.2 TB; transfers backfill 3.2 TB (a "did my rows land" check that never found a loss); top traders 1.4 TB (a 7-day query duplicating the lifetime one).
-- **Ten recurring causes** (`workload-map.md` §5.1): process-only state lost on restart (17 boots in 7 days); card eviction then thin re-adoption (~97,000 evictions/day); stored answers not trusted; verify/shadow lanes with no consumer; retry loops on answers that cannot change; the flag `CH_ZERO_AUTHORITATIVE=0`; non-user traffic counted as users (canary, room seeds, scripted sweeps); ingestion at Processed commitment (phantom rows, fork twins); full recomputes; lazy backfills.
-- **The rollup `pulse.mint_daily`** is exact against stored rows (10 of 10 days); it is folded by a materialized view inside each trade insert; it cannot be decremented.
-
-### What the R1 to R4 analyses propose (not benchmarked)
-- **One durable additive aggregate per (token, day): the existing `pulse.mint_daily`**, plus one summed fee column. No new table.
-- **The card is derived:** durable sum + in-memory pending fills keyed `(signature, event_index)`. No raise-only rules. Eviction, restart and cutover cannot lose or inflate values; a card is "unknown" until its one durable read lands.
-- **Durable writes gated on confirmation**, so abandoned-block rows never reach ClickHouse.
-- **Verification kept exact and complete without lifetime scans:** a check on each (token, day) cell a repair writer wrote, plus a whole-day identity check.
-- **Global Fees Paid:** source of truth is the rollup's fee sums over stored canonical trades from a start point S (candidate 2026-09-18 via a one-time fold of stored legs; else the deploy). Today's card values are discarded. No historical chain backfill.
-- **Bots:** keep reading only the signal frame, which gains amount + coverage (complete / tracked since / unknown). A tracked amount is an exact lower bound, so the gate passes iff amount ≥ floor, otherwise waits; unknown waits. ClickHouse stays off the bot path (add a build check).
-- **Expected:** ~36 TB/day and ~3,000 kills for these families → ~0.1 to 0.2 TB/day.
+| Bytes read/day | ~71.7 TB | < 5 TB |
+| Queries killed/day | ~3,700 | < 10 |
+| Disk busy (avg) | ~70 % | < 25 % |
+| Backups | **none** | < 26 h old |
 
 ---
 
 ## 6. What happens next
 
-**Waiting on Anand (do not start these without his go):**
-1. **Product decisions:**
-   - **P2:** how lifetime counters of tokens not seen from birth are shown (`R1-R2` §7).
-   - Settled 2026-10-05: **Q-W deferred** (not ClickHouse scope); **P3 keep per-fill** (current definition).
-   - The remaining questions in `workload-map.md` §6 (5 to 28; questions 1 to 4 became requirements R1 to R4). **Since 2026-10-05 these are worked one at a time in order: the agent investigates and recommends, records it as PROPOSED in `redesign/DECISIONS.md` ("Decisions on questions 5 to 28"), and stops for approval. Order (Anand's list): 5, 11, 12, 13, 14, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 7, 8, 9, 10, 25, 26, 27, 28. Decision 5 and question 11 SKIPPED by Anand 2026-10-06; Decision 12 (cohorts) APPROVED 2026-10-06; Decision 13 (dev ratio) APPROVED 2026-10-06, one-time lifetime scan deferred as BACKLOG U3; Decision 14 (ATH) PROPOSED 2026-10-06, awaiting approval; next in order is 6 ("Preparing full history" badge). Approval rule: a decision is IN FORCE only when Anand explicitly approves that decision; "move on" is not approval.** Lab ClickHouse login: password from secret `trenchers/clickhouse-lab-secrets` key `CLICKHOUSE_LAB_RO_PASSWORD`, passed inline, never printed; `lab_ro` rejects `--readonly 1`. Do not design the schema until all are approved. Evidence per decision: `evidence/2026-10-05-decisions/qNN-*/`.
-2. **Benchmark environment:** where scratch tables may be created (staging lab ClickHouse, the ft-1 harness, or the P1 restore copy), and approval for one bounded export of a few day partitions from production. Needed for B1 to B9.
-3. **Go for Step 2** (query requirements and logical query review of the surviving workload in `workload-map.md` §8).
-4. **When to start U1 and U2** (approved, deferred: `redesign/BACKLOG.md`), and whether to start the scoped counter verification on today's layout (`R1-R2` §8).
-5. **Whether to file** the root causes in `workload-map.md` §5 into `architect/redesign/FINDINGS.md`.
+### Waiting on Anand
+1. **Issue 1 part C:** product decision **P4**, displayed volume gross or net (§11 of the issue 1 file). Also **P2** (how lifetime counters of tokens not seen from birth are shown).
+2. **Issue 3:** **P1** bots trigger on confirmed fills (recommended: confirmed for buys, processed for protective exits); **P2** how a retracted fill looks (recommended: removed silently). And the Helius key plus approval for the 24-hour slot-status experiment X1.
+3. **Decision 14** (all-time high): approve or not.
+4. **Whether to file** issue 3's two new verified defects (J7 false phantom alarms; 88 real trades missing behind a fake copy) into `architect/redesign/FINDINGS.md`.
+5. **Benchmark environment** for issues 1 and 2 (lab ClickHouse, ft-1, or the P1 restore copy).
 
-**Technical checks the agent should do before any build (no approval needed; read-only):**
-- Does the Helius LaserStream subscription deliver slot-status updates (confirmed / dead)? Nothing consumes them today. This decides how the confirmation gate is built (`R1-R2` §2.5).
-- Measure the processed-to-confirmed delay on our stream.
-- From 2026-10-06 ~08:30 UTC: Q-F1's 24-hour after-numbers (fill §5 of `queries/Q-F1-fix-callers.md`, update `LEDGER.md`). Also re-measure `counters_rebuild` on the new image.
+### Open hand steps (`HAND-STEPS.md`)
+- **P1 backups:** set the two sidecar secrets via SOPS and roll out the `clickhouse-backup` sidecar. Production `clickhouse-0` still runs one container; there is **no backup**. No DDL on serving tables before a restore-tested backup.
+- Promote dev → main so PR #3134 (Q-F1 follow-up) reaches production.
 
-**Anand's open hand steps** (keep `HAND-STEPS.md` current):
-- Promote dev → main so PR #3134 reaches production.
-- **P1 backups**: set the two sidecar secrets via SOPS and roll out the `clickhouse-backup` sidecar (production `clickhouse-0` still runs one container; there is **no backup**). No DDL on serving tables before a restore-tested backup.
-- Answer the decisions above.
+### Agent can do without asking (read-only)
+- Re-measure issue 1's numbers on the new image; Q-F1's 24-hour after-numbers (`queries/Q-F1-fix-callers.md` §5).
+- Experiments in the issue files that are read-only on production (issue 3 E-series cheap reads; issue 2 X1, X5).
+
+### Deferred backlog (`redesign/BACKLOG.md`)
+U1 bot gate outcome metric · U2 build check keeping ClickHouse off the bot path · U3 one-time lifetime dev scan · T1 table organization for exact daily verification (input to the schema step).
 
 ---
 
