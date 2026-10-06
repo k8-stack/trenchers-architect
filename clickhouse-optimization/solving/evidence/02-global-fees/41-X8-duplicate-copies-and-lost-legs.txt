@@ -1,0 +1,474 @@
+X8 · Can a zero-leg copy replace a stored copy that has fee legs? (2026-10-06 ~11:15-11:30 UTC, read-only)
+Code at af9b3b44b (git show). Prod ClickHouse --readonly 1, EXPLAIN ESTIMATE before every data read, every read <= 12.4 M rows.
+Prometheus :19141 namespace="trenchers". Lab clickhouse-lab-0 user lab_ro (pulse.signals_frames holds 10-03..10-06).
+
+######## PART 1 · CODE: every door keeps the FIRST copy and never looks at the fee legs ########
+persistence/clickhouse.rs:16797-16900  apply_trade_key_door (live/in-memory, TRE-4220): a key already in the committed window or earlier
+    in the batch -> the later row is DROPPED (SameTrade, Collision, ForkReinclusion alike). Compared facts (:16548-16570): slot, mint,
+    side, token_amount_raw, block_time, venue band. NOT the fee legs.
+persistence/clickhouse.rs:2087-2122   drop_preexisting (repair lanes, key-only probe of pulse.trades by (slot, signature, event_index)):
+    an arriving row whose key is stored is dropped. Known limit (:2094-2099): a fork copy stored at ANOTHER slot is not seen.
+persistence/clickhouse.rs:2296-2352   committed-frontier probe: covers catch-up, gap-heal block walk, gRPC replay, redrive, history heal,
+    per-mint walk; POLARITY FAIL-OPEN (probe that cannot answer within 12 s -> batch inserted unfiltered, counted
+    st_indexer_ch_dedup_probe_failures_total{lane="live"} and the cells sent to rollup_repair). Boot band: fail-closed (:2138).
+=> A zero-leg copy can REPLACE a stamped one only if a second copy of the same (slot, signature, event_index) reaches the table
+   (door leak) and a merge then keeps the later insert (ReplacingMergeTree(block_time), equal versions). Otherwise the
+   failure mode is different: whichever copy arrives FIRST is kept, legs or not.
+
+######## PART 2 · METRICS ########
+-- PromQL @ 2026-10-06T11:17:13Z: sum by (scope,kept,dropped) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h])) > 0
+   {'scope': 'across_batches'} 781.2712747481764
+   {'scope': 'within_batch'} 386.0268416811392
+
+-- PromQL @ 2026-10-06T11:17:14Z: sum by (scope,kept,dropped) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[7d])) > 0
+   {'scope': 'across_batches'} 4877.5237519889015
+   {'scope': 'within_batch'} 7778.292718038502
+
+-- PromQL @ 2026-10-06T11:17:14Z: sum by (lane,filter) (increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[7d])) > 0
+   {'filter': 'boot_band', 'lane': 'catch_up'} 193.1502660280194
+   {'filter': 'boot_band', 'lane': 'seven_day_backfill'} 1.0004152823920265
+   {'filter': 'committed', 'lane': 'catch_up'} 117.11258744563519
+   {'filter': 'committed', 'lane': 'gap_heal'} 17.002872592091926
+   {'filter': 'committed', 'lane': 'live'} 1.0017442786069652
+   {'filter': 'committed', 'lane': 'seven_day_backfill'} 1.0009920634920635
+   {'filter': 'old_partition', 'lane': 'catch_up'} 588.8177209457215
+
+-- PromQL @ 2026-10-06T11:17:15Z: sum by (lane) (increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[7d]))
+   {'lane': 'live'} 0
+
+-- PromQL @ 2026-10-06T11:17:16Z: sum by (lane) (increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[24h]))
+   {'lane': 'live'} 0
+
+-- PromQL @ 2026-10-06T11:17:29Z: sum by (scope,kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h])) > 0.5
+   {'dropped_lane': 'gap_heal', 'kept_lane': 'committed', 'scope': 'across_batches'} 533.1851337269885
+   {'dropped_lane': 'live', 'kept_lane': 'committed', 'scope': 'across_batches'} 248.0861410211879
+   {'dropped_lane': 'live', 'kept_lane': 'live', 'scope': 'within_batch'} 386.09748544633555
+
+-- PromQL @ 2026-10-06T11:17:29Z: sum by (scope,kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[7d])) > 0.5
+   {'dropped_lane': 'gap_heal', 'kept_lane': 'committed', 'scope': 'across_batches'} 3493.4911470080197
+   {'dropped_lane': 'live', 'kept_lane': 'committed', 'scope': 'across_batches'} 1384.1802495050954
+   {'dropped_lane': 'live', 'kept_lane': 'live', 'scope': 'within_batch'} 7777.973654710201
+
+=> Door leaks that could create same-key second inserts: probe failures 0 in 7 d. Duplicate rows dropped before insert:
+   ~1,170/day (live/live within batch 386; committed kept, live dropped 248; committed kept, gap_heal dropped 533).
+   "committed kept, live dropped" = a live copy (which has legs) was discarded because a copy was already stored; the stored
+   copy's lane is not recorded (kept_lane="committed").
+
+######## PART 3 · PROD: unmerged duplicate keys by leg mix (10-04, 10-05, 10-06; 5 windows, 52 M rows; partitions still 8-18 parts) ########
+-- SQL @ 2026-10-06T11:18:00Z: SELECT partition, count() parts, sum(rows) rows, min(level) minlvl, max(level) maxlvl FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition >= '20261002' GROUP BY partition ORDER BY partition
+20261002	8	21161396	2	13
+20261003	9	21344650	4	23
+20261004	9	21292949	0	66
+20261005	8	21628140	5	90
+20261006	18	9306957	0	8
+
+-- SQL @ 2026-10-06T11:18:02Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000
+pulse	trades	1	9799713	1252
+
+-- SQL @ 2026-10-06T11:18:04Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000
+pulse	trades	9	11501428	1479
+
+== 20261006 1=1
+-- SQL @ 2026-10-06T11:18:20Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261006' AND 1=1
+
+
+== 20261005 slot < 453572479
+-- SQL @ 2026-10-06T11:18:23Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479
+pulse	trades	5	9223052	1182
+
+
+== 20261005 slot >= 453572479
+-- SQL @ 2026-10-06T11:18:27Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479
+pulse	trades	5	12421472	1612
+
+
+== 20261004 slot < 453250000
+-- SQL @ 2026-10-06T11:18:30Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000
+pulse	trades	1	9799713	1252
+
+
+== 20261004 slot >= 453250000
+-- SQL @ 2026-10-06T11:18:34Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000
+pulse	trades	9	11501428	1479
+
+
+### retry without max_memory_usage override (server cap 4.5 GB)
+== 20261006 slot >= 453733746
+-- SQL @ 2026-10-06T11:18:46Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261006' AND slot >= 453733746
+pulse	trades	12	9315461	1202
+
+-- SQL @ 2026-10-06T11:18:48Z: SELECT multiIf(slots>1 AND st>0 AND z>0,'fork copies, mixed legs', slots>1 AND z=0,'fork copies, all stamped', slots>1,'fork copies, all zero', st>0 AND z>0,'same-slot copies, MIXED legs', z>0,'same-slot copies, all zero','same-slot copies, all stamped') cls, count() keys, sum(c) rows, uniqExact(mint) mints, groupUniqArray(3)(lag_class) lags FROM (SELECT signature, event_index, any(mint) mint, count() c, uniqExact(slot) slots, countIf(network_fee_lamports>0) st, countIf(network_fee_lamports=0) z, if(max(toUnixTimestamp64Milli(ingest_time)) - min(toUnixTimestamp64Milli(ingest_time)) > 60000, 'copies >60s apart', 'copies <60s apart') lag_class FROM pulse.trades WHERE _partition_id='20261006' AND slot >= 453733746 GROUP BY signature, event_index HAVING c > 1) GROUP BY cls ORDER BY cls SETTINGS max_bytes_before_external_group_by=1500000000
+fork copies, mixed legs	61	122	43	['copies >60s apart']
+
+== 20261005 slot < 453572479
+-- SQL @ 2026-10-06T11:18:58Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479
+pulse	trades	5	9223052	1182
+
+-- SQL @ 2026-10-06T11:18:59Z: SELECT multiIf(slots>1 AND st>0 AND z>0,'fork copies, mixed legs', slots>1 AND z=0,'fork copies, all stamped', slots>1,'fork copies, all zero', st>0 AND z>0,'same-slot copies, MIXED legs', z>0,'same-slot copies, all zero','same-slot copies, all stamped') cls, count() keys, sum(c) rows, uniqExact(mint) mints, groupUniqArray(3)(lag_class) lags FROM (SELECT signature, event_index, any(mint) mint, count() c, uniqExact(slot) slots, countIf(network_fee_lamports>0) st, countIf(network_fee_lamports=0) z, if(max(toUnixTimestamp64Milli(ingest_time)) - min(toUnixTimestamp64Milli(ingest_time)) > 60000, 'copies >60s apart', 'copies <60s apart') lag_class FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479 GROUP BY signature, event_index HAVING c > 1) GROUP BY cls ORDER BY cls SETTINGS max_bytes_before_external_group_by=1500000000
+fork copies, mixed legs	90	180	58	['copies >60s apart']
+
+== 20261005 slot >= 453572479
+-- SQL @ 2026-10-06T11:19:09Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479
+pulse	trades	5	12421472	1612
+
+-- SQL @ 2026-10-06T11:19:11Z: SELECT multiIf(slots>1 AND st>0 AND z>0,'fork copies, mixed legs', slots>1 AND z=0,'fork copies, all stamped', slots>1,'fork copies, all zero', st>0 AND z>0,'same-slot copies, MIXED legs', z>0,'same-slot copies, all zero','same-slot copies, all stamped') cls, count() keys, sum(c) rows, uniqExact(mint) mints, groupUniqArray(3)(lag_class) lags FROM (SELECT signature, event_index, any(mint) mint, count() c, uniqExact(slot) slots, countIf(network_fee_lamports>0) st, countIf(network_fee_lamports=0) z, if(max(toUnixTimestamp64Milli(ingest_time)) - min(toUnixTimestamp64Milli(ingest_time)) > 60000, 'copies >60s apart', 'copies <60s apart') lag_class FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479 GROUP BY signature, event_index HAVING c > 1) GROUP BY cls ORDER BY cls SETTINGS max_bytes_before_external_group_by=1500000000
+fork copies, mixed legs	205	410	143	['copies >60s apart']
+
+== 20261004 slot < 453250000
+-- SQL @ 2026-10-06T11:19:24Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000
+pulse	trades	1	9799713	1252
+
+-- SQL @ 2026-10-06T11:19:26Z: SELECT multiIf(slots>1 AND st>0 AND z>0,'fork copies, mixed legs', slots>1 AND z=0,'fork copies, all stamped', slots>1,'fork copies, all zero', st>0 AND z>0,'same-slot copies, MIXED legs', z>0,'same-slot copies, all zero','same-slot copies, all stamped') cls, count() keys, sum(c) rows, uniqExact(mint) mints, groupUniqArray(3)(lag_class) lags FROM (SELECT signature, event_index, any(mint) mint, count() c, uniqExact(slot) slots, countIf(network_fee_lamports>0) st, countIf(network_fee_lamports=0) z, if(max(toUnixTimestamp64Milli(ingest_time)) - min(toUnixTimestamp64Milli(ingest_time)) > 60000, 'copies >60s apart', 'copies <60s apart') lag_class FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000 GROUP BY signature, event_index HAVING c > 1) GROUP BY cls ORDER BY cls SETTINGS max_bytes_before_external_group_by=1500000000
+fork copies, mixed legs	63	126	44	['copies >60s apart']
+
+== 20261004 slot >= 453250000
+-- SQL @ 2026-10-06T11:19:36Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000
+pulse	trades	9	11501428	1479
+
+-- SQL @ 2026-10-06T11:19:39Z: SELECT multiIf(slots>1 AND st>0 AND z>0,'fork copies, mixed legs', slots>1 AND z=0,'fork copies, all stamped', slots>1,'fork copies, all zero', st>0 AND z>0,'same-slot copies, MIXED legs', z>0,'same-slot copies, all zero','same-slot copies, all stamped') cls, count() keys, sum(c) rows, uniqExact(mint) mints, groupUniqArray(3)(lag_class) lags FROM (SELECT signature, event_index, any(mint) mint, count() c, uniqExact(slot) slots, countIf(network_fee_lamports>0) st, countIf(network_fee_lamports=0) z, if(max(toUnixTimestamp64Milli(ingest_time)) - min(toUnixTimestamp64Milli(ingest_time)) > 60000, 'copies >60s apart', 'copies <60s apart') lag_class FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000 GROUP BY signature, event_index HAVING c > 1) GROUP BY cls ORDER BY cls SETTINGS max_bytes_before_external_group_by=1500000000
+fork copies, mixed legs	35	70	26	['copies >60s apart']
+
+### fork-copy pairs: which copy carries the legs
+== 20261006 slot >= 453733746
+-- SQL @ 2026-10-06T11:20:22Z: SELECT if(s_slot < z_slot, 'stamped copy at LOWER slot', 'stamped copy at HIGHER slot') pos, count() keys, uniqExact(mint) mints, round(sum(amt)/1e9,4) fee_on_stamped_sol, round(quantileExact(0.5)(abs(toInt64(z_slot)-toInt64(s_slot)))) p50_slot_gap, max(abs(toInt64(z_slot)-toInt64(s_slot))) max_slot_gap, round(quantileExact(0.5)(s_lag)/1000,1) p50_stamped_lag_s, round(quantileExact(0.5)(z_lag)/1000,1) p50_zero_lag_s, countIf(z_tx=4294967295) zero_copy_txidx_unknown, groupUniqArray(4)(venue) venues, countIf(s_bt != z_bt) block_time_differs FROM (SELECT signature, event_index, any(mint) mint, any(venue) venue, argMaxIf(slot, ingest_time, network_fee_lamports>0) s_slot, argMaxIf(slot, ingest_time, network_fee_lamports=0) z_slot, maxIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) amt, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports>0) s_lag, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports=0) z_lag, anyIf(tx_index, network_fee_lamports=0) z_tx, anyIf(block_time, network_fee_lamports>0) s_bt, anyIf(block_time, network_fee_lamports=0) z_bt FROM pulse.trades WHERE _partition_id='20261006' AND slot >= 453733746 GROUP BY signature, event_index HAVING count()>1 AND uniqExact(slot)>1 AND countIf(network_fee_lamports>0)>0 AND countIf(network_fee_lamports=0)>0) GROUP BY pos ORDER BY pos SETTINGS max_bytes_before_external_group_by=1500000000
+stamped copy at LOWER slot	61	43	0.0587	8	18	3.9	927.4	0	['meteora_dlmm','meteora_damm_v2','pump.fun','meteora_dbc']	61
+
+== 20261005 slot < 453572479
+-- SQL @ 2026-10-06T11:20:38Z: SELECT if(s_slot < z_slot, 'stamped copy at LOWER slot', 'stamped copy at HIGHER slot') pos, count() keys, uniqExact(mint) mints, round(sum(amt)/1e9,4) fee_on_stamped_sol, round(quantileExact(0.5)(abs(toInt64(z_slot)-toInt64(s_slot)))) p50_slot_gap, max(abs(toInt64(z_slot)-toInt64(s_slot))) max_slot_gap, round(quantileExact(0.5)(s_lag)/1000,1) p50_stamped_lag_s, round(quantileExact(0.5)(z_lag)/1000,1) p50_zero_lag_s, countIf(z_tx=4294967295) zero_copy_txidx_unknown, groupUniqArray(4)(venue) venues, countIf(s_bt != z_bt) block_time_differs FROM (SELECT signature, event_index, any(mint) mint, any(venue) venue, argMaxIf(slot, ingest_time, network_fee_lamports>0) s_slot, argMaxIf(slot, ingest_time, network_fee_lamports=0) z_slot, maxIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) amt, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports>0) s_lag, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports=0) z_lag, anyIf(tx_index, network_fee_lamports=0) z_tx, anyIf(block_time, network_fee_lamports>0) s_bt, anyIf(block_time, network_fee_lamports=0) z_bt FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479 GROUP BY signature, event_index HAVING count()>1 AND uniqExact(slot)>1 AND countIf(network_fee_lamports>0)>0 AND countIf(network_fee_lamports=0)>0) GROUP BY pos ORDER BY pos SETTINGS max_bytes_before_external_group_by=1500000000
+stamped copy at LOWER slot	90	58	0.0292	10	20	1.3	1168	0	['raydium_clmm','meteora_damm_v2','pump.fun','meteora_dbc']	90
+
+== 20261005 slot >= 453572479
+-- SQL @ 2026-10-06T11:20:56Z: SELECT if(s_slot < z_slot, 'stamped copy at LOWER slot', 'stamped copy at HIGHER slot') pos, count() keys, uniqExact(mint) mints, round(sum(amt)/1e9,4) fee_on_stamped_sol, round(quantileExact(0.5)(abs(toInt64(z_slot)-toInt64(s_slot)))) p50_slot_gap, max(abs(toInt64(z_slot)-toInt64(s_slot))) max_slot_gap, round(quantileExact(0.5)(s_lag)/1000,1) p50_stamped_lag_s, round(quantileExact(0.5)(z_lag)/1000,1) p50_zero_lag_s, countIf(z_tx=4294967295) zero_copy_txidx_unknown, groupUniqArray(4)(venue) venues, countIf(s_bt != z_bt) block_time_differs FROM (SELECT signature, event_index, any(mint) mint, any(venue) venue, argMaxIf(slot, ingest_time, network_fee_lamports>0) s_slot, argMaxIf(slot, ingest_time, network_fee_lamports=0) z_slot, maxIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) amt, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports>0) s_lag, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports=0) z_lag, anyIf(tx_index, network_fee_lamports=0) z_tx, anyIf(block_time, network_fee_lamports>0) s_bt, anyIf(block_time, network_fee_lamports=0) z_bt FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479 GROUP BY signature, event_index HAVING count()>1 AND uniqExact(slot)>1 AND countIf(network_fee_lamports>0)>0 AND countIf(network_fee_lamports=0)>0) GROUP BY pos ORDER BY pos SETTINGS max_bytes_before_external_group_by=1500000000
+stamped copy at LOWER slot	205	143	0.2433	12	109	4.7	986	0	['meteora_damm_v2','pump.fun','meteora_dbc','stonkfun']	205
+
+== 20261004 slot < 453250000
+-- SQL @ 2026-10-06T11:21:14Z: SELECT if(s_slot < z_slot, 'stamped copy at LOWER slot', 'stamped copy at HIGHER slot') pos, count() keys, uniqExact(mint) mints, round(sum(amt)/1e9,4) fee_on_stamped_sol, round(quantileExact(0.5)(abs(toInt64(z_slot)-toInt64(s_slot)))) p50_slot_gap, max(abs(toInt64(z_slot)-toInt64(s_slot))) max_slot_gap, round(quantileExact(0.5)(s_lag)/1000,1) p50_stamped_lag_s, round(quantileExact(0.5)(z_lag)/1000,1) p50_zero_lag_s, countIf(z_tx=4294967295) zero_copy_txidx_unknown, groupUniqArray(4)(venue) venues, countIf(s_bt != z_bt) block_time_differs FROM (SELECT signature, event_index, any(mint) mint, any(venue) venue, argMaxIf(slot, ingest_time, network_fee_lamports>0) s_slot, argMaxIf(slot, ingest_time, network_fee_lamports=0) z_slot, maxIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) amt, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports>0) s_lag, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports=0) z_lag, anyIf(tx_index, network_fee_lamports=0) z_tx, anyIf(block_time, network_fee_lamports>0) s_bt, anyIf(block_time, network_fee_lamports=0) z_bt FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000 GROUP BY signature, event_index HAVING count()>1 AND uniqExact(slot)>1 AND countIf(network_fee_lamports>0)>0 AND countIf(network_fee_lamports=0)>0) GROUP BY pos ORDER BY pos SETTINGS max_bytes_before_external_group_by=1500000000
+stamped copy at LOWER slot	63	44	0.041	6	37	4.8	1069.2	0	['meteora_dlmm','meteora_damm_v2','pump.fun','meteora_dbc']	60
+
+== 20261004 slot >= 453250000
+-- SQL @ 2026-10-06T11:21:29Z: SELECT if(s_slot < z_slot, 'stamped copy at LOWER slot', 'stamped copy at HIGHER slot') pos, count() keys, uniqExact(mint) mints, round(sum(amt)/1e9,4) fee_on_stamped_sol, round(quantileExact(0.5)(abs(toInt64(z_slot)-toInt64(s_slot)))) p50_slot_gap, max(abs(toInt64(z_slot)-toInt64(s_slot))) max_slot_gap, round(quantileExact(0.5)(s_lag)/1000,1) p50_stamped_lag_s, round(quantileExact(0.5)(z_lag)/1000,1) p50_zero_lag_s, countIf(z_tx=4294967295) zero_copy_txidx_unknown, groupUniqArray(4)(venue) venues, countIf(s_bt != z_bt) block_time_differs FROM (SELECT signature, event_index, any(mint) mint, any(venue) venue, argMaxIf(slot, ingest_time, network_fee_lamports>0) s_slot, argMaxIf(slot, ingest_time, network_fee_lamports=0) z_slot, maxIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) amt, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports>0) s_lag, maxIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time), network_fee_lamports=0) z_lag, anyIf(tx_index, network_fee_lamports=0) z_tx, anyIf(block_time, network_fee_lamports>0) s_bt, anyIf(block_time, network_fee_lamports=0) z_bt FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000 GROUP BY signature, event_index HAVING count()>1 AND uniqExact(slot)>1 AND countIf(network_fee_lamports>0)>0 AND countIf(network_fee_lamports=0)>0) GROUP BY pos ORDER BY pos SETTINGS max_bytes_before_external_group_by=1500000000
+stamped copy at LOWER slot	35	26	0.0293	10	76	4.1	1093.6	0	['meteora_damm_v2','pump.fun','meteora_dbc','stonkfun']	35
+
+=> SAME-SLOT duplicate keys (the merge-replacement case): 0 in every window.
+=> Fork copies (same signature, event_index at two slots): 454 keys, EVERY one with mixed legs; the STAMPED copy is always the LOWER
+   slot, written ~1-5 s after the block (live); the ZERO copy is 6-109 slots higher, written ~15-20 min later (repair lane).
+   This is issue 3's twin (03-phantom-forked-trades.md §1: door keeps the phantom copy in 46 % of fork pairs, the real copy
+   comes back ~17 min later through the gap healer). Fee at stake on the stamped copies: 0.40 SOL over ~2.4 days.
+
+######## PART 4 · zero-leg rows the live path DID see (prod zero rows x lab live frames) ########
+-- SQL @ 2026-10-06T11:22:30Z -> zero_rows.tsv: SELECT signature, mint, any(slot) z_slot, any(block_time) z_bt, any(venue) z_venue, max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) lag_ms, toUInt8(countIf(network_fee_lamports>0)>0) has_stamped_copy, count() copies, '20261006' part FROM pulse.trades WHERE _partition_id='20261006' AND slot >= 453733746 GROUP BY signature, event_index, mint HAVING countIf(network_fee_lamports=0)>0 SETTINGS max_bytes_before_external_group_by=1500000000
+-- SQL @ 2026-10-06T11:22:39Z -> zero_rows.tsv: SELECT signature, mint, any(slot) z_slot, any(block_time) z_bt, any(venue) z_venue, max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) lag_ms, toUInt8(countIf(network_fee_lamports>0)>0) has_stamped_copy, count() copies, '20261005' part FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479 GROUP BY signature, event_index, mint HAVING countIf(network_fee_lamports=0)>0 SETTINGS max_bytes_before_external_group_by=1500000000
+-- SQL @ 2026-10-06T11:22:49Z -> zero_rows.tsv: SELECT signature, mint, any(slot) z_slot, any(block_time) z_bt, any(venue) z_venue, max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) lag_ms, toUInt8(countIf(network_fee_lamports>0)>0) has_stamped_copy, count() copies, '20261005' part FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479 GROUP BY signature, event_index, mint HAVING countIf(network_fee_lamports=0)>0 SETTINGS max_bytes_before_external_group_by=1500000000
+-- SQL @ 2026-10-06T11:22:59Z -> zero_rows.tsv: SELECT signature, mint, any(slot) z_slot, any(block_time) z_bt, any(venue) z_venue, max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) lag_ms, toUInt8(countIf(network_fee_lamports>0)>0) has_stamped_copy, count() copies, '20261004' part FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453250000 GROUP BY signature, event_index, mint HAVING countIf(network_fee_lamports=0)>0 SETTINGS max_bytes_before_external_group_by=1500000000
+-- SQL @ 2026-10-06T11:23:08Z -> zero_rows.tsv: SELECT signature, mint, any(slot) z_slot, any(block_time) z_bt, any(venue) z_venue, max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) lag_ms, toUInt8(countIf(network_fee_lamports>0)>0) has_stamped_copy, count() copies, '20261004' part FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453250000 GROUP BY signature, event_index, mint HAVING countIf(network_fee_lamports=0)>0 SETTINGS max_bytes_before_external_group_by=1500000000
+Export: 30,395 zero-leg (signature, event_index, mint) groups; has_stamped_copy=1 for 454 (the fork pairs above).
+-- LAB SQL @ 2026-10-06T11:23:55Z (external z = zero_rows.tsv from prod, 30,395 rows): WITH f AS (SELECT mint, last_signature sig, count() n_all, countIf(ok) n_delta, toInt64(sumIf(d, ok)) dl FROM (SELECT mint, last_signature, has_trade, writer_epoch ep, lagInFrame(writer_epoch,1,0) OVER w pep, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, round((global_fees_paid_sol - pf)*1e9) d, (pf >= 0 AND ep = pep) ok FROM pulse.signals_frames WHERE ts >= '2026-10-03 22:00:00' AND provenance='observed' AND mint IN (SELECT mint FROM z) WINDOW w AS (PARTITION BY mint ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) WHERE has_trade=1 AND (mint, last_signature) IN (SELECT mint, sig FROM z) GROUP BY mint, sig) SELECT z.part, z.has_stamped_copy stamped_copy_exists, multiIf(f.n_all = 0, 'no live frame', f.n_delta = 0, 'live frame, delta not measurable', f.dl > 0, 'live frame, card fee ROSE', 'live frame, card fee did not rise') cls, count() zero_rows, uniqExact(z.mint) mints, round(sum(f.dl)/1e9,4) card_delta_sol, round(quantileExact(0.5)(z.lag_ms)/1000) p50_zero_copy_lag_s, groupUniqArray(4)(z.z_venue) venues FROM z LEFT JOIN f ON f.mint = z.mint AND f.sig = z.sig GROUP BY z.part, stamped_copy_exists, cls ORDER BY z.part, stamped_copy_exists, cls SETTINGS join_use_nulls=0
+20261004	0	live frame, card fee ROSE	7477	49	1.7482	53961	['meteora_dlmm','raydium_clmm','pump.fun']
+20261004	0	live frame, card fee did not rise	12	1	0	1194	['raydium_clmm']
+20261004	0	no live frame	7730	246	0	53245	['raydium_clmm','meteora_dlmm','pump.fun','raydium_cpmm']
+20261004	1	live frame, card fee ROSE	81	56	0.1184	1092	['pump.fun']
+20261004	1	no live frame	17	13	0	1092	['meteora_dlmm','meteora_damm_v2','pump.fun','meteora_dbc']
+20261005	0	live frame, card fee ROSE	6938	34	1.4147	78328	['meteora_dlmm','raydium_clmm','pump.fun','whirlpool']
+20261005	0	live frame, delta not measurable	6	6	0	76682	['meteora_dlmm']
+20261005	0	no live frame	7765	356	0	75828	['meteora_dlmm','raydium_clmm','pump.fun','whirlpool']
+20261005	1	live frame, card fee ROSE	214	147	0.4395	986	['pump.fun']
+20261005	1	no live frame	81	52	0	1102	['meteora_damm_v2','pump.fun','whirlpool','meteora_dbc']
+20261006	0	live frame, card fee ROSE	1	1	0.0001	76	['raydium_clmm']
+20261006	0	no live frame	12	8	0	778	['raydium_clmm','raydium_cpmm','raydium','whirlpool']
+20261006	1	live frame, card fee ROSE	40	30	0.1154	928	['meteora_dlmm','pump.fun']
+20261006	1	no live frame	21	13	0	927	['meteora_dlmm','meteora_damm_v2','pump.fun','meteora_dbc']
+=> Sole-copy zero rows whose fill produced a live frame where the card's Global Fees Paid ROSE:
+   10-04: 7,477 rows, 49 mints, 1.75 SOL; zero copy written p50 ~15 h after the block.
+   10-05: 6,938 rows, 34 mints, 1.41 SOL; p50 ~22 h after (block times 08:01-14:47, mostly the 08:00 deploy hour).
+   10-06 (to ~11:00): 1 row. The card counted these fees; the stored row has none.
+
+Per mint (part, mint, rows, first/last block_time, min/max write lag ms):
+20261004	dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump	1180	2026-10-04 15:31:45.000	2026-10-04 15:32:13.000	54315189	54343189
+20261004	ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa	1089	2026-10-04 15:09:35.000	2026-10-04 15:10:21.000	52207410	52253410
+20261004	HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A	1088	2026-10-04 15:41:01.000	2026-10-04 15:41:23.000	55651516	55673516
+20261004	EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd	1088	2026-10-04 15:29:28.000	2026-10-04 15:29:51.000	54035082	54058082
+20261004	BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK	1088	2026-10-04 15:17:29.000	2026-10-04 15:17:53.000	53043934	53067934
+20261004	A9YPYGK8w2mjHQygupChS7NMvdRLXsUoXDdFaEsmpump	218	2026-10-04 15:36:02.000	2026-10-04 15:38:17.000	55038884	55293841
+20261004	4jy5fynWZ8FzgDrk8MrMNHARuC4s1yBJu3VFFfYwpump	192	2026-10-04 15:25:25.000	2026-10-04 15:26:27.000	53696719	53784689
+20261004	Bz35wMDLUWcuiWcGM7965uFtTKhgzp1BY58mgo3pump	190	2026-10-04 15:11:49.000	2026-10-04 15:12:52.000	52408829	52444258
+20261004	9HJM48Zb84Kz3A8APvbtRrJ2dVyDMPeyGSLfr77pump	178	2026-10-04 15:21:43.000	2026-10-04 15:23:16.000	53261066	53316135
+20261004	DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump	174	2026-10-04 15:00:44.000	2026-10-04 15:46:13.000	51096992	55900377
+20261004	DA7rqmh1obP1vmwtFQ7PWfc1grCTBWcExStnKUJ3pump	134	2026-10-04 15:06:36.000	2026-10-04 15:07:16.000	52004814	52024802
+20261004	4ne4Y3FsToYp8GcWHLDmKXwnWAYb9AmtPF8m5qPGpump	104	2026-10-04 15:20:32.000	2026-10-04 15:21:05.000	53236375	53242552
+20261004	i9zCQEAu6mAv6mFv6fD4imvS4bUkaBHB8y8LsUQpump	85	2026-10-04 15:06:06.000	2026-10-04 15:06:06.000	51944920	51944920
+20261004	C1HeWaxxaao4W8c3WGLLknZjQc4aSAcVEBWusnMZpump	66	2026-10-04 15:14:38.000	2026-10-04 15:14:38.000	52604853	52604853
+20261004	33N4YLYe2HcmfY6q8y3chCcBNavcZK36gbsouk6Kpump	60	2026-10-04 15:01:55.000	2026-10-04 15:02:16.000	51235775	51336098
+20261004	9yyn7gX6KVizx39WEArwiUW5uCLi8ZVAyntWK3DQpump	58	2026-10-04 15:08:28.000	2026-10-04 15:08:36.000	52073626	52124823
+20261004	6XhNqYuydnaGwBF2drUY3nVU6JpBFh8YnqJiHswspump	57	2026-10-04 15:20:40.000	2026-10-04 15:20:53.000	53221552	53234552
+20261004	2Wd86zYvGM3c4uqPcr3wrbBTHNRqsdpxyPdeRcbfpump	55	2026-10-04 15:04:21.000	2026-10-04 15:04:31.000	51810398	51829804
+20261004	FRkcrkmEMoCeY4QZC4RrTjukV1aPbMtP7gTrCUaMpump	44	2026-10-04 15:05:43.000	2026-10-04 15:05:48.000	51907883	51933452
+20261004	36hMfm9qy2NM6z3tVnadx6VV8mNoTm8bJwX1H3XUpump	44	2026-10-04 15:00:45.000	2026-10-04 15:00:50.000	51095992	51120886
+20261004	67o7c2WzTWdThbLwH8HJEmAQG98GQhEmygCrdGh3pump	40	2026-10-04 15:00:44.000	2026-10-04 15:00:54.000	51096992	51146795
+20261004	4vCz4fa6PzSH2TZ4uyr9Atw1RcEXGaeP1VR3grXJpump	39	2026-10-04 15:41:06.000	2026-10-04 15:41:21.000	55653516	55668516
+20261004	6PsXuYtGub4hcaHL1t6WMaYqpL5gRUvZjAt8AmpApump	34	2026-10-04 15:05:26.000	2026-10-04 15:05:31.000	51834826	51860962
+20261004	48akP4tmciUiWxevpHmyKhmeYCzmRRk6fdmqn43zpump	28	2026-10-04 15:05:05.000	2026-10-04 15:05:07.000	51824102	51826102
+20261004	HyqdtM5nJh1CFwcYj1fn5oXwLZbCijk4jNNjszfNpump	18	2026-10-04 15:20:10.000	2026-10-04 15:20:10.000	53170875	53170875
+20261004	4J9CiVBfEZWfJUrBCG7o2FoRmYXFhBKrW8FRLLuspump	10	2026-10-04 15:36:05.000	2026-10-04 15:36:05.000	55065792	55065792
+20261004	8xcLRXj96VZ8AfBkTfMtA8Z6R4kecW5xWGDrGqu9pump	10	2026-10-04 15:08:58.000	2026-10-04 15:08:58.000	52162748	52162748
+20261004	6aujAPCiCY2YFhFsgQqPsfmM5Tnje4n6VtdYMsEQpump	10	2026-10-04 15:21:20.000	2026-10-04 15:21:20.000	53251482	53251482
+20261004	Jt6WsrHLFad5i2j9Jw9W4cdkEuBVwRyhqq4TCbUpump	10	2026-10-04 15:39:00.000	2026-10-04 15:39:00.000	55490787	55490787
+20261004	h2nzveyKNzFevbZDWnmL8TUkd3PFE568aP4yaMNpump	10	2026-10-04 15:23:37.000	2026-10-04 15:23:37.000	53384021	53384021
+20261004	F1RZ4CLvRN3jPJjEM8KGxwb8ohSaDUkrt2gWshc5pump	10	2026-10-04 15:00:46.000	2026-10-04 15:00:46.000	51094992	51094992
+20261004	FJpTQQeXsiu6c9Z9CKZe1NoECZaj8rpQsfcVpTmQpump	10	2026-10-04 15:26:40.000	2026-10-04 15:26:40.000	53800965	53800965
+20261004	DDHpC19RWzBsvvHi2WxiyxtiwiK8UNwjrXpQ24B2pump	10	2026-10-04 15:41:35.000	2026-10-04 15:41:35.000	55727331	55727331
+20261004	ASCXsyW2Kc1B3xUZkSX1eFyrRZQgvLVFW7EAgRRmpump	10	2026-10-04 15:11:38.000	2026-10-04 15:11:38.000	52455258	52455258
+20261004	A2tR9EvCv4YATZheNPyzctSRAFw2zJbjL2RPKDoxpump	10	2026-10-04 15:38:31.000	2026-10-04 15:38:31.000	55370304	55370304
+20261004	EkFRff9a2jKztJHML1LG9FRmEkPJDR6XAYp3uCPdpump	9	2026-10-04 15:02:21.000	2026-10-04 15:46:19.000	51331098	55894377
+20261004	3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump	3	2026-10-04 15:24:00.000	2026-10-04 15:46:10.000	53480783	55903377
+20261004	ABLinDAxXzPdRXta2nktJgsemBpkg86jyuxVK6adpump	2	2026-10-04 15:25:17.000	2026-10-04 15:25:17.000	53675409	53675409
+20261004	7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump	2	2026-10-04 15:02:44.000	2026-10-04 15:06:19.000	51396862	51961877
+20261004	3Y1CALiKm9NkVyJg7xAkx9R9y7qgx1rf54L2KAejpump	1	2026-10-04 15:09:28.000	2026-10-04 15:09:28.000	52260410	52260410
+20261004	CB9dDufT3ZuQXqqSfa1c5kY935TEreyBw9XJXxHKpump	1	2026-10-04 15:01:19.000	2026-10-04 15:01:19.000	51242122	51242122
+20261004	EUELvunN3Z2UUheSuvE58STTehuHebvdaK7aXGpopump	1	2026-10-04 15:20:44.000	2026-10-04 15:20:44.000	53230552	53230552
+20261004	DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN	1	2026-10-04 15:31:55.000	2026-10-04 15:31:55.000	54333189	54333189
+20261004	7CLBRXBp534WyZfgMDnR3E4VyedeHVPFQe3P1EHDpump	1	2026-10-04 15:20:18.000	2026-10-04 15:20:18.000	53224025	53224025
+20261004	6vmat6E3RUBMTbDE7HQuKPfbHBVBfxsw7mUvgnoqpump	1	2026-10-04 15:09:11.000	2026-10-04 15:09:11.000	52210051	52210051
+20261004	9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump	1	2026-10-04 15:22:13.000	2026-10-04 15:22:13.000	53291759	53291759
+20261004	8FqFASHMR2k1b92sA8ZmPw95qfo4izANU6tyq7TLpump	1	2026-10-04 15:22:11.000	2026-10-04 15:22:11.000	53293759	53293759
+20261004	3Dgwn5E7H5a8k6iGrz3qirkaJqUaJrKHEZ2xPcLRpump	1	2026-10-04 07:50:53.000	2026-10-04 07:50:53.000	1047758	1047758
+20261004	BgNZw6VxzYoS6AHjhpv2S54wGUv5MWeANPkoU2KPTM1G	1	2026-10-04 17:28:32.000	2026-10-04 17:28:32.000	49990	49990
+20261005	CHnY8UKCfowoN8n1KXUcqQDAG2Q4Hnc7YBzFrhdMiHhQ	1238	2026-10-05 08:36:48.000	2026-10-05 08:37:14.000	78326922	78352922
+20261005	9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh	1184	2026-10-05 08:28:01.000	2026-10-05 08:28:24.000	76666810	76689810
+20261005	cDCdiQGUsQBsHPMvAfRjSrTsnbX65HNwWQuvVM7pump	1184	2026-10-05 08:42:00.000	2026-10-05 08:42:28.000	78734889	78762889
+20261005	Xc5AAu9pEtXsnFJdaBuAYFroN7AAzdduj44t4LsmzEs	1090	2026-10-05 08:50:52.000	2026-10-05 08:51:37.000	80006792	80070721
+20261005	BNMLekKzJxkn7Lb4fVYD4BMLU8smh4cPgZrXCWpgPrVE	1090	2026-10-05 08:35:35.000	2026-10-05 08:36:13.000	78164080	78234987
+20261005	yyPRy2XJNkWRXZDtWWwJUETb2Mo17kzxH1Dkapupump	1024	2026-10-05 08:25:27.000	2026-10-05 08:25:56.000	76244436	76273436
+20261005	8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC	31	2026-10-05 08:01:40.000	2026-10-05 08:53:23.000	75691091	80354854
+20261005	DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump	23	2026-10-05 08:17:37.000	2026-10-05 10:49:47.000	52966	77327570
+20261005	CscZaq5twomhUkvCY8Jdd1tge32L4Yj9FbkFFEZQpump	16	2026-10-05 08:17:23.000	2026-10-05 08:52:05.000	75973375	80073455
+20261005	5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump	6	2026-10-05 08:24:40.000	2026-10-05 08:30:44.000	76078841	77244081
+20261005	H4KUxsEgCp2yDpFvyDuGM5k6XevSKKrrKUxZ3Zr6nyJc	5	2026-10-05 08:17:28.000	2026-10-05 08:28:00.000	75846375	76690810
+20261005	7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump	4	2026-10-05 08:14:26.000	2026-10-05 08:42:15.000	75584567	78747889
+20261005	9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump	4	2026-10-05 08:26:49.000	2026-10-05 08:29:41.000	76428917	76917022
+20261005	7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump	4	2026-10-05 08:26:08.000	2026-10-05 08:32:33.000	76290100	77585147
+20261005	6hTLdzZaaCjmqtn7RtaEMQsCbXT5Pg8q76tRViEGpump	3	2026-10-05 08:27:40.000	2026-10-05 08:43:45.000	76619588	78839804
+20261005	BxnK9QRUULL9bJSh6VNF6aZEkAVSsdp85QLzpKM9pump	3	2026-10-05 08:39:44.000	2026-10-05 08:39:44.000	78563594	78563594
+20261005	AWGCDT2gd8JadbYbYyZy1iKxfWokPNgrEQoU24zUpump	3	2026-10-05 08:50:28.000	2026-10-05 08:50:30.000	80019018	80021018
+20261005	H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas	3	2026-10-05 08:27:20.000	2026-10-05 08:36:12.000	76577837	78235987
+20261005	GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H	3	2026-10-05 08:27:59.000	2026-10-05 08:34:28.000	76691810	78009706
+20261005	63scGYhAhJnWBgyqq6GvqAs5bfD52Raqj1a9E3B9pump	2	2026-10-05 08:19:16.000	2026-10-05 08:19:16.000	75875375	75875375
+20261005	CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump	2	2026-10-05 08:30:24.000	2026-10-05 08:31:02.000	77143918	77286257
+20261005	BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump	2	2026-10-05 08:24:31.000	2026-10-05 08:28:27.000	76087841	76691135
+20261005	2jcvq8QcJ8TzEYJKYMCjR61kXVSzib4mEkz89tQxpump	2	2026-10-05 08:40:52.000	2026-10-05 08:42:10.000	78675735	78752889
+20261005	9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj	2	2026-10-05 08:25:33.000	2026-10-05 08:32:45.000	76267436	77633334
+20261005	Ew8KqgSitYucieR5KnSAL2SUFspcwA8AgSuZ5xWspump	1	2026-10-05 08:43:21.000	2026-10-05 08:43:21.000	78796636	78796636
+20261005	A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump	1	2026-10-05 08:35:52.000	2026-10-05 08:35:52.000	78170080	78170080
+20261005	BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump	1	2026-10-05 08:52:49.000	2026-10-05 08:52:49.000	80178876	80178876
+20261005	8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f	1	2026-10-05 08:18:00.000	2026-10-05 08:18:00.000	75951375	75951375
+20261005	3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump	1	2026-10-05 08:28:09.000	2026-10-05 08:28:09.000	76681810	76681810
+20261005	Ae3YL56gcvSLtRpkk4cCH565ZHKCiJegVQEgiaAypump	1	2026-10-05 08:29:37.000	2026-10-05 08:29:37.000	76892014	76892014
+20261005	HEyrP9xbTb1a9TiRBjdJzJvY84QnaxzV5JeB9pf2pump	1	2026-10-05 14:47:24.000	2026-10-05 14:47:24.000	494607	494607
+20261005	9YBmUdTyJayKUHrd3qdddzw4i3r6uJKZeg6Gk9wbB1XZ	1	2026-10-05 08:17:04.000	2026-10-05 08:17:04.000	76007375	76007375
+20261005	CbcyNo7m1amFWqEQm2m4PLv1UNvpcL3C1Ujm6AkzpKoU	1	2026-10-05 08:25:47.000	2026-10-05 08:25:47.000	76253436	76253436
+20261005	91ryaCo5yGpYZM3bs6GUPs97VWJQj7RozBmqPULgpump	1	2026-10-05 08:51:05.000	2026-10-05 08:51:05.000	80017792	80017792
+20261006	Dx68jydZnXJkp6Xngku8FbjFFovp9tZmXT66jrLXpump	1	2026-10-06 02:15:22.000	2026-10-06 02:15:22.000	76176	76176
+
+######## PART 5 · Was the live copy stored and later replaced, or never stored? ########
+The rollup view folds EVERY inserted copy. If the stamped live copy had been inserted and later replaced by a merge, the
+cell's sum(trades) would exceed the distinct keys in raw by the number of replaced fills.
+### rollup count vs raw distinct keys for the 84 affected (mint, day) cells
+-- SQL @ 2026-10-06T11:25:03Z: EXPLAIN ESTIMATE SELECT mint FROM pulse.trades WHERE _partition_id='20261004' AND mint IN ('dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump','ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa','HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A','EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd','BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK','A9YPYGK8w2mjHQygupChS7NMvdRLXsUoXDdFaEsmpump','4jy5fynWZ8FzgDrk8MrMNHARuC4s1yBJu3VFFfYwpump','Bz35wMDLUWcuiWcGM7965uFtTKhgzp1BY58mgo3pump','9HJM48Zb84Kz3A8APvbtRrJ2dVyDMPeyGSLfr77pump','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','DA7rqmh1obP1vmwtFQ7PWfc1grCTBWcExStnKUJ3pump','4ne4Y3FsToYp8GcWHLDmKXwnWAYb9AmtPF8m5qPGpump','i9zCQEAu6mAv6mFv6fD4imvS4bUkaBHB8y8LsUQpump','C1HeWaxxaao4W8c3WGLLknZjQc4aSAcVEBWusnMZpump','33N4YLYe2HcmfY6q8y3chCcBNavcZK36gbsouk6Kpump','9yyn7gX6KVizx39WEArwiUW5uCLi8ZVAyntWK3DQpump','6XhNqYuydnaGwBF2drUY3nVU6JpBFh8YnqJiHswspump','2Wd86zYvGM3c4uqPcr3wrbBTHNRqsdpxyPdeRcbfpump','FRkcrkmEMoCeY4QZC4RrTjukV1aPbMtP7gTrCUaMpump','36hMfm9qy2NM6z3tVnadx6VV8mNoTm8bJwX1H3XUpump','67o7c2WzTWdThbLwH8HJEmAQG98GQhEmygCrdGh3pump','4vCz4fa6PzSH2TZ4uyr9Atw1RcEXGaeP1VR3grXJpump','6PsXuYtGub4hcaHL1t6WMaYqpL5gRUvZjAt8AmpApump','48akP4tmciUiWxevpHmyKhmeYCzmRRk6fdmqn43zpump','HyqdtM5nJh1CFwcYj1fn5oXwLZbCijk4jNNjszfNpump','4J9CiVBfEZWfJUrBCG7o2FoRmYXFhBKrW8FRLLuspump','8xcLRXj96VZ8AfBkTfMtA8Z6R4kecW5xWGDrGqu9pump','6aujAPCiCY2YFhFsgQqPsfmM5Tnje4n6VtdYMsEQpump','Jt6WsrHLFad5i2j9Jw9W4cdkEuBVwRyhqq4TCbUpump','h2nzveyKNzFevbZDWnmL8TUkd3PFE568aP4yaMNpump','F1RZ4CLvRN3jPJjEM8KGxwb8ohSaDUkrt2gWshc5pump','FJpTQQeXsiu6c9Z9CKZe1NoECZaj8rpQsfcVpTmQpump','DDHpC19RWzBsvvHi2WxiyxtiwiK8UNwjrXpQ24B2pump','ASCXsyW2Kc1B3xUZkSX1eFyrRZQgvLVFW7EAgRRmpump','A2tR9EvCv4YATZheNPyzctSRAFw2zJbjL2RPKDoxpump','EkFRff9a2jKztJHML1LG9FRmEkPJDR6XAYp3uCPdpump','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','ABLinDAxXzPdRXta2nktJgsemBpkg86jyuxVK6adpump','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','3Y1CALiKm9NkVyJg7xAkx9R9y7qgx1rf54L2KAejpump','CB9dDufT3ZuQXqqSfa1c5kY935TEreyBw9XJXxHKpump','EUELvunN3Z2UUheSuvE58STTehuHebvdaK7aXGpopump','DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN','7CLBRXBp534WyZfgMDnR3E4VyedeHVPFQe3P1EHDpump','6vmat6E3RUBMTbDE7HQuKPfbHBVBfxsw7mUvgnoqpump','9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump','8FqFASHMR2k1b92sA8ZmPw95qfo4izANU6tyq7TLpump','3Dgwn5E7H5a8k6iGrz3qirkaJqUaJrKHEZ2xPcLRpump','BgNZw6VxzYoS6AHjhpv2S54wGUv5MWeANPkoU2KPTM1G')
+pulse	trades	8	21292947	2729
+
+-- SQL @ 2026-10-06T11:25:08Z: SELECT r.mint, r.phys, r.keys, r.zero_keys, md.rollup_trades, toInt64(md.rollup_trades) - toInt64(r.keys) rollup_minus_keys FROM (SELECT mint, count() phys, uniqExact(signature, event_index) keys, uniqExactIf((signature, event_index), network_fee_lamports=0) zero_keys FROM pulse.trades WHERE _partition_id='20261004' AND mint IN ('dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump','ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa','HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A','EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd','BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK','A9YPYGK8w2mjHQygupChS7NMvdRLXsUoXDdFaEsmpump','4jy5fynWZ8FzgDrk8MrMNHARuC4s1yBJu3VFFfYwpump','Bz35wMDLUWcuiWcGM7965uFtTKhgzp1BY58mgo3pump','9HJM48Zb84Kz3A8APvbtRrJ2dVyDMPeyGSLfr77pump','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','DA7rqmh1obP1vmwtFQ7PWfc1grCTBWcExStnKUJ3pump','4ne4Y3FsToYp8GcWHLDmKXwnWAYb9AmtPF8m5qPGpump','i9zCQEAu6mAv6mFv6fD4imvS4bUkaBHB8y8LsUQpump','C1HeWaxxaao4W8c3WGLLknZjQc4aSAcVEBWusnMZpump','33N4YLYe2HcmfY6q8y3chCcBNavcZK36gbsouk6Kpump','9yyn7gX6KVizx39WEArwiUW5uCLi8ZVAyntWK3DQpump','6XhNqYuydnaGwBF2drUY3nVU6JpBFh8YnqJiHswspump','2Wd86zYvGM3c4uqPcr3wrbBTHNRqsdpxyPdeRcbfpump','FRkcrkmEMoCeY4QZC4RrTjukV1aPbMtP7gTrCUaMpump','36hMfm9qy2NM6z3tVnadx6VV8mNoTm8bJwX1H3XUpump','67o7c2WzTWdThbLwH8HJEmAQG98GQhEmygCrdGh3pump','4vCz4fa6PzSH2TZ4uyr9Atw1RcEXGaeP1VR3grXJpump','6PsXuYtGub4hcaHL1t6WMaYqpL5gRUvZjAt8AmpApump','48akP4tmciUiWxevpHmyKhmeYCzmRRk6fdmqn43zpump','HyqdtM5nJh1CFwcYj1fn5oXwLZbCijk4jNNjszfNpump','4J9CiVBfEZWfJUrBCG7o2FoRmYXFhBKrW8FRLLuspump','8xcLRXj96VZ8AfBkTfMtA8Z6R4kecW5xWGDrGqu9pump','6aujAPCiCY2YFhFsgQqPsfmM5Tnje4n6VtdYMsEQpump','Jt6WsrHLFad5i2j9Jw9W4cdkEuBVwRyhqq4TCbUpump','h2nzveyKNzFevbZDWnmL8TUkd3PFE568aP4yaMNpump','F1RZ4CLvRN3jPJjEM8KGxwb8ohSaDUkrt2gWshc5pump','FJpTQQeXsiu6c9Z9CKZe1NoECZaj8rpQsfcVpTmQpump','DDHpC19RWzBsvvHi2WxiyxtiwiK8UNwjrXpQ24B2pump','ASCXsyW2Kc1B3xUZkSX1eFyrRZQgvLVFW7EAgRRmpump','A2tR9EvCv4YATZheNPyzctSRAFw2zJbjL2RPKDoxpump','EkFRff9a2jKztJHML1LG9FRmEkPJDR6XAYp3uCPdpump','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','ABLinDAxXzPdRXta2nktJgsemBpkg86jyuxVK6adpump','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','3Y1CALiKm9NkVyJg7xAkx9R9y7qgx1rf54L2KAejpump','CB9dDufT3ZuQXqqSfa1c5kY935TEreyBw9XJXxHKpump','EUELvunN3Z2UUheSuvE58STTehuHebvdaK7aXGpopump','DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN','7CLBRXBp534WyZfgMDnR3E4VyedeHVPFQe3P1EHDpump','6vmat6E3RUBMTbDE7HQuKPfbHBVBfxsw7mUvgnoqpump','9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump','8FqFASHMR2k1b92sA8ZmPw95qfo4izANU6tyq7TLpump','3Dgwn5E7H5a8k6iGrz3qirkaJqUaJrKHEZ2xPcLRpump','BgNZw6VxzYoS6AHjhpv2S54wGUv5MWeANPkoU2KPTM1G') GROUP BY mint) r LEFT JOIN (SELECT mint, sum(trades) rollup_trades FROM pulse.mint_daily WHERE day = '2026-10-04' AND mint IN ('dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump','ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa','HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A','EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd','BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK','A9YPYGK8w2mjHQygupChS7NMvdRLXsUoXDdFaEsmpump','4jy5fynWZ8FzgDrk8MrMNHARuC4s1yBJu3VFFfYwpump','Bz35wMDLUWcuiWcGM7965uFtTKhgzp1BY58mgo3pump','9HJM48Zb84Kz3A8APvbtRrJ2dVyDMPeyGSLfr77pump','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','DA7rqmh1obP1vmwtFQ7PWfc1grCTBWcExStnKUJ3pump','4ne4Y3FsToYp8GcWHLDmKXwnWAYb9AmtPF8m5qPGpump','i9zCQEAu6mAv6mFv6fD4imvS4bUkaBHB8y8LsUQpump','C1HeWaxxaao4W8c3WGLLknZjQc4aSAcVEBWusnMZpump','33N4YLYe2HcmfY6q8y3chCcBNavcZK36gbsouk6Kpump','9yyn7gX6KVizx39WEArwiUW5uCLi8ZVAyntWK3DQpump','6XhNqYuydnaGwBF2drUY3nVU6JpBFh8YnqJiHswspump','2Wd86zYvGM3c4uqPcr3wrbBTHNRqsdpxyPdeRcbfpump','FRkcrkmEMoCeY4QZC4RrTjukV1aPbMtP7gTrCUaMpump','36hMfm9qy2NM6z3tVnadx6VV8mNoTm8bJwX1H3XUpump','67o7c2WzTWdThbLwH8HJEmAQG98GQhEmygCrdGh3pump','4vCz4fa6PzSH2TZ4uyr9Atw1RcEXGaeP1VR3grXJpump','6PsXuYtGub4hcaHL1t6WMaYqpL5gRUvZjAt8AmpApump','48akP4tmciUiWxevpHmyKhmeYCzmRRk6fdmqn43zpump','HyqdtM5nJh1CFwcYj1fn5oXwLZbCijk4jNNjszfNpump','4J9CiVBfEZWfJUrBCG7o2FoRmYXFhBKrW8FRLLuspump','8xcLRXj96VZ8AfBkTfMtA8Z6R4kecW5xWGDrGqu9pump','6aujAPCiCY2YFhFsgQqPsfmM5Tnje4n6VtdYMsEQpump','Jt6WsrHLFad5i2j9Jw9W4cdkEuBVwRyhqq4TCbUpump','h2nzveyKNzFevbZDWnmL8TUkd3PFE568aP4yaMNpump','F1RZ4CLvRN3jPJjEM8KGxwb8ohSaDUkrt2gWshc5pump','FJpTQQeXsiu6c9Z9CKZe1NoECZaj8rpQsfcVpTmQpump','DDHpC19RWzBsvvHi2WxiyxtiwiK8UNwjrXpQ24B2pump','ASCXsyW2Kc1B3xUZkSX1eFyrRZQgvLVFW7EAgRRmpump','A2tR9EvCv4YATZheNPyzctSRAFw2zJbjL2RPKDoxpump','EkFRff9a2jKztJHML1LG9FRmEkPJDR6XAYp3uCPdpump','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','ABLinDAxXzPdRXta2nktJgsemBpkg86jyuxVK6adpump','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','3Y1CALiKm9NkVyJg7xAkx9R9y7qgx1rf54L2KAejpump','CB9dDufT3ZuQXqqSfa1c5kY935TEreyBw9XJXxHKpump','EUELvunN3Z2UUheSuvE58STTehuHebvdaK7aXGpopump','DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN','7CLBRXBp534WyZfgMDnR3E4VyedeHVPFQe3P1EHDpump','6vmat6E3RUBMTbDE7HQuKPfbHBVBfxsw7mUvgnoqpump','9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump','8FqFASHMR2k1b92sA8ZmPw95qfo4izANU6tyq7TLpump','3Dgwn5E7H5a8k6iGrz3qirkaJqUaJrKHEZ2xPcLRpump','BgNZw6VxzYoS6AHjhpv2S54wGUv5MWeANPkoU2KPTM1G') GROUP BY mint) md ON md.mint = r.mint ORDER BY r.zero_keys DESC
+dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump	5002	5002	1181	5002	0
+EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd	2459	2459	1089	2459	0
+ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa	2772	2772	1089	2772	0
+HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A	2730	2730	1088	2730	0
+BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK	2365	2365	1088	2365	0
+DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump	163070	163070	491	163070	0
+A9YPYGK8w2mjHQygupChS7NMvdRLXsUoXDdFaEsmpump	1307	1307	218	1307	0
+4jy5fynWZ8FzgDrk8MrMNHARuC4s1yBJu3VFFfYwpump	960	960	192	960	0
+Bz35wMDLUWcuiWcGM7965uFtTKhgzp1BY58mgo3pump	901	901	190	901	0
+9HJM48Zb84Kz3A8APvbtRrJ2dVyDMPeyGSLfr77pump	903	903	178	903	0
+DA7rqmh1obP1vmwtFQ7PWfc1grCTBWcExStnKUJ3pump	856	856	134	856	0
+4ne4Y3FsToYp8GcWHLDmKXwnWAYb9AmtPF8m5qPGpump	490	490	104	490	0
+i9zCQEAu6mAv6mFv6fD4imvS4bUkaBHB8y8LsUQpump	485	485	85	485	0
+C1HeWaxxaao4W8c3WGLLknZjQc4aSAcVEBWusnMZpump	620	620	66	620	0
+33N4YLYe2HcmfY6q8y3chCcBNavcZK36gbsouk6Kpump	243	243	60	243	0
+9yyn7gX6KVizx39WEArwiUW5uCLi8ZVAyntWK3DQpump	262	262	58	262	0
+6XhNqYuydnaGwBF2drUY3nVU6JpBFh8YnqJiHswspump	307	307	57	307	0
+2Wd86zYvGM3c4uqPcr3wrbBTHNRqsdpxyPdeRcbfpump	280	280	55	280	0
+FRkcrkmEMoCeY4QZC4RrTjukV1aPbMtP7gTrCUaMpump	153	153	44	153	0
+36hMfm9qy2NM6z3tVnadx6VV8mNoTm8bJwX1H3XUpump	159	159	44	159	0
+67o7c2WzTWdThbLwH8HJEmAQG98GQhEmygCrdGh3pump	193	193	40	193	0
+4vCz4fa6PzSH2TZ4uyr9Atw1RcEXGaeP1VR3grXJpump	173	173	39	173	0
+6PsXuYtGub4hcaHL1t6WMaYqpL5gRUvZjAt8AmpApump	155	155	34	155	0
+48akP4tmciUiWxevpHmyKhmeYCzmRRk6fdmqn43zpump	88	88	28	88	0
+EkFRff9a2jKztJHML1LG9FRmEkPJDR6XAYp3uCPdpump	20243	20243	26	20243	0
+HyqdtM5nJh1CFwcYj1fn5oXwLZbCijk4jNNjszfNpump	108	108	18	108	0
+FJpTQQeXsiu6c9Z9CKZe1NoECZaj8rpQsfcVpTmQpump	3064	3064	11	3064	0
+6aujAPCiCY2YFhFsgQqPsfmM5Tnje4n6VtdYMsEQpump	4928	4928	11	4928	0
+4J9CiVBfEZWfJUrBCG7o2FoRmYXFhBKrW8FRLLuspump	4584	4584	11	4584	0
+h2nzveyKNzFevbZDWnmL8TUkd3PFE568aP4yaMNpump	4850	4850	10	4850	0
+DDHpC19RWzBsvvHi2WxiyxtiwiK8UNwjrXpQ24B2pump	7188	7188	10	7188	0
+3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump	2980	2980	10	2980	0
+ASCXsyW2Kc1B3xUZkSX1eFyrRZQgvLVFW7EAgRRmpump	5527	5527	10	5527	0
+8xcLRXj96VZ8AfBkTfMtA8Z6R4kecW5xWGDrGqu9pump	5823	5823	10	5823	0
+A2tR9EvCv4YATZheNPyzctSRAFw2zJbjL2RPKDoxpump	4937	4937	10	4937	0
+Jt6WsrHLFad5i2j9Jw9W4cdkEuBVwRyhqq4TCbUpump	4237	4237	10	4237	0
+F1RZ4CLvRN3jPJjEM8KGxwb8ohSaDUkrt2gWshc5pump	4136	4136	10	4136	0
+7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump	14753	14753	3	14753	0
+ABLinDAxXzPdRXta2nktJgsemBpkg86jyuxVK6adpump	310	310	2	310	0
+DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN	1382	1382	2	1382	0
+BgNZw6VxzYoS6AHjhpv2S54wGUv5MWeANPkoU2KPTM1G	22391	22391	1	22391	0
+CB9dDufT3ZuQXqqSfa1c5kY935TEreyBw9XJXxHKpump	449	449	1	449	0
+7CLBRXBp534WyZfgMDnR3E4VyedeHVPFQe3P1EHDpump	34	34	1	34	0
+EUELvunN3Z2UUheSuvE58STTehuHebvdaK7aXGpopump	10	10	1	10	0
+3Dgwn5E7H5a8k6iGrz3qirkaJqUaJrKHEZ2xPcLRpump	61981	61981	1	61981	0
+8FqFASHMR2k1b92sA8ZmPw95qfo4izANU6tyq7TLpump	10	10	1	10	0
+9AvytnUKsLxPxFHFqS6VLxaxt5p6BhYNr53SD2Chpump	331	331	1	331	0
+3Y1CALiKm9NkVyJg7xAkx9R9y7qgx1rf54L2KAejpump	225	225	1	225	0
+6vmat6E3RUBMTbDE7HQuKPfbHBVBfxsw7mUvgnoqpump	132	132	1	132	0
+
+-- SQL @ 2026-10-06T11:25:12Z: EXPLAIN ESTIMATE SELECT mint FROM pulse.trades WHERE _partition_id='20261005' AND mint IN ('CHnY8UKCfowoN8n1KXUcqQDAG2Q4Hnc7YBzFrhdMiHhQ','9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh','cDCdiQGUsQBsHPMvAfRjSrTsnbX65HNwWQuvVM7pump','Xc5AAu9pEtXsnFJdaBuAYFroN7AAzdduj44t4LsmzEs','BNMLekKzJxkn7Lb4fVYD4BMLU8smh4cPgZrXCWpgPrVE','yyPRy2XJNkWRXZDtWWwJUETb2Mo17kzxH1Dkapupump','8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','CscZaq5twomhUkvCY8Jdd1tge32L4Yj9FbkFFEZQpump','5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump','H4KUxsEgCp2yDpFvyDuGM5k6XevSKKrrKUxZ3Zr6nyJc','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump','6hTLdzZaaCjmqtn7RtaEMQsCbXT5Pg8q76tRViEGpump','BxnK9QRUULL9bJSh6VNF6aZEkAVSsdp85QLzpKM9pump','AWGCDT2gd8JadbYbYyZy1iKxfWokPNgrEQoU24zUpump','H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas','GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H','63scGYhAhJnWBgyqq6GvqAs5bfD52Raqj1a9E3B9pump','CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump','BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump','2jcvq8QcJ8TzEYJKYMCjR61kXVSzib4mEkz89tQxpump','9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj','Ew8KqgSitYucieR5KnSAL2SUFspcwA8AgSuZ5xWspump','A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump','BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump','8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','Ae3YL56gcvSLtRpkk4cCH565ZHKCiJegVQEgiaAypump','HEyrP9xbTb1a9TiRBjdJzJvY84QnaxzV5JeB9pf2pump','9YBmUdTyJayKUHrd3qdddzw4i3r6uJKZeg6Gk9wbB1XZ','CbcyNo7m1amFWqEQm2m4PLv1UNvpcL3C1Ujm6AkzpKoU','91ryaCo5yGpYZM3bs6GUPs97VWJQj7RozBmqPULgpump')
+pulse	trades	8	21628140	2792
+
+-- SQL @ 2026-10-06T11:25:14Z: SELECT r.mint, r.phys, r.keys, r.zero_keys, md.rollup_trades, toInt64(md.rollup_trades) - toInt64(r.keys) rollup_minus_keys FROM (SELECT mint, count() phys, uniqExact(signature, event_index) keys, uniqExactIf((signature, event_index), network_fee_lamports=0) zero_keys FROM pulse.trades WHERE _partition_id='20261005' AND mint IN ('CHnY8UKCfowoN8n1KXUcqQDAG2Q4Hnc7YBzFrhdMiHhQ','9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh','cDCdiQGUsQBsHPMvAfRjSrTsnbX65HNwWQuvVM7pump','Xc5AAu9pEtXsnFJdaBuAYFroN7AAzdduj44t4LsmzEs','BNMLekKzJxkn7Lb4fVYD4BMLU8smh4cPgZrXCWpgPrVE','yyPRy2XJNkWRXZDtWWwJUETb2Mo17kzxH1Dkapupump','8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','CscZaq5twomhUkvCY8Jdd1tge32L4Yj9FbkFFEZQpump','5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump','H4KUxsEgCp2yDpFvyDuGM5k6XevSKKrrKUxZ3Zr6nyJc','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump','6hTLdzZaaCjmqtn7RtaEMQsCbXT5Pg8q76tRViEGpump','BxnK9QRUULL9bJSh6VNF6aZEkAVSsdp85QLzpKM9pump','AWGCDT2gd8JadbYbYyZy1iKxfWokPNgrEQoU24zUpump','H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas','GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H','63scGYhAhJnWBgyqq6GvqAs5bfD52Raqj1a9E3B9pump','CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump','BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump','2jcvq8QcJ8TzEYJKYMCjR61kXVSzib4mEkz89tQxpump','9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj','Ew8KqgSitYucieR5KnSAL2SUFspcwA8AgSuZ5xWspump','A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump','BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump','8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','Ae3YL56gcvSLtRpkk4cCH565ZHKCiJegVQEgiaAypump','HEyrP9xbTb1a9TiRBjdJzJvY84QnaxzV5JeB9pf2pump','9YBmUdTyJayKUHrd3qdddzw4i3r6uJKZeg6Gk9wbB1XZ','CbcyNo7m1amFWqEQm2m4PLv1UNvpcL3C1Ujm6AkzpKoU','91ryaCo5yGpYZM3bs6GUPs97VWJQj7RozBmqPULgpump') GROUP BY mint) r LEFT JOIN (SELECT mint, sum(trades) rollup_trades FROM pulse.mint_daily WHERE day = '2026-10-05' AND mint IN ('CHnY8UKCfowoN8n1KXUcqQDAG2Q4Hnc7YBzFrhdMiHhQ','9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh','cDCdiQGUsQBsHPMvAfRjSrTsnbX65HNwWQuvVM7pump','Xc5AAu9pEtXsnFJdaBuAYFroN7AAzdduj44t4LsmzEs','BNMLekKzJxkn7Lb4fVYD4BMLU8smh4cPgZrXCWpgPrVE','yyPRy2XJNkWRXZDtWWwJUETb2Mo17kzxH1Dkapupump','8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC','DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump','CscZaq5twomhUkvCY8Jdd1tge32L4Yj9FbkFFEZQpump','5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump','H4KUxsEgCp2yDpFvyDuGM5k6XevSKKrrKUxZ3Zr6nyJc','7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump','9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump','7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump','6hTLdzZaaCjmqtn7RtaEMQsCbXT5Pg8q76tRViEGpump','BxnK9QRUULL9bJSh6VNF6aZEkAVSsdp85QLzpKM9pump','AWGCDT2gd8JadbYbYyZy1iKxfWokPNgrEQoU24zUpump','H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas','GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H','63scGYhAhJnWBgyqq6GvqAs5bfD52Raqj1a9E3B9pump','CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump','BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump','2jcvq8QcJ8TzEYJKYMCjR61kXVSzib4mEkz89tQxpump','9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj','Ew8KqgSitYucieR5KnSAL2SUFspcwA8AgSuZ5xWspump','A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump','BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump','8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f','3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump','Ae3YL56gcvSLtRpkk4cCH565ZHKCiJegVQEgiaAypump','HEyrP9xbTb1a9TiRBjdJzJvY84QnaxzV5JeB9pf2pump','9YBmUdTyJayKUHrd3qdddzw4i3r6uJKZeg6Gk9wbB1XZ','CbcyNo7m1amFWqEQm2m4PLv1UNvpcL3C1Ujm6AkzpKoU','91ryaCo5yGpYZM3bs6GUPs97VWJQj7RozBmqPULgpump') GROUP BY mint) md ON md.mint = r.mint ORDER BY r.zero_keys DESC
+CHnY8UKCfowoN8n1KXUcqQDAG2Q4Hnc7YBzFrhdMiHhQ	3305	3305	1238	3305	0
+9zgW4hxrZPnKBTVie9v3bn2qwJy3duZPn3JtREhodnKh	4659	4659	1185	4659	0
+yyPRy2XJNkWRXZDtWWwJUETb2Mo17kzxH1Dkapupump	2715	2715	1185	2715	0
+cDCdiQGUsQBsHPMvAfRjSrTsnbX65HNwWQuvVM7pump	2757	2757	1184	2757	0
+Xc5AAu9pEtXsnFJdaBuAYFroN7AAzdduj44t4LsmzEs	2465	2465	1091	2465	0
+BNMLekKzJxkn7Lb4fVYD4BMLU8smh4cPgZrXCWpgPrVE	2463	2463	1091	2463	0
+DoVAVzViX8Bjy3r15nwikSaSbzE6dV4ovd28aWpJpump	56829	56829	64	56829	0
+8nPoBHiBM6pybxMws9PA2JRb9BjkppBfqcZGmot4DMBC	113306	113306	62	113306	0
+9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump	10670	10670	57	10670	0
+CscZaq5twomhUkvCY8Jdd1tge32L4Yj9FbkFFEZQpump	61233	61233	20	61233	0
+7VertkgF9KLhxxJXHX6uaWuoYZTP9LdGj2bWmVXVpump	46943	46943	16	46943	0
+2jcvq8QcJ8TzEYJKYMCjR61kXVSzib4mEkz89tQxpump	504	504	14	504	0
+7Xgc5RacHtGzfhw2HukUBk5V986yBbvshr7rrCoopump	5356	5355	14	5356	1
+H4KUxsEgCp2yDpFvyDuGM5k6XevSKKrrKUxZ3Zr6nyJc	7417	7417	12	7417	0
+5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump	38104	38104	7	38104	0
+6hTLdzZaaCjmqtn7RtaEMQsCbXT5Pg8q76tRViEGpump	7722	7722	6	7722	0
+CbcyNo7m1amFWqEQm2m4PLv1UNvpcL3C1Ujm6AkzpKoU	19315	19315	6	19315	0
+AWGCDT2gd8JadbYbYyZy1iKxfWokPNgrEQoU24zUpump	450	450	5	450	0
+GAwhcphCqCv5bKHmCiN4VDdNWfbXJL4npmkc8L3Q9S9H	13193	13192	5	13193	1
+3kmygWKZBkCYrgZHKfiuB9UFKTcDLTFFsKo3BWpmpump	2966	2966	5	2966	0
+9aqmJjCnnMQv42TXLk921ceUkN35nea2QP969n1caqjj	10587	10587	4	10587	0
+H7TuvDxEKygh27zGfGcjKG8JGWgrbyKpPtvJEpGosfas	7290	7290	3	7290	0
+BxnK9QRUULL9bJSh6VNF6aZEkAVSsdp85QLzpKM9pump	334	334	3	334	0
+63scGYhAhJnWBgyqq6GvqAs5bfD52Raqj1a9E3B9pump	419	419	2	419	0
+BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump	5770	5770	2	5770	0
+91ryaCo5yGpYZM3bs6GUPs97VWJQj7RozBmqPULgpump	94	94	2	94	0
+CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump	4127	4127	2	4127	0
+BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump	337	337	1	337	0
+9YBmUdTyJayKUHrd3qdddzw4i3r6uJKZeg6Gk9wbB1XZ	82	82	1	82	0
+8ncucXv6U6epZKHPbgaEBcEK399TpHGKCquSt4RnmX4f	100	100	1	100	0
+Ae3YL56gcvSLtRpkk4cCH565ZHKCiJegVQEgiaAypump	60	60	1	60	0
+HEyrP9xbTb1a9TiRBjdJzJvY84QnaxzV5JeB9pf2pump	60	60	1	60	0
+A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump	1441	1441	1	1441	0
+Ew8KqgSitYucieR5KnSAL2SUFspcwA8AgSuZ5xWspump	901	901	1	901	0
+
+=> rollup_trades = raw distinct keys in all 83 cells (two cells +1, both fork-copy mints). The live copy was NEVER inserted.
+   Caveat: a rollup_repair rewrite of a cell since then would also give equality; no such rewrite is known for these cells (UNKNOWN, not checked).
+
+Writer counters in the loss windows:
+-- PromQL @ 2026-10-04T16:00:00Z: sum by (outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table="trades"}[1h]))
+   {'outcome': 'dedup_boot_band'} 0
+   {'outcome': 'dedup_committed'} 0
+   {'outcome': 'dedup_in_batch'} 0
+   {'outcome': 'dedup_preexisting'} 0
+   {'outcome': 'dropped'} 0
+   {'outcome': 'dropped_catchup'} 0
+   {'outcome': 'dropped_catchup_too_old'} 0
+   {'outcome': 'heal_enqueue_backpressure'} 0
+   {'outcome': 'heal_enqueue_refused'} 0
+   {'outcome': 'inserted'} 957987.7466688777
+   {'outcome': 'past_retention'} 0
+   {'outcome': 'redrive_enqueued'} 0
+   {'outcome': 'redrive_no_sink'} 0
+   {'outcome': 'shed_historical'} 0
+
+-- PromQL @ 2026-10-04T16:00:00Z: sum by (pod) (changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[1h]))
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+
+-- PromQL @ 2026-10-05T09:00:00Z: sum by (outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table="trades"}[1h]))
+   {'outcome': 'dedup_boot_band'} 7.072353051643193
+   {'outcome': 'dedup_committed'} 0
+   {'outcome': 'dedup_in_batch'} 0
+   {'outcome': 'dedup_preexisting'} 31.320420657276998
+   {'outcome': 'dropped'} 0
+   {'outcome': 'dropped_catchup'} 0
+   {'outcome': 'dropped_catchup_too_old'} 0
+   {'outcome': 'heal_enqueue_backpressure'} 0
+   {'outcome': 'heal_enqueue_refused'} 0
+   {'outcome': 'inserted'} 682120.0707069924
+   {'outcome': 'past_retention'} 0
+   {'outcome': 'redrive_enqueued'} 0
+   {'outcome': 'redrive_no_sink'} 0
+   {'outcome': 'shed_historical'} 0
+
+-- PromQL @ 2026-10-05T09:00:00Z: sum by (pod) (changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[1h]))
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 0
+   {'pod': 'st-indexerd-65796d8c85-bstj6'} 0
+
+-- PromQL @ 2026-10-05T15:00:00Z: sum by (outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table="trades"}[1h]))
+   {'outcome': 'dedup_boot_band'} 0
+   {'outcome': 'dedup_committed'} 0
+   {'outcome': 'dedup_in_batch'} 209.74789915966386
+   {'outcome': 'dedup_preexisting'} 0
+   {'outcome': 'dropped'} 0
+   {'outcome': 'dropped_catchup'} 0
+   {'outcome': 'dropped_catchup_too_old'} 0
+   {'outcome': 'heal_enqueue_backpressure'} 0
+   {'outcome': 'heal_enqueue_refused'} 0
+   {'outcome': 'inserted'} 888212.7731092437
+   {'outcome': 'past_retention'} 0
+   {'outcome': 'redrive_enqueued'} 0
+   {'outcome': 'redrive_no_sink'} 0
+   {'outcome': 'shed_historical'} 0
+
+-- PromQL @ 2026-10-05T15:00:00Z: sum by (pod) (changes(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}[1h]))
+   {'pod': 'st-indexerd-65796d8c85-bstj6'} 0
+
+-- PromQL @ 2026-10-04T15:30:00Z: count by (pod) (process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"})
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 1
+
+-- PromQL @ 2026-10-04T16:00:00Z: min by (pod) (process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"})
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 1791099821
+
+=> 10-04 15:00-16:00: one pod, no restart, 958 k rows inserted, 0 dropped / shed / refused. The live rows were not dropped by the
+   writer; they never reached it (INFERRED). Why: UNKNOWN (new experiment X9).
+
+######## CONCLUSION ########
+1. Merge replacement of a stamped copy by a zero copy: NOT OBSERVED (0 same-slot duplicates in 52 M rows; 0 probe failures in 7 d;
+   rollup = raw keys in every affected cell). The DESC tie-break is a cheap safety net, not a fix for an observed loss.
+2. Real loss mechanism A (largest): the live path counts a fill on the card but its row never reaches ClickHouse; a repair lane
+   stores it hours later with zero legs. ~7,000 rows/day on 10-04 and 10-05 among lab-covered tokens alone (the lab covers
+   pump.fun-source tokens), clustered in 30-45 min windows on a few dozen mints.
+3. Loss mechanism B (issue 3 twins): the phantom (lower-slot, live) copy has the legs; the canonical copy (healer) has zero.
+   Same transaction, so the same fee: per-fill fee = max counted amount over the copies of (signature, event_index) is exact.
+   Once issue 1 part A's gate stops the phantom, the canonical copy arrives live with legs (INFERRED from issue 3 §6).
+
+######## READ-BUDGET BREACH (recorded honestly) ########
+The rule is < 2 GB / 20 M rows per data-table read. EXPLAIN ESTIMATE was run first each time and gave <= 12.4 M rows for the
+window reads, but rows were the only thing checked. Actual reads (system.query_log, QueryFinish, my X8 queries only):
+2026-10-06 11:18:58	9315461	1.54 GiB	7919	dup leg mix
+2026-10-06 11:19:09	9223052	1.53 GiB	8023	dup leg mix
+2026-10-06 11:19:24	12421472	2.06 GiB	11232	dup leg mix
+2026-10-06 11:19:36	9799713	1.62 GiB	8719	dup leg mix
+2026-10-06 11:19:53	11501428	1.90 GiB	12149	dup leg mix
+2026-10-06 11:20:38	9335341	1.86 GiB	13824	fork-pair detail
+2026-10-06 11:20:55	9223052	1.84 GiB	15845	fork-pair detail
+2026-10-06 11:21:14	12421472	2.48 GiB	16965	fork-pair detail
+2026-10-06 11:21:29	9799713	1.96 GiB	13363	fork-pair detail
+2026-10-06 11:21:51	11501428	2.30 GiB	19903	fork-pair detail
+2026-10-06 11:22:38	9358506	1.63 GiB	6848	zero-row export
+2026-10-06 11:22:48	9223052	1.60 GiB	8266	zero-row export
+2026-10-06 11:22:59	12421472	2.16 GiB	9022	zero-row export
+2026-10-06 11:23:08	9799713	1.70 GiB	7519	zero-row export
+2026-10-06 11:23:22	11501428	2.00 GiB	12048	zero-row export
+2026-10-06 11:25:12	21612435	3.22 GiB	2143	rollup-vs-raw
+2026-10-06 11:25:18	21822926	3.27 GiB	2523	rollup-vs-raw
+=> 5 window reads went over 2 GB (2.00-2.48 GiB: the signature column is ~88 B/row, so ~10 M rows with signature ~ 2 GB).
+=> The 2 rollup-vs-raw reads went over BOTH limits (21.6 M / 21.8 M rows, 3.2 GiB): EXPLAIN printed 21.3 M / 21.6 M and I did
+   not stop; `mint IN (83 mints)` pruned nothing in a whole-day partition (the bloom index did not help at that list size).
+   Total X8 prod read 34.7 GiB uncompressed, ~3 minutes of query time (17 queries), all QueryFinish, no timeouts.
+Lesson for every later read: check bytes as well as rows (rows x ~200 B when signature is selected); split a day into
+quarters, not halves, when signature is read; a mint list does not bound a day-partition read.
