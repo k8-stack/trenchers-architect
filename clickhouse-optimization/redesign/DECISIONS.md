@@ -22,7 +22,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | Dec-5 | Quote-asset cards: deep pool history or live-only | **SKIPPED by Anand 2026-10-06** (proposal kept on file, not in force) | Proposal: live-only from first sighting, tracked label; no pool probe or walk; gap repair kept |
 | Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
 | Dec-12 | Launch cohorts for tokens not seen born | **IN FORCE (approved by Anand 2026-10-06)** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
-| Dec-13 | Dev ratio: is the window count enough | **PROPOSED 2026-10-06, awaiting approval** | Yes, as a labelled "tracked since" lower bound; fix which wallet counts as the dev; keep the count as per-creator state updated on create and graduation; stop the lifetime chain fill (Helius refuses it, 0 fills in 7 days) |
+| Dec-13 | Dev ratio: is the window count enough | **IN FORCE (points 1 to 5 approved by Anand 2026-10-06); one-time lifetime scan DEFERRED to `BACKLOG.md` U3** | Yes, as a labelled "tracked since" lower bound; fix which wallet counts as the dev; keep the count as per-creator state updated on create and graduation; stop the lifetime chain fill (Helius refuses it, 0 fills in 7 days) |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -195,7 +195,7 @@ No schema change. No new query. The pool probe query is removed entirely.
 
 ### Decision 13 · Dev ratio ("this dev migrated X of Y tokens"): is the window count enough
 
-**Status:** PROPOSED 2026-10-06, awaiting approval. Evidence: `../evidence/2026-10-06-decisions/q13-dev-ratio/README.txt`, `../evidence/2026-10-05-step1b/cohorts/dev-*`.
+**Status:** IN FORCE, points 1 to 5 approved by Anand 2026-10-06. The one-time lifetime scan in the addendum is NOT part of the decision: deferred by Anand to do later, recorded as `BACKLOG.md` U3. Evidence: `../evidence/2026-10-06-decisions/q13-dev-ratio/README.txt`, `../evidence/2026-10-05-step1b/cohorts/dev-*`.
 
 **The question restated.** It asked whether counting only since our indexing began (2026-06-12) is acceptable, because "the lifetime scope delivers nothing today". That is now measured: the lifetime path has filled **0 creators in 7 days** (38,694 attempts truncated). Helius refuses the classic pump.fun read it depends on ("Too many accounts requested, use getProgramAccountsV2"). So every card already shows the window count, labelled "window". The real questions are: is a labelled window count correct enough for its consumers, and why does keeping it cost 1.47 TB a day?
 
@@ -242,7 +242,7 @@ No schema change. No new query. The pool probe query is removed entirely.
 - RC17 (pool-opener rows stored in `pulse.creates`) is fixed upstream as part of this.
 - The creator identity rule touches `creator_repair` (12,494 calls/day) and question 28 (creator-less cards). Both are decided there, consistently with point 2.
 
-**Addendum (2026-10-06, Anand asked for the cost of a lifetime baseline).** If lifetime dev counts become a product requirement, the cheap route is a one-time bulk load, not a per-dev fill.
+**Addendum (2026-10-06, Anand asked for the cost of a lifetime baseline). DEFERRED by Anand 2026-10-06: not part of this decision; to be done later, tracked as `BACKLOG.md` U3.** If lifetime dev counts become a product requirement, the cheap route is a one-time bulk load, not a per-dev fill.
 - **The load.** Page through every pump.fun bonding curve once with `getProgramAccountsV2`, reading only the creator and "complete" bytes, and build a starting (launched, migrated) per creator. From then on the live counts of point 3 are added.
 - **Cost (ESTIMATE).**
   - Credits: 1 credit per page and up to 10,000 accounts per page, so roughly 1,000 to 3,000 credits for 10 to 30 M accounts. Even 10× worse stays under 0.02 % of the 200 M monthly plan.

@@ -41,6 +41,23 @@ Units Anand has approved but asked to start later. Each has what is known so far
 
 ---
 
+## U3 · One-time lifetime dev-ratio baseline (pump.fun, DBC, LaunchLab)
+
+**Status:** DEFERRED by Anand 2026-10-06 ("we will do later"). Not started. Builds on Decision 13 (in force), which keeps the window count and per-creator running state.
+**Why:** the dev ratio today is "since 2026-06-12" only. The per-dev lifetime fill cannot work on Helius (classic `getProgramAccounts` on pump.fun is refused: > 10 M accounts; `getProgramAccountsV2` per dev would page the whole program for every dev, ~1,000 credits each).
+
+**What it is:** scan each launchpad program once with `getProgramAccountsV2` (creator + "complete" bytes only) → starting (launched, migrated) per creator → stored in the existing `pulse.creator_launch_history` → from then on the live +1s of Decision 13 point 3.
+
+**Known so far (2026-10-06):**
+- Helius: V2 = 1 credit per page, up to 10,000 accounts per page, cursor `paginationKey`, pages can be short when filtered, `changedSinceSlot` supported. Classic = 10 credits.
+- pump.fun program > 10 M accounts (prod error). Our window: 3.72 M pump.fun creates, 772,459 creators, ~49,700 pump.fun creates/day.
+- ESTIMATE: 1,000 to 3,000 credits once (DBC and LaunchLab a few hundred more), 2 to 4 GB download, 1 to 3 h, 2 to 4 M creator rows (~0.1 to 0.2 GB). Ongoing RPC 0. Optional periodic full re-scan at the same cost reconciles drift.
+- Exactness: record the scan's start slot; creates and graduations during the scan are checked against the scanned curve set before being counted.
+- Gap: legacy pump.fun curves with no creator field cannot be attributed (share UNKNOWN; the scan counts them). Such devs stay labelled as a minimum; "lifetime" only when proven.
+- Code to replace: `crates/st-indexer/src/dev_lifetime.rs` (per-dev fill). Evidence: `../evidence/2026-10-06-decisions/q13-dev-ratio/README.txt` §7.
+
+**Done when:** every on-screen dev's ratio carries lifetime or an explicit minimum, and a re-scan agrees with the running counts.
+
 ## Index of other deferred items
 
 - **Q-W** (on-screen wording for a tracked fee total): deferred, not ClickHouse scope (`DECISIONS.md`).
