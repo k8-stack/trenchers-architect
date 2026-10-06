@@ -1,0 +1,45 @@
+### SQL (2026-10-06T10:58:40Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE slot IN ({SKIPPED})
+--- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │    34 │ 2561224 │   323 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+### SQL (2026-10-06T10:58:50Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+SELECT toDate(block_time) d, count() rows, uniqExact(slot) slots, uniqExact(signature) sigs, uniqExact(mint) mints, uniqExact(trader) traders, round(sum(sol_amount_lamports)/1e9,1) sol_vol, round(sum(fee_lamports+creator_fee_lamports)/1e9,3) fee_sol,
+ countIf(dateDiff('second', block_time, ingest_time) < 10) ingest_lt10s, countIf(dateDiff('second', block_time, ingest_time) BETWEEN 10 AND 600) ingest_10s_10m, countIf(dateDiff('second', block_time, ingest_time) > 600) ingest_gt10m
+FROM pulse.trades WHERE slot IN ({SKIPPED}) GROUP BY d ORDER BY d WITH TOTALS SETTINGS max_bytes_to_read=2000000000
+--- output:
+Code: 62. DB::Exception: Syntax error: failed at position 14156 ('TOTALS') (line 3, col 13672): TOTALS SETTINGS max_bytes_to_read=2000000000
+. Expected one of: FILL, end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+
+### SQL (2026-10-06T10:58:57Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+SELECT toDate(block_time) d, count() rows, uniqExact(slot) slots, uniqExact(signature) sigs, uniqExact(mint) mints, uniqExact(trader) traders, round(sum(sol_amount_lamports)/1e9,1) sol_vol, round(sum(fee_lamports+creator_fee_lamports)/1e9,3) fee_sol,
+ countIf(dateDiff('second', block_time, ingest_time) < 10) ingest_lt10s, countIf(dateDiff('second', block_time, ingest_time) BETWEEN 10 AND 600) ingest_10s_10m, countIf(dateDiff('second', block_time, ingest_time) > 600) ingest_gt10m
+FROM pulse.trades WHERE slot IN ({SKIPPED}) GROUP BY d WITH TOTALS ORDER BY d SETTINGS max_bytes_to_read=2000000000
+--- output:
+   ┌──────────d─┬─rows─┬─slots─┬─sigs─┬─mints─┬─traders─┬─sol_vol─┬─fee_sol─┬─ingest_lt10s─┬─ingest_10s_10m─┬─ingest_gt10m─┐
+1. │ 2026-09-30 │  124 │     5 │  121 │    65 │     118 │    98.7 │   0.279 │          124 │              0 │            0 │
+2. │ 2026-10-01 │ 1760 │    33 │ 1714 │   556 │    1542 │   982.2 │    6.21 │         1760 │              0 │            0 │
+3. │ 2026-10-02 │ 1103 │    14 │  903 │   276 │    1024 │   493.2 │   3.651 │         1103 │              0 │            0 │
+4. │ 2026-10-03 │  541 │    13 │  513 │   197 │     492 │   334.1 │   4.645 │          541 │              0 │            0 │
+5. │ 2026-10-04 │  440 │    17 │  437 │   177 │     415 │   218.3 │   1.055 │          440 │              0 │            0 │
+6. │ 2026-10-05 │  965 │    26 │  941 │   409 │     881 │   863.6 │   4.258 │          965 │              0 │            0 │
+7. │ 2026-10-06 │  189 │     6 │  189 │    71 │     178 │  1346.8 │   2.497 │          189 │              0 │            0 │
+   └────────────┴──────┴───────┴──────┴───────┴─────────┴─────────┴─────────┴──────────────┴────────────────┴──────────────┘
+
+Totals:
+   ┌──────────d─┬─rows─┬─slots─┬─sigs─┬─mints─┬─traders─┬─sol_vol─┬─fee_sol─┬─ingest_lt10s─┬─ingest_10s_10m─┬─ingest_gt10m─┐
+1. │ 1970-01-01 │ 5122 │   114 │ 4818 │  1643 │    4320 │  4336.8 │  22.594 │         5122 │              0 │            0 │
+   └────────────┴──────┴───────┴──────┴───────┴─────────┴─────────┴─────────┴──────────────┴────────────────┴──────────────┘
+
+### SQL (2026-10-06T11:19:35Z) L=496 skipped slots of 30b-skipped-slots-older-day.json (slots 445500000..445823999, 2026-09-09 02:43Z..09-10 07:12Z): EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE slot IN (L)
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     5 │ 859832 │   109 │
+   └──────────┴────────┴───────┴────────┴───────┘
+### SQL (2026-10-06T11:19:38Z) L=496 skipped slots of 30b-skipped-slots-older-day.json (slots 445500000..445823999, 2026-09-09 02:43Z..09-10 07:12Z): SELECT count() rows, uniqExact(slot) slots, uniqExact(signature) sigs, uniqExact(mint) mints, round(sum(sol_amount_lamports)/1e9,1) sol, countIf(dateDiff('second',block_time,ingest_time)<10) live_lt10s FROM pulse.trades WHERE slot IN (L) SETTINGS max_bytes_to_read=2000000000
+   ┌─rows─┬─slots─┬─sigs─┬─mints─┬──sol─┬─live_lt10s─┐
+1. │ 3320 │    46 │ 2961 │   740 │ 7184 │       3320 │
+   └──────┴───────┴──────┴───────┴──────┴────────────┘

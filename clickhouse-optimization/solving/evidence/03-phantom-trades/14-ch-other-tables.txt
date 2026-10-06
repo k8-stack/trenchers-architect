@@ -1,0 +1,41 @@
+### SQL (2026-10-06T11:15:00Z):
+SELECT name, sorting_key, partition_key, total_rows FROM system.tables WHERE database='pulse' AND name IN ('creates','graduations','transfers','holder_snapshots','trades_unpriced','fee_claims','holder_state')
+--- output:
+   ┌─name─────────────┬─sorting_key─────────────────────────────────┬─partition_key──────────┬─total_rows─┐
+1. │ creates          │ mint                                        │ tuple()                │    4473339 │
+2. │ fee_claims       │ claimer, block_time, signature, event_index │                        │     892638 │
+3. │ graduations      │ mint                                        │ tuple()                │     365691 │
+4. │ holder_snapshots │ mint, ts                                    │                        │    1616692 │
+5. │ holder_state     │ mint, owner                                 │                        │  179211251 │
+6. │ trades_unpriced  │ reason, mint, slot, signature, event_index  │ toYYYYMMDD(block_time) │   37312232 │
+7. │ transfers        │ mint, slot, signature, event_index          │ toYYYYMMDD(block_time) │  423506014 │
+   └──────────────────┴─────────────────────────────────────────────┴────────────────────────┴────────────┘
+
+### SQL (2026-10-06T11:15:10Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+EXPLAIN ESTIMATE SELECT count() FROM pulse.transfers WHERE toYYYYMMDD(block_time) >= 20260930 AND slot IN ({SKIPPED})
+--- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │    59 │ 32979910 │  4059 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+### SQL (2026-10-06T11:15:20Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+EXPLAIN ESTIMATE SELECT count() FROM pulse.transfers WHERE toYYYYMMDD(block_time) = 20261005 AND slot IN ({SKIPPED})
+--- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ transfers │     9 │ 5359703 │   660 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+
+### SQL (2026-10-06T11:15:22Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+SELECT count() rows, uniqExact(slot) slots, uniqExact(mint) mints FROM pulse.transfers WHERE toYYYYMMDD(block_time) = 20261005 AND slot IN ({SKIPPED}) SETTINGS max_bytes_to_read=2000000000
+--- output:
+   ┌─rows─┬─slots─┬─mints─┐
+1. │  174 │    19 │    38 │
+   └──────┴───────┴───────┘
+
+### SQL (2026-10-06T11:15:24Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+SELECT count() creates_in_abandoned_slots, uniqExact(slot) FROM pulse.creates WHERE slot IN ({SKIPPED})
+--- output:
+   ┌─creates_in_abandoned_slots─┬─uniqExact(slot)─┐
+1. │                          8 │               5 │
+   └────────────────────────────┴─────────────────┘
+

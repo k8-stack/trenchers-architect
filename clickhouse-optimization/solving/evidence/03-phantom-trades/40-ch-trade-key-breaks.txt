@@ -1,0 +1,34 @@
+### SQL (2026-10-06T11:05:23Z):
+SELECT name,type FROM system.columns WHERE database='pulse' AND table='trade_key_breaks'
+--- output:
+    ┌─name────────┬─type───────────────────┐
+ 1. │ chain       │ LowCardinality(String) │
+ 2. │ day         │ Date                   │
+ 3. │ mint        │ String                 │
+ 4. │ kind        │ LowCardinality(String) │
+ 5. │ slot        │ UInt64                 │
+ 6. │ signature   │ String                 │
+ 7. │ event_index │ Int32                  │
+ 8. │ venue       │ LowCardinality(String) │
+ 9. │ kept        │ UInt8                  │
+10. │ other_mint  │ String                 │
+11. │ other_slot  │ UInt64                 │
+12. │ detected_at │ DateTime64(3, 'UTC')   │
+    └─────────────┴────────────────────────┘
+
+### SQL (2026-10-06T11:05:25Z):
+SELECT kind, toDate(detected_at) d, count() n, uniqExact(signature) sigs, countIf(kept=1) kept1 FROM pulse.trade_key_breaks WHERE detected_at >= '2026-09-29 00:00:00' GROUP BY kind, d ORDER BY d, kind
+--- output:
+    ┌─kind─────────────┬──────────d─┬────n─┬─sigs─┬─kept1─┐
+ 1. │ fork_reinclusion │ 2026-09-29 │ 1600 │  532 │   800 │
+ 2. │ key_collision    │ 2026-09-29 │ 3550 │ 1775 │  1775 │
+ 3. │ fork_reinclusion │ 2026-09-30 │ 1892 │  569 │   946 │
+ 4. │ key_collision    │ 2026-09-30 │ 5956 │ 2978 │  2978 │
+ 5. │ fork_reinclusion │ 2026-10-01 │ 5586 │ 1352 │  2793 │
+ 6. │ fork_reinclusion │ 2026-10-02 │ 1952 │  551 │   976 │
+ 7. │ fork_reinclusion │ 2026-10-03 │ 2602 │  709 │  1301 │
+ 8. │ fork_reinclusion │ 2026-10-04 │ 1446 │  546 │   723 │
+ 9. │ fork_reinclusion │ 2026-10-05 │ 2568 │  673 │  1284 │
+10. │ fork_reinclusion │ 2026-10-06 │  430 │  134 │   215 │
+    └──────────────────┴────────────┴──────┴──────┴───────┘
+

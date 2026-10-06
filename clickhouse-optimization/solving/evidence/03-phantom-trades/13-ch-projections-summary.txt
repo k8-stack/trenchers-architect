@@ -1,0 +1,49 @@
+### SQL (2026-10-06T11:10:49Z):
+SELECT table, name FROM system.projections WHERE database='pulse'
+--- output:
+Received exception from server (version 24.8.14):
+Code: 60. DB::Exception: Received from localhost:9000. DB::Exception: Unknown table expression identifier 'system.projections' in scope SELECT `table`, name FROM system.projections WHERE database = 'pulse'. (UNKNOWN_TABLE)
+(query: SELECT table, name FROM system.projections WHERE database='pulse')
+command terminated with exit code 60
+
+### SQL (2026-10-06T11:10:51Z):
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='mint_price_summary'
+--- output:
+   ┌─name─────┬─type───────────────────────────────────┐
+1. │ mint     │ String                                 │
+2. │ ath_high │ SimpleAggregateFunction(max, Float64)  │
+3. │ first_ts │ SimpleAggregateFunction(min, DateTime) │
+4. │ last_ts  │ SimpleAggregateFunction(max, DateTime) │
+   └──────────┴────────────────────────────────────────┘
+
+### SQL (2026-10-06T11:10:52Z):
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='trader_pnl_daily'
+--- output:
+    ┌─name────────────┬─type───────────────────────────────────┐
+ 1. │ mint            │ String                                 │
+ 2. │ trader          │ String                                 │
+ 3. │ day             │ Date                                   │
+ 4. │ buy_lamports    │ SimpleAggregateFunction(sum, UInt64)   │
+ 5. │ sell_lamports   │ SimpleAggregateFunction(sum, UInt64)   │
+ 6. │ buy_tokens_raw  │ SimpleAggregateFunction(sum, UInt64)   │
+ 7. │ sell_tokens_raw │ SimpleAggregateFunction(sum, UInt64)   │
+ 8. │ buys            │ SimpleAggregateFunction(sum, UInt64)   │
+ 9. │ sells           │ SimpleAggregateFunction(sum, UInt64)   │
+10. │ first_trade     │ SimpleAggregateFunction(min, DateTime) │
+11. │ last_trade      │ SimpleAggregateFunction(max, DateTime) │
+    └─────────────────┴────────────────────────────────────────┘
+
+### SQL (2026-10-06T11:14:28Z):
+SELECT position(create_table_query,'PROJECTION')>0 has_projection, engine_full FROM system.tables WHERE database='pulse' AND name IN ('trades')
+--- output:
+   ┌─has_projection─┬─engine_full────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │              0 │ ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1 │
+   └────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+### SQL (2026-10-06T11:14:31Z):
+SELECT count() FROM system.mutations WHERE database='pulse' AND create_time > now() - INTERVAL 30 DAY
+--- output:
+   ┌─count()─┐
+1. │     484 │
+   └─────────┘
+

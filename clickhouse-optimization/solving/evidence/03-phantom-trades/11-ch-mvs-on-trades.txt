@@ -1,0 +1,103 @@
+### SQL (2026-10-06T10:38:29Z):
+SELECT database, name, engine, if(engine='MaterializedView', substring(create_table_query, position(create_table_query,' TO ')+4, 60), '') tgt FROM system.tables WHERE create_table_query ILIKE '%pulse.trades%' AND engine='MaterializedView' ORDER BY name
+--- output:
+   ┌─database─┬─name────────────────┬─engine───────────┬─tgt──────────────────────────────────────────────────────────┐
+1. │ pulse    │ candles_1s_mv       │ MaterializedView │ pulse.candles_1s (`mint` String, `ts` DateTime64(3, 'UTC'),  │
+2. │ pulse    │ candles_q_1s_mv     │ MaterializedView │ pulse.candles_q_1s (`mint` String, `quote_mint` String, `ts` │
+3. │ pulse    │ candles_usd_1s_mv   │ MaterializedView │ pulse.candles_usd_1s (`mint` String, `ts` DateTime64(3, 'UTC │
+4. │ pulse    │ mint_daily_mv       │ MaterializedView │ pulse.mint_daily (`mint` String, `day` Date, `min_slot` UInt │
+5. │ pulse    │ trader_pnl_daily_mv │ MaterializedView │ pulse.trader_pnl_daily (`mint` String, `trader` String, `day │
+   └──────────┴─────────────────────┴──────────────────┴──────────────────────────────────────────────────────────────┘
+
+### SQL (2026-10-06T10:38:36Z):
+SELECT name, engine, total_rows, formatReadableSize(total_bytes) sz FROM system.tables WHERE database='pulse' AND engine NOT IN ('View') ORDER BY total_bytes DESC LIMIT 70
+--- output:
+    ┌─name──────────────────────────┬─engine───────────────┬─total_rows─┬─sz─────────┐
+ 1. │ trades                        │ ReplacingMergeTree   │ 1883393815 │ 308.61 GiB │
+ 2. │ transfers                     │ ReplacingMergeTree   │  423412172 │ 41.80 GiB  │
+ 3. │ candles_1s                    │ AggregatingMergeTree │  243711774 │ 16.09 GiB  │
+ 4. │ trader_pnl_daily              │ AggregatingMergeTree │  173185362 │ 12.11 GiB  │
+ 5. │ holder_state                  │ ReplacingMergeTree   │  178854991 │ 9.73 GiB   │
+ 6. │ candles_1m                    │ AggregatingMergeTree │   81071771 │ 5.54 GiB   │
+ 7. │ trades_unpriced               │ ReplacingMergeTree   │   37284959 │ 3.56 GiB   │
+ 8. │ cohorts                       │ ReplacingMergeTree   │    4646846 │ 3.00 GiB   │
+ 9. │ mint_daily                    │ AggregatingMergeTree │    7161683 │ 1.83 GiB   │
+10. │ creates                       │ ReplacingMergeTree   │    4472162 │ 1.27 GiB   │
+11. │ token_card                    │ ReplacingMergeTree   │    3292725 │ 790.20 MiB │
+12. │ programs_undecoded            │ ReplacingMergeTree   │    3970698 │ 704.67 MiB │
+13. │ candles_usd_1s                │ AggregatingMergeTree │    8090071 │ 584.89 MiB │
+14. │ holder_snapshots              │ ReplacingMergeTree   │    1616532 │ 471.81 MiB │
+15. │ wallet_links                  │ ReplacingMergeTree   │    3835930 │ 312.63 MiB │
+16. │ coverage                      │ ReplacingMergeTree   │    2708950 │ 164.20 MiB │
+17. │ mint_price_summary            │ AggregatingMergeTree │    2736724 │ 150.79 MiB │
+18. │ quote_price_log               │ MergeTree            │    6058832 │ 148.14 MiB │
+19. │ holder_book_meta              │ ReplacingMergeTree   │    2501542 │ 147.23 MiB │
+20. │ slot_expected                 │ ReplacingMergeTree   │    8228598 │ 103.01 MiB │
+21. │ candles_usd_1m                │ AggregatingMergeTree │    1094528 │ 85.95 MiB  │
+22. │ fee_claims                    │ MergeTree            │     891703 │ 81.77 MiB  │
+23. │ pools                         │ ReplacingMergeTree   │     619152 │ 59.63 MiB  │
+24. │ candles_q_1s                  │ AggregatingMergeTree │     773178 │ 55.01 MiB  │
+25. │ graduations                   │ ReplacingMergeTree   │     365552 │ 51.70 MiB  │
+26. │ txs_undecodable               │ ReplacingMergeTree   │      29170 │ 26.08 MiB  │
+27. │ exec_fee_inflated             │ ReplacingMergeTree   │     410807 │ 21.15 MiB  │
+28. │ candles_q_1m                  │ AggregatingMergeTree │     184134 │ 14.01 MiB  │
+29. │ axiom_users                   │ ReplacingMergeTree   │     286944 │ 12.91 MiB  │
+30. │ ingest_breaks                 │ ReplacingMergeTree   │     242761 │ 6.72 MiB   │
+31. │ dex_checked                   │ ReplacingMergeTree   │     187187 │ 6.47 MiB   │
+32. │ trade_key_breaks              │ MergeTree            │      50500 │ 3.84 MiB   │
+33. │ creator_launch_history        │ ReplacingMergeTree   │      56156 │ 3.11 MiB   │
+34. │ token_completeness            │ ReplacingMergeTree   │     129738 │ 1.61 MiB   │
+35. │ wallet_transfers              │ ReplacingMergeTree   │      10048 │ 1.32 MiB   │
+36. │ venue_reconciler_price_events │ MergeTree            │      22004 │ 1.16 MiB   │
+37. │ candle_repair_queue           │ ReplacingMergeTree   │      20434 │ 1.13 MiB   │
+38. │ dex_orders                    │ MergeTree            │      23197 │ 664.14 KiB │
+39. │ shed_ranges                   │ ReplacingMergeTree   │      33462 │ 629.27 KiB │
+40. │ transfers_backfill_capped     │ ReplacingMergeTree   │       5641 │ 422.16 KiB │
+41. │ token_boosts                  │ MergeTree            │      17598 │ 202.31 KiB │
+42. │ sol_usd_minute                │ ReplacingMergeTree   │       2879 │ 34.31 KiB  │
+43. │ creates_provisional           │ ReplacingMergeTree   │         84 │ 19.39 KiB  │
+44. │ candle_day_trust              │ ReplacingMergeTree   │        340 │ 13.68 KiB  │
+45. │ holder_book                   │ MergeTree            │        130 │ 10.14 KiB  │
+46. │ candles_1m_backfill_ledger    │ ReplacingMergeTree   │        356 │ 6.31 KiB   │
+47. │ mint_daily_backfill_ledger    │ ReplacingMergeTree   │        448 │ 4.12 KiB   │
+48. │ watermark                     │ ReplacingMergeTree   │          4 │ 2.83 KiB   │
+49. │ mint_daily_confirmed          │ ReplacingMergeTree   │         67 │ 2.31 KiB   │
+50. │ token_card_backfill_ledger    │ ReplacingMergeTree   │         64 │ 1.17 KiB   │
+51. │ ingest_pins                   │ MergeTree            │          4 │ 1.07 KiB   │
+52. │ transfers_backfill_cursor     │ ReplacingMergeTree   │          1 │ 1.05 KiB   │
+53. │ schema_fingerprint            │ ReplacingMergeTree   │          1 │ 752.00 B   │
+54. │ slot_shortfall                │ ReplacingMergeTree   │          1 │ 598.00 B   │
+55. │ slot_shortfall_judged         │ ReplacingMergeTree   │          1 │ 506.00 B   │
+56. │ candle_repair_owner           │ ReplacingMergeTree   │          1 │ 430.00 B   │
+57. │ candles_q_days                │ ReplacingMergeTree   │          0 │ 0.00 B     │
+58. │ mint_decimals_conflicts       │ ReplacingMergeTree   │          0 │ 0.00 B     │
+59. │ mint_decimals                 │ ReplacingMergeTree   │          0 │ 0.00 B     │
+60. │ mint_daily_repair_pending     │ ReplacingMergeTree   │          0 │ 0.00 B     │
+61. │ trader_pnl_backfill_ledger    │ ReplacingMergeTree   │          0 │ 0.00 B     │
+62. │ candle_unsafe_mints           │ ReplacingMergeTree   │          0 │ 0.00 B     │
+63. │ candle_unsafe_days            │ ReplacingMergeTree   │          0 │ 0.00 B     │
+64. │ mint_daily_backfill_null      │ Null                 │          0 │ 0.00 B     │
+65. │ exports                       │ ReplacingMergeTree   │          0 │ 0.00 B     │
+66. │ candles_usd_1m_mv             │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+67. │ candles_1m_mv                 │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+68. │ candles_1s_mv                 │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+69. │ mint_daily_mv                 │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+70. │ mint_price_summary_mv         │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+    └─name──────────────────────────┴─engine───────────────┴─total_rows─┴─sz─────────┘
+
+### SQL (2026-10-06T10:38:37Z):
+SELECT name, substring(create_table_query, position(create_table_query,' FROM '), 200) src FROM system.tables WHERE database='pulse' AND engine='MaterializedView'
+--- output:
+    ┌─name───────────────────┬─src──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ candles_1m_mv          │  FROM (SELECT mint, toStartOfInterval(ts, toIntervalMinute(1)) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_1s) GROUP BY mint, bucket                   │
+ 2. │ candles_1s_mv          │  FROM (SELECT mint, block_time, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + if((slot >= 451719008) AND (tx_index < 1073741824), tx_index, bitAnd(cityHash64(s │
+ 3. │ candles_q_1m_mv        │  FROM (SELECT mint, quote_mint, toStartOfInterval(ts, toIntervalMinute(1)) AS bucket, open, high, low, close, vol_sol, vol_quote, vol_token, trades, buys, sells FROM pulse.candles_q_1s) GROUP BY mint, │
+ 4. │ candles_q_1s_mv        │  FROM (SELECT mint, quote_mint, block_time, ord, price_q_close AS price_sol, price_q_open AS open_price, ohlc_eligible, vol_sol, vol_quote, vol_token, is_buy FROM (SELECT mint, quote_mint, block_time, │
+ 5. │ candles_usd_1m_mv      │  FROM (SELECT mint, toStartOfInterval(ts, toIntervalMinute(1)) AS bucket, open, high, low, close, vol_sol, vol_usd, vol_token, trades, buys, sells FROM pulse.candles_usd_1s) GROUP BY mint, bucket      │
+ 6. │ candles_usd_1s_mv      │  FROM (SELECT mint, block_time, ord, is_buy, vol_sol, vol_token, vol_sol * rate AS vol_usd, price_s_close, price_u_close AS price_sol, price_u_open AS open_price, eligible_u AS ohlc_eligible FROM (SEL │
+ 7. │ mint_daily_backfill_mv │  FROM pulse.mint_daily_backfill_null GROUP BY mint, day                                                                                                                                                  │
+ 8. │ mint_daily_mv          │  FROM pulse.trades WHERE block_time >= toDateTime64('2026-08-07 00:00:00', 3, 'UTC') GROUP BY mint, day                                                                                                  │
+ 9. │ mint_price_summary_mv  │  FROM pulse.candles_1s GROUP BY mint                                                                                                                                                                     │
+10. │ trader_pnl_daily_mv    │  FROM pulse.trades WHERE (trader != '') AND (block_time >= toDateTime('2026-08-08 00:00:00', 'UTC')) GROUP BY mint, trader, day                                                                          │
+    └────────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

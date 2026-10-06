@@ -1,0 +1,9 @@
+### SQL (2026-10-06T11:11:03Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+WITH ph AS (SELECT mint, max(post_price_sol) pmax FROM pulse.trades WHERE slot IN ({SKIPPED}) AND post_price_sol > 0 GROUP BY mint)
+SELECT count() phantom_mints_with_price, countIf(s.ath > 0) with_summary, countIf(ph.pmax >= s.ath * 0.999 AND s.ath > 0) ath_equals_phantom_price, countIf(ph.pmax > s.ath * 1.001 AND s.ath > 0) phantom_above_ath
+FROM ph LEFT JOIN (SELECT mint, max(ath_high) ath FROM pulse.mint_price_summary WHERE mint IN (SELECT mint FROM ph) GROUP BY mint) s USING mint SETTINGS max_bytes_to_read=2000000000
+--- output:
+   ┌─phantom_mints_with_price─┬─with_summary─┬─ath_equals_phantom_price─┬─phantom_above_ath─┐
+1. │                     1415 │         1415 │                       18 │                 0 │
+   └──────────────────────────┴──────────────┴──────────────────────────┴───────────────────┘
+

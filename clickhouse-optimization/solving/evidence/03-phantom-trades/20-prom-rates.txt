@@ -1,0 +1,78 @@
+### PromQL (run 2026-10-06T10:38:59Z): sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[24h]))
+          959.33  {}
+
+### PromQL (run 2026-10-06T10:39:00Z): sum(increase(st_indexer_phantom_audit_skipped_slots_total{namespace="trenchers"}[24h]))
+          298.10  {}
+
+### PromQL (run 2026-10-06T10:39:00Z): sum(increase(st_indexer_phantom_audit_slots_total{namespace="trenchers"}[24h]))
+       310978.98  {}
+
+### PromQL (run 2026-10-06T10:39:01Z): sum by (scope) (increase(st_indexer_trade_fork_reinclusions_total{namespace="trenchers"}[24h]))
+          781.27  {'scope': 'across_batches'}
+          386.11  {'scope': 'within_batch'}
+
+### PromQL (run 2026-10-06T10:39:01Z): sum by (kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h]))
+          533.19  {'dropped_lane': 'gap_heal', 'kept_lane': 'committed'}
+          386.11  {'dropped_lane': 'live', 'kept_lane': 'live'}
+          248.09  {'dropped_lane': 'live', 'kept_lane': 'committed'}
+            0.00  {'dropped_lane': 'gap_heal', 'kept_lane': 'live'}
+
+### PromQL (run 2026-10-06T10:39:02Z): sum(increase(st_indexer_recount_phantom_rows_total{namespace="trenchers"}[24h]))
+         3052.88  {}
+
+### PromQL (run 2026-10-06T10:39:03Z): sum by (lane) (increase(st_indexer_heal_inserted_rows_total{namespace="trenchers"}[24h]))
+        14598.32  {'lane': 'j7_recount'}
+         2078.72  {'lane': 'gap_replay'}
+           49.02  {'lane': 'block_walk'}
+            0.00  {'lane': 'restart_gap'}
+            0.00  {'lane': 'targeted_other'}
+
+### PromQL (run 2026-10-06T10:39:03Z): sum by (distance) (increase(st_indexer_stream_late_frames_total{namespace="trenchers"}[24h]))
+         2145.65  {'distance': '3_8'}
+          725.25  {'distance': '0'}
+          230.07  {'distance': '2'}
+          197.06  {'distance': '1'}
+          103.03  {'distance': 'gt8'}
+
+### PromQL (run 2026-10-06T10:39:04Z): sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[24h]))
+            1.00  {}
+
+### PromQL (run 2026-10-06T10:39:04Z): sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[7d]))
+         5891.06  {}
+
+### PromQL (run 2026-10-06T10:39:05Z): sum(increase(st_indexer_phantom_audit_skipped_slots_total{namespace="trenchers"}[7d]))
+         1731.71  {}
+
+### PromQL (run 2026-10-06T10:39:06Z): sum(increase(st_indexer_phantom_audit_slots_total{namespace="trenchers"}[7d]))
+      2254171.36  {}
+
+### PromQL (run 2026-10-06T10:39:06Z): sum by (scope) (increase(st_indexer_trade_fork_reinclusions_total{namespace="trenchers"}[7d]))
+         5128.21  {'scope': 'across_batches'}
+         3613.33  {'scope': 'within_batch'}
+
+### PromQL (run 2026-10-06T10:39:07Z): sum by (kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[7d]))
+         7783.79  {'dropped_lane': 'live', 'kept_lane': 'live'}
+         3493.55  {'dropped_lane': 'gap_heal', 'kept_lane': 'committed'}
+         1384.20  {'dropped_lane': 'live', 'kept_lane': 'committed'}
+            0.00  {'dropped_lane': 'gap_heal', 'kept_lane': 'live'}
+
+### PromQL (run 2026-10-06T10:39:07Z): sum(increase(st_indexer_recount_phantom_rows_total{namespace="trenchers"}[7d]))
+        18517.76  {}
+
+### PromQL (run 2026-10-06T10:39:08Z): sum by (lane) (increase(st_indexer_heal_inserted_rows_total{namespace="trenchers"}[7d]))
+        67196.68  {'lane': 'j7_recount'}
+        13305.93  {'lane': 'gap_replay'}
+        12410.67  {'lane': 'block_walk'}
+           38.06  {'lane': 'restart_gap'}
+            0.00  {'lane': 'targeted_other'}
+
+### PromQL (run 2026-10-06T10:39:09Z): sum by (distance) (increase(st_indexer_stream_late_frames_total{namespace="trenchers"}[7d]))
+        13009.94  {'distance': '3_8'}
+         4069.60  {'distance': '0'}
+          343.06  {'distance': 'gt8'}
+          280.02  {'distance': '2'}
+          197.00  {'distance': '1'}
+
+### PromQL (run 2026-10-06T10:39:09Z): sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[7d]))
+           18.01  {}
+

@@ -1,0 +1,15 @@
+# platform_production via mcp trenchers-ops-ro db_query (read-only), run 2026-10-06 ~11:10Z
+# SQL: SELECT bot_id, mint, side, reason, status, sol_amount, pnl_lamports, slot, trigger_slot, trigger_signature, signature, created_at
+#      FROM bot_trades WHERE created_at >= '2026-09-30 20:00' AND trigger_slot = ANY($1::bigint[]) ORDER BY created_at LIMIT 500
+# $1 = the 114 abandoned slots that hold stored rows (distinct slot column of 32-phantom-rows.tsv)
+# result: 6 rows, all PAPER sells (signature paper-sell:*), status confirmed
+2026-10-01T15:35:39Z bot 0e4e3600 5188hYRf…pump sell ath_drawdown  sol 0.216 pnl -0.0338 trigger_slot 452329562
+2026-10-02T13:56:01Z bot 26ccdae0 BQgoZHH2…pump sell trailing_stop sol 0.073 pnl +0.0134 trigger_slot 452629908
+2026-10-02T13:56:02Z bot c94ebff3 BQgoZHH2…pump sell stop_loss     sol 0.082 pnl -0.0180 trigger_slot 452629908
+2026-10-04T10:22:31Z bot 70772043 8W5L563P…pump sell exit_tier     sol 0.048 pnl +0.0233 trigger_slot 453228231
+2026-10-05T09:56:07Z bot 8fb2279b 3Y7Wb5Y1…pump sell max_hold_time sol 0.004 pnl -0.0013 trigger_slot 453545108
+2026-10-05T09:56:07Z bot 392727a6 3Y7Wb5Y1…pump sell stop_loss     sol 0.041 pnl -0.0094 trigger_slot 453545108
+# Live trades with trigger_slot in an abandoned slot: 0 (in this window). Context: 274,587 bot_trades rows since 2026-09-30 20:00.
+# Limits: trigger_slot is NULL on a few % of live trades (F-005 PARTIAL); a decision whose INPUT STATE (card counters, price, holders)
+# was moved by a phantom but whose triggering trade was real is not attributable from stored data.
+# A second query (slot = ANY OR trigger_slot = ANY, grouped) timed out at the MCP's 5 s transaction limit twice; not re-run.

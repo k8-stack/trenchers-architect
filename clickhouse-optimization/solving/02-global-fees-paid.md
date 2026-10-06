@@ -201,7 +201,7 @@ Revised 2026-10-06 (later) after the findings at the end of §5. Steps 1 and 2 w
 
 Issue 1 state (MEASURED, git, 2026-10-06): part A merged on `feat/counters-exact` (`837d0822e`); part B on `feat/counters-exact-reconcile` (`de8528a9c`, migration 0141); part C building. None on prod.
 
-Until issue 1's confirmation gate ships, rows from abandoned blocks stay counted: ~0.9 SOL of fees a day across all tokens (ESTIMATE).
+Until issue 1's confirmation gate ships, rows from abandoned blocks stay counted: **~4 SOL of fees a day** across all tokens (MEASURED in issue 3, `03-phantom-forked-trades.md`; the earlier ~0.9 SOL estimate was ~4× low).
 
 The rollup's layout (month partitions, large granules) makes the card's point read cost ~180,000 rows. Fixing it is backlog item T1, for the schema step.
 

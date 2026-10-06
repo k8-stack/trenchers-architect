@@ -1,0 +1,56 @@
+### SQL (2026-10-06T11:11:37Z):
+SELECT kind, status, count() n, max(detected_at) FROM pulse.ingest_breaks FINAL WHERE kind IN ('phantom_finalized','recount_delta','slot_missing_rows') GROUP BY kind, status ORDER BY kind, status
+--- output:
+   ┌─kind──────────────┬─status──────┬──────n─┬────max(detected_at)─┐
+1. │ phantom_finalized │ open        │   5214 │ 2026-10-06 05:07:44 │
+2. │ recount_delta     │ open        │   2244 │ 2026-10-06 05:07:44 │
+3. │ slot_missing_rows │ open        │ 141760 │ 2026-09-29 17:55:15 │
+4. │ slot_missing_rows │ resolved    │   4108 │ 2026-10-06 09:44:07 │
+5. │ slot_missing_rows │ written_off │   3862 │ 2026-10-06 09:44:07 │
+   └───────────────────┴─────────────┴────────┴─────────────────────┘
+
+### SQL (2026-10-06T11:11:39Z):
+SELECT name FROM system.columns WHERE database='pulse' AND table='ingest_breaks'
+--- output:
+    ┌─name────────┐
+ 1. │ kind        │
+ 2. │ slot_from   │
+ 3. │ slot_to     │
+ 4. │ expected    │
+ 5. │ landed      │
+ 6. │ detail      │
+ 7. │ status      │
+ 8. │ detected_at │
+ 9. │ updated_at  │
+10. │ chain       │
+    └─────────────┘
+
+# J7 phantom_finalized breaks since 2026-09-30 20:00 by chain verdict of their slot (public RPC finalized getBlocks):
+('2026-10-02', 'produced') 282
+('2026-10-03', 'produced') 292
+('2026-10-04', 'produced') 296
+('2026-10-05', 'produced') 284
+('2026-10-06', 'produced') 297
+landed sum by verdict {'produced': 83769}
+# 20 random J7 phantom_finalized breaks (10-05..06): first named signature -> public RPC getSignatureStatuses
+453518928 2CGERnGBL3Vnka6Z finalized 453518928 SAME_SLOT 
+453290593 2od7ptsU8VKd74KR finalized 453290593 SAME_SLOT 
+453290661 2JPa283XSebvMkr1 finalized 453290661 SAME_SLOT 
+453519079 2TSEtRQTaZz5HEqR finalized 453519079 SAME_SLOT 
+453290516 2EKvbHoxgQa2ZgkL finalized 453290516 SAME_SLOT 
+453519044 24JUunqMdevWqjis finalized 453519044 SAME_SLOT 
+453518947 2A1KqgbZm74gLmKm finalized 453518947 SAME_SLOT 
+453518924 3xyGVD4dfhe3ggMn finalized 453518924 SAME_SLOT 
+453519193 28qFZvTxsB1eVu2X finalized 453519193 SAME_SLOT 
+453519019 1er7ae2FHDsPjVe2 finalized 453519019 SAME_SLOT 
+453519129 22ZhjM5hpQEpb7pU finalized 453519129 SAME_SLOT 
+453519131 27Eg9WtqCywqESay finalized 453519131 SAME_SLOT 
+453290738 2JDmZwdspVYs1Rgi finalized 453290738 SAME_SLOT 
+453519208 3b2bzfWmDSn1YFBf finalized 453519208 SAME_SLOT 
+453290740 12vmC7EyTzkj2m9v finalized 453290740 SAME_SLOT 
+453290512 5eu4nybhQvaFSHCR finalized 453290512 SAME_SLOT 
+453290644 431k7SGmZrn1gPRt finalized 453290644 SAME_SLOT 
+453518976 2ynDiTL3yEkxB2Pm finalized 453518976 SAME_SLOT 
+453290680 2ZpPa4S33pZHHCvt finalized 453290680 SAME_SLOT 
+453290770 2G2BmuiiCTjbA4aU finalized 453290770 SAME_SLOT 
+landed finalized in the very slot J7 called phantom: 20 of 20

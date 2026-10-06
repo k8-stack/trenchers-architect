@@ -1,0 +1,16 @@
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-06T11:07:26Z [{SKIPPED}=30-skipped-slots-public-rpc.json]: SELECT min(slot), max(slot), count(), min(ts), max(ts), countIf(has_trade) FROM pulse.signals_frames
+   ┌─min(slot)─┬─max(slot)─┬──count()─┬─────────────────min(ts)─┬─────────────────max(ts)─┬─countIf(has_trade)─┐
+1. │         0 │ 453883484 │ 80468015 │ 2026-09-29 07:39:18.459 │ 2026-10-06 11:07:27.633 │           80105706 │
+   └───────────┴───────────┴──────────┴─────────────────────────┴─────────────────────────┴────────────────────┘
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-06T11:07:30Z [{SKIPPED}=30-skipped-slots-public-rpc.json]: SELECT toDate(ts) d, count() frames, countIf(has_trade) trade_frames, uniqExact(mint) mints, uniqExact(slot) slots, groupUniqArray(frame_kind) kinds, groupUniqArray(provenance) prov FROM pulse.signals_frames WHERE slot IN ({SKIPPED}) GROUP BY d ORDER BY d
+   ┌──────────d─┬─frames─┬─trade_frames─┬─mints─┬─slots─┬─kinds──────────────────────────┬─prov─────────┐
+1. │ 2026-09-30 │    155 │          153 │    70 │     5 │ ['create','trade','migration'] │ ['observed'] │
+2. │ 2026-10-01 │   1389 │         1379 │   466 │    33 │ ['create','trade']             │ ['observed'] │
+3. │ 2026-10-02 │    910 │          906 │   230 │    14 │ ['create','trade']             │ ['observed'] │
+4. │ 2026-10-03 │    668 │          665 │   243 │    13 │ ['create','trade']             │ ['observed'] │
+5. │ 2026-10-04 │    473 │          467 │   198 │    17 │ ['create','trade']             │ ['observed'] │
+6. │ 2026-10-05 │    770 │          766 │   338 │    26 │ ['create','trade']             │ ['observed'] │
+7. │ 2026-10-06 │    109 │          109 │    66 │     5 │ ['trade']                      │ ['observed'] │
+   └────────────┴────────┴──────────────┴───────┴───────┴────────────────────────────────┴──────────────┘
+

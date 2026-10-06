@@ -1,0 +1,57 @@
+### SQL (2026-10-06T10:58:25Z):
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='trades'
+--- output:
+    ┌─name──────────────────────┬─type───────────────────┐
+ 1. │ block_time                │ DateTime64(3, 'UTC')   │
+ 2. │ slot                      │ UInt64                 │
+ 3. │ signature                 │ String                 │
+ 4. │ event_index               │ Int32                  │
+ 5. │ mint                      │ String                 │
+ 6. │ trader                    │ String                 │
+ 7. │ creator                   │ String                 │
+ 8. │ side                      │ LowCardinality(String) │
+ 9. │ ix_name                   │ LowCardinality(String) │
+10. │ sol_amount_lamports       │ UInt64                 │
+11. │ token_amount_raw          │ UInt64                 │
+12. │ token_decimals            │ UInt8                  │
+13. │ token_decimals_known      │ UInt8                  │
+14. │ token_decimals_authority  │ UInt8                  │
+15. │ token_decimals_source     │ LowCardinality(String) │
+16. │ fee_lamports              │ UInt64                 │
+17. │ creator_fee_lamports      │ UInt64                 │
+18. │ buyback_fee_lamports      │ UInt64                 │
+19. │ is_mayhem                 │ UInt8                  │
+20. │ virtual_sol_reserves      │ UInt64                 │
+21. │ virtual_token_reserves    │ UInt64                 │
+22. │ real_sol_reserves         │ UInt64                 │
+23. │ real_token_reserves       │ UInt64                 │
+24. │ ingest_time               │ DateTime64(3, 'UTC')   │
+25. │ venue                     │ LowCardinality(String) │
+26. │ writer_epoch              │ UInt64                 │
+27. │ network_fee_lamports      │ UInt64                 │
+28. │ counted_tip_lamports      │ UInt64                 │
+29. │ router_fee_gross_lamports │ UInt64                 │
+30. │ pool                      │ String                 │
+31. │ quote_mint                │ String                 │
+32. │ quote_amount_raw          │ UInt64                 │
+33. │ quote_decimals            │ UInt8                  │
+34. │ quote_virtual_reserve_raw │ UInt128                │
+35. │ quote_real_reserve_raw    │ UInt128                │
+36. │ quote_usd                 │ Float64                │
+37. │ sol_usd                   │ Float64                │
+38. │ quote_path                │ String                 │
+39. │ quote_trust               │ LowCardinality(String) │
+40. │ pre_price_sol             │ Float64                │
+41. │ post_price_sol            │ Float64                │
+42. │ ohlc_side_pool            │ UInt8                  │
+43. │ tx_index                  │ UInt32                 │
+44. │ ohlc_main                 │ UInt8                  │
+    └───────────────────────────┴────────────────────────┘
+
+### SQL (2026-10-06T10:58:27Z):
+SELECT partition_key, sorting_key FROM system.tables WHERE database='pulse' AND name='trades'
+--- output:
+   ┌─partition_key──────────┬─sorting_key──────────────────┐
+1. │ toYYYYMMDD(block_time) │ slot, signature, event_index │
+   └────────────────────────┴──────────────────────────────┘
+

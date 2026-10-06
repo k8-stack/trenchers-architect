@@ -1,0 +1,30 @@
+phantom rows 5122 distinct sigs 4818
+twin rows (same signature stored at a canonical-candidate slot within [s-20,s+200]) 1919 distinct sigs 1831
+phantom rows whose signature has a stored twin: 1900  same event_index: 1879  different event_index: 21
+twin slot - phantom slot quantiles p50,p90,p99,max: [7, 16, 107, 116]
+twin ingest delay after phantom ingest (s) p50,p90,p99,max: [1006.3, 1149.4, 1405.5, 1410.5]
+share of twins ingested >15 min after the phantom: 0.957
+top (phantom ei prefix, twin ei) pairs when event_index differs: [(('0', '16000'), 7), (('140', '16000'), 2), (('140', '18000'), 2), (('0', '1'), 2), (('160', '26000'), 1), (('180', '0'), 1), (('0', '18000'), 1), (('200', '24000'), 1)]
+twin ingest lag after its own block_time (s) quantiles: [1012.059, 1148.566, 1410.909, 1411.909]
+
+# cross-check door ledger vs stored rows (signatures)
+door kept phantom copy: 1919 ; of those, phantom copy stored: 1919 ; canonical twin later stored too: 1831
+door kept canonical copy: 2250 ; of those, phantom copy stored anyway: 0
+stored phantom sigs with NO door ledger entry (fork copy never met in the door, or pure phantom): 2899
+stored twins with no door ledger entry: 0
+
+# Chain status of phantom signatures (public RPC getSignatureStatuses, searchTransactionHistory=true, run 2026-10-06 ~11:20-11:50Z)
+# raw answers: 35-phantom-sig-statuses-public-rpc.json (all looked-up sigs). Script: sigsample.py logic (random.seed(7)).
+# A. door kept the phantom copy and the canonical copy was never stored (all 88 sigs):  landed_ok 88/88
+#    -> 88 real trades MISSING from pulse.trades in 5.6 days (the door dropped the canonical copy, no heal re-inserted it)
+# B. phantom sigs with NO door-ledger entry (2,899 sigs), random 250:  never_landed 214, landed_failed_tx 32, landed_ok 4
+#    -> 98.4 % are not trades on the canonical chain (never landed, or landed as a FAILED tx, which the stream filter excludes);
+#       1.6 % (ESTIMATE ~46 sigs) landed OK at another slot outside [s-20, s+200] or were never delivered -> missing real trades
+# C. sigs with a stored twin (first 768 looked up, sorted prefix): 319/319 landed_ok (the twin is the canonical copy)
+# Earlier partial pass (768 sigs, sorted prefix, unbiased by class): noledger never 377 / failed 59 / ok 3; twin ok 319; keptph_notwin ok 10
+
+# per-day rates over the 5.575-day window (452079458..453879458)
+rows/day 919 fee_lamports SOL/day 2.806 creator_fee SOL/day 1.246 volume SOL/day 777.9
+by venue rows: [('pump.fun', 3574), ('meteora_damm_v2', 953), ('meteora_dbc', 181), ('whirlpool', 95), ('raydium_cpmm', 87), ('raydium_clmm', 87), ('stonkfun', 87), ('meteora_dlmm', 52), ('raydium_launchpad', 2), ('moonshot', 2), ('meteora_damm_v1', 1), ('raydium', 1)]
+by side: Counter({'buy': 2697, 'sell': 2425})
+rows per abandoned slot quantiles: 32 265
