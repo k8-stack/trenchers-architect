@@ -32,7 +32,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
 ### Redesign Step 1 · Workload map (COMPLETE 2026-10-05)
-- [ ] Approve or change the agent's recommendation for each of questions 5 to 28 in `workload-map.md` §6, one at a time (the agent investigates and recommends; `redesign/DECISIONS.md` "Decisions on questions 5 to 28"). Decision 5 and question 11 skipped 2026-10-06. Decision 12 approved 2026-10-06. Decision 13 approved 2026-10-06 (lifetime scan deferred as BACKLOG U3). Next: question 14 (all-time high), after Anand says go.
+- [ ] Approve or change the agent's recommendation for each of questions 5 to 28 in `workload-map.md` §6, one at a time (the agent investigates and recommends; `redesign/DECISIONS.md` "Decisions on questions 5 to 28"). Decision 5 and question 11 skipped 2026-10-06. Decision 12 approved 2026-10-06. Decision 13 approved 2026-10-06 (lifetime scan deferred as BACKLOG U3). Waiting now: **Decision 14** (all-time high).
 - [ ] Later: say when to start U3 (one-time lifetime dev-ratio scan), `redesign/BACKLOG.md`.
 - [x] 2026-10-05 · Sub-questions 1a, 1b, 2a, 2b, 2c answered (`redesign/DECISIONS.md` D1a, D1b, D2a to D2c).
 - [x] 2026-10-05 · Sub-questions 1c, 2d, 2e, 2f answered (`redesign/DECISIONS.md` D1c, D2d to D2f); question 3 overtaken by D2e.

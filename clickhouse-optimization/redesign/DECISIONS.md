@@ -23,6 +23,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
 | Dec-12 | Launch cohorts for tokens not seen born | **IN FORCE (approved by Anand 2026-10-06)** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
 | Dec-13 | Dev ratio: is the window count enough | **IN FORCE (points 1 to 5 approved by Anand 2026-10-06); one-time lifetime scan DEFERRED to `BACKLOG.md` U3** | Yes, as a labelled "tracked since" lower bound; fix which wallet counts as the dev; keep the count as per-creator state updated on create and graduation; stop the lifetime chain fill (Helius refuses it, 0 fills in 7 days) |
+| Dec-14 | All-time high (ATH) for older tokens | **PROPOSED 2026-10-06, awaiting approval** | ATH with coverage (complete / since a date / unknown); one bounded one-time fold for tokens with stored history, no lazy per-token scans; correctable at (token, day) grain; bot ATH gates wait instead of passing on a tracked or unknown ATH |
 
 **How these are to be met.** Anand, 2026-10-05: "We were prescribing too much of the implementation ourselves." The implementation is to be determined from the actual code, schema, workload and metrics, not chosen by asking. Only genuine product or business decisions that cannot be determined technically go back to Anand. The analysis that answers R1 and R2 is `R1-R2-counters-and-fees.md` (this folder); it is the input to the schema and query redesign.
 
@@ -254,6 +255,69 @@ No schema change. No new query. The pool probe query is removed entirely.
   - The scan takes minutes, so record its start slot and check creates and graduations in that overlap against the scanned curve set before counting them, so none is counted twice.
   - A periodic full re-scan at the same cost reconciles drift in either direction.
 - **Known gap.** Old pump.fun curves in the legacy layout carry no creator, so devs with old untouched launches are still undercounted. Their share is UNKNOWN until the scan counts them. The value is therefore labelled "complete" only for devs the scan can prove; anyone else stays a lower bound (C7).
+
+### Decision 14 · All-time high (ATH) for tokens born before tracking
+
+**Status:** PROPOSED 2026-10-06, awaiting approval. Evidence: `../evidence/2026-10-06-decisions/q14-all-time-high/README.txt`, `../evidence/2026-10-05-step1b/price-candles/`.
+
+**The question restated.** "Must it be the true lifetime high for tokens born before 2026-08-20?" mixes three different groups:
+- tokens born after about 2026-07-21, whose full history is already in `pulse.mint_price_summary`;
+- tokens born 2026-06-12 to 07-21, whose history is in `pulse.trades` but was never folded into the summary;
+- tokens born before 2026-06-12, whose early history we never stored at all.
+
+So the question is really three: what does the product need, which part can be made exact once, and how is a high that cannot be complete presented to users and bots.
+
+**Current behaviour (MEASURED).**
+- **State already exists.** `pulse.mint_price_summary` is one row per token holding the maximum, folded automatically from 1-second candles (2.7 M rows, 150 MiB, no expiry). The card also raises its ATH live on each fill.
+- **The cost is lazy rediscovery.**
+  - After every counter rebuild the summary is re-read: 41,548 calls a day, 98.7 % of which change nothing, because the "already seeded" mark lives in memory.
+  - For older tokens a raw-trades scan runs: 2,282 calls, **1.57 TB/day**, 12 M rows each. 407 over-cap and 900 deferred seeds a day never complete, so they retry.
+  - The candle-floor check fires for every newborn token's first fill (16,270 calls, 0.17 TB).
+  - Total: about **1.83 TB/day**.
+- **The missing history is real.** In 59 of 60 sampled older tokens the raw peak was above the stored one, by up to 5.2×.
+- **A stored maximum cannot be lowered.** A phantom, fork-twin or side-pool price folded in stays for ever, and fixing it needs the token's whole history.
+- **Bots.**
+  - 9 live bots use the entry gate "refuse if price is more than X % below ATH" (6 of them on migrations); 9 use the ATH-drawdown exit.
+  - An unknown ATH skips the entry gate and lets the buy through (`bot_decision.rs:1235-1255`).
+  - Measured exposure: tokens born before 08-20 reached a migration entry 22 times in 7 days, about 3 a day across all bots, out of 9,062. Launch entries are tokens born now, so their ATH is complete.
+
+**Recommended behaviour.**
+1. **The ATH is the highest price over a token's canonical trades, carried with its coverage**, as for fees (R2) and counters (P2):
+   - complete when we hold the token's history from birth;
+   - "since date X" when we do not (then it is an exact lower bound of the true high);
+   - unknown until the card's one durable read lands.
+2. **Make it exact once for every token whose history we hold.** One bounded, one-time fold of `pulse.trades` for 2026-06-12 to 2026-08-20, partition by partition. That reads about 35 to 40 GiB once and replaces the lazy per-token scans for good. After it, every token born since 2026-06-12 has a complete ATH.
+3. **Tokens born before 2026-06-12 stay "since 2026-06-12".** There is no chain backfill (same reasoning as R2). This affects 13 bot entry frames in 7 days.
+4. **The ATH must be correctable without a lifetime scan.** Requirement for step 5: hold the maximum at (token, day) grain, so a wrong day (a phantom or side-pool price) is fixed by recomputing that one day. The token's ATH is then the maximum over its days, and the card's ATH is that durable maximum combined with the maximum over unconfirmed fills in memory, so a retracted fill takes its price with it. The existing `pulse.mint_daily` cell is the natural candidate (same key, same insert, same cell check as R1-R2 V1). If step 5 confirms it, `pulse.mint_price_summary` becomes redundant. Not decided here.
+5. **Bot rule, from the semantics (not a product choice).** A "since X" ATH can only be below the true one, so the drawdown it gives is a lower bound of the true drawdown.
+   - Entry gate: drawdown above the cap → refuse (exact).
+   - Drawdown at or below the cap, with the ATH complete → pass.
+   - Drawdown at or below the cap, with the ATH "since X" or unknown → do not buy on this frame. Today that case passes.
+   - The exit keeps using the ATH as it is. For a "since X" ATH it may fire late, never early; exposure is ~3 entries a day.
+6. **Remove the rediscovery lanes.** The ATH arrives in the card's one durable read (R1-R2 pattern A), so the summary re-read, the raw seed loop and the newborn candle-floor check all go.
+
+**Why.** The peak before tracking either exists in our store, and can be folded once, or does not, and cannot be bought back cheaply. Re-asking per token for ever (1.57 TB/day, with hundreds never completing) does neither. Calling an incomplete peak "lifetime" lets a corpse-bounce filter pass wrongly, so coverage has to travel with the value.
+
+**Implementation direction.**
+- **Upstream (indexer):** ATH carried with coverage; seed loops and the floor check removed; card ATH = durable max + pending max.
+- **Bot:** the entry ATH gate waits on tracked or unknown.
+- **One-time job:** the 06-12 to 08-20 fold.
+- **Schema:** (token, day) grain for the maximum, decided in step 5; no new table assumed.
+
+**Expected impact (ESTIMATE from measured rates).**
+
+| | Today | After |
+|---|---:|---:|
+| ATH reads | ~1.83 TB/day, hundreds of seeds never finishing | ~0 recurring; ~35-40 GiB once |
+| Tokens born since 06-12 with a complete ATH | partial (lazy, never finishes) | all |
+| Bot entries passing the ATH gate on an incomplete or unknown ATH | ~3 a day possible | 0 (they wait) |
+| Wrong ATH from a phantom or side-pool price | permanent | fixed by recomputing one (token, day) |
+| Schema / query / upstream | | step 5 / three lanes removed / indexer + bot + one-time job |
+
+**Remaining dependencies.**
+- Which quantity is maximised must be fixed in Step 2: the card and the bots use USD market cap, while the summary holds the price in SOL. A USD peak is not the SOL peak times today's SOL price.
+- Why 14,108 newborn cards a day sit below their own candle maximum is UNKNOWN. Point 4 removes the cause by construction, to be verified in step 7.
+- The same "unknown skips the gate" pattern exists for the cohort caps (Decision 12, approved), the fee floor (R4), `top10_pct` and `dev_holdings`.
 
 ---
 
