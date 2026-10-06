@@ -30,3 +30,12 @@ Run 2026-10-06, read-only. Prod image af9b3b44b. Step 1 evidence: ../../2026-10-
    too many (on-chain creator changed after launch) 7; nothing shown 30 (create row keyed to the launching wallet, e.g. a launch service,
    while the card names the curve's current creator). Identity mismatch = 37 of 80; pre-window history = 8 of 80.
    Window start: pulse.creates 2026-06-12 (pump.fun), most venues 2026-07-02, trench 2026-08-13.
+
+7. Costing a one-time lifetime baseline (Anand's question, 2026-10-06):
+   Helius docs (fetched 2026-10-06): getProgramAccountsV2 = 1 credit per call, limit 1..10,000 accounts per page, cursor paginationKey,
+   pages may be short when filtered ("always continue until paginationKey is null"), changedSinceSlot supported. Classic getProgramAccounts = 10 credits.
+   Prod error proves the pump.fun program has > 10,000,000 accounts.
+   pulse.creates (full scan of 3 columns, prod): pump.fun rows 3,718,376 since 2026-06-12 (rows from the synthetic 2025-09-01 StonkFun stamp aside),
+   772,459 distinct pump.fun creators in the window, 49,667 pump.fun creates/day over the last 7 days.
+   Known limit (dev_lifetime.rs doc): a pump.fun curve in the legacy layout (created before the program recorded a creator and never
+   migrated to the newer layout) names no creator, so a scan cannot attribute it. Share: UNKNOWN (countable in the scan by account size).

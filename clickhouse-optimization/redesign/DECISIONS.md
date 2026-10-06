@@ -242,6 +242,19 @@ No schema change. No new query. The pool probe query is removed entirely.
 - RC17 (pool-opener rows stored in `pulse.creates`) is fixed upstream as part of this.
 - The creator identity rule touches `creator_repair` (12,494 calls/day) and question 28 (creator-less cards). Both are decided there, consistently with point 2.
 
+**Addendum (2026-10-06, Anand asked for the cost of a lifetime baseline).** If lifetime dev counts become a product requirement, the cheap route is a one-time bulk load, not a per-dev fill.
+- **The load.** Page through every pump.fun bonding curve once with `getProgramAccountsV2`, reading only the creator and "complete" bytes, and build a starting (launched, migrated) per creator. From then on the live counts of point 3 are added.
+- **Cost (ESTIMATE).**
+  - Credits: 1 credit per page and up to 10,000 accounts per page, so roughly 1,000 to 3,000 credits for 10 to 30 M accounts. Even 10× worse stays under 0.02 % of the 200 M monthly plan.
+  - Data and time: about 2 to 4 GB downloaded, 1 to 3 hours, once.
+  - Storage: 2 to 4 M creator rows, about 0.1 to 0.2 GB. These go into the existing `pulse.creator_launch_history`, whose columns (`pump_created`, `pump_migrated`, `dbc_*`, `launchlab_*`, `complete`) already fit; no new table.
+  - Meteora DBC and Raydium LaunchLab (97 % create coverage together with pump.fun) take the same pass at a few hundred credits.
+  - Ongoing RPC: 0.
+- **Exactness rules.**
+  - The scan takes minutes, so record its start slot and check creates and graduations in that overlap against the scanned curve set before counting them, so none is counted twice.
+  - A periodic full re-scan at the same cost reconciles drift in either direction.
+- **Known gap.** Old pump.fun curves in the legacy layout carry no creator, so devs with old untouched launches are still undercounted. Their share is UNKNOWN until the scan counts them. The value is therefore labelled "complete" only for devs the scan can prove; anyone else stays a lower bound (C7).
+
 ---
 
 ## Superseded record (2026-10-05, not in force)
