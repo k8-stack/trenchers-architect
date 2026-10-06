@@ -271,7 +271,7 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 | Part | Flag(s) | Sub-branch | Status |
 |---|---|---|---|
 | A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ `_STALL_MS` 10000, `_MAX_HOLD_MS` 30000, `_MAX_ROWS` 200000) | `feat/counters-exact-gate` | **merged** into `feat/counters-exact` (837d0822e), task CI green. Staging needs owner approval for a dated paid-RPC exception (slots-only Helius feed, until 2026-10-13) |
-| B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | **merged** (7d9f6ac80); its own task CI green; CI of the merged A+B running (`ci/counters-ab`) |
+| B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | **merged** (7d9f6ac80); its own task CI green; merged A+B task CI green (run 37452271921: fmt, clippy, tests) |
 | C. Exact card (durable sum + committed deltas + identity-keyed overlay; gross volume per P4) | `CARD_COUNTERS_EXACT` | `feat/counters-exact-card` | building |
 | Switch-off of the lifetime re-check | existing `CH_SHADOW_VERIFY_POST_WRITE=0` | none | only after B runs clean on staging |
 
