@@ -247,7 +247,9 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 
 ---
 
-## 9. Product decision still open for this issue
+## 9. Product decisions still open for this issue
+
+**P4 (new 2026-10-06). Displayed lifetime volume: gross or wash-netted?** See section 11. Today the card shows net volume between rebuilds and gross after each rebuild. Gross is exact and cheap now; net needs a new stored column and is exact only from the day it starts. Blocks part C only.
 
 **P2. Lifetime counters of tokens not seen from birth.** For a token the indexer adopted mid-life, the durable sum covers only the trades we hold. A coverage flag exists on the card (`history_complete`) and no screen reads it. Show a marker, show nothing different, or hide the counter until history is complete? This does not block any experiment above.
 
@@ -283,7 +285,12 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 - `rollup_repair` rewrites a cell by re-deriving it from raw (`rollup_repair.rs:1845`); mismatching cells are fed to it as evidence cells, which are never dropped.
 - `CH_SHADOW_VERIFY_POST_WRITE=0` removes the forced lifetime re-check, but a 1 % sampled lifetime check still runs (`ch_bounds.rs:945-980`).
 - **Card (part C) findings:** no dedup on the card at all (`bin/st-indexerd.rs:6338-6339`). Plausible double-apply causes: SDK silent reconnect replay re-delivering frames, Processed-commitment fork re-inclusion, `chain_catchup` racing live, slot-granular restart replay edge. The commit door max-merges the counters (`registry/mod.rs:16912`, `17097`), which would resurrect a corrected lower value, so it must change with C.
-- **Open semantic point for C (UNKNOWN, to resolve before C):** live PumpSwap card volume is wash-netted (`registry/mod.rs:22082`), while `mint_daily.vol_lamports` is gross `sum(sol_amount_lamports)`; card fees use `fee + creator_fee`, while the rollup clamps each. "Card = rollup sum" would change displayed volume for PumpSwap tokens. Which definition the product shows must be settled from the code's intent before C is built.
+- **Card volume and fee definitions (MEASURED from code at `af9b3b44b`, read-only survey 2026-10-06):**
+  - tx/buy/sell counts: true per-fill counts, wash legs included, on both the live path (`registry/mod.rs:22061-22066`, `35029-35036`) and in `mint_daily` (`count()`, `countIf(side)`). `mint_daily` gives them exactly; the card adds 1 for the create (`trade_backfill.rs:4823-4827`).
+  - `total_fees_sol`: live PumpSwap adds the wash-scaled fee, and the trade row stores the same scaled split (`bin/st-indexerd.rs:3023-3062`, `parsers/pump_swap.rs:760-786`), so `mint_daily` matches it except (a) the MV clamp rewrites a fee leg above 10 % of notional (55 % for DAMM v2) to 30 bps where the live path does not, and (b) gap-heal PumpSwap rows store the full unscaled fee (`gap_heal.rs:2017-2028`). (b) is a durable-store correctness defect in its own right.
+  - **`total_volume_sol` is inconsistent today, by documented design:** live PumpSwap adds wash-netted volume (`registry/mod.rs:22082`), every counter rebuild overwrites it with gross `sum(sol_amount_lamports)` (`registry/mod.rs:15802`, doc `docs/architecture/st-indexerd.md` ~12240, test at `registry/mod.rs:37011`). No durable store holds net volume, and it cannot be recomputed exactly from `pulse.trades` (no matched-notional column; pre-0089 rows have no pool; dust and secondary-pool legs never become rows). Gross is exactly available from `mint_daily`.
+  - The wash-detection tally `CountedTally` (`registry/mod.rs:3162-3176`) is off the wire and must never be rebuilt from `mint_daily` (pinned by tests).
+  - **Consequence: one genuine product decision (P4) blocks part C only.** Exactness requires one definition for the displayed volume. Gross: exact and cheap now (`mint_daily` + switch the live PumpSwap increment to gross). Net: needs a new counted-notional column on `pulse.trades` and in `mint_daily`, exact only from the day it is written; older history stays gross or is marked tracked. A and B do not depend on it.
 
 ## 12. History of this issue
 
