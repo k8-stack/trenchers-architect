@@ -29,3 +29,13 @@ Step 1 evidence: ../../2026-10-05-step1b/price-candles/ (04, 05, 08, 10, 11).
    born before 2026-06-12: 13 frames; born 06-12..08-20: 9; born after 08-20: 9,040. ath_market_cap_usd null: 0.
    => tokens whose ATH may be understated reach a bot entry ~3 times a day across all bots.
    Launch entries are tokens born now: ATH complete by construction.
+
+6. SOL vs USD (2026-10-06, Anand's question):
+   Card (registry/mod.rs ~3780-4010): ath_price_sol = max candle high in SOL (main pool, candle rules); ath_price_usd = max of
+   price x THAT trade's SOL/USD (owner decision 2026-10-02: trade-time rates); served ath_market_cap_usd = ath_price_usd x supply
+   denominator. Bots and the FE use ath_market_cap_usd against market_cap_usd (both USD).
+   ClickHouse: pulse.mint_price_summary holds only the SOL peak (max candles_1s.high). candles_1s / candles_1m are SOL.
+   candles_usd_1s / candles_usd_1m exist only from 2026-10-04. pulse.trades.sol_usd populated: 0 % on 08-20 and 09-20,
+   3 % on 09-28, 5 % on 09-29, 9 % on 10-02, 100 % on 10-05 (countIf(sol_usd > 0) per day).
+   History seed (registry/mod.rs:18264 apply_ath_history_seed): takes the SOL peak from the summary or raw trades and converts it
+   at the CURRENT oracle SOL/USD rate, not the rate at the time of the peak. So a seeded USD ATH can differ from the live rule.
