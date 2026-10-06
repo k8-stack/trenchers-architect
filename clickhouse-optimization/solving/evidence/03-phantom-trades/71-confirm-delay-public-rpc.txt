@@ -10,3 +10,16 @@ dead slots: none; seen-but-never-confirmed: 0
 Reading: a transaction we receive at PROCESSED arrives between firstShredReceived and frozen of its slot, so the
 wait until its slot is confirmed is ~0.1 to ~0.7 s on the network (MEASURED here). Our own LaserStream delivery of
 the slot status may add more (UNKNOWN until X1).
+
+## Run 2: 2026-10-06 11:56Z..12:11Z, 900 s
+slots 3436; update types: completed 3403, frozen 3403, optimisticConfirmation 3403, root 3404, firstShredReceived 3403, createdBank 3403
+firstShredReceived -> optimisticConfirmation ms: n=3402 p50=390 p90=505 p99=632 max=1130
+completed          -> optimisticConfirmation ms: n=3403 p50=156 p90=249 p99=325 max=1055
+createdBank        -> optimisticConfirmation ms: n=3402 p50=385 p90=487 p99=586 max=1110
+frozen             -> optimisticConfirmation ms: n=3403 p50=151 p90=244 p99=319 max=1050
+dead slots: none. 32 slots "seen but never confirmed" = root-only frames for slots rooted before the subscription
+started (453893927..958, the first slots of the run): a startup artefact, not abandoned slots.
+Every slot that froze was optimistically confirmed: 3403 of 3403.
+Abandoned slots in the window (public getBlocks finalized 453893927..453897403): 0 (the 26 trailing "skipped"
+were simply not finalized yet at query time). So this run says nothing about how an abandoned slot is reported
+(U2 stays open; X1 settles it).

@@ -192,7 +192,7 @@ What part A does **not** cover: the live path (card, users, bots); leaks through
 
 | # | Option | Durable correctness | Live / bots | Latency | Cost | Complexity / risk | Verdict |
 |---|---|---|---|---|---|---|---|
-| **A** | **Gate durable writes on CONFIRMED with a slot-status feed** (issue 1 part A) | All phantoms, twins and wrong copies stop at the source: the phantom copy is never committed, so the door never meets it and the healer never needs to re-insert the real copy | unchanged by itself (needs §6.2) | durable path +~0.4 to 1 s for most slots, up to ~8 to 13 s for a slot that ends abandoned (ESTIMATE; X1 measures). The writer already batches up to 5 s | slots-only feed ~0.1 GB/day, ~2,000 credits/day (ESTIMATE: ~4 slots/s × a few statuses × ~50 B) | **built**; fail-open paths leak; must be measured (X1) before it is trusted | **1: core.** Keep it, add the backstop below |
+| **A** | **Gate durable writes on CONFIRMED with a slot-status feed** (issue 1 part A) | All phantoms, twins and wrong copies stop at the source: the phantom copy is never committed, so the door never meets it and the healer never needs to re-insert the real copy | unchanged by itself (needs §6.2) | durable path +~0.15 to 0.6 s (network confirmation, MEASURED §6.4; our stream UNKNOWN until X1); rows of an abandoned slot are dropped, not delayed. The writer already batches 0 to 5 s | slots-only feed ~0.1 GB/day, ~2,000 credits/day (ESTIMATE: ~4 slots/s × a few statuses × ~50 B) | **built**; fail-open paths leak; must be measured (X1) before it is trusted | **1: core.** Keep it, add the backstop below |
 | B | Two streams: CONFIRMED for durable, PROCESSED for live | same as A | unchanged | durable = Helius buffering, similar to A | **doubles stream A: +~492 GB, ~+9.8 M credits/day** (credits already 311 M against a 200 M plan) | two delivery paths to reconcile (gaps, replays, cutovers twice) | Rejected: cost, and A gives the same answer from a tiny feed |
 | C | Store at Processed with a commitment column, filter at read time | the materialized views fold at insert and cannot filter later (ClickHouse MVs are insert triggers: https://clickhouse.com/docs/en/materialized-view), so `mint_daily`, candles, PnL stay wrong; every one of 20+ read shapes changes; a row's status changes after insert (update or re-insert) | unchanged | none | read-time cost on every query; `FINAL` | high | Rejected |
 | D | Store at Processed and retract later: delete rows of abandoned slots, repair every derived view | exact after repair | needs §6.2 anyway | wrong for minutes to hours | ~20 abandoned slots/day → a lightweight `DELETE` per batch (it only masks rows; the MVs are not told, https://clickhouse.com/docs/en/sql-reference/statements/delete), then cell rewrites in `mint_daily`, (token, day) rebuilds of 4 candle families, per-token ATH rebuild (`max` cannot go down), PnL cell rebuilds; wrong-copy cases also need the real copy re-ingested | many views to keep consistent; mutations on hot and cold (Blob) parts | **Not primary. Needed as the backstop for A's leaks and for history** (§6.3) |
@@ -219,6 +219,31 @@ Upgrade T7 from "count" to "count and correct":
 3. Correct: lightweight `DELETE FROM pulse.trades WHERE slot IN (abandoned)` for that window; if a real copy is missing (the signature landed per `getSignatureStatuses`, or it is a ledgered fork pair), queue a targeted re-ingest of the real slot; then queue repairs of every derived cell touched: `mint_daily` (token, day) through `rollup_repair`'s cell rewrite or issue 1 part B's day reconciliation; candle (token, day) through the existing candle-repair queue; `mint_price_summary` per token; `trader_pnl_daily` (token, trader, day).
 4. With the gate on, the forward run should find ~0 rows; every hit is a gate leak, counted by cause (`released_unhealthy`, `released_age_cap`, `released_unknown`, …).
 5. **Run the same code backward over history** for the cleanup (§7 phase 5).
+
+### 6.4 Latency: what waiting for confirmation really costs (MEASURED 2026-10-06, `70-…`, `71-…`)
+
+| Fact | Value | Source |
+|---|---|---|
+| Trade row: block → ClickHouse commit today | p50 ~3 s, 77 % ≤ 5 s, 99.8 % ≤ 10 s (block_time is whole seconds, ±1 s) | `st_indexer_ch_ingest_freshness_seconds`, 24 h |
+| Why | the live trade batch is flushed **only by age**: one flush every 5 s (`reason=age` 0.20/s, `reason=rows` ~0), so every row already waits 0 to 5 s in RAM | `st_indexer_ch_flushes_total{table="trades"}`; `clickhouse.rs:19256-19272` |
+| Block → confirmed on the network | from block complete: p50 151 ms, p99 319 ms, max 1,050 ms; from first shred: p50 390 ms, p99 632 ms, max 1,130 ms; 3,403 of 3,403 blocks confirmed | public RPC `slotsUpdatesSubscribe`, 15 min + 2 min |
+| Who waits for a durable trade | only background repair lanes (`gap_heal.rs:3206`, `shed_redrive.rs:1610`, `trade_backfill.rs:8016`) | code `af9b3b44b` |
+| Bots | no ClickHouse anywhere in `st-botd` (`Cargo.toml`: no ClickHouse crate); input is Redis `signals:trades` (`st-sniper/src/bot_engine.rs:6565`) | code |
+| Live chart, tape, top traders | chart and tape fill unflushed seconds from RAM and WS (`http_server.rs:885-930`, `:3103-3140`; FE `trenchers-datafeed.ts:5376`, `use-trades.ts:92`); top traders refetch at most every 20 s | code |
+| Where +0.5 s is visible | chart bubbles (`marks.rs:930`, ClickHouse only, 10 s cache) may appear one refresh later; own "avg entry" line (`trades?trader=`, ClickHouse only) may wait one more 15 to 30 s poll. Both already lag today because the store is 2 to 10 s behind | code, INFERRED effect |
+
+**Result:** the gate adds about the confirmation time, ~0.15 to 0.6 s (ESTIMATE; our own stream's slot-status delivery is UNKNOWN until X1), to the database copy only: p50 ~3 s → ~3.4 s. Screens and bots keep processed speed. The alternative that does add latency everywhere is a confirmed-commitment stream (F1: "~1-13 s of uniform delivery lag to every event", `laser.rs:1016-1019`); it is not used.
+
+### 6.5 The chosen method, complete (PROPOSED)
+
+1. **Live stays at processed speed.** Card, tape, chart, bots unchanged in speed.
+2. **Durable copy waits for confirmation** (part A gate), inside the 5 s batch it already waits in.
+3. **Dropped rows are kept, not lost.** Every row the gate drops as abandoned is written to the existing ledger `pulse.trade_key_breaks` (kind `abandoned_slot`, ~919 rows a day), never to `pulse.trades`. Audit and re-insert stay possible. No new table (C4).
+4. **Door rule:** a fork pair keeps the confirmed copy (closes G4).
+5. **A second verdict source instead of failing open.** While the slot feed is unhealthy, and for stream rows older than the tracker window (G2), the gate asks RPC `getBlocks(start, end, commitment=confirmed/finalized)` for the held range instead of releasing blind. Cost only during feed outages and old replays (ESTIMATE: one call per held range every ~2 s while unhealthy). Releases that still happen (RPC also down, caps) are logged per slot so the hourly check looks at those slots first (closes most of G3).
+6. **Hourly check that corrects** (§6.3), plus the history clean-up, run per day **before** part B may mark that day exact (closes G1).
+7. **Live retraction** from a complete source: re-check every pushed-but-undecided slot on each watermark move, not only the best-effort broadcast (closes G5); bots get the same event; P1 and P2 decide behaviour.
+8. Streams B and T afterwards (Phase 6).
 
 Why this is not "retract later" as the main design (option D): it runs on almost nothing once the gate is on, so the many-view repair is rare and bounded. It is the "complete detector + correction" that rule 5 requires, and the only way to fix the history.
 
@@ -367,5 +392,6 @@ Not product decisions (decided by evidence here): gate on confirmed at the write
 - 2026-09-28/29: F-160: both copies of a fork pair stored; the door keeps the fork copy.
 - 2026-10-03: PR #3037: the 400 ms BlockMeta hold was rejected by Anand (latency); the Clock-sysvar slot clock replaced it. This plan does not hold the live path; it holds only durable writes.
 - 2026-10-06: issue 1 research: gate feasible, door keeps the wrong copy (40-row sample); part A built on `feat/counters-exact`, flag-off.
+- 2026-10-06 (later): latency measured (§6.4): store already 2 to 10 s behind (5 s age flush), network confirms 0.15 to 0.6 s after a block, no bot or live screen waits on the store; method completed (§6.5: drop ledger, RPC fallback verdict instead of fail-open, door rule, correct-before-B). 15-min capture saw no abandoned slot, so U2 stays open.
 - 2026-10-06 (later): review of parts A and B against this issue: B's canonical rule keeps the phantom in ~90 % of twins and every pure phantom (G1); out-of-window rows pass ungated (G2); abandoned broadcast is best effort (G5); staging cannot run the feed (G7). Phase 1 venue revised to production feed-only.
 - 2026-10-06: this issue: full blast radius measured; door wrong-copy rate measured on every pair (46 % by transaction); twins re-measured (~340/day, not 70 to 130); 88 real trades lost behind fake copies; J7's phantom leg shown false; bot impact 6 paper, 0 live; plan in six phases.
