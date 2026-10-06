@@ -1,0 +1,7 @@
+# Positive control for the daily reconciliation (part B), staging, approved by Anand 2026-10-06
+# Planted 2026-10-06 13:43:59 UTC on staging clickhouse-0 (NOT production):
+INSERT INTO pulse.mint_daily (mint, day, min_slot, max_slot, trades, buys, sells, vol_lamports, fees_lamports)
+VALUES ('22AdBkUCqFU2rCz37dNm5sjz54asHUYwDyAuH86Mpump', '2026-10-06', 453857216, 453858640, 1, 1, 0, 0, 0)
+# After the plant: rollup cell sum(trades,buys,sells) = 52, 22, 30 ; canonical raw (LIMIT 1 BY signature,event_index) count, buys = 51, 21
+# Expected: when day 20261006 is sealed (~2026-10-07 02:00 UTC) the reconciliation reports this cell (and only cells with real differences) as disagree on trades and buys,
+# feeds it to rollup_repair as evidence (trigger reconcile), the cell is rewritten from raw, re-verified agree, and the exact card for this mint is re-read (rebase reason rollup_rewrite).
