@@ -1,0 +1,12 @@
+# Per-slot confirmation timing from public RPC WebSocket slotsUpdatesSubscribe (api.mainnet-beta.solana.com)
+# Script: conflag.py (python3 -I conflag.py <seconds>). Times = when the public RPC node SAW each event.
+## Run 1: 2026-10-06 ~11:53Z, 120 s
+slots 480; update types: optimisticConfirmation 448, root 447, firstShredReceived 447, completed 446, createdBank 446, frozen 446
+firstShredReceived -> optimisticConfirmation ms: n=446 p50=420 p90=512 p99=688 max=749
+completed          -> optimisticConfirmation ms: n=446 p50=99  p90=155 p99=213 max=317
+createdBank        -> optimisticConfirmation ms: n=446 p50=326 p90=414 p99=544 max=656
+frozen             -> optimisticConfirmation ms: n=446 p50=78  p90=143 p99=201 max=266
+dead slots: none; seen-but-never-confirmed: 0
+Reading: a transaction we receive at PROCESSED arrives between firstShredReceived and frozen of its slot, so the
+wait until its slot is confirmed is ~0.1 to ~0.7 s on the network (MEASURED here). Our own LaserStream delivery of
+the slot status may add more (UNKNOWN until X1).

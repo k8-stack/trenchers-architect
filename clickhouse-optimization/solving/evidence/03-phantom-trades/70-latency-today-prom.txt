@@ -1,0 +1,90 @@
+### PromQL (run 2026-10-06T11:50:51Z): sum by (le) (rate(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",container="st-indexerd"}[24h]))
+          257.01  {'le': '+Inf'}
+          257.01  {'le': '86400.0'}
+          256.84  {'le': '1800.0'}
+          256.84  {'le': '3600.0'}
+          256.84  {'le': '300.0'}
+          256.84  {'le': '60.0'}
+          256.84  {'le': '30.0'}
+          256.49  {'le': '10.0'}
+          198.91  {'le': '5.0'}
+           97.71  {'le': '3.0'}
+           44.30  {'le': '2.0'}
+            1.81  {'le': '1.0'}
+            0.00  {'le': '0.5'}
+            0.00  {'le': '0.25'}
+
+### PromQL (run 2026-10-06T11:50:52Z): sum by (lane,table,reason,kind) (rate(st_indexer_ch_flushes_total{namespace="trenchers",container="st-indexerd"}[24h]))
+            0.20  {'reason': 'age', 'table': 'transfers'}
+            0.20  {'reason': 'age', 'table': 'trades_unpriced'}
+            0.20  {'reason': 'age', 'table': 'holder_book_meta'}
+            0.20  {'reason': 'age', 'table': 'trades'}
+            0.20  {'reason': 'age', 'table': 'slot_expected'}
+            0.20  {'reason': 'age', 'table': 'token_card'}
+            0.20  {'reason': 'age', 'table': 'holder_state'}
+            0.19  {'reason': 'age', 'table': 'creates'}
+            0.13  {'reason': 'age', 'table': 'cohorts'}
+            0.12  {'reason': 'age', 'table': 'fee_claims'}
+            0.10  {'reason': 'age', 'table': 'watermark'}
+            0.07  {'reason': 'age', 'table': 'coverage'}
+            0.06  {'reason': 'age', 'table': 'wallet_links'}
+            0.06  {'reason': 'age', 'table': 'graduations'}
+            0.05  {'reason': 'age', 'table': 'exec_fee_inflated'}
+            0.03  {'reason': 'age', 'table': 'holder_snapshots'}
+            0.02  {'reason': 'barrier', 'table': 'trades'}
+            0.02  {'reason': 'age', 'table': 'dex_checked'}
+            0.00  {'reason': 'old_partition', 'table': 'transfers'}
+            0.00  {'reason': 'age', 'table': 'dex_orders'}
+            0.00  {'reason': 'age', 'table': 'wallet_transfers'}
+            0.00  {'reason': 'age', 'table': 'token_boosts'}
+            0.00  {'reason': 'old_partition', 'table': 'trades'}
+            0.00  {'reason': 'rows', 'table': 'transfers'}
+            0.00  {'reason': 'rows', 'table': 'trades'}
+
+### PromQL (run 2026-10-06T11:50:53Z): sum by (table,lane) (rate(st_indexer_ch_inserts_total{namespace="trenchers",container="st-indexerd"}[24h]))
+            0.22  {'table': 'trades'}
+            0.20  {'table': 'transfers'}
+            0.20  {'table': 'trades_unpriced'}
+            0.20  {'table': 'holder_book_meta'}
+            0.20  {'table': 'slot_expected'}
+            0.20  {'table': 'token_card'}
+            0.20  {'table': 'holder_state'}
+            0.19  {'table': 'creates'}
+            0.13  {'table': 'cohorts'}
+            0.12  {'table': 'fee_claims'}
+            0.10  {'table': 'watermark'}
+            0.07  {'table': 'coverage'}
+            0.06  {'table': 'wallet_links'}
+            0.06  {'table': 'graduations'}
+            0.05  {'table': 'exec_fee_inflated'}
+            0.05  {'table': 'shed_ranges'}
+            0.03  {'table': 'holder_snapshots'}
+            0.02  {'table': 'dex_checked'}
+            0.00  {'table': 'dex_orders'}
+            0.00  {'table': 'wallet_transfers'}
+            0.00  {'table': 'token_boosts'}
+
+### PromQL (run 2026-10-06T11:50:53Z): sum by (le) (rate(st_indexer_ingest_lag_ms_bucket{namespace="trenchers",container="st-indexerd"}[24h]))
+          708.94  {'le': '+Inf'}
+          708.94  {'le': '120000.0'}
+          708.94  {'le': '30000.0'}
+          708.94  {'le': '300000.0'}
+          708.94  {'le': '60000.0'}
+          707.82  {'le': '10000.0'}
+          707.23  {'le': '5000.0'}
+          707.02  {'le': '2500.0'}
+          417.23  {'le': '1000.0'}
+           73.73  {'le': '500.0'}
+            0.31  {'le': '250.0'}
+            0.02  {'le': '100.0'}
+            0.02  {'le': '50.0'}
+            0.02  {'le': '25.0'}
+            0.01  {'le': '10.0'}
+
+# Reading (2026-10-06):
+# st_indexer_ch_ingest_freshness_seconds = pulse.trades rows, block_time -> INSERT commit (ch_metrics.rs:631, clickhouse.rs:17548-17556 @af9b3b44b).
+#   block_time is whole seconds, so values are +-1 s. Of 257 rows/s: <=1 s 0.7 %, <=2 s 17 %, <=3 s 38 %, <=5 s 77 %, <=10 s 99.8 %.
+# st_indexer_ch_flushes_total{table="trades"}: reason=age 0.20/s (one flush every 5 s), rows ~0, barrier 0.02/s.
+#   => the live trade batch is ALWAYS flushed by age (CH_WRITER_MAX_BATCH_AGE_MS=5000), never by size: every trade already waits 0-5 s in RAM.
+# st_indexer_ingest_lag_ms (block -> handler): p50 ~1 s (59 % <= 1 s, 99.7 % <= 2.5 s).
+# Who waits on a durable trade (WriterEvent::TradeFlush senders @af9b3b44b): gap_heal.rs:3206, shed_redrive.rs:1610, trade_backfill.rs:8016 (background repair only).
