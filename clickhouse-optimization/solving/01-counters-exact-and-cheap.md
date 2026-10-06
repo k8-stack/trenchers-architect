@@ -270,10 +270,12 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 
 | Part | Flag(s) | Sub-branch | Status |
 |---|---|---|---|
-| A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` | `feat/counters-exact-gate` | building |
+| A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ `_STALL_MS` 10000, `_MAX_HOLD_MS` 30000, `_MAX_ROWS` 200000) | `feat/counters-exact-gate` | **merged** into `feat/counters-exact` (837d0822e), task CI green. Staging needs owner approval for a dated paid-RPC exception (slots-only Helius feed, until 2026-10-13) |
 | B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | building |
-| C. Exact card (durable sum + committed deltas + identity-keyed overlay) | to be named | after A | not started |
+| C. Exact card (durable sum + committed deltas + identity-keyed overlay; gross volume per P4) | `CARD_COUNTERS_EXACT` | `feat/counters-exact-card` | building |
 | Switch-off of the lifetime re-check | existing `CH_SHADOW_VERIFY_POST_WRITE=0` | none | only after B runs clean on staging |
+
+**Part A known limits (from its build report):** the writer's committed-through and the gap healer's watermark lag by the hold time (sub-second normally, up to 30 s); a slot bypassed after the slot ledger sealed it (64 slots) gives a false J1 break, counted in `st_indexer_slot_ledger_late_abandoned_drops_total`; rows in a feed coverage gap are released, not dropped, so phantoms can still leak around disconnects (counted, and still visible to the hourly phantom audit).
 
 **Staging order:** A feed only (measure E1) → A gate on → B on (fingerprint from a fixed day) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C.
 
