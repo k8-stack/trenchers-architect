@@ -314,6 +314,22 @@ Phase 0 ──► Phase 1 (X1) ──► Phase 2 gate ──┬─► Phase 3 li
 
 ---
 
+### Phases 0 + 1 combined: "Observe" (Anand 2026-10-06: do steps 0 and 1, and add metrics everywhere first so the architecture is built on real data)
+
+Watch only: no row, card, frame or bot input changes. Every series below is new unless marked EXISTS. Existing pipeline timings (MEASURED at `af9b3b44b`): `st_indexer_stream_wire_lag_ms`, `_ingest_lag_ms`, `_ingest_queue_wait_ms`, `_publish_lag_ms`, `_blockmeta_delivery_lag_seconds`, `_ch_ingest_freshness_seconds`. Part A's feed series (EXISTS on the branch): `st_indexer_slot_status_{updates_total,delay_ms,slots_confirmed_total,slots_never_confirmed_total,status_missing_total,coverage_gaps_total,connected,reconnects_total}`. The gap is that none of them is joined to the slot's final verdict.
+
+| Group | Series (proposed names) | Answers |
+|---|---|---|
+| O1 Chain timing | `slot_status_verdict_seconds{verdict=confirmed\|dead\|bypassed_by_confirmed\|skipped_by_finalized}` (first sight → verdict); add the `bypassed_by_confirmed` verdict as **observe only** (G8); `slot_status_feed_vs_stream_skew_ms` (first trade of a slot on stream A vs the slot's first status frame) | how fast we can know, per case; U1, U2, U12 |
+| O2 Shadow gate | with the gate off, per committed live row: `confirmed_gate_shadow_wait_ms{lane}` (how long it would have waited after its batch would have flushed), `confirmed_gate_shadow_rows_total{lane,would=pass\|hold\|drop\|release_unhealthy\|release_age_cap\|release_unknown\|passthrough_out_of_window}` | the real latency cost and the real catch rate before switching anything on; X3, G2, G3 |
+| O3 Exposure by surface | `phantom_exposure_total{surface=ch_row\|ws_push\|bot_signal\|card_counters\|card_ath\|card_last_signature\|create\|migration, lane}` counted when a slot that carried them is judged abandoned; `phantom_exposure_seconds{surface}` (how long a fake was visible) | exactly what users and bots saw; U3, U9 |
+| O4 Door | `trade_key_door_fork_total{kept=canonical\|abandoned\|undecided}` | the 46 % wrong-copy rate live, per hour |
+| O5 Hourly check (Step 0) | T7 adds `phantom_twins_total`, `phantom_missing_real_total` (fork-pair signatures via `getSignatureStatuses`), per window and lane; J7's phantom leg labelled `trusted="false"` in dashboards | rows / twins / missing per day, independent of the feed (cross-check of O3) |
+| O6 Other streams | T7 also counts `pulse.transfers` rows in abandoned slots (bounded per window) | U5 |
+| O7 Dashboard | one Grafana board: verdict timing, shadow gate, exposure by surface, door, T7; alert only on feed down | one place to read it |
+
+Cost: slots-only feed ESTIMATE < 2,000 Helius credits a day; label sets are small and fixed (no per-mint labels). Duration: at least 7 days in production, so weekly variation (440 to 1,760 fakes a day) is covered.
+
 ## 8. Experiments that must run first
 
 | # | Question | Experiment | Where | Cost |
