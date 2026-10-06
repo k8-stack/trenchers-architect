@@ -15,3 +15,13 @@ SELECT toYYYYMMDD(block_time) d, count() FROM pulse.trades WHERE toYYYYMMDD(bloc
 20260929	14396700
 20260930	17120922
 20261001	17348346
+
+### all 7 days (logs, 13:01Z)
+2026-10-06T12:08:59.872870Z  INFO day reconciliation finished day=20260929 owner="live_mv" fp="not_tracked" clean=true cells_agree=83801 cells_disagree=0 chunks=17 elapsed_secs=72.156292341
+2026-10-06T12:12:39.053430Z  INFO day reconciliation finished day=20260930 owner="live_mv" fp="not_tracked" clean=true cells_agree=91061 cells_disagree=0 chunks=17 elapsed_secs=24.791185485
+2026-10-06T12:17:22.368172Z  INFO day reconciliation finished day=20261001 owner="live_mv" fp="not_tracked" clean=true cells_agree=93745 cells_disagree=0 chunks=18 elapsed_secs=38.309453061
+2026-10-06T12:21:40.969690Z  INFO day reconciliation finished day=20261002 owner="live_mv" fp="not_tracked" clean=true cells_agree=88500 cells_disagree=0 chunks=17 elapsed_secs=26.992203928
+2026-10-06T12:26:12.482705Z  INFO day reconciliation finished day=20261003 owner="live_mv" fp="not_tracked" clean=true cells_agree=86512 cells_disagree=0 chunks=17 elapsed_secs=28.330427966
+2026-10-06T12:30:48.057486Z  INFO day reconciliation finished day=20261004 owner="live_mv" fp="not_tracked" clean=true cells_agree=90217 cells_disagree=0 chunks=17 elapsed_secs=33.335556637
+2026-10-06T12:35:15.831254Z  INFO day reconciliation finished day=20261005 owner="live_mv" fp="not_tracked" clean=true cells_agree=90730 cells_disagree=0 chunks=17 elapsed_secs=31.742733161
+### independent check day 20261005 (staging): rows=21806322 distinct (signature,event_index)=21806322; mint_daily sum(trades)=21806322; trade_key_breaks fork_reinclusion rows=1376 (door dropped the second copy; no twins stored)
