@@ -243,7 +243,7 @@ Upgrade T7 from "count" to "count and correct":
 4. **Door rule:** a fork pair keeps the confirmed copy (closes G4).
 5. **A second verdict source instead of failing open.** While the slot feed is unhealthy, and for stream rows older than the tracker window (G2), the gate asks RPC `getBlocks(start, end, commitment=confirmed/finalized)` for the held range instead of releasing blind. Cost only during feed outages and old replays (ESTIMATE: one call per held range every ~2 s while unhealthy). Releases that still happen (RPC also down, caps) are logged per slot so the hourly check looks at those slots first (closes most of G3).
 6. **Hourly check that corrects** (§6.3), plus the history clean-up, run per day **before** part B may mark that day exact (closes G1).
-7. **Live retraction** from a complete source: re-check every pushed-but-undecided slot on each watermark move, not only the best-effort broadcast (closes G5); bots get the same event; P1 and P2 decide behaviour.
+7. **Live retraction**, decided at the earliest safe moment (a confirmed block bypasses the slot, ~1 to 2 s, G8; DEAD at once), from a complete source: re-check every pushed-but-undecided slot on each watermark move, not only the best-effort broadcast (closes G5); bots get the same event; P1 and P2 decide behaviour.
 8. Streams B and T afterwards (Phase 6).
 
 Why this is not "retract later" as the main design (option D): it runs on almost nothing once the gate is on, so the many-view repair is rare and bounded. It is the "complete detector + correction" that rule 5 requires, and the only way to fix the history.
