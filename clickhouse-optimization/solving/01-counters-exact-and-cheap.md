@@ -270,7 +270,7 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 
 | Part | Flag(s) | Sub-branch | Status |
 |---|---|---|---|
-| A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ `_STALL_MS` 10000, `_MAX_HOLD_MS` 30000, `_MAX_ROWS` 200000) | `feat/counters-exact-gate` | **merged** into `feat/counters-exact` (837d0822e), task CI green. Staging needs owner approval for a dated paid-RPC exception (slots-only Helius feed, until 2026-10-13) |
+| A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ `_STALL_MS` 10000, `_MAX_HOLD_MS` 30000, `_MAX_ROWS` 200000) | `feat/counters-exact-gate` | **merged** into `feat/counters-exact` (837d0822e), task CI green. **Anand 2026-10-06: no Helius spend on staging**, so `ST_SLOT_STATUS=0` and `CH_CONFIRMED_GATE=0` there; E1 and the gate cannot be measured on staging (see open point below) |
 | B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | **merged** (7d9f6ac80); its own task CI green; merged A+B task CI green (run 37452271921: fmt, clippy, tests) |
 | C. Exact card (durable sum + committed deltas + identity-keyed overlay; gross volume per P4) | `CARD_COUNTERS_EXACT` | `feat/counters-exact-card` | building |
 | Switch-off of the lifetime re-check | existing `CH_SHADOW_VERIFY_POST_WRITE=0` | none | only after B runs clean on staging |
@@ -279,7 +279,7 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 
 **Part B choices and limits (from its build report):** raw side is `LIMIT 1 BY mint, signature, event_index` (the same canonical rule the cell rewrite uses, not FINAL), in 20,000-slot chunks with a 1,024-slot overlap so a whole day never needs ~21 M keys in memory (`LIMIT 1 BY` cannot spill); a twin pair more than 1,024 slots apart would be missed (measured max gap 116). Change detection per day from `system.parts` max block number / data_version; results persisted in the 0094 ledger as `mint='~reconcile'`, `state=2` (no new table). Fingerprint compared only from `CH_MINT_DAILY_FP_SINCE`, which must be the UTC day after deploy. Risk on first enable: more than 65,536 mismatching cells in a day turn into a day sweep and `distrust_all` sends rollup reads to raw until it drains (watch `st_indexer_rollup_distrust_all`). E2 (real cost) still to be measured on staging.
 
-**Staging order:** A feed only (measure E1) → A gate on → B on (fingerprint from a fixed day) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C.
+**Staging order (revised 2026-10-06):** Anand: one staging deploy once C is ready (no A+B-only deploy). Then B on (fingerprint from the day after deploy) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C on. A stays off on staging (no Helius spend). **Open: where E1 (does LaserStream confirm every slot) and the gate get measured**, since staging may not open a Helius connection; options are a later explicit approval, or prod's existing stream A carrying the slot frames to the tee (a prod change). Until then the gate stays off everywhere and B's daily check carries correctness.
 
 **Facts learned from the code while planning (MEASURED at `af9b3b44b`):**
 - The staging indexer ingests prod's tee (`ST_INGEST_SOURCE=tee`) but holds its own `HELIUS_API_KEY`, so the slot feed is a separate slots-only subscription, independent of the ingest source.
