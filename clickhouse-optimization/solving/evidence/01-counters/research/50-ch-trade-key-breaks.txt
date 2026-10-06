@@ -1,0 +1,21 @@
+### SQL (2026-10-06T09:03:07Z):
+SELECT kind, toDate(detected_at) d, count() n, countIf(kept=1) kept1, countIf(kept=0) kept0, countIf(slot>other_slot AND kept=1) kept_later, countIf(slot<other_slot AND kept=1) kept_earlier, round(avg(abs(toInt64(slot)-toInt64(other_slot))),1) avg_slot_gap, max(abs(toInt64(slot)-toInt64(other_slot))) max_gap FROM pulse.trade_key_breaks WHERE detected_at >= '2026-09-30 00:00:00' GROUP BY kind, d ORDER BY d, kind
+--- output:
+   ┌─kind─────────────┬──────────d─┬────n─┬─kept1─┬─kept0─┬─kept_later─┬─kept_earlier─┬─avg_slot_gap─┬─max_gap─┐
+1. │ fork_reinclusion │ 2026-09-30 │ 1892 │   946 │   946 │        382 │          564 │          5.5 │      73 │
+2. │ key_collision    │ 2026-09-30 │ 5956 │  2978 │  2978 │          0 │            0 │            0 │       0 │
+3. │ fork_reinclusion │ 2026-10-01 │ 5586 │  2793 │  2793 │       1030 │         1763 │          6.8 │     116 │
+4. │ fork_reinclusion │ 2026-10-02 │ 1952 │   976 │   976 │        164 │          812 │         10.9 │     103 │
+5. │ fork_reinclusion │ 2026-10-03 │ 2602 │  1301 │  1301 │        393 │          908 │          8.1 │      30 │
+6. │ fork_reinclusion │ 2026-10-04 │ 1446 │   723 │   723 │        449 │          274 │          7.4 │      76 │
+7. │ fork_reinclusion │ 2026-10-05 │ 2568 │  1284 │  1284 │        372 │          912 │         14.7 │     109 │
+8. │ fork_reinclusion │ 2026-10-06 │  304 │   152 │   152 │         69 │           83 │          7.1 │      16 │
+   └──────────────────┴────────────┴──────┴───────┴───────┴────────────┴──────────────┴──────────────┴─────────┘
+
+### SQL (2026-10-06T09:03:08Z):
+SELECT quantiles(0.5,0.9,0.99)(abs(toInt64(slot)-toInt64(other_slot))) gap_q FROM pulse.trade_key_breaks WHERE kind='fork_reinclusion' AND detected_at >= '2026-10-04 00:00:00'
+--- output:
+   ┌─gap_q──────┐
+1. │ [6,17,108] │
+   └────────────┘
+

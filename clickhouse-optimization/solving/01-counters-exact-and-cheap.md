@@ -1,0 +1,250 @@
+# Issue 1 · Token lifetime counters: exact, without lifetime re-verification
+
+**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production.
+**Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6074](https://linear.app/trenchersai/issue/TRE-6074/clickhouse-redesign-issue-1-exact-token-counters-without-the-23-tbday)
+**This file is self-contained.** A new session needs only this file and its evidence folder `evidence/01-counters/` (raw SQL, PromQL, code references, sources). The rules for working on it are at the end.
+
+Labels: **MEASURED** (a production number with its query, or code at commit `af9b3b44b` with file:line), **INFERRED**, **ESTIMATE**, **PROPOSED**, **UNKNOWN**.
+
+---
+
+## 1. The problem in plain words
+
+Every token card shows lifetime counters: trades, buys, sells, SOL volume and venue fees. Users see them on the token boards and the terminal, and filters use them. No bot gate reads them.
+
+To keep those counters honest, the indexer re-checks a token's whole trade history in ClickHouse every time a repair writer touches that token. That re-check is the single most expensive thing ClickHouse does:
+
+| Last 24 h (to 2026-10-06 07:00 UTC) | Value |
+|---|---|
+| Lifetime re-check reads (`counters_rebuild`) | **22.8 TB**, 20,852 calls |
+| Share of all ClickHouse reads (71.7 TB) | **32 %** |
+| Re-checks killed for running too long | **2,177** |
+| Rows read per re-check | ~9.1 million |
+| Re-checks that agree with the rollup | 18,130 (96.4 %) |
+| Re-checks that disagree | 570, and nothing repairs them |
+
+And it does not even protect the copy users see. The counter on the in-memory card is the least exact copy of the four that exist.
+
+**The requirement (R1, Anand, 2026-10-05):** the counter must be correct for the product. The cost may **not** be removed by accepting errors, disabling the verification, sampling it, or weakening it. The exact counter must be made cheap. No repeated scans of a token's whole history. Restarts, duplicates, rows from abandoned blocks, corrections and recovery must all be handled without full rebuilds. Avoid new tables unless the analysis justifies them.
+
+---
+
+## 2. Live metrics
+
+### 2.1 Cost by day (MEASURED, `evidence/01-counters/01-clickhouse.txt`)
+
+| Day | Re-check calls | TB read | Killed |
+|---|---:|---:|---:|
+| 2026-10-03 | 17,604 | 28.49 | 2,843 |
+| 2026-10-04 | 21,132 | 31.13 | 2,861 |
+| 2026-10-05 | 20,877 | 23.57 | 2,330 |
+| 2026-10-06 (to 07:00) | 6,325 | 7.53 | 780 |
+
+(10-03 and 10-04 include a 16-hour episode in which a safety bound switched itself off.)
+
+### 2.2 The related reads, last 24 h (MEASURED)
+
+| Family | Calls | TB | Rows per call | Killed |
+|---|---:|---:|---:|---:|
+| `counters_rebuild` (lifetime re-check) | 20,852 | 22.84 | 9.1 M | 2,177 |
+| `mint_daily_counters` (rollup reads, all arms) | ~142,700 | 1.48 | ~183,000 | 16 |
+| `counters_bound_shadow` (checks the re-check's floor) | 197 | 0.24 | 20.9 M | 0 |
+| `fold_confirm` (daily rollup confirmation) | 320 | 0.02 | 7.1 M | 0 |
+
+### 2.3 Outcome counters, last 24 h (MEASURED, `evidence/01-counters/02-prometheus.txt`)
+
+| Counter | Value |
+|---|---:|
+| Re-check after a repair write: agree / disagree / error | 18,130 / 570 / 319 |
+| Sampled re-check: agree / disagree / error | 244 / 7 / 5 |
+| Rollup door 1 (with fees): refused, `gate_closed` | 46,644 |
+| Rollup door 2 (without fees): served | 46,637 |
+| Rollup door 2: refused, `zero_flag_off` (real fallbacks) | 7 |
+| Rebuilds: done / timed out / failed | 43,750 / 1,911 / 982 |
+| Repairs of a disagreeing cell (`rollup_repair`), 7 days | 0 |
+| Daily rollup gate | open; worst fold ratio 100 |
+
+### 2.4 Tables involved (MEASURED)
+
+| Table | Rows | Size | Parts | Partitions | Key |
+|---|---:|---:|---:|---:|---|
+| `pulse.trades` | 1.88 B | 308 GiB | 1,669 | 502 (by day) | ORDER BY (slot, signature, event_index) |
+| `pulse.mint_daily` (the rollup) | 7.16 M | 1.83 GiB | 49 | 20 (by month) | ORDER BY (mint, day) |
+
+---
+
+## 3. How it works today
+
+### 3.1 Four copies of the same numbers
+
+| Copy | What it is | Exact? | Can it go down? |
+|---|---|---|---|
+| In-memory token card | what users see | **No.** It applied about 540 trades twice in one day, and a card that comes back after eviction starts from zero | No: raise-only (`registry/mod.rs:15779-15781`) |
+| Redis snapshot | a copy of the card, written every second | copies the card's errors | follows the card; deleted on eviction |
+| `pulse.mint_daily` | one cell per (token, day), summed by a materialized view inside every trade insert | **Yes against stored rows:** total trades equal stored trade rows exactly on 8 of 8 days checked (`research/30-ch-day-identity.txt`) | No: only by deleting and rebuilding a cell |
+| `pulse.trades` | every stored fill | contains rows that are not real trades (§3.4) | no delete path |
+
+### 3.2 The rollup
+
+`pulse.mint_daily` is filled by the view `pulse.mint_daily_mv` on every insert into `pulse.trades`. The view groups only the inserted batch by (token, day) and writes one small row; background merges add rows with the same key together. Columns: `trades`, `buys`, `sells`, `vol_lamports`, `fees_lamports` (venue fees), `min_slot`, `max_slot`, and first/last trade states (`first_sig`, `first_time`, `last_sig`, 73 % of the table's bytes). A token's lifetime value is `sum(...) WHERE mint = X`.
+
+Consequences: a stored row is always counted; an inserted duplicate is counted twice; nothing can be subtracted.
+
+### 3.3 The re-check
+
+```text
+repair writer (gap heal, catch-up, walks) accepts rows for a token
+   → token stamped "recently written" for 3,600 s                 ch_bounds.rs:1119
+   → its next counter rebuild reads the lifetime sum from the rollup
+   → because it is stamped and CH_SHADOW_VERIFY_POST_WRITE=1,
+     it re-derives the WHOLE LIFETIME from pulse.trades and compares   trade_backfill.rs:4170-4206
+   → agree: apply the rollup value; disagree: apply the raw value, log; error: apply nothing
+   → applied only if it raises tx_count                            registry/mod.rs:15779-15781
+```
+
+Why it is so expensive and does so little:
+- **No notion of what was written.** It re-reads the token's whole life even when a heal added a handful of rows. Repair writers inserted roughly 15,000 to 26,000 rows a day.
+- **Stamped before dedup and re-stamped on every requeue** (`trade_backfill.rs:7646-7654`, `gap_heal.rs:3605-3612`, `:6527`): tokens whose scan can never finish are re-checked all day.
+- **The two sides count different things.** The raw side counts distinct `(signature, event_index)`; the rollup counts stored rows. A transaction stored at two slots makes them differ by one, permanently. Most of the 570 disagreements are this, or the re-check's lifecycle floor cutting real history (the rollup was right in three of four large cases examined).
+- **Nothing repairs a disagreement.** `rollup_repair` has made 0 repairs in 7 days. The per-(token, day) verify that exists (`rollup_repair::note_post_write`) has never run, because only walk settles feed it and walks are held by the hot-horizon guard (3,996 skipped a day).
+- **The first batch after every boot is never stamped** (`persistence/clickhouse.rs:2444-2448`): 8,866 rows in 7 days that no check ever looks at.
+
+### 3.4 Rows that are not real trades (MEASURED, `research/`)
+
+The indexer ingests at **Processed** commitment, about a second before the cluster confirms a block.
+- **Rows from blocks that never finalized ("phantoms"):** about 983 a day in the hourly audit (7-day average 835). Nothing removes them; they are counted in the rollup and on cards.
+- **Fork re-inclusions:** the same transaction appears at two slots, about 700 to 2,800 times a day (p50 slot gap 6, max 116). The writer's key door keeps the first copy that arrives.
+- **The door often keeps the wrong copy.** In a sample of 40 rows from 10-05 fork pairs, the kept copy was in a non-finalized slot 28 times (`research/51-fork-pair-canonical-sample.txt`). The sample is clustered (several rows per transaction), so the rate is uncertain, but it is clearly large. INFERRED: a large part of the "phantom" rows are made by the door itself.
+- **Both copies stored ("twins"):** about 70 to 130 a day (INFERRED from one bounded hour).
+
+### 3.5 What the writer already guarantees (MEASURED, 24 h)
+
+22.28 M rows inserted in 19,128 commits, 0 insert failures, 0 probe failures. Dedup doors dropped 2,369 in-batch, 102 already committed, 9 boot-band, 8 pre-existing. Same-key duplicate rows in the table: about 0 (FINAL count equals physical count at confirmation on 16 of 16 days). Door state is lost at restart (15 min / 400,000 keys).
+
+### 3.6 Card evictions (MEASURED)
+
+75,000 a day on 10-03; 241,000 on 10-04 to 10-05, including a 174,000 emergency burst at 10-05 04:58 that dropped the card count from 600,000 to 429,000; **194 in the last 24 h**. This is not a policy change: the card store is refilling (512,000 now, ~85,000 a day) and budget evictions of 60,000 to 75,000 a day should return around 10-07 (INFERRED). Re-adoptions are still ~8,500 a day, and 6,660 of them are still thin after an hour.
+
+---
+
+## 4. What must stay exact
+
+1. Each **canonical** trade counted exactly once in the durable aggregate. Canonical = one fill identified by `(signature, event_index)`, in a block the cluster confirmed.
+2. No non-canonical row counted (phantoms, the abandoned copy of a fork pair, twins).
+3. What a user reads converges to the durable aggregate plus the trades not yet durable, and is never permanently above or below it.
+4. Any violation of 1 or 2 is detected by a check that is **complete** (cannot miss one) and **exact** (integer equality, every token, every day), and is then corrected.
+
+---
+
+## 5. Options researched
+
+### 5.1 The first proposal, and what the research found wrong with it
+
+The first proposal (`redesign/R1-R2-counters-and-fees.md` §2, 2026-10-05) was: gate durable writes on confirmation; card = durable sum + pending fills; verification = V1 "check each (token, day) cell a repair writer wrote" + V2 "day identity" (sum of cells = rows of the day).
+
+| Part | Finding (MEASURED unless marked) |
+|---|---|
+| Confirmation gate | **Feasible and cheap.** Our stream protocol carries slot status (PROCESSED, CONFIRMED, FINALIZED, DEAD, …) (`laserstream-core-proto-9.3.0/proto/geyser.proto:64-72, 138-141`). We do not subscribe to it today (`laser.rs:1972-2010`); the Helius SDK subscribes to processed slots only and hides them (`helius-laserstream-0.4.1/src/client.rs:102-113`). Cost under ~1,000 credits a day (INFERRED, helius.dev billing). Confirmed trails processed by 0 to 1 slot, ≤ 400 ms (public RPC sample, not our stream). The writer already holds rows up to 5 s, so the gate adds ~0 durable lag |
+| V1 written-cell check | **Unaffordable on today's layout.** One (token, day) check reads 13.7 to 21.3 M rows, about 0.75 to 1.2 GB, even for a token with 7,135 trades that day; the mint bloom index prunes only 6 of 8 parts (`research/40-ch-cell-check-estimates.txt`). The proposal's "58 MB" was wrong by 15 to 20×. At ~26,000 cells a day that is ~25 TB again |
+| V2 day identity | **Not a complete detector.** It is true every day while ~1,000 non-canonical rows a day are stored, and it cannot see offsetting errors between tokens |
+
+### 5.2 Ranked designs (from `research/00-INDEX.md` and the research report)
+
+| # | Design | Correctness | Reads/day (ESTIMATE) | Main risk |
+|---|---|---|---|---|
+| **1** | **Gate at Confirmed** (slot-status subscription; gate in the writer's live flush and in the replay lanes) **+ per-day full-cell reconciliation with a fingerprint + card = durable sum + acked deltas + pending overlay** | Only canonical rows are ever stored, within seconds; every cell of every token checked exactly once a day; card can go down | ~4 to 11 GB reconciliation + 0.1 to 0.8 TB card reads today (~0.05 TB after a `mint_daily` re-layout) | Whether CONFIRMED arrives for every slot (UNKNOWN); behaviour when confirmation stalls |
+| 2 | Same without the gate: store at Processed; the daily reconciliation drops finalized-skipped slots and picks the canonical twin | Exact after the day is sealed (D+2); provisional before | same | ~1,000 wrong rows a day for up to 2 days; other rollups (candles, trader PnL) stay wrong |
+| 3 | First proposal as written (gate + V1 + V2) | V2 incomplete; V1 misses unstamped first-batch rows | ~25 TB on today's layout | depends on re-sorting `pulse.trades` |
+| 4 | Retract later: negative deltas into `mint_daily` plus a lightweight DELETE of dead-slot rows | Exact for `mint_daily`; candles and trader PnL need rebuilds | small | ~300 mutations a day; `mint_daily` sums are unsigned; many views to keep consistent |
+| 5 | A `uniqExact` aggregate keyed by trade identity, or an authoritative counter in Postgres or Redis | Fixes same-key duplicates only, not phantoms or volume; Redis is not durable here; Postgres at ~330 writes/s | uniq states are GBs per read for big tokens | high |
+
+Rejected after research (ClickHouse 24.8.14.39 semantics): a collapsing `trades` table with signed rows (every one of 20+ read shapes changes, and duplicates move to the cancel rows); a tombstone column with ReplacingMergeTree (the view folds the tombstone as a new row).
+
+### 5.3 Design 1 in detail (PROPOSED, current best; not proven)
+
+**a. Confirmation gate.**
+- Add one slot filter to stream A: `filter_by_commitment = false`, `interslot_updates = true` (DEAD arrives as an interslot update). Consume `UpdateOneof::Slot`.
+- The writer's live flush (`persistence/clickhouse.rs:19256-19272`) commits only rows whose slot is CONFIRMED and keeps the rest for the next flush. Rows of a slot that dies, or is bypassed by a confirmed chain (the `parent` field), are dropped.
+- The same gate applies to every lane that writes trades. Gap-heal gRPC replay is hard-coded Processed (`gap_heal.rs:5077`). Block walks and catch-up use RPC, finalized by default (INFERRED).
+- Fallback rule needed because coverage is unknown: a held slot that never receives CONFIRMED is resolved when FINALIZED passes it (keep if it is on the finalized chain, drop otherwise).
+- Effect: phantoms and the wrong fork copy are never stored. The canonical copy is the only one committed, apart from a twin that arrives after the door's window, which the reconciliation catches.
+
+**b. Per-day full-cell reconciliation.**
+- Once per day partition (and for the few older partitions a repair touched that day), one pass: `GROUP BY mint` over the partition read with FINAL, computing the five sums plus a fingerprint `sum(cityHash64(signature, event_index))`.
+- Compare cell by cell with `pulse.mint_daily` for that day. The fingerprint needs one new summed `UInt64` column in `mint_daily` (8 bytes per cell). It makes "same totals, different trades" detectable.
+- Twins: detect in sliding slot windows (a blockhash is valid ~150 slots; measured max pair gap 116).
+- A mismatching cell is rewritten from the values computed in the same pass (no second raw read), through the existing `rollup_repair` rewrite path, and alerted.
+- Cost: the needed columns of one day partition are 3.62 GiB uncompressed (2.29 GiB compressed); partitions touched on 10-05 were today, yesterday and two old days with 12 and 84 rows (`research/41-…`, `42-…`). About 4 to 11 GB a day, against 22.8 TB today.
+- This replaces the lifetime re-check, the bound shadow, and the incomplete day identity. It is complete: it checks every cell of every token, not only cells someone wrote.
+
+**c. The card.**
+- Card = lifetime `mint_daily` sum, read once when the card appears + per-token deltas the writer emits when it commits rows after that read (use the existing keyed insert fence so the read and the commit stream form one consistent cut) + an in-memory overlay of fills not yet durable, keyed `(signature, event_index)`, so a duplicate delivery is a no-op and an abandoned fill is removed.
+- No raise-only rule. Memory for the overlay: ~5,000 entries (~1 MB) at 10 s of durable lag; ~32,000 (~6 MB) during a 60 s confirmation stall (fill rate 332/s average, 528/s peak).
+- One lifetime read per card appearance: today 176,000 to 186,000 rows over 43 to 50 parts, ~10 MB. At 10,000 to 80,000 appearances a day that is 0.1 to 0.8 TB a day. With `mint_daily` unpartitioned and granularity 1024, ~8,000 rows and under 0.5 MB (ESTIMATE).
+
+**d. What is reused.** The writer's dedup doors and keyed insert fence; `rollup_repair`'s cell rewrite; the daily confirmation scheduling (`fold_confirm`, day gate); the hourly phantom audit, kept as the monitor that proves zero phantoms are stored. **New tables: none.** New columns: one fingerprint sum in `mint_daily`.
+
+### 5.4 What this design deliberately does not decide
+
+- The `pulse.trades` sort order. Verification no longer needs it re-sorted. It is decided with the other reads in the wider redesign.
+- The `mint_daily` layout change (unpartitioned, smaller granules). It makes card reads cheaper; it is an improvement, not a requirement for correctness.
+
+---
+
+## 6. Open unknowns and the experiment that settles each
+
+| # | Unknown | Experiment | Where | Cost |
+|---|---|---|---|---|
+| E1 | Does LaserStream send CONFIRMED (or DEAD) for every slot, and with what delay on our stream? | One-hour subscription with `slots{filter_by_commitment:false, interslot_updates:true}` plus block meta; count per slot which statuses arrive and when | staging/lab indexer or a small script; needs the Helius key (Anand) | < 1,000 credits |
+| E2 | Real cost and peak memory of the per-day reconciliation pass | Run the pass on a copied day partition (~21 M rows); then once on production off-peak with a session byte cap of ~4 GB after `EXPLAIN ESTIMATE` | lab ClickHouse `clickhouse-lab-0`, then prod read-only | minutes |
+| E3 | Card read cost on a re-laid `mint_daily` | Copy the 1.8 GiB table to the lab in the new layout; replay 1,000 token reads from the query log | lab | small |
+| E4 | Gate correctness end to end | Replay one hour of the stream on a test indexer with an injected abandoned slot and a fork pair; check only the canonical copy is committed and the card overlay retracts | lab / test indexer | hours |
+| E5 | Stored-twin rate over a full day | 24 sliding one-hour bounded reads on production (~50 MB each), one at a time | prod read-only | ~1.2 GB total |
+| E6 | Distinct (token, day) cells written by repair lanes per day | A measurement-only counter at the commit site | needs a small code change | n/a |
+| E7 | Rate at which the door keeps the wrong fork copy | Re-run the fork-pair sample de-duplicated by transaction (one row per signature), ~200 pairs | prod read-only + public RPC | small |
+
+---
+
+## 7. Validation before switching
+
+- **Correctness:** for a set of days, the reconciliation's per-cell values equal `mint_daily` after the gate is live (0 mismatching cells), and the phantom audit reports 0 stored phantom rows.
+- **Card:** for a sample of tokens across sizes, the card value equals durable sum + overlay at every check; after an injected restart and an injected eviction, the card returns to the same value from one read.
+- **Cost:** `counters_rebuild` 22.8 TB/day → 0; reconciliation ≤ 11 GB/day; card reads measured.
+- **Rollback:** each part has a switch: the gate can be turned off (writes return to Processed); the reconciliation is read-only apart from cell rewrites; the old re-check can be re-enabled until the new path has run clean for a week.
+
+---
+
+## 8. Expected effect (ESTIMATE, to be replaced by measurements)
+
+| | Today | After design 1 |
+|---|---:|---:|
+| Lifetime re-check reads | 22.8 TB/day | 0 |
+| Bound shadow | 0.24 TB/day | 0 |
+| Reconciliation | (none) | 4 to 11 GB/day |
+| Card lifetime reads | ~1.5 TB/day | 0.1 to 0.8 TB/day; ~0.05 after re-layout |
+| Killed queries from this family | ~2,200/day | 0 expected |
+| Non-canonical rows stored | ~1,000/day | 0 |
+| Disagreements nobody repairs | ~570/day | every mismatch found and rewritten daily |
+| Card double-applies / zero after reload | yes | no (duplicates are no-ops; reload rebuilds from one read) |
+
+---
+
+## 9. Product decision still open for this issue
+
+**P2. Lifetime counters of tokens not seen from birth.** For a token the indexer adopted mid-life, the durable sum covers only the trades we hold. A coverage flag exists on the card (`history_complete`) and no screen reads it. Show a marker, show nothing different, or hide the counter until history is complete? This does not block any experiment above.
+
+---
+
+## 10. Rules for working on this issue
+
+- Correctness is non-negotiable. Never propose accepting errors, or disabling, sampling or weakening the verification.
+- Do not ask Anand to choose an implementation the code, schema, workload or metrics can answer; determine it and show evidence. Only genuine product decisions go to him.
+- Production is read-only. ClickHouse: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client --readonly 1 -q "<SELECT>"`. No data-table read unless bounded, `EXPLAIN ESTIMATE` first, under 2 GB / 20 M rows. Prometheus: port-forward `svc/monitoring-kube-prometheus-prometheus` (namespace `monitoring`), filter `namespace="trenchers"`.
+- Code: read only, at the deployed commit, via `git -C /home/anand/TrenchersAI/solana-terminal show/grep <sha>`. Never checkout, pull or modify that repo. Never run cargo locally.
+- Discussion mode: no code, PRs or infrastructure changes unless Anand says so for that specific step.
+- Keep this file current. Every new measurement goes into `evidence/01-counters/` and this file in the same turn. Commit in `/home/anand/TrenchersAI/architect` without a Co-Authored-By Claude trailer.
+
+## 11. History of this issue
+
+- 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
+- 2026-10-06: live metrics refreshed; research found the confirmation gate feasible, V1 unaffordable on today's layout, V2 incomplete, and the door keeping the wrong fork copy; design 1 ranked first.

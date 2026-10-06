@@ -1,0 +1,28 @@
+### SQL (2026-10-06T08:59:21Z):
+SELECT min(slot), max(slot), count() FROM pulse.slot_expected WHERE flushed_at >= '2026-10-05 12:00:00' AND flushed_at < '2026-10-05 13:00:00'
+--- output:
+   ┌─min(slot)─┬─max(slot)─┬─count()─┐
+1. │ 453572864 │ 453586329 │   13456 │
+   └───────────┴───────────┴─────────┘
+
+### SQL (2026-10-06T08:59:31Z):
+EXPLAIN ESTIMATE SELECT count() rows, uniqExact(signature, event_index) ids, uniqExact(slot, signature, event_index) keys FROM pulse.trades WHERE toYYYYMMDD(block_time) = 20261005 AND slot BETWEEN 453574000 AND 453583000
+--- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     2 │ 523135 │    68 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+### SQL (2026-10-06T08:59:42Z):
+SELECT count() rows, uniqExact(signature, event_index) ids, uniqExact(slot, signature, event_index) keys, rows - ids twin_or_dup_rows, rows - keys samekey_dup_rows FROM pulse.trades WHERE toYYYYMMDD(block_time) = 20261005 AND slot BETWEEN 453574000 AND 453583000 SETTINGS max_bytes_to_read = 2000000000
+--- output:
+   ┌───rows─┬────ids─┬───keys─┬─twin_or_dup_rows─┬─samekey_dup_rows─┐
+1. │ 506191 │ 506188 │ 506191 │                3 │                0 │
+   └────────┴────────┴────────┴──────────────────┴──────────────────┘
+
+### SQL (2026-10-06T08:59:44Z):
+SELECT event_time, read_rows, formatReadableSize(read_bytes) rb, query_duration_ms FROM system.query_log WHERE event_date = today() AND event_time > now() - INTERVAL 5 MINUTE AND type='QueryFinish' AND query LIKE '%453574000%' AND query NOT LIKE '%query_log%' ORDER BY event_time DESC LIMIT 3
+--- output:
+   ┌──────────event_time─┬─read_rows─┬─rb──────┬─query_duration_ms─┐
+1. │ 2026-10-06 08:59:33 │         1 │ 53.00 B │                 9 │
+   └─────────────────────┴───────────┴─────────┴───────────────────┘
+

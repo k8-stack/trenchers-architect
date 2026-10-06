@@ -1,0 +1,22 @@
+### PromQL (run 2026-10-06T09:06:15Z): max_over_time(sum(rate(st_indexer_registry_fills_total{namespace="trenchers"}[1m]))[24h:1m])
+          528.23  {}
+
+### PromQL (run 2026-10-06T09:06:16Z): avg_over_time(sum(rate(st_indexer_registry_fills_total{namespace="trenchers"}[1m]))[24h:5m])
+          332.49  {}
+
+st_indexer_cohort_durable_writes_total
+st_indexer_durable_known_mints
+st_indexer_durable_known_mints_events_total
+st_indexer_holder_durable_breaker_open
+st_indexer_holder_durable_count_divergence_total
+st_indexer_holder_durable_dev_filled_total
+st_indexer_holder_durable_verdicts_total
+st_indexer_ingest_lag_ms_bucket
+st_indexer_ingest_lag_ms_count
+st_indexer_ingest_lag_ms_overflow
+st_indexer_ingest_lag_ms_sum
+st_indexer_transfers_backfill_durable_slot
+labels sample: }
+ingest_lag_ms p50 <= 1000.0
+ingest_lag_ms p90 <= 2500.0
+ingest_lag_ms p99 <= 2500.0

@@ -1,0 +1,40 @@
+run 2026-10-06 08:51:27 UTC (24h windows end now)
+### PromQL: sum by (check,trigger,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[24h]))
+         18130 {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'post_write'}
+           570 {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'post_write'}
+           319 {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'post_write'}
+           244 {'check': 'rollup_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+           189 {'check': 'bound_vs_unbounded', 'outcome': 'agree', 'trigger': 'sampled'}
+             9 {'check': 'zero_vs_raw', 'outcome': 'agree', 'trigger': 'sampled'}
+             7 {'check': 'rollup_vs_raw', 'outcome': 'disagree', 'trigger': 'sampled'}
+             5 {'check': 'rollup_vs_raw', 'outcome': 'error', 'trigger': 'sampled'}
+             1 {'check': 'zero_vs_raw', 'outcome': 'skipped', 'trigger': 'sampled'}
+
+### PromQL: sum by (read,state,reason) (increase(st_indexer_rollup_answer_total{namespace="trenchers",read=~"counters.*"}[24h]))
+         46644 {'read': 'counters', 'reason': 'gate_closed', 'state': 'unavailable'}
+         46637 {'read': 'counters_without_fees', 'reason': 'ok', 'state': 'served'}
+             7 {'read': 'counters_without_fees', 'reason': 'zero_flag_off', 'state': 'unavailable'}
+
+### PromQL: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[24h]))
+         43750 {'lane': 'trade_backfill', 'outcome': 'done'}
+          1911 {'lane': 'trade_backfill', 'outcome': 'deadline'}
+           982 {'lane': 'trade_backfill', 'outcome': 'failed'}
+
+### PromQL: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+           142 {'reason': 'emergency'}
+            52 {'reason': 'cold'}
+
+### PromQL: sum(increase(st_indexer_rollup_repair_total{namespace="trenchers"}[7d]))
+
+### PromQL: {__name__=~"st_indexer_mint_daily_(gate_open|drifted_backfill_days|inflated_days|unconfirmed_drift_days|unledgered_days|worst_fold_ratio)",namespace="trenchers"}
+           100 {'__name__': 'st_indexer_mint_daily_worst_fold_ratio'}
+             1 {'__name__': 'st_indexer_mint_daily_gate_open'}
+
+### PromQL: sum by (lane) (increase(st_indexer_gap_heal_rows_inserted_total{namespace="trenchers"}[24h]))
+
+### PromQL: sum by (__name__) (increase({__name__=~"st_indexer_.*(dedup|door|dropped).*_total",namespace="trenchers"}[24h]))
+ERR {'status': 'error', 'errorType': 'execution', 'error': 'vector cannot contain metrics with the same labelset'}
+
+### PromQL: count(st_indexer_rollup_shadow_total{namespace="trenchers"})
+            55 {}
+

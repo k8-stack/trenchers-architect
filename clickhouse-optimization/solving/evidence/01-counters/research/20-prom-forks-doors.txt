@@ -1,0 +1,236 @@
+### PromQL (run 2026-10-06T08:57:43Z): sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[24h]))
+          983.07  {}
+
+### PromQL (run 2026-10-06T08:57:44Z): sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[7d]))/7
+          834.69  {}
+
+### PromQL (run 2026-10-06T08:57:45Z): sum(increase(st_indexer_phantom_audit_skipped_slots_total{namespace="trenchers"}[24h]))
+          322.11  {}
+
+### PromQL (run 2026-10-06T08:57:46Z): sum(increase(st_indexer_phantom_audit_slots_total{namespace="trenchers"}[24h]))
+       324487.67  {}
+
+### PromQL (run 2026-10-06T08:57:46Z): sum by (outcome) (increase(st_indexer_phantom_audit_windows_total{namespace="trenchers"}[24h]))
+           24.01  {'outcome': 'ok'}
+            0.00  {'outcome': 'ch_failed'}
+            0.00  {'outcome': 'rpc_failed'}
+
+### PromQL (run 2026-10-06T08:57:47Z): sum(increase(st_indexer_recount_phantom_rows_total{namespace="trenchers"}[7d]))
+        18518.08  {}
+
+### PromQL (run 2026-10-06T08:57:47Z): sum by (scope) (increase(st_indexer_trade_fork_reinclusions_total{namespace="trenchers"}[24h]))
+          905.11  {'scope': 'across_batches'}
+          364.04  {'scope': 'within_batch'}
+
+### PromQL (run 2026-10-06T08:57:48Z): sum by (outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table="trades"}[24h]))
+     22283791.43  {'outcome': 'inserted'}
+         2369.30  {'outcome': 'dedup_in_batch'}
+          102.01  {'outcome': 'dedup_committed'}
+            9.00  {'outcome': 'dedup_boot_band'}
+            8.00  {'outcome': 'dedup_preexisting'}
+            0.00  {'outcome': 'dropped'}
+            0.00  {'outcome': 'dropped_catchup'}
+            0.00  {'outcome': 'dropped_catchup_too_old'}
+            0.00  {'outcome': 'heal_enqueue_backpressure'}
+            0.00  {'outcome': 'heal_enqueue_refused'}
+            0.00  {'outcome': 'past_retention'}
+            0.00  {'outcome': 'redrive_enqueued'}
+            0.00  {'outcome': 'redrive_no_sink'}
+            0.00  {'outcome': 'shed_historical'}
+
+### PromQL (run 2026-10-06T08:57:49Z): sum by (lane,reason) (increase(st_indexer_heal_rows_unjudged_total{namespace="trenchers"}[24h]))
+            0.00  {'lane': 'catch_up', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'catch_up', 'reason': 'filter_off'}
+            0.00  {'lane': 'catch_up', 'reason': 'probe_failed'}
+            0.00  {'lane': 'gap_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'gap_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'gap_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_walk', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_walk', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_walk', 'reason': 'probe_failed'}
+            0.00  {'lane': 'live', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'live', 'reason': 'filter_off'}
+            0.00  {'lane': 'live', 'reason': 'probe_failed'}
+            0.00  {'lane': 'pool_poll', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'pool_poll', 'reason': 'filter_off'}
+            0.00  {'lane': 'pool_poll', 'reason': 'probe_failed'}
+            0.00  {'lane': 'redrive', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'redrive', 'reason': 'filter_off'}
+            0.00  {'lane': 'redrive', 'reason': 'probe_failed'}
+            0.00  {'lane': 'restart_replay', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'restart_replay', 'reason': 'filter_off'}
+            0.00  {'lane': 'restart_replay', 'reason': 'probe_failed'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'filter_off'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'probe_failed'}
+            0.00  {'lane': 'untagged', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'untagged', 'reason': 'filter_off'}
+            0.00  {'lane': 'untagged', 'reason': 'probe_failed'}
+
+### PromQL (run 2026-10-06T08:57:49Z): sum by (lane,reason) (increase(st_indexer_heal_rows_unjudged_total{namespace="trenchers"}[7d]))
+         8866.05  {'lane': 'live', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'catch_up', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'catch_up', 'reason': 'filter_off'}
+            0.00  {'lane': 'catch_up', 'reason': 'probe_failed'}
+            0.00  {'lane': 'gap_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'gap_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'gap_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_heal', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_heal', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_heal', 'reason': 'probe_failed'}
+            0.00  {'lane': 'history_walk', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'history_walk', 'reason': 'filter_off'}
+            0.00  {'lane': 'history_walk', 'reason': 'probe_failed'}
+            0.00  {'lane': 'live', 'reason': 'filter_off'}
+            0.00  {'lane': 'live', 'reason': 'probe_failed'}
+            0.00  {'lane': 'pool_poll', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'pool_poll', 'reason': 'filter_off'}
+            0.00  {'lane': 'pool_poll', 'reason': 'probe_failed'}
+            0.00  {'lane': 'redrive', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'redrive', 'reason': 'filter_off'}
+            0.00  {'lane': 'redrive', 'reason': 'probe_failed'}
+            0.00  {'lane': 'restart_replay', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'restart_replay', 'reason': 'filter_off'}
+            0.00  {'lane': 'restart_replay', 'reason': 'probe_failed'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'filter_off'}
+            0.00  {'lane': 'seven_day_backfill', 'reason': 'probe_failed'}
+            0.00  {'lane': 'untagged', 'reason': 'before_first_flush'}
+            0.00  {'lane': 'untagged', 'reason': 'filter_off'}
+            0.00  {'lane': 'untagged', 'reason': 'probe_failed'}
+
+### PromQL (run 2026-10-06T08:57:50Z): sum by (lane) (increase(st_indexer_ch_dedup_probe_failures_total{namespace="trenchers"}[7d]))
+            0.00  {'lane': 'live'}
+
+### PromQL (run 2026-10-06T08:57:51Z): sum by (scope) (increase(st_indexer_trade_duplicate_keys_total{namespace="trenchers"}[24h]))
+         1464.23  {'scope': 'within_batch'}
+          905.14  {'scope': 'across_batches'}
+
+### PromQL (run 2026-10-06T08:57:51Z): sum by (kept_lane,dropped_lane) (increase(st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"}[24h]))
+          548.19  {'dropped_lane': 'gap_heal', 'kept_lane': 'committed'}
+          364.06  {'dropped_lane': 'live', 'kept_lane': 'live'}
+          302.05  {'dropped_lane': 'live', 'kept_lane': 'committed'}
+            0.00  {'dropped_lane': 'gap_heal', 'kept_lane': 'live'}
+
+### PromQL (run 2026-10-06T08:57:52Z): sum by (lane,filter) (increase(st_indexer_heal_rows_already_in_table_total{namespace="trenchers"}[24h]))
+            8.00  {'filter': 'old_partition', 'lane': 'catch_up'}
+            0.00  {'filter': 'boot_band', 'lane': 'catch_up'}
+            0.00  {'filter': 'boot_band', 'lane': 'gap_heal'}
+            0.00  {'filter': 'boot_band', 'lane': 'history_heal'}
+            0.00  {'filter': 'boot_band', 'lane': 'history_walk'}
+            0.00  {'filter': 'boot_band', 'lane': 'live'}
+            0.00  {'filter': 'boot_band', 'lane': 'pool_poll'}
+            0.00  {'filter': 'boot_band', 'lane': 'redrive'}
+            0.00  {'filter': 'boot_band', 'lane': 'restart_replay'}
+            0.00  {'filter': 'boot_band', 'lane': 'seven_day_backfill'}
+            0.00  {'filter': 'boot_band', 'lane': 'untagged'}
+            0.00  {'filter': 'committed', 'lane': 'catch_up'}
+            0.00  {'filter': 'committed', 'lane': 'gap_heal'}
+            0.00  {'filter': 'committed', 'lane': 'history_heal'}
+            0.00  {'filter': 'committed', 'lane': 'history_walk'}
+            0.00  {'filter': 'committed', 'lane': 'live'}
+            0.00  {'filter': 'committed', 'lane': 'pool_poll'}
+            0.00  {'filter': 'committed', 'lane': 'redrive'}
+            0.00  {'filter': 'committed', 'lane': 'restart_replay'}
+            0.00  {'filter': 'committed', 'lane': 'seven_day_backfill'}
+            0.00  {'filter': 'committed', 'lane': 'untagged'}
+            0.00  {'filter': 'old_partition', 'lane': 'gap_heal'}
+            0.00  {'filter': 'old_partition', 'lane': 'history_heal'}
+            0.00  {'filter': 'old_partition', 'lane': 'history_walk'}
+            0.00  {'filter': 'old_partition', 'lane': 'live'}
+            0.00  {'filter': 'old_partition', 'lane': 'pool_poll'}
+            0.00  {'filter': 'old_partition', 'lane': 'redrive'}
+            0.00  {'filter': 'old_partition', 'lane': 'restart_replay'}
+            0.00  {'filter': 'old_partition', 'lane': 'seven_day_backfill'}
+            0.00  {'filter': 'old_partition', 'lane': 'untagged'}
+
+### PromQL (run 2026-10-06T08:57:52Z): sum by (lane) (increase(st_indexer_heal_inserted_rows_total{namespace="trenchers"}[24h]))
+        14596.61  {'lane': 'j7_recount'}
+         2182.39  {'lane': 'gap_replay'}
+           51.02  {'lane': 'block_walk'}
+            0.00  {'lane': 'restart_gap'}
+            0.00  {'lane': 'targeted_other'}
+
+### PromQL (run 2026-10-06T08:57:53Z): sum(increase(st_indexer_ingest_duplicate_band_rows_total{namespace="trenchers"}[24h]))
+        52422.20  {}
+
+### PromQL (run 2026-10-06T08:57:54Z): sum by (outcome) (increase(st_indexer_mint_daily_fold_rows_total{namespace="trenchers"}[24h]))
+            0.00  {'outcome': 'fold_failed'}
+            0.00  {'outcome': 'folded'}
+            0.00  {'outcome': 'skipped_backfill_running'}
+            0.00  {'outcome': 'skipped_not_ready'}
+            0.00  {'outcome': 'skipped_unfiltered'}
+
+### PromQL (run 2026-10-06T08:57:54Z): sum by (table,outcome) (increase(st_indexer_ch_inserts_total{namespace="trenchers",table="trades"}[24h]))
+        19127.64  {'outcome': 'committed', 'table': 'trades'}
+            0.00  {'outcome': 'failed', 'table': 'trades'}
+
+### PromQL (run 2026-10-06T08:57:55Z): sum(increase(st_indexer_ch_flush_errors_total{namespace="trenchers"}[7d]))
+            0.00  {}
+
+### PromQL (run 2026-10-06T08:57:56Z): sum by (distance) (increase(st_indexer_stream_late_frames_total{namespace="trenchers"}[24h]))
+         2145.46  {'distance': '3_8'}
+          692.24  {'distance': '0'}
+          230.05  {'distance': '2'}
+          197.04  {'distance': '1'}
+          103.02  {'distance': 'gt8'}
+
+### PromQL (run 2026-10-06T08:57:56Z): sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[24h]))
+            1.00  {}
+
+### PromQL (run 2026-10-06T08:57:57Z): sum by (path,source) (increase(st_indexer_registry_out_of_order_fills_total{namespace="trenchers"}[24h]))
+          790.18  {'path': 'curve', 'source': 'live'}
+          673.19  {'path': 'pumpswap', 'source': 'live'}
+            1.00  {'path': 'pumpswap', 'source': 'non_live'}
+            0.00  {'path': 'curve', 'source': 'band_unknown'}
+            0.00  {'path': 'curve', 'source': 'non_live'}
+            0.00  {'path': 'pumpswap', 'source': 'band_unknown'}
+
+### PromQL (run 2026-10-06T08:57:57Z): sum by (path,source) (increase(st_indexer_registry_fills_total{namespace="trenchers"}[24h]))
+     17533941.17  {'path': 'pumpswap', 'source': 'live'}
+     11073466.95  {'path': 'curve', 'source': 'live'}
+           50.02  {'path': 'pumpswap', 'source': 'non_live'}
+           27.01  {'path': 'curve', 'source': 'non_live'}
+            0.00  {'path': 'curve', 'source': 'band_unknown'}
+            0.00  {'path': 'pumpswap', 'source': 'band_unknown'}
+
+### PromQL (run 2026-10-06T08:57:58Z): max(st_indexer_ingest_breaks{namespace="trenchers",kind=~"phantom_finalized|recount_delta"}) by (kind,status)
+         5214.00  {'kind': 'phantom_finalized', 'status': 'open'}
+         2244.00  {'kind': 'recount_delta', 'status': 'open'}
+            0.00  {'kind': 'phantom_finalized', 'status': 'other'}
+            0.00  {'kind': 'phantom_finalized', 'status': 'resolved'}
+            0.00  {'kind': 'recount_delta', 'status': 'other'}
+            0.00  {'kind': 'recount_delta', 'status': 'resolved'}
+
+### PromQL (run 2026-10-06T08:57:59Z): changes(process_start_time_seconds{namespace="trenchers",job=~".*indexer.*"}[7d])
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+            0.00  {}
+
+### PromQL (run 2026-10-06T08:57:59Z): sum by (outcome) (increase(st_indexer_cutover_total{namespace="trenchers"}[7d]))
+            0.00  {'outcome': 'aborted_barrier'}
+            0.00  {'outcome': 'aborted_no_ack'}
+            0.00  {'outcome': 'aborted_no_standby'}
+            0.00  {'outcome': 'aborted_redis'}
+            0.00  {'outcome': 'aborted_schema'}
+            0.00  {'outcome': 'new_died'}
+            0.00  {'outcome': 'old_died'}
+            0.00  {'outcome': 'transferred'}
+

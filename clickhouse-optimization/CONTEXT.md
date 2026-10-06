@@ -68,6 +68,7 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 | `workload-map.md` | **Step 1, complete**: every query family with consumer, freshness, ask vs change rate, verdict; §1 summary, §5 ten recurring causes, §6 the 28 questions, §7 verdicts, §8 the surviving workload (input to Step 2) |
 | `redesign/R1-R2-counters-and-fees.md` | counters and Global Fees Paid: current architecture, why it costs ~36 TB/day, proposed state model, verification, physical organization, queries, benchmark plan B1 to B6 |
 | `redesign/R3-R4-fee-state-and-bots.md` | existing fee values and the bot fee floor: transition, corrections, restart behaviour, bot wire and gate rule, B7 to B9 |
+| `solving/` | one self-contained file per issue being solved; issue 1 = `solving/01-counters-exact-and-cheap.md` (Linear TRE-6074) |
 | `redesign/BACKLOG.md` | approved but deferred units (U1 gate outcome metric, U2 build check) with what is already known |
 | `LEDGER.md` | one row per unit or step, with status and headline numbers |
 | `HAND-STEPS.md` | what only Anand can do, open and done |

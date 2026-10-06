@@ -1,0 +1,169 @@
+### SQL (2026-10-06T09:01:04Z):
+SELECT extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]{32,44})''') m, count() calls, round(avg(read_rows)) avg_rows, formatReadableSize(avg(read_bytes)) avg_b, formatReadableSize(sum(read_bytes)) sum_b FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 12:00:00' AND event_time < '2026-10-05 14:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND query LIKE '%FROM pulse.trades%' AND query LIKE '%LIMIT 1 BY signature, event_index%' AND query NOT LIKE '%toYYYYMMDD(block_time) =%' GROUP BY m HAVING m != '' ORDER BY sum(read_bytes) DESC LIMIT 12
+--- output:
+    ┌─m────────────────────────────────────────────┬─calls─┬──avg_rows─┬─avg_b──────┬─sum_b──────┐
+ 1. │ MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump  │     5 │ 150017626 │ 25.46 GiB  │ 127.28 GiB │
+ 2. │ 5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump │     5 │ 128230550 │ 21.45 GiB  │ 107.27 GiB │
+ 3. │ 7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs │   193 │   4689681 │ 481.02 MiB │ 90.66 GiB  │
+ 4. │ Aqv8Gj8MesSzuEsgigq4kEDWVRFHgPUZq4Po4Q1Mpump │   308 │   1318927 │ 251.89 MiB │ 75.77 GiB  │
+ 5. │ EVY4xJ3ytMHa77sjgs2uVj7fgXj1ha98QSQxPadApump │     4 │ 118121462 │ 17.12 GiB  │ 68.47 GiB  │
+ 6. │ DAemPFNc3RtibBDKkUA4eL2Ns11q9VRdbpptmqm8DGqN │     2 │ 154491626 │ 20.19 GiB  │ 40.38 GiB  │
+ 7. │ pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn  │     2 │ 117796726 │ 18.78 GiB  │ 37.55 GiB  │
+ 8. │ Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump │     2 │ 122147016 │ 18.17 GiB  │ 36.34 GiB  │
+ 9. │ DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 │     2 │ 145873802 │ 17.93 GiB  │ 35.85 GiB  │
+10. │ Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump │     5 │  45636553 │ 7.11 GiB   │ 35.57 GiB  │
+11. │ CZJfrAmMs5Cz4H22PWzfqTJu5FkP7Q2Vvx1oPVL9pump │     7 │  24197211 │ 4.74 GiB   │ 33.21 GiB  │
+12. │ 9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump │     2 │  98909627 │ 16.00 GiB  │ 32.01 GiB  │
+    └──────────────────────────────────────────────┴───────┴───────────┴────────────┴────────────┘
+
+### SQL (2026-10-06T09:01:17Z):
+EXPLAIN ESTIMATE SELECT count(), countIf(side='buy'), countIf(side='sell'), sum(sol_amount_lamports) FROM (SELECT side, sol_amount_lamports FROM pulse.trades WHERE mint = '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs' AND toYYYYMMDD(block_time) = 20261005 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index)
+--- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     7 │ 13707328 │  1770 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+### SQL (2026-10-06T09:01:19Z):
+SELECT trades, buys, sells FROM (SELECT sum(trades) trades, sum(buys) buys, sum(sells) sells FROM pulse.mint_daily WHERE mint = '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs' AND day = '2026-10-05')
+--- output:
+   ┌─trades─┬─buys─┬─sells─┐
+1. │   7135 │ 3455 │  3680 │
+   └────────┴──────┴───────┘
+
+### SQL (2026-10-06T09:01:21Z):
+EXPLAIN ESTIMATE SELECT sum(trades), sum(buys), sum(sells), sum(vol_lamports), sum(fees_lamports), max(max_slot) FROM pulse.mint_daily WHERE mint = '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs'
+--- output:
+   ┌─database─┬─table──────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    47 │ 185742 │    47 │
+   └──────────┴────────────┴───────┴────────┴───────┘
+
+### SQL (2026-10-06T09:01:23Z):
+EXPLAIN ESTIMATE SELECT count(), countIf(side='buy'), countIf(side='sell'), sum(sol_amount_lamports) FROM (SELECT side, sol_amount_lamports FROM pulse.trades WHERE mint = 'Aqv8Gj8MesSzuEsgigq4kEDWVRFHgPUZq4Po4Q1Mpump' AND toYYYYMMDD(block_time) = 20261005 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index)
+--- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     6 │ 16972195 │  2191 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+### SQL (2026-10-06T09:01:24Z):
+SELECT trades, buys, sells FROM (SELECT sum(trades) trades, sum(buys) buys, sum(sells) sells FROM pulse.mint_daily WHERE mint = 'Aqv8Gj8MesSzuEsgigq4kEDWVRFHgPUZq4Po4Q1Mpump' AND day = '2026-10-05')
+--- output:
+   ┌─trades─┬──buys─┬─sells─┐
+1. │  76782 │ 41421 │ 35361 │
+   └────────┴───────┴───────┘
+
+### SQL (2026-10-06T09:01:26Z):
+EXPLAIN ESTIMATE SELECT sum(trades), sum(buys), sum(sells), sum(vol_lamports), sum(fees_lamports), max(max_slot) FROM pulse.mint_daily WHERE mint = 'Aqv8Gj8MesSzuEsgigq4kEDWVRFHgPUZq4Po4Q1Mpump'
+--- output:
+   ┌─database─┬─table──────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    50 │ 185932 │    50 │
+   └──────────┴────────────┴───────┴────────┴───────┘
+
+### SQL (2026-10-06T09:01:28Z):
+EXPLAIN ESTIMATE SELECT count(), countIf(side='buy'), countIf(side='sell'), sum(sol_amount_lamports) FROM (SELECT side, sol_amount_lamports FROM pulse.trades WHERE mint = 'CZJfrAmMs5Cz4H22PWzfqTJu5FkP7Q2Vvx1oPVL9pump' AND toYYYYMMDD(block_time) = 20261005 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index)
+--- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     6 │ 21270931 │  2740 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+### SQL (2026-10-06T09:01:30Z):
+SELECT trades, buys, sells FROM (SELECT sum(trades) trades, sum(buys) buys, sum(sells) sells FROM pulse.mint_daily WHERE mint = 'CZJfrAmMs5Cz4H22PWzfqTJu5FkP7Q2Vvx1oPVL9pump' AND day = '2026-10-05')
+--- output:
+   ┌─trades─┬───buys─┬─sells─┐
+1. │ 131438 │ 105094 │ 26344 │
+   └────────┴────────┴───────┘
+
+### SQL (2026-10-06T09:01:31Z):
+EXPLAIN ESTIMATE SELECT sum(trades), sum(buys), sum(sells), sum(vol_lamports), sum(fees_lamports), max(max_slot) FROM pulse.mint_daily WHERE mint = 'CZJfrAmMs5Cz4H22PWzfqTJu5FkP7Q2Vvx1oPVL9pump'
+--- output:
+   ┌─database─┬─table──────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    45 │ 182013 │    45 │
+   └──────────┴────────────┴───────┴────────┴───────┘
+
+### SQL (2026-10-06T09:01:33Z):
+EXPLAIN ESTIMATE SELECT count(), countIf(side='buy'), countIf(side='sell'), sum(sol_amount_lamports) FROM (SELECT side, sol_amount_lamports FROM pulse.trades WHERE mint = 'MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump' AND toYYYYMMDD(block_time) = 20261005 ORDER BY slot, signature, event_index LIMIT 1 BY signature, event_index)
+--- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     7 │ 21282784 │  2745 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+### SQL (2026-10-06T09:01:34Z):
+SELECT trades, buys, sells FROM (SELECT sum(trades) trades, sum(buys) buys, sum(sells) sells FROM pulse.mint_daily WHERE mint = 'MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump' AND day = '2026-10-05')
+--- output:
+   ┌─trades─┬─buys─┬─sells─┐
+1. │   7751 │ 3452 │  4299 │
+   └────────┴──────┴───────┘
+
+### SQL (2026-10-06T09:01:36Z):
+EXPLAIN ESTIMATE SELECT sum(trades), sum(buys), sum(sells), sum(vol_lamports), sum(fees_lamports), max(max_slot) FROM pulse.mint_daily WHERE mint = 'MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump'
+--- output:
+   ┌─database─┬─table──────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    43 │ 176147 │    43 │
+   └──────────┴────────────┴───────┴────────┴───────┘
+
+### SQL (2026-10-06T09:01:38Z):
+EXPLAIN indexes = 1 SELECT count() FROM pulse.trades WHERE mint = 'Aqv8Gj8MesSzuEsgigq4kEDWVRFHgPUZq4Po4Q1Mpump' AND toYYYYMMDD(block_time) = 20261005
+--- output:
+    ┌─explain─────────────────────────────────────────────────────────────────┐
+ 1. │ Expression ((Project names + Projection))                               │
+ 2. │   Aggregating                                                           │
+ 3. │     Expression (Before GROUP BY)                                        │
+ 4. │       Expression                                                        │
+ 5. │         ReadFromMergeTree (pulse.trades)                                │
+ 6. │         Indexes:                                                        │
+ 7. │           MinMax                                                        │
+ 8. │             Keys:                                                       │
+ 9. │               block_time                                                │
+10. │             Condition: (toYYYYMMDD(block_time) in [20261005, 20261005]) │
+11. │             Parts: 8/1668                                               │
+12. │             Granules: 2792/239586                                       │
+13. │           Partition                                                     │
+14. │             Keys:                                                       │
+15. │               toYYYYMMDD(block_time)                                    │
+16. │             Condition: (toYYYYMMDD(block_time) in [20261005, 20261005]) │
+17. │             Parts: 8/8                                                  │
+18. │             Granules: 2792/2792                                         │
+19. │           PrimaryKey                                                    │
+20. │             Condition: true                                             │
+21. │             Parts: 8/8                                                  │
+22. │             Granules: 2792/2792                                         │
+23. │           Skip                                                          │
+24. │             Name: idx_mint                                              │
+25. │             Description: bloom_filter GRANULARITY 4                     │
+26. │             Parts: 6/8                                                  │
+27. │             Granules: 2191/2792                                         │
+    └─────────────────────────────────────────────────────────────────────────┘
+
+### SQL (2026-10-06T09:01:58Z):
+SELECT substring(replaceRegexpAll(query, '''[^'']{20,}''', '?'),1,160) q, count() calls, round(avg(read_rows)) avg_rows, formatReadableSize(avg(read_bytes)) avg_b, round(avg(query_duration_ms)) ms FROM system.query_log WHERE event_date = '2026-10-05' AND event_time >= '2026-10-05 12:00:00' AND event_time < '2026-10-05 13:00:00' AND type = 'QueryFinish' AND query_kind='Select' AND query LIKE '%FROM pulse.trades%' AND match(query, 'mint = ''[1-9A-Za-z]{32,44}''') AND match(query, 'toYYYYMMDD\\(block_time\\) = [0-9]{8}') GROUP BY q ORDER BY calls DESC LIMIT 10
+--- output:
+
+### SQL (2026-10-06T09:02:07Z):
+SELECT shape, sum(calls) n, round(sum(read_rows)/sum(calls)) rows_per_call, formatReadableSize(sum(read_bytes)/sum(calls)) bytes_per_call, round(sum(read_bytes)/sum(read_rows),1) bytes_per_row FROM ops.ch_query_shapes_hourly WHERE main_table='pulse.trades' AND query_kind='Select' AND hour >= '2026-10-05 00:00:00' AND hour < '2026-10-06 00:00:00' GROUP BY shape HAVING n > 50 ORDER BY sum(read_bytes) DESC LIMIT 25
+--- output:
+    ┌─shape─────────────────┬─────n─┬─rows_per_call─┬─bytes_per_call─┬─bytes_per_row─┐
+ 1. │ counters_rebuild      │ 20877 │       9333916 │ 1.05 GiB       │         120.9 │
+ 2. │ coverage_lookup       │ 20519 │      15327443 │ 823.65 MiB     │          56.3 │
+ 3. │ exec_fee              │ 36171 │       2141347 │ 223.29 MiB     │         109.3 │
+ 4. │ cohort_backfill       │ 20373 │       1468551 │ 99.17 MiB      │          70.8 │
+ 5. │ cohort_birth          │ 22433 │       1622442 │ 82.07 MiB      │            53 │
+ 6. │ ath_seed              │  2458 │      11763636 │ 645.18 MiB     │          57.5 │
+ 7. │ top_traders           │  1355 │       5331688 │ 838.16 MiB     │         164.8 │
+ 8. │ candle_repair         │   168 │      31122839 │ 5.00 GiB       │         172.6 │
+ 9. │ terminal_marks        │  5788 │       1293241 │ 145.56 MiB     │           118 │
+10. │ search_mint_in        │  7849 │        712314 │ 46.92 MiB      │          69.1 │
+11. │ counters_bound_shadow │   202 │      18944398 │ 1.16 GiB       │          65.9 │
+12. │ chart_trades_exist    │ 19863 │        193747 │ 9.85 MiB       │          53.3 │
+13. │ api_kol_day_chunk     │   150 │      10463400 │ 1.06 GiB       │         108.8 │
+14. │ tape_page             │  1124 │        720805 │ 114.02 MiB     │         165.9 │
+15. │ ai_token_summary      │   316 │       6648178 │ 377.59 MiB     │          59.6 │
+16. │ consistency_jobs      │  1681 │        911062 │ 59.04 MiB      │          67.9 │
+17. │ ai_pulse_window       │   241 │       2243402 │ 111.48 MiB     │          52.1 │
+18. │ ai_token_traders      │    70 │       6051928 │ 370.39 MiB     │          64.2 │
+19. │ slot_ledger           │   915 │        220491 │ 22.24 MiB      │         105.7 │
+20. │ creator_repair        │   949 │         49970 │ 6.12 MiB       │         128.5 │
+21. │ persist_probe         │ 15705 │          2450 │ 331.67 KiB     │         138.6 │
+22. │ redrive               │  2646 │         18062 │ 1.90 MiB       │         110.5 │
+23. │ chart_from_trades     │   414 │        143938 │ 7.68 MiB       │            56 │
+24. │ shed_redrive          │    51 │         55997 │ 1.30 MiB       │          24.4 │
+    └───────────────────────┴───────┴───────────────┴────────────────┴───────────────┘
+

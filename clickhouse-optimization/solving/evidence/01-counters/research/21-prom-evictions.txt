@@ -1,0 +1,123 @@
+### PromQL (run 2026-10-06T08:58:20Z): sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1d] offset 2d))
+        75177.57  {'reason': 'budget'}
+           84.04  {'reason': 'emergency'}
+           62.07  {'reason': 'cold'}
+
+### PromQL (run 2026-10-06T08:58:20Z): sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1d] offset 1d))
+       180380.09  {'reason': 'emergency'}
+        60981.11  {'reason': 'budget'}
+           11.02  {'reason': 'cold'}
+
+### PromQL (run 2026-10-06T08:58:21Z): sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1d]))
+          142.02  {'reason': 'emergency'}
+           52.02  {'reason': 'cold'}
+            0.00  {'reason': 'budget'}
+
+### PromQL (run 2026-10-06T08:58:22Z): {__name__=~"st_indexer_(registry_cards|card_cap|registry_card_cap|cards_live|registry_size|card_budget.*)",namespace="trenchers"}
+(empty)
+
+### PromQL (run 2026-10-06T08:58:22Z): sum by (outcome) (increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h]))
+         6781.20  {'outcome': 'not_requested'}
+         1713.59  {'outcome': 'requested'}
+         1671.58  {'outcome': 'done'}
+           31.01  {'outcome': 'failed'}
+           12.00  {'outcome': 'deadline'}
+
+### PromQL (run 2026-10-06T08:58:23Z): sum by (lane,outcome) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+         6660.23  {'lane': 'pumpswap', 'outcome': 'still_thin_1h'}
+         1470.27  {'lane': 'pumpswap', 'outcome': 'repaired_1h'}
+          135.02  {'lane': 'pumpswap', 'outcome': 'live_only_1h'}
+            0.00  {'lane': 'pumpswap', 'outcome': 'evicted_before_1h'}
+            0.00  {'lane': 'pumpswap', 'outcome': 'untracked'}
+
+### PromQL (run 2026-10-06T08:58:24Z): container_memory_working_set_bytes{namespace="trenchers",container="st-indexerd"}
+  17565982720.00  {'__name__': 'container_memory_working_set_bytes', 'id': '/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod2e30a2a3_e4d3_446a_8155_de5899e9a601.slice/cri-containerd-f5f09ae27ebd9b090a86c91dd1d40cbf64334fe0d23261b23843f02aef0520c5.scope', 'image': 'ghcr.io/trenchersai/solana-terminal/st-indexerd:af9b3b44b05186db2997391a9e24e7b6ce1b4baf', 'metrics_path': '/metrics/cadvisor', 'name': 'f5f09ae27ebd9b090a86c91dd1d40cbf64334fe0d23261b23843f02aef0520c5', 'node': 'aks-dataarm8-40553639-vmss000005'}
+
+### PromQL (run 2026-10-06T08:58:24Z): kube_pod_container_resource_limits{namespace="trenchers",container="st-indexerd",resource="memory"}
+  21474836480.00  {'__name__': 'kube_pod_container_resource_limits', 'node': 'aks-dataarm8-40553639-vmss000005', 'resource': 'memory', 'uid': '2e30a2a3-e4d3-446a-8155-de5899e9a601', 'unit': 'byte'}
+
+### PromQL (run 2026-10-06T08:58:36Z): st_indexer_card_count{namespace="trenchers"}
+       511866.00  {'__name__': 'st_indexer_card_count'}
+
+### PromQL (run 2026-10-06T08:58:37Z): st_indexer_card_store_max{namespace="trenchers"}
+       600000.00  {'__name__': 'st_indexer_card_store_max'}
+
+### PromQL (run 2026-10-06T08:58:37Z): max_over_time(st_indexer_card_count{namespace="trenchers"}[1d] offset 2d)
+       600438.00  {}
+       600392.00  {}
+       600376.00  {}
+       600254.00  {}
+
+### PromQL (run 2026-10-06T08:58:38Z): max_over_time(st_indexer_card_store_max{namespace="trenchers"}[1d] offset 2d)
+       600000.00  {}
+       600000.00  {}
+       600000.00  {}
+       600000.00  {}
+
+### PromQL (run 2026-10-06T08:58:38Z): max_over_time(st_indexer_card_count{namespace="trenchers"}[1d])
+       511888.00  {}
+
+### PromQL (run 2026-10-06T08:58:39Z): st_indexer_memory_burst_cap_bytes{namespace="trenchers"}
+   1073741824.00  {'__name__': 'st_indexer_memory_burst_cap_bytes'}
+
+### PromQL (run 2026-10-06T08:58:40Z): sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[6h]))
+           32.04  {'reason': 'emergency'}
+            0.00  {'reason': 'budget'}
+            0.00  {'reason': 'cold'}
+
+### PromQL (run 2026-10-06T08:58:40Z): sum(increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[6h]))
+         1364.90  {}
+
+10-04 20:58 3940
+10-04 21:58 3718
+10-04 22:58 3226
+10-04 23:58 2822
+10-05 00:58 2778
+10-05 01:58 2835
+10-05 02:58 2842
+10-05 03:58 2787
+10-05 04:58 174014
+10-05 05:58 2302
+10-05 06:58 2051
+10-05 07:58 2320
+10-05 08:58 1174
+10-05 09:58 3
+10-05 10:58 4
+10-05 11:58 5
+10-05 12:58 3
+10-05 13:58 5
+10-05 14:58 5
+10-05 15:58 9
+10-05 16:58 9
+10-05 17:58 9
+10-05 18:58 14
+10-05 19:58 50
+10-05 20:58 6
+10-05 21:58 8
+10-05 22:58 5
+10-05 23:58 10
+10-06 00:58 2
+10-06 01:58 7
+10-06 02:58 8
+10-06 03:58 2
+10-06 04:58 5
+10-06 05:58 8
+10-06 06:58 4
+10-06 07:58 7
+10-06 08:58 6
+10-05 02:58 600129
+10-05 04:58 428919
+10-05 06:58 429575
+10-05 08:58 431155
+10-05 10:58 437659
+10-05 12:58 444961
+10-05 14:58 451588
+10-05 16:58 459752
+10-05 18:58 468856
+10-05 20:58 477148
+10-05 22:58 484443
+10-06 00:58 491196
+10-06 02:58 497551
+10-06 04:58 502589
+10-06 06:58 507388
+10-06 08:58 511888

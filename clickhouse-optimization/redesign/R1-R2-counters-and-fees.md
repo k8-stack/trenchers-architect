@@ -9,6 +9,8 @@ Labels: **MEASURED** (production number or code read at the deployed commit), **
 
 ---
 
+> **2026-10-06: the counters part (§2) is superseded by `../solving/01-counters-exact-and-cheap.md` (Linear TRE-6074).** Research found the V1 written-cell check unaffordable on today's layout (~1 GB per cell, not 58 MB) and V2 day identity incomplete; the confirmation gate is feasible. The fee part (§3) still stands.
+
 ## 0. The answer in one page
 
 **Both problems are the same problem.** A lifetime counter and a fee total are each a sum of per-trade amounts. Today that sum is kept in four places that disagree, three of which can only go up, and the system spends 34 TB a day re-reading raw trades to argue about which is right.

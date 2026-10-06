@@ -1,0 +1,17 @@
+### SQL (2026-10-06T08:54:32Z):
+SELECT version()
+--- output:
+   ┌─version()──┐
+1. │ 24.8.14.39 │
+   └────────────┘
+
+### SQL (2026-10-06T08:54:34Z):
+SELECT engine_full FROM system.tables WHERE database='pulse' AND name='trades' FORMAT TSVRaw
+--- output:
+ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+
+### SQL (2026-10-06T08:54:36Z):
+SELECT substring(create_table_query, position(create_table_query, 'tx_index')) FROM system.tables WHERE database='pulse' AND name='trades' FORMAT TSVRaw
+--- output:
+tx_index` UInt32 DEFAULT 4294967295, `ohlc_main` UInt8 DEFAULT 2, INDEX idx_mint mint TYPE bloom_filter(0.01) GRANULARITY 4, INDEX idx_trader trader TYPE bloom_filter(0.01) GRANULARITY 4) ENGINE = ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+
