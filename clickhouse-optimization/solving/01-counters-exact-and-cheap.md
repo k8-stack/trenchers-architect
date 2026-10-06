@@ -1,6 +1,6 @@
 # Issue 1 · Token lifetime counters: exact, without lifetime re-verification
 
-**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production.
+**Status:** IMPLEMENTATION IN PROGRESS on branch `feat/counters-exact` (from 2026-10-06). Nothing changed in production.
 **Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6074](https://linear.app/trenchersai/issue/TRE-6074/clickhouse-redesign-issue-1-exact-token-counters-without-the-23-tbday)
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/01-counters/` (raw SQL, PromQL, code references, sources). The rules for working on it are at the end.
 
@@ -244,7 +244,31 @@ Rejected after research (ClickHouse 24.8.14.39 semantics): a collapsing `trades`
 - Discussion mode: no code, PRs or infrastructure changes unless Anand says so for that specific step.
 - Keep this file current. Every new measurement goes into `evidence/01-counters/` and this file in the same turn. Commit in `/home/anand/TrenchersAI/architect` without a Co-Authored-By Claude trailer.
 
-## 11. History of this issue
+## 11. Implementation (started 2026-10-06, Anand: "lets go", build end to end, deploy to staging)
+
+**Branch:** `feat/counters-exact` in TrenchersAI/solana-terminal, cut from `main` at `af9b3b44b` (the commit production runs). Clone: `~/TrenchersAI/st-wt-counters-exact`. Every part is behind its own flag, default OFF, so with all flags off the branch behaves exactly like `main`. Staging deploy: `gh workflow run deploy-staging.yml --ref feat/counters-exact` (MEASURED 2026-10-06: `main` and `dev` carry identical ClickHouse migrations, so the deploy's schema-behind-dev guard passes; staging currently runs `3f155be75`, a `dev` build).
+
+| Part | Flag(s) | Sub-branch | Status |
+|---|---|---|---|
+| A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` | `feat/counters-exact-gate` | building |
+| B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | building |
+| C. Exact card (durable sum + committed deltas + identity-keyed overlay) | to be named | after A | not started |
+| Switch-off of the lifetime re-check | existing `CH_SHADOW_VERIFY_POST_WRITE=0` | none | only after B runs clean on staging |
+
+**Staging order:** A feed only (measure E1) → A gate on → B on (fingerprint from a fixed day) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C.
+
+**Facts learned from the code while planning (MEASURED at `af9b3b44b`):**
+- The staging indexer ingests prod's tee (`ST_INGEST_SOURCE=tee`) but holds its own `HELIUS_API_KEY`, so the slot feed is a separate slots-only subscription, independent of the ingest source.
+- The Helius SDK does pass a caller's own `slots` filter through, but with replay on it moves its reconnect cursor on every slot update (`helius-laserstream-0.4.1/src/client.rs:195-199`); the slot feed therefore runs with replay off.
+- Every write lane goes through one writer queue (`persistence/clickhouse.rs:18185`), so one hold point covers all lanes. Held rows must be reconciled with the persist frontier and the slot ledger (J1), and released, not lost, at shutdown.
+- The fold-confirm loop (`mint_daily.rs:2277`) already reads one day of `pulse.trades FINAL` per run (18 M rows in 3.7 s / 71 MiB): the reconciliation reuses its schedule and guards.
+- `rollup_repair` rewrites a cell by re-deriving it from raw (`rollup_repair.rs:1845`); mismatching cells are fed to it as evidence cells, which are never dropped.
+- `CH_SHADOW_VERIFY_POST_WRITE=0` removes the forced lifetime re-check, but a 1 % sampled lifetime check still runs (`ch_bounds.rs:945-980`).
+- **Card (part C) findings:** no dedup on the card at all (`bin/st-indexerd.rs:6338-6339`). Plausible double-apply causes: SDK silent reconnect replay re-delivering frames, Processed-commitment fork re-inclusion, `chain_catchup` racing live, slot-granular restart replay edge. The commit door max-merges the counters (`registry/mod.rs:16912`, `17097`), which would resurrect a corrected lower value, so it must change with C.
+- **Open semantic point for C (UNKNOWN, to resolve before C):** live PumpSwap card volume is wash-netted (`registry/mod.rs:22082`), while `mint_daily.vol_lamports` is gross `sum(sol_amount_lamports)`; card fees use `fee + creator_fee`, while the rollup clamps each. "Card = rollup sum" would change displayed volume for PumpSwap tokens. Which definition the product shows must be settled from the code's intent before C is built.
+
+## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
 - 2026-10-06: live metrics refreshed; research found the confirmation gate feasible, V1 unaffordable on today's layout, V2 incomplete, and the door keeping the wrong fork copy; design 1 ranked first.
+- 2026-10-06 (later): Anand approved the build; branch `feat/counters-exact` off `main`; parts A and B in progress (section 11).
