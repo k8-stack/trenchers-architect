@@ -1,0 +1,78 @@
+-- SQL @ 2026-10-06T09:38:23Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479
+pulse	trades	5	12421472	1612
+
+-- SQL @ 2026-10-06T09:38:25Z: SELECT toStartOfHour(block_time) h, count() zero_rows, uniqExact(mint) mints, uniqExact(signature) sigs, round(avg(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time))/1000) avg_lag_s, groupUniqArray(3)(venue) venues FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479 AND network_fee_lamports=0 GROUP BY h ORDER BY h
+2026-10-05 12:00:00	8	4	8	817	['raydium_clmm','pump.fun']
+2026-10-05 13:00:00	12	4	12	360	['raydium_clmm']
+2026-10-05 14:00:00	48	32	47	885	['raydium_clmm','raydium_cpmm','pump.fun']
+2026-10-05 15:00:00	47	29	47	669	['raydium_clmm','pump.fun','whirlpool']
+2026-10-05 16:00:00	69	50	68	1024	['raydium_clmm','pump.fun','stonkfun']
+2026-10-05 18:00:00	13	7	13	290	['raydium_clmm','pump.fun','raydium']
+2026-10-05 20:00:00	40	26	40	1071	['meteora_damm_v2','pump.fun','stonkfun']
+2026-10-05 22:00:00	2	2	2	990	['meteora_dlmm','pump.fun']
+2026-10-05 23:00:00	36	29	33	912	['meteora_dlmm','meteora_damm_v2','pump.fun']
+
+-- SQL @ 2026-10-06T09:38:32Z: SELECT toStartOfHour(block_time) h, count() zero_rows, uniqExact(mint) mints, uniqExact(signature) sigs, round(avg(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time))/1000) avg_lag_s, min(ingest_time) first_ingest, max(ingest_time) last_ingest, groupUniqArray(3)(venue) venues FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479 AND network_fee_lamports=0 GROUP BY h ORDER BY h
+2026-10-05 00:00:00	18	10	18	928	2026-10-05 01:09:21.366	2026-10-05 01:09:21.366	['raydium_clmm','pump.fun']
+2026-10-05 03:00:00	2	1	1	701	2026-10-05 03:41:21.219	2026-10-05 03:41:21.219	['raydium_cpmm','whirlpool']
+2026-10-05 04:00:00	1	1	1	597	2026-10-05 04:42:52.124	2026-10-05 04:42:52.124	['raydium_cpmm']
+2026-10-05 05:00:00	16	3	16	546	2026-10-05 05:35:50.889	2026-10-05 06:07:54.248	['raydium_cpmm']
+2026-10-05 06:00:00	1	1	1	291	2026-10-05 06:13:24.233	2026-10-05 06:13:24.233	['raydium_cpmm']
+2026-10-05 07:00:00	2	2	2	447	2026-10-05 07:24:55.539	2026-10-05 07:57:21.325	['raydium_cpmm']
+2026-10-05 08:00:00	14609	343	11105	76906	2026-10-05 08:24:12.886	2026-10-06 07:16:07.676	['raydium_clmm','meteora_dlmm','whirlpool']
+2026-10-05 09:00:00	58	36	58	1143	2026-10-05 09:13:42.368	2026-10-05 10:15:38.011	['meteora_damm_v2','raydium_cpmm','pump.fun']
+2026-10-05 10:00:00	2	2	2	52	2026-10-05 10:50:39.966	2026-10-05 10:50:39.966	['meteora_dlmm','raydium_clmm']
+2026-10-05 11:00:00	20	18	19	842	2026-10-05 11:11:09.154	2026-10-05 11:38:08.390	['raydium_clmm','meteora_damm_v2','pump.fun']
+
+-- SQL @ 2026-10-06T09:38:41Z: SELECT min(slot), max(slot), count() FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479 AND network_fee_lamports=0 AND block_time >= '2026-10-05 08:00:00' AND block_time < '2026-10-05 09:00:00'
+453519025	453531193	14609
+
+-- SQL @ 2026-10-06T09:38:51Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453518825 AND slot <= 453531393
+pulse	trades	3	647537	83
+
+-- SQL @ 2026-10-06T09:38:53Z: SELECT multiIf(stamped>0 AND zero>0,'both stamped and zero copies', zero>0,'zero-leg only (sole copy)', 'stamped only') cls, count() keys, sum(zero) zero_rows, uniqExact(mint) mints FROM (SELECT signature, event_index, any(mint) mint, countIf(network_fee_lamports>0) stamped, countIf(network_fee_lamports=0) zero FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453518825 AND slot <= 453531393 GROUP BY signature, event_index) GROUP BY cls
+zero-leg only (sole copy)	14609	14609	343
+stamped only	625196	0	5873
+
+-- SQL @ 2026-10-06T09:38:55Z: SELECT min(block_time), max(block_time), count() rows, countIf(network_fee_lamports=0) zero, min(ingest_time), quantileExact(0.5)(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time))/1000 p50_lag_s FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453518825 AND slot <= 453531393
+2026-10-05 07:59:18.000	2026-10-05 08:55:10.000	639805	14609	2026-10-05 07:59:21.346	3.537
+
+-- SQL @ 2026-10-06T09:38:56Z: SELECT venue, count() rows, countIf(network_fee_lamports=0) zero FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453518825 AND slot <= 453531393 GROUP BY venue ORDER BY zero DESC LIMIT 10
+pump.fun	457593	13469
+meteora_dlmm	5235	554
+raydium_clmm	6731	358
+whirlpool	8306	146
+meteora_dbc	30698	68
+meteora_damm_v2	119166	9
+stonkfun	4912	4
+raydium_cpmm	6389	1
+raydium	255	0
+raydium_launchpad	131	0
+
+-- SQL @ 2026-10-06T09:39:11Z: SELECT count() mints_with_hole, sum(z) zero_rows, round(sum(est_missing)/1e9,2) est_missing_sol, round(sum(stamped_amt)/1e9,2) stamped_sol_same_mints_window, countIf(est_missing >= 1e8) mints_est_missing_ge_0_1sol, countIf(est_missing >= 1e9) mints_est_missing_ge_1sol, countIf(s=0) mints_no_stamped_row_in_window, round(max(est_missing)/1e9,2) max_est_missing_sol FROM (SELECT mint, countIf(network_fee_lamports=0) z, countIf(network_fee_lamports>0) s, sumIf((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)), network_fee_lamports>0) stamped_amt, if(s>0, z*stamped_amt/s, 0) est_missing FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453518825 AND slot <= 453531393 GROUP BY mint HAVING z>0)
+343	14609	1.69	132.58	2	0	111	0.36
+
+-- SQL @ 2026-10-06T09:45:53Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260924' AND slot < 449595668
+pulse	trades	0	0	0
+
+-- SQL @ 2026-10-06T09:45:57Z: SELECT '20260924' p, 'slot < 449595668' h, uniqExact(mint) mints_all, uniqExactIf(mint, network_fee_lamports=0) mints_with_zero_rows, countIf(network_fee_lamports=0) zero_rows, min(if(network_fee_lamports=0, ingest_time, toDateTime64('2100-01-01',3))) first_zero_ingest FROM pulse.trades WHERE _partition_id='20260924' AND slot < 449595668
+20260924	slot < 449595668	0	0	0	1970-01-01 00:00:00.000
+
+-- SQL @ 2026-10-06T09:45:58Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 449595668
+pulse	trades	8	17276489	2199
+
+-- SQL @ 2026-10-06T09:46:04Z: SELECT '20260924' p, 'slot >= 449595668' h, uniqExact(mint) mints_all, uniqExactIf(mint, network_fee_lamports=0) mints_with_zero_rows, countIf(network_fee_lamports=0) zero_rows, min(if(network_fee_lamports=0, ingest_time, toDateTime64('2100-01-01',3))) first_zero_ingest FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 449595668
+20260924	slot >= 449595668	78005	2624	530498	2026-09-24 00:17:46.346
+
+-- SQL @ 2026-10-06T09:46:06Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261003' AND slot < 452926806
+pulse	trades	3	9227303	1174
+
+-- SQL @ 2026-10-06T09:46:08Z: SELECT '20261003' p, 'slot < 452926806' h, uniqExact(mint) mints_all, uniqExactIf(mint, network_fee_lamports=0) mints_with_zero_rows, countIf(network_fee_lamports=0) zero_rows, min(if(network_fee_lamports=0, ingest_time, toDateTime64('2100-01-01',3))) first_zero_ingest FROM pulse.trades WHERE _partition_id='20261003' AND slot < 452926806
+20261003	slot < 452926806	43129	19	158	2026-10-03 00:24:56.433
+
+-- SQL @ 2026-10-06T09:46:10Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261003' AND slot >= 452926806
+pulse	trades	7	12125539	1558
+
+-- SQL @ 2026-10-06T09:46:12Z: SELECT '20261003' p, 'slot >= 452926806' h, uniqExact(mint) mints_all, uniqExactIf(mint, network_fee_lamports=0) mints_with_zero_rows, countIf(network_fee_lamports=0) zero_rows, min(if(network_fee_lamports=0, ingest_time, toDateTime64('2100-01-01',3))) first_zero_ingest FROM pulse.trades WHERE _partition_id='20261003' AND slot >= 452926806
+20261003	slot >= 452926806	56523	478	31019	2026-10-03 13:01:15.136
+

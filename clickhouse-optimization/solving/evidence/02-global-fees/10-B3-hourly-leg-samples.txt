@@ -1,0 +1,278 @@
+B3: hourly bounded samples of pulse.trades (EXPLAIN ESTIMATE precedes each).
+2026-09-16 18:00 20260916 447526750 447540150
+2026-09-17 12:00 20260917 447768438 447781838
+2026-09-18 12:00 20260918 448090688 448104088
+2026-09-20 12:00 20260920 448735188 448748588
+2026-09-24 12:00 20260924 450024188 450037588
+2026-09-28 12:00 20260928 451313188 451326588
+2026-10-02 12:00 20261002 452602188 452615588
+2026-10-05 12:00 20261005 453568938 453582338
+-- SQL @ 2026-10-06T09:34:17Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260916' AND slot >= 447526750 AND slot < 447540150
+pulse	trades	1	913076	116
+
+-- SQL @ 2026-10-06T09:34:19Z: SELECT '18:00 2026-09-16' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260916' AND slot >= 447526750 AND slot < 447540150 FORMAT Vertical
+Row 1:
+──────
+win:                         18:00 2026-09-16
+t0:                          2026-09-16 12:50:03.000
+t1:                          2026-09-16 14:00:48.000
+rows:                        901997
+mints:                       6059
+pct_with_netfee:             0
+zero_leg:                    901997
+netfee0_other_legs:          0
+zero_txidx_unknown:          901997
+zero_late60s:                99
+late60s_all:                 99
+dup_keys:                    0
+router_rows:                 0
+clamped_rows:                0
+clamped_gross_sol:           0
+small_trade_high_ratio_kept: 0
+counted_sol:                 0
+gross_legs_sol:              0
+net_sol:                     0
+tip_sol:                     0
+router_gross_sol:            0
+
+-- SQL @ 2026-10-06T09:34:21Z: SELECT '18:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260916' AND slot >= 447526750 AND slot < 447540150 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+18:00	pump.fun	536437	536437	536437	91
+18:00	meteora_damm_v2	311393	311393	311393	0
+18:00	meteora_dbc	47013	47013	47013	0
+18:00	stonkfun	3549	3549	3549	0
+18:00	whirlpool	1713	1713	1713	0
+18:00	raydium_launchpad	1503	1503	1503	8
+18:00	raydium_cpmm	210	210	210	0
+18:00	moonshot	123	123	123	0
+18:00	jupiter_studio	37	37	37	0
+18:00	bags	10	10	10	0
+18:00	bonk	4	4	4	0
+18:00	moonit	3	3	3	0
+
+-- SQL @ 2026-10-06T09:34:23Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260917' AND slot >= 447768438 AND slot < 447781838
+pulse	trades	2	707396	90
+
+-- SQL @ 2026-10-06T09:34:24Z: SELECT '12:00 2026-09-17' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260917' AND slot >= 447768438 AND slot < 447781838 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-09-17
+t0:                          2026-09-17 10:06:57.000
+t1:                          2026-09-17 11:17:36.000
+rows:                        699861
+mints:                       5681
+pct_with_netfee:             99.478
+zero_leg:                    3652
+netfee0_other_legs:          0
+zero_txidx_unknown:          3652
+zero_late60s:                3648
+late60s_all:                 3648
+dup_keys:                    0
+router_rows:                 19138
+clamped_rows:                20
+clamped_gross_sol:           17.384
+small_trade_high_ratio_kept: 0
+counted_sol:                 211.772
+gross_legs_sol:              274.219
+net_sol:                     89.439
+tip_sol:                     77.272
+router_gross_sol:            107.508
+
+-- SQL @ 2026-10-06T09:34:26Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260917' AND slot >= 447768438 AND slot < 447781838 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	pump.fun	522337	2753	2753	2749
+12:00	meteora_damm_v2	143750	787	787	787
+12:00	raydium_launchpad	107	85	85	85
+12:00	meteora_dbc	30792	15	15	15
+12:00	meteora_damm_v2_native	12	12	12	12
+
+-- SQL @ 2026-10-06T09:34:28Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260918' AND slot >= 448090688 AND slot < 448104088
+pulse	trades	1	611242	78
+
+-- SQL @ 2026-10-06T09:34:30Z: SELECT '12:00 2026-09-18' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260918' AND slot >= 448090688 AND slot < 448104088 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-09-18
+t0:                          2026-09-18 13:00:01.000
+t1:                          2026-09-18 13:59:39.000
+rows:                        605870
+mints:                       6188
+pct_with_netfee:             99.989
+zero_leg:                    67
+netfee0_other_legs:          0
+zero_txidx_unknown:          67
+zero_late60s:                66
+late60s_all:                 66
+dup_keys:                    49
+router_rows:                 44254
+clamped_rows:                28
+clamped_gross_sol:           39.9
+small_trade_high_ratio_kept: 0
+counted_sol:                 452.912
+gross_legs_sol:              628.872
+net_sol:                     116.808
+tip_sol:                     200.044
+router_gross_sol:            312.02
+
+-- SQL @ 2026-10-06T09:34:32Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260918' AND slot >= 448090688 AND slot < 448104088 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	pump.fun	449305	31	31	31
+12:00	meteora_damm_v2_native	30	30	30	30
+12:00	raydium_cpmm	482	4	4	3
+12:00	raydium_launchpad	448	2	2	2
+
+-- SQL @ 2026-10-06T09:34:33Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260920' AND slot >= 448735188 AND slot < 448748588
+pulse	trades	2	761253	96
+
+-- SQL @ 2026-10-06T09:34:35Z: SELECT '12:00 2026-09-20' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260920' AND slot >= 448735188 AND slot < 448748588 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-09-20
+t0:                          2026-09-20 12:44:06.000
+t1:                          2026-09-20 13:43:25.000
+rows:                        741672
+mints:                       6996
+pct_with_netfee:             99.994
+zero_leg:                    47
+netfee0_other_legs:          0
+zero_txidx_unknown:          47
+zero_late60s:                47
+late60s_all:                 47
+dup_keys:                    0
+router_rows:                 34743
+clamped_rows:                26
+clamped_gross_sol:           24.052
+small_trade_high_ratio_kept: 0
+counted_sol:                 288.819
+gross_legs_sol:              392.646
+net_sol:                     64.092
+tip_sol:                     144.952
+router_gross_sol:            183.601
+
+-- SQL @ 2026-10-06T09:34:37Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260920' AND slot >= 448735188 AND slot < 448748588 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	raydium_launchpad	116	31	31	31
+12:00	pump.fun	493084	14	14	14
+12:00	meteora_damm_v2_native	2	2	2	2
+
+-- SQL @ 2026-10-06T09:34:39Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 450024188 AND slot < 450037588
+pulse	trades	2	688820	87
+
+-- SQL @ 2026-10-06T09:34:41Z: SELECT '12:00 2026-09-24' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 450024188 AND slot < 450037588 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-09-24
+t0:                          2026-09-24 12:07:38.000
+t1:                          2026-09-24 13:06:41.000
+rows:                        679133
+mints:                       5409
+pct_with_netfee:             93.316
+zero_leg:                    45394
+netfee0_other_legs:          0
+zero_txidx_unknown:          45394
+zero_late60s:                45394
+late60s_all:                 45394
+dup_keys:                    0
+router_rows:                 43067
+clamped_rows:                30
+clamped_gross_sol:           22.37
+small_trade_high_ratio_kept: 0
+counted_sol:                 363.055
+gross_legs_sol:              492.068
+net_sol:                     84.016
+tip_sol:                     172.396
+router_gross_sol:            235.656
+
+-- SQL @ 2026-10-06T09:34:43Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 450024188 AND slot < 450037588 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	pump.fun	565931	45392	45392	45392
+12:00	raydium_launchpad	1111	2	2	2
+
+-- SQL @ 2026-10-06T09:34:44Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20260928' AND slot >= 451313188 AND slot < 451326588
+pulse	trades	2	872297	112
+
+-- SQL @ 2026-10-06T09:34:46Z: SELECT '12:00 2026-09-28' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20260928' AND slot >= 451313188 AND slot < 451326588 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-09-28
+t0:                          2026-09-28 12:01:58.000
+t1:                          2026-09-28 13:01:46.000
+rows:                        862733
+mints:                       6526
+pct_with_netfee:             99.995
+zero_leg:                    42
+netfee0_other_legs:          0
+zero_txidx_unknown:          15
+zero_late60s:                42
+late60s_all:                 42
+dup_keys:                    0
+router_rows:                 76610
+clamped_rows:                83
+clamped_gross_sol:           26.642
+small_trade_high_ratio_kept: 6
+counted_sol:                 676.619
+gross_legs_sol:              945.509
+net_sol:                     125.112
+tip_sol:                     309.26
+router_gross_sol:            511.138
+
+-- SQL @ 2026-10-06T09:34:48Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20260928' AND slot >= 451313188 AND slot < 451326588 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	raydium_clmm	20957	27	0	27
+12:00	pump.fun	636994	15	15	15
+
+-- SQL @ 2026-10-06T09:34:50Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261002' AND slot >= 452602188 AND slot < 452615588
+pulse	trades	2	751277	96
+
+-- SQL @ 2026-10-06T09:34:51Z: SELECT '12:00 2026-10-02' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20261002' AND slot >= 452602188 AND slot < 452615588 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-10-02
+t0:                          2026-10-02 11:52:46.000
+t1:                          2026-10-02 12:52:29.000
+rows:                        749065
+mints:                       7361
+pct_with_netfee:             100
+zero_leg:                    1
+netfee0_other_legs:          0
+zero_txidx_unknown:          0
+zero_late60s:                1
+late60s_all:                 1
+dup_keys:                    0
+router_rows:                 54688
+clamped_rows:                34
+clamped_gross_sol:           17.104
+small_trade_high_ratio_kept: 1
+counted_sol:                 573.307
+gross_legs_sol:              745.251
+net_sol:                     149.083
+tip_sol:                     269.384
+router_gross_sol:            326.784
+
+-- SQL @ 2026-10-06T09:34:53Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20261002' AND slot >= 452602188 AND slot < 452615588 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+12:00	stonkfun	5956	1	0	1
+
+-- SQL @ 2026-10-06T09:34:55Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453568938 AND slot < 453582338
+pulse	trades	2	761619	99
+
+-- SQL @ 2026-10-06T09:34:57Z: SELECT '12:00 2026-10-05' win, min(block_time) t0, max(block_time) t1, count() rows, uniqExact(mint) mints, round(countIf(network_fee_lamports>0)*100/count(),3) pct_with_netfee, countIf(network_fee_lamports=0 AND counted_tip_lamports=0 AND router_fee_gross_lamports=0) zero_leg, countIf(network_fee_lamports=0 AND (counted_tip_lamports>0 OR router_fee_gross_lamports>0)) netfee0_other_legs, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) late60s_all, count()-uniqExact(signature,event_index) dup_keys, countIf(router_fee_gross_lamports>0) router_rows, countIf(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000) clamped_rows, round(sumIf(router_fee_gross_lamports, toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000)/1e9,3) clamped_gross_sol, countIf(router_fee_gross_lamports>0 AND router_fee_gross_lamports*10 > sol_amount_lamports*9 AND sol_amount_lamports<=10000000) small_trade_high_ratio_kept, round(sum((toUInt128(network_fee_lamports)+toUInt128(counted_tip_lamports)+intDiv(toUInt128(if(toUInt128(router_fee_gross_lamports)*10 > toUInt128(sol_amount_lamports)*9 AND sol_amount_lamports>10000000,0,router_fee_gross_lamports))*5000+5000,10000)))/1e9,3) counted_sol, round(sum(toUInt128(network_fee_lamports)+counted_tip_lamports+router_fee_gross_lamports)/1e9,3) gross_legs_sol, round(sum(network_fee_lamports)/1e9,3) net_sol, round(sum(counted_tip_lamports)/1e9,3) tip_sol, round(sum(router_fee_gross_lamports)/1e9,3) router_gross_sol FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453568938 AND slot < 453582338 FORMAT Vertical
+Row 1:
+──────
+win:                         12:00 2026-10-05
+t0:                          2026-10-05 11:42:04.000
+t1:                          2026-10-05 12:41:50.000
+rows:                        741269
+mints:                       8219
+pct_with_netfee:             100
+zero_leg:                    0
+netfee0_other_legs:          0
+zero_txidx_unknown:          0
+zero_late60s:                0
+late60s_all:                 0
+dup_keys:                    0
+router_rows:                 69740
+clamped_rows:                64
+clamped_gross_sol:           53.919
+small_trade_high_ratio_kept: 1
+counted_sol:                 652.504
+gross_legs_sol:              893.511
+net_sol:                     127.522
+tip_sol:                     337.893
+router_gross_sol:            428.096
+
+-- SQL @ 2026-10-06T09:34:59Z: SELECT '12:00' win, venue, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, countIf(network_fee_lamports=0 AND toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)>60000) zero_late60s FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453568938 AND slot < 453582338 GROUP BY venue HAVING zero_netfee>0 ORDER BY zero_netfee DESC LIMIT 12
+

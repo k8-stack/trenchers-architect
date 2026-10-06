@@ -1,0 +1,236 @@
+# Issue 2 · Global Fees Paid: exact, durable, correctable, safe for bots
+
+**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production.
+**Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6078](https://linear.app/trenchersai/issue/TRE-6078/clickhouse-redesign-issue-2-global-fees-paid-exact-durable-correctable) (blocked in part by TRE-6074, issue 1)
+**This file is self-contained.** A new session needs only this file and `evidence/02-global-fees/` (start at `00-INDEX.md`: every query, code line and source). The rules for working on it are in §10. It depends on issue 1 (`01-counters-exact-and-cheap.md`) only where §7 says so.
+
+Labels: **MEASURED** (production number with its query, or code at commit `af9b3b44b` with file:line), **INFERRED**, **ESTIMATE**, **PROPOSED**, **UNKNOWN**.
+
+---
+
+## 1. The problem in plain words
+
+"Global Fees Paid" is what traders spent to get executed on a token. It is the network fee, plus counted tips and terminal fees, plus a share of the Axiom router fee, summed over every fill. Users see it on the token header, the trenches "F" pill and a filter. **Bots gate buys on it** through the `min_global_fees_paid_sol` floor.
+
+Today the total lives only on the in-memory token card, as a floating-point SOL value that can only go up. When a card is lost (eviction, restart, deploy cutover), the total is lost too. A job (`exec_fee`) then re-reads the token's whole trade history from `pulse.trades` to rebuild it:
+
+| Last 24 h (2026-10-06) | Value |
+|---|---|
+| `exec_fee` reads | **7.75 TB**, 35,825 calls (10.7 % of all ClickHouse reads) |
+| Killed for running too long | **152** calls, which alone read 1.96 TB |
+| Calls that raise nothing | **98.4 %** (unchanged 26,870 · refused-lower 8,036 · raised 579 · failed 155) |
+| Totals lost and restored | 579 raises, 2,148 SOL; 210 cards dropped to ~0 and came back, 1,191 SOL |
+
+### Requirements (in force, `../redesign/DECISIONS.md`)
+
+- **R2.** Exact fee tracking from the point the new system becomes authoritative. No historical chain backfill unless evidence shows the product needs it. Existing tokens get a meaningful tracked state. Nobody may mistake a tracked value for a lifetime value. No new table by default.
+- **R3.** Existing card values are not trusted. The new state must be correct, durable, and correctable in both directions.
+- **R4.** Bots get a trustworthy value and never decide on a silently wrong one. Unknown, stale or reconciling state is handled explicitly. No ClickHouse read on the bot decision path.
+- **C1 to C7.** Correctness is non-negotiable; optimize the work, not the SQL; schema and queries together; no unnecessary tables; corrections and failures handled without full rebuilds; metrics as proof; product semantics preserved.
+- **Decided by Anand:** the fee stays counted **per fill**, the current definition (P3). The on-screen wording for a tracked total is **deferred**, as not ClickHouse scope (Q-W).
+
+---
+
+## 2. Live metrics (MEASURED, `evidence/02-global-fees/01-live-metrics.txt`)
+
+### 2.1 `exec_fee` by day
+
+| Day | Calls | TB | Killed |
+|---|---:|---:|---:|
+| 09-30 | 26.3 k | 3.5 | 82 |
+| 10-01 | 33.1 k | 5.5 | 114 |
+| 10-02 | 35.9 k | 22.4 | 85 |
+| 10-03 | 29.1 k | 16.6 | 73 |
+| 10-04 | 36.0 k | 16.9 | 122 |
+| 10-05 | 36.2 k | 8.6 | 162 |
+| 10-06 (to 09:00) | 12.1 k | 2.8 | 58 |
+
+Rows per call: p50 21,620, p99 69.4 M. The 769 calls over 20 M rows carry 88 % of the bytes: old tokens, because the scan covers the token's whole life on a slot-ordered table. 10-02 to 10-04 include a 16-hour episode in which a safety bound switched itself off.
+
+### 2.2 Durable copies today
+
+| Copy | State |
+|---|---|
+| In-memory card | `f64` SOL, raise-only, lost on eviction |
+| Redis snapshot | the card's value, written every second, deleted on eviction |
+| `pulse.token_card.global_fees_paid_lamports` (migration 0139, live since 10-05 08:24 UTC) | 181,815 tokens with a value (114,882 SOL). Written only when a card image is written for another reason, never when the fee changes; merged by maximum. Of the 210 lost-total cases in 24 h, 190 still hold ~0 there after the raise. In one case the row held 0.94 SOL and the card still dropped to 0.0007 |
+| `pulse.trades` legs (`network_fee_lamports`, `counted_tip_lamports`, `router_fee_gross_lamports`) | the per-fill raw legs; the only re-derivable copy |
+| `pulse.exec_fee_inflated` | 30,000 to 35,000 rows and ~4,400 new parts a day; no code reader |
+| `pulse.mint_daily.fees_lamports` | venue fees only, not this quantity |
+
+### 2.3 Gaps in the stored legs (MEASURED, `11-…`, `12-…`)
+
+Rows stored with all legs zero, as a share of each day:
+
+| 09-17 | 09-18 | 09-20 | 09-22 | 09-24 | 09-26 | 09-28 | 09-30 | 10-01 | 10-02 | 10-03 | 10-04 | 10-05 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4.34 % | 3.35 | 2.73 | 0.65 | 3.07 | 0.21 | 0.41 | 0.010 | 0.005 | 0.031 | 0.146 | 0.072 | 0.069 |
+
+That is about 15,000 rows a day now and 3.17 M since 09-18. These rows are written by repair lanes (heal, catch-up, walks), which do not compute legs. **They are the only stored copy of those trades.** The 10-05 deploy gap alone left 14,609 zero-leg rows on 343 tokens. Every deploy or outage makes new holes.
+
+### 2.4 Consumers (MEASURED, `../evidence/2026-10-05-R1R2/fees/20-consumers-code-trace.txt`, `../evidence/2026-10-05-R3R4/bots/`)
+
+| Consumer | What it does with the value |
+|---|---|
+| Indexer HTTP card, board frame | plain number; 0 when unknown |
+| Room `Stats` frame (terminal header) | **merged by maximum** (`terminal/rooms.rs:2339`), so it cannot go down |
+| Frontend | resolver falls back to venue fees on null (`global-fees.ts:45`); patches **merged by maximum** (`token-view-patch.ts:151, 238`) |
+| Bot gate (`st-sniper/src/bot_decision.rs:1309-1352`) | reads one `f64` on the signal frame; 0 / negative / non-finite = unknown = block; below floor = block; else pass. Launch and migration entries, paper and live. Pure, 0.5 ms p50, **no ClickHouse on the path** (no client in the bot's dependency tree) |
+| Bots with a floor | 55 (17 live, 38 paper); 4 active live, all migration bots, floors 1.5 to 4 SOL |
+
+What bots see today (MEASURED, `../evidence/2026-10-05-R3R4/bots/22-24`): card reloads understate the value (~1,000 drops a day), but the same reload clears the flags a bot needs to enter. Bot-eligible frames with an understated value: 1 to 4 a day; gate decisions changed: 0. The real exposure is partial history: 98 of 807 live migration buys in 7 days were on tokens whose launch the indexer never saw, compared as if lifetime.
+
+---
+
+## 3. How it works today
+
+```text
+fill arrives (Processed commitment)
+  → legs computed from the transaction meta (axiom_fees.rs:848-942), stamped on the row (bin/st-indexerd.rs:234-270)
+  → card += counted amount as f64 SOL                    registry/mod.rs:35078 (curve), :22101 (PumpSwap)
+  → signal frame for that fill carries the new card value → bot gate
+card evicted / restarted / re-adopted → value ~0
+  → coverage sweep settles the token → exec_fee: SUM(legs) over the token's whole life in pulse.trades
+  → raise-only write to the card (a lower value is refused and only counted)
+```
+
+Why it costs so much and still is not exact:
+- **The sum is not durable,** so it is re-derived from raw history. The table is sorted by slot, so an old token reads every day partition since its birth.
+- **Raise-only everywhere:** card, room frame, frontend. A wrong high value can never come down.
+- **Repair lanes store fills with zero legs,** so even the re-derivation undercounts by the holes.
+- **The "since" label is wrong for tokens first seen at migration.** `derive_global_fees_since` (`registry/mod.rs:4965-4987`) measures against the main pool's birth, so their curve-phase fees are missing while the label says "whole life".
+- **"Unknown" is not representable.** It is 0 on the wire, and consumers disagree about what 0 means.
+- **The "76,901 inflated cards"** are mostly an insert-lag artefact: the check read ClickHouse seconds behind the card. September is unproven either way. The design below does not depend on the answer.
+
+---
+
+## 4. What must stay exact
+
+1. Each stored canonical fill's counted amount is added exactly once, in integer lamports.
+2. The amount added is the one computed from that fill's transaction under the rules in force, and rule changes are versioned.
+3. Every reader can tell **unknown**, **tracked since X**, **tracked with gaps** and **complete** apart. Unknown is never 0.
+4. A wrong value can be corrected **down** as well as up, all the way to the user's screen and the bot.
+
+---
+
+## 5. Research findings (MEASURED unless marked)
+
+- **The stored legs reproduce the live value.** Today's formula over stored legs matches the live card increment exactly for 36,074 of 36,085 (token, signature) pairs, measured from consecutive lab signal frames on 09-30, 10-01 and 10-05. 11 pairs differ, by 0.008 SOL in total. This covers pump.fun-source tokens only (`13-…`).
+- **Store the counted amount on the row, not only the legs.** The router leg is stored gross on purpose, so the ratio can be re-cut (`axiom_fees.rs:538-543`). Computing the amount in the materialized view would put the formula in two places, with the router ratio as a SQL literal. And two Rust-only rules (PumpSwap wash-matched legs add nothing, `registry/mod.rs:22060-22101`; the PumpSwap clamp uses the counted leg) could silently diverge. A stored integer also makes "old row not yet counted" a row-local test (`counted = 0 AND network_fee > 0`). Cost: about 55 MB a day.
+- **The rollup can take the fee as one more summed column, and be backfilled by inserting fee-only rows** (other sums 0). This is exact for AggregatingMergeTree with SimpleAggregateFunction(sum) (ClickHouse docs, URLs in `00-INDEX.md`). **Trap:** a fee-only row must carry the cell's real `min_slot` / `max_slot` (or UInt64 max for min), or the default 0 drags `min()` to 0 and breaks the coverage reads (`20-…`). The daily checks compare `sum(trades)` and are not disturbed.
+- **Backfill cost (ESTIMATE, not run):** days ≥ 09-18 are about 350 M rows; the needed columns are ~6.1 GiB compressed. That is one-off, about 0.08 % of one day of `exec_fee`.
+- **No start day avoids holes.** The leg rules have not changed since 2026-09-18 (git history of `axiom_fees.rs`, `platform_wallets.rs`). The match with live values is proven only from 09-29, the lab's earliest data.
+- **The heal replay lane can stamp legs cheaply.** It holds the gRPC transaction info (`gap_heal.rs:4623, 5101`). Block walk and catch-up read RPC JSON and need a JSON version of the leg extractor (INFERRED: the data is present).
+- **The bot rule needs one adjustment.** "A tracked amount is an exact lower bound" fails slightly while the card includes unconfirmed fills. ESTIMATE: 0.01 to 0.05 wrong passes a day across all floors, each overstated by at most ~0.02 SOL. The fix is free: the card already knows which fills are durable, so the frame can carry a **confirmed-only** amount and the gate uses that. Cost: one `u64` field and at most one confirmation delay (0.4 to 1 s).
+- **Waiting is never unsafe:** no sell path uses the gate.
+
+---
+
+## 6. Design (PROPOSED, ranked first; not proven)
+
+### 6.1 State
+
+| Element | Where | Notes |
+|---|---|---|
+| Counted fee per fill | new integer column on `pulse.trades` (`fee_counted_lamports`); raw legs kept | computed once in Rust at ingestion; versioned |
+| Durable sum per (token, day) | new summed column `fee_counted_lamports` in `pulse.mint_daily`, filled by the existing view in the same insert | no new table |
+| Holes per (token, day) | new summed column `fee_unstamped_rows` (fills stored without legs) | makes gaps visible instead of hiding them |
+| Start point S | one recorded value: **2026-09-18 00:00 UTC** (rules stable from then) plus the rule version | 09-30 if a nearly hole-free start is preferred |
+| Card value | durable sum + acked deltas + overlay of not-yet-durable fills (issue 1 §5.3c) | integer lamports; can go down |
+| Confirmed amount | durable sum + acked deltas only | what the bot gate reads |
+
+### 6.2 Coverage, computed from durable data so it survives restarts
+
+- **unknown:** the card has not yet read its durable sum.
+- **complete:** all of the following hold. Creation proven (`token_card.creation_anchored`, `create_slot`); `create_slot` ≥ S; the rollup's first trade within 60 s of creation; Σ `fee_unstamped_rows` = 0.
+- **tracked since X:** anything else, with X = max(S, the token's first rollup day). If Σ `fee_unstamped_rows` > 0, also flagged **with gaps**.
+
+The live `history_complete` and `seen_create` flags are process-local and are not fee-coverage signals.
+
+### 6.3 Transition (R3)
+
+1. Ship the row column, the two rollup columns, and leg stamping in the heal replay lane.
+2. One-time fee-only backfill of the rollup for days ≥ S from the stored legs, through issue 1's daily reconciliation pass so it verifies itself. Today's card values are not read, not carried forward, not zeroed.
+3. Cards take the derived value. A token whose stored history is complete shows "complete"; others show "tracked since X" (and "with gaps" where holes exist).
+
+### 6.4 Wire (backward compatible)
+
+- Keep `global_fees_paid_sol` as a number, **0 for unknown**. Old bots stay fail-closed. Old frontends do not fall back to venue fees, which they would on null.
+- Add optional fields to the HTTP card, board, room `Stats` and `SignalsStateCore`: `global_fees_paid_lamports`, `global_fees_confirmed_lamports`, `global_fees_coverage`, and the existing `global_fees_since`.
+- Add `global_fees_coverage` to the lab's `signals_frames`.
+- Remove the maximum-merges in the room actor (`rooms.rs:2339`) and the frontend (`token-view-patch.ts:151, 238`), or downward corrections never reach users.
+
+### 6.5 Bot gate (R4)
+
+Gate on the **confirmed** amount: pass iff ≥ floor, otherwise wait; unknown → wait. The decision stays pure, sub-millisecond, with no new reads. Old bots already behave this way once the producer sends an exact lower bound, so no bot change is needed for safety. Optional and recommended: a build check keeping ClickHouse off the bot's dependency tree, and a gate-outcome metric (backlog U1, U2 in `../redesign/BACKLOG.md`).
+
+### 6.6 Ranked alternatives (from the research)
+
+| # | Design | Exact? | Reads/day | Risk |
+|---|---|---|---|---|
+| **1** | §6.1 to §6.5 | yes for stored confirmed fills; holes visible | ~0.1 to 0.4 TB now, ~0 after the rollup re-layout, + 6 GiB once | low |
+| 2 | Compute the amount in the view from legs, no row column | same, but the formula lives in two places; backfill needs a time cutover | same | medium |
+| 3 | Interim only: point read of the rollup sum instead of the lifetime scan, still raise-only | lower bound, today's semantics | ~0.1 to 0.4 TB | low |
+| 4 | Keep the 0139 card column; write an image on every fee change; new merge rule | no: whole-row replace, maximum-merge loses increments, cannot go down | small, ~20 M images/day | high |
+| 5 | Redis or memory only | no: not durable; snapshot deleted on eviction | 0 | high |
+
+---
+
+## 7. Order of work, and the dependency on issue 1
+
+| Step | Needs issue 1? |
+|---|---|
+| 1. Row column + two rollup columns + heal lane stamps legs | No |
+| 2. Fee-only backfill for days ≥ S | No |
+| 3. **Interim:** replace the `exec_fee` lifetime scan with a point read of the rollup sum (still raise-only): 7.75 TB/day → ~0.1 to 0.4 TB/day (ESTIMATE) | No |
+| 4. Coverage fields on the wire | No |
+| 5. Card = durable + deltas + overlay; lowerable; remove maximum-merges in room and frontend | **Yes** (consistent read cut) |
+| 6. Gate on the confirmed amount | **Yes** (confirmation gate) |
+| 7. Remove `exec_fee`, writes to `pulse.exec_fee_inflated`, and the 0139 column | after 5 |
+
+Until issue 1's confirmation gate ships, rows from abandoned blocks stay counted: ~0.9 SOL of fees a day across all tokens (ESTIMATE).
+
+The rollup's layout (month partitions, large granules) makes the card's point read cost ~180,000 rows. Fixing it is backlog item T1, for the schema step.
+
+---
+
+## 8. Open unknowns and experiments
+
+| # | Settles | Where / cost |
+|---|---|---|
+| X1 | Divergence between stored legs and the live value on wash-heavy PumpSwap tokens | lab frames + prod keyed join (method of `13-…`); ~10 min, < 100 MB |
+| X2 | The match for non-pump.fun venues (DBC, DAMM, …) | needs frames or a measurement-only per-trade log for those sources (code change) |
+| X3 | Which lane writes the zero-leg rows, and how many per lane | measurement-only counter per write lane, or Loki (code change) |
+| X4 | Backfill exactness and cost | copy two day partitions to the lab; run the fee-only insert; compare per cell with the legs SQL; minutes |
+| X5 | Holes before 09-29 are sole copies on every day | one hour per day on prod, ~0.7 M rows each, ~20 queries |
+| X6 | Interim read cost | replay 1,000 card appearances against `mint_daily` with the two extra columns; lab |
+| X7 | Decision delay of gating on the confirmed amount | paper replay of one hour of frames; needs issue 1's experiment E1 (slot-status stream) |
+
+---
+
+## 9. Expected effect (ESTIMATE)
+
+| | Today | After |
+|---|---:|---:|
+| `exec_fee` reads | 7.75 TB/day, 152 killed | 0 (step 3 gives ~0.1 to 0.4 TB/day interim) |
+| `exec_fee_inflated` writes | ~33,000 rows, ~4,400 parts/day | 0 |
+| Totals lost on eviction or deploy | ~1,191 SOL/day restored, some never | cannot be lost |
+| Downward corrections reaching users | impossible (maximum-merges) | possible |
+| Unknown shown as 0 to consumers | yes | explicit coverage field; 0 kept only for old clients |
+| Wrong bot passes from overstated values | ~0 measured | 0 (gate on confirmed amount) |
+
+---
+
+## 10. Rules for working on this issue
+
+- Correctness is non-negotiable. Never propose accepting errors, or narrowing the definition, to save reads.
+- Do not ask Anand to choose an implementation that code, schema, workload or metrics can answer. Only genuine product decisions go to him. Q-W (wording) is deferred; P3 (per fill) is decided.
+- Production is read-only. ClickHouse via `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client --readonly 1 -q "<SELECT>"`. No data-table read unless bounded, `EXPLAIN ESTIMATE` first, under 2 GB / 20 M rows. In `ops.ch_query_shapes_hourly` do not alias a column with its own name (`calls`), or the query fails.
+- Code: read only, at the deployed commit, via `git -C /home/anand/TrenchersAI/solana-terminal show/grep <sha>`. Never checkout, pull or modify that repo. Never run cargo locally.
+- Discussion mode: no code, PRs or infrastructure changes unless Anand says so for that step.
+- Keep this file and `evidence/02-global-fees/` current in the same turn as any finding. Commit in `/home/anand/TrenchersAI/architect`, no Co-Authored-By Claude trailer.
+
+## 11. History
+
+- 2026-10-01 to 10-05: `exec_fee` mapped in Step 1 (7.8 TB/day); proposals in `../redesign/R1-R2-counters-and-fees.md` §3 and `../redesign/R3-R4-fee-state-and-bots.md`.
+- 2026-10-06: live metrics refreshed. Research corrected five points of the proposal: zero-leg rows are ~15,000/day, not ~400; the lower-bound claim needs a confirmed-only amount; "complete" is wrong for tokens first seen at migration; maximum-merges in the room and frontend block downward corrections; no start day avoids holes, so holes are counted per cell.

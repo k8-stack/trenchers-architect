@@ -1,0 +1,189 @@
+Zero-leg rows (network_fee_lamports=0 => unstamped) per day, half-day slot ranges, each EXPLAIN-bounded. Day slot ranges from pulse.mint_daily:
+-- SQL @ 2026-10-06T09:32:15Z: EXPLAIN ESTIMATE SELECT day, min(min_slot), max(max_slot) FROM pulse.mint_daily WHERE day >= '2026-09-14' GROUP BY day
+pulse	mint_daily	18	2753066	347
+
+-- SQL @ 2026-10-06T09:32:17Z: SELECT day, min(min_slot) s0, max(max_slot) s1, s1-s0 span FROM pulse.mint_daily WHERE day >= '2026-09-14' AND day <= '2026-10-06' GROUP BY day ORDER BY day
+2026-09-14	446674654	447107749	433095
+2026-09-15	447107749	447380873	273124
+2026-09-16	447358183	447653397	295214
+2026-09-17	447653333	447926017	272684
+2026-09-18	447755662	448238923	483261
+2026-09-19	448144532	448562996	418464
+2026-09-20	448347015	448886969	539954
+2026-09-21	448873408	449210433	337025
+2026-09-22	449169890	449533946	364056
+2026-09-23	449331826	449859510	527684
+2026-09-24	449656123	450184450	528327
+2026-09-25	450035995	450507563	471568
+2026-09-26	450507563	450829355	321792
+2026-09-27	450829355	451151621	322266
+2026-09-28	451151621	451473824	322203
+2026-09-29	451473824	451796515	322691
+2026-09-30	451796515	452119504	322989
+2026-10-01	452119504	452442275	322771
+2026-10-02	452442275	452765146	322871
+2026-10-03	452765146	453088466	323320
+2026-10-04	453088466	453411214	322748
+2026-10-05	453411214	453733745	322531
+2026-10-06	453733746	453862071	128325
+
+-- EXPLAIN ESTIMATE rows=7450262 for _partition_id='20260916' AND slot < 447505790
+-- SQL @ 2026-10-06T09:35:27Z: SELECT '2026-09-16' d, 'slot < 447505790' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260916' AND slot < 447505790
+2026-09-16	slot < 447505790	7447524	7447524	7447524	100
+
+-- EXPLAIN ESTIMATE rows=10090659 for _partition_id='20260916' AND slot >= 447505790
+-- SQL @ 2026-10-06T09:35:31Z: SELECT '2026-09-16' d, 'slot >= 447505790' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260916' AND slot >= 447505790
+2026-09-16	slot >= 447505790	10085868	6612406	6612406	65.561
+
+-- EXPLAIN ESTIMATE rows=8874785 for _partition_id='20260917' AND slot < 447789675
+-- SQL @ 2026-10-06T09:35:34Z: SELECT '2026-09-17' d, 'slot < 447789675' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260917' AND slot < 447789675
+2026-09-17	slot < 447789675	8868153	792887	792887	8.941
+
+-- EXPLAIN ESTIMATE rows=9561700 for _partition_id='20260917' AND slot >= 447789675
+-- SQL @ 2026-10-06T09:35:38Z: SELECT '2026-09-17' d, 'slot >= 447789675' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260917' AND slot >= 447789675
+2026-09-17	slot >= 447789675	9552739	7036	7036	0.074
+
+-- EXPLAIN ESTIMATE rows=4132357 for _partition_id='20260918' AND slot < 447997292
+-- SQL @ 2026-10-06T09:35:42Z: SELECT '2026-09-18' d, 'slot < 447997292' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260918' AND slot < 447997292
+2026-09-18	slot < 447997292	4132097	38267	38267	0.926
+
+-- EXPLAIN ESTIMATE rows=12674252 for _partition_id='20260918' AND slot >= 447997292
+-- SQL @ 2026-10-06T09:35:45Z: SELECT '2026-09-18' d, 'slot >= 447997292' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260918' AND slot >= 447997292
+2026-09-18	slot >= 447997292	12666320	524302	524302	4.139
+
+-- EXPLAIN ESTIMATE rows=5185941 for _partition_id='20260919' AND slot < 448353764
+-- SQL @ 2026-10-06T09:35:49Z: SELECT '2026-09-19' d, 'slot < 448353764' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260919' AND slot < 448353764
+2026-09-19	slot < 448353764	5175973	228191	228191	4.409
+
+-- EXPLAIN ESTIMATE rows=11777817 for _partition_id='20260919' AND slot >= 448353764
+-- SQL @ 2026-10-06T09:35:52Z: SELECT '2026-09-19' d, 'slot >= 448353764' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260919' AND slot >= 448353764
+2026-09-19	slot >= 448353764	11771401	211644	211644	1.798
+
+-- EXPLAIN ESTIMATE rows=2944037 for _partition_id='20260920' AND slot < 448616992
+-- SQL @ 2026-10-06T09:35:56Z: SELECT '2026-09-20' d, 'slot < 448616992' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260920' AND slot < 448616992
+2026-09-20	slot < 448616992	2920865	79654	79654	2.727
+
+-- EXPLAIN ESTIMATE rows=16193210 for _partition_id='20260920' AND slot >= 448616992
+-- SQL @ 2026-10-06T09:36:00Z: SELECT '2026-09-20' d, 'slot >= 448616992' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260920' AND slot >= 448616992
+2026-09-20	slot >= 448616992	16191806	441726	441726	2.728
+
+-- EXPLAIN ESTIMATE rows=8065167 for _partition_id='20260921' AND slot < 449041920
+-- SQL @ 2026-10-06T09:36:03Z: SELECT '2026-09-21' d, 'slot < 449041920' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260921' AND slot < 449041920
+2026-09-21	slot < 449041920	8061584	54334	54334	0.674
+
+-- EXPLAIN ESTIMATE rows=10512177 for _partition_id='20260921' AND slot >= 449041920
+-- SQL @ 2026-10-06T09:36:07Z: SELECT '2026-09-21' d, 'slot >= 449041920' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260921' AND slot >= 449041920
+2026-09-21	slot >= 449041920	10507568	182131	182131	1.733
+
+-- EXPLAIN ESTIMATE rows=7465318 for _partition_id='20260922' AND slot < 449351918
+-- SQL @ 2026-10-06T09:36:10Z: SELECT '2026-09-22' d, 'slot < 449351918' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260922' AND slot < 449351918
+2026-09-22	slot < 449351918	7456916	113617	113617	1.524
+
+-- EXPLAIN ESTIMATE rows=10816100 for _partition_id='20260922' AND slot >= 449351918
+-- SQL @ 2026-10-06T09:36:14Z: SELECT '2026-09-22' d, 'slot >= 449351918' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260922' AND slot >= 449351918
+2026-09-22	slot >= 449351918	10808563	5883	5878	0.054
+
+-- EXPLAIN ESTIMATE rows=3674589 for _partition_id='20260923' AND slot < 449595668
+-- SQL @ 2026-10-06T09:36:18Z: SELECT '2026-09-23' d, 'slot < 449595668' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260923' AND slot < 449595668
+2026-09-23	slot < 449595668	3668405	7474	7474	0.204
+
+-- EXPLAIN ESTIMATE rows=15248333 for _partition_id='20260923' AND slot >= 449595668
+-- SQL @ 2026-10-06T09:36:21Z: SELECT '2026-09-23' d, 'slot >= 449595668' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260923' AND slot >= 449595668
+2026-09-23	slot >= 449595668	15246325	436565	436565	2.863
+
+-- EXPLAIN ESTIMATE rows=3397119 for _partition_id='20260924' AND slot < 449920286
+-- SQL @ 2026-10-06T09:36:25Z: SELECT '2026-09-24' d, 'slot < 449920286' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260924' AND slot < 449920286
+2026-09-24	slot < 449920286	3394540	48445	48445	1.427
+
+-- EXPLAIN ESTIMATE rows=13887562 for _partition_id='20260924' AND slot >= 449920286
+-- SQL @ 2026-10-06T09:36:29Z: SELECT '2026-09-24' d, 'slot >= 449920286' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260924' AND slot >= 449920286
+2026-09-24	slot >= 449920286	13881949	482053	482051	3.473
+
+-- EXPLAIN ESTIMATE rows=3632100 for _partition_id='20260925' AND slot < 450271779
+-- SQL @ 2026-10-06T09:36:32Z: SELECT '2026-09-25' d, 'slot < 450271779' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260925' AND slot < 450271779
+2026-09-25	slot < 450271779	3620547	44198	44198	1.221
+
+-- EXPLAIN ESTIMATE rows=11563265 for _partition_id='20260925' AND slot >= 450271779
+-- SQL @ 2026-10-06T09:36:36Z: SELECT '2026-09-25' d, 'slot >= 450271779' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260925' AND slot >= 450271779
+2026-09-25	slot >= 450271779	11558435	58129	58129	0.503
+
+-- EXPLAIN ESTIMATE rows=8373485 for _partition_id='20260926' AND slot < 450668459
+-- SQL @ 2026-10-06T09:36:40Z: SELECT '2026-09-26' d, 'slot < 450668459' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260926' AND slot < 450668459
+2026-09-26	slot < 450668459	8372651	36898	36894	0.441
+
+-- EXPLAIN ESTIMATE rows=9470721 for _partition_id='20260926' AND slot >= 450668459
+-- SQL @ 2026-10-06T09:36:43Z: SELECT '2026-09-26' d, 'slot >= 450668459' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260926' AND slot >= 450668459
+2026-09-26	slot >= 450668459	9463754	305	297	0.003
+
+-- EXPLAIN ESTIMATE rows=7855397 for _partition_id='20260927' AND slot < 450990488
+-- SQL @ 2026-10-06T09:36:46Z: SELECT '2026-09-27' d, 'slot < 450990488' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260927' AND slot < 450990488
+2026-09-27	slot < 450990488	7839288	1257	1257	0.016
+
+-- EXPLAIN ESTIMATE rows=10054749 for _partition_id='20260927' AND slot >= 450990488
+-- SQL @ 2026-10-06T09:36:50Z: SELECT '2026-09-27' d, 'slot >= 450990488' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260927' AND slot >= 450990488
+2026-09-27	slot >= 450990488	10046284	9320	9320	0.093
+
+-- EXPLAIN ESTIMATE rows=8526852 for _partition_id='20260928' AND slot < 451312722
+-- SQL @ 2026-10-06T09:36:53Z: SELECT '2026-09-28' d, 'slot < 451312722' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260928' AND slot < 451312722
+2026-09-28	slot < 451312722	8523969	531	531	0.006
+
+-- EXPLAIN ESTIMATE rows=11645946 for _partition_id='20260928' AND slot >= 451312722
+-- SQL @ 2026-10-06T09:36:57Z: SELECT '2026-09-28' d, 'slot >= 451312722' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260928' AND slot >= 451312722
+2026-09-28	slot >= 451312722	11641272	82892	82818	0.712
+
+-- EXPLAIN ESTIMATE rows=7767741 for _partition_id='20260929' AND slot < 451635169
+-- SQL @ 2026-10-06T09:37:01Z: SELECT '2026-09-29' d, 'slot < 451635169' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260929' AND slot < 451635169
+2026-09-29	slot < 451635169	7757550	9536	9536	0.123
+
+-- EXPLAIN ESTIMATE rows=10457531 for _partition_id='20260929' AND slot >= 451635169
+-- SQL @ 2026-10-06T09:37:05Z: SELECT '2026-09-29' d, 'slot >= 451635169' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260929' AND slot >= 451635169
+2026-09-29	slot >= 451635169	10451611	4434	482	0.042
+
+-- EXPLAIN ESTIMATE rows=8823259 for _partition_id='20260930' AND slot < 451958009
+-- SQL @ 2026-10-06T09:37:08Z: SELECT '2026-09-30' d, 'slot < 451958009' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260930' AND slot < 451958009
+2026-09-30	slot < 451958009	8820355	633	0	0.007
+
+-- EXPLAIN ESTIMATE rows=11639976 for _partition_id='20260930' AND slot >= 451958009
+-- SQL @ 2026-10-06T09:37:12Z: SELECT '2026-09-30' d, 'slot >= 451958009' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20260930' AND slot >= 451958009
+2026-09-30	slot >= 451958009	11634688	1423	0	0.012
+
+-- EXPLAIN ESTIMATE rows=8644982 for _partition_id='20261001' AND slot < 452280889
+-- SQL @ 2026-10-06T09:37:15Z: SELECT '2026-10-01' d, 'slot < 452280889' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261001' AND slot < 452280889
+2026-10-01	slot < 452280889	8642405	409	0	0.005
+
+-- EXPLAIN ESTIMATE rows=11967398 for _partition_id='20261001' AND slot >= 452280889
+-- SQL @ 2026-10-06T09:37:19Z: SELECT '2026-10-01' d, 'slot >= 452280889' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261001' AND slot >= 452280889
+2026-10-01	slot >= 452280889	11961783	606	0	0.005
+
+-- EXPLAIN ESTIMATE rows=9429178 for _partition_id='20261002' AND slot < 452603710
+-- SQL @ 2026-10-06T09:37:23Z: SELECT '2026-10-02' d, 'slot < 452603710' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261002' AND slot < 452603710
+2026-10-02	slot < 452603710	9423814	5743	0	0.061
+
+-- EXPLAIN ESTIMATE rows=11741763 for _partition_id='20261002' AND slot >= 452603710
+-- SQL @ 2026-10-06T09:37:26Z: SELECT '2026-10-02' d, 'slot >= 452603710' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261002' AND slot >= 452603710
+2026-10-02	slot >= 452603710	11737582	866	0	0.007
+
+-- EXPLAIN ESTIMATE rows=9227303 for _partition_id='20261003' AND slot < 452926806
+-- SQL @ 2026-10-06T09:37:30Z: SELECT '2026-10-03' d, 'slot < 452926806' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261003' AND slot < 452926806
+2026-10-03	slot < 452926806	9222909	158	0	0.002
+
+-- EXPLAIN ESTIMATE rows=12125539 for _partition_id='20261003' AND slot >= 452926806
+-- SQL @ 2026-10-06T09:37:33Z: SELECT '2026-10-03' d, 'slot >= 452926806' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261003' AND slot >= 452926806
+2026-10-03	slot >= 452926806	12121741	31019	0	0.256
+
+-- EXPLAIN ESTIMATE rows=9791521 for _partition_id='20261004' AND slot < 453249840
+-- SQL @ 2026-10-06T09:37:37Z: SELECT '2026-10-04' d, 'slot < 453249840' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261004' AND slot < 453249840
+2026-10-04	slot < 453249840	9783476	513	0	0.005
+
+-- EXPLAIN ESTIMATE rows=11509620 for _partition_id='20261004' AND slot >= 453249840
+-- SQL @ 2026-10-06T09:37:41Z: SELECT '2026-10-04' d, 'slot >= 453249840' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261004' AND slot >= 453249840
+2026-10-04	slot >= 453249840	11509473	14804	0	0.129
+
+-- EXPLAIN ESTIMATE rows=9223052 for _partition_id='20261005' AND slot < 453572479
+-- SQL @ 2026-10-06T09:37:44Z: SELECT '2026-10-05' d, 'slot < 453572479' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261005' AND slot < 453572479
+2026-10-05	slot < 453572479	9219830	14729	0	0.16
+
+-- EXPLAIN ESTIMATE rows=12421472 for _partition_id='20261005' AND slot >= 453572479
+-- SQL @ 2026-10-06T09:37:48Z: SELECT '2026-10-05' d, 'slot >= 453572479' half, count() rows, countIf(network_fee_lamports=0) zero_netfee, countIf(network_fee_lamports=0 AND tx_index=4294967295) zero_txidx_unknown, round(countIf(network_fee_lamports=0)*100/count(),3) pct_zero FROM pulse.trades WHERE _partition_id='20261005' AND slot >= 453572479
+2026-10-05	slot >= 453572479	12408310	275	0	0.002
+

@@ -1,0 +1,545 @@
+Issue 2 (Global Fees Paid) - live metrics refresh, 2026-10-06 ~09:30 UTC. Read-only. Deployed st-indexerd/st-botd/st-api = af9b3b44b05186db2997391a9e24e7b6ce1b4baf (rs st-indexerd-65796d8c85, live since 2026-10-05T08:21:40Z).
+
+######## A1. exec_fee from ops.ch_query_shapes_hourly (last 24 full hours) ########
+-- SQL @ 2026-10-06T09:26:29Z: SELECT outcome, lane, sum(calls) n, round(sum(read_bytes)/1e12,3) tb, round(sum(read_rows)/sum(calls)/1e6,2) mrows_per_call, round(sum(read_bytes)/sum(calls)/1e9,2) gb_per_call, max(duration_ms_p95) p95_max FROM ops.ch_query_shapes_hourly WHERE shape='exec_fee' AND hour >= toStartOfHour(now()) - INTERVAL 24 HOUR AND hour < toStartOfHour(now()) GROUP BY outcome, lane ORDER BY n DESC
+finished	background	35673	5.796	1.48	0.16	805.6
+timeout	background	152	1.956	113.8	12.87	60970.2
+
+-- SQL @ 2026-10-06T09:26:31Z: SELECT shape_hash, any(bounded) bnd, sum(calls) n, round(sum(read_bytes)/1e12,3) tb, round(sum(read_rows)/sum(calls)/1e6,2) mrows_per_call, sumIf(calls, outcome!='ok') not_ok FROM ops.ch_query_shapes_hourly WHERE shape='exec_fee' AND hour >= toStartOfHour(now()) - INTERVAL 24 HOUR AND hour < toStartOfHour(now()) GROUP BY shape_hash ORDER BY tb DESC
+11405674566686903450	1	35825	7.752	1.96	35825
+
+-- SQL @ 2026-10-06T09:26:33Z: SELECT toDate(hour) d, sum(calls) n, round(sum(read_bytes)/1e12,3) tb, round(sum(read_rows)/sum(calls)/1e6,2) mrows_per_call, groupArray((outcome)) , sumIf(calls, outcome!='ok') not_ok, count() hrs FROM ops.ch_query_shapes_hourly WHERE shape='exec_fee' AND hour >= toDate(now()) - 8 GROUP BY d ORDER BY d
+2026-10-02	8305	1.192	1.23	['finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished']	8305	11
+2026-10-03	29145	16.562	8.89	['finished','timeout','finished','timeout','finished','timeout','finished','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout']	29145	48
+2026-10-04	35967	16.918	7.17	['finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','finished','timeout','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout']	35967	49
+2026-10-05	36171	8.469	2.14	['finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout']	36171	48
+2026-10-06	11524	2.703	2.19	['finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout','finished','timeout']	11524	18
+
+-- SQL @ 2026-10-06T09:26:34Z: SELECT DISTINCT outcome FROM ops.ch_query_shapes_hourly WHERE hour >= now() - INTERVAL 8 DAY
+finished
+read_limit
+timeout
+error
+cancelled
+memory
+
+-- SQL @ 2026-10-06T09:26:36Z: SELECT round(sum(read_bytes)/1e12,2) all_tb_24h, round(sumIf(read_bytes, shape='exec_fee')*100/sum(read_bytes),1) exec_fee_pct FROM ops.ch_query_shapes_hourly WHERE hour >= toStartOfHour(now()) - INTERVAL 24 HOUR AND hour < toStartOfHour(now())
+72.57	10.7
+
+
+######## A2. exec_fee daily trend ########
+-- SQL @ 2026-10-06T09:26:50Z: SELECT toDate(hour) d, sum(calls) n, round(sum(read_bytes)/1e12,3) tb, round(sum(read_rows)/sum(calls)/1e6,2) mrows_per_call, sumIf(calls, outcome='timeout') killed, round(sumIf(read_bytes, outcome='timeout')/1e12,3) killed_tb, min(hour) h0, max(hour) h1 FROM ops.ch_query_shapes_hourly WHERE shape='exec_fee' GROUP BY d ORDER BY d
+2026-10-02	8305	1.192	1.23	26	0.247	2026-10-02 18:00:00	2026-10-02 23:00:00
+2026-10-03	29145	16.562	8.89	73	0.904	2026-10-03 00:00:00	2026-10-03 23:00:00
+2026-10-04	35967	16.918	7.17	122	1.478	2026-10-04 00:00:00	2026-10-04 23:00:00
+2026-10-05	36171	8.469	2.14	160	2.166	2026-10-05 00:00:00	2026-10-05 23:00:00
+2026-10-06	11524	2.703	2.19	53	0.656	2026-10-06 00:00:00	2026-10-06 08:00:00
+
+-- SQL @ 2026-10-06T09:26:52Z: SELECT formatReadableSize(sum(bytes_on_disk)), sum(rows), min(min_date), max(max_date) FROM system.parts WHERE database='system' AND table='query_log' AND active
+6.13 GiB	23278151	2026-09-25	2026-10-06
+
+-- SQL @ 2026-10-06T09:27:02Z: SELECT event_date d, count() n, round(sum(read_bytes)/1e12,3) tb, round(avg(read_rows)/1e6,2) mrows_per_call, countIf(exception_code=159) killed, countIf(type!='QueryFinish') not_ok FROM system.query_log WHERE event_date >= '2026-09-28' AND event_time >= '2026-09-28 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND log_comment LIKE '%shape=exec_fee%' GROUP BY d ORDER BY d
+2026-10-02	15109	2.276	1.27	36	36
+2026-10-03	29145	16.562	8.89	73	73
+2026-10-04	35967	16.918	7.17	122	122
+2026-10-05	36171	8.469	2.14	160	160
+2026-10-06	12148	2.819	2.17	58	58
+
+-- SQL @ 2026-10-06T09:27:05Z: SELECT count() n, round(sum(read_bytes)/1e12,3) tb, countIf(exception_code=159) killed, round(avg(read_rows)/1e6,2) mrows, quantileExact(0.5)(read_rows) p50_rows, quantileExact(0.99)(read_rows) p99_rows, round(sumIf(read_bytes, read_rows>20000000)/sum(read_bytes)*100,1) pct_bytes_from_gt20m_row_calls, countIf(read_rows>20000000) n_gt20m FROM system.query_log WHERE event_date >= today()-1 AND event_time >= toStartOfHour(now()) - INTERVAL 24 HOUR AND event_time < toStartOfHour(now()) AND type IN ('QueryFinish','ExceptionWhileProcessing') AND log_comment LIKE '%shape=exec_fee%'
+35825	7.752	152	1.96	21620	69416790	88.4	769
+
+-- SQL @ 2026-10-06T09:27:14Z: SELECT event_date d, count() n, round(sum(read_bytes)/1e12,3) tb, round(avg(read_rows)/1e6,2) mrows_per_call, countIf(exception_code=159) killed, any(substring(log_comment,1,60)) lc FROM system.query_log WHERE event_date >= '2026-09-28' AND event_time >= '2026-09-28 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND position(query,'router_fee_gross_lamports')>0 AND position(query,'LIMIT 1 BY')>0 AND position(query, 'pulse.trades')>0 GROUP BY d ORDER BY d
+2026-09-30	26290	3.536	1.31	82	
+2026-10-01	33066	5.491	1.47	114	
+2026-10-02	35865	22.408	10.51	85	
+2026-10-03	29146	16.566	8.9	73	shape=exec_fee lane=background
+2026-10-04	35967	16.918	7.17	122	shape=exec_fee lane=background
+2026-10-05	36182	8.607	2.17	162	shape=exec_fee lane=background
+2026-10-06	12148	2.819	2.17	58	shape=exec_fee lane=background
+
+
+######## A3. Prometheus (:19141, namespace="trenchers") ########
+-- PromQL @ 2026-10-06T09:27:50Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[24h]))
+   {'outcome': 'absent'} 0
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 155.05383813824244
+   {'outcome': 'raised'} 579.2011114970476
+   {'outcome': 'refused_lower'} 8035.790204932268
+   {'outcome': 'unchanged'} 26870.329975686
+
+-- PromQL @ 2026-10-06T09:27:51Z: sum(increase(st_indexer_exec_fee_rebuild_raced_total{namespace="trenchers"}[24h]))
+   {} 496.1722820423758
+
+-- PromQL @ 2026-10-06T09:27:51Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[24h]))/1e9
+   {} 2147.7230079485375
+
+-- PromQL @ 2026-10-06T09:27:52Z: st_indexer_exec_fee_inflated_cards{namespace="trenchers"}
+   {'__name__': 'st_indexer_exec_fee_inflated_cards'} 7979
+
+-- PromQL @ 2026-10-06T09:27:52Z: st_indexer_exec_fee_inflation_lamports{namespace="trenchers"}/1e9
+   {} 47.574570571
+
+-- PromQL @ 2026-10-06T09:27:53Z: sum by (state) (increase(st_indexer_exec_fee_inflated_rows_total{namespace="trenchers"}[24h]))
+   {} 35485.32129211532
+
+-- PromQL @ 2026-10-06T09:27:54Z: sum(increase(st_indexer_exec_fee_inflated_rate_limited_total{namespace="trenchers"}[24h]))
+   {} 0
+
+-- PromQL @ 2026-10-06T09:27:54Z: sum(increase(st_indexer_exec_fee_inflated_send_dropped_total{namespace="trenchers"}[24h]))
+   {} 0
+
+-- PromQL @ 2026-10-06T09:27:55Z: sum(increase(st_indexer_exec_fee_inflation_untracked_total{namespace="trenchers"}[24h]))
+   {} 0
+
+-- PromQL @ 2026-10-06T09:27:56Z: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+   {'reason': 'budget'} 0
+   {'reason': 'cold'} 49.017019798541156
+   {'reason': 'emergency'} 143.03100402917678
+
+-- PromQL @ 2026-10-06T09:27:56Z: sum by (outcome) (increase(st_indexer_token_card_sticky_total{namespace="trenchers"}[24h]))
+   {'outcome': 'dropped_unmerged'} 0
+   {'outcome': 'fetch_failed'} 0
+   {'outcome': 'forward_dropped'} 0
+   {'outcome': 'kept_durable'} 42498.75651267801
+   {'outcome': 'nacked_unmerged'} 0
+   {'outcome': 'no_durable_row'} 67317.37408822507
+   {'outcome': 'unchanged'} 198706.99548454324
+
+-- PromQL @ 2026-10-06T09:27:57Z: sum by (outcome,trigger) (increase(st_indexer_token_card_writes_total{namespace="trenchers"}[24h]))
+   {'outcome': 'enqueued'} 308523.12608544633
+   {'outcome': 'refused_channel'} 0
+   {'outcome': 'refused_flag'} 0
+   {'outcome': 'refused_ver'} 0
+
+-- PromQL @ 2026-10-06T09:27:58Z: sum by (outcome,lane) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+   {'lane': 'pumpswap', 'outcome': 'evicted_before_1h'} 0
+   {'lane': 'pumpswap', 'outcome': 'live_only_1h'} 121.04202848211185
+   {'lane': 'pumpswap', 'outcome': 'repaired_1h'} 1447.5026050712052
+   {'lane': 'pumpswap', 'outcome': 'still_thin_1h'} 6637.304619659604
+   {'lane': 'pumpswap', 'outcome': 'untracked'} 0
+
+-- PromQL @ 2026-10-06T09:27:58Z: sum by (outcome) (increase(st_indexer_readopted_history_rebuild_total{namespace="trenchers"}[24h]))
+   {'outcome': 'deadline'} 10.003473428273706
+   {'outcome': 'done'} 1495.519277526919
+   {'outcome': 'failed'} 27.009378256339005
+   {'outcome': 'not_requested'} 6744.341785342132
+   {'outcome': 'requested'} 1531.5317818687045
+
+-- PromQL @ 2026-10-06T09:27:59Z: sum(increase(st_indexer_router_leg_refused_total{namespace="trenchers"}[24h]))
+   {} 2093.726988537687
+
+-- PromQL @ 2026-10-06T09:28:00Z: sum(increase(st_indexer_router_leg_refused_lamports_total{namespace="trenchers"}[24h]))/1e9
+   {} 1544.3546260541577
+
+-- PromQL @ 2026-10-06T09:28:00Z: st_indexer_mint_daily_fee_model_current{namespace="trenchers"}
+   {'__name__': 'st_indexer_mint_daily_fee_model_current'} 0
+
+-- PromQL @ 2026-10-06T09:28:01Z: st_indexer_card_count{namespace="trenchers"}
+   {'__name__': 'st_indexer_card_count'} 513321
+
+-- PromQL @ 2026-10-06T09:28:02Z: time() - process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"}
+   {} 90378.58400011063
+
+-- PromQL @ 2026-10-06T09:31:00Z: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[25h]))
+   {'reason': 'budget'} 0
+   {'reason': 'cold'} 54.01407469203317
+   {'reason': 'emergency'} 143.03727186964338
+
+-- PromQL @ 2026-10-06T09:31:01Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[7d]))
+   {'outcome': 'absent'} 35.007395356317325
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 751.3335030726848
+   {'outcome': 'raised'} 4734.116967880431
+   {'outcome': 'refused_lower'} 49110.568072634895
+   {'outcome': 'unchanged'} 173916.11386275364
+
+-- PromQL @ 2026-10-06T09:31:02Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 1d))
+   {'outcome': 'absent'} 25.00455373406193
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 154.1136036131312
+   {'outcome': 'raised'} 908.6838457370202
+   {'outcome': 'refused_lower'} 6930.031145391348
+   {'outcome': 'unchanged'} 27116.656728836304
+
+-- PromQL @ 2026-10-06T09:31:02Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 2d))
+   {'outcome': 'absent'} 0
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 82.11866075227674
+   {'outcome': 'raised'} 540.7709227269511
+   {'outcome': 'refused_lower'} 6066.25392647022
+   {'outcome': 'unchanged'} 26651.156865294102
+
+-- PromQL @ 2026-10-06T09:31:03Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 3d))
+   {'outcome': 'absent'} 9.002456754580905
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 67.03710104770619
+   {'outcome': 'raised'} 678.4319970613666
+   {'outcome': 'refused_lower'} 7191.892030332358
+   {'outcome': 'unchanged'} 23049.19800213128
+
+-- PromQL @ 2026-10-06T09:31:04Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 4d))
+   {'outcome': 'absent'} 0
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 98.09421189283101
+   {'outcome': 'raised'} 790.3829781788063
+   {'outcome': 'refused_lower'} 8408.37076887751
+   {'outcome': 'unchanged'} 27748.016226428437
+
+-- PromQL @ 2026-10-06T09:31:04Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 5d))
+   {'outcome': 'absent'} 1.0013112595419846
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 106.0750921980951
+   {'outcome': 'raised'} 557.3702100966691
+   {'outcome': 'refused_lower'} 7039.0128045001975
+   {'outcome': 'unchanged'} 20644.267618978927
+
+-- PromQL @ 2026-10-06T09:31:05Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 6d))
+   {'outcome': 'absent'} 0
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 89.09571164312591
+   {'outcome': 'raised'} 686.618469968225
+   {'outcome': 'refused_lower'} 5454.108874246674
+   {'outcome': 'unchanged'} 21794.150083420896
+
+-- PromQL @ 2026-10-06T09:31:06Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d] offset 7d))
+   {'outcome': 'absent'} 3.0010420284821118
+   {'outcome': 'overflow'} 0
+   {'outcome': 'query_failed'} 50.01736714136853
+   {'outcome': 'raised'} 465.1615144147273
+   {'outcome': 'refused_lower'} 6157.137895102466
+   {'outcome': 'unchanged'} 31362.88989232372
+
+-- PromQL @ 2026-10-06T09:31:12Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 0d))/1e9
+   {} 2072.7214163582353
+
+-- PromQL @ 2026-10-06T09:31:13Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 1d))/1e9
+   {} 4039.4468979044495
+
+-- PromQL @ 2026-10-06T09:31:14Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 2d))/1e9
+   {} 3298.3315354706037
+
+-- PromQL @ 2026-10-06T09:31:14Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 3d))/1e9
+   {} 2000.1097203090007
+
+-- PromQL @ 2026-10-06T09:31:15Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 4d))/1e9
+   {} 1078.3699994972117
+
+-- PromQL @ 2026-10-06T09:31:16Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 5d))/1e9
+   {} 1155.3187260443349
+
+-- PromQL @ 2026-10-06T09:31:16Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 6d))/1e9
+   {} 2863.394820713245
+
+-- PromQL @ 2026-10-06T09:31:17Z: sum(increase(st_indexer_exec_fee_raised_lamports_total{namespace="trenchers"}[1d] offset 7d))/1e9
+   {} 3049.243070450017
+
+
+######## A4. exec_fee_inflated rows/day; token_card 0139 column ########
+-- SQL @ 2026-10-06T09:28:57Z: SELECT table, sum(rows) r, formatReadableSize(sum(bytes_on_disk)) disk, count() parts FROM system.parts WHERE database='pulse' AND table IN ('exec_fee_inflated','token_card','mint_daily') AND active GROUP BY table
+mint_daily	7158970	1.83 GiB	47
+token_card	3297704	791.05 MiB	12
+exec_fee_inflated	409750	21.09 MiB	5
+
+-- SQL @ 2026-10-06T09:28:59Z: SELECT column, formatReadableSize(sum(column_data_compressed_bytes)) c, formatReadableSize(sum(column_data_uncompressed_bytes)) u FROM system.parts_columns WHERE database='pulse' AND table='token_card' AND active AND column IN ('mint','ver','global_fees_paid_lamports','updated_at','chain') GROUP BY column
+ver	15.56 MiB	25.08 MiB
+mint	134.30 MiB	140.84 MiB
+chain	17.75 KiB	3.18 MiB
+updated_at	11.01 MiB	12.54 MiB
+global_fees_paid_lamports	1.17 MiB	3.49 MiB
+
+-- SQL @ 2026-10-06T09:29:01Z: EXPLAIN ESTIMATE SELECT toDate(ingest_time) d, count() FROM pulse.exec_fee_inflated GROUP BY d
+pulse	exec_fee_inflated	5	409750	53
+
+-- SQL @ 2026-10-06T09:29:02Z: SELECT toDate(ingest_time) d, count() n, countIf(state='inflated') infl, countIf(state='cleared') clr FROM pulse.exec_fee_inflated WHERE ingest_time >= '2026-09-28' GROUP BY d ORDER BY d
+2026-09-28	32342	3315	29027
+2026-09-29	31346	3957	27389
+2026-09-30	24217	6296	17921
+2026-10-01	30568	7603	22965
+2026-10-02	32804	5664	27140
+2026-10-03	26401	5003	21398
+2026-10-04	33309	5595	27714
+2026-10-05	34511	7357	27154
+2026-10-06	11905	2538	9367
+
+-- SQL @ 2026-10-06T09:29:04Z: SELECT event_type, count() n, sum(rows) r FROM system.part_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND database='pulse' AND table='exec_fee_inflated' GROUP BY event_type
+NewPart	4367	35590
+MergeParts	3327	50199371
+RemovePart	7713	50636923
+
+-- SQL @ 2026-10-06T09:29:16Z: EXPLAIN ESTIMATE SELECT mint, argMax(global_fees_paid_lamports, ver) FROM pulse.token_card WHERE chain='solana' GROUP BY mint
+pulse	token_card	12	3297788	3243
+
+-- SQL @ 2026-10-06T09:29:17Z: SELECT count() phys_rows, countIf(global_fees_paid_lamports>0) phys_rows_fee_gt0, countIf(updated_at >= '2026-10-05 08:24:03') rows_since_0139, countIf(updated_at >= '2026-10-05 08:24:03' AND global_fees_paid_lamports>0) rows_since_0139_fee_gt0 FROM pulse.token_card WHERE chain='solana'
+3297788	209424	259793	209424
+
+-- SQL @ 2026-10-06T09:29:19Z: SELECT count() mints, countIf(f>0) mints_fee_gt0, round(sumIf(f,f>0)/1e9,1) sol_total, countIf(f>=1e9) mints_ge_1sol, countIf(last>= '2026-10-05 08:24:03') mints_imaged_since_0139, countIf(last>= '2026-10-05 08:24:03' AND f=0) imaged_since_0139_fee0 FROM (SELECT mint, argMax(global_fees_paid_lamports, ver) f, max(updated_at) last FROM pulse.token_card WHERE chain='solana' GROUP BY mint) SETTINGS max_bytes_to_read=2000000000
+1987348	181815	114881.9	10503	228886	47071
+
+-- SQL @ 2026-10-06T09:29:22Z: SELECT toStartOfHour(updated_at) h, count() rows, countIf(global_fees_paid_lamports>0) fee_gt0, uniqExact(mint) mints FROM pulse.token_card WHERE chain='solana' AND updated_at >= now() - INTERVAL 26 HOUR GROUP BY h ORDER BY h
+2026-10-05 07:00:00	1203	0	1203
+2026-10-05 08:00:00	68708	51103	68708
+2026-10-05 09:00:00	65970	42051	65970
+2026-10-05 10:00:00	5766	4638	5766
+2026-10-05 11:00:00	5628	4334	5594
+2026-10-05 12:00:00	5235	4871	5235
+2026-10-05 13:00:00	4748	4501	4748
+2026-10-05 14:00:00	7342	7112	7342
+2026-10-05 15:00:00	6071	5693	6071
+2026-10-05 16:00:00	6436	5853	6436
+2026-10-05 17:00:00	6710	6169	6710
+2026-10-05 18:00:00	7163	6609	7026
+2026-10-05 19:00:00	7823	7349	7823
+2026-10-05 20:00:00	8846	8465	8846
+2026-10-05 21:00:00	6319	5957	6319
+2026-10-05 22:00:00	6478	6175	6478
+2026-10-05 23:00:00	4372	4058	4356
+2026-10-06 00:00:00	4717	4330	4717
+2026-10-06 01:00:00	4114	3823	4114
+2026-10-06 02:00:00	4599	4154	4599
+2026-10-06 03:00:00	4324	3896	4324
+2026-10-06 04:00:00	3158	3013	3158
+2026-10-06 05:00:00	3462	3136	3462
+2026-10-06 06:00:00	3987	3761	3908
+2026-10-06 07:00:00	3214	3061	3214
+2026-10-06 08:00:00	3478	3371	3478
+2026-10-06 09:00:00	2157	1947	2071
+
+
+######## A5. exec_fee raises (Loki, 24h) vs durable token_card before each raise ########
+source: Loki {namespace="trenchers",pod=~"st-indexerd.*"} |= "Global Fees Paid re-derived from ClickHouse", last 24h to 2026-10-06T09:25:03.655966Z
+raises 576 distinct mints 553 sum raised SOL 2072.79
+lost-total raises (card <0.01 SOL before, raise >=0.1 SOL): n=210 sum=1191.18 SOL
+raise <1% of prior card: n=120 sum=3.865 SOL
+other: n=246 sum=877.75 SOL
+by hour [('2026-10-05T09', 23), ('2026-10-05T10', 21), ('2026-10-05T11', 25), ('2026-10-05T12', 21), ('2026-10-05T13', 23), ('2026-10-05T14', 18), ('2026-10-05T15', 33), ('2026-10-05T16', 77), ('2026-10-05T17', 58), ('2026-10-05T18', 44), ('2026-10-05T19', 33), ('2026-10-05T20', 29), ('2026-10-05T21', 17), ('2026-10-05T22', 18), ('2026-10-05T23', 10), ('2026-10-06T00', 6), ('2026-10-06T01', 33), ('2026-10-06T02', 7), ('2026-10-06T03', 6), ('2026-10-06T04', 8), ('2026-10-06T05', 12), ('2026-10-06T06', 10), ('2026-10-06T07', 15), ('2026-10-06T08', 23), ('2026-10-06T09', 6)]
+ALL lost-total raises:
+   2026-10-05T09:37:35.968633Z 2J54vKQubDdkgfMNXpZUB5h9zVvjRUcsWVjrkzhyq93m was 0.000022 -> 0.5773
+   2026-10-05T09:38:11.851404Z EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc was 0.000198 -> 254.7732
+   2026-10-05T10:07:39.218965Z 6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr was 0.000087 -> 0.1714
+   2026-10-05T10:09:31.305810Z gNpvRtxX8Nbjogu1vFMcMfnKbXzjPVK8dZ4kTKej3tb was 0.000243 -> 3.8478
+   2026-10-05T10:15:37.056545Z vAddewUHuYgRDrL6n3kXtBXMT635evJz8K93j6Wm1Ba was 0.002148 -> 0.4343
+   2026-10-05T10:29:46.481857Z 7MsJCvDi5t5U3Ya2UAs5bR75VJyVMr2FKdzGmeg2rise was 0.000006 -> 1.2185
+   2026-10-05T10:38:23.828415Z HunmXDXMNQYVoDnUL6PNnSYEtFaTZA2WzGh1HJTW7aoV was 0.000014 -> 0.3086
+   2026-10-05T10:39:58.051584Z HNbUvNF1VEUEVDD8a8BKSsnv6SS4JDceiTUZfY5yb1Ac was 0.000011 -> 0.2245
+   2026-10-05T10:59:01.940047Z BqQGcZAfXwu2VfzMLnRAFYwtsbZxTHJNXVV74yVZpump was 0.002237 -> 1.0440
+   2026-10-05T11:51:00.572174Z KuUtSBFWLpUgr4sXPZ1CYzy1uU5F9eUbj9jcAo1pump was 0.000018 -> 6.4815
+   2026-10-05T12:17:19.438634Z 83YDixWQqhQvKSpzeYvjrzeVAKyYwaCaJCRXzN2Hpump was 0.000223 -> 0.3304
+   2026-10-05T12:29:02.112745Z 5uYuXCQGjeiGmx7H3NmctBteh19by3Bh5na9jNU5LJQ8 was 0.000010 -> 1.5735
+   2026-10-05T12:29:04.157698Z GMjs2NXjyQew8y4damg4ERRcccDuEdTMY17CHsJ7RoUk was 0.000010 -> 7.7580
+   2026-10-05T12:51:44.673136Z ARPwPPWbaj3FYBf6k1Lt2jqRkv9JJUg3Hxav5aHKTEem was 0.000374 -> 128.3174
+   2026-10-05T12:56:46.076479Z G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT was 0.000839 -> 0.7178
+   2026-10-05T12:58:59.733902Z 9h5AzEQzYu9CV5K6uLtFRMD1KcbxZSFNxZEgBTNfw5Na was 0.002908 -> 1.1495
+   2026-10-05T13:06:10.410256Z 7WzgckLJdTN63McbELyFAN46DEwqBVDyGbGPDXgS22KS was 0.001922 -> 18.7621
+   2026-10-05T13:08:13.571666Z 2nKsEB89zVKcFewURjhoJFqEoXi9xW2ZhAojB94ECk59 was 0.000064 -> 0.7788
+   2026-10-05T13:24:57.488245Z Gt9brNVXP7gdGtUqZLcJAhbZTjLEcKrA53F18fRSEeAp was 0.000390 -> 0.1297
+   2026-10-05T13:28:27.844176Z 7Qy2cXpdj4Fu2DUPVWdN3oogM3JSwLUV2LZaKVgVcPZh was 0.000082 -> 0.7651
+   2026-10-05T13:31:10.199580Z 2ST8XWxu6BrJ3j7n6BNP27izjbUKpkrEUMVjP7g4SGm3 was 0.000240 -> 5.4295
+   2026-10-05T13:31:14.772672Z Esej18wRYZG8ybpcM5t3zj9rzim14GLKeD5LcdqnFto2 was 0.000201 -> 4.1264
+   2026-10-05T13:31:15.659543Z AzajABsRe4Q42mWTZWTSXm1ydyXRRkoyubFL2nxDJQVE was 0.000005 -> 0.6815
+   2026-10-05T13:51:28.597102Z GdK6cG1uxFTFZDmaH4BYUoHPa7jVKSrrogiuNVcgv9Fi was 0.000203 -> 2.1916
+   2026-10-05T14:05:23.867110Z 6d5ymqevyTzXpCjx3iwCHdnow4UJmJueQtZHaMiAvREV was 0.000010 -> 0.3561
+   2026-10-05T14:05:55.910977Z SaPFjDCz4bcrqVkU6JWjskJftp9jENNxP5T9Ur1pump was 0.000034 -> 58.6941
+   2026-10-05T14:06:03.707590Z BM2k8mJUbMthHoioykyUm2NjMrXvLBYhoXruwYLpump was 0.002616 -> 90.4544
+   2026-10-05T14:08:48.966360Z FvhorDts9M8uJekzs3pBcYUPUjWtCTrGLhdv3ADHyeRY was 0.000018 -> 0.1851
+   2026-10-05T14:23:47.187851Z FcBb7avR9LgmgwFxRcVJDiroZxZfgvtnUJrRKQ7kpump was 0.004301 -> 3.3974
+   2026-10-05T14:28:08.306052Z 5j2EHpwDCKJtdws9NWfdcx6hAt891e7PvyDiFjwz4wX7 was 0.007262 -> 9.2361
+   2026-10-05T14:31:05.074997Z DJ92CL7Z2dvVSE8reTUXTaKCax8jbYzfU3C66ziQpump was 0.000033 -> 22.6232
+   2026-10-05T15:06:58.877603Z gBKgRzx2JZ3gSanVAN7aWDKNDbSTxSx4WTWNvywpump was 0.000138 -> 35.3105
+   2026-10-05T15:27:57.221401Z FDmez9hXqDxgMFfYg7NPi9yucP2ssnizSamgPQ4ktBNr was 0.000021 -> 1.3974
+   2026-10-05T15:36:27.445551Z 4UgVJj2cVZ9LHbUk398QPZYHu57UDxwpBTKwF3VAnPHi was 0.000018 -> 1.2852
+   2026-10-05T15:41:15.260559Z 5pizh5MRFsfK6bdxFy3dMgPyRCoA1E6zXBaSbpVT9kDv was 0.000315 -> 15.6046
+   2026-10-05T15:41:18.731888Z JD5m7ypKcups5wZzRnLmCdfd9Z8P5aD8caGDvhz1GVxn was 0.000006 -> 1.7288
+   2026-10-05T15:49:18.839854Z BV49LXohY99ANYqe9DoUj26nkdqTzUYV9KFXD6TKBRBU was 0.000015 -> 0.5594
+   2026-10-05T15:56:30.305610Z 5y2nbXoygMC38vJpbgdwrXEn7W3DDSB3EJuYvby4oHQj was 0.006284 -> 2.3830
+   2026-10-05T15:56:35.027066Z DTW4B4TpRYEHM7Rs9MooJwUcg4QskwKGugpysVQwh4AH was 0.000010 -> 0.5244
+   2026-10-05T16:05:25.666646Z 43qtRULKWwiVTj68nWKXNpRq5Lw1wVaLhfaihVgFTFNb was 0.000010 -> 5.7839
+   2026-10-05T16:05:26.381098Z DaezYmxhziZ6wmSXWBdqsWTsqcxZ9YfuYsbmA9wy4Jze was 0.000010 -> 3.7978
+   2026-10-05T16:06:26.941070Z 33LZGLLvtRDx3uAfJ1CcBSC7pNFqdiCBAvwPsVkBpump was 0.005282 -> 7.8787
+   2026-10-05T16:23:15.448432Z 9L8cUtGTcBreviR8nuSaz4nJV5W8TWDMjGZds7p749zU was 0.002820 -> 3.9341
+   2026-10-05T16:23:17.202792Z 3zU3jPgmtfinp1Fs8b19gN6zxP8CZ3jPcapcjiZaSTNK was 0.000007 -> 0.1562
+   2026-10-05T16:23:28.262028Z AS8SfeLJEZfW3EEeNVBNrSUuJ87aBnjGGzaaWQdZGAYX was 0.000871 -> 0.1789
+   2026-10-05T16:23:36.518646Z 3PtF5go6Xz73sAyYWN3tu9ASqUDoFVp4Mw6VuDV2MFRD was 0.000010 -> 2.2758
+   2026-10-05T16:23:50.221092Z 6WK7Yxgo8AngPJwofq1UWthDoU8DeGetBE9oki9Hz9CM was 0.000015 -> 0.2051
+   2026-10-05T16:23:51.588499Z 52nY795mSeTTmd9rTYTD6qZpkM1zimRGJxxPdFFUDWWu was 0.000030 -> 0.1045
+   2026-10-05T16:23:53.473276Z BzKTUdEtnC9UZFS2xorCLbRvv85cqF265iNB7mYsaaTC was 0.000125 -> 0.1621
+   2026-10-05T16:23:56.197648Z HFodszSxxjMPKV9Rsx8Hmu6M3qeb6yrd7jxAb6JRSTNK was 0.001524 -> 0.3457
+   2026-10-05T16:35:35.248558Z BTYMF6FRzyppo9ZvXijUCctp8spMzDbX7Kb8D4gEfDY was 0.000467 -> 3.8684
+   2026-10-05T16:35:36.010686Z Hg3msFkPzuZbzB47aTotb9ZgwPy6XBv1i9SHwXtSTNK was 0.000015 -> 4.4761
+   2026-10-05T16:35:38.296689Z FGjFwpLonwFmtHPjHZPpxybcU2nwokfSLN8StiFFpFbt was 0.000010 -> 3.4820
+   2026-10-05T16:35:38.968378Z BEeAyTBYySh8dreNw6coZfQHuPN8CHHDoU2EBUK3sdbD was 0.000015 -> 1.4702
+   2026-10-05T16:35:43.760669Z 8LT8JrySyb17gEtjpHBfrYBb8CJtqgUhLeP12mjp1wLM was 0.000410 -> 10.5153
+   2026-10-05T16:35:47.126173Z 7eTxbitiYUvU4wYCRjnAesHYWRRKch7FGkJBkGk7wpvc was 0.000450 -> 3.3088
+   2026-10-05T16:35:49.151450Z 2keJwvaa1t4MXofo3vhUw6oUmoYydStBR76HcU94LUkf was 0.003079 -> 0.6446
+   2026-10-05T16:35:53.325232Z GFPvSBzX6qgNEEhnYXa5DqaV6BVUFaFaLmKJZm8Ss8hp was 0.000022 -> 7.7417
+   2026-10-05T16:35:56.394277Z BF7xvjNusv4m9vr974PgDdpta5pRiZ8gyYkgTMuFSTNK was 0.000164 -> 1.8879
+   2026-10-05T16:36:00.398093Z 2vx5XocRnUBwnJUacr2ZcxXGQd8yeQEy4qoX1Rt68m7z was 0.000169 -> 4.9814
+   2026-10-05T16:36:01.976697Z FkuWfMjVx22kkf8Cq2sS8amHMyVydVL3c719cQL6bK6k was 0.000050 -> 0.1899
+   2026-10-05T16:44:44.332646Z E37y7EvqmX3c8bFDJdJAgBGARCykpGrY9WDqWVRW94J3 was 0.000011 -> 0.8008
+   2026-10-05T16:47:23.285226Z E9wBfJPWF7RBeGN8NiRFoVC1pVTNaNYWs3gQBqDtYBSJ was 0.000006 -> 2.3612
+   2026-10-05T16:47:23.472187Z 7CJXSKkNc9MS73MMAMh32yQ1H5FLCYt8CvCT5VWnxHtF was 0.009079 -> 1.5725
+   2026-10-05T16:47:27.062598Z 9eFWCZgoRdpCrYm4PgDteZu37badnidVRe6XtpH5bu2i was 0.000010 -> 0.8080
+   2026-10-05T16:48:27.857185Z 5qzX8fkFtVu7XbopVuHrCYFC2w1YsVAryN3WJeq1pump was 0.000010 -> 0.2993
+   2026-10-05T16:49:49.402760Z 2M84VE4DWD4GkrURatcWJXy4r1pZDLJS7EDto2q8vW3B was 0.000815 -> 0.2679
+   2026-10-05T16:51:28.103546Z AY1EUkH1b8Y2UyDgUXC38WKPSuWsoxoFsfeGQ3dZbQgz was 0.000105 -> 0.5137
+   2026-10-05T16:51:30.866671Z 4Cr4Lx8cj8ebM631MiosniMBakvsV4JXUSqTYFsBJVmu was 0.000020 -> 0.5951
+   2026-10-05T16:51:33.656950Z 2oT1rk1dfm64Ew1ST6unkZN2cNzu7mJwxgS1h7mmKsPt was 0.001653 -> 1.8354
+   2026-10-05T16:51:33.879398Z EeqXc4sEWRU5gyfXzXZHeMBtpk9tYC2gXbSK8q89w3hU was 0.001010 -> 0.4191
+   2026-10-05T16:56:07.694859Z 9MwVJ7z1SYDutK4hNwhc7kY4ExN3pHMab29Sw6rxpump was 0.000484 -> 0.7472
+   2026-10-05T16:56:26.836117Z 4gYJTYFiTK6oFVwD8RMdaQ6ti4EHLXPKMUFDCGFmBLpb was 0.000005 -> 0.4102
+   2026-10-05T16:56:28.606835Z 3T8iNgJWJ2Gp422UZn6Kqg1baEs6ThqbyuwqjD5XydeD was 0.000205 -> 0.9723
+   2026-10-05T16:56:30.879913Z 4hgWfSJSQXSeCUA5vgXGgc8KycMzci6Kvx79d2S6EzWA was 0.000142 -> 1.2298
+   2026-10-05T16:56:32.200492Z 6KUDKFNhHiKAkfKrpxVxiYcWiMY7CABbyCkENdhiBUQb was 0.000005 -> 0.3492
+   2026-10-05T16:56:32.525476Z 8yyRUejm1CkJbzrV53zXAmmwwHHW6PTuh7qZzD1K91Bd was 0.000377 -> 0.1076
+   2026-10-05T16:56:33.510297Z npU5b92qgpoCFM3t2EVKmge5SzQhWcwimHipPMuuTwA was 0.000011 -> 0.4905
+   2026-10-05T16:56:35.171785Z H2GLbwozVagydmRZdpJomcSrDtiQUmcCMsR4BhWUULcF was 0.000410 -> 0.7720
+   2026-10-05T16:56:57.973463Z 7fwXJvwViZBn5i15u4FhobgckaouKfe1vMZ4QKNYuKTL was 0.000069 -> 0.3184
+   2026-10-05T16:58:28.842059Z 6a9HF2Bzwt17of5bfGnFtWZPAiWDdJrRTxM5gs9MHUZq was 0.000130 -> 0.1300
+   2026-10-05T16:58:29.543312Z 34D3p9ACAZNYa3C59hmhcda9CpwqaRCP5CuYt9DqTW99 was 0.007342 -> 1.9552
+   2026-10-05T16:58:30.839732Z HLX2NAq9Pd6t7CCMGTxPqsQL4Who5AvoV2khDy6KVwvu was 0.000012 -> 7.3672
+   2026-10-05T16:58:31.950861Z CwUpf3rgARdgDfKK135XutEaPvLeUe96p4Kfd2StXgcb was 0.000030 -> 3.1622
+   2026-10-05T16:58:33.710553Z 7QCxKyPbXnz6KvtBxQkreo43fpeHPsCFj6aQXdiEx8Gr was 0.000149 -> 0.9417
+   2026-10-05T17:05:32.546245Z 2Cx3xFEgZK1yn2frkKqPN5Bc5CcLwPcXiSRG5WAWSTNK was 0.000252 -> 0.8218
+   2026-10-05T17:05:39.254745Z GZZAkBQTtzQMfQ9xUv3DinViN8HGdGrQdccttcDhSTNK was 0.000130 -> 2.3754
+   2026-10-05T17:05:53.275011Z A5WufcaFRCpmC665Zg2FoSMVm1f6QppdDEx6VD8jTgb1 was 0.000011 -> 0.2771
+   2026-10-05T17:06:37.317914Z Fj886GvHFyxQhunb4pw7WLRPRASNh25LT8Zpv8qqr3Ab was 0.001853 -> 24.7685
+   2026-10-05T17:14:02.602408Z GLgpcSq15LRXTcLQbf4kuu36Y9tus7jWLEmsuzTHmsVX was 0.000249 -> 1.4722
+   2026-10-05T17:23:07.531620Z AKEZgmUHfy1YvHeMkaDwCm7f2JNq6itWnpBzTodAiSNg was 0.000013 -> 2.8802
+   2026-10-05T17:23:15.263921Z Ck4jgKq4edtJkeedZMyxVn82Zjy735g1FQ7UTe3g1WgM was 0.003653 -> 0.1613
+   2026-10-05T17:23:22.521335Z 3qFVxy8vDpfsrZbBAHyPUQAQrtfNTvQn5En1wgi5CTJF was 0.000010 -> 1.3551
+   2026-10-05T17:23:23.310558Z FTNzYUiL1nvwFKrKDJdmKddpCEovQgkDAsaZBkUFu5se was 0.000011 -> 1.0383
+   2026-10-05T17:23:26.948306Z CJUjRZbbfhAqZtgy99HPVvYQ56bdp4uQSKwodyw2KS5r was 0.001032 -> 10.7233
+   2026-10-05T17:29:16.835253Z DfNEvU3GCLrdhZyxGL7qnm2TM9M1NcUiKAFBgjxLT1hf was 0.000021 -> 6.0556
+   2026-10-05T17:33:35.180916Z GFYQZ4BtpyewiL91j3LWwcxyvqEHG6Z9jswG3nug6fSx was 0.000011 -> 4.3103
+   2026-10-05T17:33:36.273635Z 3LWPVF4LnWRJBDivnkiofa8g7TYnjugnqwUBDX3oTqjN was 0.000009 -> 2.0042
+   2026-10-05T17:36:25.263394Z 9icc8MpJB8eHtFFPG4wRjsQcuW1rPEeQJpRDELa3e3UV was 0.000329 -> 0.9152
+   2026-10-05T17:36:30.210678Z FtNSMvUQw53oubNc678PE5or8xW2DdDbNDTQuhzh5Y2f was 0.000080 -> 0.9951
+   2026-10-05T17:36:35.273233Z 7hC7C35i27DiYK46FBJ3tyxdioubWk1HD4iubWyYbRfa was 0.000155 -> 0.1641
+   2026-10-05T17:39:30.929386Z Hkg5ffPaEthdtTqucQxMDaS3B8ZJ9rag4GnV9SWJe43g was 0.000008 -> 2.2050
+   2026-10-05T17:40:47.043267Z BY2jFijGQjtHK94pSaLHd7w7PW1782nGeEGcrBeUFHnt was 0.002952 -> 5.1255
+   2026-10-05T17:40:47.473804Z 4cmWzvpzd1dRog9u9p9JzN839dwpoGPMapcQxSgAenma was 0.000005 -> 1.6501
+   2026-10-05T17:40:49.119497Z 2QdjEYF2DvHZsgHTgGw6GNky1reS1PJpzfz6t1ALgjr9 was 0.000005 -> 0.5787
+   2026-10-05T17:40:51.328900Z 25vHfmbH86Uzwfu8itSYhWNQqbitMxDPTJsVgZoz6zPm was 0.000010 -> 2.4979
+   2026-10-05T17:41:02.608788Z EYoUMVhkZegNKkP2PPiqA9D7sErBGHK2QHL6dRcxSTNK was 0.000301 -> 1.1882
+   2026-10-05T17:41:36.813887Z At541hRZhK9LWKj9w2dqN2wCdpFyZgRa1Un2yG7xa43m was 0.002186 -> 3.6180
+   2026-10-05T17:42:12.591250Z BfxHRNzMShhNJD3qQTz1gdhbrdPLLGrdM4PqJRfCHGhh was 0.000350 -> 0.7606
+   2026-10-05T17:42:13.046565Z AQ9ZMGEmK862MbGWrmN4RAQ1jtfhAjb1BvPysDeduHQA was 0.000019 -> 0.5001
+   2026-10-05T17:42:13.273187Z FcLsNZ4C1VmmyCz2Jd2DKU6JYNCizDH9L3aPHhd22pnx was 0.000605 -> 0.3713
+   2026-10-05T17:42:15.500417Z 6nYmnWD8dmdxWegRYmHhZjuaQ5aS4dFFp4GFKqXoSTNK was 0.005618 -> 0.6129
+   2026-10-05T17:42:17.303336Z CBHD6xJ7YrBvBRbjZwhbv5QzmEDVkc7gAV1qLLgJYkTz was 0.000080 -> 2.0809
+   2026-10-05T17:42:18.635299Z 6eCJKonwXUGd31v99i8RWQatrjPNSy2KisC7LPeTPHgD was 0.009976 -> 3.7271
+   2026-10-05T17:45:15.044539Z DKyxHEbjGqzp7Fn6uMXCNmyYnrKz6nSnURRdvWwRpump was 0.001005 -> 2.3393
+   2026-10-05T17:47:43.816005Z AjToeC9PjBK7NnHG8xFz3bwu3UZLQC37LfyPjUDRpump was 0.000911 -> 0.3310
+   2026-10-05T17:53:19.629211Z F3cPKGSyMjnxvw15a1zFksmBXz5DPXAdPzGNyTk6FkJd was 0.000007 -> 0.5817
+   2026-10-05T17:53:20.043910Z uXMWw1Lxh5oSFzvY3fDKNcSm8vTh5A8jdRSNVXcDEre was 0.000011 -> 0.2087
+   2026-10-05T17:53:20.730503Z 5bzVhw8qako1FgL1qDeestALhsThcSq2r2g2XKGPwj9L was 0.004131 -> 2.7495
+   2026-10-05T17:58:15.692110Z 7ypCq2CJ4fnbtS3z2B1W1UT2he5E3u7Md6Gy1ri7uGrQ was 0.000052 -> 0.4609
+   2026-10-05T18:00:37.612322Z CfYTXRfJ6hAaBnDdxLfbNLiejpeEfxJgZvgshqrbb9PK was 0.000010 -> 1.6057
+   2026-10-05T18:00:43.572133Z D2DURDXh1nityFnXSTHM6mKrvp5SNqZgmo12EygWvXqe was 0.000047 -> 4.5353
+   2026-10-05T18:00:43.752253Z sjL2EyJk3XopbFFtRVFAAZcYT15kviTfkfSJREMJvXg was 0.000130 -> 0.3285
+   2026-10-05T18:05:45.703554Z 63cia8gPfrnZ5oiPuPFmsi5wBvhDxyXot8HNNZmxTToy was 0.000057 -> 2.6140
+   2026-10-05T18:05:48.424411Z BWzxUJQazA1av2AP4aeZQafVtFDit8GdJfB35jtTP7W was 0.004285 -> 1.6574
+   2026-10-05T18:05:48.809407Z 4Ner5jE21YnJmWcCyX7Nrxc7F4jm7FEvSrof8qsv4evf was 0.000037 -> 0.9170
+   2026-10-05T18:14:35.164644Z AcSRRN7vpXhrkLNz2c9qvMe5CibmSq1LnVtah35b2Arf was 0.000008 -> 6.1575
+   2026-10-05T18:14:35.510224Z B5gv1eqThnzT4y9p3Dh3jAnSjhi1KJ2poEq128ZpTbaG was 0.002571 -> 0.2442
+   2026-10-05T18:14:39.609970Z ANgXnbtudp9JBhr4wjHR4bchTbfwLduR358hkiw8VtPH was 0.000405 -> 0.1377
+   2026-10-05T18:14:40.942303Z 8wrhLKSvx62qmRRURmqqtBEMarVYk1pHmDXh32fpFh1r was 0.000063 -> 0.5397
+   2026-10-05T18:14:53.099484Z ErZVGoyHghBmE7gf4LhrFoZXTifqKhLsP56eQWsgQT8h was 0.000410 -> 2.6484
+   2026-10-05T18:17:32.634119Z 91HKhvH89ANunRzU1q9hV69yggPuHsN7SZNTwe4iuEz8 was 0.000005 -> 1.2839
+   2026-10-05T18:21:09.489409Z G477pFHKkDryd4QAJJfGKnCFnhiHMJUk2GqGjQ5uBkMg was 0.000005 -> 0.2485
+   2026-10-05T18:24:11.822345Z H9pPKejchJ9LCWpb1P8p4BmrjzCFARUmA7XtJK4pVhCZ was 0.000472 -> 3.9425
+   2026-10-05T18:24:12.382646Z ZRWdaa8Mw4A6vLeaxJf8jCdHGpUCGXYa4utctKnmsct was 0.000036 -> 0.7128
+   2026-10-05T18:24:20.682049Z 8L7uDX7itymLV1wQb7TsV8eAtgPq2QXBFYGjVY8or45w was 0.000310 -> 1.8224
+   2026-10-05T18:24:24.637507Z 7N5JJ5fdPgokkfba3upaGamQ3UPa7N7eWRTTh2bs6oph was 0.000006 -> 2.3571
+   2026-10-05T18:34:42.851636Z 2L46CxqS7dQ3tTy1jKw2LsD8iL7GyHnN36XFsq4jhPcq was 0.000039 -> 1.4070
+   2026-10-05T18:35:01.852553Z 39KxjmnP77rBdtKhSZH1VUyoFBVmpPpBDyLeMwbFMXH4 was 0.002010 -> 0.2361
+   2026-10-05T18:45:43.564364Z FRGQ1X2N3doM3dN9jLESoRvEGxRfRmxyY2573i6zp4dJ was 0.000130 -> 0.2758
+   2026-10-05T18:45:43.944168Z 6TE7SLvbvoE7X9PyZ3eEhPYHQAPMRHCTX9io5Tsqk9kE was 0.000605 -> 1.1049
+   2026-10-05T18:45:47.087568Z FySjpCFWpac797C5BUQhugrsr2WydQv6bZP1YpSdxSfQ was 0.000310 -> 2.5680
+   2026-10-05T18:51:31.368828Z 5gCauyC9b1eVKqDGHZ8ix5Tkrm5SDiMWoHgvqiAcpump was 0.000085 -> 0.1140
+   2026-10-05T18:54:11.000670Z 2RmFKzfykm9AcpQtyXeDBZxBPCEYEcJrT2sueV2pFVYv was 0.000301 -> 0.4823
+   2026-10-05T18:54:11.189068Z 4drnZdbNFAGV3JNMyoRTAQn9Pzoq5JtaECGkqiLceX5g was 0.000130 -> 0.4070
+   2026-10-05T18:54:15.562303Z CHeszrbFREam5GmWWG9ytM5UjvnkebV5CRWJmQPDsgdG was 0.000015 -> 0.1609
+   2026-10-05T19:12:17.727776Z 9LxF3kLbpqbHD5yhvovRS7ZcjmGWH39GnTPYkzheCoVS was 0.000017 -> 1.1568
+   2026-10-05T19:15:36.326115Z 731YxdXGkmFURBMBYum9ePofJYFQ4CVpvUGw7rfnSTNK was 0.000016 -> 2.6353
+   2026-10-05T19:15:36.842218Z 7e6Rcw37AGaTugdxiAGxBZ8WK25YvHukqQXws8tfGH9q was 0.000232 -> 3.1682
+   2026-10-05T19:24:43.165101Z DxYmFWpH9Lbo9iviWU5rEd3UDYw1Z1Le3QzVzSzKsL1p was 0.000130 -> 0.1413
+   2026-10-05T19:40:01.349833Z Dbs3cXha3hAkYDmVQSxzWg2o7wM6gqLNVnJT7WLwjKM4 was 0.000013 -> 4.9201
+   2026-10-05T19:44:09.831188Z Czrvs4hZRp4VMnVftoMmXoat6YgBWL7iKTdXrhekffxk was 0.000307 -> 1.1150
+   2026-10-05T19:54:11.991671Z 2momfeTNeLweWfQKuzZeztZ8bcU4TiwPZovcYBiEXowJ was 0.000130 -> 0.3580
+   2026-10-05T19:54:16.738255Z JDN5bXjBU25LVY4zhkGsQ4rmM4kXF9jtFxSQxWnAuCLs was 0.000005 -> 0.2015
+   2026-10-05T20:04:10.942366Z 5nPcQeKDy7w1VF3jPdVH6ihgR4WsLR1X1Tum2kTUHDTw was 0.009048 -> 0.1953
+   2026-10-05T20:21:16.010661Z 5g9PWcRUHpmqm5uKycpShKXJB18sGLeCEzgB3qrRpump was 0.002180 -> 92.5343
+   2026-10-05T20:26:33.187667Z G88iBW5TdLeRfY2yzEcRDnDGbothXiQt7Zq12685STNK was 0.000079 -> 0.1404
+   2026-10-05T20:35:52.118947Z GCjgZ2X4XmSrLX7SVuiAVkA3c1ptXdtWiVQN4u1P9GeR was 0.003833 -> 1.8088
+   2026-10-05T21:19:57.775716Z Fvto3QgSLbcWdq331BoR66RDkT7dZYgTS9JzbntMf7rD was 0.001986 -> 17.9041
+   2026-10-05T21:44:12.399598Z 6yT1HjiGjwPvX7WcRvuBcNX1qgFeutHyt6adJnhBYC1 was 0.000203 -> 0.1158
+   2026-10-05T21:52:55.719030Z 3FyrCnHdzQ2xiApdb1jcR7LRtDbXRaRusXXQDy8Ypump was 0.000005 -> 0.1525
+   2026-10-05T22:14:14.357478Z BXDoDf7csHdLeUKK9MzVd35eEwy3DxxfJtEctZZv4uRh was 0.000345 -> 4.8610
+   2026-10-05T22:15:57.442105Z 7fmHqRpJLgpVsJFTvrv24CEjkz9c4o5uVX4Zdur1hz35 was 0.000466 -> 0.2558
+   2026-10-05T23:23:11.401654Z YteuJZz7Rk7yL8ZZ5ixvPihoipq36jiSJPUjdtemZuD was 0.000015 -> 3.8789
+   2026-10-05T23:37:39.359287Z GfgeizpUrc9Qfyb6ETpMmrUHAMNgJ5nGEa4qzk1gpump was 0.000027 -> 0.2141
+   2026-10-06T00:15:42.547784Z FQf8spTyxcwhYkaKepSAeLUavhY2zTghMSiN3doPzZA3 was 0.000267 -> 6.1960
+   2026-10-06T01:46:20.920061Z CFfZ5xq8fn42z4j7Gy11Up7q56oZqZnXx1RuvWR7pump was 0.000005 -> 1.6380
+   2026-10-06T01:46:22.319088Z CHGD9PhUAKgvSHxQjgxSPDKxbxBEsvxAk8egMiNjpump was 0.000005 -> 0.2649
+   2026-10-06T01:46:24.477647Z 4J3JcQXQ8eAxuJHwdwhSvoDUueWkiaNcQzvnbafMpump was 0.000005 -> 0.9593
+   2026-10-06T01:46:25.333723Z 4LEauD5okibyFbpafU442UVKPPQsg58FSL2iMLXapump was 0.000005 -> 0.1631
+   2026-10-06T01:46:32.433733Z Eocyg2jHLXnhHcUimAT8bphj64LLX628TubYCRYWpump was 0.000005 -> 0.1820
+   2026-10-06T01:46:48.174193Z 6TKf3zm2nmd6rosDCr5DZ8VwUWhy9MJfrA5gPGqDpump was 0.000005 -> 0.2626
+   2026-10-06T01:47:13.257286Z DbY3b4BSkfYjG5f3kMQoC65Ndw77SpC5c2JmLNtxpump was 0.000005 -> 0.1504
+   2026-10-06T01:47:15.950881Z 4ESKuaQJQufrSRTNdSaiyB6LbHo7e8jRej67LKgrpump was 0.000005 -> 0.1245
+   2026-10-06T01:47:40.426454Z 59uAF6DkqMJ4guVStnTGwYuhmov7VCQYASbsAkxUpump was 0.000005 -> 0.2295
+   2026-10-06T01:47:42.845912Z 9JULcCddf34bpWxRKgkhwirfvrvzx56f6tjdihYVpump was 0.000005 -> 0.2188
+   2026-10-06T02:55:33.704417Z CMZyDomG5nKNnqr6Q9eLq3FNZ7coQ9jwM6fH1tZTpump was 0.002643 -> 1.0989
+   2026-10-06T03:02:40.856438Z 7tbyoEq8qewX8fCv9L9GLDVi56NmY3EdS4yJVaiBpump was 0.008143 -> 1.4451
+   2026-10-06T03:13:51.947088Z LUckKGPnTFJNH4Dn8nUP6AQrK7fqXHamvnCusqe3RNv was 0.000043 -> 0.1551
+   2026-10-06T04:42:59.032760Z Fh9wRZe64RfyriT9ooqhniV88dFFo4khwGFAqKmoXEDL was 0.000034 -> 4.3163
+   2026-10-06T04:45:14.000438Z 7iTVgZJz8up7mcD95eRhKDJYq9C7LRiKtMkJXnQNkLor was 0.000820 -> 0.1714
+   2026-10-06T04:54:20.540154Z CMxhA1xJ2wYwSmhZB1XK7BLcE9FmHNSV53A3Nrg2nwMJ was 0.000006 -> 0.3534
+   2026-10-06T05:05:22.674727Z BE3ip1T4rzb2fMTe92m9wdKLRYhfuvNWqaSiZeEvwWwS was 0.005048 -> 0.1549
+   2026-10-06T05:09:58.303897Z CvhPmJe1BgQLcR3ncDgx2Q8Xg9iVT9wJxBxA1Jbjpump was 0.000255 -> 0.1062
+   2026-10-06T05:15:26.443883Z GNxCHCsL3Kr6QEDbQtJqDw52XcVPyhNbGVWRVMMq4qyv was 0.000105 -> 0.6273
+   2026-10-06T05:31:59.178294Z GWLwPFDyKoxNejLB1ae8xkVKUDLmSMdufufx5gwt7EmS was 0.000410 -> 3.0835
+   2026-10-06T06:15:52.105422Z 9A5QWVQuNSHWQsxi1w1dAZ8yAr9RbMsdpkGXMNt3pump was 0.001271 -> 0.1892
+   2026-10-06T06:25:01.140692Z 9GyRGm8GGmRZyyQ2hEnazDvCSV8mXiMAHmjKwVHMvVpo was 0.000080 -> 1.1972
+   2026-10-06T06:25:09.047931Z BVdbH7PLTSQxBssqvWTxVDoA8qfsztdVtMsZQSS9CScZ was 0.000005 -> 0.3044
+   2026-10-06T06:27:57.781374Z 5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE was 0.000749 -> 1.0301
+   2026-10-06T06:55:51.272611Z 8JA24MGvHPbMUZViqjEm1oMNseiitfbth7en4rfApump was 0.000080 -> 0.1581
+   2026-10-06T07:04:43.166424Z FdqkwEGXhyvZ8huTDDHLQE2ZnTEfTQQ964vEqQhDrWAQ was 0.000844 -> 11.4853
+   2026-10-06T07:10:57.183628Z J2MiTdNpv9PtJoD7uBRDRgW94SibaUV4VbQFbwGr2EBP was 0.000446 -> 0.1027
+   2026-10-06T07:20:19.262912Z G7iLL3TUf7U8oxDuRPGe8jWk7xYxF6uqBm38KCjhFMYi was 0.000325 -> 1.4359
+   2026-10-06T07:20:27.423453Z ubfPpHwsXUtxNnm1VoksjhPy9ZfdnX7WEWhPZpfu7NS was 0.000205 -> 32.2446
+   2026-10-06T07:25:09.589579Z 82sPyqMnLUvEBFMWyqiZw7mARaqmDmbbZueRT92XNy4U was 0.000214 -> 5.8321
+   2026-10-06T07:25:52.448837Z 4RWvpN8UbhWVnDSzHqw3B6CybgmarkwMJGsenGwE6153 was 0.000014 -> 0.2189
+   2026-10-06T08:13:00.156982Z JE3HT7SbCgXDQWV6xp3oiiAisDzq4HyZ8wyEVBDCs45Z was 0.000135 -> 0.1741
+   2026-10-06T08:15:18.401035Z CYt1awEtwmi2AWVp8TvQdx5n9cVXiS6XgeP4ihbnykFK was 0.004099 -> 1.2896
+   2026-10-06T08:18:15.724810Z 9sbB8xkUmbUZuZn79ESmMpALtFVFH7YbKEPA8SrUZrWB was 0.001214 -> 13.2283
+   2026-10-06T08:34:27.472219Z 6TKEwtsTXRvmFXyY52zy5Rx9oWe4kqcFemC4YtkpWWgN was 0.000624 -> 1.6739
+   2026-10-06T08:36:24.704043Z 8sUJ2AtLQopwYh2t5tdYPY8MPM6HUVr7QU5j1wTGmkxo was 0.000080 -> 1.1373
+   2026-10-06T08:43:28.368777Z 5mKz8MdcxsVwSAASRMM8qUKryknSVMNmRL4T5Zvm4hZA was 0.000667 -> 29.8533
+   2026-10-06T08:44:46.453840Z F3gA9AMExaqraw3uHmt2QhTDqLWAZ49B9j48mf7yvREV was 0.000085 -> 4.2701
+   2026-10-06T08:49:22.823510Z Amitkrp5APCgtDCRVLHtsvmTsqaHBhxVPsQt578m5q3F was 0.000022 -> 0.5054
+   2026-10-06T08:56:55.068913Z E8M4Q2SjLLdW5XCLRxgXoYcsQL9rgHKt9PFArsxZKUqy was 0.000060 -> 2.9063
+   2026-10-06T09:07:56.590362Z GuKz171fGek3YZrt3KVwwwiWi6PCpVUdVCJsSmsLuivG was 0.000043 -> 4.1410
+   2026-10-06T09:15:31.485862Z 5ivNHmqBnfAAigeGQiotgwvwdj8duUVnWbYKymrvpPgT was 0.000145 -> 4.5814
+   2026-10-06T09:16:03.438044Z DXgPEPyizp1S55RN1bra3mBQbrQ8LaRteKQUZvesRgRB was 0.000015 -> 3.0150
+   2026-10-06T09:25:03.655966Z 5RQNN3ReyB2Sgvga8mNASHBbVSh4mBbqPjosMaBiUPXE was 0.000020 -> 0.9562
+
+-- SQL @ 2026-10-06T09:30:18Z: EXPLAIN ESTIMATE SELECT mint FROM pulse.token_card WHERE chain='solana' AND mint IN ('2J54vKQubDdkgfMNXpZUB5h9zVvjRUcsWVjrkzhyq93m','EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc','6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr','gNpvRtxX8Nbjogu1vFMcMfnKbXzjPVK8dZ4kTKej3tb','vAddewUHuYgRDrL6n3kXtBXMT635evJz8K93j6Wm1Ba','7MsJCvDi5t5U3Ya2UAs5bR75VJyVMr2FKdzGmeg2rise','HunmXDXMNQYVoDnUL6PNnSYEtFaTZA2WzGh1HJTW7aoV','HNbUvNF1VEUEVDD8a8BKSsnv6SS4JDceiTUZfY5yb1Ac','BqQGcZAfXwu2VfzMLnRAFYwtsbZxTHJNXVV74yVZpump','KuUtSBFWLpUgr4sXPZ1CYzy1uU5F9eUbj9jcAo1pump','83YDixWQqhQvKSpzeYvjrzeVAKyYwaCaJCRXzN2Hpump','5uYuXCQGjeiGmx7H3NmctBteh19by3Bh5na9jNU5LJQ8','GMjs2NXjyQew8y4damg4ERRcccDuEdTMY17CHsJ7RoUk','ARPwPPWbaj3FYBf6k1Lt2jqRkv9JJUg3Hxav5aHKTEem','G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8oqttBf9rT','9h5AzEQzYu9CV5K6uLtFRMD1KcbxZSFNxZEgBTNfw5Na','7WzgckLJdTN63McbELyFAN46DEwqBVDyGbGPDXgS22KS','2nKsEB89zVKcFewURjhoJFqEoXi9xW2ZhAojB94ECk59','Gt9brNVXP7gdGtUqZLcJAhbZTjLEcKrA53F18fRSEeAp','7Qy2cXpdj4Fu2DUPVWdN3oogM3JSwLUV2LZaKVgVcPZh','2ST8XWxu6BrJ3j7n6BNP27izjbUKpkrEUMVjP7g4SGm3','Esej18wRYZG8ybpcM5t3zj9rzim14GLKeD5LcdqnFto2','AzajABsRe4Q42mWTZWTSXm1ydyXRRkoyubFL2nxDJQVE','GdK6cG1uxFTFZDmaH4BYUoHPa7jVKSrrogiuNVcgv9Fi','6d5ymqevyTzXpCjx3iwCHdnow4UJmJueQtZHaMiAvREV','SaPFjDCz4bcrqVkU6JWjskJftp9jENNxP5T9Ur1pump','BM2k8mJUbMthHoioykyUm2NjMrXvLBYhoXruwYLpump','FvhorDts9M8uJekzs3pBcYUPUjWtCTrGLhdv3ADHyeRY','FcBb7avR9LgmgwFxRcVJDiroZxZfgvtnUJrRKQ7kpump','5j2EHpwDCKJtdws9NWfdcx6hA
+pulse	token_card	13	986373	970
+
+-- SQL @ 2026-10-06T09:30:21Z: WITH r AS (SELECT tupleElement(t,1) mint, tupleElement(t,2) raised_at, tupleElement(t,3) derived FROM (SELECT arrayJoin([('2J54vKQubDdkgfMNXpZUB5h9zVvjRUcsWVjrkzhyq93m',toDateTime('2026-10-05 09:37:35'),577306948),('EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc',toDateTime('2026-10-05 09:38:11'),254773200509),('6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr',toDateTime('2026-10-05 10:07:39'),171423959),('gNpvRtxX8Nbjogu1vFMcMfnKbXzjPVK8dZ4kTKej3tb',toDateTime('2026-10-05 10:09:31'),3847785003),('vAddewUHuYgRDrL6n3kXtBXMT635evJz8K93j6Wm1Ba',toDateTime('2026-10-05 10:15:37'),434266013),('7MsJCvDi5t5U3Ya2UAs5bR75VJyVMr2FKdzGmeg2rise',toDateTime('2026-10-05 10:29:46'),1218495245),('HunmXDXMNQYVoDnUL6PNnSYEtFaTZA2WzGh1HJTW7aoV',toDateTime('2026-10-05 10:38:23'),308590574),('HNbUvNF1VEUEVDD8a8BKSsnv6SS4JDceiTUZfY5yb1Ac',toDateTime('2026-10-05 10:39:58'),224542415),('BqQGcZAfXwu2VfzMLnRAFYwtsbZxTHJNXVV74yVZpump',toDateTime('2026-10-05 10:59:01'),1043970198),('KuUtSBFWLpUgr4sXPZ1CYzy1uU5F9eUbj9jcAo1pump',toDateTime('2026-10-05 11:51:00'),6481487630),('83YDixWQqhQvKSpzeYvjrzeVAKyYwaCaJCRXzN2Hpump',toDateTime('2026-10-05 12:17:19'),330386929),('5uYuXCQGjeiGmx7H3NmctBteh19by3Bh5na9jNU5LJQ8',toDateTime('2026-10-05 12:29:02'),1573487576),('GMjs2NXjyQew8y4damg4ERRcccDuEdTMY17CHsJ7RoUk',toDateTime('2026-10-05 12:29:04'),7757980552),('ARPwPPWbaj3FYBf6k1Lt2jqRkv9JJUg3Hxav5aHKTEem',toDateTime('2026-10-05 12:51:44'),128317389751),('G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8
+c image before raise, durable fee 0	6	16.6	0	6	3
+d durable before raise >= 90% of derived (restore missed it)	1	1	0.9	1	3
+e durable before raise < 90% of derived	203	1173.7	0.1	203	4.2
+
+-- SQL @ 2026-10-06T09:30:44Z: WITH r AS (SELECT tupleElement(t,1) mint, tupleElement(t,2) raised_at, tupleElement(t,3) derived FROM (SELECT arrayJoin([('2J54vKQubDdkgfMNXpZUB5h9zVvjRUcsWVjrkzhyq93m',toDateTime('2026-10-05 09:37:35'),577306948),('EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc',toDateTime('2026-10-05 09:38:11'),254773200509),('6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr',toDateTime('2026-10-05 10:07:39'),171423959),('gNpvRtxX8Nbjogu1vFMcMfnKbXzjPVK8dZ4kTKej3tb',toDateTime('2026-10-05 10:09:31'),3847785003),('vAddewUHuYgRDrL6n3kXtBXMT635evJz8K93j6Wm1Ba',toDateTime('2026-10-05 10:15:37'),434266013),('7MsJCvDi5t5U3Ya2UAs5bR75VJyVMr2FKdzGmeg2rise',toDateTime('2026-10-05 10:29:46'),1218495245),('HunmXDXMNQYVoDnUL6PNnSYEtFaTZA2WzGh1HJTW7aoV',toDateTime('2026-10-05 10:38:23'),308590574),('HNbUvNF1VEUEVDD8a8BKSsnv6SS4JDceiTUZfY5yb1Ac',toDateTime('2026-10-05 10:39:58'),224542415),('BqQGcZAfXwu2VfzMLnRAFYwtsbZxTHJNXVV74yVZpump',toDateTime('2026-10-05 10:59:01'),1043970198),('KuUtSBFWLpUgr4sXPZ1CYzy1uU5F9eUbj9jcAo1pump',toDateTime('2026-10-05 11:51:00'),6481487630),('83YDixWQqhQvKSpzeYvjrzeVAKyYwaCaJCRXzN2Hpump',toDateTime('2026-10-05 12:17:19'),330386929),('5uYuXCQGjeiGmx7H3NmctBteh19by3Bh5na9jNU5LJQ8',toDateTime('2026-10-05 12:29:02'),1573487576),('GMjs2NXjyQew8y4damg4ERRcccDuEdTMY17CHsJ7RoUk',toDateTime('2026-10-05 12:29:04'),7757980552),('ARPwPPWbaj3FYBf6k1Lt2jqRkv9JJUg3Hxav5aHKTEem',toDateTime('2026-10-05 12:51:44'),128317389751),('G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8
+durable now >0 but <90%	190	1	507.9	0.1
+durable now >= derived	20	20	683.5	684.5
+
+-- SQL @ 2026-10-06T09:30:46Z: WITH r AS (SELECT tupleElement(t,1) mint, tupleElement(t,2) raised_at, tupleElement(t,3) derived FROM (SELECT arrayJoin([('2J54vKQubDdkgfMNXpZUB5h9zVvjRUcsWVjrkzhyq93m',toDateTime('2026-10-05 09:37:35'),577306948),('EKtmPPLaCbEEKiwoHHtV7TsRsmPXs5CMGtQtZFSiinsc',toDateTime('2026-10-05 09:38:11'),254773200509),('6JrR1iqPdinYTNvNPWTR2P7e2wSJ1rwdsrKGyhnzjUVr',toDateTime('2026-10-05 10:07:39'),171423959),('gNpvRtxX8Nbjogu1vFMcMfnKbXzjPVK8dZ4kTKej3tb',toDateTime('2026-10-05 10:09:31'),3847785003),('vAddewUHuYgRDrL6n3kXtBXMT635evJz8K93j6Wm1Ba',toDateTime('2026-10-05 10:15:37'),434266013),('7MsJCvDi5t5U3Ya2UAs5bR75VJyVMr2FKdzGmeg2rise',toDateTime('2026-10-05 10:29:46'),1218495245),('HunmXDXMNQYVoDnUL6PNnSYEtFaTZA2WzGh1HJTW7aoV',toDateTime('2026-10-05 10:38:23'),308590574),('HNbUvNF1VEUEVDD8a8BKSsnv6SS4JDceiTUZfY5yb1Ac',toDateTime('2026-10-05 10:39:58'),224542415),('BqQGcZAfXwu2VfzMLnRAFYwtsbZxTHJNXVV74yVZpump',toDateTime('2026-10-05 10:59:01'),1043970198),('KuUtSBFWLpUgr4sXPZ1CYzy1uU5F9eUbj9jcAo1pump',toDateTime('2026-10-05 11:51:00'),6481487630),('83YDixWQqhQvKSpzeYvjrzeVAKyYwaCaJCRXzN2Hpump',toDateTime('2026-10-05 12:17:19'),330386929),('5uYuXCQGjeiGmx7H3NmctBteh19by3Bh5na9jNU5LJQ8',toDateTime('2026-10-05 12:29:02'),1573487576),('GMjs2NXjyQew8y4damg4ERRcccDuEdTMY17CHsJ7RoUk',toDateTime('2026-10-05 12:29:04'),7757980552),('ARPwPPWbaj3FYBf6k1Lt2jqRkv9JJUg3Hxav5aHKTEem',toDateTime('2026-10-05 12:51:44'),128317389751),('G1jonmoSEbMJSwEg1AmgDAJq2utmuBSZct8
+5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE	2026-10-06 06:27:57	1.030053312	2026-09-25 13:26:48	0	2026-09-22 22:59:02.000	1
+5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE	2026-10-06 06:27:57	1.030053312	2026-10-05 09:23:52	0.000005	2026-09-22 22:59:02.000	1
+5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE	2026-10-06 06:27:57	1.030053312	2026-10-05 15:24:41	0.940913231	2026-09-22 22:59:02.000	1
+5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE	2026-10-06 06:27:57	1.030053312	2026-10-06 06:28:10	1.030053312	2026-09-22 22:59:02.000	1
+5YX4DjUf4y2q1SpHsKvwWZ8Bfyka2DXzVerWYiJxW6UE	2026-10-06 06:27:57	1.030053312	2026-10-06 08:58:25	1.030286725	2026-09-22 22:59:02.000	1
+

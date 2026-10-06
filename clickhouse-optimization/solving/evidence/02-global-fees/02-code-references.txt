@@ -1,0 +1,42 @@
+Code references for issue 2, all at deployed sha af9b3b44b05186db2997391a9e24e7b6ce1b4baf (git show/grep only), FE trenchers_fe origin/main ea733b0d5 (fetched 2026-10-06).
+Paths relative to crates/st-indexer/src unless stated.
+
+DEFINITION / AMOUNT
+ axiom_fees.rs:11-18             perEvent = meta.fee + counted tips + counted terminal fees + round(routerGross*r), per EVENT
+ axiom_fees.rs:538-543           "router leg is stored GROSS on the trade row and the ratio applied at read time: re-cut later without a backfill" (deliberate design intent vs option (a))
+ axiom_fees.rs:544-555           AXIOM_ROUTER_NET_RATIO_BPS env, default 5000 (env NOT set on prod st-indexerd; deploy env dump 2026-10-06)
+ axiom_fees.rs:562-640           clamp: drop router leg when sol > 0.01 SOL AND gross*10 > sol*9; "every READER that sums the column must apply it too"
+ platform_wallets.rs:199-226     tx_per_event_fee_lamports(_for_trade): card increment = legs of the tx guard, per event
+ registry/mod.rs:35078           curve path: s.global_fees_paid_sol += per_event_for_trade(e.sol_amount_lamports)/1e9 (f64)
+ registry/mod.rs:22006-22060,22101  PumpSwap: fee added only when counts_toward_volume (fully wash-matched legs add NO fee); clamp uses the counted leg lamports, not the row's sol_amount
+ bin/st-indexerd.rs:234-270      row stamping at the one choke point; "Zero outside a transaction guard (the backfills and gap heal ...)"
+ gap_heal.rs:1873-1877, 5295     heal records written with network_fee/tip/router = 0
+ gap_heal.rs:85, 4623, 5101      gRPC replay holds SubscribeUpdateTransactionInfo (legs computable with per_event_legs)
+ gap_heal.rs:1813-1815, 10272    block walk reads RPC JSON getTransaction (legs computable only with a JSON variant: INFERRED)
+ trade_backfill.rs:4084-4131     exec_fee SQL (LIMIT 1 BY signature,event_index preferring stamped copy; clamp; ratio literal)
+ git log axiom_fees.rs / platform_wallets.rs since 09-16: leg semantics unchanged after 2026-09-18 (later commits add axiom_tip fields only: 869eed6be, aa46ac819)
+
+COVERAGE
+ registry/mod.rs:3370-3374       FEE_LEGS_CUTOVER_UNIX = 2026-09-16 00:00Z
+ registry/mod.rs:3376-3411       grace 60 s; global_fees_counted_from; global_fees_since_for
+ registry/mod.rs:4127-4170       global_fees_since doc: pool_born = migrated_at when migration_anchored (main POOL birth), else created_at
+ registry/mod.rs:4965-4987       proven_main_pool_birth / derive_global_fees_since: a migrated card witnessed at migration but not at create reads since=None ("whole life") although its curve-phase fees were never counted
+ registry/mod.rs:3520-3547       seen_create / history_complete: process-local; history_complete flips on trade walk reaching genesis (walker rows carry zero legs => NOT a fee-coverage signal)
+
+DURABLE / RESTORE
+ registry/mod.rs:19450-19530     restore_from_durable_image: Global Fees Paid raised to the merged image figure, never lowered
+ registry/mod.rs:15940-16045     reconcile_global_fees_paid_sol raise-only
+ token_card.rs:601-661           no image trigger on fee change or reconcile raise
+
+MINT_DAILY
+ mint_daily.rs:264-268,279-313,330-358  readers use sum(), min(min_slot), max(max_slot), argMin/argMaxMerge
+ mint_daily.rs:960-985           day-identity gate compares sum(trades) per day to system.parts rows (fee-only rows with trades=0 do not disturb it)
+ rollup_repair.rs:59-60,339-375  cell rewrite = lightweight DELETE (lightweight_deletes_sync=2) + INSERT of aggregate states
+
+CONSUMERS (raise-only merges that block a downward correction)
+ terminal/rooms.rs:2336-2344     room actor: last_global_fees_paid_sol = prev.max(fee)
+ trenchers_fe src/lib/token-view-patch.ts:151, 238   maxFee(prev, frame) for global_fees_paid_sol
+ trenchers_fe src/lib/global-fees.ts:34-47           null/absent global_fees_paid_sol FALLS BACK to total_fees_sol (venue fees)
+ st-common/src/signals.rs:491-492  bot wire f64 #[serde(default)]
+ st-sniper/src/bot_decision.rs:1309-1352  gate: <=0/NaN -> "unknown" fails; < floor fails; >= floor passes
+ (full consumer list: ../../../evidence/2026-10-05-R1R2/fees/20-consumers-code-trace.txt, still valid at the same sha)

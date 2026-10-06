@@ -8,6 +8,8 @@ Labels: **MEASURED**, **INFERRED**, **PROPOSED**, **ESTIMATE**, **UNKNOWN**.
 
 ---
 
+> **2026-10-06: superseded by `../solving/02-global-fees-paid.md` (Linear TRE-6078),** which corrects five points (zero-leg rows ~15,000/day; gate on a confirmed-only amount; "complete" wrong for tokens first seen at migration; maximum-merges in room and frontend; no hole-free start day).
+
 ## 0. The answer in one page
 
 **The path, end to end:**

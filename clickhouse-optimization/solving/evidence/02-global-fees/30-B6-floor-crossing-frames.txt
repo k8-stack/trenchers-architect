@@ -1,0 +1,7 @@
+-- LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-06T09:44:04Z: EXPLAIN ESTIMATE SELECT count() FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed'
+
+-- LAB SQL (clickhouse-lab-0, user lab_ro) @ 2026-10-06T09:44:06Z: SELECT cls, count() frames, countIf(f>=1.5 AND pf<1.5) cross_1_5, countIf(f>=2 AND pf<2) cross_2, countIf(f>=2.5 AND pf<2.5) cross_2_5, countIf(f>=4 AND pf<4) cross_4, round(quantileExact(0.5)(d)*1e9) p50_fill_fee_lamports, round(quantileExact(0.99)(d)*1e9) p99_fill_fee_lamports, round(max(d),4) max_fill_fee_sol FROM (SELECT multiIf(phase='migrated' AND migration_witnessed=1, 'migration-eligible (witnessed)', phase!='migrated' AND seen_create=1, 'launch-eligible (seen_create)', 'not bot-enterable') cls, global_fees_paid_sol f, lagInFrame(global_fees_paid_sol,1,-1.) OVER w pf, lagInFrame(writer_epoch,1,0) OVER w pep, writer_epoch ep, f - pf d FROM pulse.signals_frames WHERE toYYYYMMDD(ts)=20261004 AND provenance='observed' AND has_trade=1 WINDOW w AS (PARTITION BY mint ORDER BY seq ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) WHERE pf >= 0 AND ep = pep AND d >= 0 GROUP BY cls ORDER BY cls
+launch-eligible (seen_create)	3949068	1115	851	651	296	95000	21005000	24.1
+migration-eligible (witnessed)	5089330	143	154	174	211	29737	16852146	50.9277
+not bot-enterable	2781401	94	82	72	56	15000	13105000	409.5311
+

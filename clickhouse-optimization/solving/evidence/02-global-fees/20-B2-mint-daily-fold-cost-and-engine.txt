@@ -1,0 +1,63 @@
+-- SQL @ 2026-10-06T09:42:21Z: SELECT column, formatReadableSize(sum(column_data_compressed_bytes)) comp, formatReadableSize(sum(column_data_uncompressed_bytes)) uncomp, sum(column_data_uncompressed_bytes) u_bytes, sum(rows) rows FROM system.parts_columns WHERE database='pulse' AND table='trades' AND active AND partition >= '20260918' GROUP BY column HAVING column IN ('mint','block_time','sol_amount_lamports','network_fee_lamports','counted_tip_lamports','router_fee_gross_lamports','signature','event_index','slot') ORDER BY u_bytes DESC
+signature	28.92 GiB	28.91 GiB	31036768540	349746719
+mint	2.75 GiB	14.61 GiB	15686766901	349746719
+slot	54.58 MiB	2.60 GiB	2795944200	349746719
+block_time	50.12 MiB	2.60 GiB	2795944200	349746719
+sol_amount_lamports	1.90 GiB	2.60 GiB	2795944200	349746719
+network_fee_lamports	932.71 MiB	2.60 GiB	2792340342	349746719
+counted_tip_lamports	278.62 MiB	2.60 GiB	2786539794	349746719
+router_fee_gross_lamports	193.39 MiB	2.34 GiB	2516971969	349746719
+event_index	340.08 MiB	1.30 GiB	1396243706	349746719
+
+-- SQL @ 2026-10-06T09:42:22Z: SELECT partition >= '20260918' p, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk, groupUniqArray(disk_name) disks FROM system.parts WHERE database='pulse' AND table='trades' AND active GROUP BY p
+0	1527	1532919990	243.07 GiB	['blob','default']
+1	139	349746719	65.39 GiB	['default']
+
+-- SQL @ 2026-10-06T09:42:24Z: EXPLAIN ESTIMATE SELECT mint, toDate(block_time) day, sum(network_fee_lamports+counted_tip_lamports) FROM pulse.trades WHERE block_time >= '2026-09-18 00:00:00' GROUP BY mint, day
+pulse	trades	140	349747740	44725
+
+-- SQL @ 2026-10-06T09:42:26Z: SELECT column, formatReadableSize(sum(column_data_compressed_bytes)) comp, formatReadableSize(sum(column_data_uncompressed_bytes)) uncomp FROM system.parts_columns WHERE database='pulse' AND table='mint_daily' AND active GROUP BY column ORDER BY sum(column_data_compressed_bytes) DESC
+last_sig	675.26 MiB	717.79 MiB
+first_sig	675.22 MiB	717.87 MiB
+mint	214.96 MiB	304.75 MiB
+first_time	89.61 MiB	149.25 MiB
+vol_lamports	41.96 MiB	54.27 MiB
+fees_lamports	33.23 MiB	54.27 MiB
+min_slot	32.48 MiB	54.27 MiB
+max_slot	32.42 MiB	54.27 MiB
+trades	19.52 MiB	54.27 MiB
+sells	18.53 MiB	54.27 MiB
+buys	18.15 MiB	54.27 MiB
+day	8.79 MiB	13.57 MiB
+
+-- SQL @ 2026-10-06T09:42:28Z: SELECT partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk FROM system.parts WHERE database='pulse' AND table='mint_daily' AND active GROUP BY partition ORDER BY partition
+202408	1	1	1.43 KiB
+202502	1	1	1.43 KiB
+202505	1	125	34.60 KiB
+202506	1	572	151.31 KiB
+202507	1	465	124.07 KiB
+202508	1	343	88.94 KiB
+202509	1	366	96.02 KiB
+202510	1	235	61.12 KiB
+202511	2	637	167.71 KiB
+202512	1	786	207.91 KiB
+202601	1	439	115.44 KiB
+202602	1	916	242.22 KiB
+202603	2	1021	269.24 KiB
+202604	2	1287	337.36 KiB
+202605	2	2680	693.55 KiB
+202606	3	659893	170.49 MiB
+202607	2	1305371	337.99 MiB
+202608	7	2431308	624.72 MiB
+202609	9	2229686	594.34 MiB
+202610	6	523303	142.49 MiB
+
+-- SQL @ 2026-10-06T09:43:28Z: SELECT argMinMerge(x) AS merged_sig, finalizeAggregation(any(y)) AS default_state_final FROM (SELECT arrayJoin([defaultValueOfTypeName('AggregateFunction(argMin, String, Tuple(UInt64, Int32))'), argMinState('realSig', (toUInt64(5), toInt32(1)))]) AS x, defaultValueOfTypeName('AggregateFunction(argMin, String, Tuple(UInt64, Int32))') AS y)
+realSig	
+
+-- SQL @ 2026-10-06T09:43:30Z: SELECT min(m) min_with_default_row, max(m) max_with_default_row, sum(s) FROM (SELECT arrayJoin([(toUInt64(453000000), toUInt64(10)), (toUInt64(0), toUInt64(0))]) AS t, tupleElement(t,1) m, tupleElement(t,2) s)
+0	453000000	10
+
+-- SQL @ 2026-10-06T09:43:31Z: SELECT version()
+24.8.14.39
+
