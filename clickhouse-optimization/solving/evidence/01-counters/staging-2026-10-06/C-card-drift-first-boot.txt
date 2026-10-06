@@ -1,0 +1,25 @@
+# staging st-indexerd 6b4c45c3b, CARD_COUNTERS_EXACT=1, 2026-10-06T14:06:31Z, metrics :8092 (non-zero st_indexer_card_counters_*)
+# formula_drift direction: up = exact value > the card's old value (card was UNDER), down = card was OVER (exact_counters.rs:1460-1466)
+st_indexer_card_counters_base_reads_total{outcome="gate_closed",trigger="bulk_absent"} 1
+st_indexer_card_counters_base_reads_total{outcome="query_error",trigger="boot_bulk"} 1
+st_indexer_card_counters_base_reads_total{outcome="served",trigger="appear"} 6
+st_indexer_card_counters_base_reads_total{outcome="served",trigger="boot_bulk"} 488817
+st_indexer_card_counters_base_reads_total{outcome="served",trigger="rebase"} 5
+st_indexer_card_counters_base_reads_total{outcome="zero_unproven",trigger="bulk_absent"} 7339
+st_indexer_card_counters_boot_bulk_read_rows 488817
+st_indexer_card_counters_boot_bulk_read_seconds 50.501227523
+st_indexer_card_counters_cards{state="pending"} 51198
+st_indexer_card_counters_cards{state="ready"} 488989
+st_indexer_card_counters_committed_rows_total 51807
+st_indexer_card_counters_formula_drift_total{direction="down",field="buy_count"} 1757
+st_indexer_card_counters_formula_drift_total{direction="down",field="sell_count"} 1872
+st_indexer_card_counters_formula_drift_total{direction="down",field="total_fees_sol"} 16447
+st_indexer_card_counters_formula_drift_total{direction="down",field="total_volume_sol"} 2814
+st_indexer_card_counters_formula_drift_total{direction="down",field="tx_count"} 2704
+st_indexer_card_counters_formula_drift_total{direction="up",field="buy_count"} 64372
+st_indexer_card_counters_formula_drift_total{direction="up",field="sell_count"} 76301
+st_indexer_card_counters_formula_drift_total{direction="up",field="total_fees_sol"} 72093
+st_indexer_card_counters_formula_drift_total{direction="up",field="total_volume_sol"} 78470
+st_indexer_card_counters_formula_drift_total{direction="up",field="tx_count"} 106674
+st_indexer_card_counters_overlay_entries 528
+st_indexer_card_counters_rebase_total{reason="ambiguous_cut"} 1
