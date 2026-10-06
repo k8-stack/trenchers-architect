@@ -158,9 +158,21 @@ Helius LaserStream (Processed)
 - Verdicts: `Confirmed`, `Abandoned(Dead)`, `Abandoned(SkippedByFinalized)`, `Unknown(OutOfWindow)`, `Unknown(CoverageGap)`, `Pending`. Unknown is never guessed into Abandoned. Abandoned slots are broadcast (`slot_status.rs:720`, `subscribe_abandoned`) for a card retraction (issue 1 part C, not built).
 - **Gate** (`CH_CONFIRMED_GATE`, default off, needs the feed): the first door of the writer's trade arm. A row passes, is held per slot, or is dropped. Stream lanes (live, pool poll, restart replay, gap heal, untagged) are always gated; RPC lanes pass at or below finalized. Keeps the frontier, slot ledger, flush barrier and shutdown invariants (`docs/architecture/st-indexerd.md`, "Confirmation gate").
 - **Fail-open by design:** an unhealthy feed (disconnected or no confirmed advance for 10 s), the 30 s age cap, the 200,000-row cap, a coverage gap and shutdown all **release** held rows. Each is counted in `st_indexer_confirmed_gate_rows_total{lane,outcome}`. In those cases phantoms can still be stored.
-- Staging manifest on the branch sets `ST_SLOT_STATUS=1`, `CH_CONFIRMED_GATE=0` (a dated paid-RPC exception until 2026-10-13). **Staging does not run it yet:** staging `st-indexerd` image is `3f155be75`, without either flag (MEASURED 2026-10-06 11:12Z). Staging ingests prod's tee (`ST_INGEST_SOURCE=tee`), so it sees the same phantoms.
+- **Staging cannot run the feed.** Anand 2026-10-06: no Helius spend on staging. The branch manifest now sets `ST_SLOT_STATUS=0` and `CH_CONFIRMED_GATE=0` and drops the paid-RPC exception (MEASURED, `d31636620`, `k8s/staging/apps/st-indexerd.yaml:585-586`). Staging ingests prod's tee (`ST_INGEST_SOURCE=tee`), so it sees the same phantoms, but it cannot judge them. Staging image was `3f155be75` (11:12Z).
 
 What part A does **not** cover: the live path (card, users, bots); leaks through its fail-open paths; the rows already stored; the false J7 signal; streams B and T.
+
+### 4.2 Gaps found in parts A and B (review 2026-10-06, `evidence/03-phantom-trades/60-part-a-b-gap-review.txt`)
+
+| # | Gap | Label | Effect | Closed by |
+|---|---|---|---|---|
+| G1 | **Part B keeps the phantom.** B's canonical rule (shared with `rollup_repair`'s cell rewrite) keeps one row per `(mint, signature, event_index)`, the **lowest slot** (`counters_reconcile.rs:33-46`, `:743-778`). In 1,640 of 1,831 twins (89.6 %) the phantom is the lower slot. Pure phantoms have a unique key and are kept | MEASURED (code + evidence files) | run on today's data, B certifies phantoms into `mint_daily` instead of removing them; a twin is counted once, but at the fake price and amount | B may only declare a day exact after that day's `pulse.trades` has no abandoned-slot rows (Phase 5 runs first per day), or B takes the abandoned-slot list as an input |
+| G2 | **Out-of-window rows pass ungated.** A row older than the tracker window (8,192 slots, ~37 min at 268 ms) is `Unknown(OutOfWindow)` and passed as "long final", on stream lanes too (`slot_status.rs:110-113`, `:553-554`; `confirmed_gate.rs:25`) | MEASURED (code); size UNKNOWN | a gap-heal PROCESSED replay of an old range, or a restart replay after > ~37 min down, can store phantoms | Phase 5 backstop; and count the outcome per lane (`passthrough_final` on a stream lane) so the size is known |
+| G3 | **Fail-open releases** (feed unhealthy, 30 s age cap, 200,000-row cap, coverage gap, shutdown) | MEASURED (code, by design) | phantoms stored, each counted by outcome | Phase 5 backstop must correct them; Phase 2 proof needs `released_*` near 0 |
+| G4 | **No door rule.** With the gate on, a released (fail-open) phantom still meets the door first and the door still keeps the first copy | INFERRED | the 46 % wrong-copy case survives on every leak | option E door rule (Phase 2) |
+| G5 | **Abandoned broadcast is best effort:** "a verdict that only becomes decidable later is answered but not broadcast" (`docs/architecture/st-indexerd.md:67536-67538`) | MEASURED (doc on branch) | a live retraction built only on `subscribe_abandoned` can miss slots | Phase 3: the retraction source must be complete (re-check pending pushed slots on every watermark move) |
+| G6 | **Part C's handling of abandoned slots not read.** Part C (`e7b3b6ec1`, `b88b6575d`) is not in this clone's refs, and the issue 1 clone is off limits here | UNKNOWN | whether the overlay ever evicts a fill whose row the gate dropped | read part C once it is on `origin` here |
+| G7 | **The feed cannot be measured anywhere yet** (staging: no Helius spend) | MEASURED | X1, X2, X3 have no venue | only production, feed only, needs Anand's go (§7 Phase 1) |
 
 ---
 
@@ -225,10 +237,10 @@ Each phase: change, components, proof, validation, rollback, dependency.
 
 ### Phase 1 · Experiment X1: slot-status completeness on the real stream (feed only)
 
-- **Change:** deploy `feat/counters-exact` part A to staging with `ST_SLOT_STATUS=1`, `CH_CONFIRMED_GATE=0` (the branch's staging manifest already says so; needs the owner's approval of the dated paid-RPC exception). Then the same in production (feed only) for 24 h, because staging's own Helius subscription sees the same chain and prod is where the gate will run.
+- **Change (revised 2026-10-06):** staging is ruled out (no Helius spend on staging, §4.1). The only venue is production, feed only: `ST_SLOT_STATUS=1`, `CH_CONFIRMED_GATE=0`, for 24 h. The feed only observes; it changes no row, card or frame. It needs part A in a production image, which is issue 1's deploy decision.
 - **Proof (from the feed's own series):** per slot, which statuses arrive (`st_indexer_slot_status_updates_total{status}`); `_slots_confirmed_total{via}`; `_slots_never_confirmed_total{outcome}`; `_status_missing_total`; `_coverage_gaps_total`; processed → confirmed delay `_delay_ms`. Cross-check against public RPC `getBlocks` over the same 24 h: **every abandoned slot must be judged `Abandoned`, every produced slot `Confirmed`, `Unknown` only during disconnects.** The 114 abandoned-with-data slots per 5.6 days give ~20 positive cases a day.
 - **Cost:** ESTIMATE < 2,000 credits/day; no ClickHouse change.
-- **Rollback:** unset the flag. **Depends on:** Anand's approval of the paid window; part A merged to the deploy branch.
+- **Rollback:** unset the flag. **Depends on:** Anand's go for a production feed-only run; part A in the production image (issue 1).
 
 ### Phase 2 · Gate on (durable path)
 
@@ -280,7 +292,7 @@ Phase 0 ──► Phase 1 (X1) ──► Phase 2 gate ──┬─► Phase 3 li
 
 | # | Question | Experiment | Where | Cost |
 |---|---|---|---|---|
-| **X1** | Does LaserStream send CONFIRMED / DEAD / FINALIZED for every slot, how fast, and does the tracker judge every abandoned slot correctly? | Phase 1: part A feed only, 24 h; compare verdicts with `getBlocks` | staging, then prod (feed only); needs the Helius key and the paid-window approval | < 2,000 credits/day (ESTIMATE) |
+| **X1** | Does LaserStream send CONFIRMED / DEAD / FINALIZED for every slot, how fast, and does the tracker judge every abandoned slot correctly? | Phase 1: part A feed only, 24 h; compare verdicts with `getBlocks` | production, feed only (staging has no Helius); needs Anand's go | < 2,000 credits/day (ESTIMATE) |
 | X2 | Gate behaviour under load and failure | staging with the gate on: kill the feed, stall it, restart the pod; check `released_*` counts, frontier, J1, shutdown | staging | hours |
 | X3 | Gate hold time and its effect on durable lag | `_held_age_ms` p50/p99, writer commit lag before and after | staging, then prod | none |
 | X4 | Delivery delay of a CONFIRMED-commitment subscription (only for option F1 and P1) | one-hour parallel subscription of one venue program at CONFIRMED; compare first-seen times with stream A | small script with the Helius key | proportional to that venue's bytes (`st_stream_a_venue_bytes_total`) |
@@ -302,6 +314,8 @@ Phase 0 ──► Phase 1 (X1) ──► Phase 2 gate ──┬─► Phase 3 li
 | U6 | Total historical phantoms and twins | two windows measured (5.6 d; 28.5 h on 09-09/10) | X6 |
 | U7 | Whether `trader_pnl_daily` has a cell rewrite path | `trader_pnl_backfill_ledger` exists with 0 rows | read the code before Phase 5 |
 | U8 | Alpenglow: slot statuses and commitment change when it activates | not active on mainnet (finalized still ~30 slots behind) | re-check the tracker's verdict mapping before activation; the parent-walk fallback still applies |
+| U10 | Size of the out-of-window leak (G2): how often a stream lane writes a slot older than ~37 min | code only | gap-heal / restart-replay row counts by slot age in Prometheus (`heal_inserted_rows_total`) plus T7 forward; then the gate's per-lane `passthrough_final` |
+| U11 | Whether part C evicts a fill the gate dropped (G6) | part C not readable here | read part C on `origin` |
 | U9 | Chain catch-up re-applying history after a phantom `last_signature` | inferred from code only | `st_indexer_registry_out_of_order_fills_total{source="non_live"}` and catch-up RPC calls per walk; disappears with Phase 3's confirmed-only anchor |
 
 ---
@@ -353,4 +367,5 @@ Not product decisions (decided by evidence here): gate on confirmed at the write
 - 2026-09-28/29: F-160: both copies of a fork pair stored; the door keeps the fork copy.
 - 2026-10-03: PR #3037: the 400 ms BlockMeta hold was rejected by Anand (latency); the Clock-sysvar slot clock replaced it. This plan does not hold the live path; it holds only durable writes.
 - 2026-10-06: issue 1 research: gate feasible, door keeps the wrong copy (40-row sample); part A built on `feat/counters-exact`, flag-off.
+- 2026-10-06 (later): review of parts A and B against this issue: B's canonical rule keeps the phantom in ~90 % of twins and every pure phantom (G1); out-of-window rows pass ungated (G2); abandoned broadcast is best effort (G5); staging cannot run the feed (G7). Phase 1 venue revised to production feed-only.
 - 2026-10-06: this issue: full blast radius measured; door wrong-copy rate measured on every pair (46 % by transaction); twins re-measured (~340/day, not 70 to 130); 88 real trades lost behind fake copies; J7's phantom leg shown false; bot impact 6 paper, 0 live; plan in six phases.
