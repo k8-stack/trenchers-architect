@@ -1,0 +1,19 @@
+# Re-check of "the database is ~3 s behind because it saves every 5 s" (2026-10-06, prod Prometheus, read-only)
+## Config and code
+prod st-indexerd image af9b3b44b; env CH_WRITER_MAX_BATCH_AGE_MS=5000 (code default 1000, clickhouse.rs:904-921; raised to cut parts/h 35,844 -> 14,426 on ft-1)
+flush rule clickhouse.rs:17057-17058: flush when rows >= batch_size OR batch opened >= max_age (age counted from the batch's first row)
+## Flushes of pulse.trades, 1 h: reason=age 0.20/s (one every 5 s), barrier 0.018/s, rows 0, old_partition 0
+## st_indexer_ch_ingest_freshness_seconds (row block_time -> INSERT commit), live lane
+quantiles 1h: p50 3.7 s, p90 7.95 s, p99 9.8 s ; 24h: p50 3.6 s, p90 7.8 s, p99 9.8 s
+cumulative share 1h: <=1 s 0.7 %, <=2 s 15.6 %, <=3 s 36.2 %, <=5 s 75.6 %, <=10 s 100 %
+caveats: buckets are coarse (3 -> 5 -> 10 s), so quantiles are interpolated; block_time is whole seconds, so each
+value can read up to ~1 s high (about 0.5 s on average).
+gap_heal lane p50 1,050 s (repair re-inserts, expected).
+## Where the delay comes from (1 h)
+block -> our handler (st_indexer_ingest_lag_ms): p50 0.91 s, p90 2.14 s
++ wait in the writer batch: 0 to 5 s (about 2.5 s on average)
++ INSERT round trip
+=> median ~3.5 s (3.1 to 3.7 s allowing for the whole-second block_time), 1 in 4 rows more than 5 s, max ~10 s.
+## Verdict on the claim
+"saves once every 5 seconds": TRUE (MEASURED). "~3 s behind": slightly low; median ~3.5 s, p90 ~8 s, p99 ~10 s.
+The 5 s batch is the larger part; ~1 s is the stream itself.

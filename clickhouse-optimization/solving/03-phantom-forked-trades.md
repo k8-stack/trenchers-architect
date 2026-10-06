@@ -227,7 +227,7 @@ Upgrade T7 from "count" to "count and correct":
 
 | Fact | Value | Source |
 |---|---|---|
-| Trade row: block → ClickHouse commit today | p50 ~3 s, 77 % ≤ 5 s, 99.8 % ≤ 10 s (block_time is whole seconds, ±1 s) | `st_indexer_ch_ingest_freshness_seconds`, 24 h |
+| Trade row: block → ClickHouse commit today | p50 ~3.6 s, p90 ~7.8 s, p99 ~9.8 s; 76 % ≤ 5 s (coarse buckets; block_time is whole seconds, so up to ~1 s high). Made of ~0.9 s block → handler (p50) + 0 to 5 s batch wait + insert (re-checked 2026-10-06, `73-…`) | `st_indexer_ch_ingest_freshness_seconds`, 1 h and 24 h |
 | Why | the live trade batch is flushed **only by age**: one flush every 5 s (`reason=age` 0.20/s, `reason=rows` ~0), so every row already waits 0 to 5 s in RAM | `st_indexer_ch_flushes_total{table="trades"}`; `clickhouse.rs:19256-19272` |
 | Block → confirmed on the network | from block complete: p50 151 ms, p99 319 ms, max 1,050 ms; from first shred: p50 390 ms, p99 632 ms, max 1,130 ms; 3,403 of 3,403 blocks confirmed | public RPC `slotsUpdatesSubscribe`, 15 min + 2 min |
 | Who waits for a durable trade | only background repair lanes (`gap_heal.rs:3206`, `shed_redrive.rs:1610`, `trade_backfill.rs:8016`) | code `af9b3b44b` |
@@ -235,7 +235,7 @@ Upgrade T7 from "count" to "count and correct":
 | Live chart, tape, top traders | chart and tape fill unflushed seconds from RAM and WS (`http_server.rs:885-930`, `:3103-3140`; FE `trenchers-datafeed.ts:5376`, `use-trades.ts:92`); top traders refetch at most every 20 s | code |
 | Where +0.5 s is visible | chart bubbles (`marks.rs:930`, ClickHouse only, 10 s cache) may appear one refresh later; own "avg entry" line (`trades?trader=`, ClickHouse only) may wait one more 15 to 30 s poll. Both already lag today because the store is 2 to 10 s behind | code, INFERRED effect |
 
-**Result:** the gate adds about the confirmation time, ~0.15 to 0.6 s (ESTIMATE; our own stream's slot-status delivery is UNKNOWN until X1), to the database copy only: p50 ~3 s → ~3.4 s. Screens and bots keep processed speed. The alternative that does add latency everywhere is a confirmed-commitment stream (F1: "~1-13 s of uniform delivery lag to every event", `laser.rs:1016-1019`); it is not used.
+**Result:** the gate adds about the confirmation time, ~0.15 to 0.6 s (ESTIMATE; our own stream's slot-status delivery is UNKNOWN until X1), to the database copy only: p50 ~3.6 s → ~4 s. Screens and bots keep processed speed. The alternative that does add latency everywhere is a confirmed-commitment stream (F1: "~1-13 s of uniform delivery lag to every event", `laser.rs:1016-1019`); it is not used.
 
 ### 6.5 The chosen method, complete (PROPOSED)
 
