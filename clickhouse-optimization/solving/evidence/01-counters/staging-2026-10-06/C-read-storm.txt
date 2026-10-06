@@ -1,0 +1,14 @@
+# C read storm on staging after CARD_COUNTERS_EXACT=1 (deploy 3), 2026-10-06T18:28:46Z
+SELECT toStartOfFifteenMinutes(event_time) t, count() q, uniqExact(extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]{32,44})''')) mints, formatReadableSize(sum(read_bytes)) rb, round(avg(read_rows)) avg_rows FROM system.query_log WHERE event_date=today() AND event_time >= '2026-10-06 14:00:00' AND type='QueryFinish' AND log_comment LIKE '%shape=mint_daily_counters%' GROUP BY t ORDER BY t
+2026-10-06 14:00:00	40568	40553	204.54 GiB	101348
+2026-10-06 14:15:00	63559	51557	310.01 GiB	98845
+2026-10-06 14:30:00	66680	51267	331.83 GiB	100897
+2026-10-06 14:45:00	68369	51274	339.27 GiB	100620
+2026-10-06 15:00:00	17530	17506	84.13 GiB	97388
+2026-10-06 15:15:00	321	265	1.71 GiB	103763
+2026-10-06 15:30:00	59170	42320	299.90 GiB	102572
+2026-10-06 15:45:00	68669	50731	351.08 GiB	103552
+2026-10-06 16:00:00	66386	50374	343.59 GiB	104913
+2026-10-06 16:15:00	57950	49647	204.89 GiB	71626
+2026-10-06 16:30:00	304	226	1.02 GiB	63103
+# base read outcomes and rollup door reasons since boot (metrics :8092, 18:3x UTC): zero_unproven retry 403682 / appear 50066 / bulk_absent 51136; gate_closed retry 288884 / appear 94838; served boot_bulk 488817 / appear 3702 / rebase 622 / retry 279; query_error boot_bulk 1 / retry 8. rollup_answer counters_without_fees: zero_uncovered_day 504440, gate_closed 383858, zero_unanchored 444, ok 4606. cards: ready 506702, pending 41834, fallback 11715.
