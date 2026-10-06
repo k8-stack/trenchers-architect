@@ -38,6 +38,7 @@ Window: finalized slots 452,079,458..453,879,458 = 2026-09-30 20:21:21Z .. 2026-
 | 50-lab-signals-frames.txt | bot signal frames in abandoned slots (4,474) |
 | 51-pg-bot-trades-phantom-trigger.txt | bot_trades with trigger_slot in an abandoned slot (6 paper sells, 0 live) |
 | 52-lab-and-chain-notes.txt | slot-time arithmetic |
+| 60-part-a-b-gap-review.txt | review of parts A and B: staging flags off, OutOfWindow passthrough, best-effort broadcast, B keeps the lower-slot copy (phantom in 1,640 of 1,831 twins) |
 
 ## Code references (read-only)
 - `af9b3b44b`: laser.rs:1016-1020 (Processed default), :1954-2010 (request, no slots filter); st-indexerd.rs:24133-24148 (signals:trades bridge), :27342/:27473 (streams B/T commitment); gap_heal.rs:5077 (replay Processed); persistence/clickhouse.rs:16249/:16260 (door window 15 min / 400k), :16634-16637, :16860-16867 (fork reinclusion keeps first copy), :16820-16823 (promised getSignatureStatuses repair, not implemented), :14598-14747 (TradeRow, no finality column), :19256-19272 (live flush); consistency_jobs.rs:1118-1280 (T7); recount.rs:14-47, :395-441 (J7); slot_ledger.rs:2421-2427 (J1 verdict); candle_repair.rs:124-131, :2916-2920; registry/mod.rs:15768-15781 (raise-only counters); chain_catchup.rs:1597-1603 (until anchor).

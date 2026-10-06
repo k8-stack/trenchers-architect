@@ -1,0 +1,31 @@
+# Issue 3: review of issue 1 parts A and B against this issue's target (2026-10-06, read-only)
+# Code read with: git -C /home/anand/TrenchersAI/solana-terminal show origin/feat/counters-exact:<path>
+# Local remote-tracking ref: origin/feat/counters-exact = d31636620 (2026-10-06 16:38 +0530). Part C commits
+# (e7b3b6ec1, b88b6575d) are NOT in this clone's refs (git cat-file: not a valid object); part C was not read
+# (the issue 1 clone is off limits for this issue). No fetch was run.
+
+## Staging manifest at d31636620 (k8s/staging/apps/st-indexerd.yaml:585-586)
+ST_SLOT_STATUS "0", CH_CONFIRMED_GATE "0"   (commit: "zero Helius spend on staging; drop the dated paid-RPC exception")
+=> Phase 1 / X1 cannot run on staging. Only venue left on this branch: production, feed only. (issue 1 §11 open point)
+
+## Gate verdict table (confirmed_gate.rs:18-26) and tracker window (slot_status.rs:110-113, :550-558)
+Confirmed -> released; Abandoned -> dropped; Pending -> held;
+Unknown(OutOfWindow) -> PASSED as "long final" (slot older than highest_seen - 8192; ~37 min at 268 ms/slot)
+Unknown(CoverageGap) -> passed (released_unknown)
+Stream lanes are always gated, but an OutOfWindow row on a stream lane (gap-heal PROCESSED replay of an
+old range, restart replay after > ~37 min down) is passed without any verdict. INFERRED leak path; size UNKNOWN.
+
+## Abandoned broadcast (docs/architecture/st-indexerd.md:67536-67538)
+"best effort: a verdict that only becomes decidable later is answered but not broadcast"
+=> a live retraction driven only by subscribe_abandoned can miss slots. INFERRED gap for Phase 3.
+
+## Part B canonical rule (counters_reconcile.rs:33-46, :743-778; shared with rollup_repair rewrite)
+one row per (mint, signature, event_index): the FIRST in ORDER BY slot  => the LOWER slot copy wins.
+No input about abandoned slots. Pure phantoms (unique key) are counted as canonical.
+
+## Which slot is lower in a twin pair (local files only, no prod read)
+python over 32-phantom-rows.tsv, 33-twins-of-phantoms.tsv, 30-skipped-slots-public-rpc.json:
+twin signatures 1,831: canonical copy at a HIGHER slot than the phantom 1,640 (89.6 %); at a lower slot 191.
+=> MEASURED (from stored evidence): part B's rule, and rollup_repair's cell rewrite, keep the PHANTOM copy
+   in ~90 % of twins and keep every pure phantom. Run on today's data, B would "certify" phantoms into
+   mint_daily rather than remove them. B is correct only on days whose pulse.trades has no abandoned-slot rows.
