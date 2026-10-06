@@ -1,6 +1,6 @@
 # Issue 2 · Global Fees Paid: exact, durable, correctable, safe for bots
 
-**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production.
+**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production. 2026-10-06 (later): three more findings (§5, last three bullets) change the dependency on issue 1 (§7) and add experiment X8.
 **Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6078](https://linear.app/trenchersai/issue/TRE-6078/clickhouse-redesign-issue-2-global-fees-paid-exact-durable-correctable) (blocked in part by TRE-6074, issue 1)
 **This file is self-contained.** A new session needs only this file and `evidence/02-global-fees/` (start at `00-INDEX.md`: every query, code line and source). The rules for working on it are in §10. It depends on issue 1 (`01-counters-exact-and-cheap.md`) only where §7 says so.
 
@@ -123,6 +123,9 @@ Why it costs so much and still is not exact:
 - **The heal replay lane can stamp legs cheaply.** It holds the gRPC transaction info (`gap_heal.rs:4623, 5101`). Block walk and catch-up read RPC JSON and need a JSON version of the leg extractor (INFERRED: the data is present).
 - **The bot rule needs one adjustment.** "A tracked amount is an exact lower bound" fails slightly while the card includes unconfirmed fills. ESTIMATE: 0.01 to 0.05 wrong passes a day across all floors, each overstated by at most ~0.02 SOL. The fix is free: the card already knows which fills are durable, so the frame can carry a **confirmed-only** amount and the gate uses that. Cost: one `u64` field and at most one confirmation delay (0.4 to 1 s).
 - **Waiting is never unsafe:** no sell path uses the gate.
+- **A merge can replace a stamped copy with a zero-leg copy** (`40-…` §1). `pulse.trades` is `ReplacingMergeTree(block_time)` ordered by `(slot, signature, event_index)` (MEASURED, `system.tables`). Two copies of one fill have the same `block_time`, so a merge keeps the last one inserted, whatever its legs. If a repair lane re-inserts a fill already stored with legs, the legs can be lost for good (INFERRED from the engine rule). How often this happens: UNKNOWN, X8. Partial evidence: 0 such keys in the 10-05 deploy-gap hour (`12-…`); 49 duplicate keys of unknown leg mix in one 09-18 hour (`10-…`).
+- **Three paths use three different rules for which duplicate copy counts** (MEASURED, `40-…` §2). `exec_fee` keeps the copy with the largest legs (`trade_backfill.rs:4118-4126`). The cell rewrite (`rollup_repair.rs:394-395`) and issue 1's reconciliation (`counters_reconcile.rs:744-775` on its branch) keep the lowest-slot copy, with no rule on legs between copies at the same slot. The rollup's view sums every copy until a rewrite. Once the fee sum lives in the rollup, all of these must use one rule that never prefers a zero-leg copy.
+- **The cell rewrite resets every column it does not list** (MEASURED, `40-…` §3). It deletes the whole cell, then re-inserts an explicit column list (`rollup_repair.rs:337-342, 371-377`). A new fee column left off that list returns as 0 after each repair: the durable fee would silently drop. Issue 1's part B feeds mismatching cells into this same rewrite and is changing it now, together with migration 0141 on `mint_daily` and the view (branch `feat/counters-exact-reconcile`, `de8528a9c`, not on prod).
 
 ---
 
@@ -146,6 +149,11 @@ Why it costs so much and still is not exact:
 - **tracked since X:** anything else, with X = max(S, the token's first rollup day). If Σ `fee_unstamped_rows` > 0, also flagged **with gaps**.
 
 The live `history_complete` and `seen_create` flags are process-local and are not fee-coverage signals.
+
+### 6.2a Two invariants the rollup columns need (from the last three findings in §5)
+
+- **One copy rule.** Every path that sums the fee (view, reconciliation, cell rewrite, backfill) picks the same copy of a fill, and never a zero-leg copy over one with legs. Either the writer guarantees a stamped fill is never followed by a zero-leg copy, or every dedup orders by `fee_counted_lamports DESC` before taking one copy. X8 says which is needed.
+- **Column-complete rewrite.** The cell rewrite, the reconciliation's sums and the backfill view list the two fee columns, in the same change that adds them.
 
 ### 6.3 Transition (R3)
 
@@ -178,15 +186,20 @@ Gate on the **confirmed** amount: pass iff ≥ floor, otherwise wait; unknown �
 
 ## 7. Order of work, and the dependency on issue 1
 
+Revised 2026-10-06 (later) after the findings at the end of §5. Steps 1 and 2 were "no dependency"; the rollup half of them edits the same code issue 1 part B is changing now.
+
 | Step | Needs issue 1? |
 |---|---|
-| 1. Row column + two rollup columns + heal lane stamps legs | No |
-| 2. Fee-only backfill for days ≥ S | No |
-| 3. **Interim:** replace the `exec_fee` lifetime scan with a point read of the rollup sum (still raise-only): 7.75 TB/day → ~0.1 to 0.4 TB/day (ESTIMATE) | No |
+| 1a. Row column `fee_counted_lamports` on `pulse.trades`, computed at the stamping choke point; heal replay lane stamps legs | No |
+| 1b. Two rollup columns (`fee_counted_lamports`, `fee_unstamped_rows`), with the invariants of §6.2a | **Same change set as part B** (same migration path, view body, cell rewrite and reconciliation sums). Not blocked; must be built with it |
+| 2. Fee-only backfill for days ≥ S, verified by the reconciliation | **Yes**, part B running (it is the verification) |
+| 3. **Interim:** replace the `exec_fee` lifetime scan with a point read of the rollup sum (still raise-only): 7.75 TB/day → ~0.1 to 0.4 TB/day (ESTIMATE) | after 1b and 2 |
 | 4. Coverage fields on the wire | No |
-| 5. Card = durable + deltas + overlay; lowerable; remove maximum-merges in room and frontend | **Yes** (consistent read cut) |
-| 6. Gate on the confirmed amount | **Yes** (confirmation gate) |
+| 5. Card = durable + deltas + overlay; lowerable; remove maximum-merges in room and frontend | **Yes** (part C: consistent read cut) |
+| 6. Gate on the confirmed amount | **Yes** (part A: confirmation gate) |
 | 7. Remove `exec_fee`, writes to `pulse.exec_fee_inflated`, and the 0139 column | after 5 |
+
+Issue 1 state (MEASURED, git, 2026-10-06): part A merged on `feat/counters-exact` (`837d0822e`); part B on `feat/counters-exact-reconcile` (`de8528a9c`, migration 0141); part C building. None on prod.
 
 Until issue 1's confirmation gate ships, rows from abandoned blocks stay counted: ~0.9 SOL of fees a day across all tokens (ESTIMATE).
 
@@ -205,6 +218,7 @@ The rollup's layout (month partitions, large granules) makes the card's point re
 | X5 | Holes before 09-29 are sole copies on every day | one hour per day on prod, ~0.7 M rows each, ~20 queries |
 | X6 | Interim read cost | replay 1,000 card appearances against `mint_daily` with the two extra columns; lab |
 | X7 | Decision delay of gating on the confirmed amount | paper replay of one hour of frames; needs issue 1's experiment E1 (slot-status stream) |
+| X8 | Whether a zero-leg copy is ever inserted for a fill already stored with legs (merge would erase the legs), and so whether §6.2a needs the `DESC` tie-break or a writer guarantee | code read of the writer's dedup doors for the repair lanes; plus bounded prod reads of unmerged duplicate keys with mixed legs, a few hours on several days (~1 M rows each, EXPLAIN first) |
 
 ---
 
@@ -234,3 +248,4 @@ The rollup's layout (month partitions, large granules) makes the card's point re
 
 - 2026-10-01 to 10-05: `exec_fee` mapped in Step 1 (7.8 TB/day); proposals in `../redesign/R1-R2-counters-and-fees.md` §3 and `../redesign/R3-R4-fee-state-and-bots.md`.
 - 2026-10-06: live metrics refreshed. Research corrected five points of the proposal: zero-leg rows are ~15,000/day, not ~400; the lower-bound claim needs a confirmed-only amount; "complete" is wrong for tokens first seen at migration; maximum-merges in the room and frontend block downward corrections; no start day avoids holes, so holes are counted per cell.
+- 2026-10-06 (later): session re-read. Three new findings (`evidence/02-global-fees/40-…`): `pulse.trades` dedups by `block_time`, so a merge can erase legs; three paths use three different duplicate rules; the cell rewrite resets unlisted columns. Added §6.2a and X8; §7 now ties the rollup columns to issue 1 part B, which is being built.

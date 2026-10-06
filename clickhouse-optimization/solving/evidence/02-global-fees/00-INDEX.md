@@ -14,6 +14,7 @@ Prod ClickHouse via `clickhouse-client --readonly 1` (helper `ch.sh`); lab Click
 | `13-B3-card-increment-vs-stored-legs.txt` | Live card increment (lab frame deltas) vs stored legs under today's rules, three 2-minute windows (09-30, 10-01, 10-05): 36,074 / 36,085 (mint, signature) pairs exact to the lamport; 0 stored rows without a frame (37,491 rows) | lab `pulse.signals_frames`, prod `pulse.trades` via `--external` |
 | `20-B2-mint-daily-fold-cost-and-engine.txt` | Column sizes for a one-time fold of days >= 09-18; `mint_daily` columns and partitions; engine test: default AggregateFunction state is neutral, a default `0` in `min_slot` corrupts `min()` | `system.parts_columns`, `system.parts`, constant SELECTs |
 | `30-B6-floor-crossing-frames.txt` | 10-04 frames whose own fill crosses a 1.5 / 2 / 2.5 / 4 SOL floor, by bot-enterable class; per-fill fee p50/p99 | lab `pulse.signals_frames` |
+| `40-dedup-rules-and-cell-rewrite.txt` | `pulse.trades` engine (ReplacingMergeTree(block_time)); the three different "which duplicate copy counts" rules (exec_fee, rollup_repair, issue 1 part B); the cell rewrite's explicit column list; issue 1 branch state and migration 0141 | `system.tables` (metadata), git show at the sha and at `origin/feat/counters-exact-reconcile` |
 | `ch.sh`, `pq.sh`, `lab.sh` | Helpers used | |
 
 External sources:

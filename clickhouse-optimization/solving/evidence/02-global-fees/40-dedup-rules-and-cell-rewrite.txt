@@ -1,0 +1,52 @@
+Issue 2 · dedup rules, cell rewrite coverage, issue 1 branch state (2026-10-06, read-only: system.tables metadata + git show/grep)
+
+######## 1. Engines (prod ClickHouse, metadata only) ########
+-- SQL: SELECT name, engine_full FROM system.tables WHERE database='pulse' AND name IN ('trades','mint_daily') FORMAT Vertical
+mint_daily: AggregatingMergeTree PARTITION BY toYYYYMM(day) ORDER BY (mint, day) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000
+trades:     ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' ...
+
+=> The version column of pulse.trades is block_time. Two copies of one (slot, signature, event_index) have the same block_time,
+   so a merge keeps the LAST INSERTED copy (ClickHouse ReplacingMergeTree rule for equal versions). The fee legs play no part.
+   If a repair lane ever inserts a zero-leg copy of a key already stored stamped, a merge can replace the stamped copy for good.
+   Whether that happens: UNKNOWN (experiment X8). Partial evidence: 10-05 08:00 deploy-gap hour, 0 keys with both a stamped
+   and a zero copy (12-B4); 09-18 13:00 hour sample, 49 duplicate keys, leg mix not measured (10-B3 dup_keys).
+
+-- SQL: SELECT name, create_table_query FROM system.tables WHERE database='pulse' AND engine='MaterializedView' AND create_table_query ILIKE '%mint_daily%'
+mint_daily_mv          : FROM pulse.trades WHERE block_time >= '2026-08-07', GROUP BY mint, day, no dedup (sums every inserted copy)
+mint_daily_backfill_mv : same body, FROM pulse.mint_daily_backfill_null
+Columns written by both: mint, day, min_slot, max_slot, first_sig, first_time, last_sig, trades, buys, sells, vol_lamports, fees_lamports
+
+######## 2. Three different "which copy counts" rules (code at af9b3b44b) ########
+exec_fee (Global Fees Paid today)   trade_backfill.rs:4118-4126
+   ORDER BY signature, event_index, (network_fee + counted_tip + router_gross) DESC, slot  LIMIT 1 BY signature, event_index
+   => keeps the copy with the LARGEST legs (stamped beats zero)
+rollup_repair cell rewrite          rollup_repair.rs:394-395 (also leg query :314-315)
+   ORDER BY slot, signature, event_index  LIMIT 1 BY signature, event_index
+   => keeps the lowest-slot copy; between two copies at the same slot the choice is not defined by the legs
+issue 1 part B reconcile (branch)   counters_reconcile.rs:36-40, 744-775 at origin/feat/counters-exact-reconcile
+   ORDER BY slot, signature, event_index  LIMIT 1 BY mint, signature, event_index ; "Not FINAL"
+   => same rule as rollup_repair
+mint_daily_mv                       (above) => every inserted copy is summed until a rewrite fixes the cell
+
+=> If the fee sum lives in mint_daily and is maintained by the MV + reconcile + rewrite, the rule that decides which copy's
+   fee counts must be one rule, and it must never pick a zero-leg copy over a stamped one. Today two of the three paths
+   could pick the zero copy at the same slot (INFERRED from the ORDER BY; how often UNKNOWN, X8).
+
+######## 3. The cell rewrite resets any column it does not list (code at af9b3b44b) ########
+rollup_repair.rs:337-342  delete_cell_sql: "DELETE FROM pulse.mint_daily WHERE mint = ? AND day = toDate(?)" (WHOLE cell, lightweight_deletes_sync = 2)
+rollup_repair.rs:371-377  reinsert_cell_sql: "INSERT INTO pulse.mint_daily (mint, day, min_slot, max_slot, first_sig, first_time, last_sig,
+                                               trades, buys, sells, vol_lamports, fees_lamports) SELECT ..."
+=> A new mint_daily column that is not in this INSERT list comes back as its DEFAULT (0) after every rewrite.
+   For issue 2 that would silently lower a token's durable fee sum each time its cell is repaired.
+   Issue 1 part B feeds mismatching cells to this same rewrite (01-counters §5.3b, §11), so B and the issue 2 columns
+   must agree on the column list.
+
+######## 4. Issue 1 branch state (git log, read-only) ########
+origin/feat/counters-exact            837d0822e Merge part A: slot-status feed and confirmation gate (TRE-6074)
+origin/feat/counters-exact-reconcile  de8528a9c (5 commits on af9b3b44b): 0141 mint_daily fingerprint "in lockstep", daily reconciliation,
+                                      rollup_repair.rs (177 lines changed), mint_daily_backfill.rs, persistence/clickhouse.rs
+migrations/clickhouse/0141_mint_daily_fingerprint.sql (branch):
+   ALTER TABLE pulse.mint_daily ADD COLUMN IF NOT EXISTS fp SimpleAggregateFunction(sum, UInt64) DEFAULT 0;
+   ALTER TABLE pulse.mint_daily_mv MODIFY QUERY SELECT ... (full MV body re-stated)
+=> Issue 1 is rewriting exactly the pieces issue 2's rollup columns need (mint_daily ALTER, MV MODIFY QUERY, rewrite
+   column list, reconcile sums). Nothing on prod yet.
