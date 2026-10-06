@@ -8,6 +8,12 @@ same image, read from the live pods 2026-09-30 ~06:30Z; indexer up 2026-09-29 23
 ClickHouse: single pod `clickhouse-0`, `clickhouse/clickhouse-server:24.8.14.39`, up since 2026-08-26 07:02Z.
 Paths are under `crates/st-indexer/src/` unless stated.
 
+**Re-checked 2026-10-03 ~14:00Z on prod `9708c2e71`** (all backend pods, deployed 12:49Z; indexer `st-indexerd-7dd66499b7-cw9c7`;
+852 commits after `0450a8009`). Sections below cite `0450a8009` unless a 10-03 note says otherwise. Results: writer healthy (0 failed
+inserts, 0 failed sends, 0 probe failures); F-041 filters hold (non-live unjudged 0); `trades` 20261001-03 0 unmerged duplicates;
+**F-153 fixed from the cutover** (LaunchLab band 0 = 0 since 10-01); **F-156 partly fixed** (backfill part by #3030; 23 live
+create/graduate sites unchanged); T52 not built.
+
 Labels: **CONFIRMED** = code and live · **INFERRED** = code only · **UNKNOWN** = could not determine.
 
 ---
@@ -169,7 +175,8 @@ T13 on this pod: 0 rows reached the insert unjudged in any lane. `trades` 202609
 **The trade key and F-153.** `ingest_pins`: `event_index_band_cutover_slot` 452,000,000 (pinned 2026-09-29 18:00:27Z),
 `candle_tx_order_from_slot` 451,719,008, `pumpswap_raw_index_from_slot` 450,826,000. Live slot at 2026-09-30 ~07:00Z: 451,891,011,
 so the cutover is ~109k slots (~12 h) away and 0 rows exist past it. Until then band collisions keep dropping real legs (270 on
-this pod). Rows before the cutover stay lost (a heal rebuilds the same key).
+this pod). Rows before the cutover stay lost (a heal rebuilds the same key). **2026-10-03: cutover passed on 09-30; LaunchLab rows in
+band 0 = 0 on 10-01/02/03; no collision counted on pod `…cw9c7`.**
 
 **Misdated healer rows (F-067).** Fix is live: 0 rows dated outside their slot's day in 20260926-30. Residue: 20260924 7,501 and
 20260925 1,634 rows (DAMM v2, LaunchLab, DBC, bags). 0 of 3,702 checked exist on their true day: stored once, wrong day.
@@ -211,7 +218,7 @@ _Pending._
 
 | ID | Sev | Status | Section | One line |
 |---|---|---|---|---|
-| F-156 | S3 | INFERRED (code), not observed | 2.1 | create / graduation / 7-day-backfill rows dropped silently on a full writer channel (28 sites), despite "loss is never silent" |
+| F-156 | S3 | INFERRED (code), not observed · 10-03 PARTIAL (backfill part fixed by #3030; live sites remain) | 2.1 | create / graduation / 7-day-backfill rows dropped silently on a full writer channel (28 sites), despite "loss is never silent" |
 | F-159 | S2 | CONFIRMED | 5 | transfers-backfill traded filter fails 100 % with Code 164 (POST + readonly=1) since 09-29 18:00 |
 | F-160 | S1 | CONFIRMED | 2.1 | both copies of a fork-replayed trade are stored and folded; phantom ledger never closes (79-131 pairs/day) |
 | F-161 | S3 | CONFIRMED | 4 | 45 GiB Blob cache admits ~22 GB/7 d (background lane bypasses it) on the saturated P20 |
@@ -222,7 +229,7 @@ _Pending._
 | F-166 | S3 | CONFIRMED | 5 | the 09-28/29 p95 plateau was a query-text swap, not the candle deletes |
 
 F-159..F-166 were filed by the independent ClickHouse review (`../clickhouse-production-architecture-independent-review-2026-09-30.md`, evidence `../evidence/clickhouse-2026-09-30-independent/`). Carried and re-measured here: F-041 (T13: filters held, 0 unjudged), F-067 (fix live; 9,135 misdated rows remain, not doubled),
-F-153 (cutover ~12 h away on 2026-09-30 07:00Z).
+F-153 (cutover passed 2026-09-30; fixed from the cutover, checked 2026-10-03).
 
 ## 9. Open unknowns
 
@@ -239,5 +246,5 @@ _Collected so far:_
 |---|---|---|---|
 | S-1 | **A trade reaches `INSERT INTO pulse.trades` at most once, or in an identical retried batch.** The derived tables (`candles_1s`, `candles_1m`, `mint_daily`, `trader_pnl_daily`) are folded at insert time; the ReplacingMergeTree merge that removes a duplicate from `trades` never removes it from them. | Any writer that re-sends a key in a different batch: a heal after the 15-min key window, a restart (window is process memory, F-041), a backfill, a second write path. | §1.4 |
 | S-2 | **The writer channel never fills.** Only live trades are counted when it does; creates, graduations and backfill trades vanish silently (F-156), and nothing gauges its depth. | A ClickHouse slowdown longer than the channel absorbs (100k rows ≈ a few seconds at peak), or a burst of backfill. | F-156; not observed (0 of 5.94M) |
-| S-3 | **A trade's key is unique to that trade.** | Band collisions until slot 452,000,000 (F-153); a new venue added without its own band (F-042). | 270 collisions in 7.6 h |
+| S-3 | **A trade's key is unique to that trade.** | Band collisions until slot 452,000,000 (F-153, now passed); a new venue added without its own band (F-042). | 270 collisions in 7.6 h before the cutover; 0 after (10-03) |
 | S-4 | **Two copies of a key land in the same day partition.** `ReplacingMergeTree(block_time)` collapses only within a partition. | A writer that stamps a different `block_time` (F-067: 9,135 rows stuck on 09-24/25). | §2.1 |

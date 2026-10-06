@@ -598,6 +598,16 @@ Read-only, 2026-10-03 ~09:15-09:30Z, prod `200010ba4`; live indexer pod `st-inde
 | — | snapshot flush failures / fence rejections (`max_over_time` 7d) | only pod `…7m87k` (states 9, cpmm_watch 1, fence 1; Redis OOM 09-28 02:40Z); 0 on all 16 later pods; redis-0 used/maxmemory 0.852 | 03-state U-2, F-148 |
 | — | kubectl: st-indexerd requests and node allocation | requests 3 CPU / 13824Mi, limit 7 / 20Gi; node …vmss000005 at 47% CPU / 55% memory requested | F-052 |
 
+### Phase 4 re-check 2026-10-03 (pod `st-indexerd-7dd66499b7-cw9c7`, `9708c2e71`, up 12:49Z, read ~14:00Z)
+
+| Metric | Query | Result | Finding |
+|---|---|---|---|
+| T13 | `sum by (lane, reason) (st_indexer_heal_rows_unjudged_total{namespace="trenchers"}) > 0`; same for `already_in_table` | unjudged: only `live/before_first_flush` 945 (the live tail, read with `lane!="live"`); already_in_table catch_up/committed 12, catch_up/old_partition 31 | F-041: filters still hold |
+| T25 | `sum by (stage) (st_indexer_decode_funnel_total{namespace="trenchers", stage=~"writer_send_failed\|writer_sent\|stored"})` | writer_sent 1,032,472 · stored 1,032,079 · writer_send_failed 0 | F-156: not observed |
+| T9 / collisions | `sum by (scope,kept_lane,dropped_lane) (st_indexer_trade_duplicate_lane_pairs_total{namespace="trenchers"})`; `st_indexer_trade_key_collisions_total` | both pair series 0; collisions series absent (never incremented) | F-153 fixed from the cutover; U-13 (F-039) first post-cutover reading 0 in ~1.2 h |
+| (existing) | `st_indexer_ch_inserts_total{outcome="failed"}`, `st_indexer_ch_dedup_probe_failures_total` | 0 failed of 10,070 committed; 0 | — |
+| T52 | — | **still PROPOSED** (not in code at `9708c2e71`) | F-156 |
+
 ## Baselines captured BEFORE the telemetry (for comparison)
 
 Measured 2026-09-23/24 with what already existed, so the new numbers have something to be compared against:

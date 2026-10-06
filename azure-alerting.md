@@ -22,6 +22,21 @@ repo). Companion in the code repo: `solana-terminal/docs/architecture/alerting.m
 
 ## A. The current 3-tier pager (updated 2026-08-26) — READ THIS FIRST
 
+> **Update (2026-08-30): both bridge Azure alerts were found DISABLED (since 08-27
+> 07:39 UTC, switched off by hand to stop a call every 6 minutes) and were RE-ENABLED
+> as STATEFUL (`autoMitigate: true`).** The "no call on resolve" design below
+> (`autoMitigate: false` + bridge close) is retired: in Azure Monitor
+> `autoMitigate:false` makes a metric alert *stateless*, which re-notifies "sometime
+> between one and six minutes" for as long as the condition holds — one 7-hour
+> incident on 08-26/27 placed ~115 calls, and the PT1M→PT5M window revert did not
+> stop it. Live now: `enabled=true autoMitigate=true windowSize=PT5M freq=PT1M`,
+> `CLOSE_AFTER_SECS=330`. Cost: one "resolved" notification per incident. Source of
+> truth updated in solana-terminal PR #1707. Full audit: claude.ai/code/artifact/7b45a149-d6e2-48d2-8c1c-5f032e3162cf.
+> Still open from that audit: `crit-node-notready` ignores `Ready=unknown`; nightly
+> 22:05 UTC `crit-pods-unschedulable` call is the `chatwoot-backup` CronJob; `botdf`
+> CPU push flaps.
+
+
 The pager went from *"every infra `severity=critical` minus a growing IGNORE
 blocklist"* to an explicit **allowlist keyed by a `pager` label**. A rule reaches
 a phone tier **iff it carries the label** — nothing else does. The whole thing is
