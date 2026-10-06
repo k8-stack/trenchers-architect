@@ -58,6 +58,14 @@ Units Anand has approved but asked to start later. Each has what is known so far
 
 **Done when:** every on-screen dev's ratio carries lifetime or an explicit minimum, and a re-scan agrees with the running counts.
 
+## T1 · Table organization for exact daily verification (issue 1 dependency)
+
+**Status:** RECORDED 2026-10-06 (Anand: "our table should be really really great but currently we don't have and data is not organized; store that we have to fix it; we will go to the next step after this step"). To be done in the schema redesign (step 5 of `../01-redesign-plan.md`), after the current step.
+**Requirements it must meet** (from `../solving/01-counters-exact-and-cheap.md` §5.4): one day of trades readable once cheaply with FINAL semantics; one token's rows for one day readable without scanning the day; one token's lifetime sums in one small read; a defined "day sealed" point for late rows.
+**Tables:** `pulse.trades` (sorted by slot today; one token-day read = 13 to 21 M rows), `pulse.mint_daily` (month partitions, 8,192-row granules; one lifetime read = ~180,000 rows over 43 to 50 parts; 73 % of bytes are first/last-trade states).
+
+---
+
 ## Index of other deferred items
 
 - **Q-W** (on-screen wording for a tracked fee total): deferred, not ClickHouse scope (`DECISIONS.md`).

@@ -266,6 +266,8 @@ OPEN QUESTIONS     product answers needed
 
 ### Step 5 · New schema and data model
 
+> **Input recorded 2026-10-06:** the table requirements from issue 1's exact daily verification (`../solving/01-counters-exact-and-cheap.md` §5.4, `redesign/BACKLOG.md` T1) are mandatory inputs to this step.
+
 **Question.** What is the right logical and physical model for the validated requirements and access patterns?
 
 **Method.** Decide in this order, data set by data set:

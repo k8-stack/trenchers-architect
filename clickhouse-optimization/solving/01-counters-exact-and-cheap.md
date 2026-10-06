@@ -184,9 +184,27 @@ Rejected after research (ClickHouse 24.8.14.39 semantics): a collapsing `trades`
 
 **d. What is reused.** The writer's dedup doors and keyed insert fence; `rollup_repair`'s cell rewrite; the daily confirmation scheduling (`fold_confirm`, day gate); the hourly phantom audit, kept as the monitor that proves zero phantoms are stored. **New tables: none.** New columns: one fingerprint sum in `mint_daily`.
 
-### 5.4 What this design deliberately does not decide
+### 5.4 Dependency on table organization (recorded by Anand, 2026-10-06)
 
-- The `pulse.trades` sort order. Verification no longer needs it re-sorted. It is decided with the other reads in the wider redesign.
+The daily verification is only as good as the tables it reads, and today the data is not organized for it. Anand's direction: record this now, and fix the table organization as its own step after the current step (the workload and requirements work), in the schema redesign (step 5 of `../01-redesign-plan.md`).
+
+What today's layout means for this issue (MEASURED unless marked):
+- **`pulse.trades` is sorted by slot, not by token.** A once-a-day pass over a whole day partition still works on today's layout (~3.6 GiB of needed columns per day, `research/41-ch-day-partition-columns.txt`), because it reads the day anyway. But anything that asks about one token reads 13 to 21 million rows (`research/40-ch-cell-check-estimates.txt`): checking one suspicious cell, rebuilding a cell from its rows, or explaining a mismatch. With trades organized by token inside a time partition, a token-day is its own few hundred rows (INFERRED).
+- **`pulse.mint_daily` is partitioned by month with 8,192-row granules.** One token's lifetime read opens 43 to 50 parts and ~180,000 rows to return one row, and the card reads it on every appearance. Unpartitioned with small granules: ~8,000 rows (ESTIMATE).
+- **73 % of `mint_daily`'s bytes are first/last-trade states** that the counters never read.
+- **Day partitions of `pulse.trades` keep receiving late rows** from repair lanes (four partitions touched on 10-05), so "a day is sealed" needs an explicit rule before the daily verification can mark a day final.
+
+What is decided now: nothing about the new layout. The requirements this issue puts on it are:
+1. A day of trades can be read once, cheaply, with FINAL semantics, for the daily reconciliation.
+2. One token's rows for one day can be read without scanning the day.
+3. One token's lifetime sums are one small read.
+4. A day has a defined "sealed" point after which late rows are either refused or force a re-check of that day.
+
+These go to step 5 as inputs, together with the other surviving reads. Until then, design 1 can run on today's layout at the costs in §5.3, and the per-token paths (rebuilding a single cell, card reads) stay expensive.
+
+### 5.5 What this design deliberately does not decide
+
+- The `pulse.trades` sort order and the `mint_daily` layout: decided in step 5 (§5.4 lists what this issue requires of them).
 - The `mint_daily` layout change (unpartitioned, smaller granules). It makes card reads cheaper; it is an improvement, not a requirement for correctness.
 
 ---
@@ -270,5 +288,6 @@ Rejected after research (ClickHouse 24.8.14.39 semantics): a collapsing `trades`
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
+- 2026-10-06: Anand: the daily verification depends on well-organized tables, which we do not have; record it and fix the organization after the current step (§5.4).
 - 2026-10-06: live metrics refreshed; research found the confirmation gate feasible, V1 unaffordable on today's layout, V2 incomplete, and the door keeping the wrong fork copy; design 1 ranked first.
 - 2026-10-06 (later): Anand approved the build; branch `feat/counters-exact` off `main`; parts A and B in progress (section 11).
