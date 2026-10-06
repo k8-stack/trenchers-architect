@@ -271,11 +271,13 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 | Part | Flag(s) | Sub-branch | Status |
 |---|---|---|---|
 | A. Slot-status feed (answers E1) + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ `_STALL_MS` 10000, `_MAX_HOLD_MS` 30000, `_MAX_ROWS` 200000) | `feat/counters-exact-gate` | **merged** into `feat/counters-exact` (837d0822e), task CI green. Staging needs owner approval for a dated paid-RPC exception (slots-only Helius feed, until 2026-10-13) |
-| B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | building |
+| B. Per-day exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | `feat/counters-exact-reconcile` | **merged** (7d9f6ac80); its own task CI green; CI of the merged A+B running (`ci/counters-ab`) |
 | C. Exact card (durable sum + committed deltas + identity-keyed overlay; gross volume per P4) | `CARD_COUNTERS_EXACT` | `feat/counters-exact-card` | building |
 | Switch-off of the lifetime re-check | existing `CH_SHADOW_VERIFY_POST_WRITE=0` | none | only after B runs clean on staging |
 
 **Part A known limits (from its build report):** the writer's committed-through and the gap healer's watermark lag by the hold time (sub-second normally, up to 30 s); a slot bypassed after the slot ledger sealed it (64 slots) gives a false J1 break, counted in `st_indexer_slot_ledger_late_abandoned_drops_total`; rows in a feed coverage gap are released, not dropped, so phantoms can still leak around disconnects (counted, and still visible to the hourly phantom audit).
+
+**Part B choices and limits (from its build report):** raw side is `LIMIT 1 BY mint, signature, event_index` (the same canonical rule the cell rewrite uses, not FINAL), in 20,000-slot chunks with a 1,024-slot overlap so a whole day never needs ~21 M keys in memory (`LIMIT 1 BY` cannot spill); a twin pair more than 1,024 slots apart would be missed (measured max gap 116). Change detection per day from `system.parts` max block number / data_version; results persisted in the 0094 ledger as `mint='~reconcile'`, `state=2` (no new table). Fingerprint compared only from `CH_MINT_DAILY_FP_SINCE`, which must be the UTC day after deploy. Risk on first enable: more than 65,536 mismatching cells in a day turn into a day sweep and `distrust_all` sends rollup reads to raw until it drains (watch `st_indexer_rollup_distrust_all`). E2 (real cost) still to be measured on staging.
 
 **Staging order:** A feed only (measure E1) → A gate on → B on (fingerprint from a fixed day) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C.
 
