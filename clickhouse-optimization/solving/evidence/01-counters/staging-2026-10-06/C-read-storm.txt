@@ -12,3 +12,6 @@ SELECT toStartOfFifteenMinutes(event_time) t, count() q, uniqExact(extract(query
 2026-10-06 16:15:00	57950	49647	204.89 GiB	71626
 2026-10-06 16:30:00	304	226	1.02 GiB	63103
 # base read outcomes and rollup door reasons since boot (metrics :8092, 18:3x UTC): zero_unproven retry 403682 / appear 50066 / bulk_absent 51136; gate_closed retry 288884 / appear 94838; served boot_bulk 488817 / appear 3702 / rebase 622 / retry 279; query_error boot_bulk 1 / retry 8. rollup_answer counters_without_fees: zero_uncovered_day 504440, gate_closed 383858, zero_unanchored 444, ok 4606. cards: ready 506702, pending 41834, fallback 11715.
+
+# second storm 2026-10-07: uncovered_history park expiry does point reads
+base_reads_total uncovered_history: boot_bulk 514060, park_expired 74261, wake 6861, appear 1296; zero_unproven bulk_absent 53361; queue 150614; cards parked 575566 (uncovered_history 522212, zero_unproven 53347), ready 27916; card_base reads ~12000 per 10 min (~55 GiB) from 04:50 UTC; duplicates suppressed (live) 529
