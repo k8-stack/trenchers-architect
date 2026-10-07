@@ -36,6 +36,7 @@ Collected 2026-10-07 06:45-07:55 UTC, read-only. Main file: `../../04-coverage-l
 | 26-prom-daily-walk-requested-and-evictions.txt | walk_requested per day (85 → 847 → 58) and card evictions by reason per day (budget ~70 k/day → 0 after 10-05) | Prometheus |
 | 27-coverage-rows-pool-probed-mints.txt | Coverage rows of the 255 pool-probed mints: 174 have birth 0, 37 have a provable birth | pulse.coverage |
 | 28-unfloored-probe-mints-24h.txt | Unfloored mint probe: 1,308 mints, 1,243 first traded since 10-06, 0 with older history, 1,035 without a create row | query_log, mint_daily, creates |
+| 31-issue1-0141-modify-query.txt | Issue 1 migration 0141 re-runs `MODIFY QUERY` on `mint_daily_mv` under guards production already satisfies; branch `zero_floor()` still reads `metadata_modification_time` (D1 re-trigger risk R-0141) | git show origin/feat/counters-exact b99a0bc2f, kubectl get deploy |
 | 30-code-references.txt | Every code line used, at f123c8b45, plus the frontend lines | git show / grep |
 
 ## Not obtained

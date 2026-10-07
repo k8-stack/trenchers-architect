@@ -1,0 +1,47 @@
+Issue 1 migration 0141 re-runs MODIFY QUERY on pulse.mint_daily_mv (D1 re-trigger risk). Read-only, 2026-10-07T11:36:49Z.
+Branch origin/feat/counters-exact @ b99a0bc2f (PR st#3216, OPEN). Prod image f123c8b45.
+
+== migrations/clickhouse/0141_mint_daily_fingerprint.sql lines 26-48
+-- APPLIED ONLY when `CH_MINT_DAILY_FP=1` with a valid
+-- `CH_MINT_DAILY_FP_SINCE`, and under the SAME guards as 0027: the
+-- `CH_MINT_DAILY_MV` gate, an explicitly pinned `CH_MINT_DAILY_CUTOVER`, and
+-- the boundary guard (`mint_daily_mv_boundary_check` must say Matches or
+-- Absent). When it applies, this MODIFY QUERY REPLACES 0027's for that boot
+-- (its body is 0027's plus the `fp` leg, pinned by
+-- `should_restate_the_0027_body_plus_the_fp_leg`), so the live MV is never
+-- re-set to a body without `fp` between two statements of one boot. When the
+-- column add fails, the boot falls back to 0027 exactly as before.
+--
+-- LOCKSTEP: the `fp` leg is the SAME expression in this MV, the backfill
+-- staging MV (`mint_daily_backfill::staging_ddl`), the cell rewrite
+-- (`rollup_repair::reinsert_cell_sql`), the per-cell verification legs
+-- and the reconciliation's raw pass (`mint_daily_fp::FP_SQL`).
+--
+-- CUTOVER: as 0027, MODIFY QUERY restates the WHERE, and the placeholders
+-- are substituted at boot exactly like 0027's.
+
+ALTER TABLE pulse.mint_daily
+    ADD COLUMN IF NOT EXISTS fp SimpleAggregateFunction(sum, UInt64) DEFAULT 0;
+
+ALTER TABLE pulse.mint_daily_mv
+MODIFY QUERY
+
+== branch prod manifest k8s/frankfurt/apps/st-indexerd.yaml (CH_MINT_DAILY_FP, _MV, _CUTOVER)
+696:            - name: CH_MINT_DAILY_FP
+697-              value: "1"
+--
+864:            - name: CH_MINT_DAILY_MV
+865-              value: "1"
+866:            - name: CH_MINT_DAILY_CUTOVER
+867-              value: "2026-08-07"
+
+== live prod deploy env (kubectl get deploy st-indexerd)
+CH_MINT_DAILY_MV=1
+CH_MINT_DAILY_CUTOVER=2026-08-07
+
+== zero floor source on branch (same as prod D1)
+origin/feat/counters-exact:crates/st-indexer/src/mint_daily.rs:2566:/// existed from 00:00 UTC). `mv_day` is `metadata_modification_time`, which
+origin/feat/counters-exact:crates/st-indexer/src/mint_daily.rs:2580:pub(crate) fn zero_floor_day(cutover: u32, mv_day: u32, ledgered: &[u32]) -> Option<u32> {
+origin/feat/counters-exact:crates/st-indexer/src/mint_daily.rs:2610:fn zero_floor() -> Option<u32> {
+origin/feat/counters-exact:crates/st-indexer/src/mint_daily.rs:2627:    "SELECT toUInt32(toYYYYMMDD(metadata_modification_time, 'UTC')) AS day FROM system.tables \
+origin/feat/counters-exact:crates/st-indexer/src/mint_daily.rs:3959:        assert!(mv_metadata_day_sql().contains("toYYYYMMDD(metadata_modification_time, 'UTC')"));
