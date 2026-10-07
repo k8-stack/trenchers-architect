@@ -349,6 +349,23 @@ Build: branch `feat/confirm-all-tables` stacked on `feat/counters-exact` (#3216)
 
 **Trade-offs (answered for Anand 2026-10-07):** network confirmation max 1.13 s in 17 min (MEASURED); finalization ~8 s; chain halts last hours (public record, last major Feb 2024 ~5 h). Past 30 s, or with the feed down, the gate releases unconfirmed rows (counted), so a long stall can still let fakes in until 2b (RPC backup verdict) and 5 (hourly correction) exist.
 
+### Final build plan (2026-10-07, after the latency discussion)
+
+Design kept: the separate waiting room (`WriterGate` before the batch), NOT marking rows inside the batch: a fake inside the batch would meet the key door first and block the real copy (the 46 % wrong-copy bug), and would touch J1 and the store rule before it is known real. Batch stays 5 s.
+
+| # | Build | State |
+|---|---|---|
+| 1 | Gate trades + MV tables | built, #3216 |
+| 2 | Gate every chain table + pools / wt.fills / reprice; crash-safe frontier; G9, G10, feed watcher | built, #3221 (5/5) |
+| 3 | Measurement O1-O7 | built, #3201 (rebase after #3216) |
+| 4a | Save-time grace: rows still pending at the 5 s flush wait up to ~1 s instead of the next batch | to build |
+| 4b | Fast abandonment: `bypassed_by_confirmed` verdict (~1-2 s instead of ~8 s), checked at finalization | to build |
+| 4c | RPC backup verdict (`getBlocks` confirmed/finalized) instead of a blind release when the feed is down or a slot is held 30 s | to build |
+| 5 | Hourly correction (delete leaked rows, re-insert missing real copies, repair mint_daily / candles / ATH / PnL) + re-insert wrongly dropped non-trade rows | to build |
+| 6 | History clean-up, one day at a time, before issue 1 part B certifies that day (G1) | to build |
+| 7 | Live retraction: screens, card price/ATH, holders (`trades_retracted`) | to build; needs P2 |
+| 8 | Bots: retraction + trigger policy | to build; needs P1 |
+
 ## 8. Experiments that must run first
 
 | # | Question | Experiment | Where | Cost |
