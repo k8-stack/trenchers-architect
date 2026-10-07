@@ -345,6 +345,10 @@ Inventory of all 47 ClickHouse write paths at #3216 head `ce292ca55`: `evidence/
 
 Build: branch `feat/confirm-all-tables` stacked on `feat/counters-exact` (#3216), carrying the G9, G10 and feed-watcher fixes from #3201.
 
+**Status 2026-10-07:** PR **st#3221** (base `feat/counters-exact`, head `f03ed8510`), Greptile 5/5 after 4 rounds (fixed: unflushed-buffer frontier, reprice continuation, docs, producer cap, cap test), task CI green (st-common, st-indexer, st-wallet-tracking). Prod manifest `CH_CONFIRMED_GATE_ALL=1`. Limits in the PR body: non-trade wrong drops not re-ingested; fail-open releases still write unconfirmed rows (counted; needs RPC backup verdict + hourly correction); group C not gateable per slot.
+
+**Trade-offs (answered for Anand 2026-10-07):** network confirmation max 1.13 s in 17 min (MEASURED); finalization ~8 s; chain halts last hours (public record, last major Feb 2024 ~5 h). Past 30 s, or with the feed down, the gate releases unconfirmed rows (counted), so a long stall can still let fakes in until 2b (RPC backup verdict) and 5 (hourly correction) exist.
+
 ## 8. Experiments that must run first
 
 | # | Question | Experiment | Where | Cost |
