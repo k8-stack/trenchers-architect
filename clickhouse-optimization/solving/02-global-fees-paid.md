@@ -1,6 +1,6 @@
 # Issue 2 · Global Fees Paid: exact, durable, correctable, safe for bots
 
-**Status:** RESEARCHED, NOT STARTED. Nothing built, nothing changed in production. 2026-10-06 (later): three more findings (§5, last three bullets) change the dependency on issue 1 (§7). X8 done (§5): no merge replacement; live rows lost before the writer are the main source of holes; X9 opened.
+**Status:** BUILDING (2026-10-07, Anand: "complete this issue 2" end to end on top of issue 1). Nothing changed in production. See §11. 2026-10-06 (later): three more findings (§5, last three bullets) change the dependency on issue 1 (§7). X8 done (§5): no merge replacement; live rows lost before the writer are the main source of holes; X9 opened.
 **Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6078](https://linear.app/trenchersai/issue/TRE-6078/clickhouse-redesign-issue-2-global-fees-paid-exact-durable-correctable) (blocked in part by TRE-6074, issue 1)
 **This file is self-contained.** A new session needs only this file and `evidence/02-global-fees/` (start at `00-INDEX.md`: every query, code line and source). The rules for working on it are in §10. It depends on issue 1 (`01-counters-exact-and-cheap.md`) only where §7 says so.
 
@@ -247,9 +247,26 @@ The rollup's layout (month partitions, large granules) makes the card's point re
 - Discussion mode: no code, PRs or infrastructure changes unless Anand says so for that step.
 - Keep this file and `evidence/02-global-fees/` current in the same turn as any finding. Commit in `/home/anand/TrenchersAI/architect`, no Co-Authored-By Claude trailer.
 
-## 11. History
+## 11. Implementation (started 2026-10-07)
+
+Anand, 2026-10-07: "lets complete everything end to end ... trade will only store after confirming [issue 1] so lets do this complete this issue 2".
+
+**Branch:** `feat/global-fees-exact` in TrenchersAI/solana-terminal, stacked on issue 1's `feat/counters-exact` (#3216, head `b99a0bc2f`). Orchestrator clone `~/TrenchersAI/st-wt-global-fees`. Agent brief: session scratchpad `fees-brief/COMMON.md` (shared contract: names, flags, copy rule). All flags default OFF; with them off the branch behaves like `feat/counters-exact`.
+
+| Part | Scope | Flag(s) | Sub-branch | Status |
+|---|---|---|---|---|
+| G1 data path | migration 0142 (`pulse.trades.fee_counted_lamports`, `fee_rule_version`; `mint_daily.gfee_lamports`, `gfee_unstamped_rows`; both MVs); Rust stamps the counted fee on every lane that can compute it (live, gap-heal gRPC, RPC JSON lanes); column-complete rewrite and reconcile with the max-over-copies fee rule; one-time fee fold of sealed days from 2026-09-18 | `GLOBAL_FEES_ROW_STAMP`, `GLOBAL_FEES_FOLD`, `GLOBAL_FEES_START_DAY` | `feat/global-fees-data` | building |
+| G2 card, wire, bots | fee as a sixth quantity in part C's card (base + committed + overlay, can go down); confirmed amount; coverage (unknown / complete / tracked_since / tracked_with_gaps); wire fields; room max-merge off when lamports present; exec_fee and exec_fee_inflated off; bot gate on confirmed + coverage | `GLOBAL_FEES_EXACT` | `feat/global-fees-card` | building |
+| G3 frontend | trenchers_fe: no max-merge when lamports present; no venue-fee fallback and no 0 for unknown; types; filters | presence-driven | trenchers_fe `feat/global-fees-exact` | building |
+
+Plan after the agents: merge G1 then G2 into `feat/global-fees-exact`, full task CI, staging deploy (no Helius on staging, so the gate stays off there; fees do not depend on it), validation on staging (X4 fold exactness, card vs fold, coverage counts, exec_fee calls to 0), then PR into `dev` after #3216. Production flags and the merge to `dev`/`main` are Anand's steps.
+
+Validation still owed before production trust: X1 (PumpSwap wash-heavy tokens), X2 (other venues), X4 (fold exact per cell), X9 (why live rows go missing; stamping every repair lane makes the holes carry fees whatever the cause).
+
+## 12. History
 
 - 2026-10-01 to 10-05: `exec_fee` mapped in Step 1 (7.8 TB/day); proposals in `../redesign/R1-R2-counters-and-fees.md` §3 and `../redesign/R3-R4-fee-state-and-bots.md`.
 - 2026-10-06: live metrics refreshed. Research corrected five points of the proposal: zero-leg rows are ~15,000/day, not ~400; the lower-bound claim needs a confirmed-only amount; "complete" is wrong for tokens first seen at migration; maximum-merges in the room and frontend block downward corrections; no start day avoids holes, so holes are counted per cell.
 - 2026-10-06 (later): session re-read. Three new findings (`evidence/02-global-fees/40-…`): `pulse.trades` dedups by `block_time`, so a merge can erase legs; three paths use three different duplicate rules; the cell rewrite resets unlisted columns. Added §6.2a and X8; §7 now ties the rollup columns to issue 1 part B, which is being built.
+- 2026-10-07: build started (§11): three agents, branch `feat/global-fees-exact` on issue 1.
 - 2026-10-06 (X8 run, Anand: "go for X8"): no merge replacement. Found loss mechanism A (live rows never stored, filled later with zero legs: ~7,000 rows/day on 10-04 and 10-05 among lab-covered tokens) and the fee side of issue 3's fork twins. §6.2a copy rule set to the per-fill maximum; X9 added. Read budget broken on 7 of 17 queries (34.7 GiB total); rule sharpened in §10.
