@@ -332,6 +332,19 @@ Watch only: no row, card, frame or bot input changes. Every series below is new 
 
 Cost: slots-only feed ESTIMATE < 2,000 Helius credits a day; label sets are small and fixed (no per-mint labels). Duration: at least 7 days in production, so weekly variation (440 to 1,760 fakes a day) is covered.
 
+### Gate every table (Anand 2026-10-07: "cover all the tables; every single trade confirmed before it goes into the database")
+
+Inventory of all 47 ClickHouse write paths at #3216 head `ce292ca55`: `evidence/03-phantom-trades/77-clickhouse-write-inventory.md`. #3216's gate covers only the `WriterEvent::Trade` arm (`clickhouse.rs:19535-19551`), i.e. `pulse.trades` and its MV tables. Fake rows MEASURED in other tables (`76-…`): trades_unpriced 292 / 5.6 d, transfers 174 on one day, fee_claims 13, creates 8; holder_state UNKNOWN (unboundable read).
+
+| Group | Writes | Treatment |
+|---|---|---|
+| A chain rows with a slot | Trade, Create (+provisional), Graduate, FeeClaim, UnpricedTrade, Transfer, WalletTransfer (`slot_gate.rs:69-104` already classes them `Slot`), HolderState (per-row slot, latest-wins) | one gate for all: hold the ORIGINAL `WriterEvent` per slot in arrival order, drop on Abandoned, re-inject so per-slot order across kinds is kept; frontier floor = min over every held event; durable acks (`TokenCardDurable`, `CoverageDurable`) and `TradeFlush` answer not-ready while a relevant row is held; verdict alone decides (a finalized RPC row is on a canonical slot, so it passes), no lane needed; flag `CH_CONFIRMED_GATE_ALL` |
+| B inserts outside the writer | `pool_topology` → `pulse.pools`; `wt_lane` → `wt.fills`; `unpriced_reprice` → `pulse.trades` | same verdict check at the producer; the reprice tool checks slots with `getBlocks` finalized before inserting |
+| C state snapshots with no event slot | token_card(+durable), holder_book_meta, holder_snapshots, cohorts, wallet_links, exec_fee_inflated, quote_price_log | cannot be judged per slot; clean only when the in-RAM state retracts fakes (card counters: #3216 part C; price/ATH/holders: Phase 3) |
+| D bookkeeping / external | watermark, coverage, slot_expected, trade_key_breaks, dex_*, token_boosts, diagnostics | no chain data, ungated |
+
+Build: branch `feat/confirm-all-tables` stacked on `feat/counters-exact` (#3216), carrying the G9, G10 and feed-watcher fixes from #3201.
+
 ## 8. Experiments that must run first
 
 | # | Question | Experiment | Where | Cost |
