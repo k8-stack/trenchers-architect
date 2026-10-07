@@ -20,6 +20,7 @@ This file is the single place where we write them down **at the moment we ship**
 - **A failed check is not deleted.** It becomes FAILED with the numbers, and a fix item is added below it (and to the issue file).
 - **Production access stays read-only** for every check: ClickHouse with `--readonly 1`, bounded reads, `EXPLAIN ESTIMATE` first, under 2 GB / 20 M rows; Prometheus via port-forward, filter `namespace="trenchers"`.
 - **Keep it current.** When a flag is switched on, write the date in the "Switched on" column so the "when" of each check is known.
+- **Every issue ends with a cleanup item, by default.** A feature flag is scaffolding for a safe rollout, not a permanent setting. Once a fix has passed its checks in production, it is not finished until (1) its flags are removed and the new behaviour is the default and only path, and (2) the code it replaced, and any branch that only ran with a flag off, is deleted. Every issue section therefore carries a deferred item `I<n>-T-CLEAN` listing the flags to remove and the dead code to delete, with the checks that must be DONE first. Keep only fail-safe paths that still run with the new behaviour on (for example a gate's release-when-unhealthy path); those are not dead code.
 
 ### Status words
 
@@ -130,6 +131,7 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | I3-T09 | U7: `trader_pnl_daily` cell rewrite path for step 5 | needed only by step 5 | I3-T01 starts | DEFERRED |
 | I3-T10 | U8: re-check slot verdict mapping before Alpenglow activates on mainnet | not active yet | Alpenglow mainnet date announced | DEFERRED |
 | I3-T11 | Clean up worktrees and task-CI branches when PRs merge (`st-wt-phantom-*`, `st-wt-confirm-*`, `ci/*`) | still in use | PRs merged | DEFERRED |
+| I3-T-CLEAN | **Make it the default and delete the old code.** Remove the flags and make the gated path the only path: `CH_CONFIRMED_GATE_ALL`, `CH_CONFIRMED_GATE_FLUSH_GRACE_MS` (keep the tuned value as a constant), `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP`, `ST_PHANTOM_OBSERVE` (or delete the observation once its numbers are recorded). Delete code that only handled stored phantoms and is replaced by the gate and the correction job (re-check each against I3-T01/T02 first: the J7 phantom recount, phantom-specific heal and candle-repair paths). Keep the gate's fail-safe paths and the audit | flags are the rollback switch while the gate is being proven | section B and C checks DONE, and 14 days in production with no rollback | DEFERRED |
 
 ### F. Product decisions still open
 
@@ -212,6 +214,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | I1-T11 | Gate audit limits: drops in the last minute before a crash are not recorded; slots older than ~24 h cannot be replayed | rare; gauges show it | `_oldest_pending_age_seconds` > 24 h ever | DEFERRED |
 | I1-T12 | Helius plan connection cap for the extra slot-feed connection | UNKNOWN | before prod deploy, check with Helius plan | DEFERRED |
 | I1-T13 | Clean up clones and CI branches when #3216 merges (`st-wt-counters-*`, `ci/counters-*`) | still in use | #3216 merged | DEFERRED |
+| I1-T-CLEAN | **Make it the default and delete the old code.** Remove the flags and make the new path the only path: `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP` (+ `CH_MINT_DAILY_FP_SINCE` override), `CARD_COUNTERS_EXACT`, `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE`, `CH_CONFIRMED_GATE_AUDIT`, and `CH_SHADOW_VERIFY_POST_WRITE` itself. Delete the code they replaced: the lifetime raw re-derivation (`raw_rebuild_counters`, `rebuild_counters_sql_bounded`, `trade_backfill.rs`), the bound shadow (`maybe_shadow_bound`, `bound_shadow_sql`, shape `counters_bound_shadow`), the post-write trigger that forces the lifetime check (keep the `ch_bounds` write stamps: ATH seed and open facets read them), the card raise-only rule in `set_cumulative_counters` and the commit-door max-merge of counter fields (`registry/mod.rs`), counters taken from the Redis snapshot as a source, and every `if !enabled()` branch that only keeps the old behaviour. Keep: the gate's fail-safe release paths, the park model, the read budget, the dropped-block audit. Verify each removal with a grep at the then-current commit; update docs, manifests (both envs), and the paid-RPC policy test | flags are the rollback switch while the new path is being proven | I1-M10..M15, I1-M20..M27 and I1-M31 DONE, and 14 days in production with no rollback | DEFERRED |
 
 ### F. Product decisions
 
@@ -225,4 +228,4 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 
 ## Other issues
 
-Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).
+Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).
