@@ -1,7 +1,7 @@
 # Issue 4 · Coverage and completeness lookups
 **Linear:** [TRE-6190](https://linear.app/trenchersai/issue/TRE-6190) (related: TRE-6074, TRE-6086)
 
-**Status:** RESEARCH DONE 2026-10-07 (read-only). Nothing built, nothing changed in production. No Linear issue. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** RESEARCH DONE 2026-10-07 (read-only). Nothing built, nothing changed in production. Linear TRE-6190. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
 **Owner:** Anand · **Opened:** 2026-10-07
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/04-coverage/`. Start at `00-INDEX.md`, which lists every query, script, code line and source. §11 holds the rules for working on this issue.
 
@@ -558,3 +558,7 @@ Phase 0 ──┬─► Phase 1 (floor fix, shared with issue 1) ──► Phase
   - **Push/HTTP inconsistency verified** (D2), with a user-visible effect on adopted tokens.
   - **Pool-probe halving traced** to the end of card budget evictions, not to any fix.
   - Plan in six phases (0-5).
+- **2026-10-07 (later), session re-brief (read-only, MEASURED):**
+  - Deployed image re-checked: st-indexerd and st-api still `f123c8b45` (`kubectl get deploy`; latest ReplicaSet created 10-06 18:32:50Z). Code references in this file stay valid.
+  - Issue 1 status relevant to phases 4 and 5: the card read-storm fix `cardfix2` (`865a6673c`) is merged into `origin/feat/counters-exact` at `b99a0bc2f`; PR st#3216 is OPEN, not merged, not in production. Part C's in-flight tracking and exact card are therefore not available to this issue yet. The shared `zero_floor()` (D1) is unchanged on that branch (`mint_daily.rs:3340`).
+  - Issue 3: gate-every-table PR st#3221 (`f03ed8510`, base `feat/counters-exact`) OPEN; gate off in production.
