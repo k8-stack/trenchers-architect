@@ -358,9 +358,9 @@ Design kept: the separate waiting room (`WriterGate` before the batch), NOT mark
 | 1 | Gate trades + MV tables | built, #3216 |
 | 2 | Gate every chain table + pools / wt.fills / reprice; crash-safe frontier; G9, G10, feed watcher | built, #3221 (5/5) |
 | 3 | Measurement O1-O7 | built, #3201 (rebase after #3216) |
-| 4a | Save-time grace: rows still pending at the 5 s flush wait up to ~1 s instead of the next batch | to build |
-| 4b | Fast abandonment: `bypassed_by_confirmed` verdict (~1-2 s instead of ~8 s), checked at finalization | to build |
-| 4c | RPC backup verdict (`getBlocks` confirmed/finalized) instead of a blind release when the feed is down or a slot is held 30 s | to build |
+| 4a | Save-time grace: rows still pending at the 5 s flush wait up to ~1 s instead of the next batch | BUILDING 2026-10-07 (branch feat/confirm-latency on #3221; flag CH_CONFIRMED_GATE_FLUSH_GRACE_MS) |
+| 4b | Fast abandonment: `bypassed_by_confirmed` verdict (~1-2 s instead of ~8 s), checked at finalization; rows dropped early are kept until finality agrees, re-injected otherwise | BUILDING (flag CH_CONFIRMED_GATE_FAST_ABANDON) |
+| 4c | RPC backup verdict (`getBlocks` confirmed/finalized) instead of a blind release when the feed is down or a slot is held 30 s | BUILDING (flag CH_CONFIRMED_GATE_RPC_BACKUP) |
 | 5 | Hourly correction (delete leaked rows, re-insert missing real copies, repair mint_daily / candles / ATH / PnL) + re-insert wrongly dropped non-trade rows | to build |
 | 6 | History clean-up, one day at a time, before issue 1 part B certifies that day (G1) | to build |
 | 7 | Live retraction: screens, card price/ATH, holders (`trades_retracted`) | to build; needs P2 |
