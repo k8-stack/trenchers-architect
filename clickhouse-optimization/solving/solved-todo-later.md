@@ -45,7 +45,7 @@ IDs are `I<issue>-M<nn>` for measurements and `I<issue>-T<nn>` for deferred work
 
 | What | PR | Flag(s) | Merged | Deployed | Switched on in prod |
 |---|---|---|---|---|---|
-| **Combined: issue 1 (#3216) + issue 3 (#3221, 4a/4b/4c, #3201) + dev, ONE PR to dev** (Anand 2026-10-07). Branch `feat/issue1-3-combined` @ `21f24220b`; task CI green (run 37612623020); Greptile vs dev in progress; PR to open. Route: dev first, then main | to open | all flags below; frankfurt: every one `1` (grace `1000`, `CH_SHADOW_VERIFY_POST_WRITE` stays `1`); staging: every Helius-dependent flag `0` | | | |
+| **Combined: issue 1 (#3216) + issue 3 (#3221, 4a/4b/4c, #3201) + dev, ONE PR to dev** (Anand 2026-10-07). Branch `feat/issue1-3-combined`, pushed at `27e1ec176` with `GREPTILE_SKIP=1` (owner's request, 2026-10-07) after 7 pre-push Greptile rounds; one finding open (lost CommitBatch double count, fix in progress); PR Greptile 5/5 still gates the merge. Route: dev first, then main | **st#3235** | all flags below; frankfurt: every one `1` (grace `1000`, `CH_SHADOW_VERIFY_POST_WRITE` stays `1`); staging: every Helius-dependent flag `0` | | | |
 | Issue 1 parts A, B, C (gate for trades, daily reconcile, exact card) | st#3216 (superseded by the combined PR) | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE`, `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT` | | | |
 | Issue 3: gate every table | st#3221 (on #3216; superseded by the combined PR) | `CH_CONFIRMED_GATE_ALL` | | | |
 | Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221; Greptile rounds 1-2 fixed; in the combined PR) | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
