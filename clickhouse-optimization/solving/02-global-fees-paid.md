@@ -259,6 +259,15 @@ Anand, 2026-10-07: "lets complete everything end to end ... trade will only stor
 | G2 card, wire, bots (base `feat/counters-exact`, separate PR after #3216) | fee as a sixth quantity in part C's card (base + committed + overlay, can go down); confirmed amount; coverage (unknown / complete / tracked_since / tracked_with_gaps); wire fields; room max-merge off when lamports present; exec_fee and exec_fee_inflated off; bot gate on confirmed + coverage | `GLOBAL_FEES_EXACT` | `feat/global-fees-card` | building |
 | G3 frontend | trenchers_fe: no max-merge when lamports present; no venue-fee fallback and no 0 for unknown; types; filters | presence-driven | trenchers_fe `feat/global-fees-exact` | building |
 
+**Status 2026-10-07 (MEASURED from the agents' task-CI runs):**
+- G1 data path DONE: `feat/global-fees-data` @ `7376815c9` (CI 37597553782 green), merged into `feat/gfee-exact` @ `a9e3084d6` together with G2's part-C-free commits (signals, bot gate, rooms, `global_fees_rev`). Combined task CI 37599823777 green (fmt, clippy, tests).
+- G2 card DONE: `feat/global-fees-card` @ `1f9302990` (CI 37600545356 green). Fixed on review: fee never shown below durable truth (every commit path without a delta makes the fee unknown at once); `global_fees_rev` (max(prev+1, unix ms)) on every surface; no double count of an overlay fill after a read (`bad548629`, part C only, to cherry-pick into #3216 for issue 1).
+- G3 frontend DONE: trenchers_fe `feat/global-fees-exact` @ `0948772ed` (pnpm build + tests green); orders competing sources by `global_fees_rev`; unknown shows "n/a".
+- Fixed on review in G1: copy rule in quote-scale repair; rule version 1 = 5,000 bps only (mismatch -> legacy + gauge).
+- **Production precondition:** `GLOBAL_FEES_ROW_STAMP` only together with issue 1's `CH_CONFIRMED_GATE` and `CH_COUNTERS_RECONCILE` (stamping repair lanes gives both copies of a fork twin a fee until the gate removes twins).
+- Known limits: offline `unpriced_reprice` inserts reach cards only at the next read (follow-up: the tool publishes its mints); issue 1 counters: an errored ambiguous insert can double count the shown counters briefly (fee is unknown then).
+- Staging (Anand 2026-10-07): a STAGING-ONLY combined branch `staging/issues-1-2` = issue 1 + issue 2 (never a PR), so issue 1's staging test keeps running and the card is tested whole. Being built.
+
 Plan after the agents: merge G1 and the part-C-free G2 commits into `feat/gfee-exact`, full task CI, staging deploy (no Helius on staging, so the gate stays off there; fees do not depend on it), validation on staging (X4 fold exactness, card vs fold, coverage counts, exec_fee calls to 0), then PR into `dev` (independent of #3216); the card PR follows #3216. Production flags and the merge to `dev`/`main` are Anand's steps.
 
 Validation still owed before production trust: X1 (PumpSwap wash-heavy tokens), X2 (other venues), X4 (fold exact per cell), X9 (why live rows go missing; stamping every repair lane makes the holes carry fees whatever the cause).
