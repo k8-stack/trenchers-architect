@@ -268,6 +268,8 @@ Anand, 2026-10-07: "lets complete everything end to end ... trade will only stor
 - Known limits: offline `unpriced_reprice` inserts reach cards only at the next read (follow-up: the tool publishes its mints); issue 1 counters: an errored ambiguous insert can double count the shown counters briefly (fee is unknown then).
 - Staging (Anand 2026-10-07): a STAGING-ONLY combined branch `staging/issues-1-2` = issue 1 + issue 2 (never a PR), so issue 1's staging test keeps running and the card is tested whole. Being built.
 
+**PRs (2026-10-07):** backend TrenchersAI/solana-terminal#3227 (`feat/gfee-exact` → `dev`, head `1d78a6420`); frontend TrenchersAI/trenchers_fe#7872 (`feat/global-fees-exact` → `dev`). Card PR follows #3216. Anand: issue 1 merges first. **Flags on (Anand 2026-10-07):** production manifest `GLOBAL_FEES_ROW_STAMP=1`, `GLOBAL_FEES_FOLD=1`, `GLOBAL_FEES_START_DAY=2026-09-18` (in #3227); staging on. Guard in code: repair lanes stamp only with `CH_CONFIRMED_GATE` on (`held_no_gate` otherwise), so a gate rollback cannot double count fork twins. `GLOBAL_FEES_EXACT` comes with the card PR.
+
 Plan after the agents: merge G1 and the part-C-free G2 commits into `feat/gfee-exact`, full task CI, staging deploy (no Helius on staging, so the gate stays off there; fees do not depend on it), validation on staging (X4 fold exactness, card vs fold, coverage counts, exec_fee calls to 0), then PR into `dev` (independent of #3216); the card PR follows #3216. Production flags and the merge to `dev`/`main` are Anand's steps.
 
 Validation still owed before production trust: X1 (PumpSwap wash-heavy tokens), X2 (other venues), X4 (fold exact per cell), X9 (why live rows go missing; stamping every repair lane makes the holes carry fees whatever the cause).
