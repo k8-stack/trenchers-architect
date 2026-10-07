@@ -50,11 +50,11 @@ IDs are `I<issue>-M<nn>` for measurements and `I<issue>-T<nn>` for deferred work
 | Issue 3: gate every table | st#3221 (on #3216; superseded by the combined PR) | `CH_CONFIRMED_GATE_ALL` | | | |
 | Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221; Greptile rounds 1-2 fixed; in the combined PR) | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
 | Issue 3: phantom observation (watch only) | st#3201 (merged into the combined branch `c7f655af4`; superseded by the combined PR) | `ST_PHANTOM_OBSERVE` | | | |
-
 | Issue 2: Global Fees Paid data path (fee per row, rollup fee view `mint_daily_gfee_mv`, one-time fold) + wire fields + bot gate | st#3227 (`feat/gfee-exact` → `dev`, off dev, independent of the combined PR; task CI green run 37615090958) | `GLOBAL_FEES_ROW_STAMP`, `GLOBAL_FEES_FOLD`, `GLOBAL_FEES_START_DAY`; frankfurt: `1`, `1`, `2026-09-18`; staging: `1`, `1`, `2026-09-21`. Repair lanes stamp only when `CH_CONFIRMED_GATE` is on (else `held_no_gate`) | | | |
 | Issue 2: frontend (corrections reach the screen, unknown = "n/a", newest source by `global_fees_rev`) | fe#7872 (`feat/global-fees-exact` → `dev`) | none (presence-driven: acts only when the backend sends the new fields) | | | |
 | Issue 2: exact card fee (can go down, confirmed amount, coverage, `exec_fee` off) | to open after the combined issue 1+3 PR is in dev (`feat/global-fees-card` @ `1f9302990` + integration commits `a92e49493`, `6d62a1500` from `staging-issues-1-2`) | `GLOBAL_FEES_EXACT` (needs `CARD_COUNTERS_EXACT`); frankfurt and staging `1` in that PR | | | |
 | Issue 1+2 staging test branch (never a PR) | `staging-issues-1-2` @ `6777fee8c` (issue 1 + issue 2 + gate guard + dev); split task CI: st-db green, main crates running | issue 1 staging flags as on `feat/counters-exact` (gate and slot feed off) + all issue 2 flags `1` | | | |
+
 Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trades.md` §2, §6.4, evidence `03-phantom-trades/`):
 
 | Baseline | Value (MEASURED) | Window / source |
