@@ -1,0 +1,46 @@
+### SQL (2026-10-07T06:46:31Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+EXPLAIN ESTIMATE SELECT count() FROM (
+ SELECT slot FROM pulse.creates WHERE slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.creates_provisional WHERE slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.fee_claims WHERE slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.graduations WHERE slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.wallet_transfers WHERE slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.trades_unpriced WHERE block_time >= '2026-09-30 20:00:00' AND block_time < '2026-10-06 11:00:00' AND slot IN ({SKIPPED})
+ UNION ALL SELECT slot FROM pulse.transfers WHERE block_time >= '2026-10-05 00:00:00' AND block_time < '2026-10-06 00:00:00' AND slot IN ({SKIPPED}))
+--- output:
+   ┌─database─┬─table───────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ transfers           │     8 │ 5367087 │   660 │
+2. │ pulse    │ trades_unpriced     │    31 │ 7992728 │  1031 │
+3. │ pulse    │ wallet_transfers    │    69 │   10085 │    69 │
+4. │ pulse    │ fee_claims          │     9 │  935403 │   120 │
+5. │ pulse    │ creates_provisional │     1 │      91 │     1 │
+6. │ pulse    │ graduations         │     9 │  370677 │    51 │
+7. │ pulse    │ creates             │    13 │ 4531057 │   561 │
+   └──────────┴─────────────────────┴───────┴─────────┴───────┘
+
+### SQL (2026-10-07T06:46:43Z) [{SKIPPED} = 1361 finalized-skipped slots from 30-skipped-slots-public-rpc.json]:
+SELECT 'creates (all time; window = 5.6 d of skipped slots)' t, count() rows, uniqExact(slot) slots FROM pulse.creates WHERE slot IN ({SKIPPED})
+UNION ALL SELECT 'creates_provisional', count(), uniqExact(slot) FROM pulse.creates_provisional WHERE slot IN ({SKIPPED})
+UNION ALL SELECT 'fee_claims', count(), uniqExact(slot) FROM pulse.fee_claims WHERE slot IN ({SKIPPED})
+UNION ALL SELECT 'graduations', count(), uniqExact(slot) FROM pulse.graduations WHERE slot IN ({SKIPPED})
+UNION ALL SELECT 'wallet_transfers', count(), uniqExact(slot) FROM pulse.wallet_transfers WHERE slot IN ({SKIPPED})
+UNION ALL SELECT 'trades_unpriced (5.6 d)', count(), uniqExact(slot) FROM pulse.trades_unpriced WHERE block_time >= '2026-09-30 20:00:00' AND block_time < '2026-10-06 11:00:00' AND slot IN ({SKIPPED})
+UNION ALL SELECT 'transfers (10-05 only)', count(), uniqExact(slot) FROM pulse.transfers WHERE block_time >= '2026-10-05 00:00:00' AND block_time < '2026-10-06 00:00:00' AND slot IN ({SKIPPED})
+SETTINGS max_rows_to_read = 20000000
+--- output:
+   ┌─t───────────────────────────────────────────────────┬─rows─┬─slots─┐
+1. │ creates_provisional                                 │    0 │     0 │
+2. │ wallet_transfers                                    │    0 │     0 │
+3. │ fee_claims                                          │   13 │     8 │
+4. │ graduations                                         │    0 │     0 │
+5. │ creates (all time; window = 5.6 d of skipped slots) │    8 │     5 │
+6. │ transfers (10-05 only)                              │  174 │    19 │
+7. │ trades_unpriced (5.6 d)                             │  292 │    75 │
+   └─────────────────────────────────────────────────────┴──────┴───────┘
+
+# Reading (2026-10-07): rows stored in the 1,361 finalized-skipped slots of 2026-09-30 20:21Z .. 10-06 10:09Z
+# trades (for comparison, 31-...): 5,122 rows in 114 slots
+# trades_unpriced 292 rows / 75 slots (5.6 d); transfers 174 rows / 19 slots (one day, 10-05; 6 days is over the read limit);
+# fee_claims 13 / 8; creates 8 / 5; graduations 0; wallet_transfers 0; creates_provisional 0.
+# holder_state NOT measured: 187 M rows sorted by (mint, owner) with no time partition; any slot filter scans it all (over the 20 M-row limit). UNKNOWN.
+# Pulse tables carrying a slot column: 75-tables-with-slot.txt.

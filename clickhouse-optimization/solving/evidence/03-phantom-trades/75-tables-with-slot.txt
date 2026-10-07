@@ -1,0 +1,24 @@
+### SQL (2026-10-07T06:46:08Z):
+SELECT table, groupArray(name) AS slot_cols FROM system.columns WHERE database='pulse' AND name IN ('slot','block_slot','last_slot','first_slot','created_slot','graduated_slot') AND table NOT LIKE '.inner%' GROUP BY table ORDER BY table
+--- output:
+    ┌─table────────────────────┬─slot_cols──────────────────┐
+ 1. │ creates                  │ ['slot']                   │
+ 2. │ creates_provisional      │ ['slot']                   │
+ 3. │ fee_claims               │ ['slot']                   │
+ 4. │ graduations              │ ['slot']                   │
+ 5. │ holder_state             │ ['slot']                   │
+ 6. │ mint_daily_backfill_null │ ['slot']                   │
+ 7. │ programs_undecoded       │ ['first_slot','last_slot'] │
+ 8. │ slot_expected            │ ['slot']                   │
+ 9. │ slot_shortfall           │ ['slot']                   │
+10. │ slot_shortfall_judged    │ ['slot']                   │
+11. │ trade_key_breaks         │ ['slot']                   │
+12. │ trades                   │ ['slot']                   │
+13. │ trades_ohlc              │ ['slot']                   │
+14. │ trades_unpriced          │ ['slot']                   │
+15. │ transfers                │ ['slot']                   │
+16. │ txs_undecodable          │ ['first_slot','last_slot'] │
+17. │ wallet_transfers         │ ['slot']                   │
+18. │ watermark                │ ['last_slot']              │
+    └──────────────────────────┴────────────────────────────┘
+
