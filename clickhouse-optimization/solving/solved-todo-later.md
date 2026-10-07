@@ -197,6 +197,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | I1-M26 | Repair → card re-read link | `_rebase_total{reason="rollup_rewrite"}` vs reconcile repairs | one re-read per repaired mint | 7 d | WAITING | |
 | I1-M28 | Read hold works (combined-branch fix `2555e624a`) | `st_indexer_card_counters_reads_held_total`, `_reads_held` gauge | held reads release within seconds; gauge returns to 0 | 24 h | WAITING | |
 | I1-M29 | Lost-batch path (fix for I1-T14) | `st_indexer_card_counters_lost_batches_total{outcome}`, `rebase_total{reason="channel_overflow"}` | `dropped` = 0; `kept` rare | 7 d | WAITING | |
+| I1-M30 | Overlapped card reads (fix #3239) | `st_indexer_card_counters_overlap_kept_total`, `base_reads_total{trigger="overlap"}` | overlaps rare; each followed by one re-read; card never below truth (I1-M25 sample) | 7 d | WAITING | |
 | I1-M27 | Indexer memory | `_overlay_entries`, container working set | overlay bounded (< cap 200 k); no material memory increase | 7 d | WAITING | |
 
 ### D. Old check vs new, then the saving
