@@ -140,6 +140,89 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 ---
 
+## Issue 1 · Exact counters without the lifetime re-check (TRE-6074)
+
+PR st#3216 (`feat/counters-exact` → `dev`), production switches in the PR (`ce292ca55`): `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT`, `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` all `1`; `CH_SHADOW_VERIFY_POST_WRITE` stays `1` (old check kept for comparison). Part A's feed and gate are measured in the issue 3 section (I3-M01..M21, I3-M30..M36); the gate's dropped-block audit is I3-M16. Issue file: `01-counters-exact-and-cheap.md` §11.
+
+Baselines measured before any of this shipped (issue 1 §2, evidence `01-counters/`):
+
+| Baseline | Value (MEASURED) | Source |
+|---|---|---|
+| Lifetime re-check (`counters_rebuild`) | 22.84 TB / 24 h, 20,852 calls, 2,177 not finished; 32 % of all SELECT bytes (71.74 TB) | `01-clickhouse.txt` |
+| Rollup reads (`mint_daily_counters`) | ~1.48 TB / day, ~183,000 rows per call | `01-clickhouse.txt` |
+| Disagreements nobody repairs | 570 / day (post-write re-check); `rollup_repair` 0 repairs in 7 d | `02-prometheus.txt` |
+| Card error at first exact load (staging) | tx_count under on 106,674 of ~489 k cards, over on 2,704 | `staging-2026-10-06/C-card-drift-first-boot.txt` |
+| Card duplicate applies (staging) | 351 suppressed in 4.4 h; prod estimate ~540 / day | same, and issue 1 §3.1 |
+| Daily reconcile cost (staging) | ~3.4 GiB per staging day (~16 M rows), peak 198 MiB, longest query 3.8 s | `staging-2026-10-06/E2-first-reconcile-days.txt` |
+| `rollup_repair` verify cost (staging, pre-existing) | ~2 to 3.5 GiB per (mint, day), ~1.7 TB / day on staging | issue 1 §11 |
+
+### A. Staging, before the production deploy
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I1-M01 | Card read storm 2 is gone (fix `b99a0bc2f`) | `st_indexer_card_counters_queries_total{kind}`, `_requeried_still_blocked_total{reason}`, `_read_queue_depth`; query_log shapes `card_base*` per hour | point reads ≈ 0.3 / s (~25 k / day, ~125 GB / day); requeried_still_blocked ≈ 0; queue drains | 6 h after the staging deploy, then 24 h | DUE | |
+| I1-M02 | B positive control (planted +1 on 2026-10-06) | reconcile log + cell sums | exactly the planted cell found on the planted fields, repaired, cell = raw | 2026-10-07 02:00 UTC | DONE | 1 of 108,873 cells, trades 52 vs 51 and buys 22 vs 21, repaired in 989 ms, cell 51/21/30 (MEASURED 2026-10-07, `B3-positive-control-plant.txt`) |
+| I1-M03 | Fingerprint since-day is automatic | the `~mint_daily_fp` record in `pulse.mint_daily_repair_pending`; reconcile log `fp="tracked"` for days ≥ it | record present; first tracked day clean | first sealed day after the record | DUE | |
+
+### B. Daily exact reconciliation in production (`CH_COUNTERS_RECONCILE=1`, `CH_MINT_DAILY_FP=1`)
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I1-M10 | Every sealed day is reconciled | `st_indexer_counters_reconcile_days_total{outcome,owner,fp}`, `_last_clean_day`, `_pending_days` | each day done within seal (2 h) + a few ticks; `error` only with retry, never stuck | daily for 7 d | WAITING | |
+| I1-M11 | Cost of the reconciliation | query_log shape `counters_reconcile`: bytes, rows, peak memory, duration per day; `_read_bytes_total` | ≤ ~5 GiB per production day (~21 M rows), peak < 500 MiB, 0 killed | first 3 days | WAITING | |
+| I1-M12 | Mismatches found and fixed | `_cells_total{outcome}`, `_mismatch_fields_total{field}`, `st_indexer_rollup_repair_total{trigger="reconcile",outcome}`, `st_indexer_rollup_repair_pending_cells{class}` | every disagreeing cell repaired (repaired = disagree); pending evidence drains to 0 | daily for 7 d | WAITING | |
+| I1-M13 | First-enable mass mismatch never trips distrust-all | `st_indexer_rollup_distrust_all`, `_distrust_fallback_total` | 0 for the whole first week | daily for 7 d | WAITING | |
+| I1-M14 | Repair cost of what reconcile finds | query_log shape `rollup_repair` bytes / day vs pre-switch-on | recorded; if > ~1 TB / day, start I1-T02 | daily for 7 d | WAITING | |
+| I1-M15 | Fingerprint works | days ≥ the auto since-day log `fp="tracked"`; `_mismatch_fields_total{field="fp"}` | fp mismatches 0 on otherwise clean days | first 3 tracked days | WAITING | |
+
+### C. Exact card in production (`CARD_COUNTERS_EXACT=1`)
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I1-M20 | Boot loads cards in bulk | logs `boot bulk read done`; `_boot_bulk_read_rows`, `_boot_bulk_read_seconds`, `_boot_bulk_bucket_failures_total{reason}` | done within ~5 min of boot when the gate is open; 16 bucket statements | every deploy in the first week | WAITING | |
+| I1-M21 | No read storm | `_queries_total{kind}`, `_requeried_still_blocked_total`, `_reads_deferred_total`, `_read_queue_depth`; query_log `card_base*` bytes / day | ≤ ~150 GB / day; requeried ≈ 0; deferred rare; queue ≈ 0 | hourly for the first 6 h, then daily for 7 d | WAITING | |
+| I1-M22 | How many cards are exact | `_cards{state}`, `_parked{reason}` | recorded; `uncovered_history` expected small on prod (backfill complete); `zero_unproven` ≈ tokens with no rows (prod `CH_ZERO_AUTHORITATIVE=0`, see I1-T13) | 24 h | WAITING | |
+| I1-M23 | Today's card error in production | `_formula_drift_total{field,direction}` at first load | recorded (no pass/fail: it is the "before" number) | first boot | WAITING | |
+| I1-M24 | Duplicates suppressed | `_duplicates_suppressed_total{source}` | recorded (~540 / day expected) | daily for 7 d | WAITING | |
+| I1-M25 | Card equals truth | sample 100 Ready cards across sizes: card `tx_count/buy_count/sell_count/total_volume_sol` (indexer HTTP) vs `mint_daily` sum + rows committed since (bounded per-mint reads) | 100 / 100 equal | 24 h, 7 d | WAITING | |
+| I1-M26 | Repair → card re-read link | `_rebase_total{reason="rollup_rewrite"}` vs reconcile repairs | one re-read per repaired mint | 7 d | WAITING | |
+| I1-M27 | Indexer memory | `_overlay_entries`, container working set | overlay bounded (< cap 200 k); no material memory increase | 7 d | WAITING | |
+
+### D. Old check vs new, then the saving
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I1-M30 | Side by side while both run | `ops.ch_query_shapes_hourly`: `counters_rebuild` + `counters_bound_shadow` vs `counters_reconcile` + `card_base*` (TB, calls, killed); disagree counts of each | new path finds every real mismatch the old one finds, at < 1 % of the bytes | daily for 3 d after switch-on | WAITING | |
+| I1-M31 | The saving lands (after I1-T01) | `counters_rebuild` bytes / day; total SELECT bytes / day (baseline 71.74 TB) | `counters_rebuild` ≤ the 1 % sampled path (< 0.3 TB / day); total down by ~20 TB / day | 3 d after I1-T01 | WAITING | |
+
+### E. Deferred work (not built yet)
+
+| ID | Work | Why deferred | Trigger to start | Status |
+|---|---|---|---|---|
+| I1-T01 | Turn off the old lifetime check (`CH_SHADOW_VERIFY_POST_WRITE=0`); this is where the ~23 TB / day saving lands | kept on for comparison by owner decision | I1-M30 shows parity for 3 days | DEFERRED |
+| I1-T02 | Repair from the values the reconciliation already computed, instead of `rollup_repair` re-reading raw (~3 GiB × up to 3 runs per cell) | low mismatch count expected | I1-M14 > ~1 TB / day | DEFERRED |
+| I1-T03 | Canonical copy rule: reconcile and repair keep the lowest-slot copy of a twin (`LIMIT 1 BY signature, event_index` after `ORDER BY slot`); issue 3 G1 says that is the fake in ~90 % of twins | must align with issue 3's correction job | I3-T02 (history clean-up) designed | DEFERRED |
+| I1-T04 | `mint_daily` re-layout (one partition, small granules, `first_sig`/`last_sig` out of the hot row): card point read ~100 k rows → ~8 k | an improvement, not needed for correctness | redesign step 5 | DEFERRED |
+| I1-T05 | `pulse.trades` clustered by token within a day (makes any per-cell check cheap) | decided with the whole workload | redesign step 5 | DEFERRED |
+| I1-T06 | Staging rollup has uncovered days, so 522 k staging cards stay parked `uncovered_history` | staging only; prod backfill is complete | if staging card exactness is needed: `CH_MINT_DAILY_REBUILD_DAYS` | DEFERRED |
+| I1-T07 | Other `mint_daily` writers send no card event (one-shot backfill, `unpriced_reprice`, `quote_scale_repair`) | cards correct on their next base read | any of them run in prod | DEFERRED |
+| I1-T08 | gap_heal stores PumpSwap fees unscaled (`gap_heal.rs:2017-2028`): healed rows overstate fees in the durable store | separate defect, found 2026-10-06 | issue 2 (fees) work | DEFERRED |
+| I1-T09 | P2: what users see for lifetime counters of tokens not seen from birth (`history_complete`) | product decision | Anand decides | DEFERRED |
+| I1-T10 | Prod `CH_ZERO_AUTHORITATIVE=0`: every token with no rollup rows parks `zero_unproven` (stays on today's counters) | safe; decide after I1-M22 | I1-M22 count | DEFERRED |
+| I1-T11 | Gate audit limits: drops in the last minute before a crash are not recorded; slots older than ~24 h cannot be replayed | rare; gauges show it | `_oldest_pending_age_seconds` > 24 h ever | DEFERRED |
+| I1-T12 | Helius plan connection cap for the extra slot-feed connection | UNKNOWN | before prod deploy, check with Helius plan | DEFERRED |
+| I1-T13 | Clean up clones and CI branches when #3216 merges (`st-wt-counters-*`, `ci/counters-*`) | still in use | #3216 merged | DEFERRED |
+
+### F. Product decisions
+
+| ID | Decision | Status |
+|---|---|---|
+| P4 | Lifetime volume gross or net | DECIDED 2026-10-06: gross |
+| P2 | Counters for tokens not seen from birth | open (I1-T09) |
+| — | Production rollout | DECIDED 2026-10-07: all parts on in production; path dev first then main; gate only with the dropped-block audit |
+
+---
+
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).
