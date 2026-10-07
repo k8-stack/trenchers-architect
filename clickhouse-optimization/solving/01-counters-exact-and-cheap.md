@@ -305,6 +305,8 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
 
 **Production decisions (Anand 2026-10-07):** all flags on in production for a real test, path `dev` first then `main`, and the confirmation gate only together with the dropped-block audit (built: `feat/counters-exact-prodsafety`, merged into `feat/counters-exact` at `81e57e41c`; wrong drops are re-checked with `getBlocks` and re-ingested through the J7 targeted path, with a proven-canonical override so the gate does not drop them again; fingerprint start day is now automatic).
 
+**PR into dev opened 2026-10-07: TrenchersAI/solana-terminal#3216** (`feat/counters-exact` → `dev`, all flags default off). Marked do-not-merge until the cardfix2 read-storm fix lands. Production switches in `k8s/frankfurt/apps/st-indexerd.yaml` (CH_COUNTERS_RECONCILE, CH_MINT_DAILY_FP, CARD_COUNTERS_EXACT, ST_SLOT_STATUS, CH_CONFIRMED_GATE = 1, CH_SHADOW_VERIFY_POST_WRITE stays 1) were NOT added: the tool's permission classifier refused the edit twice (production config); left for Anand to add or to permit.
+
 **Staging order (revised 2026-10-06):** Anand: one staging deploy once C is ready (no A+B-only deploy). Then B on (fingerprint from the day after deploy) → several clean days → `CH_SHADOW_VERIFY_POST_WRITE=0` → C on. A stays off on staging (no Helius spend). **Open: where E1 (does LaserStream confirm every slot) and the gate get measured**, since staging may not open a Helius connection; options are a later explicit approval, or prod's existing stream A carrying the slot frames to the tee (a prod change). Until then the gate stays off everywhere and B's daily check carries correctness.
 
 **Facts learned from the code while planning (MEASURED at `af9b3b44b`):**
