@@ -1,0 +1,148 @@
+-- promql 2026-10-07T07:38:01Z: sum by (mode,outcome) (increase(st_indexer_quote_asset_backfill_total{namespace="trenchers"}[24h]))
+mode=primary_pool,outcome=fill_refused_no_primary 3.002123976982097
+mode=primary_pool,outcome=fill_refused_side_pool 60992.728279671835
+mode=primary_pool,outcome=fill_refused_skip 0
+mode=primary_pool,outcome=fill_written 45473.8491541922
+mode=primary_pool,outcome=walk_budget_exhausted 0
+mode=primary_pool,outcome=walk_held_no_decoder 73.03270086215339
+mode=primary_pool,outcome=walk_held_no_primary 8.003106393861891
+mode=primary_pool,outcome=walk_hole_unsettled 0
+mode=primary_pool,outcome=walk_pool_address 0
+mode=primary_pool,outcome=walk_pool_birth_found 0
+mode=primary_pool,outcome=walk_pool_birth_reached 0
+mode=primary_pool,outcome=walk_requested 59.02773128198404
+mode=primary_pool,outcome=walk_seat_moved 0
+mode=primary_pool,outcome=walk_skipped 0
+mode=skip,outcome=fill_refused_no_primary 0
+mode=skip,outcome=fill_refused_side_pool 0
+mode=skip,outcome=fill_refused_skip 0
+mode=skip,outcome=fill_written 0
+mode=skip,outcome=walk_budget_exhausted 0
+mode=skip,outcome=walk_held_no_decoder 0
+mode=skip,outcome=walk_held_no_primary 0
+mode=skip,outcome=walk_hole_unsettled 0
+mode=skip,outcome=walk_pool_address 0
+mode=skip,outcome=walk_pool_birth_found 0
+mode=skip,outcome=walk_pool_birth_reached 0
+mode=skip,outcome=walk_requested 0
+mode=skip,outcome=walk_seat_moved 0
+mode=skip,outcome=walk_skipped 0
+
+-- promql 2026-10-07T07:38:01Z: sum by (mode,outcome) (increase(st_indexer_quote_asset_backfill_total{namespace="trenchers"}[7d]))
+mode=primary_pool,outcome=fill_refused_no_primary 43.04400032471446
+mode=primary_pool,outcome=fill_refused_side_pool 283787.49400288105
+mode=primary_pool,outcome=fill_refused_skip 0
+mode=primary_pool,outcome=fill_written 131974.5750742506
+mode=primary_pool,outcome=walk_budget_exhausted 0
+mode=primary_pool,outcome=walk_held_no_decoder 522.2183323330897
+mode=primary_pool,outcome=walk_held_no_primary 70.06252805722788
+mode=primary_pool,outcome=walk_hole_unsettled 0
+mode=primary_pool,outcome=walk_pool_address 0
+mode=primary_pool,outcome=walk_pool_birth_found 0
+mode=primary_pool,outcome=walk_pool_birth_reached 0
+mode=primary_pool,outcome=walk_requested 2072.716317657477
+mode=primary_pool,outcome=walk_seat_moved 0
+mode=primary_pool,outcome=walk_skipped 0
+mode=skip,outcome=fill_refused_no_primary 0
+mode=skip,outcome=fill_refused_side_pool 0
+mode=skip,outcome=fill_refused_skip 0
+mode=skip,outcome=fill_written 0
+mode=skip,outcome=walk_budget_exhausted 0
+mode=skip,outcome=walk_held_no_decoder 0
+mode=skip,outcome=walk_held_no_primary 0
+mode=skip,outcome=walk_hole_unsettled 0
+mode=skip,outcome=walk_pool_address 0
+mode=skip,outcome=walk_pool_birth_found 0
+mode=skip,outcome=walk_pool_birth_reached 0
+mode=skip,outcome=walk_requested 0
+mode=skip,outcome=walk_seat_moved 0
+mode=skip,outcome=walk_skipped 0
+
+-- promql 2026-10-07T07:38:02Z: sum by (reason) (increase(st_indexer_trade_backfill_deep_walk_skipped_total{namespace="trenchers"}[24h]))
+reason=beyond_hot_horizon 5079.229135487725
+
+-- promql 2026-10-07T07:38:02Z: sum by (outcome) (increase(st_indexer_coverage_probe_backoff_total{namespace="trenchers"}[24h]))
+outcome=skipped 18.006849315068493
+outcome=tripped 12.005745796561527
+
+-- promql 2026-10-07T07:38:03Z: st_indexer_trade_backfill_queue_depth{namespace="trenchers"}
+state=coverage 0
+state=heavy 0
+state=pending 0
+state=served 0
+
+-- promql 2026-10-07T07:38:04Z: sum by (shape,bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape=~"coverage.*|oldest.*|newest.*|pool.*"}[24h]))
+bound=by_design,shape=coverage 223.12861608489473
+bound=by_design,shape=newest_sig 0
+bound=by_design,shape=oldest_covered 0
+bound=flag_off,shape=coverage 0
+bound=flag_off,shape=newest_sig 0
+bound=flag_off,shape=oldest_covered 0
+bound=lifecycle_creates,shape=coverage 0
+bound=lifecycle_creates,shape=newest_sig 0
+bound=lifecycle_creates,shape=oldest_covered 0
+bound=lifecycle_rollup,shape=coverage 1131.519383900937
+bound=lifecycle_rollup,shape=newest_sig 0
+bound=lifecycle_rollup,shape=oldest_covered 0
+bound=lifecycle,shape=coverage 379.17387386591093
+bound=lifecycle,shape=newest_sig 0
+bound=lifecycle,shape=oldest_covered 0
+bound=no_card,shape=coverage 0
+bound=no_card,shape=newest_sig 0
+bound=no_card,shape=oldest_covered 0
+bound=slot_floor_only,shape=coverage 0
+bound=slot_floor_only,shape=newest_sig 0
+bound=slot_floor_only,shape=oldest_covered 0
+bound=tripped,shape=coverage 0
+bound=tripped,shape=newest_sig 0
+bound=tripped,shape=oldest_covered 0
+bound=unanchored,shape=coverage 1152.5302118178374
+bound=unanchored,shape=newest_sig 0
+bound=unanchored,shape=oldest_covered 0
+bound=zero_confirm,shape=coverage 33522.41113088013
+bound=zero_confirm,shape=newest_sig 0
+bound=zero_confirm,shape=oldest_covered 0
+
+-- promql 2026-10-07T07:38:04Z: sum by (shape,outcome,lane) (increase(st_indexer_ch_query_failures_total{namespace="trenchers",shape=~"coverage_lookup|terminal_completeness"}[24h]))
+lane=background,shape=coverage_lookup 492.3145589513806
+
+-- promql 2026-10-07T07:38:05Z: changes(process_start_time_seconds{namespace="trenchers",container="st-indexerd"}[8d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-07T07:38:06Z: sum by (outcome) (increase(st_indexer_readopted_card_outcome_total{namespace="trenchers"}[24h]))
+outcome=evicted_before_1h 0
+outcome=live_only_1h 45.02051138681398
+outcome=repaired_1h 793.3585697504801
+outcome=still_thin_1h 3330.5162841819774
+outcome=untracked 0
+
+-- promql 2026-10-07T07:38:06Z: sum by (outcome) (increase(st_indexer_restart_coverage_total{namespace="trenchers"}[24h]))
+outcome=known_hole 0
+outcome=overclaimed 0
+outcome=skipped 0
+outcome=verified 1.0005090503505418
+outcome=verify_failed 0
+
+-- promql 2026-10-07T07:38:07Z: sum by (outcome,reason) (increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-07T07:38:08Z: sum (increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[30d]))
+ 0
+

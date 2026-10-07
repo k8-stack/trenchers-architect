@@ -1,0 +1,39 @@
+-- run 2026-10-07T07:48:42Z prod clickhouse-0 --readonly 1
+SELECT count() pairs, uniqExact(m) mints, sum(n) calls, sum(k) killed, countIf(ok=0) pairs_never_answered, sumIf(n, ok=0) calls_never_answered, round(sumIf(gb, ok=0)/1000,2) tb_never_answered, quantileExact(0.5)(n) p50_calls_per_pair, max(n) max_calls, round(avg(gap_s)) avg_gap_s
+FROM (SELECT extract(query, 'mint = \'([^\']+)\'') m, extract(query, 'pool = \'([^\']+)\'') p, count() n, countIf(exception_code=159) k, countIf(type='QueryFinish') ok, sum(read_bytes)/1e9 gb, if(count()>1, dateDiff('second', min(event_time), max(event_time))/(count()-1), 0) gap_s
+FROM system.query_log WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash=609493496697812899 GROUP BY m, p) FORMAT Vertical
+-- output:
+Row 1:
+──────
+pairs:                314
+mints:                255
+calls:                1503
+killed:               495
+pairs_never_answered: 68
+calls_never_answered: 382
+tb_never_answered:    1.86
+p50_calls_per_pair:   3
+max_calls:            23
+avg_gap_s:            9258
+
+-- run 2026-10-07T07:48:45Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'mint = \'([^\']+)\'') m, count() n, countIf(exception_code=159) killed, round(sum(read_bytes)/1e9) gb, min(event_time) first, max(event_time) last FROM system.query_log WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash=609493496697812899 GROUP BY m ORDER BY gb DESC LIMIT 15 FORMAT PrettyCompactMonoBlock
+-- output:
+    ┌─m────────────────────────────────────────────┬──n─┬─killed─┬──gb─┬───────────────first─┬────────────────last─┐
+ 1. │ FKU35pM9FujrBMkMDXM7QpZ1Xxcfodw64S1rcvY92mCq │ 22 │     22 │ 115 │ 2026-10-06 07:18:51 │ 2026-10-07 06:31:11 │
+ 2. │ J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn │ 21 │     21 │ 114 │ 2026-10-06 07:03:24 │ 2026-10-07 04:50:53 │
+ 3. │ 4z2JP8ovzXPnuBMz17FfLNWoCgMx6G3yZx7osEUxc5uw │ 21 │     14 │  99 │ 2026-10-06 07:53:21 │ 2026-10-07 06:51:02 │
+ 4. │ PEAQjk7SRS6rXHVFFmpRr7zrC4g5ZuEebpwTxvaLr3b  │ 20 │     16 │  93 │ 2026-10-06 07:49:22 │ 2026-10-07 06:42:25 │
+ 5. │ 8JPzfwto4Pu1WwiHKSVHHNe57dh5RHqLYLQra9vpaKsW │ 27 │      1 │  89 │ 2026-10-06 07:20:33 │ 2026-10-07 06:50:23 │
+ 6. │ mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So  │ 17 │     15 │  84 │ 2026-10-06 07:05:01 │ 2026-10-07 06:00:45 │
+ 7. │ 5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5 │ 16 │     16 │  84 │ 2026-10-06 07:39:37 │ 2026-10-07 05:50:52 │
+ 8. │ BzMWbt7ko3P8c457gzxuBCCt6q73sJyG98nQNeTfcCom │ 21 │      4 │  84 │ 2026-10-06 07:45:05 │ 2026-10-07 06:40:56 │
+ 9. │ mGZypHvkdFFhN6vLDFBRXxXKZ6McEwaSHf3t6GfBULL  │ 15 │     15 │  83 │ 2026-10-06 07:26:17 │ 2026-10-07 03:43:37 │
+10. │ DZwGVPyaqmvZHoZ75HqqdaMRBFKYZFTXgRFrZ3TFRuKD │ 19 │     13 │  83 │ 2026-10-06 07:10:56 │ 2026-10-07 06:00:54 │
+11. │ KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS  │ 15 │     15 │  78 │ 2026-10-06 07:20:45 │ 2026-10-07 06:40:45 │
+12. │ DMqhAfSMqdhkGoXJvyA4qJFU1Coabw1RrpQKySN1zNWc │ 15 │     12 │  76 │ 2026-10-06 07:39:22 │ 2026-10-07 06:01:14 │
+13. │ 6FrrzDk5mQARGc1TDYoyVnSyRdds1t4PbtohCD6p3tgG │ 15 │      4 │  69 │ 2026-10-06 09:25:20 │ 2026-10-07 00:27:04 │
+14. │ WENWENvqqNya429ubCdR81ZmD69brwQaaBYY6p3LCpk  │ 16 │     16 │  69 │ 2026-10-06 07:25:52 │ 2026-10-07 05:41:55 │
+15. │ HTmQz7My6MehV7bjhJ6jde8nDND1yvsz68d24LP7YgUQ │ 12 │     12 │  67 │ 2026-10-06 09:05:28 │ 2026-10-07 06:20:57 │
+    └──────────────────────────────────────────────┴────┴────────┴─────┴─────────────────────┴─────────────────────┘
+

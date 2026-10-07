@@ -1,0 +1,27 @@
+-- run 2026-10-07T07:43:02Z prod clickhouse-0 --readonly 1
+SELECT name, sorting_key, partition_key, total_rows, formatReadableSize(total_bytes) FROM system.tables WHERE database='pulse' AND name IN ('creates','trades','mint_daily') FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:                            creates
+sorting_key:                     mint
+partition_key:                   tuple()
+total_rows:                      4532816
+formatReadableSize(total_bytes): 1.28 GiB
+
+Row 2:
+──────
+name:                            mint_daily
+sorting_key:                     mint, day
+partition_key:                   toYYYYMM(day)
+total_rows:                      7281838
+formatReadableSize(total_bytes): 1.86 GiB
+
+Row 3:
+──────
+name:                            trades
+sorting_key:                     slot, signature, event_index
+partition_key:                   toYYYYMMDD(block_time)
+total_rows:                      1902803903
+formatReadableSize(total_bytes): 312.59 GiB
+

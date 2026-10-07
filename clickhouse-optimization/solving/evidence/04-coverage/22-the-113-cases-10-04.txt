@@ -1,0 +1,17 @@
+-- run 2026-10-07T07:46:54Z prod clickhouse-0 --readonly 1
+WITH scans AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, min(event_time) t_scan FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:00:00' AND type='QueryFinish' AND normalized_query_hash=2047730818414740887 GROUP BY m),
+buys AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, min(event_time) t_buy, min(toUInt64OrZero(extract(query, 'slot >= (\\d+)'))) slot_from FROM system.query_log WHERE event_date IN ('2026-10-04','2026-10-05') AND event_time >= '2026-10-04 08:00:00' AND event_time < '2026-10-05 08:10:00' AND type='QueryFinish' AND normalized_query_hash=7829940261182563815 GROUP BY m),
+hits AS (SELECT s.m m, s.t_scan t_scan, b.slot_from slot_from FROM scans s INNER JOIN buys b ON s.m = b.m),
+md AS (SELECT mint, min(min_slot) md_min_slot, sum(trades) trades, min(day) first_day FROM pulse.mint_daily WHERE mint IN (SELECT m FROM hits) GROUP BY mint)
+SELECT count() hits, countIf(md.mint != '' AND md.first_day >= toDate(h.t_scan) - 1) first_day_within_1d_of_scan, countIf(md.mint != '' AND md.md_min_slot + 2000 >= h.slot_from AND md.md_min_slot <= h.slot_from + 2000) earliest_eq_buy_slot, countIf(md.trades <= 3) tiny_tokens, countIf(md.mint = '') no_rollup_row, countIf(md.mint != '' AND md.first_day < toDate(h.t_scan) - 1) older_history
+FROM hits h LEFT JOIN md ON h.m = md.mint FORMAT Vertical SETTINGS join_use_nulls=0
+-- output:
+Row 1:
+──────
+hits:                        114
+first_day_within_1d_of_scan: 114
+earliest_eq_buy_slot:        114
+tiny_tokens:                 64
+no_rollup_row:               0
+older_history:               0
+

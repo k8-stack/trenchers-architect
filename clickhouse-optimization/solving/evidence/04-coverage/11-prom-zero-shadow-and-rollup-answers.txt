@@ -1,0 +1,49 @@
+-- promql 2026-10-07T07:38:36Z: sum by (check,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[7d])) > 0
+check=bound_vs_unbounded,outcome=agree 933.4135223970684
+check=bound_vs_unbounded,outcome=disagree 2.0004657997765896
+check=bound_vs_unbounded,outcome=error 1.0002180549498474
+check=rollup_vs_raw,outcome=agree 112766.78588416638
+check=rollup_vs_raw,outcome=disagree 3850.9134391312377
+check=rollup_vs_raw,outcome=error 2271.927522534387
+check=zero_vs_raw,outcome=agree 198.0687345323793
+check=zero_vs_raw,outcome=skipped 3.0005092087275678
+
+-- promql 2026-10-07T07:38:37Z: sum by (check,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[24h])) > 0
+check=bound_vs_unbounded,outcome=agree 172.07920706303858
+check=rollup_vs_raw,outcome=agree 16594.633046339022
+check=rollup_vs_raw,outcome=disagree 649.3021582401227
+check=rollup_vs_raw,outcome=error 250.1198665498122
+check=zero_vs_raw,outcome=agree 31.014817615340057
+
+-- promql 2026-10-07T07:38:38Z: sum by (check,outcome) (increase(st_indexer_rollup_shadow_total{namespace="trenchers"}[30d])) > 0
+check=bound_vs_unbounded,outcome=agree 1822.6611589866754
+check=bound_vs_unbounded,outcome=disagree 3.0005505599054247
+check=bound_vs_unbounded,outcome=error 2.0004986385637644
+check=rollup_vs_raw,outcome=agree 243248.63746011272
+check=rollup_vs_raw,outcome=disagree 6469.0659094260745
+check=rollup_vs_raw,outcome=error 4421.772970046339
+check=zero_vs_raw,outcome=agree 283.0701584256384
+check=zero_vs_raw,outcome=skipped 3.0005092087275678
+
+-- promql 2026-10-07T07:38:38Z: sum by (shape,answer,reason,outcome,tier,read) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[24h])) > 0
+read=counters,reason=gate_closed 41721.179301392534
+read=counters_without_fees,reason=ok 41711.169873114355
+read=counters_without_fees,reason=zero_flag_off 10.009428278187197
+read=coverage,reason=ok 62901.89098812097
+read=coverage,reason=zero_flag_off 34788.74193400034
+read=earliest_floor,reason=ok 3645.027302568559
+read=earliest_floor,reason=query_error 5.003879371129706
+read=earliest_floor,reason=zero_unanchored 117.07975834731174
+read=earliest_slot,reason=ok 9653.145504139815
+read=earliest_slot,reason=zero_flag_off 3835.2203526535145
+
+-- promql 2026-10-07T07:38:39Z: sum by (guard) (st_indexer_ch_read_guard_tripped{namespace="trenchers"})
+guard=bound_rebuild 0
+guard=zero_authoritative 0
+
+-- promql 2026-10-07T07:38:40Z: st_indexer_mint_daily_gate_open{namespace="trenchers"}
+ 1
+
+-- promql 2026-10-07T07:38:40Z: st_indexer_rollup_distrust_all{namespace="trenchers"}
+ 0
+

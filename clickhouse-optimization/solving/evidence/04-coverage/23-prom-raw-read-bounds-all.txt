@@ -1,0 +1,44 @@
+-- promql 2026-10-07T07:47:12Z: sum by (shape,bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers"}[24h])) > 0
+bound=by_design,shape=birth_probe 2320.932922031744
+bound=by_design,shape=coverage 219.2187827048217
+bound=by_design,shape=rebuild_counters 172.13822118656498
+bound=lifecycle_rollup,shape=ath_max_price 820.71177638691
+bound=lifecycle_rollup,shape=coverage 1121.897794260822
+bound=lifecycle_rollup,shape=rebuild_counters 541.4318159157115
+bound=lifecycle,shape=ath_max_price 1303.9888416983463
+bound=lifecycle,shape=coverage 381.29602413391603
+bound=lifecycle,shape=exec_fees 31437.820176443573
+bound=lifecycle,shape=priceable_reserves 1.001036319092636
+bound=lifecycle,shape=rebuild_counters 18860.101590529346
+bound=unanchored,shape=ath_max_price 1.0006193847450484
+bound=unanchored,shape=coverage 1151.9926747887819
+bound=unanchored,shape=priceable_reserves 2.001238769490097
+bound=unanchored,shape=rebuild_counters 2.001238769490097
+bound=zero_confirm,shape=coverage 33562.310288782224
+
+-- promql 2026-10-07T07:47:12Z: sum by (read,reason) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[24h])) > 0
+read=counters,reason=gate_closed 41659.24578953277
+read=counters_without_fees,reason=ok 41649.238651499494
+read=counters_without_fees,reason=zero_flag_off 10.007138033268955
+read=coverage,reason=ok 62814.580302739094
+read=coverage,reason=zero_flag_off 34837.215884768884
+read=earliest_floor,reason=ok 3625.826712366205
+read=earliest_floor,reason=query_error 5.002042280780572
+read=earliest_floor,reason=zero_unanchored 115.02559815599847
+read=earliest_slot,reason=ok 9637.298314647942
+read=earliest_slot,reason=zero_flag_off 3833.0030705065356
+
+-- promql 2026-10-07T07:47:13Z: sum by (read,reason) (increase(st_indexer_rollup_answer_total{namespace="trenchers"}[7d])) > 0
+read=counters,reason=gate_closed 305965.15096210706
+read=counters_without_fees,reason=ok 305879.125228458
+read=counters_without_fees,reason=zero_flag_off 85.02360908149882
+read=coverage,reason=ok 437711.73153666937
+read=coverage,reason=query_error 1.0001218917601171
+read=coverage,reason=zero_flag_off 172883.11329311584
+read=earliest_floor,reason=ok 33079.433738811575
+read=earliest_floor,reason=query_error 29.00485875060147
+read=earliest_floor,reason=zero_unanchored 1394.6882794189069
+read=earliest_slot,reason=gate_closed 2.0002437835202342
+read=earliest_slot,reason=ok 20249.773906337898
+read=earliest_slot,reason=zero_flag_off 16151.954620873295
+

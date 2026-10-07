@@ -1,0 +1,31 @@
+-- run 2026-10-07T07:51:59Z prod clickhouse-0 --readonly 1
+SELECT toDate(hour) AS d, shape AS fam, sum(calls) AS n_calls, round(sum(read_bytes)/1e12,3) AS tb, sumIf(calls, outcome != 'ok') AS n_failed FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-09-28 00:00:00') AND shape IN ('coverage_lookup','terminal_completeness','mint_daily_counters','cohort_birth') GROUP BY d, fam ORDER BY fam, d FORMAT PrettyCompactMonoBlock
+-- output:
+    ┌──────────d─┬─fam───────────────────┬─n_calls─┬─────tb─┬─n_failed─┐
+ 1. │ 2026-10-02 │ cohort_birth          │    4014 │   0.35 │     4014 │
+ 2. │ 2026-10-03 │ cohort_birth          │   15416 │  1.339 │    15416 │
+ 3. │ 2026-10-04 │ cohort_birth          │   17783 │  1.369 │    17783 │
+ 4. │ 2026-10-05 │ cohort_birth          │   22433 │  1.931 │    22433 │
+ 5. │ 2026-10-06 │ cohort_birth          │   25911 │  2.159 │    25911 │
+ 6. │ 2026-10-07 │ cohort_birth          │    4175 │  0.521 │     4175 │
+ 7. │ 2026-10-02 │ coverage_lookup       │   14795 │  1.246 │    14795 │
+ 8. │ 2026-10-03 │ coverage_lookup       │   38050 │   4.72 │    38050 │
+ 9. │ 2026-10-04 │ coverage_lookup       │   32581 │   6.79 │    32581 │
+10. │ 2026-10-05 │ coverage_lookup       │   51390 │ 17.801 │    51390 │
+11. │ 2026-10-06 │ coverage_lookup       │   75910 │  5.845 │    75910 │
+12. │ 2026-10-07 │ coverage_lookup       │   15830 │   1.38 │    15830 │
+13. │ 2026-10-02 │ mint_daily_counters   │   38787 │   0.41 │    38787 │
+14. │ 2026-10-03 │ mint_daily_counters   │  124381 │  1.409 │   124381 │
+15. │ 2026-10-04 │ mint_daily_counters   │  136296 │  1.361 │   136296 │
+16. │ 2026-10-05 │ mint_daily_counters   │  153139 │  1.567 │   153139 │
+17. │ 2026-10-06 │ mint_daily_counters   │  155395 │  1.583 │   155395 │
+18. │ 2026-10-07 │ mint_daily_counters   │   37647 │  0.404 │    37647 │
+19. │ 2026-10-02 │ terminal_completeness │   75650 │  0.168 │    75650 │
+20. │ 2026-10-03 │ terminal_completeness │  272064 │  0.644 │   272064 │
+21. │ 2026-10-04 │ terminal_completeness │  228005 │  0.539 │   228005 │
+22. │ 2026-10-05 │ terminal_completeness │  237410 │  0.599 │   237410 │
+23. │ 2026-10-06 │ terminal_completeness │  267676 │  0.713 │   267676 │
+24. │ 2026-10-07 │ terminal_completeness │   75500 │  0.205 │    75500 │
+    └────────────┴───────────────────────┴─────────┴────────┴──────────┘
+
+-- note: n_failed column invalid (outcome label is not 'ok'); ops rollup retains only from 2026-10-02

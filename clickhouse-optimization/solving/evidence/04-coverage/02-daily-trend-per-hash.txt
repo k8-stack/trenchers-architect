@@ -1,0 +1,53 @@
+-- run 2026-10-07T07:37:06Z prod clickhouse-0 --readonly 1
+SELECT event_date AS d, multiIf(normalized_query_hash=609493496697812899,'pool',normalized_query_hash=16389557400168765737,'pool_unbounded',normalized_query_hash=6421796252461947740,'unfloored',normalized_query_hash=15163968441040966627,'zero_confirm',normalized_query_hash=18155510452545523578,'cov_have_from',normalized_query_hash=12984914113831991533,'cov_known_birth',normalized_query_hash=9357563112033748167,'terminal_compl',toString(normalized_query_hash)) AS arm, count() AS calls, round(sum(read_bytes)/1e12,3) AS tb, countIf(exception_code=159) AS killed, round(avg(read_rows)) AS rows_call
+FROM system.query_log
+WHERE event_date >= toDate('2026-09-29') AND event_date <= toDate('2026-10-07')
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select'
+  AND extract(log_comment, 'shape=(\\w+)') IN ('coverage_lookup','terminal_completeness')
+GROUP BY d, arm ORDER BY arm, d FORMAT PrettyCompactMonoBlock
+-- output:
+    ┌──────────d─┬─arm─────────────┬──calls─┬─────tb─┬─killed─┬─rows_call─┐
+ 1. │ 2026-10-02 │ cov_have_from   │   4192 │  0.009 │      0 │     39985 │
+ 2. │ 2026-10-03 │ cov_have_from   │   7081 │  0.017 │      0 │     43483 │
+ 3. │ 2026-10-04 │ cov_have_from   │   8751 │  0.021 │      0 │     42269 │
+ 4. │ 2026-10-05 │ cov_have_from   │  21454 │  0.055 │      0 │     45906 │
+ 5. │ 2026-10-06 │ cov_have_from   │  29399 │  0.077 │      0 │     47851 │
+ 6. │ 2026-10-07 │ cov_have_from   │   5251 │  0.014 │      0 │     49645 │
+ 7. │ 2026-10-02 │ cov_known_birth │   3150 │  0.007 │      0 │     39847 │
+ 8. │ 2026-10-03 │ cov_known_birth │   5673 │  0.014 │      0 │     42453 │
+ 9. │ 2026-10-04 │ cov_known_birth │   6134 │  0.015 │      0 │     41576 │
+10. │ 2026-10-05 │ cov_known_birth │   9417 │  0.024 │      0 │     45068 │
+11. │ 2026-10-06 │ cov_known_birth │  12130 │  0.032 │      0 │     48517 │
+12. │ 2026-10-07 │ cov_known_birth │   1920 │  0.005 │      0 │     49587 │
+13. │ 2026-10-02 │ pool            │    725 │   1.75 │    157 │  38489190 │
+14. │ 2026-10-03 │ pool            │   1489 │  3.805 │    344 │  40333608 │
+15. │ 2026-10-04 │ pool            │   2128 │  6.063 │    498 │  44840850 │
+16. │ 2026-10-05 │ pool            │   2509 │  6.809 │    734 │  43122577 │
+17. │ 2026-10-06 │ pool            │   1628 │  4.542 │    551 │  44519812 │
+18. │ 2026-10-07 │ pool            │    406 │  1.125 │    127 │  44403899 │
+19. │ 2026-10-02 │ pool_unbounded  │      5 │  0.004 │      0 │  16747575 │
+20. │ 2026-10-03 │ pool_unbounded  │      2 │  0.002 │      0 │  16583586 │
+21. │ 2026-10-04 │ pool_unbounded  │      1 │  0.001 │      0 │  17507617 │
+22. │ 2026-10-05 │ pool_unbounded  │      3 │  0.003 │      0 │  18034309 │
+23. │ 2026-10-06 │ pool_unbounded  │      6 │  0.006 │      0 │  17695627 │
+24. │ 2026-10-07 │ pool_unbounded  │      2 │  0.002 │      0 │  17154690 │
+25. │ 2026-10-02 │ terminal_compl  │ 129070 │  0.287 │      0 │     40179 │
+26. │ 2026-10-03 │ terminal_compl  │ 272064 │  0.644 │      0 │     43168 │
+27. │ 2026-10-04 │ terminal_compl  │ 228005 │  0.539 │      0 │     42599 │
+28. │ 2026-10-05 │ terminal_compl  │ 237410 │  0.599 │      0 │     45120 │
+29. │ 2026-10-06 │ terminal_compl  │ 267676 │  0.713 │      0 │     48436 │
+30. │ 2026-10-07 │ terminal_compl  │  83037 │  0.226 │      0 │     49820 │
+31. │ 2026-10-02 │ unfloored       │    501 │  0.454 │      2 │  17119857 │
+32. │ 2026-10-03 │ unfloored       │    972 │  0.882 │      4 │  17155807 │
+33. │ 2026-10-04 │ unfloored       │    748 │   0.69 │      1 │  17429473 │
+34. │ 2026-10-05 │ unfloored       │  11730 │ 10.909 │     15 │  17583288 │
+35. │ 2026-10-06 │ unfloored       │   1260 │  1.187 │      4 │  17804430 │
+36. │ 2026-10-07 │ unfloored       │    370 │   0.35 │      0 │  17894119 │
+37. │ 2026-10-02 │ zero_confirm    │  16506 │      0 │      0 │       234 │
+38. │ 2026-10-03 │ zero_confirm    │  22833 │      0 │      0 │       315 │
+39. │ 2026-10-04 │ zero_confirm    │  14819 │      0 │      0 │       341 │
+40. │ 2026-10-05 │ zero_confirm    │   6277 │      0 │      0 │       508 │
+41. │ 2026-10-06 │ zero_confirm    │  31487 │      0 │      0 │       258 │
+42. │ 2026-10-07 │ zero_confirm    │   9229 │      0 │      0 │       231 │
+    └────────────┴─────────────────┴────────┴────────┴────────┴───────────┘
+

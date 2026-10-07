@@ -1,0 +1,93 @@
+-- promql 2026-10-07T07:42:23Z: avg_over_time(rt_rooms_active{namespace="trenchers"}[24h])
+ 1984.079415501906
+ 2000.0061255742726
+
+-- promql 2026-10-07T07:42:24Z: max_over_time(rt_rooms_active{namespace="trenchers"}[24h])
+ 2001
+ 2001
+
+-- promql 2026-10-07T07:42:24Z: avg_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+ 11.186827105763141
+ 11.457120980091883
+
+-- promql 2026-10-07T07:42:25Z: max_over_time(rt_room_viewers{namespace="trenchers"}[24h])
+ 16
+ 17
+
+-- promql 2026-10-07T07:42:26Z: sum by (kind,trigger) (increase(st_indexer_room_control_frames_total{namespace="trenchers"}[24h]))
+trigger=gap_heal 6726.863252474954
+trigger=loss 171.07255086510293
+trigger=rollover 0
+trigger=status 163342.17114187585
+
+-- promql 2026-10-07T07:42:26Z: sum by (route) (increase(st_indexer_terminal_http_requests_total{namespace="trenchers"}[24h]))
+route=candles 55928.98511039554
+route=dev_tokens 232.1484325159475
+route=holders 1186.759251783993
+route=open 228.14455710383675
+route=pools 0
+route=search 48.03155612897008
+route=snapshot 45558.38715621956
+route=status 448.2874871709282
+route=token 5811.297056845564
+route=top_traders 990.634466456514
+route=trades 57663.49025143354
+
+rt_room_burst_dropped_rows_total
+rt_room_egress_depth
+rt_room_evict_discarded_inputs_bucket
+rt_room_evict_discarded_inputs_count
+rt_room_evict_discarded_inputs_sum
+rt_room_first_publish_seconds_bucket
+rt_room_first_publish_seconds_count
+rt_room_first_publish_seconds_sum
+rt_room_interest_received_total
+rt_room_interest_subscriber_exits_total
+rt_room_seed_rows_bucket
+rt_room_seed_rows_count
+rt_room_seed_rows_sum
+rt_room_viewer_keys
+rt_room_viewer_keys_expired_total
+rt_room_viewer_open_evict_attempts_total
+rt_room_viewer_open_over_cap_total
+rt_room_viewer_open_slot_stolen_total
+rt_room_viewers
+rt_rooms_active
+rt_rooms_cap
+rt_rooms_created_total
+rt_rooms_evicted_total
+rt_rooms_evictions_spared_total
+ws_rooms_seen
+ws_rooms_subscribed
+-- promql 2026-10-07T07:42:37Z: sum(increase(rt_rooms_created_total{namespace="trenchers"}[24h]))
+ 80869.18438824546
+
+-- promql 2026-10-07T07:42:38Z: sum by (reason) (increase(rt_rooms_evicted_total{namespace="trenchers"}[24h]))
+reason=explicit 0
+reason=lru 78884.50703753953
+reason=lru_viewed 0
+
+-- promql 2026-10-07T07:42:38Z: avg_over_time(ws_rooms_subscribed{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 1.4110929853181076
+ 3.4740177439797213
+ 4.209737827715355
+ 4.811972371450499
+ 4.943635212159594
+ 6.1013824884792625
+
+-- promql 2026-10-07T07:42:39Z: avg_over_time(rt_room_viewer_keys{namespace="trenchers"}[24h])
+ 11.260291323622546
+ 11.574712643678161
+
+-- promql 2026-10-07T07:42:39Z: sum(increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape="terminal_completeness"}[24h]))
+ 274832.5951062532
+
+-- promql 2026-10-07T07:42:40Z: sum by (kind) (increase(st_indexer_room_control_frames_total{namespace="trenchers",trigger="status"}[24h]))
+ 163362.67560756346
+
+{"__name__":"st_indexer_room_control_frames_total","container":"st-indexerd","endpoint":"metrics","instance":"10.224.0.100:8092","job":"st-indexerd-metrics","namespace":"trenchers","pod":"st-indexerd-597b8647b4-zm4jm","service":"st-indexerd-metrics","trigger":"gap_heal"}

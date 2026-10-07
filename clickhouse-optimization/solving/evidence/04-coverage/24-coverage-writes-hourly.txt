@@ -1,0 +1,22 @@
+-- run 2026-10-07T07:48:25Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(updated_at) h, count() rows FROM pulse.coverage WHERE updated_at >= toDateTime64('2026-10-05 06:00:00',3,'UTC') AND updated_at < toDateTime64('2026-10-05 12:00:00',3,'UTC') OR (updated_at >= toDateTime64('2026-10-06 16:00:00',3,'UTC') AND updated_at < toDateTime64('2026-10-06 22:00:00',3,'UTC')) GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-05 06:00:00	1564
+2026-10-05 07:00:00	1453
+2026-10-05 08:00:00	1851
+2026-10-05 09:00:00	2897
+2026-10-05 10:00:00	1837
+2026-10-05 11:00:00	1550
+2026-10-06 16:00:00	3136
+2026-10-06 17:00:00	2732
+2026-10-06 18:00:00	2947
+2026-10-06 19:00:00	2864
+2026-10-06 20:00:00	2648
+2026-10-06 21:00:00	3302
+
+-- run 2026-10-07T07:48:27Z prod clickhouse-0 --readonly 1
+SELECT count() versions, uniqExact(mint) mints, countIf(c > 1) mints_multi FROM (SELECT mint, count() c FROM pulse.coverage GROUP BY mint) FORMAT TSVWithNames
+-- output:
+versions	mints	mints_multi
+2563705	2563705	138441
+

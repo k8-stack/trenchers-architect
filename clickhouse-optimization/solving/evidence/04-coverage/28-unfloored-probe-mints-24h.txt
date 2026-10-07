@@ -1,0 +1,19 @@
+-- run 2026-10-07T07:53:18Z prod clickhouse-0 --readonly 1
+WITH u AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, count() n, min(event_time) t0 FROM system.query_log WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash=6421796252461947740 GROUP BY m),
+md AS (SELECT mint, min(day) first_day, sum(trades) tr FROM pulse.mint_daily WHERE mint IN (SELECT m FROM u) GROUP BY mint),
+cr AS (SELECT mint, min(block_time) bt FROM pulse.creates WHERE mint IN (SELECT m FROM u) GROUP BY mint)
+SELECT count() mints, sum(n) calls, max(n) max_per_mint, countIf(md.mint = '') no_rollup_rows_now, countIf(md.mint != '' AND md.first_day >= toDate('2026-10-06')) first_traded_since_1006, countIf(md.mint != '' AND md.first_day < toDate('2026-10-06')) older_history, countIf(cr.mint != '') with_create_row, countIf(cr.mint != '' AND toDate(cr.bt) <= toDate('2026-10-05')) created_le_1005, countIf(endsWith(u.m,'pump')) pump_suffix
+FROM u LEFT JOIN md ON u.m = md.mint LEFT JOIN cr ON u.m = cr.mint FORMAT Vertical SETTINGS join_use_nulls=0
+-- output:
+Row 1:
+──────
+mints:                   1308
+calls:                   1363
+max_per_mint:            7
+no_rollup_rows_now:      65
+first_traded_since_1006: 1243
+older_history:           0
+with_create_row:         273
+created_le_1005:         178
+pump_suffix:             965
+

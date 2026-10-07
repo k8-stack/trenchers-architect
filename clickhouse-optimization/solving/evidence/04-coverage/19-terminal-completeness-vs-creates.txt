@@ -1,0 +1,19 @@
+-- run 2026-10-07T07:43:16Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(block_time) FROM pulse.creates WHERE block_time >= toDateTime64('2026-09-29 00:00:00',3,'UTC') GROUP BY mint
+-- output:
+pulse	creates	14	4532820	562
+
+-- run 2026-10-07T07:43:18Z prod clickhouse-0 --readonly 1
+WITH tc AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, count() n, sum(result_rows) rows_hit, min(event_time) first_ask FROM system.query_log
+WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type='QueryFinish' AND normalized_query_hash=9357563112033748167 GROUP BY m),
+cr AS (SELECT mint, min(block_time) bt FROM pulse.creates WHERE block_time >= toDateTime64('2026-09-29 00:00:00',3,'UTC') GROUP BY mint)
+SELECT rows_hit>0 AS has_row, cr.mint != '' AS created_since_0929, count() mints, sum(n) calls, round(avg(dateDiff('second', cr.bt, tc.first_ask))/3600,1) avg_age_h_at_first_ask
+FROM tc LEFT JOIN cr ON tc.m = cr.mint GROUP BY has_row, created_since_0929 ORDER BY has_row, created_since_0929 FORMAT PrettyCompactMonoBlock SETTINGS join_use_nulls=0
+-- output:
+   ┌─has_row─┬─created_since_0929─┬─mints─┬──calls─┬─avg_age_h_at_first_ask─┐
+1. │       0 │                  0 │  3020 │   9949 │               497589.5 │
+2. │       0 │                  1 │ 35726 │ 173459 │                    0.2 │
+3. │       1 │                  0 │  5994 │  41303 │               497586.8 │
+4. │       1 │                  1 │ 32336 │  47126 │                    1.2 │
+   └─────────┴────────────────────┴───────┴────────┴────────────────────────┘
+

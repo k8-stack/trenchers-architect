@@ -1,0 +1,22 @@
+-- run 2026-10-07T07:45:45Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() calls, round(sum(read_bytes)/1e12,3) tb, round(avg(read_rows)) rows_call, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, substring(any(normalizeQuery(query)),1,200) q
+FROM system.query_log WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND extract(log_comment, 'shape=(\\w+)')='cohort_birth' GROUP BY h ORDER BY tb DESC FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:         2047730818414740887
+calls:     2325
+tb:        2.195
+rows_call: 17844920
+mints:     2292
+q:         SELECT min(slot) AS slot FROM pulse.trades WHERE mint = ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_memory_usage = ?, priority = ?, `?` 
+
+Row 2:
+──────
+h:         7829940261182563815
+calls:     23295
+tb:        0.018
+rows_call: 9420
+mints:     21696
+q:         SELECT trader, slot FROM pulse.trades WHERE mint = ? AND side = ? AND slot >= ? AND slot <= ? SETTINGS max_threads = ?, max_bytes_before_external_group_by = ?, max_bytes_before_external_sort = ?, max_
+

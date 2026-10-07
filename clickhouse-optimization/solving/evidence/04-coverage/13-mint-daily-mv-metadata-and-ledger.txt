@@ -1,0 +1,116 @@
+-- run 2026-10-07T07:40:34Z prod clickhouse-0 --readonly 1
+SELECT name, metadata_modification_time, toYYYYMMDD(metadata_modification_time,'UTC') AS mv_day FROM system.tables WHERE database='pulse' AND name IN ('mint_daily_mv','mint_daily','coverage','mint_daily_backfill_ledger') FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─name───────────────────────┬─metadata_modification_time─┬───mv_day─┐
+1. │ coverage                   │        2026-10-05 08:24:04 │ 20261005 │
+2. │ mint_daily                 │        2026-10-05 08:24:04 │ 20261005 │
+3. │ mint_daily_backfill_ledger │        2026-08-08 06:10:52 │ 20260808 │
+4. │ mint_daily_mv              │        2026-10-05 08:24:03 │ 20261005 │
+   └────────────────────────────┴────────────────────────────┴──────────┘
+
+-- run 2026-10-07T07:40:36Z prod clickhouse-0 --readonly 1
+SELECT min(day), max(day), count() FROM pulse.mint_daily_backfill_ledger FINAL FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─min(day)─┬─max(day)─┬─count()─┐
+1. │ 20240820 │ 20260813 │     448 │
+   └──────────┴──────────┴─────────┘
+
+-- run 2026-10-07T07:40:38Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_kind, substring(query,1,200) q FROM system.query_log WHERE event_date >= toDate('2026-10-02') AND type='QueryFinish' AND query_kind IN ('Alter','Create','Drop') AND (query ILIKE '%mint_daily_mv%') ORDER BY event_time LIMIT 20 FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌──────────event_time─┬─query_kind─┬─q─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 2026-10-05 08:24:03 │ Create     │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.mint_daily_mv
+TO pulse.mint_daily
+AS
+SELECT
+    mint,
+    toDate(block_time) AS day,
+    min(slot) AS min_slot,
+    max(slot) AS max_slot,
+    argMinState(  │
+2. │ 2026-10-05 08:24:04 │ Alter      │ ALTER TABLE pulse.mint_daily_mv
+MODIFY QUERY
+SELECT
+    mint,
+    toDate(block_time) AS day,
+    min(slot) AS min_slot,
+    max(slot) AS max_slot,
+    argMinState(signature, (if(block_time >= toDateTi │
+   └─────────────────────┴────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-07T07:44:11Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_kind, normalized_query_hash, substring(replaceAll(query,'\n',' '),1,120) q FROM system.query_log WHERE event_date >= toDate('2026-10-02') AND type='QueryFinish' AND query_kind IN ('Alter','Create') AND (query ILIKE '%mint_daily%') ORDER BY event_time LIMIT 40 FORMAT PrettyCompactMonoBlock
+-- output:
+    ┌──────────event_time─┬─query_kind─┬─normalized_query_hash─┬─q────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-02 13:35:21 │ Create     │  13444636424946110213 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_null AS pulse.trades ENGINE = Null                                  │
+ 2. │ 2026-10-02 13:35:21 │ Create     │   9733189583979440841 │ CREATE MATERIALIZED VIEW pulse.mint_daily_backfill_mv TO pulse.mint_daily AS SELECT mint, toDate(block_time) AS day, min │
+ 3. │ 2026-10-02 13:35:21 │ Create     │   8034165144341566506 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_ledger (day UInt32, done_at DateTime) ENGINE = ReplacingMergeTree(d │
+ 4. │ 2026-10-02 17:45:18 │ Create     │  13444636424946110213 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_null AS pulse.trades ENGINE = Null                                  │
+ 5. │ 2026-10-02 17:45:18 │ Create     │   9733189583979440841 │ CREATE MATERIALIZED VIEW pulse.mint_daily_backfill_mv TO pulse.mint_daily AS SELECT mint, toDate(block_time) AS day, min │
+ 6. │ 2026-10-02 17:45:18 │ Create     │   8034165144341566506 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_ledger (day UInt32, done_at DateTime) ENGINE = ReplacingMergeTree(d │
+ 7. │ 2026-10-02 18:48:49 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+ 8. │ 2026-10-02 19:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+ 9. │ 2026-10-02 20:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+10. │ 2026-10-02 21:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+11. │ 2026-10-02 22:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+12. │ 2026-10-02 23:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+13. │ 2026-10-03 00:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+14. │ 2026-10-03 01:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+15. │ 2026-10-03 02:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+16. │ 2026-10-03 03:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+17. │ 2026-10-03 04:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+18. │ 2026-10-03 05:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+19. │ 2026-10-03 06:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+20. │ 2026-10-03 07:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+21. │ 2026-10-03 08:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+22. │ 2026-10-03 09:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+23. │ 2026-10-03 10:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+24. │ 2026-10-03 11:20:00 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+25. │ 2026-10-03 12:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+26. │ 2026-10-03 12:52:11 │ Create     │  13444636424946110213 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_null AS pulse.trades ENGINE = Null                                  │
+27. │ 2026-10-03 12:52:11 │ Create     │   9733189583979440841 │ CREATE MATERIALIZED VIEW pulse.mint_daily_backfill_mv TO pulse.mint_daily AS SELECT mint, toDate(block_time) AS day, min │
+28. │ 2026-10-03 12:52:11 │ Create     │   8034165144341566506 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_ledger (day UInt32, done_at DateTime) ENGINE = ReplacingMergeTree(d │
+29. │ 2026-10-03 13:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+30. │ 2026-10-03 14:10:23 │ Create     │  13444636424946110213 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_null AS pulse.trades ENGINE = Null                                  │
+31. │ 2026-10-03 14:10:24 │ Create     │   9733189583979440841 │ CREATE MATERIALIZED VIEW pulse.mint_daily_backfill_mv TO pulse.mint_daily AS SELECT mint, toDate(block_time) AS day, min │
+32. │ 2026-10-03 14:10:24 │ Create     │   8034165144341566506 │ CREATE TABLE IF NOT EXISTS pulse.mint_daily_backfill_ledger (day UInt32, done_at DateTime) ENGINE = ReplacingMergeTree(d │
+33. │ 2026-10-03 14:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+34. │ 2026-10-03 15:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+35. │ 2026-10-03 16:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+36. │ 2026-10-03 17:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+37. │ 2026-10-03 18:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+38. │ 2026-10-03 19:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+39. │ 2026-10-03 20:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+40. │ 2026-10-03 21:20:01 │ Create     │   7297485635306664096 │ -- --------------------------------------------------------------------- -- Scoreboard (ClickHouse optimization program, │
+    └─────────────────────┴────────────┴───────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-07T07:44:21Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_kind, normalized_query_hash, initial_user, http_user_agent, substring(replaceAll(query,'\n',' '),1,90) q FROM system.query_log WHERE event_date >= toDate('2026-10-02') AND type='QueryFinish' AND query_kind IN ('Alter','Create') AND positionCaseInsensitive(query, 'pulse.mint_daily_mv') > 0 ORDER BY event_time LIMIT 40 FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌──────────event_time─┬─query_kind─┬─normalized_query_hash─┬─initial_user─┬─http_user_agent─────────────────────────────────┬─q──────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 2026-10-05 08:24:03 │ Create     │  12405991089884624487 │ trenchers    │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.mint_daily_mv TO pulse.mint_daily AS SELECT   │
+2. │ 2026-10-05 08:24:04 │ Alter      │  10405287625298101050 │ trenchers    │ clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux) │ ALTER TABLE pulse.mint_daily_mv MODIFY QUERY SELECT     mint,     toDate(block_time) AS da │
+   └─────────────────────┴────────────┴───────────────────────┴──────────────┴─────────────────────────────────────────────────┴────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-07T07:48:07Z prod clickhouse-0 --readonly 1
+SELECT day, done_at FROM pulse.mint_daily_backfill_ledger FINAL WHERE day >= 20260801 ORDER BY day FORMAT TSV
+-- output:
+20260801	2026-08-26 05:04:07
+20260802	2026-08-26 05:02:11
+20260803	2026-08-26 04:59:46
+20260804	2026-08-26 04:57:47
+20260805	2026-08-26 04:56:42
+20260806	2026-08-26 04:55:15
+20260807	2026-08-26 04:53:07
+20260808	2026-08-26 04:50:50
+20260809	2026-08-26 04:49:37
+20260810	2026-08-26 04:48:13
+20260811	2026-08-26 18:41:01
+20260812	2026-08-26 04:46:26
+20260813	2026-08-26 04:45:05
+
+-- run 2026-10-07T07:48:09Z prod clickhouse-0 --readonly 1
+SELECT dateDiff('day', toDate('2024-08-20'), toDate('2026-08-13')) + 1 AS calendar_days_in_ledger_span, (SELECT count() FROM pulse.mint_daily_backfill_ledger FINAL) AS ledgered
+-- output:
+724	448
+

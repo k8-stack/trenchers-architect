@@ -1,0 +1,560 @@
+# Issue 4 · Coverage and completeness lookups
+**Linear:** [TRE-6190](https://linear.app/trenchersai/issue/TRE-6190) (related: TRE-6074, TRE-6086)
+
+**Status:** RESEARCH DONE 2026-10-07 (read-only). Nothing built, nothing changed in production. No Linear issue. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Owner:** Anand · **Opened:** 2026-10-07
+**This file is self-contained.** A new session needs only this file and its evidence folder `evidence/04-coverage/`. Start at `00-INDEX.md`, which lists every query, script, code line and source. §11 holds the rules for working on this issue.
+
+**Labels:**
+- **MEASURED:** a production number with its query, or code at the deployed commit `f123c8b45` with file:line.
+- **INFERRED:** follows from measured facts or code, but not checked directly.
+- **ESTIMATE:** arithmetic on measured rates.
+- **PROPOSED:** a recommended design.
+- **UNKNOWN:** not established; §8 says how to settle it.
+
+**Deployed image:** st-indexerd and st-api run `f123c8b45` (rolled out 2026-10-06 18:32:50Z). Before that: `af9b3b44b` (10-05 08:21Z) and `c26c8d420` (10-04 07:43Z). The coverage code is identical in `af9b3b44b` and `f123c8b45` (MEASURED, `30-code-references.txt`).
+
+**Windows:**
+- Standard window: **2026-10-06 07:00 → 10-07 07:00 UTC**.
+- Comparison: the A1 window, 10-04 08:00 → 10-05 08:00 (`../evidence/2026-10-05-A1/coverage/`).
+- Query history only goes back to 10-02, so the trend covers 10-02 to 10-07.
+
+**Related issues:**
+- Issue 1 (`01-counters-exact-and-cheap.md`): part C's exact card shares one defect with this issue (D1) and is the vehicle for phase 5.
+- Issue 3 (`03-phantom-forked-trades.md`): its confirmation gate changes what "in flight" means for the zero rule (phase 4).
+
+---
+
+## 1. The problem in plain words
+
+Before the indexer acts on a token, it asks ClickHouse "what trade history do we already hold for it?" in seven different ways. Each ask exists to protect a real decision:
+- spend RPC credits on a history walk;
+- write the durable coverage row;
+- show "full history loaded" on the chart;
+- rebuild a launch cohort.
+
+Almost every ask is about something the indexer either wrote itself seconds earlier, or that cannot change. Three questions go to the big raw trades table (1.9 billion rows, sorted by slot, not by token). The answer they buy is one row.
+
+| Per day (standard window) | Calls | Read | Killed | What it is for | What it buys today |
+|---|---:|---:|---:|---|---|
+| Pool probe (quote-asset cards) | 1,503 | **4.09 TB** | **495** | whether to walk an adopted card's primary pool | **nothing: no pool walk has ever started** |
+| Cohort birth scan (raw, unfloored) | 2,325 | **2.20 TB** | 0 | earliest trade of a token with no create row | 98.3 % find nothing; the hits are tokens whose first trade landed seconds earlier |
+| Unfloored mint coverage probe | 1,363 | **1.29 TB** | 4 | durable bounds of a visible token | 95 % are tokens that first traded today, which the indexer itself just wrote |
+| Rollup coverage read (`mint_daily_counters` arm) | 97,926 | 0.99 TB | 5 | the same bounds from the rollup | re-asked after every deploy (the settled state lives only in RAM) |
+| `terminal_completeness` | 271,837 | 0.73 TB | 0 | "full history" verdict pushed to rooms | ~2,000 pre-warmed rooms for ~11 viewers; 67 % of calls ask about a row that does not exist |
+| Coverage-table point reads (prior, cohort, launch probe) | 40,905 | 0.11 TB | 0 | values the indexer itself wrote | the indexer is the only writer |
+| Floored zero-confirm | 33,053 | ~0 | 0 | proves a rollup "zero" | keeps the zero honest cheaply |
+| **Total** | **~449,000** | **~9.4 TB** | **~504** | | |
+
+`coverage_lookup` alone: 76,831 calls, 5.49 TB, 499 killed (MEASURED, `01-…`).
+
+The numbers moved because of three changes, none of which was a fix:
+- **Calls doubled:** the cheap arms grew. The launch-window probe added in `af9b3b44b` and more rollup zero answers drove the growth.
+- **Bytes fell:** the pool probe halved, because cards stopped being evicted and re-adopted. Budget evictions went to 0 after 10-05.
+- **One day of 17.8 TB:** on 10-05 a schema statement at deploy time switched off the cheap zero-confirm for every older token. The unfloored probe read 10.9 TB that day (§2.2, defect D1).
+
+**Requirements (`redesign/DECISIONS.md`):**
+- C1: correctness is non-negotiable.
+- C5: restarts, duplicates, phantoms and repairs are handled without full rebuilds.
+- C7: never present partial history as complete.
+- C2/C4: optimize the work, not the SQL; no new table unless justified.
+- Decision 12 (in force): cohorts are a stored fact, computed once, and unknown never passes a bot cap.
+
+Decision 5 (quote-asset pool history) was **skipped** by Anand, so nothing here assumes "live-only". Workload-map questions 7 (`CH_ZERO_AUTHORITATIVE`) and 9 (re-probe after every deploy) are answered from evidence in §5.2 and §5.3.
+
+---
+
+## 2. Live metrics (MEASURED)
+
+### 2.1 Cost table per statement (standard window, `01-cost-per-hash-24h.txt`, `20-…`)
+
+| Arm (hash) | Table | Calls | TB | Rows/call | p50 / p95 / p99 ms | Killed | Parts avg (p95) | Partitions avg (max) | Zero-row share |
+|---|---|---:|---:|---:|---|---:|---|---|---:|
+| Pool probe `609493496697812899` | trades | 1,503 | 4.085 | 43.5 M | 2,836 / 5,001 / 5,015 | 495 | 158 (381) | 54 (151) | 0 |
+| Pool probe, no bound `16389557400168765737` | trades | 7 | 0.006 | 17.5 M | 629 / 2,627 | 0 | 238 | 111 | 0 |
+| Unfloored mint probe `6421796252461947740` | trades | 1,363 | 1.286 | 17.8 M | 1,052 / 1,678 / 2,909 | 4 | 237 (254) | 112 (132) | 0 |
+| Floored probe / zero-confirm `15163968441040966627` | trades | 33,053 | 0.000 | 270 | 4 / 7 / 14 | 0 | 0 | 0 (2) | 0 |
+| Cohort `have_from` (earliest-trade + launch probe) `18155510452545523578` | coverage | 29,060 | 0.076 | 48 k | 6 / 27 / 49 | 0 | 7.6 | 1 | 0.46 |
+| `prior_coverage` `12984914113831991533` | coverage | 11,845 | 0.032 | 48.7 k | 6 / 17 / 36 | 0 | 7.9 | 1 | 0 |
+| `terminal_completeness` `9357563112033748167` | coverage | 271,837 | 0.727 | 48.7 k | 4 / 8 / 14 | 0 | 7.5 | 1 | **0.727** |
+| Rollup coverage `16343612425245415784` (`mint_daily_counters`) | mint_daily | 97,926 | 0.991 | 187 k | 17 / 40 / 91 | 5 | 45 (49) | 18 | 0 |
+| Cohort birth unfloored `2047730818414740887` (shape `cohort_birth`) | trades | 2,325 | 2.195 | 17.8 M | | | | | |
+
+The other `mint_daily_counters` hashes (counters 42,160 calls / 0.45 TB, earliest_slot 13,497 / 0.13 TB, earliest_floor 3,797 / 0.06 TB) belong to issue 1 and Decision 12. They are not counted here.
+
+### 2.2 Trend by day (`02-…`, `03-…`)
+
+| Day | Pool calls / TB / killed | Unfloored calls / TB | Zero-confirm | Cohort `have_from` | `prior_coverage` | `terminal_completeness` |
+|---|---|---|---:|---:|---:|---:|
+| 10-02 | 725 / 1.75 / 157 | 501 / 0.45 | 16,506 | 4,192 | 3,150 | 129,070 |
+| 10-03 | 1,489 / 3.81 / 344 | 972 / 0.88 | 22,833 | 7,081 | 5,673 | 272,064 |
+| 10-04 | 2,128 / 6.06 / 498 | 748 / 0.69 | 14,819 | 8,751 | 6,134 | 228,005 |
+| **10-05** | 2,509 / 6.81 / 734 | **11,730 / 10.91** | **6,277** | 21,454 | 9,417 | 237,410 |
+| 10-06 | 1,628 / 4.54 / 551 | 1,260 / 1.19 | 31,487 | 29,399 | 12,130 | 267,676 |
+
+**Why the numbers moved (MEASURED unless marked):**
+
+1. **The 10-05 spike (10.9 TB) is defect D1.**
+   - At the `af9b3b44b` boot (10-05 08:24:03-04) the indexer ran `CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.mint_daily_mv` and then `ALTER TABLE pulse.mint_daily_mv MODIFY QUERY` (`13-…`). That moved the view's `metadata_modification_time` to 10-05.
+   - The zero rule derives its "last day the rollup does not provably hold" from that timestamp (`mint_daily.rs:2542`, `:2588`). The result: every day 08-14..10-05 counts as uncovered, and the floor becomes 20261005.
+   - From 08:24 to midnight, every rollup "zero" lost its cheap floored confirm and ran the unfloored scan instead. Hourly: zero-confirm 0, unfloored up to 1,429/h; the `by_design` label went from ~4/h to ~1,356/h (`12-…`).
+   - After midnight, tokens born 10-06 are past the floor, so the cheap path came back. **Every token born on or before 10-05 is still blocked, permanently** (~219 unfloored probes/day now).
+   - Why the MODIFY ran at that boot and not at the 10-04 or 10-06 boots is UNKNOWN (U6).
+2. **Pool probe halved (2,936 → 1,503 calls).**
+   - Adoption-time walk requests fell: 847 in the 24 h to 10-05 07:00, then 196, then 58 (`26-…`).
+   - Card budget evictions went from 65,000-75,000/day to **0** after `af9b3b44b`. Emergency evictions went 177,000 (10-04/05) → 3,600 → 140.
+   - Fewer evictions mean fewer re-adoptions, so fewer probes. Which code change stopped budget evictions is UNKNOWN (U7). This is a side effect, not a fix: the probe per adoption is unchanged.
+3. **Calls doubled.**
+   - The cohort `have_from` read tripled: `probe_launch_window` / `earliest_held_slot` are new in `af9b3b44b` (`cohort_backfill.rs:1989`, `:2049`; absent at `c26c8d420`).
+   - `prior_coverage` doubled.
+   - Zero-confirm doubled: 34,837 rollup zeros/day (`23-…`).
+   - Coverage rows written rose from 48,000 to 55,000 a day (`15-…`).
+
+### 2.3 Outcome counters (Prometheus, `10-…`, `11-…`, `23-…`)
+
+**Quote-asset walk:**
+- 7 days: `walk_requested` 2,073, `walk_held_no_decoder` 522, `walk_held_no_primary` 70; **`walk_pool_address` 0, `walk_pool_birth_reached` 0**.
+- 24 h: requested 59, no decoder 73.
+- `fill_written` 45,474 a day: the live and repair fills for these cards still land.
+
+**Zero shadow** (`st_indexer_rollup_shadow_total{check="zero_vs_raw"}`; it samples 1 % of would-serve zeros, max 200/day): 198 agree / **0 disagree** in 7 days; 283 / 0 over the retained range. `st_indexer_rollup_zero_disagreements_total` = 0 on every pod. Guard `zero_authoritative` not tripped.
+
+**Coverage reads:**
+- Rollup answers per day: served 62,815, zero with flag off 34,837.
+- Raw-read bounds: zero_confirm 33,562, unanchored 1,152, lifecycle_rollup 1,122, lifecycle 381, by_design 219.
+- Birth probe: by_design 2,321 and **zero_confirm 0**, so not one cohort birth scan qualified for the cheap path.
+
+**Rooms** (`16-…`):
+
+| Measure | Value |
+|---|---|
+| Active rooms | avg 1,984 (cap 2,000) |
+| Viewers | avg 11.2 (max 17) |
+| Rooms created | 80,869/day |
+| LRU evictions | 78,885/day |
+| Status frames pushed | 163,342/day |
+| Terminal HTTP `/status` | 448/day |
+| Terminal HTTP `/open` | 228/day |
+
+### 2.4 Who the completeness reads are for (`17-…`, `19-…`)
+
+- 271,837 calls over 77,076 distinct mints: 3.5 calls per mint, p99 14.
+- 38,746 mints never had a row; they account for 183,408 calls (67 %).
+- Split by token age:
+
+| | Mints | Calls | Age at first ask |
+|---|---:|---:|---|
+| Created since 09-29, **no coverage row** (born live) | 35,726 | 173,459 | 0.2 h |
+| Created since 09-29, row exists | 32,336 | 47,126 | 1.2 h |
+| Older, no row | 3,020 | 9,949 | |
+| Older, row exists | 5,994 | 41,303 | |
+
+For the born-live tokens the card already says "history complete" (`registry/mod.rs` from_create; HTTP `/status` answers `adoption: complete`). The lane keeps reading them because its "complete" memo is keyed on the coverage row, not the card (§3.4).
+
+---
+
+## 3. How it works today (MEASURED, code at `f123c8b45`, lines in `30-code-references.txt`)
+
+### 3.1 What a coverage row is
+
+`pulse.coverage`:
+- Engine `ReplacingMergeTree(updated_at) ORDER BY mint`; no partition, no TTL; 2.76 M rows, 2.56 M mints, 167 MiB (`14-…`).
+- A row says: "the trade backfill probed this mint; `pulse.trades` held rows from `have_from` to `have_to`; `reached_birth = 1` means the oldest row is within 150 slots of the anchored create".
+- **Only one producer:** `trade_backfill.rs:7802` `enqueue_coverage`, which sends `WriterEvent::CoverageDurable` with a commit acknowledgement. No other crate, tool or SQL file inserts into it (grep at `f123c8b45`).
+- `pulse.trades` has a move-to-cold TTL only, no delete, so `have_from` never moves later by itself. The code comments that mention a "30-day trades TTL" are stale (D6).
+
+### 3.2 The coverage sweep (legacy scheduler, the live one)
+
+- **Inputs:** every 30 s the sweep builds a visible set: 120 rows each of final-stretch, migrated and new, plus terminal interest, drained Redis pending requests, and fresh requests such as adoption.
+- **Skips:** mints with an in-flight heal, mints settled in the last 24 h (`settled` map in RAM, `SETTLED_TTL_SECS`), and mints probed in the last 300 s.
+- **Per remaining mint, up to 80 per sweep:**
+  1. `coverage_durable` → `coverage_query` (`:2144`):
+     - Read the rollup (`mint_daily.rs:2839`, 187 k rows/call because `mint_daily` is month-partitioned: issue 1 §5.4).
+     - Served → done.
+     - Zero, flag off → if the mint is anchored and born after the floor day, run a floored confirm (270 rows). An empty confirm answers.
+     - Otherwise run the **unfloored raw probe** (17.8 M rows). Durable probes never floor, because `have_from` must describe real rows.
+  2. For quote-asset cards only: `pool_probe_for` → `pool_coverage_and_venue` (43.5 M rows) + `prior_coverage`.
+  3. `history_decision`:
+     - Walk → takes the single in-flight slot (`TRADE_BACKFILL_MAX_INFLIGHT=1`).
+     - PoolWalk → same slot.
+     - CoverageOnly → writes or refreshes the coverage row after the writer acknowledges it, then settles the mint for 24 h.
+- **Restart behaviour:** `settled`, `probed` and the probe-failure ledger are all in RAM. Every rollout (about 10 in 6 days, `kubectl get rs`) re-probes every visible mint. That is workload-map question 9: an accident of where the map lives, not a requirement. §5.3 makes it free instead of persisting it.
+- **Leadership:** the sweep and the status lane are spawned after the leader lock is won (`st-indexerd.rs:22562-22892` before `:24093`, `:25316`; INFERRED leader-only). Production runs 1 replica with RollingUpdate, so a surge pod waits as standby.
+
+**Who the unfloored probe is for** (`28-…`): 1,308 mints.
+- 1,243 first traded on or after 10-06; 65 have no trades yet; **0 have older history**.
+- 1,035 have **no create row** at all, though 965 end in `pump`. So they are unanchored, and the floor cannot apply. Why so many young tokens have no create row is UNKNOWN (U8).
+- 178 have a create row on or before 10-05 and are blocked by D1.
+
+### 3.3 The pool probe
+
+**Trigger:**
+- A trade arrives on a known quote asset's pool (mSOL, JitoSOL, WEN, PEAQ, xStocks and similar) whose card is not in the registry.
+- The card is adopted, which sends a walk request on the fresh channel. That clears any `settled` stamp.
+- The sweep probes it.
+
+**Decision** (`:9964-9990`): PoolWalk if `cov.cnt > 0 && decodable && pool_history_missing`.
+- `pool_history_missing` is true whenever no birth is proven.
+- 174 of the 255 probed mints have coverage `birth_slot = 0` and only 37 have a provable birth (`27-…`). So for decodable venues the answer is "walk" nearly every time, and the same every time: 314 pairs, p50 3 calls each (`25-…`).
+
+**Why no walk ever starts** (MEASURED code, INFERRED in effect):
+- At `:12088` a PoolWalk decision meets `progress.len() >= max_inflight` and the code `continue`s **before** the `walk_pool_address` counter.
+- With one slot, shared by every mint walk and every CoverageOnly entry waiting for its acknowledgement (~50,000 rows a day), the slot is practically never free at that moment.
+- The mint is not settled, so it is probed again on its next appearance. No metric shows slot occupancy (U2).
+
+**Failure path:**
+- A failed or killed pool read returns `Err` → `continue` with only the 300 s `probed` stamp.
+- The exponential failure ledger (`coverage_gated`, `:2033`) covers the mint probe, not the pool read.
+- 68 pairs never answered in 24 h: 382 calls, 1.86 TB (`25-…`).
+
+**If a walk did start:** up to 30,000 Helius credits per card per day (`quote_asset_backfill.rs:248`).
+
+**What the product actually holds for these cards today:**
+- Everything stored since first sighting (median first stored day 09-06, Decision 5 evidence), plus live and repair fills (45,000 a day).
+- No pre-sighting history has ever been delivered.
+- **Bots cannot enter these cards** (adoption sets `seen_create = false`, `migration_witnessed = false`).
+- About 36 user chart-history loads a day (Decision 5 evidence, 7 days).
+
+### 3.4 Terminal completeness
+
+**Push lane** (`terminal/resync.rs:764-833`):
+- Every 5 s, up to 32 mints from `rooms.mints()`: all live rooms, with or without a viewer. Rooms are pre-warmed (cap 2,000, `prewarm.rs`) and churn about 40 times a day.
+- A mint whose remembered verdict is `complete` is never re-read. Any other mint is read (`completeness.rs:124`, a new HTTP client per call) and pushed only if the facts changed.
+- The memo is dropped when the room closes, so each new room is one read plus one frame.
+
+**The push and HTTP answers disagree (defect D2):**
+- The pushed frame computes `adoption = classify_adoption(true, status.is_complete(), Some(cov.reached_birth))` (`resync.rs:835-845`). The card's `history_complete` flag is not used.
+- HTTP `/status` and `/open` compute `classify_adoption(card present, card.history_complete, cov.reached_birth)` (`http_server.rs:4770-4800`).
+
+| Token | Push says | HTTP says | Frontend (`trenchers_fe` 530aa5908) |
+|---|---|---|---|
+| Born live, no row | `partial`, birth_slot 0 | `complete` | push → "stalled" (renders nothing, watcher stops); HTTP → "complete" (no badge). Same pixels, different meaning |
+| Adopted, card present, no row yet | `partial`, birth_slot 0 | `live_only` | push → **"stalled": hides a real "Preparing full history…" and stops the watcher**; HTTP → "preparing" |
+| Row, not reached birth | `partial` | `partial` | same |
+| Row reached birth | `complete` | `complete` | same |
+
+**Who consumes the frames:**
+- Only an opened terminal (`terminal-candle-coverage.ts`). It always seeds from `/open` or `/status`, then listens for pushes with a 15 s safety poll.
+- Room frames go out by Redis PUBLISH, which keeps nothing (`resync.rs:262-317`). A frame for a room nobody is subscribed to reaches nobody.
+- No bot or trading path reads completeness.
+
+### 3.5 Cohort reads that touch coverage
+
+**`earliest_trade_slot`** (`cohort_backfill.rs:1696`). It runs only when the token has no create row. In order:
+1. Coverage `have_from`.
+2. Rollup `earliest_slot`.
+3. If the rollup zero is unproven and the mint is anchored, a floored confirm.
+4. Otherwise the unfloored `min(slot)` scan, memoized 6 h, including a `None`.
+
+In 24 h: 2,292 mints scanned, **zero-confirm 0** (all unanchored or born on or before the floor day), and only 40 found rows (`21-…`).
+
+**`probe_launch_window`** (new in `af9b3b44b`): coverage `have_from`, then the rollup, never raw.
+
+### 3.6 What the indexer already knows in memory (MEASURED / INFERRED)
+
+- **Every coverage row it ever wrote** (sole writer, with acknowledgement). It keeps none of them: `last_cov_sent` lives only in the per-walk `MintProgress` while the walk lasts.
+- **The card:** create slot and `creation_anchored`, `history_complete` (set at a live create, one-way), `seen_create`, `tx_count`, venue, primary pool (`quote_asset_backfill::pool_walk_target`).
+- **Writer acknowledgements** for trade inserts (`TradeFlush`, durable acks). Issue 1 part C (branch `origin/feat/counters-exact`, not deployed) adds per-insert sequence numbers, an in-flight set per mint, and a boot bulk read of `mint_daily` that gives each card its durable base.
+- **Rooms and their viewer counts** (`rt_room_viewers`, fed by ws interest, `ST_ROOM_INTEREST_WS=1`).
+
+---
+
+## 4. What must stay exact (invariants)
+
+| # | Invariant | Consumer if wrong |
+|---|---|---|
+| I1 | A coverage row's `have_from`/`have_to` describe real `pulse.trades` rows, read unfloored or from an equivalent exact source; `reached_birth` never claims a birth the store does not hold, never regresses on a proven birth (`monotonic_reached_birth`), and is never derived from an unanchored create | cohorts (sniper/bundler window), chart depth, completeness badge |
+| I2 | A "no history missing" decision is never made on partial knowledge; a false "missing" costs at most a redundant walk | counters, charts, cohorts silently short (C7) |
+| I3 | A zero answer ("this token has no stored trades") is given only when no row exists, **including rows still in the writer's batch or held by a gate** | coverage row with `have_from = 0`, a cohort memoized as "no trades" for 6 h |
+| I4 | "Complete history" is shown only when it is true; "preparing" is shown only when completion can still arrive (C7) | the chart badge, the first-paint refresh |
+| I5 | Pool-walk behaviour for quote-asset cards stays what it is unless the product decides otherwise (Decision 5 skipped) | Helius credits, chart history of those cards |
+| I6 | All of the above hold across restart, leader handover, repair writes (gap heal, chain catch-up), and out-of-band writers (the `unpriced_reprice` tool, one-shot backfills) | |
+
+---
+
+## 5. Options researched and ranked
+
+### 5.1 Pool probe: 4.09 TB, 495 kills, buys nothing
+
+| # | Option | Correctness | Reads/day | Reuses | Verdict |
+|---|---|---|---:|---|---|
+| **A** | **Probe only when a walk could start.** Before any read, check in memory: mode `primary_pool`, a free in-flight slot, the primary pool's venue decodable (registry), no proven birth (from the coverage map, §5.4). If any check fails, skip without settling, exactly as today's `continue`. Put the pool read in the same failure ledger as the mint probe | Identical decisions: today a PoolWalk that meets a busy slot is dropped, and A drops it before paying. When a slot is free, the same read runs as today. Restart: nothing persisted, so nothing to go stale | ~0 while the slot is busy; one read per walk actually started | `coverage_gated` ledger, registry pool info, coverage map | **1 (PROPOSED)** |
+| B | Remove the pool walk and probe (Decision 5 proposal, live-only) | Matches today's delivered product exactly (0 walks ever) | 0 | | Needs Anand: Decision 5 was skipped. Do it only on his answer |
+| C | Memoize per (mint, pool) in RAM, invalidated by writer acks for that pool | Exact per process; re-pays ~255 reads (~1 TB) per boot; the 68 never-answering pairs still time out | ~300 per boot | | Inferior to A |
+| D | Make the walk actually run (its own slot and credit budget) | Changes the product (spends up to ~16 M credits/day across ~540 cards, ESTIMATE) | 1 per walk | | Only if the Decision 5 answer is "deep history wanted" |
+| E | Keep it as it is | Same decisions | 1,500, 4 TB, 495 kills; growing with re-adoption | | Rejected |
+
+Why A is safe even though it keeps the walk alive: it never decides anything differently from today. It only stops paying for decisions that are thrown away. If Anand later answers Decision 5 with "live-only", B deletes the code. If he answers "deep", D gives the walk a slot, and A's gate then lets the read run once per walk.
+
+### 5.2 Zero answers, the unfloored probe and the cohort birth scan (3.5 TB): `CH_ZERO_AUTHORITATIVE` (question 7)
+
+**Correction of the earlier verdict (MEASURED):**
+- Workload-map §3C and Decision 12 said these scans run "because `CH_ZERO_AUTHORITATIVE=0`".
+- They do not. Of 1,363 unfloored probes, 1,152 are **unanchored** mints and 219 are anchored mints blocked by D1. The cohort birth scan qualified for the floored path **0** times (`23-…`).
+- `zero_authority` (`mint_daily.rs:2633`) refuses an unanchored mint, or one born on or before the floor day, **whatever the flag says**.
+- Turning the flag on today therefore removes only the ~33,000 floored confirms (~0 bytes) and saves ~0 TB.
+
+**Is turning it on safe?** Yes for what it covers:
+- 283 of 283 sampled zeros agreed over the retained range (198 / 0 in 7 days).
+- The disagreement counter is 0.
+- The "113 cases" were explained (next block).
+
+But on its own it is pointless.
+
+**The 113 cases explained (`22-…`, `21-…`):**
+- In the 10-04 window, 114 cohort birth scans found trades for a token whose rollup had just said zero.
+- **All 114** are tokens whose earliest stored trade is the very trade that made them visible: earliest stored slot = the launch-window slot read seconds later, first trading day = the scan day.
+- The same holds for 40 of 2,292 in the standard window (38 tokens with 1 to 3 trades).
+- They are **first-trade races**: the rollup was read before that trade was committed, or while it was still in the writer's 5 s batch, and the raw scan ran after.
+- They are not rollup errors, and no older history was missed.
+- The same mechanism means a scan that also runs before the commit returns "no trades" and is **memoized for 6 h** (`cohort_backfill.rs:1657`; D5, INFERRED hazard, size UNKNOWN U5).
+
+**What actually decides a zero exactly.** A token has no stored trades exactly when both hold:
+- (a) the rollup holds every day (no uncovered day); and
+- (b) no row for that token is in flight: not in the writer's batch, not in an insert in progress, not held by a confirmation gate.
+
+The anchor and the 30 s age window are stand-ins for (b): "a born-old token can't have rows in flight". The indexer can answer (b) directly. Every trade row goes through its one writer queue (`persistence/clickhouse.rs`), and issue 1 part C already records per-mint in-flight sequence numbers.
+
+| # | Option | Correctness | Saves | Verdict |
+|---|---|---|---|---|
+| **Z1** | **Fix the day-coverage floor (D1).** Derive "days the rollup provably holds" from durable facts: the view's first creation (persisted once, e.g. in the existing ledger as a sentinel row) plus the ledger plus the fold-confirm screen that already gates every view-owned day. A `MODIFY QUERY` changes what future inserts fold; it opens no hole (INFERRED, ClickHouse semantics; X3 verifies) | Same rule, with true inputs. Today's floor is 20261005; the true floor is 0, because the ledger holds 08-07..08-13 and every later day is view-owned and fold-confirmed (`13-…`) | the 219/day blocked-anchored probes (~0.2 TB/day), and on every future deploy that re-runs the MODIFY, the 10 TB day; **unparks issue 1's `uncovered_history` cards** | **1 (PROPOSED), do first** |
+| **Z2** | **Replace anchor + age with "no row in flight" from the writer** (any token, anchored or not), under the existing shadow and trip budget; then enable `CH_ZERO_AUTHORITATIVE` with the new rule | Exact by construction once Z1 holds: rollup complete per day plus nothing in flight. The race cases are exactly the in-flight case. With issue 3's gate on, held rows count as in flight | unfloored probe 1.29 TB, cohort birth scan 2.20 TB, 33,000 confirms; removes the 6 h wrong-`None` hazard | **2 (PROPOSED)**, after Z1 and part C's in-flight tracking |
+| Z3 | Turn `CH_ZERO_AUTHORITATIVE=1` as it is | Safe (shadow clean) | ~0 TB | Harmless, but not the fix; skip |
+| Z4 | Anchor more tokens (find why 1,035 young `pump` tokens a day have no create row, U8) | Correct, if it is a create-ingest gap | part of the unfloored probe | Investigate as a possible upstream defect; not needed once Z2 lands |
+
+### 5.3 Durable bounds for the sweep (rollup coverage arm 0.99 TB, plus re-probe after every deploy)
+
+| # | Option | Correctness across restart / handover / repairs | Reads/day | Verdict |
+|---|---|---|---:|---|
+| **S1** | **Card durable bounds in memory.** Extend issue 1 part C's exact card (boot bulk base from `mint_daily` + committed deltas from writer acks + in-flight overlay) with `min_slot`/`max_slot` next to the count it already keeps. The coverage probe answers from the card; the rollup point read runs only for a card part C cannot make exact (parked), and parks without querying | Exactly part C's guarantee. Repair writes go through the writer and arrive as committed deltas. Out-of-band writers are corrected through part C's `note_rollup_rewrite` path. Restart: the boot bulk read rebuilds every card in 16 reads, so re-probing after a deploy costs nothing. **This dissolves question 9** | ~0 (16 bulk reads per boot) | **1 (PROPOSED)**, depends on part C shipping (its read-storm fix `cardfix2` is pending) |
+| S2 | Persist the `settled` map (Redis or a table) | Survives restart; a second store to keep consistent | still pays the first probe per mint per 24 h | Not needed if S1 lands |
+| S3 | Table organization only (issue 1 §5.4: `mint_daily` without month partitions or with small granules, 187 k → ~8 k rows per point read, ESTIMATE) | Unchanged | 0.99 → ~0.05 TB | **Interim, and needed anyway** for the parked cards and the other `mint_daily` reads (schema step) |
+| S4 | Keep | Correct | 0.99 TB | Rejected |
+
+### 5.4 Coverage-row reads (`terminal_completeness` 0.73 TB, `prior_coverage`, cohort `have_from`, launch probe: ~0.84 TB, ~313,000 calls)
+
+| # | Option | Restart | Leader handover | Repair writes | Reads/day | Verdict |
+|---|---|---|---|---|---:|---|
+| **M1** | **Coverage map in the indexer:** `mint → newest (birth_slot, have_from, have_to, reached_birth, updated_at)`, written on the writer's `CoverageDurable` acknowledgement (sole producer, MEASURED); a miss reads through once and caches the answer, **including "no row"** (exact, because only this process writes rows and it updates the map when it does); bounded LRU (an evicted entry re-reads) | Empty map → one read per mint, the same answer as today | The new leader re-reads entries it cached during the old leader's step-down drain window once, after the drain bound, so a late flush from the old leader is picked up | Repairs write trades, not coverage rows. A row written out of band is impossible today (grep); if a tool ever writes one, it must go through the writer | one per distinct mint per process: ≤ ~77,000 on a full-churn day (~0.2 TB) | **1 (PROPOSED)** |
+| **M2** | **Status lane only for rooms with a viewer**, and an immediate read when a viewer joins | A pushed frame for a viewerless room reaches nobody (PUBLISH, no retention) and the frontend seeds every open from `/open` or `/status`, so nobody can observe the difference. **Not a product decision (answers workload-map question 6)** | | | with M1: ~0 | **1 (PROPOSED)**, together with M1 |
+| **M3** | **One verdict for push and HTTP:** the pushed frame uses the card flag exactly as `/status` (fixes D2); a born-live token is `complete` and stops being re-read | | | | removes the 173,000 calls/day on born-live tokens even without M1 | **1 (PROPOSED)** |
+| M4 | Redis mirror of the map | Survives restart; shared | Shared | | ~0 | Not needed: a miss costs 4 ms once |
+| M5 | Bulk-load the whole table at boot (2.76 M rows) | | | | 1 read per boot | Rejected: ~300 MB of indexer RAM (ESTIMATE) on a pod near its limit, for answers mostly never asked |
+
+`prior_coverage` and the cohort `have_from` reads take their answer from M1 too: it is the same row the indexer wrote.
+
+### 5.5 Why not a new table or a new column
+
+Every option reuses something that exists:
+- writer acknowledgements;
+- the card;
+- the rollup;
+- the backfill ledger, for one sentinel row in Z1, and only if a durable view-creation day is chosen over recomputing it;
+- the room viewer counts.
+
+Nothing needs a new ClickHouse table (C4).
+
+---
+
+## 6. The plan, in phases (PROPOSED)
+
+Each phase lists change, proof, validation, rollback and dependencies. Every behaviour change is behind its own flag, default off.
+
+### Phase 0 · Observe (measurement only)
+
+**Change:** new counters, no behaviour change.
+- `trade_backfill_pool_walk_slot_busy_total`: the PoolWalk decisions dropped at `:12088` (U2).
+- Pool-read failures by outcome.
+- `coverage_map_shadow_total{agree|disagree}`: build the map from acknowledgements, compare it with every ClickHouse completeness read, and serve nothing from it.
+- Zero rule Z2 in shadow: `zero_rule_shadow_total{would_serve, raw_agrees}`, sampled like today's shadow, plus a full count of would-serve zeros.
+- Status-lane reads by `viewed` / `unviewed`.
+- Push-vs-HTTP adoption disagreement count.
+- The 6 h scan memo: count `None` results whose mint has a trade in flight (U5).
+
+**Proof:**
+- `slot_busy` ≈ the number of PoolWalk decisions, and `walk_pool_address` stays 0.
+- Map shadow 100 % agree over 7 days, including one rollout.
+- Z2 shadow: every disagreement is attributable to an in-flight row; 0 otherwise.
+
+**Rollback:** none needed. **Depends on:** nothing.
+
+### Phase 1 · Fix the day-coverage floor (Z1, defect D1)
+
+**Change:** the floor comes from the view's first-creation day, the ledger and the fold-confirm screen, not `metadata_modification_time`. Experiment X3 first.
+
+**Proof:**
+- `ch_raw_read{shape="coverage",bound="by_design"}` falls from ~219/day to the confirm-non-empty residue.
+- `zero_confirm` rises accordingly.
+- On staging, issue 1's `uncovered_history` parking falls.
+
+**Validation:**
+- On the testing cluster, run `MODIFY QUERY` on the view and check the floor does not move.
+- Compare per-day fold ratios for 08-14..10-05 with raw dedup counts (the fold-confirm already does this).
+
+**Rollback:** flag back to the metadata day. **Depends on:** coordinate with issue 1, which has the same function on `feat/counters-exact` (`mint_daily.rs:3340`). Fix it once, in the shared code.
+
+### Phase 2 · Coverage map + viewed-only lane + one verdict (M1, M2, M3)
+
+**Change:** M1, M2, M3. HTTP `/status`, the push lane, `prior_coverage`, cohort `have_from` and the launch probe read the map.
+
+**Proof:**
+- `terminal_completeness` calls fall from ~272,000 to ≲ 1,000/day.
+- The coverage-row point reads fall from ~41,000 to the miss count.
+- Map shadow stays at 100 %.
+- Status frames fall from 163,000/day to viewed rooms only.
+- No change in `/status` answers (diff the shadow against HTTP for the same mints).
+
+**Validation:**
+- Lab or testing cluster: restart mid-walk; leader handover with a coverage row written in the drain window.
+- Check the badge states on the four cases in §3.4.
+
+**Rollback:** flags, which fall back to the ClickHouse read. **Depends on:** nothing. Can run in parallel with phase 1.
+
+### Phase 3 · Pool probe gate (A) + failure ledger
+
+**Change:** A, using M1 for the proven-birth check.
+
+**Proof:**
+- Pool probe calls fall from ~1,500 to ~0/day; its kills fall from ~495 to 0.
+- `walk_requested`, `held_no_decoder` and `held_no_primary` stay unchanged.
+- `walk_pool_address` is unchanged (0) unless a slot is free, in which case a walk starts exactly as it could today.
+
+**Rollback:** flag. **Depends on:** phase 2 (or keep the `prior_coverage` read). Decision 5 decides what follows (B or D).
+
+### Phase 4 · Exact zero (Z2), then `CH_ZERO_AUTHORITATIVE`
+
+**Change:** the zero rule becomes "day coverage complete (phase 1) + no row of this mint in flight in the writer or the issue-3 gate". Shadow for ≥ 7 days with the existing trip budget (3/day). Then serve.
+
+**Proof:**
+- The unfloored probe falls from ~1,360 to ~0/day.
+- The cohort birth scan falls from ~2,300 to only tokens whose zero is not provable.
+- Zero-confirm falls from ~33,000 to ~0.
+- Shadow 0 disagreements; trip guard never fires.
+- Coverage rows with `have_from = 0` but trades present: 0 (bounded check per day).
+
+**Rollback:** flag (and the trip guard self-disables in-process).
+
+**Depends on:**
+- Phase 1.
+- Issue 1 part C's in-flight sequence tracking (or an equivalent per-mint pending counter in the writer).
+- With issue 3's gate on, gate-held rows must count as in flight (otherwise a held first trade reads as "no trades").
+- Phantom rows do not affect zero answers: they are folded into both the raw table and the rollup at insert.
+
+### Phase 5 · Sweep bounds from the card (S1); S3 in the schema step
+
+**Change:** S1 on top of issue 1 part C.
+
+**Proof:**
+- The `mint_daily_counters` coverage read falls from ~98,000 to the parked-card residue.
+- A deploy causes no re-probe burst: hourly coverage-lookup calls flat across a rollout (compare `24-…`).
+
+**Rollback:** flag. **Depends on:** part C in production, with its read-storm fix. S3 belongs to the schema redesign (issue 1 §5.4).
+
+```text
+Phase 0 ──┬─► Phase 1 (floor fix, shared with issue 1) ──► Phase 4 (exact zero; needs part C in-flight + issue 3 gate awareness)
+          ├─► Phase 2 (coverage map, viewed-only, one verdict) ──► Phase 3 (pool gate) ──► Decision 5 → B or D
+          └─────────────────────────────────────────────────────► Phase 5 (card bounds, after issue 1 part C)
+```
+
+---
+
+## 7. Expected effect (ESTIMATE from measured rates)
+
+| Arm | Today (calls / TB / killed per day) | After | Phase |
+|---|---|---|---|
+| Pool probe | 1,503 / 4.09 / 495 | ~0 / ~0 / 0 | 3 |
+| Cohort birth scan (unfloored) | 2,325 / 2.20 / 0 | ≲ 100 / ≲ 0.1 | 4 |
+| Unfloored mint probe | 1,363 / 1.29 / 4 | ≲ 50 / ≲ 0.05 | 1 + 4 |
+| Rollup coverage read | 97,926 / 0.99 / 5 | parked cards only; ≲ 0.05 with S3 | 5 (+ schema) |
+| `terminal_completeness` | 271,837 / 0.73 / 0 | ≲ 1,000 / ~0 | 2 |
+| Coverage-row point reads | 40,905 / 0.11 | misses only | 2 |
+| Zero-confirm | 33,053 / ~0 | ~0 | 4 |
+| **Total** | **~449,000 / ~9.4 TB / ~504** | **≲ 0.2 TB / ~0 kills** | |
+| Status frames | 163,000 (to nobody, mostly) | viewed rooms only | 2 |
+| Re-probe burst per deploy | every visible mint | none | 5 |
+| Badge correctness | push hides "preparing" for adopted tokens | push = HTTP | 2 |
+
+---
+
+## 8. Unknowns and the experiment that settles each
+
+| # | Unknown | Checked so far | How to settle |
+|---|---|---|---|
+| U1 | Whether a coverage row is ever written outside the writer | grep at `f123c8b45`: only `enqueue_coverage` (tests aside) | Phase 0 map shadow (any disagreement = an outside writer or a bug) |
+| U2 | How often a PoolWalk decision meets a busy slot (the exact reason no walk starts) | code path + 0 `walk_pool_address` in 8 days; Loki unavailable (MCP auth) | Phase 0 `slot_busy` counter; or Loki `"walks its primary pool"` = 0 lines |
+| U3 | Whether `MODIFY QUERY` on the rollup view can drop or double-fold inserts racing it (Z1's premise) | ClickHouse semantics only (INFERRED) | X3: testing cluster, insert at a high rate while running `MODIFY QUERY`, then compare raw dedup vs rollup |
+| U4 | Leader handover drain bound for late coverage flushes | step-down drain exists (`st-indexerd.rs:5744`); value not read | read the constant; phase 2 handover test |
+| U5 | How often the cohort scan memoizes a wrong `None` (first trade in flight) | 40 hits/day found rows; misses are invisible | Phase 0 counter; or a bounded daily check of memoized-`None` mints against `mint_daily` |
+| U6 | Why the view's MODIFY ran at the `af9b3b44b` boot but not at the 10-04 or 10-06 boots | query_log DDL since 10-02 (`13-…`) | read the boot migration runner at `af9b3b44b`; matters because each re-run re-creates D1 until phase 1 |
+| U7 | Which change stopped card budget evictions after 10-05 (and so cut re-adoptions) | `card_evictions_total{reason}` per day (`26-…`) | diff registry eviction code `c26c8d420..af9b3b44b`; if eviction returns, pool reads return with it (phase 3 makes that harmless) |
+| U8 | Why ~1,035 young tokens a day (mostly `…pump`) trade with no create row | `28-…` | sample 20 against the chain (`getSignaturesForAddress` of the mint, oldest); if creates are missed, that is a create-ingest defect for its own issue |
+| U9 | Venue of the primary pool available in RAM (A's decodability check without the trades read) | `pool_walk_target` names the pool; venue source not read | read `quote_asset_backfill::pool_walk_target` and the pool registry; else keep one cached venue per pool |
+
+**Experiments:**
+- **X1:** phase 0 itself.
+- **X2:** the phase 2 handover test.
+- **X3:** U3.
+- **X4:** a lab replay of a first-trade race: send a create plus first trade, probe during the writer's batch, and check the Z2 verdict.
+
+---
+
+## 9. Defects found (verified unless marked; to be filed in `architect/redesign/FINDINGS.md` when Anand says. Not filed here)
+
+| # | Defect | Evidence |
+|---|---|---|
+| D1 | The rollup's day-coverage floor uses the view's `metadata_modification_time`. One `MODIFY QUERY` (10-05 08:24) declared every day 08-14..10-05 uncovered: the floored zero-confirm switched off for every token born on or before 10-05, 10.9 TB of unfloored probes on 10-05 (~219/day since), and issue 1 part C parks every such card as `uncovered_history` | `13-…`, `03-…`, `12-…`; `mint_daily.rs:2542-2620`; branch `mint_daily.rs:3340` |
+| D2 | The pushed status frame ignores the card's `history_complete`. Born-live tokens are pushed as `partial`/birth 0, and adopted live-only tokens as `partial`, which the frontend renders as "stalled": it hides a true "preparing" badge and stops the watcher. HTTP answers correctly | `resync.rs:835-845` vs `http_server.rs:4770-4800`; FE `pulse-candles.ts:157-200` |
+| D3 | Pool reads have no failure backoff (68 pairs never answered: 1.86 TB/day) and run even when their only actionable outcome cannot be taken | `25-…`; `trade_backfill.rs:12047-12090`, `:5917` |
+| D4 | The status lane reads ClickHouse for viewerless rooms, and re-reads born-live tokens forever because its "complete" memo ignores the card flag (173,000 calls/day) | `16-…`, `19-…`; `resync.rs:764-833` |
+| D5 | INFERRED: the cohort earliest-trade scan memoizes `None` for 6 h even when it ran before the token's first trade was committed | `21-…`, `22-…`; `cohort_backfill.rs:1657`, `:1696` |
+| D6 | Stale comments: "30-day trades TTL" (`cohort_backfill.rs` `rollup_confirm_after`, `trade_backfill.rs` `monotonic_reached_birth`); production `pulse.trades` only moves to cold at 60 days | `14-…` |
+
+---
+
+## 10. Product decisions (genuine, for Anand)
+
+**P1 = Decision 5 (still skipped): do quote-asset cards (mSOL, JitoSOL, xStocks, ~255 a day probed) need trade history from before Trenchers first saw them?**
+- Today none is delivered and none ever has been: 0 walks since the feature shipped on 09-30.
+- Bots cannot enter these cards. Users load their chart history ~36 times a day.
+- Phase 3 keeps exactly today's behaviour at ~0 cost, so this decision is no longer urgent.
+- It only decides the end state: delete the walk code (live-only, the recommended answer) or build the walk properly with its own slot and credit budget (up to ~30,000 credits per card per day).
+
+**Not product decisions** (settled by evidence here):
+- **Question 6** (badge for unviewed rooms): frames to viewerless rooms reach nobody; the frontend seeds every open itself.
+- **Question 7** (`CH_ZERO_AUTHORITATIVE`): safe, but saves ~0 as it stands; the gain needs Z1 + Z2.
+- **Question 9** (re-probe after every deploy): an accident of in-RAM state; S1 makes it free.
+- The coverage map, the floor fix, the push/HTTP unification.
+
+---
+
+## 11. Rules for working on this issue
+
+- Correctness first (C1, C7). Never serve a zero, a "complete" or a "no history missing" that is not proven. A cache is allowed only where the indexer is the sole writer, or where a miss degrades to today's exact read.
+- Do not ask Anand to choose an implementation that code, metrics or production can answer. Only §10 goes to him.
+- **Production is read-only.**
+  - ClickHouse: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client --readonly 1 -q "<SELECT>"` (or `evidence/04-coverage/chq.sh <file> < sql`).
+  - No data-table read unless it is bounded, `EXPLAIN ESTIMATE` ran first, and it stays under 2 GB / 20 M rows.
+  - `pulse.coverage` (167 MiB), `pulse.creates` (1.3 GiB) and `pulse.mint_daily` point reads by `mint` are cheap.
+  - In `ops.ch_query_shapes_hourly`, never alias a column with its own name.
+  - Prometheus: port-forward `svc/monitoring-kube-prometheus-prometheus` (namespace `monitoring`) to a local port, filter `namespace="trenchers"`, stop the port-forward after (`pq.sh`).
+- **Code:** read-only at the deployed image tag (`kubectl … get deploy st-indexerd`; `f123c8b45` on 2026-10-07; check it, it changes) via `git -C /home/anand/TrenchersAI/solana-terminal show/grep`.
+  - Never checkout, pull or modify that repo. Never run cargo.
+  - Issue 1's branches (`origin/feat/counters-exact*`) and issue 3's (`feat/phantom-observe*`, `feat/confirm-all-tables`) are read-only from here. Changes to shared code (the zero floor) are coordinated with issue 1.
+- **Frontend:** `trenchers_fe`, read-only; say which commit you read.
+- **Keep this file current:** every new measurement goes into `evidence/04-coverage/` and this file in the same turn. Commit in `/home/anand/TrenchersAI/architect` without a Co-Authored-By Claude trailer, and only when asked.
+
+---
+
+## 12. History
+
+- **2026-10-05, workload map §3C (A1 evidence):**
+  - Verdicts: pool coverage FIX UPSTREAM (8.1 TB, 700 kills, walk never starts); unfloored probe FIX UPSTREAM "because `CH_ZERO_AUTHORITATIVE=0`"; completeness MOVE TO MEMORY.
+  - The push/HTTP inconsistency was noted, but not verified.
+- **2026-10-05/06, Decisions:** Decision 5 (quote-asset pool history) skipped by Anand. Decision 12 (cohorts) in force; it attributed `cohort_birth` raw probes to the zero flag.
+- **2026-10-07, this issue:**
+  - **Corrected:** neither the unfloored probe nor the cohort birth scan is caused by the flag (they are unanchored or D1-blocked).
+  - **The "113" explained:** first-trade races, not rollup errors.
+  - **The 10-05 spike traced** to the view's `MODIFY QUERY` moving the coverage floor (D1, which also parks issue 1's cards).
+  - **Push/HTTP inconsistency verified** (D2), with a user-visible effect on adopted tokens.
+  - **Pool-probe halving traced** to the end of card budget evictions, not to any fix.
+  - Plan in six phases (0-5).

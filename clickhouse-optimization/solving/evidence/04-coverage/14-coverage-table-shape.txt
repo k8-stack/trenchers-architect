@@ -1,0 +1,45 @@
+-- run 2026-10-07T07:41:04Z prod clickhouse-0 --readonly 1
+SELECT table, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk, count() parts, groupUniqArray(partition) partitions FROM system.parts WHERE database='pulse' AND table='coverage' AND active GROUP BY table FORMAT Vertical
+-- output:
+Row 1:
+──────
+table:      coverage
+rows:       2756978
+disk:       167.13 MiB
+parts:      10
+partitions: ['tuple()']
+
+-- run 2026-10-07T07:41:06Z prod clickhouse-0 --readonly 1
+SELECT engine_full, sorting_key, partition_key FROM system.tables WHERE database='pulse' AND name='coverage' FORMAT Vertical
+-- output:
+Row 1:
+──────
+engine_full:   ReplacingMergeTree(updated_at) ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+sorting_key:   mint
+partition_key: 
+
+-- run 2026-10-07T07:41:08Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='coverage' FORMAT TSV
+-- output:
+mint	String
+birth_slot	UInt64
+have_from	UInt64
+have_to	UInt64
+reached_birth	UInt8
+updated_at	DateTime64(3, \'UTC\')
+venue	LowCardinality(String)
+
+Row 1:
+──────
+name:        coverage
+engine_full: ReplacingMergeTree(updated_at) ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+
+Row 2:
+──────
+name:        mint_daily
+engine_full: AggregatingMergeTree PARTITION BY toYYYYMM(day) ORDER BY (mint, day) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000
+
+Row 3:
+──────
+name:        trades
+engine_full: ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1

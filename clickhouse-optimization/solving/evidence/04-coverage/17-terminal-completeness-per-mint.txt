@@ -1,0 +1,17 @@
+-- run 2026-10-07T07:42:52Z prod clickhouse-0 --readonly 1
+SELECT count() mints, sum(n) calls, round(avg(n),1) avg_calls, quantileExact(0.5)(n) p50, quantileExact(0.99)(n) p99, max(n) maxn, countIf(rows_hit=0) mints_never_row, sumIf(n, rows_hit=0) calls_never_row, countIf(n=1) once
+FROM (SELECT extract(query, 'mint = \'([^\']+)\'') m, count() n, sum(result_rows) rows_hit FROM system.query_log
+WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type='QueryFinish' AND normalized_query_hash=9357563112033748167 GROUP BY m) FORMAT Vertical
+-- output:
+Row 1:
+──────
+mints:           77076
+calls:           271837
+avg_calls:       3.5
+p50:             3
+p99:             14
+maxn:            377
+mints_never_row: 38746
+calls_never_row: 183408
+once:            23026
+

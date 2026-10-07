@@ -1,0 +1,13 @@
+-- run 2026-10-07T07:51:36Z prod clickhouse-0 --readonly 1
+WITH pm AS (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') m FROM system.query_log WHERE event_date >= toDate('2026-10-06') AND event_time >= toDateTime('2026-10-06 07:00:00') AND event_time < toDateTime('2026-10-07 07:00:00') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash=609493496697812899)
+SELECT count() mints_probed, countIf(c.mint != '') with_coverage_row, countIf(c.birth_slot = 0 AND c.mint != '') birth0, countIf(c.reached_birth = 1) reached, countIf(c.birth_slot > 0 AND c.reached_birth = 1) proven_birth_possible
+FROM pm LEFT JOIN (SELECT mint, argMax(birth_slot, updated_at) birth_slot, argMax(reached_birth, updated_at) reached_birth FROM pulse.coverage WHERE mint IN (SELECT m FROM pm) GROUP BY mint) c ON pm.m = c.mint FORMAT Vertical SETTINGS join_use_nulls=0
+-- output:
+Row 1:
+──────
+mints_probed:          255
+with_coverage_row:     227
+birth0:                174
+reached:               37
+proven_birth_possible: 37
+

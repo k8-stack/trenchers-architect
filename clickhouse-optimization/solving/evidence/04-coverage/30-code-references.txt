@@ -1,0 +1,47 @@
+Issue 4 code references. Read-only, 2026-10-07.
+Deployed st-indexerd + st-api image = f123c8b45ba381aeac4525900d4a53bff998f4b5 (rollout 2026-10-06 18:32:50Z; previous af9b3b44b 10-05 08:21:40Z; c26c8d420 10-04 07:43Z).
+trade_backfill.rs, terminal/completeness.rs, terminal/resync.rs, quote_asset_backfill.rs, mint_daily.rs: UNCHANGED af9b3b44b -> f123c8b45 (git diff --stat).
+c26c8d420 -> af9b3b44b: cohort_backfill.rs +1450 (adds earliest_held_slot / probe_launch_window), trade_backfill.rs 215 lines, terminal/open_check.rs new (+ migration 0137 pulse.token_completeness).
+Frontend: trenchers_fe origin/main 530aa5908 (2026-10-06 23:14 +0530).
+All lines below @f123c8b45 unless marked.
+
+POOL PROBE (coverage_lookup hash 609493496697812899)
+ trade_backfill.rs:238 PROBE_RETRY_SECS=300; :283 SETTLED_TTL_SECS=86400 (settled map in RAM only)
+ trade_backfill.rs:5841 pool_coverage_sql_bounded (min/max/count/argMax(venue) FROM pulse.trades WHERE mint AND pool + lifecycle bound)
+ trade_backfill.rs:5874 pool_coverage_and_venue; :5917 pool_probe (then prior_coverage :5927, then decodable/hole); :5968 pool_probe_for (only when quote_asset_backfill::pool_walk_target names a pool)
+ trade_backfill.rs:9822 pool_history_missing (proven_birth None => missing); :9831 proven_birth
+ trade_backfill.rs:9964-9990 history_decision_traced: adopted + primary_pool + probe => PoolWalk iff cov.cnt>0 && decodable && missing, else CoverageOnly
+ legacy sweep: trade_backfill.rs ~12040-12095: probed-stamp 300 s skip; coverage_probe_admitted (mint-probe failure ledger ONLY); coverage_durable; pool_probe_for -> Err => `continue` (no backoff ledger for the pool read); decision PoolWalk && progress.len() >= max_inflight => `continue` BEFORE count_pool_walk(Address) at :12091
+ env prod: TRADE_BACKFILL_MAX_INFLIGHT=1; QUOTE_ASSET_BACKFILL_MODE unset => primary_pool; DETERMINISTIC_SCHEDULER_WRITER_RESERVATION_READY=false (:457)
+ quote_asset_backfill.rs:248 DEFAULT_POOL_WALK_CREDITS_PER_DAY=30_000
+
+MINT COVERAGE PROBE
+ trade_backfill.rs:2033 coverage_gated (failure ledger, exp backoff :1887 probe_cooldown_secs, max 2 h)
+ trade_backfill.rs:2097 coverage_durable (never floored; result becomes pulse.coverage.have_from)
+ trade_backfill.rs:2144 coverage_query: rollup coverage_with_deadline first; Served/Zero return; unproven zero + anchor allowed by zero_confirm_anchor => floored confirm (hash 15163968441040966627); else unfloored raw (hash 6421796252461947740) labelled by_design (anchored) or unanchored
+ trade_backfill.rs:7721 prior_coverage_sql (hash 12984914113831991533); :7802 enqueue_coverage (sole producer of WriterEvent::CoverageDurable, with ack)
+ mint_daily.rs:2839 coverage_with_deadline (hash 16343612425245415784, shape mint_daily_counters); :2781 fetch_one (gate + per-mint trust token)
+ mint_daily.rs:2456 CH_ZERO_AUTHORITATIVE default off; :2542 zero_floor_day; :2588 mv_metadata_day_sql = system.tables.metadata_modification_time of pulse.mint_daily_mv; :2633 zero_authority order: FlagOff, Tripped, Unanchored, Young, CoverageUnknown, UncoveredDay
+ mint_daily.rs:2670 zero_confirm_anchor_from (= zero_authority with flag forced on, no age window)
+ ch_bounds.rs:1328 maybe_shadow_zero (sampled CH_SHADOW_SAMPLE_PERMILLE=10, CH_SHADOW_MAX_PER_DAY=200; trip at CH_ZERO_TRIP_PER_DAY=3 via :600)
+ issue-1 branch origin/feat/counters-exact (b99a0bc2f) mint_daily.rs:3340 history_covers uses the SAME zero_floor() => cards born <= floor day park as uncovered_history
+
+COHORT ARMS (coverage_lookup hash 18155510452545523578 and cohort_birth hash 2047730818414740887)
+ cohort_backfill.rs:1643 earliest_trade_slot_sql (coverage have_from); :1696 earliest_trade_slot (coverage -> rollup earliest_slot -> zero-confirm if anchored -> unfloored min(slot) scan; SCAN_MEMO 6 h :1657, memoizes a None too)
+ cohort_backfill.rs:1989 earliest_held_slot + :2049 probe_launch_window (new in af9b3b44b; callers :5204, :5275, :5706)
+
+TERMINAL COMPLETENESS (hash 9357563112033748167)
+ terminal/completeness.rs:111 build_coverage_sql; :124 fetch_coverage (new clickhouse Client per call)
+ terminal/resync.rs:106-113 defaults status_cadence 5 s, status_budget 32 (ST_WS_STATUS_PUSH_SECS / _BUDGET)
+ terminal/resync.rs:764-833 start_status_push: every tick, up to 32 mints of p.rooms.mints() (ALL live rooms, viewer or not), round robin; complete memo => no read; else history_completeness (CH read); memo dropped when room closes
+ terminal/resync.rs:835-845 status_frame: adoption = classify_adoption(true, status.is_complete(), Some(cov.reached_birth)) -> card flag NOT used; absent row => Some(false) => Partial with birth_slot 0
+ http_server.rs:4761 build_status / :4770 status_response: adoption = classify_adoption(card present, card.history_complete, cov.map(reached_birth)) -> born-live = Complete
+ terminal/adoption.rs:59 classify_adoption (card flag wins)
+ terminal/prewarm.rs DEFAULT_MAX_ROOMS=2000, prewarm budget 32/tick, LRU eviction
+ bin/st-indexerd.rs:22562-22892 leader lock; :24093 start_status_push and :25316 trade backfill start are after it (INFERRED leader-only)
+ deploy: replicas 1, RollingUpdate (surge pod waits as standby)
+
+FRONTEND (trenchers_fe origin/main 530aa5908)
+ src/components/terminal/tradingview-chart.tsx:593-630 badge state complete/preparing/stalled from terminalHistoryIsComplete / terminalHistoryCanStillComplete
+ src/lib/tradingview/pulse-candles.ts:157-161 terminalHistoryIsComplete (adoption first); :193-200 terminalHistoryCanStillComplete (adoption partial && birth_slot 0 => stalled)
+ src/lib/tradingview/terminal-candle-coverage.ts: watcher seeds from /open or /status, then push or poll ladder 1-15 s (24 polls); refresh trigger uses row `complete`; stops on adoption complete or stalled
