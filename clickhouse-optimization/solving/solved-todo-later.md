@@ -51,6 +51,10 @@ IDs are `I<issue>-M<nn>` for measurements and `I<issue>-T<nn>` for deferred work
 | Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221; Greptile rounds 1-2 fixed; in the combined PR) | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
 | Issue 3: phantom observation (watch only) | st#3201 (merged into the combined branch `c7f655af4`; superseded by the combined PR) | `ST_PHANTOM_OBSERVE` | | | |
 
+| Issue 2: Global Fees Paid data path (fee per row, rollup fee view `mint_daily_gfee_mv`, one-time fold) + wire fields + bot gate | st#3227 (`feat/gfee-exact` → `dev`, off dev, independent of the combined PR; task CI green run 37615090958) | `GLOBAL_FEES_ROW_STAMP`, `GLOBAL_FEES_FOLD`, `GLOBAL_FEES_START_DAY`; frankfurt: `1`, `1`, `2026-09-18`; staging: `1`, `1`, `2026-09-21`. Repair lanes stamp only when `CH_CONFIRMED_GATE` is on (else `held_no_gate`) | | | |
+| Issue 2: frontend (corrections reach the screen, unknown = "n/a", newest source by `global_fees_rev`) | fe#7872 (`feat/global-fees-exact` → `dev`) | none (presence-driven: acts only when the backend sends the new fields) | | | |
+| Issue 2: exact card fee (can go down, confirmed amount, coverage, `exec_fee` off) | to open after the combined issue 1+3 PR is in dev (`feat/global-fees-card` @ `1f9302990` + integration commits `a92e49493`, `6d62a1500` from `staging-issues-1-2`) | `GLOBAL_FEES_EXACT` (needs `CARD_COUNTERS_EXACT`); frankfurt and staging `1` in that PR | | | |
+| Issue 1+2 staging test branch (never a PR) | `staging-issues-1-2` @ `6777fee8c` (issue 1 + issue 2 + gate guard + dev); split task CI: st-db green, main crates running | issue 1 staging flags as on `feat/counters-exact` (gate and slot feed off) + all issue 2 flags `1` | | | |
 Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trades.md` §2, §6.4, evidence `03-phantom-trades/`):
 
 | Baseline | Value (MEASURED) | Window / source |
@@ -227,6 +231,83 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | P4 | Lifetime volume gross or net | DECIDED 2026-10-06: gross |
 | P2 | Counters for tokens not seen from birth | open (I1-T09) |
 | — | Production rollout | DECIDED 2026-10-07: all parts on in production; path dev first then main; gate only with the dropped-block audit |
+
+---
+
+## Issue 2 · Global Fees Paid exact (TRE-6078)
+
+PRs: st#3227 (data path, wire, bot gate; production flags `GLOBAL_FEES_ROW_STAMP=1`, `GLOBAL_FEES_FOLD=1`, `GLOBAL_FEES_START_DAY=2026-09-18` in the PR), fe#7872 (frontend), and the card PR (to open after the combined issue 1+3 PR is in dev). Anand 2026-10-07: issue 1 merges first; flags on in production and staging. Issue file: `02-global-fees-paid.md` §11; evidence `evidence/02-global-fees/`.
+
+**What turns on when.** #3227 alone: live rows carry their fee; the rollup fee view folds them; the one-time fold fills days from 2026-09-18. Repair lanes stamp only once issue 1's gate (`CH_CONFIRMED_GATE`) is on. Users and bots see nothing new until the card PR (`GLOBAL_FEES_EXACT`).
+
+Baselines measured before any of this shipped (issue 2 §2, §5, evidence `02-global-fees/`):
+
+| Baseline | Value (MEASURED) | Source |
+|---|---|---|
+| `exec_fee` lifetime re-derivation | 7.75 TB / 24 h, 35,825 calls, 152 killed (1.96 TB), 10.7 % of all ClickHouse reads | `01-live-metrics.txt` A1 |
+| `exec_fee` outcomes | unchanged 26,870, refused-lower 8,036, raised 579 (2,148 SOL), failed 155: 98.4 % raise nothing | `01-live-metrics.txt` A3 |
+| Totals lost and restored | 210 cards dropped to ~0 and came back (1,191 SOL) in 24 h | `01-live-metrics.txt` A5 |
+| Rows stored with zero fee legs | ~15,000 / day now (0.07 % of rows on 10-04, 10-05); 3.17 M since 09-18 | `11-…`, `12-…` |
+| Live fills counted on the card but stored with zero legs (mechanism A) | 7,477 rows / 49 tokens / 1.75 SOL on 10-04; 6,938 / 34 / 1.41 SOL on 10-05 (lab-covered tokens only, lower bound) | `41-…` part 4 |
+| Fork twins with mixed legs (mechanism B) | 454 keys in ~2.4 days (stamped copy = live, lower slot) | `41-…` part 3 |
+| Same-slot duplicates (merge replacement) | 0 in 52 M rows | `41-…` part 3 |
+| Stored legs vs live card increment | 36,074 / 36,085 (token, signature) pairs exact to the lamport | `13-…` |
+| `pulse.exec_fee_inflated` | ~33,000 rows, ~4,400 new parts / day | `01-live-metrics.txt` A4 |
+| Bots with a fee floor | 55 (17 live, 38 paper); 4 active live, floors 1.5 to 4 SOL; gate decisions changed by understated values: 0 measured | `../evidence/2026-10-05-R3R4/bots/` |
+
+### A. Data path (st#3227: `GLOBAL_FEES_ROW_STAMP=1`, `GLOBAL_FEES_FOLD=1`)
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I2-M01 | Live rows carry their fee | `st_indexer_trade_fee_stamp_total{lane="live",outcome}`; `st_indexer_trade_fee_stamp_rule_mismatch` | live `stamped` ≈ live rows inserted; live `unstamped` ≈ 0; rule_mismatch = 0 | 1 h and 24 h after deploy | WAITING | |
+| I2-M02 | Stamped fee equals what the card adds | method of `13-…`: lab `signals_frames` fee deltas vs `fee_counted_lamports` of the same (mint, signature), three 2-minute windows on a day after deploy | ≥ 99.9 % of pairs exact to the lamport; every mismatch explained | 24 h | WAITING | |
+| I2-M03 | Repair lanes held while the gate is off, stamped once it is on | `st_indexer_trade_fee_stamp_total{lane!="live",outcome}` | gate off: `held_no_gate` > 0, `stamped` = 0 on repair lanes; gate on: `held_no_gate` = 0, `stamped` by lane, `unstamped` only on lanes without a transaction (unpriced class A, CPMM poller) | after deploy; again after `CH_CONFIRMED_GATE=1` | WAITING | |
+| I2-M04 | New zero-leg rows fall | method of `11-…`: rows with `network_fee_lamports = 0` per day (bounded half-day reads; **bytes checked as well as rows**) | with the gate on: ≤ the `unstamped` count of I2-M03 (baseline ~15,000 / day) | daily for 7 d after the gate is on | WAITING | |
+| I2-M05 | Fee view activates and folds exactly | ledger row `mint='~gfee_mv'` in the 0094 ledger; `system.tables` has `pulse.mint_daily_gfee_mv`; for one sealed day after activation: per-cell `gfee_lamports` vs raw effective fee with the max-over-copies rule (bounded, per quarter day) | view present; 100 % of cells equal | first sealed day after activation | WAITING | |
+| I2-M06 | One-time fold completes | `st_indexer_global_fees_fold_days_total`, `_pending_days`, `_last_day`, `_cells_total{action}`, `_lamports_total`; query_log shape `global_fees_fold` | pending → 0; each day ≤ ~5 GiB read, 0 killed | daily until done | WAITING | |
+| I2-M07 | Fold is exact (X4) | for two folded days: per-cell `gfee_lamports` / `gfee_unstamped_rows` vs raw rule SQL with the copy rule (bounded) | 100 % of cells equal | after I2-M06 | WAITING | |
+| I2-M08 | Extra parts from the second view | `system.part_log` new parts / h on `pulse.mint_daily` before vs after (method of `74-…`) | ≤ ~+720 / h (ESTIMATE ~5 % of pipeline parts); merges keep up (active parts per partition stable) | 24 h | WAITING | |
+| I2-M09 | No fee double count once repair lanes stamp | cells whose `gfee_lamports` exceeds the raw max-over-copies sum (bounded daily check, or the reconcile fee comparison once I2-T01 ships) | 0 cells over | daily for 7 d after the gate is on | WAITING | |
+| I2-M10 | Bot gate unchanged until the card PR | bot decision rows for the fee floor (reason distribution) before vs after #3227 | identical (no new fields on the wire yet) | 24 h | WAITING | |
+
+### B. Exact card (card PR: `GLOBAL_FEES_EXACT=1`)
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I2-M20 | Cards get an exact fee | `st_indexer_global_fees_cards{state}`, `_coverage_applied_total{coverage}` | after the fold: `ready` the large majority; `unknown` only for parked or unfolded cards; coverage split recorded | 24 h | WAITING | |
+| I2-M21 | Card equals durable truth | 100 Ready cards: `global_fees_confirmed_lamports` (indexer HTTP) vs sum of `mint_daily.gfee_lamports` for days ≥ start + rows committed since (bounded per-mint reads) | 100 / 100 equal | 24 h, 7 d | WAITING | |
+| I2-M22 | `exec_fee` stops | `ops.ch_query_shapes_hourly` shape `exec_fee` (calls, TB, killed); `_raise_only_avoided_total{image_raise,reconcile,exec_fee,exec_fee_inflated}`; `pulse.exec_fee_inflated` rows / day | `exec_fee` 0 calls; inflated writes 0; total SELECT bytes down by ~7.75 TB / day | 24 h, 7 d | WAITING | |
+| I2-M23 | Downward corrections reach users | `_down_corrections_total`, `_down_corrections_lamports_total`; one token checked on screen (board, header, info drawer) after a recorded correction | corrections recorded and visible on screen within one frame | 7 d | WAITING | |
+| I2-M24 | Unknown is never 0 | sample frames (lab or HTTP) where coverage = `unknown`: `global_fees_paid_sol` = 0 and the new fields carry coverage; frontend shows "n/a" | 100 % | 24 h | WAITING | |
+| I2-M25 | Bot gate on the confirmed amount | bot decision rows: fee-floor outcomes by reason (unknown / below / tracked below / pass) before vs after; live buys with coverage `unknown` | 0 live buys on `unknown`; no pass where confirmed < floor | daily for 7 d | WAITING | |
+| I2-M26 | No new read load from the fee | query_log `card_base*` bytes / day before vs after (the fee rides in the same statements) | within ±10 % | 24 h | WAITING | |
+| I2-M27 | Revision always increases | sample frames per mint ordered by time: `global_fees_rev` strictly increases on every change, unchanged on no-op | 100 % | 24 h | WAITING | |
+
+### C. Deferred work (not built yet)
+
+| ID | Work | Why deferred | Trigger to start | Status |
+|---|---|---|---|---|
+| I2-T01 | Daily reconciliation compares the fee columns (`gfee_lamports`, `gfee_unstamped_rows`) with the max-over-copies rule; the staging branch already merges both sides in `rollup_repair` | the reconciliation is issue 1 code, not on dev yet | combined issue 1+3 PR in dev | DEFERRED |
+| I2-T02 | Card PR: rebase `feat/global-fees-card` + integration commits `a92e49493` (real `day_fee_folded`) and `6d62a1500` (committed-row fee from the row's own `fee_counted_lamports`) onto dev; `GLOBAL_FEES_EXACT=1` in frankfurt and staging | needs issue 1's exact card | combined issue 1+3 PR in dev | DEFERRED |
+| I2-T03 | X1 PumpSwap wash-heavy tokens, X2 other venues: stamped fee vs live card increment | needs rows stamped in production | I2-M01 live | DEFERRED |
+| I2-T04 | X9: why live fills the card counted never reach `pulse.trades` (10-04 15:00-15:46, 10-05 08:00-14:47; writer saw 0 drops) | read-only investigation; stamping repair lanes already gives those rows their fee | any free slot; before I2-T-CLEAN | DEFERRED |
+| I2-T05 | Offline `unpriced_reprice` inserts reach cards only at their next read (same as I1-T07); the tool should publish its mints | rare, operator-run | the tool runs in prod with `GLOBAL_FEES_EXACT=1` | DEFERRED |
+| I2-T06 | Lab `pulse.signals_frames`: add `global_fees_coverage` and `global_fees_rev` columns (needs a lab migration) | not needed for correctness | I2-M24 / I2-M27 need lab data | DEFERRED |
+| I2-T07 | Bot gate outcome metric (BACKLOG U1): st-sniper has no Prometheus | measured from decision rows meanwhile | BACKLOG U1 starts | DEFERRED |
+| I2-T08 | Q-W: on-screen wording for "tracked since" / "with gaps" (coverage is on the wire; the frontend shows the number only) | product decision deferred by Anand | Anand decides | DEFERRED |
+| I2-T09 | Copy rule alignment: issue 2 takes a fill's fee as the max over copies; issue 1's counts keep the lowest-slot copy (I1-T03, issue 3 G1). The fee rule stays correct either way; re-check when I1-T03 / I3-T02 change the count copy | depends on issue 3's correction job | I1-T03 designed | DEFERRED |
+| I2-T10 | Greptile 5/5 on st#3227 and fe#7872 (st#3227 also shows the shared `kubectl diff` drift failure, same as #3216) | review in progress | before merge | DEFERRED |
+| I2-T11 | I1-T08 (gap_heal PumpSwap venue fees unscaled) is `total_fees_sol`, not Global Fees Paid: **not fixed by issue 2** | separate quantity | issue 1 or a venue-fees issue | DEFERRED |
+| I2-T12 | Clean up clones and CI branches: `st-wt-global-fees`, `st-wt-global-fees-data`, `st-wt-global-fees-card`, `fe-wt-global-fees`, `ci/gfee-*`, branch `staging-issues-1-2`, and the unused `feat/global-fees-exact` (points at #3216's head, no issue 2 commits) | still in use | PRs merged | DEFERRED |
+| I2-T-CLEAN | **Make it the default and delete the old code.** Remove the flags: `GLOBAL_FEES_ROW_STAMP`, `GLOBAL_FEES_FOLD` (and delete the one-time fold once every day is folded; keep its ledger rows), `GLOBAL_FEES_START_DAY` (a constant), `GLOBAL_FEES_EXACT`; the repair-lane gate guard becomes unconditional stamping once `CH_CONFIRMED_GATE` is removed by I1-T-CLEAN. Delete the code they replaced: the `exec_fee` lifetime re-derivation (`rebuild_exec_fees_sql_bounded` in `trade_backfill.rs`, its lane and the coverage-sweep trigger), the `pulse.exec_fee_inflated` writer and table, `reconcile_global_fees_paid_sol` and the fee raise in `restore_from_durable_image` (`registry/mod.rs`), the f64 raise-only fee paths and the room actor's fee max-merge, the 0139 `token_card.global_fees_paid_lamports` column (reader and writer), and in trenchers_fe the `maxFee` merge and the venue-fee fallback for Global Fees Paid. Keep: the coverage model, the park model, the fail-safe "unknown" paths, `global_fees_rev`. Verify each removal with a grep at the then-current commit; update docs and both manifests | flags are the rollback switch while the new path is being proven | I2-M01..M09 and I2-M20..M27 DONE, I2-T03 done, and 14 days in production with no rollback | DEFERRED |
+
+### D. Product decisions
+
+| ID | Decision | Status |
+|---|---|---|
+| P3 | Fee counted per fill or per transaction | DECIDED 2026-10-05: per fill |
+| Q-W | Wording for a tracked (not lifetime) total | DEFERRED (I2-T08) |
+| — | Production rollout | DECIDED 2026-10-07: flags on in production and staging; issue 1 merges first; frontend PR to dev |
 
 ---
 
