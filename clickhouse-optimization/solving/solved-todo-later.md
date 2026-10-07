@@ -45,10 +45,11 @@ IDs are `I<issue>-M<nn>` for measurements and `I<issue>-T<nn>` for deferred work
 
 | What | PR | Flag(s) | Merged | Deployed | Switched on in prod |
 |---|---|---|---|---|---|
-| Issue 1 parts A, B, C (gate for trades, daily reconcile, exact card) | st#3216 | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE`, `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT` | | | |
-| Issue 3: gate every table | st#3221 (on #3216) | `CH_CONFIRMED_GATE_ALL` | | | |
-| Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221), PR to open | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
-| Issue 3: phantom observation (watch only) | st#3201 (needs rebase after #3216) | `ST_PHANTOM_OBSERVE` | | | |
+| **Combined: issue 1 (#3216) + issue 3 (#3221, 4a/4b/4c, #3201) + dev, ONE PR to dev** (Anand 2026-10-07). Branch `feat/issue1-3-combined` @ `21f24220b`; task CI green (run 37612623020); Greptile vs dev in progress; PR to open. Route: dev first, then main | to open | all flags below; frankfurt: every one `1` (grace `1000`, `CH_SHADOW_VERIFY_POST_WRITE` stays `1`); staging: every Helius-dependent flag `0` | | | |
+| Issue 1 parts A, B, C (gate for trades, daily reconcile, exact card) | st#3216 (superseded by the combined PR) | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE`, `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT` | | | |
+| Issue 3: gate every table | st#3221 (on #3216; superseded by the combined PR) | `CH_CONFIRMED_GATE_ALL` | | | |
+| Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221; Greptile rounds 1-2 fixed; in the combined PR) | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
+| Issue 3: phantom observation (watch only) | st#3201 (merged into the combined branch `c7f655af4`; superseded by the combined PR) | `ST_PHANTOM_OBSERVE` | | | |
 
 Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trades.md` §2, §6.4, evidence `03-phantom-trades/`):
 
@@ -114,7 +115,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 |---|---|---|---|---|---|---|
 | I3-M40 | Where fakes still reach users and bots | `st_indexer_phantom_exposure_total{surface,lane}`, `_exposure_seconds{surface}` | numbers recorded; they size steps 7 and 8 (U3, U9) | 7 d | WAITING | |
 | I3-M41 | Feed vs stream timing | `st_indexer_slot_status_feed_vs_stream_skew_ms{first}` | numbers recorded; confirms "many rows arrive already confirmed" | 7 d | WAITING | |
-| I3-M42 | Dashboard live | Grafana `phantom-observe` dashboard loads with data | all panels populated | after deploy | WAITING | |
+| I3-M42 | Dashboard live | Grafana `phantom-observe` dashboard loads with data (incl. the "Real confirmation gate" row) | all panels populated | after deploy | WAITING | |
+| I3-M43 | Merge of #3201 into the gate did not change gate behaviour | with `ST_PHANTOM_OBSERVE=1` and the gate on: `st_indexer_confirmed_gate_shadow_rows_total` stays 0 (shadow idle); no extra early broadcasts unless `CH_CONFIRMED_GATE_FAST_ABANDON=1`; exposure `ch_row` counts only gate leaks (should track I3-M15 fail-open releases) | as stated | 24 h | WAITING | |
 
 ### E. Deferred work (not built yet)
 
@@ -124,8 +126,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | I3-T02 | Step 6: history clean-up, one day at a time, before issue 1 part B certifies that day (G1) | needs step 5's code; part B keeps the lower-slot copy (the fake in 90 % of twins) | I3-T01 built | DEFERRED |
 | I3-T03 | Step 7: live retraction on screens (tape, chart, card price / ATH, holders); group C snapshots | needs P2 and I3-M04 / I3-M40 numbers | P2 decided; gate live | DEFERRED |
 | I3-T04 | Step 8: bots get retractions and a trigger rule | needs P1 | P1 decided | DEFERRED |
-| I3-T05 | Rebase #3201 (observe) on #3216 + #3221 (conflicts in confirmed_gate.rs; duplicate `st_indexer_slot_status_*` statics with 4b) | wait for #3216 and #3221 to merge | both merged | DEFERRED |
-| I3-T06 | Tell the issue 1 session: G1 (part B keeps the fake copy), and that G9 / G10 / feed watcher are fixed in #3221 | needs Anand's go | Anand says go | DEFERRED |
+| I3-T05 | Rebase #3201 (observe) on #3216 + #3221 (conflicts in confirmed_gate.rs; duplicate `st_indexer_slot_status_*` statics with 4b) | | | DONE 2026-10-07: merged into `feat/issue1-3-combined` (`c7f655af4`); shared O1 series defined once (4b's); exposure resolves on the final verdict only; shadow gate idle while the gate is on |
+| I3-T06 | Tell the issue 1 session: G1 (part B keeps the fake copy), that G9 / G10 / feed watcher are fixed, and that the combined PR supersedes #3216 (further issue 1 fixes go to `feat/issue1-3-combined`) | needs Anand's go | Anand says go | DEFERRED |
 | I3-T07 | U4: why J7 flags ~97 % of audited slots as phantom (false alarm) | not blocking; J7 marked untrusted | any free slot | DEFERRED |
 | I3-T08 | U5: phantom rows in `holder_state` (187 M rows, unboundable read) | measured indirectly once gated (I3-M15 kind=holder_state) | gate live | DEFERRED |
 | I3-T09 | U7: `trader_pnl_daily` cell rewrite path for step 5 | needed only by step 5 | I3-T01 starts | DEFERRED |
