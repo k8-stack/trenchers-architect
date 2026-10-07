@@ -28,7 +28,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ### Q-F1 · Fix wasteful callers
 - [x] 2026-10-05 09:39 UTC · PR #3134 merged into `dev`.
-- [ ] Promote `dev` → `main` so #3134 reaches production (as of 2026-10-05 it is not in `main`; prod runs `af9b3b44b`).
+- [x] 2026-10-07 (checked) · #3134 is in `main`; prod st-indexerd runs `f123c8b45`.
 - [ ] Agent: measure Q-F1 on prod after 24 h of the new image (from 2026-10-06 08:30 UTC) and fill the card's §5.
 
 ### Redesign Step 1 · Workload map (COMPLETE 2026-10-05)
