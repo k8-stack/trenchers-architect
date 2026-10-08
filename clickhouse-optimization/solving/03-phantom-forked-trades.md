@@ -366,6 +366,11 @@ Design kept: the separate waiting room (`WriterGate` before the batch), NOT mark
 | 7 | Live retraction: screens, card price/ATH, holders (`trades_retracted`) | to build; needs P2 |
 | 8 | Bots: retraction + trigger policy | to build; needs P1 |
 
+### Decisions 2026-10-09 (Anand)
+- **P2 DECIDED: a retracted fill disappears silently** (tape row removed, chart / counters / price / ATH step back, no marker).
+- Steps 5 (hourly correction, I3-T01) and 6 (history clean-up, I3-T02) **not built** by owner decision; their leaks stay counted only.
+- Step 7 (live retraction, I3-T03) **building now**.
+
 ## 8. Experiments that must run first
 
 | # | Question | Experiment | Where | Cost |

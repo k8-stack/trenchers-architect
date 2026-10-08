@@ -129,9 +129,9 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 | ID | Work | Why deferred | Trigger to start | Status |
 |---|---|---|---|---|
-| I3-T01 | Step 5: hourly correction job (delete leaked rows, re-insert missing real copies, repair mint_daily / candles / ATH / PnL); re-ingest wrongly dropped non-trade rows | needs the gate live first so it corrects a small, known leak | gate live + I3-M15 shows the leak size | DEFERRED |
-| I3-T02 | Step 6: history clean-up, one day at a time, before issue 1 part B certifies that day (G1) | needs step 5's code; part B keeps the lower-slot copy (the fake in 90 % of twins) | I3-T01 built | DEFERRED |
-| I3-T03 | Step 7: live retraction on screens (tape, chart, card price / ATH, holders); group C snapshots | needs P2 and I3-M04 / I3-M40 numbers | P2 decided; gate live | DEFERRED |
+| I3-T01 | Step 5: hourly correction job (delete leaked rows, re-insert missing real copies, repair mint_daily / candles / ATH / PnL); re-ingest wrongly dropped non-trade rows | needs the gate live first so it corrects a small, known leak | gate live + I3-M15 shows the leak size | DEFERRED by Anand 2026-10-09 (not building): fail-open leaks stay stored, counted only |
+| I3-T02 | Step 6: history clean-up, one day at a time, before issue 1 part B certifies that day (G1) | needs step 5's code; part B keeps the lower-slot copy (the fake in 90 % of twins) | I3-T01 built | DEFERRED by Anand 2026-10-09 (not building): pre-gate fakes stay in history; issue 1 part B may have certified those days (G1) |
+| I3-T03 | Step 7: live retraction on screens (tape, chart, card price / ATH, holders); group C snapshots | needs P2 and I3-M04 / I3-M40 numbers | P2 decided; gate live | BUILDING from 2026-10-09 (P2 decided: silent removal) |
 | I3-T04 | Step 8: bots get retractions and a trigger rule | needs P1 | P1 decided | DEFERRED |
 | I3-T05 | Rebase #3201 (observe) on #3216 + #3221 (conflicts in confirmed_gate.rs; duplicate `st_indexer_slot_status_*` statics with 4b) | | | DONE 2026-10-07: merged into `feat/issue1-3-combined` (`c7f655af4`); shared O1 series defined once (4b's); exposure resolves on the final verdict only; shadow gate idle while the gate is on |
 | I3-T06 | Tell the issue 1 session: G1 (part B keeps the fake copy), that G9 / G10 / feed watcher are fixed, and that the combined PR supersedes #3216 (further issue 1 fixes go to `feat/issue1-3-combined`) | needs Anand's go | Anand says go | DEFERRED |
@@ -147,7 +147,7 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | ID | Decision | Recommendation | Blocks |
 |---|---|---|---|
 | P1 | Bots act on unconfirmed fills? | buys wait for confirmation (+~0.3 s); stop-loss exits stay instant, retraction logged | I3-T04 |
-| P2 | How a removed trade looks to users | disappears silently (rare, ~20 slots a day) | I3-T03 |
+| P2 | How a removed trade looks to users | **DECIDED 2026-10-09: disappears silently** | I3-T03 |
 
 ---
 
