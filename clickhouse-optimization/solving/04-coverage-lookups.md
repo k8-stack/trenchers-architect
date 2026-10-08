@@ -569,3 +569,26 @@ Phase 0 ──┬─► Phase 1 (floor fix, shared with issue 1) ──► Phase
   - Issue 1 status relevant to phases 4 and 5: the card read-storm fix `cardfix2` (`865a6673c`) is merged into `origin/feat/counters-exact` at `b99a0bc2f`; PR st#3216 is OPEN, not merged, not in production. Part C's in-flight tracking and exact card are therefore not available to this issue yet. The shared `zero_floor()` (D1) is unchanged on that branch (`mint_daily.rs:3340`).
   - Issue 3: gate-every-table PR st#3221 (`f03ed8510`, base `feat/counters-exact`) OPEN; gate off in production.
   - **New risk R-0141 (MEASURED code + manifest, effect INFERRED; `31-issue1-0141-modify-query.txt`):** issue 1's migration 0141 runs `ALTER TABLE pulse.mint_daily_mv MODIFY QUERY` when `CH_MINT_DAILY_FP=1`, `CH_MINT_DAILY_MV=1` and a pinned `CH_MINT_DAILY_CUTOVER` (boundary guard permitting). Production already has `CH_MINT_DAILY_MV=1`, `CH_MINT_DAILY_CUTOVER=2026-08-07`, and #3216's manifest sets `CH_MINT_DAILY_FP=1`. The branch's `zero_floor()` still reads `metadata_modification_time` (`mint_daily.rs:2610`, `:2627` at `b99a0bc2f`). So the #3216 production boot will very likely move the floor to its deploy day (D1 again): for the rest of that day every rollup zero for an older token runs the unfloored probe (10-05 precedent: 10.9 TB, ESTIMATE of similar size), the ~219/day permanent residue grows to every token born up to the deploy day, and part C parks every card born on or before the deploy day as `uncovered_history`, so the exact card would be exact for almost no existing token in production. **Consequence for the plan:** phase 1 (Z1) should land before, or together with, #3216's production deploy, not after it.
+
+---
+
+## 13. Revised proposal 2026-10-08: rollup first (PROPOSED, after Anand's direction)
+
+Anand: use the daily rollup the way issue 1 does, instead of building in-memory maps that need ClickHouse fallbacks anyway. Checked against the code and schema (MEASURED: `pulse.mint_daily` holds `min_slot`/`max_slot` per (mint, day), `32-…`):
+
+**Rule:** `pulse.mint_daily` is the source of truth for "what history do we hold" (have_from = min `min_slot`, have_to = max `max_slot`, zero = no row). `pulse.trades` is never scanned to answer a coverage question. The indexer adds only what the rollup cannot know: "is a row for this token still on its way to the writer".
+
+| Part | Change | Replaces | Built on |
+|---|---|---|---|
+| R1 floor fix (urgent) | days the rollup holds = view first-creation day + backfill ledger + fold-confirm, never `metadata_modification_time` | D1 | existing ledger, fold-confirm |
+| R2 exact zero from the rollup | rollup zero is served only when (a) every day is covered (R1) and (b) a writer barrier taken after the question has committed every earlier row, with a per-mint check of the old-partition lane and of rows held by the confirmation gate; plus a guard: a token whose card shows live fills never gets a zero (falls back to today's read, counted, expected 0). Works for unanchored tokens too, so the anchor/age stand-ins go | unfloored probe 1.29 TB, cohort birth scan 2.20 TB, zero-confirm, D5 | `TradeFlush` barrier (exists, `32-…`), issue 3 gate control rows; not part C. The barrier must not force a flush per question (tiny parts): wait for the next natural flush, or one barrier per sweep |
+| R3 one verdict + watched rooms only | push frame uses the card flag like `/status`; status lane only for rooms with a viewer, plus one read when a viewer joins | D2, D4; 272 k completeness calls | existing room viewer counts |
+| R4 pool check only when a walk can start | move the busy-slot check before the read; failure back-off | D3; 4.09 TB, 495 kills | existing ledger. The rollup has no pool column, so it cannot answer this; Decision 5 decides delete vs build |
+| R5 rollup layout (schema step, shared with issue 1 §5.4) | `mint_daily` without month partitions, small granules: ~187 k → ~8 k rows per point read (ESTIMATE) | rollup coverage arm 0.99 TB | step 5 |
+| R6 (after issue 1 part C is healthy) | card's boot bulk read also carries min/max slot, so a deploy does not re-ask every token | re-probe after deploy | issue 1 part C |
+
+Dropped from the 10-07 plan: M1 (in-memory coverage map) is not needed once R3 removes the unwatched and born-live reads; the remaining coverage-table point reads are ~0.11 TB/day at 4-6 ms. Z2's dependency on part C's per-insert sequence tracking is replaced by the writer barrier.
+
+New unknowns: U10 whether the live path hands a trade to the writer before the card/visible set shows the token (if not, the card guard in R2 covers it; X4 checks it); U11 whether a mint-scoped barrier can see rows held by the confirmation gate at `d40111e62` (read `slot_gate.rs`).
+
+Expected (ESTIMATE): ~9.4 TB/day → ~1.1 TB after R1-R4 (rollup arm 0.99 TB still on today's layout) → ~0.2 TB after R5; kills ~500 → ~0.
