@@ -1,7 +1,7 @@
 # Issue 4 · Coverage and completeness lookups
 **Linear:** [TRE-6190](https://linear.app/trenchersai/issue/TRE-6190) (related: TRE-6074, TRE-6086)
 
-**Status:** RESEARCH DONE 2026-10-07 (read-only). Nothing built, nothing changed in production. Linear TRE-6190. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** RESEARCH DONE 2026-10-07 (read-only). **10-08: D1 re-triggered in production by the d40111e62 deploy (§12), phase 1 is now urgent.** Nothing built, nothing changed in production. Linear TRE-6190. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
 **Owner:** Anand · **Opened:** 2026-10-07
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/04-coverage/`. Start at `00-INDEX.md`, which lists every query, script, code line and source. §11 holds the rules for working on this issue.
 
@@ -558,6 +558,12 @@ Phase 0 ──┬─► Phase 1 (floor fix, shared with issue 1) ──► Phase
   - **Push/HTTP inconsistency verified** (D2), with a user-visible effect on adopted tokens.
   - **Pool-probe halving traced** to the end of card budget evictions, not to any fix.
   - Plan in six phases (0-5).
+- **2026-10-08 ~12:00 UTC, R-0141 HAPPENED (MEASURED, `33-d1-retrigger-2026-10-08.txt`, `32-…`):**
+  - Production now runs `d40111e62` (promotion PR st#3237; ReplicaSets 10-08 10:10:31Z and 11:11:56Z). Flags live: `CH_MINT_DAILY_FP=1`, `CARD_COUNTERS_EXACT=1`, `ST_SLOT_STATUS=1`, `CH_CONFIRMED_GATE=1`, `CH_ZERO_AUTHORITATIVE=0`.
+  - At 10:13:05 the boot ran `ALTER TABLE pulse.mint_daily_mv MODIFY QUERY` (0141) and created `pulse.mint_daily_gfee_mv` (issue 2). `mint_daily_mv.metadata_modification_time` = 2026-10-08 10:13:05. `zero_floor()` in `d40111e62` still reads it (`mint_daily.rs:2610`, `:2627`), so the floor is now 20261008.
+  - Hourly (query_log): floored zero-confirm 959 (09:00) → 58 (10:00) → **0** (11:00); unfloored probe 40 → 98 → **297/h** (0.45 TB in 11:00 alone); raw-read `bound=by_design` 300 in the last hour (was ~9/h).
+  - Issue 1 exact card: **396,728 cards parked `uncovered_history`**, 51,187 `zero_unproven`, 787 `distrusted`; only **1,372 `ready`** (Prometheus `st_indexer_card_counters_parked`, `_cards`, 11:57Z). Part C is exact for almost no existing token, exactly as predicted.
+  - Expected course (INFERRED from the 10-05 precedent): high unfloored load until midnight UTC, then every token born on or before 10-08 stays on the unfloored path until phase 1 ships.
 - **2026-10-07 (later), session re-brief (read-only, MEASURED):**
   - Deployed image re-checked: st-indexerd and st-api still `f123c8b45` (`kubectl get deploy`; latest ReplicaSet created 10-06 18:32:50Z). Code references in this file stay valid.
   - Issue 1 status relevant to phases 4 and 5: the card read-storm fix `cardfix2` (`865a6673c`) is merged into `origin/feat/counters-exact` at `b99a0bc2f`; PR st#3216 is OPEN, not merged, not in production. Part C's in-flight tracking and exact card are therefore not available to this issue yet. The shared `zero_floor()` (D1) is unchanged on that branch (`mint_daily.rs:3340`).

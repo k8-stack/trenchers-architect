@@ -1,0 +1,81 @@
+Writer barrier (TradeFlush) semantics and rollup columns, read-only 2026-10-08T11:56:16Z, code at f123c8b45
+
+== persistence/clickhouse.rs:19274-19287 (writer handles TradeFlush)
+                WriterEvent::TradeFlush(keys, ack) => {
+                    // FIFO channel ordering makes this a barrier for every
+                    // named trade event accepted before it. The live batch
+                    // can be flushed now. Named old-partition rows keep their
+                    // protected large-batch cadence and report pending until
+                    // their normal flush. Unrelated old rows do not block the
+                    // caller and no tiny historical part is forced.
+                    let live_committed = trades
+                        .flush(&client, retry, &mut stats, &frontier, "barrier")
+                        .await;
+                    let target_pending = old_trade_rows_pending(&old_trades, &keys);
+                    let ready = trade_flush_ready(live_committed, target_pending);
+                    let _ = ack.send(Some(ready));
+                }
+
+== gap_heal.rs:3169-3215 (writer_barrier caller semantics)
+/// Wait until the writer has made `keys` durable (`WriterEvent::TradeFlush`:
+/// the live batch committed and none of these exact rows still buffered in an
+/// old-partition lane). A queue chunk counts as healed only after this (review
+/// of #2724): the channel accepting a row proves nothing, and a pod that died
+/// with the rows buffered, or a flush that exhausted its retries, would
+/// otherwise leave a range marked resolved and never re-read. `Err` = retry
+/// the chunk (probe-filtered, so rows that did land are not re-sent). Test
+/// helper since F-090: the lanes use [`chunk_durability`] / [`writer_barrier`].
+#[cfg(test)]
+async fn writer_durable(
+    ch_tx: &ClickHouseSender,
+    keys: Vec<crate::writer::TradeDurabilityKey>,
+) -> Result<(), String> {
+    let n = keys.len();
+    match writer_barrier(ch_tx, keys).await? {
+        true => Ok(()),
+        false => Err(format!(
+            "writer barrier for {n} rows not confirmed durable; retrying the chunk"
+        )),
+    }
+}
+
+/// The `TradeFlush` barrier's answer: `Ok(true)` = none of `keys` is still
+/// buffered and the live batch committed, `Ok(false)` = the writer answered
+/// "not yet" (rows still in its old-partition lane, or the live batch did not
+/// commit), `Err` = it could not be asked or did not answer.
+async fn writer_barrier(
+    ch_tx: &ClickHouseSender,
+    keys: Vec<crate::writer::TradeDurabilityKey>,
+) -> Result<bool, String> {
+    if keys.is_empty() {
+        return Ok(true);
+
+== slot_gate.rs:97 (TradeFlush is a control row for the issue 3 gate)
+        | WriterEvent::HolderState(_)
+        | WriterEvent::ExecFeeInflated(_)
+        | WriterEvent::UndecodableWindow(_)
+        | WriterEvent::UndecodedPrograms(_)
+        | WriterEvent::TokenCard(_)
+        | WriterEvent::TokenCardDurable(_, _)
+        | WriterEvent::QuotePriceLog(_) => GateRow::State,
+        WriterEvent::TradeFlush(_, _)
+        | WriterEvent::LaneMark { .. }
+        | WriterEvent::SetCeiling(_)
+        | WriterEvent::SetFloor(_)
+
+== pulse.mint_daily columns (system.columns, prod, metadata only)
+mint	String
+day	Date
+min_slot	SimpleAggregateFunction(min, UInt64)
+max_slot	SimpleAggregateFunction(max, UInt64)
+first_sig	AggregateFunction(argMin, String, Tuple(UInt64, Int32))
+first_time	AggregateFunction(argMin, DateTime64(3, \'UTC\'), Tuple(UInt64, Int32))
+last_sig	AggregateFunction(argMax, String, Tuple(UInt64, Int32))
+trades	SimpleAggregateFunction(sum, UInt64)
+buys	SimpleAggregateFunction(sum, UInt64)
+sells	SimpleAggregateFunction(sum, UInt64)
+vol_lamports	SimpleAggregateFunction(sum, UInt64)
+fees_lamports	SimpleAggregateFunction(sum, UInt64)
+fp	SimpleAggregateFunction(sum, UInt64)
+gfee_lamports	SimpleAggregateFunction(sum, UInt64)
+gfee_unstamped_rows	SimpleAggregateFunction(sum, UInt64)

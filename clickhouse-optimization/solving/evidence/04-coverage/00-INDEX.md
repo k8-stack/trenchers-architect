@@ -37,6 +37,8 @@ Collected 2026-10-07 06:45-07:55 UTC, read-only. Main file: `../../04-coverage-l
 | 27-coverage-rows-pool-probed-mints.txt | Coverage rows of the 255 pool-probed mints: 174 have birth 0, 37 have a provable birth | pulse.coverage |
 | 28-unfloored-probe-mints-24h.txt | Unfloored mint probe: 1,308 mints, 1,243 first traded since 10-06, 0 with older history, 1,035 without a create row | query_log, mint_daily, creates |
 | 31-issue1-0141-modify-query.txt | Issue 1 migration 0141 re-runs `MODIFY QUERY` on `mint_daily_mv` under guards production already satisfies; branch `zero_floor()` still reads `metadata_modification_time` (D1 re-trigger risk R-0141) | git show origin/feat/counters-exact b99a0bc2f, kubectl get deploy |
+| 32-writer-barrier-and-rollup-columns.txt | `WriterEvent::TradeFlush` barrier semantics (FIFO, forces a live flush, named old-partition rows report pending) and the live `pulse.mint_daily` column list (min_slot, max_slot, fp, gfee) | git show f123c8b45, system.columns |
+| 33-d1-retrigger-2026-10-08.txt | D1 re-triggered by d40111e62 (10-08 10:13:05 MODIFY QUERY): hourly zero-confirm → 0, unfloored → 297/h; 396,728 exact cards parked uncovered_history, 1,372 ready | query_log, Prometheus |
 | 30-code-references.txt | Every code line used, at f123c8b45, plus the frontend lines | git show / grep |
 
 ## Not obtained
