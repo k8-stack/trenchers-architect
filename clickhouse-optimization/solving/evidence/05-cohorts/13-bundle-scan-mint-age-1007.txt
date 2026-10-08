@@ -1,0 +1,14 @@
+-- run 2026-10-08T18:41:12Z prod clickhouse-0 --readonly 1
+WITH ms AS (SELECT extract(query, 'mint = \'([^\']+)\'') AS mint, min(event_time) AS first_scan, count() AS scans, sum(read_bytes) AS rb FROM system.query_log WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097 GROUP BY mint)
+SELECT multiIf(c.mint='', 'no create row', dateDiff('hour', c.bt, ms.first_scan) < 1, 'a <1h', dateDiff('hour', c.bt, ms.first_scan) < 24, 'b 1-24h', dateDiff('day', c.bt, ms.first_scan) < 7, 'c 1-7d', dateDiff('day', c.bt, ms.first_scan) < 30, 'd 7-30d', 'e >30d') AS age, count() AS mints, sum(scans) AS scans, round(sum(rb)/1e9,1) AS gb
+FROM ms LEFT JOIN (SELECT mint, min(block_time) AS bt FROM pulse.creates WHERE mint IN (SELECT mint FROM ms) GROUP BY mint) AS c ON c.mint = ms.mint
+GROUP BY age ORDER BY age
+-- output:
+   ┌─age───────────┬─mints─┬─scans─┬─────gb─┐
+1. │ b 1-24h       │   114 │   125 │   13.9 │
+2. │ c 1-7d        │    89 │   101 │   11.9 │
+3. │ d 7-30d       │  5408 │  7121 │  889.2 │
+4. │ e >30d        │  6204 │  8323 │ 1035.4 │
+5. │ no create row │  4413 │  9578 │  812.4 │
+   └───────────────┴───────┴───────┴────────┘
+

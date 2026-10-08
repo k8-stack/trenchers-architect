@@ -1,0 +1,6 @@
+# source: kubectl --context franktrench-production-admin -n trenchers logs st-indexerd-66fb458b94-lwlxl --since=3h | grep -E "settled cohort restored|membership settled"; parsed by 16-pair.py (python3 -I)
+restored lines 2136 restored then settled (evidence applied) 1667 restored with no settle line (scan settled empty or unanswered) 442
+settle lines by (source,anchored): {('"clickhouse-unanchored"', 'false'): 430, ('"clickhouse"', 'true'): 1676, ('"rpc-walk"', 'false'): 241, ('"rpc-walk"', 'true'): 280}
+after-restore settle by (source,sniper_set,row): {('"clickhouse"', '"rederived"', 'v2'): 663, ('"clickhouse"', '"applied"', 'v2'): 728, ('"clickhouse"', '"rederived"', 'legacy'): 276}
+bundler count scan vs stored: {'scan<stored': 371, 'scan>stored': 304, 'scan==stored': 992}
+sniper count: {'snipers differ': 508, 'snipers same': 1159}

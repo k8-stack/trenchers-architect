@@ -1,0 +1,89 @@
+-- run 2026-10-08T18:38:49Z prod clickhouse-0 --readonly 1
+SELECT name, engine_full, total_rows, formatReadableSize(total_bytes) AS sz FROM system.tables WHERE database='pulse' AND name IN ('cohorts','trades','trades_unpriced','transfers','creates','graduations','wallet_links','coverage','mint_daily','creator_launch_history') FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:        cohorts
+engine_full: ReplacingMergeTree(updated_at) ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+total_rows:  4814210
+sz:          2.94 GiB
+
+Row 2:
+──────
+name:        coverage
+engine_full: ReplacingMergeTree(updated_at) ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+total_rows:  2839895
+sz:          172.12 MiB
+
+Row 3:
+──────
+name:        creates
+engine_full: ReplacingMergeTree(block_time) PARTITION BY tuple() ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000, deduplicate_merge_projection_mode = 'rebuild'
+total_rows:  4627517
+sz:          1.31 GiB
+
+Row 4:
+──────
+name:        creator_launch_history
+engine_full: ReplacingMergeTree(read_at) ORDER BY creator SETTINGS index_granularity = 8192
+total_rows:  54920
+sz:          3.04 MiB
+
+Row 5:
+──────
+name:        graduations
+engine_full: ReplacingMergeTree(block_time) PARTITION BY tuple() ORDER BY mint SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000
+total_rows:  378617
+sz:          53.57 MiB
+
+Row 6:
+──────
+name:        mint_daily
+engine_full: AggregatingMergeTree PARTITION BY toYYYYMM(day) ORDER BY (mint, day) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000
+total_rows:  9138168
+sz:          1.97 GiB
+
+Row 7:
+──────
+name:        trades
+engine_full: ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+total_rows:  1933718275
+sz:          318.91 GiB
+
+Row 8:
+──────
+name:        trades_unpriced
+engine_full: ReplacingMergeTree PARTITION BY toYYYYMMDD(block_time) ORDER BY (reason, mint, slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(30) SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1
+total_rows:  40564309
+sz:          3.88 GiB
+
+Row 9:
+───────
+name:        transfers
+engine_full: ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (mint, slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(30) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', ttl_only_drop_parts = 1, non_replicated_deduplication_window = 1000
+total_rows:  437029582
+sz:          43.04 GiB
+
+Row 10:
+───────
+name:        wallet_links
+engine_full: ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 8192
+total_rows:  4001459
+sz:          327.27 MiB
+
+-- run 2026-10-08T18:38:51Z prod clickhouse-0 --readonly 1
+SELECT name, type, default_expression, comment FROM system.columns WHERE database='pulse' AND table='cohorts'
+-- output:
+    ┌─name──────────┬─type───────────────────┬─default_expression─┬─comment─┐
+ 1. │ mint          │ String                 │                    │         │
+ 2. │ creator       │ String                 │                    │         │
+ 3. │ create_slot   │ UInt64                 │                    │         │
+ 4. │ anchored      │ UInt8                  │                    │         │
+ 5. │ snipers       │ Array(String)          │                    │         │
+ 6. │ bundlers      │ Array(String)          │                    │         │
+ 7. │ insiders      │ Array(String)          │                    │         │
+ 8. │ updated_at    │ DateTime64(3, 'UTC')   │                    │         │
+ 9. │ venue         │ LowCardinality(String) │ 'pump.fun'         │         │
+10. │ sniper_window │ UInt8                  │ 0                  │         │
+    └───────────────┴────────────────────────┴────────────────────┴─────────┘
+

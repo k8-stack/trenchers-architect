@@ -1,0 +1,15 @@
+-- run 2026-10-08T18:41:56Z prod clickhouse-0 --readonly 1
+WITH ms AS (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') AS mint FROM system.query_log WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND normalized_query_hash IN (11105056517820972097, 5746543909704258593, 2047730818414740887)),
+ nc AS (SELECT mint FROM ms WHERE mint NOT IN (SELECT mint FROM pulse.creates WHERE mint IN (SELECT mint FROM ms)))
+SELECT multiIf(fd = toDate('1970-01-01'), 'z no mint_daily row', fd >= '2026-10-07', 'a first stored day 10-07', fd >= '2026-10-01', 'b 10-01..10-06', fd >= '2026-09-01', 'c Sept', fd >= '2026-06-12', 'd 06-12..08-31', 'e before 06-12') AS first_day, count() AS mints, countIf(endsWith(mint,'pump')) AS pump_suffix, countIf(endsWith(mint,'bonk')) AS bonk_suffix
+FROM nc LEFT JOIN (SELECT mint, min(day) AS fd FROM pulse.mint_daily WHERE mint IN (SELECT mint FROM nc) GROUP BY mint) AS d ON d.mint = nc.mint
+GROUP BY first_day ORDER BY first_day
+-- output:
+   ┌─first_day────────────────┬─mints─┬─pump_suffix─┬─bonk_suffix─┐
+1. │ a first stored day 10-07 │  2301 │        1814 │          38 │
+2. │ b 10-01..10-06           │   256 │         195 │           2 │
+3. │ c Sept                   │   584 │         461 │           4 │
+4. │ d 06-12..08-31           │  3221 │        2412 │          11 │
+5. │ e before 06-12           │   206 │         151 │           2 │
+   └──────────────────────────┴───────┴─────────────┴─────────────┘
+

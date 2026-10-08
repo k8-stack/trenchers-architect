@@ -1,0 +1,53 @@
+-- run 2026-10-08T18:39:42Z prod clickhouse-0 --readonly 1
+SELECT multiIf(asks=1,'1',asks<=3,'2-3',asks<=9,'4-9',asks<=50,'10-50',asks<=200,'51-200','>200') bucket, count() creators, sum(asks) creator_asks, round(sum(asks)/(SELECT sum(length(extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}'))) FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%'),3) share
+FROM (SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c
+ WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%' GROUP BY c)
+GROUP BY bucket ORDER BY min(asks)
+-- output:
+   ┌─bucket─┬─creators─┬─creator_asks─┬─share─┐
+1. │ 1      │    15856 │        15856 │ 0.163 │
+2. │ 2-3    │     7035 │        15220 │ 0.157 │
+3. │ 4-9    │     1790 │         9938 │ 0.102 │
+4. │ 10-50  │     1355 │        24644 │ 0.254 │
+5. │ 51-200 │      197 │        17975 │ 0.185 │
+6. │ >200   │       28 │        13356 │ 0.138 │
+   └────────┴──────────┴──────────────┴───────┘
+
+-- run 2026-10-08T18:39:46Z prod clickhouse-0 --readonly 1
+SELECT length(extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}')) n_creators, count() calls, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res_rows
+FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%'
+GROUP BY n_creators ORDER BY n_creators LIMIT 30
+-- output:
+    ┌─n_creators─┬─calls─┬────gb─┬─rows_call─┬─res_rows─┐
+ 1. │          1 │  4306 │ 104.5 │    318204 │     0.81 │
+ 2. │          2 │  5547 │   228 │    522832 │     1.62 │
+ 3. │          3 │  5334 │ 290.7 │    674108 │     2.46 │
+ 4. │          4 │  4202 │ 276.7 │    791236 │     3.25 │
+ 5. │          5 │  2904 │ 221.2 │    894185 │     4.03 │
+ 6. │          6 │  1919 │ 164.2 │    985570 │      4.8 │
+ 7. │          7 │  1122 │ 107.3 │   1082541 │     5.53 │
+ 8. │          8 │   604 │  63.3 │   1169414 │     6.29 │
+ 9. │          9 │   375 │  42.6 │   1251181 │     6.91 │
+10. │         10 │   215 │  26.3 │   1333399 │     7.15 │
+11. │         11 │    93 │  12.1 │   1415152 │     8.39 │
+12. │         12 │    57 │   7.8 │   1466328 │     7.74 │
+13. │         13 │    39 │   5.9 │   1622030 │     9.18 │
+14. │         14 │    28 │   4.4 │   1660848 │     7.46 │
+15. │         15 │     9 │   1.4 │   1677293 │     9.67 │
+16. │         16 │    15 │   2.5 │   1749360 │     8.13 │
+17. │         17 │     9 │   1.6 │   1891698 │     9.78 │
+18. │         18 │     5 │   0.9 │   1974505 │     14.8 │
+19. │         19 │     4 │   0.8 │   1937264 │        5 │
+20. │         20 │     6 │   1.2 │   2044959 │    14.83 │
+21. │         21 │     3 │   0.6 │   2120643 │        9 │
+22. │         22 │     2 │   0.4 │   2228778 │     21.5 │
+23. │         23 │     1 │   0.2 │   2293711 │       23 │
+24. │         24 │     3 │   0.7 │   2292115 │    15.33 │
+25. │         25 │     1 │   0.2 │   2289078 │       24 │
+26. │         26 │     2 │   0.5 │   2422262 │       23 │
+27. │         29 │     2 │   0.5 │   2625684 │     26.5 │
+28. │         30 │     2 │   0.5 │   2497473 │     21.5 │
+29. │         32 │     1 │   0.3 │   2583716 │       30 │
+30. │         33 │     2 │   0.5 │   2735110 │     32.5 │
+    └────────────┴───────┴───────┴───────────┴──────────┘
+

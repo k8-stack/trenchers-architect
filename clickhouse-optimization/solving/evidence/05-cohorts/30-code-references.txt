@@ -1,0 +1,83 @@
+# Code references for issue 5 (cohort_backfill, cohort_birth arms; shared plumbing)
+# Repo solana-terminal at the deployed sha d40111e62 (st-indexerd, st-api, st-botd image tag, checked 2026-10-08 18:34Z;
+# ReplicaSet st-indexerd-66fb458b94 created 2026-10-08 11:11:56Z, pod started 11:11:57Z, 0 restarts).
+# Read with: git -C /home/anand/TrenchersAI/solana-terminal show d40111e62:<path>   (never checkout)
+# dev arms: dev-00-code-references.txt ; insider / transfers / consumers: ins-00-code-references.txt
+
+## Diff since the deployed sha (origin/dev, read 2026-10-08 ~19:00Z)
+git diff --stat d40111e62 origin/dev -- cohort_backfill.rs holder_ledger.rs dev_ratio_reconciler.rs dev_lifetime.rs insider_graph.rs insider_reconciler.rs terminal/dev_tokens.rs st-sniper/bot_decision.rs
+  -> only crates/st-indexer/src/cohort_backfill.rs | 93 (+88 -5), commits 7184252dd and 962ff3bec (issue 4 R2, CH_ZERO_EXACT in earliest_trade_slot). Nothing else in this issue's code moved.
+
+## crates/st-indexer/src/cohort_backfill.rs
+:1-40       module doc: backfill for tokens NOT seen born; "an anchored reconstruction marks the cohort SETTLED - never re-walked, even across restarts"
+:61         SWEEP_INTERVAL 30 s
+:72         COHORT_WRITE_DRAIN_PER_SWEEP_DEFAULT 500
+:87         VISIBLE_PER_COL 120 (plus 60-row non-pump slices, :5585-5600)
+:90         RECHECK 600 s (per-mint pacing of the sweep; the 600 s cadence of never-settling mints)
+:94         WALK_RETRY 1800 s (RPC oldest-walk pacing)
+:100        BUDGET_PER_SWEEP 40 reconstructions per 30 s sweep
+:120        BUNDLE_SCAN_MAX_SPAN_SLOTS 27,000 (cost cap, measured 2026-09-17 in the doc above it)
+:124        BUNDLE_SCAN_MAX_SECS 15
+:130        BUNDLE_SCAN_BACKOFF 1800 s (only after resource pressure)
+:844-857    restored_row_verdict: evidence only from an anchored non-weak scan; debt settled only by an ANCHORED answered scan
+            -> an unanchored (no create row) restored mint never clears its debt: class A0/D
+:894-901    ch_buys_sql (launch-window buys, hash 7829940261182563815)
+:1011-1057  ch_bundle_blocks_sql (hash 11105056517820972097; DBC venue-scoped form 13254855883517696508)
+:1133-1160  bundle_scan_window: [create_slot, min(graduation, create_slot + 27,000)], class Graduated / SpanCapped / Unanchored
+:1232-1326  ch_bundle_blocks (backoff, quarantine fallback)
+:1567-1590  ch_cohort: blocks_complete only for the Unbounded opt-out, so every bounded scan UNIONS (never replaces)
+:1643-1655  earliest_trade_slot_sql (coverage have_from)
+:1657       SCAN_MEMO_TTL 6 h (memoized raw min(slot), issue 4 D5)
+:1696       earliest_trade_slot: coverage -> rollup -> (floored confirm) -> unfloored raw scan (hash 2047730818414740887); changed on dev by issue 4 R2
+:2049       probe_launch_window (coverage / rollup point reads; issue 4 owns)
+:2148-2216  cohort_from_ch: create anchor read (creates_lookup 12179270703265086821) -> else earliest_trade_slot (unanchored)
+            -> ch_buys -> graduation_slot_from_ch -> bundle scan -> DBC family: ch_transfers (2274781702963511153)
+:2234-2256  persisted_cohort_sql (read-back, hash 5746543909704258593)
+:2423       persisted_cohort_outcome (settle lane, counts st_indexer_cohort_settle_readback_total)
+:2566-2600  apply_persisted_cohort: restore_cohort_membership + mark_bundles_stale (:2591) + adopt_stored_insiders
+            comment: "A persisted row is a FLOOR for the bundler set ... union, never replace, and flag the one whole-history scan it owes"
+:2707       durable_insiders (hash 34844931963085507, blank guard; see ins-00)
+:2992       write_through_cohort (durable row after an anchored settle)
+:3268       drain_cohort_writes (dirty books -> pulse.cohorts every sweep)
+:5034-5310  reconstruct_cohort_answer
+  :5052     enters step 1 when needs_cohort_load(mint) || resettle_due
+  :5054-5100 read-back first (persisted_cohort_outcome)
+  :5103-5118 apply_persisted_cohort when a row exists
+  :5119-5135 cohort_from_ch runs UNCONDITIONALLY inside the block, i.e. also right after a successful restore (RC14)
+  :5141     RPC walk only when !ch_ok && walk_due && !restored_row
+  :5163-5170 restored row: restored_row_verdict -> mark_bundles_fresh only when answered with no evidence
+  :5204     probe_launch_window before the durable write
+  :5225     write_through_cohort (anchored settle)
+:5394       start_cohort_backfill
+:5466-5545  event-driven worker pool: every adopted mint (first trade of an unknown mint) -> hydrate -> anchor_true_age -> anchor_migration_time -> reconstruct_cohort
+:5547-5860  30 s sweep: drain writes, blank guard, visible set (final stretch / migrated / new + non-pump slices + open terminal pages)
+  :5720-5745 live-exact skip; gate needs_cohort_load || needs_recheck
+  :5747-5753 RECHECK 600 s pacing per mint (map `last`, retained 3600 s)
+
+## crates/st-indexer/src/holder_ledger.rs
+:285        DEFAULT_SNIPER_WINDOW = 2 (was 5 until 2026-10-03, per :322-335)
+:322-345    COHORT_SNIPER_WINDOW_REDERIVE (default on): a rescan re-derives a sniper set held under another window; "It costs no extra query ... the rescan it gates runs anyway, for the bundle-block debt every restored book owes"
+:435        bundle_min_txs = 4 (COHORT_BUNDLE_MIN_TXS)
+:464        bundle_count_sides (default on; rule change 2026-09-22 per its doc)
+:531        bundle_count_quarantined (default on; trades_unpriced arm, 2026-09-23 per its doc)
+:1540-1546  MintBook.bundles_stale doc: "The bundler set is a RESTORED floor ... one complete block scan is owed"
+:2037-2085  note_buy (live): sniper window = first W slots after create; bundler via note_counted_tx; NO upper slot bound for the block rule
+:2124-2165  note_counted_tx: any slot >= created_slot of the mint with >= 4 counted txs tags every buyer (whole fed life of the token)
+:2815-2850  stats(): sniper % needs born or LaunchWindow publishes; "Bundler % needs no launch (the block rule counts any block)"
+:3361-3420  LaunchWindow (Unproven / Derived / Observed / WindowMissed / HistoryBeforeBirth); publishes_sniper = Derived | Observed
+:4140-4230  settle_cohorts: snipers replaced per window verdict; bundlers REPLACED only if replace_bundlers, else UNION (:4204); debt cleared when blocks_answered (:4212)
+:4988-4993  needs_cohort_load = !born && (!cohorts_settled || bundles_stale)
+:5082       mark_bundles_stale
+:5543-5580  Redis snapshot restore: membership adopted, bundles_stale = true for EVERY restored set (:5580)
+
+## crates/st-indexer/src/bin/st-indexerd.rs
+:25866-25890 start_cohort_backfill spawned after the leader takeover ("Runs on the leader only (this is after the takeover)" comment on the lane above it, :25866-25876) -> leader-only, INFERRED
+:24905      start_dev_ratio_reconciler (see dev-00)
+
+## Repair commit hook usable as the "launch window touched" signal
+crates/st-indexer/src/terminal/candle_revision.rs:1-60   doc: repair lanes (gap heal, chain catch-up, history walk/heal, seven-day backfill, redrive, candle repair) notify per mint after the INSERT is acknowledged
+crates/st-indexer/src/terminal/candle_revision.rs:196    note_committed(rows: (lane, mint, block time)) ; :240 note_committed_band (boot band rows, with slot)
+crates/st-indexer/src/persistence/clickhouse.rs:4663, :18150, :18160  call sites in the writer's commit arms
+
+## Bot side (see ins-00 for exact lines)
+crates/st-sniper/src/bot_decision.rs:1323-1350  cohort caps; None -> push_skip "not reconciled yet" (pass=true, skipped=true, :780-788)

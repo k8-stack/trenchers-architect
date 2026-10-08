@@ -1,0 +1,57 @@
+# Code references for issue 5 parts A (insider), B (transfers airdrop arm), C (consumers)
+# Repo solana-terminal at deployed sha d40111e62 (st-indexerd/st-api/st-botd image tag, checked 2026-10-08 18:34Z). FE trenchers_fe 4467d36aa (origin/main 2026-10-08).
+
+## A. insider_graph known-funding guard (hash 11046772637843894870)
+crates/st-indexer/src/insider_graph.rs:840-845   KNOWN_FUNDING_CHECK_SECS = 2 (point read deadline)
+crates/st-indexer/src/insider_graph.rs:847-866   KnownFunding doc: why asked (ReplacingMergeTree(first_seen); only newest 50,000 rows warm-loaded; re-walk can yield no pair and a merge would erase the stored pair)
+crates/st-indexer/src/insider_graph.rs:878-893   writes()/label(): Present -> not written, counted kept_known_funding; CheckFailed -> held
+crates/st-indexer/src/insider_graph.rs:897-907   known_funding_sql: SELECT count() FROM pulse.wallet_links WHERE wallet = '..' AND funded_lamports IS NOT NULL
+crates/st-indexer/src/insider_graph.rs:923-925   check_needed: asked only when the fresh row has no funding pair (or 0096 columns flag false)
+crates/st-indexer/src/insider_graph.rs:947-971   known_funding (shape INSIDER_GRAPH, Background lane)
+crates/st-indexer/src/insider_graph.rs:987-1009  funder_of: cache hit -> no write; miss -> RPC walk -> fresh insert -> maybe_persist_link
+crates/st-indexer/src/insider_graph.rs:1026-1090 funder_and_first_seen (dev walk) same persist path
+crates/st-indexer/src/insider_graph.rs:1096-1121 maybe_persist_link / persist_link_via: guard asked once per fresh insertion with a found funder
+crates/st-indexer/src/insider_graph.rs:1129-1170 send_if_allowed: counts outcomes; sends WriterEvent::WalletLink
+crates/st-indexer/src/insider_graph.rs:1180-1300 HeldLinks (cap 10,000; 64 retries/sweep), retry_held_links per sweep
+crates/st-indexer/src/insider_reconciler.rs:98    SWEEP_INTERVAL 30 s
+crates/st-indexer/src/insider_reconciler.rs:100   VISIBLE_PER_COL 120 ; :103 RECHECK 600 s ; :105 BUDGET_PER_SWEEP 30
+crates/st-indexer/src/insider_reconciler.rs:112   WALLET_LINKS_WARM_LIMIT_DEFAULT = 50_000 (env WALLET_LINKS_WARM_LIMIT unset in prod, ins-01-env.txt)
+crates/st-indexer/src/insider_reconciler.rs:150-156 warm SQL: SELECT wallet, funder FROM pulse.wallet_links FINAL ORDER BY first_seen DESC LIMIT ?
+crates/st-indexer/src/insider_reconciler.rs:233-330 start_insider_reconciler: funder cache in RAM, warm-load at boot, sweep every 30 s, retry held links first
+crates/st-indexer/src/bin/st-indexerd.rs:25932-25943 insider reconciler pushed to deferred_lanes (after leader acquisition at ~:23045 => leader-only, INFERRED)
+crates/st-indexer/src/daemon_metrics.rs:2624-2646 st_indexer_insider_graph_walks_total{complete,incomplete}
+
+## A2. cohort insider blank-guard re-read (hash 34844931963085507)
+crates/st-indexer/src/cohort_backfill.rs:2560-2600 apply_persisted_cohort: union restore + mark_bundles_stale (RC14) + adopt_stored_insiders
+crates/st-indexer/src/cohort_backfill.rs:2601-2640 adopt_stored_insiders: empty+exact -> mark_insiders_durable_known
+crates/st-indexer/src/cohort_backfill.rs:2690-2735 durable_insiders: SELECT insiders FROM pulse.cohorts WHERE mint=? ORDER BY updated_at DESC LIMIT 1 (three-state Known/Unknown)
+crates/st-indexer/src/cohort_backfill.rs:2748-2760 GUARD_RESOLVE_PER_SWEEP 128; one read per mint per PROCESS
+crates/st-indexer/src/cohort_backfill.rs:2762-2810 resolve_insider_blank_guard / resolve_blank_guard_batch (registry.cohorts_blocked_on_durable_insiders)
+crates/st-indexer/src/cohort_backfill.rs:2812-2900 resolve_evicted_blank_guard (eviction rescues; union merge)
+crates/st-indexer/src/daemon_metrics.rs:2648-2672 st_indexer_cohort_insider_blank_total{guarded,held_back,resolved,undecodable}
+
+## B. DBC-family transfers airdrop arm (hash 2274781702963511153) + DBC bundle scan (13254855883517696508)
+crates/st-indexer/src/cohort_backfill.rs:712-726  dbc_create_block_buyers
+crates/st-indexer/src/cohort_backfill.rs:728-760  airdrop_recipients (seeds, early buyers within 2 slots, follow 3 hops, fan-out >= 3)
+crates/st-indexer/src/cohort_backfill.rs:1216-1226 ch_transfers_sql: SELECT from_owner,to_owner FROM pulse.transfers WHERE mint=? AND kind='transfer' ORDER BY slot,event_index LIMIT 20000 (NO slot/day bound)
+crates/st-indexer/src/cohort_backfill.rs:1364-1395 TransferScan {Rows, Silent, Failed}; doc claims coverage ends 2026-08-24 and "no live writer" (STALE: transfers_live.rs exists, rows ~5 M/day since 09-27, xfer-01)
+crates/st-indexer/src/cohort_backfill.rs:1413-1490 apply_transfer_scan: Silent settles with seeds only (no re-derive unless COHORT_RESETTLE=1); Failed -> not settled, retried
+crates/st-indexer/src/cohort_backfill.rs:2180-2215 reconstruction: graduation lookup, bundle window, ch_bundle_blocks(venue-scoped for DBC), then ch_transfers for dbc_family
+crates/st-indexer/src/transfers_live.rs:1-80     LIVE writer for pulse.transfers (stream A minus traded mints + stream T), tracked mints only
+crates/st-indexer/src/hot_transfers.rs:1-70      hot-mint launch-era walk (HOT_TRANSFERS_PAGES_PER_TICK=2)
+crates/st-indexer/src/trade_backfill.rs:8767, gap_heal.rs:5998, transfers_backfill.rs:1447  other pulse.transfers writers
+
+## C. Consumers
+crates/st-sniper/src/bot_decision.rs:780-788   push_skip: pass=true, skipped=true (an unknown gate does NOT block)
+crates/st-sniper/src/bot_decision.rs:1314-1350 push_cohort_cap_gates: max_sniper_held_pct/sniper_pct_bp, max_bundle_supply_pct/bundler_pct_bp, max_insider_held_pct/insider_pct_bp; cap<100 active; None -> push_skip "not reconciled yet" (:1346)
+crates/st-sniper/src/bot_decision.rs:2031 (launch body), :2285 (migration body) callers
+crates/st-common/src/signals.rs:298,302,501   SignalsStateCore sniper_pct_bp / bundler_pct_bp / insider_pct_bp: Option<u16> (null = unknown on the wire)
+crates/st-bus/src/events.rs:664-668            same Option<u16> on bot events
+crates/st-indexer/src/registry/mod.rs:12086,12174 card tier2 pct -> wire bp
+crates/st-indexer/src/registry/mod.rs:2768-2793 next_sniper_pct / next_insider_pct: ledger value, else KEEP the card's current value (None only when refuted / insider_incomplete)
+crates/st-indexer/src/registry/mod.rs:10434-10449 card fold: sniper/bundler applied when the ledger has them ("never null a known value")
+crates/st-indexer/src/registry/mod.rs:7355-7357 snapshot restore copies pct from snapshot
+FE 4467d36aa src/lib/cohort-risk.ts:73-76       formatCohortPct: unmeasured prints the stand-in "0%" (separate 'unknown' tone)
+FE 4467d36aa src/components/trenches/token-cohort-ui.tsx:117,132 RiskHoldingChip
+FE 4467d36aa src/components/trenches/token-list-row.tsx:2213-2231 sniper/insider/bundler chips
+FE 4467d36aa src/lib/apply-trenches-stage-filters.ts:59-70,325-341 filters: null value FAILS an active range (token hidden)

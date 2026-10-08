@@ -1,0 +1,89 @@
+-- run 2026-10-08T18:39:58Z prod clickhouse-0 --readonly 1
+SELECT sum(length(extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}'))) creator_asks, sum(result_rows) creators_returned, round(1 - sum(result_rows)/creator_asks,3) not_found_share
+FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%'
+-- output:
+   ┌─creator_asks─┬─creators_returned─┬─not_found_share─┐
+1. │        96989 │             77340 │           0.203 │
+   └──────────────┴───────────────────┴─────────────────┘
+
+-- run 2026-10-08T18:40:01Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, creator FROM pulse.creates
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    12 │ 4627614 │   571 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:40:03Z prod clickhouse-0 --readonly 1
+SELECT table, sum(rows) r, formatReadableSize(sum(bytes_on_disk)) disk, count() parts FROM system.parts WHERE database='pulse' AND table IN ('creates','graduations','creator_launch_history') AND active GROUP BY table
+-- output:
+   ┌─table──────────────────┬───────r─┬─disk──────┬─parts─┐
+1. │ creates                │ 4627625 │ 1.31 GiB  │    13 │
+2. │ graduations            │  378620 │ 53.57 MiB │     7 │
+3. │ creator_launch_history │   54920 │ 3.04 MiB  │     2 │
+   └────────────────────────┴─────────┴───────────┴───────┘
+
+-- run 2026-10-08T18:40:05Z prod clickhouse-0 --readonly 1
+SELECT table, column, formatReadableSize(sum(column_data_compressed_bytes)) comp, formatReadableSize(sum(column_data_uncompressed_bytes)) uncomp FROM system.parts_columns WHERE database='pulse' AND table IN ('creates','graduations') AND active AND column IN ('mint','creator','venue','block_time','slot') GROUP BY table, column ORDER BY table, column
+-- output:
+   ┌─table───────┬─column─────┬─comp───────┬─uncomp─────┐
+1. │ creates     │ block_time │ 22.85 MiB  │ 34.94 MiB  │
+2. │ creates     │ creator    │ 174.12 MiB │ 196.21 MiB │
+3. │ creates     │ mint       │ 184.30 MiB │ 196.27 MiB │
+4. │ creates     │ slot       │ 21.16 MiB  │ 34.94 MiB  │
+5. │ creates     │ venue      │ 1.59 MiB   │ 4.38 MiB   │
+6. │ graduations │ block_time │ 1.41 MiB   │ 2.11 MiB   │
+7. │ graduations │ mint       │ 11.67 MiB  │ 11.86 MiB  │
+8. │ graduations │ slot       │ 1.32 MiB   │ 2.11 MiB   │
+9. │ graduations │ venue      │ 132.24 KiB │ 271.23 KiB │
+   └─────────────┴────────────┴────────────┴────────────┘
+
+-- run 2026-10-08T18:40:19Z prod clickhouse-0 --readonly 1
+WITH asks AS (
+  SELECT extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS cs,
+         m
+  FROM system.query_log ARRAY JOIN extractAll(extract(query, 'groupUniqArrayIf\\(mint, mint IN \\(([^)]*)\\)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS m
+  WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%'
+),
+cr AS (SELECT mint, groupUniqArray(creator) AS ccs FROM pulse.creates WHERE mint IN (SELECT m FROM asks) GROUP BY mint)
+SELECT multiIf(cr.mint = '', 'no_create_row', hasAny(cr.ccs, asks.cs), 'create_under_asked_creator', 'create_under_other_wallet') AS cls,
+  count() mint_asks, uniqExact(asks.m) distinct_mints
+FROM asks LEFT JOIN cr ON asks.m = cr.mint
+GROUP BY cls ORDER BY mint_asks DESC
+SETTINGS join_use_nulls = 0
+-- output:
+   ┌─cls────────────────────────┬─mint_asks─┬─distinct_mints─┐
+1. │ create_under_asked_creator │     81857 │          66586 │
+2. │ no_create_row              │     17649 │           1671 │
+3. │ create_under_other_wallet  │       472 │             13 │
+   └────────────────────────────┴───────────┴────────────────┘
+
+-- run 2026-10-08T18:40:34Z prod clickhouse-0 --readonly 1
+WITH a AS (
+  SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c
+  WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%' GROUP BY c)
+SELECT (c IN (SELECT creator FROM pulse.creates WHERE creator IN (SELECT c FROM a))) AS creator_has_create_rows,
+  multiIf(asks<10,'<10','>=10') b, count() creators, sum(asks) asks_sum
+FROM a GROUP BY creator_has_create_rows, b ORDER BY creator_has_create_rows, b
+-- output:
+   ┌─creator_has_create_rows─┬─b────┬─creators─┬─asks_sum─┐
+1. │                       0 │ <10  │      780 │     1693 │
+2. │                       0 │ >=10 │      435 │    13586 │
+3. │                       1 │ <10  │    23901 │    39321 │
+4. │                       1 │ >=10 │     1145 │    42389 │
+   └─────────────────────────┴──────┴──────────┴──────────┘
+
+-- run 2026-10-08T18:40:49Z prod clickhouse-0 --readonly 1
+WITH a AS (
+  SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'AS counted FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c
+  WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%groupUniqArrayIf(mint%' GROUP BY c HAVING asks >= 10),
+d AS (SELECT creator, uniqExact(mint) n_day FROM pulse.creates WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND creator IN (SELECT c FROM a) GROUP BY creator)
+SELECT multiIf(d.n_day = 0, '0 creates that day', d.n_day < 5, '1-4', d.n_day < 20, '5-19', '>=20') created_that_day, count() creators, sum(a.asks) asks_sum, round(sum(a.asks)/greatest(sum(d.n_day),1),2) asks_per_create
+FROM a LEFT JOIN d ON a.c = d.creator GROUP BY created_that_day ORDER BY created_that_day
+-- output:
+   ┌─created_that_day───┬─creators─┬─asks_sum─┬─asks_per_create─┐
+1. │ 0 creates that day │      530 │    14943 │           14943 │
+2. │ 1-4                │       13 │      387 │           16.12 │
+3. │ 5-19               │      672 │     9801 │            1.25 │
+4. │ >=20               │      365 │    30844 │            1.15 │
+   └────────────────────┴──────────┴──────────┴─────────────────┘
+

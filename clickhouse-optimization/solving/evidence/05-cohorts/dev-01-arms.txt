@@ -1,0 +1,42 @@
+-- run 2026-10-08T18:39:15Z prod clickhouse-0 --readonly 1
+SELECT multiIf(log_comment LIKE 'shape=dev_lifetime%','dev_lifetime', log_comment LIKE 'shape=dev_tokens%', multiIf(query LIKE '%any(creator)%','tokens_creator', query LIKE '%uniqExact(mint)) AS total%','tokens_count','tokens_list'), query LIKE '%groupUniqArrayIf(mint%','ratio_fast', query LIKE '%birth_creator%','ratio_non_birth', query LIKE '%pulse.graduations g INNER JOIN%','ratio_sweep_migrated', query LIKE '%FROM pulse.creates WHERE creator IN%','ratio_sweep_launched','other') AS arm,
+ count() calls, uniqExact(normalized_query_hash) hashes, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res_call,
+ quantile(0.5)(query_duration_ms) p50, quantile(0.95)(query_duration_ms) p95, quantile(0.99)(query_duration_ms) p99, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks'])) marks,
+ countIf(exception_code!=0) exc, countIf(exception_code=159) killed, round(countIf(result_rows=0)/count(),3) zero_share, min(event_time) first_t, max(event_time) last_t
+FROM system.query_log
+WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND is_initial_query
+ AND (log_comment LIKE 'shape=dev_ratio%' OR log_comment LIKE 'shape=dev_tokens%' OR log_comment LIKE 'shape=dev_lifetime%')
+GROUP BY arm ORDER BY gb DESC
+-- output:
+   ┌─arm──────────────────┬─calls─┬─hashes─┬─────gb─┬─rows_call─┬─res_call─┬───p50─┬────────────────p95─┬────────────────p99─┬─parts─┬─marks─┬─exc─┬─killed─┬─zero_share─┬─────────────first_t─┬──────────────last_t─┐
+1. │ ratio_fast           │ 26834 │     10 │ 1572.8 │    703001 │     2.88 │    69 │ 172.44999999999982 │  614.3600000000006 │  27.9 │    94 │   8 │      8 │      0.052 │ 2026-10-07 00:00:02 │ 2026-10-07 23:59:59 │
+2. │ ratio_sweep_launched │   288 │     15 │  150.4 │   4545666 │   267.27 │  1567 │            2182.45 │            2606.95 │  12.1 │   563 │   0 │      0 │          0 │ 2026-10-07 00:00:33 │ 2026-10-07 23:55:33 │
+3. │ ratio_sweep_migrated │   288 │     15 │  146.4 │   4917472 │   144.65 │   503 │              682.3 │ 1545.5899999999965 │    21 │   614 │   0 │      0 │          0 │ 2026-10-07 00:00:33 │ 2026-10-07 23:55:34 │
+4. │ tokens_list          │   278 │      1 │   91.1 │   4544079 │    13.54 │ 212.5 │  674.1999999999998 │  992.5900000000006 │  11.7 │   562 │   0 │      0 │          0 │ 2026-10-07 00:00:48 │ 2026-10-07 23:56:58 │
+5. │ ratio_non_birth      │    22 │      1 │   34.9 │  18926123 │      965 │  3480 │  4734.449999999999 │  5369.569999999999 │  65.5 │  2352 │   0 │      0 │          0 │ 2026-10-07 00:50:35 │ 2026-10-07 23:10:35 │
+6. │ tokens_count         │   281 │      1 │      2 │     68350 │        1 │     7 │                 17 │  24.19999999999999 │  10.4 │    11 │   0 │      0 │          0 │ 2026-10-07 00:00:48 │ 2026-10-07 23:56:58 │
+7. │ dev_lifetime         │   576 │      1 │    1.4 │     32179 │    20.62 │  12.5 │                 30 │                 86 │   2.5 │     6 │   0 │      0 │      0.498 │ 2026-10-07 00:00:33 │ 2026-10-07 23:55:34 │
+8. │ tokens_creator       │   288 │      1 │    1.1 │     66372 │        1 │     6 │ 14.649999999999977 │ 28.649999999999977 │  10.4 │    10 │   0 │      0 │          0 │ 2026-10-07 00:00:48 │ 2026-10-07 23:56:57 │
+   └──────────────────────┴───────┴────────┴────────┴───────────┴──────────┴───────┴────────────────────┴────────────────────┴───────┴───────┴─────┴────────┴────────────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-08T18:39:19Z prod clickhouse-0 --readonly 1
+SELECT multiIf(log_comment LIKE 'shape=dev_lifetime%','dev_lifetime', log_comment LIKE 'shape=dev_tokens%', multiIf(query LIKE '%any(creator)%','tokens_creator', query LIKE '%uniqExact(mint)) AS total%','tokens_count','tokens_list'), query LIKE '%groupUniqArrayIf(mint%','ratio_fast', query LIKE '%birth_creator%','ratio_non_birth', query LIKE '%pulse.graduations g INNER JOIN%','ratio_sweep_migrated', query LIKE '%FROM pulse.creates WHERE creator IN%','ratio_sweep_launched','other') AS arm,
+ count() calls, uniqExact(normalized_query_hash) hashes, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)) rows_call, round(avg(result_rows),2) res_call,
+ quantile(0.5)(query_duration_ms) p50, quantile(0.95)(query_duration_ms) p95, quantile(0.99)(query_duration_ms) p99, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedMarks'])) marks,
+ countIf(exception_code!=0) exc, countIf(exception_code=159) killed, round(countIf(result_rows=0)/count(),3) zero_share, min(event_time) first_t, max(event_time) last_t
+FROM system.query_log
+WHERE event_date = '2026-10-08' AND event_time >= '2026-10-08 11:12:00' AND event_time < '2026-10-08 18:30:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND is_initial_query
+ AND (log_comment LIKE 'shape=dev_ratio%' OR log_comment LIKE 'shape=dev_tokens%' OR log_comment LIKE 'shape=dev_lifetime%')
+GROUP BY arm ORDER BY gb DESC
+-- output:
+   ┌─arm──────────────────┬─calls─┬─hashes─┬───gb─┬─rows_call─┬─res_call─┬───p50─┬────────────────p95─┬────────────────p99─┬─parts─┬─marks─┬─exc─┬─killed─┬─zero_share─┬─────────────first_t─┬──────────────last_t─┐
+1. │ ratio_fast           │  8280 │      5 │  553 │    778951 │     2.66 │    82 │                231 │  999.9800000000032 │  30.3 │   105 │  18 │     18 │      0.068 │ 2026-10-08 11:12:01 │ 2026-10-08 18:29:57 │
+2. │ ratio_sweep_launched │    89 │      6 │ 47.1 │   4612147 │    234.9 │  1389 │ 2939.7999999999993 │  4490.520000000014 │  12.9 │   571 │   0 │      0 │          0 │ 2026-10-08 11:13:14 │ 2026-10-08 18:29:36 │
+3. │ ratio_sweep_migrated │    89 │      6 │ 45.9 │   4989962 │   113.04 │   506 │  764.5999999999998 │  2085.480000000032 │  20.7 │   622 │   0 │      0 │          0 │ 2026-10-08 11:13:15 │ 2026-10-08 18:29:36 │
+4. │ tokens_list          │   108 │      1 │ 35.9 │   4616572 │    13.14 │ 258.5 │   950.349999999999 │ 1536.5699999999997 │    13 │   572 │   0 │      0 │          0 │ 2026-10-08 11:14:59 │ 2026-10-08 18:28:59 │
+5. │ ratio_non_birth      │     9 │      1 │ 14.5 │  19215963 │      965 │  4235 │ 15084.999999999995 │              19821 │  68.8 │  2389 │   0 │      0 │          0 │ 2026-10-08 11:13:13 │ 2026-10-08 18:29:34 │
+6. │ tokens_count         │   108 │      1 │  0.9 │     75958 │        1 │     9 │                 18 │ 26.859999999999985 │  11.4 │    12 │   0 │      0 │          0 │ 2026-10-08 11:14:58 │ 2026-10-08 18:28:59 │
+7. │ tokens_creator       │   123 │      1 │  0.5 │     74304 │        1 │     7 │                 19 │ 30.560000000000002 │  11.5 │    12 │   0 │      0 │          0 │ 2026-10-08 11:14:58 │ 2026-10-08 18:28:59 │
+8. │ dev_lifetime         │   178 │      1 │  0.4 │     30338 │    19.31 │    12 │ 33.900000000000034 │  63.18999999999946 │   1.5 │     4 │   0 │      0 │        0.5 │ 2026-10-08 11:13:15 │ 2026-10-08 18:29:36 │
+   └──────────────────────┴───────┴────────┴──────┴───────────┴──────────┴───────┴────────────────────┴────────────────────┴───────┴───────┴─────┴────────┴────────────┴─────────────────────┴─────────────────────┘
+

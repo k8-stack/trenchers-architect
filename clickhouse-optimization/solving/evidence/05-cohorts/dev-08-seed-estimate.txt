@@ -1,0 +1,22 @@
+-- run 2026-10-08T18:43:44Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT creator, uniqExact(mint) launched, uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations)) migrated FROM pulse.creates GROUP BY creator
+-- output:
+   ┌─database─┬─table───────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ graduations │    10 │  378627 │    53 │
+2. │ pulse    │ creates     │    13 │ 4627928 │   572 │
+   └──────────┴─────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:43:45Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint FROM pulse.graduations
+-- output:
+   ┌─database─┬─table───────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ graduations │    10 │ 378627 │    53 │
+   └──────────┴─────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-08T18:43:47Z prod clickhouse-0 --readonly 1
+SELECT 'creates mint+creator+venue+block_time uncompressed MiB' k, round(sum(column_data_uncompressed_bytes)/1048576) v FROM system.parts_columns WHERE database='pulse' AND table='creates' AND active AND column IN ('mint','creator','venue','block_time')
+-- output:
+   ┌─k──────────────────────────────────────────────────────┬───v─┐
+1. │ creates mint+creator+venue+block_time uncompressed MiB │ 432 │
+   └────────────────────────────────────────────────────────┴─────┘
+

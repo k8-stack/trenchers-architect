@@ -1,0 +1,17 @@
+-- run 2026-10-08T18:39:21Z prod clickhouse-0 --readonly 1
+SELECT n_calls_bucket, count() AS mints, sum(c) AS calls, round(sum(gb),1) AS gb FROM (
+ SELECT extract(query, 'mint = \'(\\w+)\'') AS m, count() AS c, sum(read_bytes)/1e9 AS gb,
+  multiIf(c=1,'1',c=2,'2',c<=5,'3-5',c<=20,'6-20',c<=100,'21-100','>100') AS n_calls_bucket
+ FROM system.query_log
+ WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash=11105056517820972097
+ GROUP BY m)
+GROUP BY n_calls_bucket ORDER BY n_calls_bucket
+-- output:
+   ┌─n_calls_bucket─┬─mints─┬─calls─┬─────gb─┐
+1. │ 1              │ 12588 │ 12588 │ 1442.1 │
+2. │ 2              │  2566 │  5132 │  495.9 │
+3. │ 21-100         │    43 │  1338 │  125.9 │
+4. │ 3-5            │   654 │  2438 │    254 │
+5. │ 6-20           │   377 │  3752 │  445.1 │
+   └────────────────┴───────┴───────┴────────┘
+

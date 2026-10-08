@@ -1,0 +1,100 @@
+-- LAB run 2026-10-08T18:44:01Z clickhouse-lab-0 user lab_ro
+SELECT partition, sum(rows) rows, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND table='signals_frames' AND active AND partition >= '(20261004' GROUP BY partition ORDER BY partition;
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='signals_frames' AND (name ILIKE '%pct%' OR name ILIKE '%seen%' OR name ILIKE '%witness%' OR name ILIKE '%kind%' OR name ILIKE '%entry%' OR name ILIKE '%born%' OR name ILIKE '%count%');
+-- output:
+Received exception from server (version 25.3.8):
+Code: 164. DB::Exception: Received from localhost:9000. DB::Exception: Cannot modify 'readonly' setting in readonly mode. (READONLY)
+(query: SELECT partition, sum(rows) rows, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND table='signals_frames' AND active AND partition >= '(20261004' GROUP BY partition ORDER BY partition;)
+command terminated with exit code 164
+
+-- LAB run 2026-10-08T18:44:11Z clickhouse-lab-0 user lab_ro
+SELECT partition, sum(rows) rows, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND table='signals_frames' AND active AND partition >= '(20261004' GROUP BY partition ORDER BY partition;
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='signals_frames' AND (name ILIKE '%pct%' OR name ILIKE '%seen%' OR name ILIKE '%witness%' OR name ILIKE '%kind%' OR name ILIKE '%entry%' OR name ILIKE '%born%' OR name ILIKE '%count%');
+-- output:
+   ┌─partition─────────────┬─────rows─┬──────────────────mn─┬──────────────────mx─┐
+1. │ (20261004,'observed') │ 11956405 │ 2026-10-04 00:00:00 │ 2026-10-04 23:59:59 │
+2. │ (20261005,'observed') │ 11480122 │ 2026-10-05 00:00:00 │ 2026-10-05 23:59:59 │
+3. │ (20261006,'observed') │ 11533382 │ 2026-10-06 00:00:00 │ 2026-10-06 23:59:59 │
+4. │ (20261007,'observed') │ 11796395 │ 2026-10-07 00:00:00 │ 2026-10-07 23:59:59 │
+5. │ (20261008,'observed') │  7921779 │ 2026-10-08 00:00:00 │ 2026-10-08 18:44:10 │
+   └───────────────────────┴──────────┴─────────────────────┴─────────────────────┘
+    ┌─name────────────────┬─type───────────────────┐
+ 1. │ frame_kind          │ LowCardinality(String) │
+ 2. │ bc_pct_bp           │ UInt16                 │
+ 3. │ holder_count        │ UInt32                 │
+ 4. │ dev_pct_bp          │ Nullable(UInt16)       │
+ 5. │ top10_pct_bp        │ Nullable(UInt16)       │
+ 6. │ sniper_pct_bp       │ Nullable(UInt16)       │
+ 7. │ bundler_pct_bp      │ Nullable(UInt16)       │
+ 8. │ insider_pct_bp      │ Nullable(UInt16)       │
+ 9. │ smart_trader_pct_bp │ Nullable(UInt16)       │
+10. │ pro_traders_count   │ Nullable(Int64)        │
+11. │ seen_create         │ UInt8                  │
+12. │ migration_witnessed │ UInt8                  │
+13. │ bonding_curve_pct   │ Float64                │
+14. │ buy_count           │ UInt64                 │
+15. │ sell_count          │ UInt64                 │
+16. │ tx_count            │ UInt64                 │
+17. │ buy_count_1m        │ UInt32                 │
+18. │ sell_count_1m       │ UInt32                 │
+19. │ buy_count_5m        │ UInt32                 │
+20. │ sell_count_5m       │ UInt32                 │
+21. │ buy_count_30m       │ UInt32                 │
+22. │ sell_count_30m      │ UInt32                 │
+23. │ buy_count_1h        │ UInt32                 │
+24. │ sell_count_1h       │ UInt32                 │
+25. │ buy_count_6h        │ UInt32                 │
+26. │ sell_count_6h       │ UInt32                 │
+27. │ buy_count_24h       │ UInt32                 │
+28. │ sell_count_24h      │ UInt32                 │
+29. │ bundler_count       │ Nullable(Int64)        │
+30. │ kol_count           │ Nullable(Int64)        │
+    └─────────────────────┴────────────────────────┘
+
+-- LAB run 2026-10-08T18:44:19Z clickhouse-lab-0 user lab_ro
+SELECT toDate(ts) d, frame_kind, seen_create, migration_witnessed, count() frames, uniqExact(mint) mints,
+ countIf(sniper_pct_bp IS NULL) sn_null, countIf(bundler_pct_bp IS NULL) bu_null, countIf(insider_pct_bp IS NULL) in_null,
+ uniqExactIf(mint, sniper_pct_bp IS NULL OR bundler_pct_bp IS NULL OR insider_pct_bp IS NULL) mints_any_null
+FROM pulse.signals_frames WHERE ts >= '2026-10-04 00:00:00' AND provenance='observed'
+GROUP BY d, frame_kind, seen_create, migration_witnessed ORDER BY d, frame_kind, seen_create, migration_witnessed
+-- output:
+    ┌──────────d─┬─frame_kind─┬─seen_create─┬─migration_witnessed─┬──frames─┬─mints─┬─sn_null─┬─bu_null─┬─in_null─┬─mints_any_null─┐
+ 1. │ 2026-10-04 │ create     │           1 │                   0 │   51089 │ 51084 │   51089 │   51084 │   51089 │          51084 │
+ 2. │ 2026-10-04 │ migration  │           0 │                   1 │      64 │    64 │       1 │       1 │       4 │              4 │
+ 3. │ 2026-10-04 │ migration  │           1 │                   1 │    1225 │  1225 │       2 │       2 │       0 │              2 │
+ 4. │ 2026-10-04 │ trade      │           0 │                   0 │ 2816841 │ 29977 │   16137 │   16137 │  317448 │          14233 │
+ 5. │ 2026-10-04 │ trade      │           0 │                   1 │  120673 │   118 │      10 │      10 │   12860 │              5 │
+ 6. │ 2026-10-04 │ trade      │           1 │                   0 │ 3997444 │ 48346 │      36 │      36 │       0 │             17 │
+ 7. │ 2026-10-04 │ trade      │           1 │                   1 │ 4969069 │  1578 │       0 │       0 │       0 │              0 │
+ 8. │ 2026-10-05 │ create     │           1 │                   0 │   51353 │ 51350 │   51353 │   51351 │   51353 │          51350 │
+ 9. │ 2026-10-05 │ migration  │           0 │                   0 │       2 │     2 │       0 │       0 │       1 │              1 │
+10. │ 2026-10-05 │ migration  │           0 │                   1 │      81 │    81 │       3 │       3 │       5 │              5 │
+11. │ 2026-10-05 │ migration  │           1 │                   1 │    1085 │  1085 │       4 │       4 │       0 │              4 │
+12. │ 2026-10-05 │ trade      │           0 │                   0 │ 2750071 │ 30692 │   19863 │   19849 │  253737 │          16586 │
+13. │ 2026-10-05 │ trade      │           0 │                   1 │  147712 │   114 │      75 │      75 │     770 │              6 │
+14. │ 2026-10-05 │ trade      │           1 │                   0 │ 3982124 │ 45845 │      17 │      17 │       0 │              7 │
+15. │ 2026-10-05 │ trade      │           1 │                   1 │ 4547694 │  1549 │       0 │       0 │       0 │              0 │
+16. │ 2026-10-06 │ create     │           1 │                   0 │   53873 │ 53869 │   53873 │   53871 │   53873 │          53869 │
+17. │ 2026-10-06 │ migration  │           0 │                   1 │      96 │    96 │       8 │       8 │      10 │             10 │
+18. │ 2026-10-06 │ migration  │           1 │                   1 │    1231 │  1231 │       1 │       1 │       0 │              1 │
+19. │ 2026-10-06 │ trade      │           0 │                   0 │ 2294675 │ 40448 │   23886 │   23867 │  248942 │          22463 │
+20. │ 2026-10-06 │ trade      │           0 │                   1 │  121608 │   154 │     803 │     803 │    3391 │             10 │
+21. │ 2026-10-06 │ trade      │           1 │                   0 │ 4064385 │ 50195 │       0 │       0 │       0 │              0 │
+22. │ 2026-10-06 │ trade      │           1 │                   1 │ 4997514 │  1758 │       0 │       0 │       0 │              0 │
+23. │ 2026-10-07 │ create     │           1 │                   0 │   56253 │ 56252 │   56253 │   56253 │   56253 │          56252 │
+24. │ 2026-10-07 │ migration  │           0 │                   1 │      52 │    52 │       2 │       2 │       4 │              4 │
+25. │ 2026-10-07 │ migration  │           1 │                   0 │       1 │     1 │       0 │       0 │       0 │              0 │
+26. │ 2026-10-07 │ migration  │           1 │                   1 │    1248 │  1248 │       5 │       5 │       0 │              5 │
+27. │ 2026-10-07 │ trade      │           0 │                   0 │ 1723380 │ 32123 │   22317 │   21792 │  206845 │          19318 │
+28. │ 2026-10-07 │ trade      │           0 │                   1 │  156170 │    76 │      37 │      37 │   24757 │              4 │
+29. │ 2026-10-07 │ trade      │           1 │                   0 │ 4110126 │ 49810 │       0 │       0 │       0 │              0 │
+30. │ 2026-10-07 │ trade      │           1 │                   1 │ 5749165 │  1497 │       0 │       0 │       0 │              0 │
+31. │ 2026-10-08 │ create     │           1 │                   0 │   38289 │ 38287 │   38288 │   38286 │   38288 │          38286 │
+32. │ 2026-10-08 │ migration  │           0 │                   1 │      77 │    77 │       9 │       9 │      12 │             12 │
+33. │ 2026-10-08 │ migration  │           1 │                   1 │     832 │   832 │       3 │       3 │       0 │              3 │
+34. │ 2026-10-08 │ trade      │           0 │                   0 │ 1794388 │ 25410 │   26907 │   25151 │  213618 │          15171 │
+35. │ 2026-10-08 │ trade      │           0 │                   1 │   99364 │   116 │     867 │     867 │   12154 │             14 │
+36. │ 2026-10-08 │ trade      │           1 │                   0 │ 2862302 │ 35933 │       0 │       0 │       0 │              0 │
+37. │ 2026-10-08 │ trade      │           1 │                   1 │ 3128768 │  1590 │       0 │       0 │       0 │              0 │
+    └────────────┴────────────┴─────────────┴─────────────────────┴─────────┴───────┴─────────┴─────────┴─────────┴────────────────┘
+

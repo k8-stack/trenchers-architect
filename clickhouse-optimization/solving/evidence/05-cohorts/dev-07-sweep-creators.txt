@@ -1,0 +1,17 @@
+-- run 2026-10-08T18:43:31Z prod clickhouse-0 --readonly 1
+SELECT count() distinct_creators, sum(asks) creator_asks, round(avg(asks),1) avg_sweeps_per_creator, quantile(0.5)(asks) p50, quantile(0.9)(asks) p90, max(asks) mx
+FROM (SELECT c, count() asks FROM system.query_log ARRAY JOIN extractAll(extract(query, 'FROM pulse\\.creates WHERE creator IN \\(([^)]*)\\)'), '[1-9A-HJ-NP-Za-km-z]{32,44}') AS c
+ WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_ratio%' AND query LIKE '%count(DISTINCT mint)) AS n%' AND query NOT LIKE '%graduations g INNER%' GROUP BY c)
+-- output:
+   ┌─distinct_creators─┬─creator_asks─┬─avg_sweeps_per_creator─┬─p50─┬─p90─┬──mx─┐
+1. │             18217 │        77753 │                    4.3 │   1 │   7 │ 288 │
+   └───────────────────┴──────────────┴────────────────────────┴─────┴─────┴─────┘
+
+-- run 2026-10-08T18:43:34Z prod clickhouse-0 --readonly 1
+SELECT count() calls, uniqExact(extract(query,'creator = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) distinct_creators, round(count()/greatest(distinct_creators,1),2) calls_per_creator
+FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE 'shape=dev_tokens%' AND query LIKE '%LIMIT 1 BY mint%'
+-- output:
+   ┌─calls─┬─distinct_creators─┬─calls_per_creator─┐
+1. │   278 │               170 │              1.64 │
+   └───────┴───────────────────┴───────────────────┘
+

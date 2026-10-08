@@ -1,0 +1,68 @@
+-- run 2026-10-08T18:39:17Z prod clickhouse-0 --readonly 1
+SELECT count() AS calls, uniqExact(m) AS mints, round(calls/mints,2) AS per_mint, countIf(result_rows=0) AS zero_rows, quantileExact(0.99)(c) AS p99_per_mint FROM (
+SELECT extract(query, 'mint = \'(\\w+)\'') AS m, result_rows, count() OVER (PARTITION BY m) AS c FROM system.query_log
+WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=34844931963085507)
+-- output:
+   ┌─calls─┬─mints─┬─per_mint─┬─zero_rows─┬─p99_per_mint─┐
+1. │  2290 │  2259 │     1.01 │      2195 │            7 │
+   └───────┴───────┴──────────┴───────────┴──────────────┘
+
+-- run 2026-10-08T18:39:19Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, count() c, countIf(result_rows=0) z FROM system.query_log WHERE event_date='2026-10-08' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=34844931963085507 GROUP BY h ORDER BY h
+-- output:
+    ┌───────────────────h─┬───c─┬───z─┐
+ 1. │ 2026-10-08 00:00:00 │ 134 │ 128 │
+ 2. │ 2026-10-08 01:00:00 │  67 │  65 │
+ 3. │ 2026-10-08 02:00:00 │ 189 │ 186 │
+ 4. │ 2026-10-08 03:00:00 │  62 │  60 │
+ 5. │ 2026-10-08 04:00:00 │  64 │  61 │
+ 6. │ 2026-10-08 05:00:00 │  66 │  66 │
+ 7. │ 2026-10-08 06:00:00 │  37 │  36 │
+ 8. │ 2026-10-08 07:00:00 │  83 │  81 │
+ 9. │ 2026-10-08 08:00:00 │  46 │  42 │
+10. │ 2026-10-08 09:00:00 │  72 │  70 │
+11. │ 2026-10-08 10:00:00 │ 182 │  43 │
+12. │ 2026-10-08 11:00:00 │ 185 │  64 │
+13. │ 2026-10-08 12:00:00 │ 137 │  63 │
+14. │ 2026-10-08 13:00:00 │ 106 │  59 │
+15. │ 2026-10-08 14:00:00 │ 110 │  89 │
+16. │ 2026-10-08 15:00:00 │ 117 │ 101 │
+17. │ 2026-10-08 16:00:00 │  98 │  81 │
+18. │ 2026-10-08 17:00:00 │ 112 │ 100 │
+19. │ 2026-10-08 18:00:00 │  85 │  83 │
+    └─────────────────────┴─────┴─────┘
+
+-- run 2026-10-08T18:39:26Z prod clickhouse-0 --readonly 1
+SELECT sorting_key, partition_key, total_rows, formatReadableSize(total_bytes) FROM system.tables WHERE database='pulse' AND name IN ('creates','cohorts','transfers') 
+-- output:
+   ┌─sorting_key────────────────────────┬─partition_key──────────┬─total_rows─┬─formatReadableSize(total_bytes)─┐
+1. │ mint                               │                        │    4814244 │ 2.94 GiB                        │
+2. │ mint                               │ tuple()                │    4627570 │ 1.31 GiB                        │
+3. │ mint, slot, signature, event_index │ toYYYYMMDD(block_time) │  437031816 │ 43.05 GiB                       │
+   └────────────────────────────────────┴────────────────────────┴────────────┴─────────────────────────────────┘
+
+-- run 2026-10-08T18:39:37Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE
+WITH q AS (SELECT extract(query, 'mint = \'(\\w+)\'') AS m, min(event_time) AS t, max(result_rows) AS r FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=34844931963085507 GROUP BY m)
+SELECT multiIf(c.b IS NULL,'no_create', dateDiff('second', c.b, q.t) < 3600, '<1h', dateDiff('second', c.b, q.t) < 86400, '1h-1d', dateDiff('second', c.b, q.t) < 7*86400, '1d-7d', '>7d') AS age, count() AS mints, countIf(q.r>0) AS had_row
+FROM q LEFT JOIN (SELECT mint, min(block_time) AS b FROM pulse.creates WHERE mint IN (SELECT m FROM q) GROUP BY mint) c ON c.mint = q.m
+GROUP BY age ORDER BY age
+-- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates   │    12 │ 4610621 │   568 │
+2. │ system   │ query_log │     2 │ 3988566 │   647 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:39:45Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT extract(query, 'mint = \'(\\w+)\'') AS m, min(event_time) AS t, max(result_rows) AS r FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=34844931963085507 GROUP BY m)
+SELECT multiIf(c.b IS NULL,'no_create', dateDiff('second', c.b, q.t) < 3600, '<1h', dateDiff('second', c.b, q.t) < 86400, '1h-1d', dateDiff('second', c.b, q.t) < 7*86400, '1d-7d', '>7d') AS age, count() AS mints, countIf(q.r>0) AS had_row
+FROM q LEFT JOIN (SELECT mint, min(block_time) AS b FROM pulse.creates WHERE mint IN (SELECT m FROM q) GROUP BY mint) c ON c.mint = q.m
+GROUP BY age ORDER BY age
+-- output:
+   ┌─age───┬─mints─┬─had_row─┐
+1. │ 1d-7d │    34 │      34 │
+2. │ 1h-1d │     8 │       8 │
+3. │ <1h   │     1 │       0 │
+4. │ >7d   │  2216 │      24 │
+   └───────┴───────┴─────────┘
+

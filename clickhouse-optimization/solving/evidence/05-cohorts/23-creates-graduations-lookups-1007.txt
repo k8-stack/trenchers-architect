@@ -1,0 +1,13 @@
+-- run 2026-10-08T18:49:08Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, 'shape=(\\w+)') AS sh, normalized_query_hash AS h, count() AS calls, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)) AS rows_call, round(countIf(result_rows=0)/count(),3) AS zero_share, substring(any(query),1,200) AS q
+FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND extract(log_comment, 'shape=(\\w+)') IN ('creates_lookup','graduations_lookup')
+GROUP BY sh, h ORDER BY gb DESC LIMIT 12
+-- output:
+   ┌─sh─────────────────┬────────────────────h─┬─calls─┬────gb─┬─rows_call─┬─zero_share─┬─q────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ creates_lookup     │  9333238134890225883 │ 93946 │ 220.8 │     43746 │      0.537 │ SELECT toInt64(toUnixTimestamp(block_time)) AS block_time, slot FROM pulse.creates WHERE mint = '8zDA2UHqTM4AZUFazCu9TVBQ7B9nPEfmsabwyXYLHnQe' AND slot > 0 LIMIT 1 SETTINGS max_threads = 1, max_bytes_ │
+2. │ graduations_lookup │ 13957654366702969828 │ 61690 │ 121.1 │     36853 │          0 │ SELECT min(slot) AS slot FROM pulse.graduations WHERE mint = 'EUEAQLgUMsuU8ncpT5ZRH3HKQx9Ae5k7QEuvoVYdpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_ │
+3. │ graduations_lookup │ 18301733352434587862 │ 60496 │ 115.5 │     36051 │          0 │ SELECT toInt64(toUnixTimestamp(min(block_time))) AS block_time FROM pulse.graduations WHERE mint = '8zDA2UHqTM4AZUFazCu9TVBQ7B9nPEfmsabwyXYLHnQe' SETTINGS max_threads = 1, max_bytes_before_external_gr │
+4. │ creates_lookup     │ 12179270703265086821 │ 28501 │  65.9 │     40440 │      0.445 │ SELECT slot, creator FROM pulse.creates WHERE mint = '2zKX4pNaGFBV61Q7qrrqx47NU62LnerifHCG1WfXpump' AND slot > 0 LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_ │
+5. │ creates_lookup     │ 14087932174195370166 │  1033 │   3.7 │     65618 │          0 │ SELECT toUInt64(min(slot)) AS slot, toInt64(toUnixTimestamp(min(block_time))) AS block_time FROM pulse.creates WHERE mint = '7Mnw1zEEQFmbvxfpkXXPtEhgPYQEKyggB5fHQa8Cpump' SETTINGS max_threads = 1, max │
+   └────────────────────┴──────────────────────┴───────┴───────┴───────────┴────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

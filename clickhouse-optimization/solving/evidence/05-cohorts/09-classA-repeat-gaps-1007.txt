@@ -1,0 +1,16 @@
+-- run 2026-10-08T18:39:55Z prod clickhouse-0 --readonly 1
+SELECT multiIf(g<60,'<1m',g<600,'1-10m',g<620,'10m (600-620s)',g<1800,'10-30m',g<3600,'30-60m',g<4*3600,'1-4h','>4h') gap_bucket, count() pairs FROM (
+ SELECT mint, arrayDifference(arraySort(groupArray(toUnixTimestamp(event_time)))) AS d FROM (
+  SELECT extract(query, 'mint = \'([^\']+)\'') mint, event_time FROM system.query_log WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND normalized_query_hash=5746543909704258593 AND result_rows>0)
+ GROUP BY mint HAVING count()>=2) ARRAY JOIN arraySlice(d,2) AS g GROUP BY gap_bucket ORDER BY gap_bucket
+-- output:
+   ┌─gap_bucket─────┬─pairs─┐
+1. │ 1-10m          │   109 │
+2. │ 1-4h           │  1463 │
+3. │ 10-30m         │  1393 │
+4. │ 10m (600-620s) │   106 │
+5. │ 30-60m         │  1168 │
+6. │ <1m            │  1385 │
+7. │ >4h            │   703 │
+   └────────────────┴───────┘
+

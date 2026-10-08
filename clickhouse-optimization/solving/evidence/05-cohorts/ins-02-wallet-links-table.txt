@@ -1,0 +1,12 @@
+-- run 2026-10-08T18:37:50Z prod clickhouse-0 --readonly 1
+SELECT create_table_query FROM system.tables WHERE database='pulse' AND name='wallet_links' FORMAT TSVRaw
+-- output:
+CREATE TABLE pulse.wallet_links (`wallet` String, `funder` String, `source` LowCardinality(String), `first_seen` DateTime64(3, 'UTC'), `venue` LowCardinality(String) DEFAULT 'pump.fun', `funded_lamports` Nullable(UInt64), `funded_at` Nullable(DateTime('UTC'))) ENGINE = ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 8192
+
+-- run 2026-10-08T18:37:52Z prod clickhouse-0 --readonly 1
+SELECT count() AS parts, sum(rows) AS rows, formatReadableSize(sum(bytes_on_disk)) AS size FROM system.parts WHERE database='pulse' AND table='wallet_links' AND active
+-- output:
+   ┌─parts─┬────rows─┬─size───────┐
+1. │    10 │ 4001436 │ 327.26 MiB │
+   └───────┴─────────┴────────────┘
+

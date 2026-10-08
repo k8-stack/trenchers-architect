@@ -1,0 +1,28 @@
+-- run 2026-10-08T18:43:21Z prod clickhouse-0 --readonly 1
+SELECT event_date, type, exception_code, substring(exception,1,120) ex, count() c, min(event_time) mn, max(event_time) mx
+FROM system.query_log WHERE event_date IN ('2026-10-07','2026-10-08') AND event_time >= '2026-10-07 00:00:00' AND type IN ('ExceptionWhileProcessing','ExceptionBeforeStart') AND log_comment LIKE 'shape=dev_%'
+GROUP BY event_date, type, exception_code, ex ORDER BY event_date, c DESC LIMIT 20
+-- output:
+    ┌─event_date─┬─type─────────────────────┬─exception_code─┬─ex───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─c─┬──────────────────mn─┬──────────────────mx─┐
+ 1. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.41458784 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14. │ 1 │ 2026-10-07 21:19:04 │ 2026-10-07 21:19:04 │
+ 2. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.503166365 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 22:11:16 │ 2026-10-07 22:11:16 │
+ 3. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.006226991 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 03:36:37 │ 2026-10-07 03:36:37 │
+ 4. │ 2026-10-07 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.034435112 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 00:14:22 │ 2026-10-07 00:14:22 │
+ 5. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.825104867 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 00:00:59 │ 2026-10-07 00:00:59 │
+ 6. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.293262136 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 23:57:04 │ 2026-10-07 23:57:04 │
+ 7. │ 2026-10-07 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.946239822 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 02:38:32 │ 2026-10-07 02:38:32 │
+ 8. │ 2026-10-07 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.741356752 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-07 04:06:40 │ 2026-10-07 04:06:40 │
+ 9. │ 2026-10-08 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.191334197 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 06:41:58 │ 2026-10-08 06:41:58 │
+10. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.10451547 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14. │ 1 │ 2026-10-08 12:46:17 │ 2026-10-08 12:46:17 │
+11. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.006116379 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 17:28:50 │ 2026-10-08 17:28:50 │
+12. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.029205903 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 17:44:08 │ 2026-10-08 17:44:08 │
+13. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.613802842 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 16:41:23 │ 2026-10-08 16:41:23 │
+14. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.644997197 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 16:33:59 │ 2026-10-08 16:33:59 │
+15. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.036602698 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 13:38:35 │ 2026-10-08 13:38:35 │
+16. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.128740201 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 13:19:59 │ 2026-10-08 13:19:59 │
+17. │ 2026-10-08 │ ExceptionWhileProcessing │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.018680724 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 18:02:38 │ 2026-10-08 18:02:38 │
+18. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.011415085 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 13:23:35 │ 2026-10-08 13:23:35 │
+19. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.018611165 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 16:34:20 │ 2026-10-08 16:34:20 │
+20. │ 2026-10-08 │ ExceptionBeforeStart     │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.206981116 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │ 2026-10-08 18:33:05 │ 2026-10-08 18:33:05 │
+    └────────────┴──────────────────────────┴────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───┴─────────────────────┴─────────────────────┘
+

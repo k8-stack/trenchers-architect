@@ -1,0 +1,70 @@
+-- run 2026-10-08T18:44:07Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.creates WHERE ingest_time >= '2026-10-07 00:00:00' AND ingest_time < '2026-10-08 00:00:00'
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    13 │ 4627968 │   572 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:44:08Z prod clickhouse-0 --readonly 1
+SELECT multiIf(lag_s < 60,'<1m', lag_s < 3600, '1m-1h', lag_s < 86400, '1h-1d', '>1d') lag, venue LIKE '%_native' native, count() rows, uniqExact(creator) creators
+FROM (SELECT dateDiff('second', block_time, ingest_time) lag_s, venue, creator FROM pulse.creates WHERE ingest_time >= '2026-10-07 00:00:00' AND ingest_time < '2026-10-08 00:00:00')
+GROUP BY lag, native ORDER BY native, lag
+-- output:
+   ┌─lag─┬─native─┬──rows─┬─creators─┐
+1. │ <1m │      0 │ 66030 │    24395 │
+2. │ <1m │      1 │  1728 │      558 │
+   └─────┴────────┴───────┴──────────┘
+
+-- run 2026-10-08T18:44:10Z prod clickhouse-0 --readonly 1
+SELECT venue, count() rows, countIf(mint IN (SELECT mint FROM pulse.graduations)) graduated_mint FROM pulse.creates WHERE venue LIKE '%_native' AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' GROUP BY venue ORDER BY rows DESC
+-- output:
+   ┌─venue──────────────────┬─rows─┬─graduated_mint─┐
+1. │ meteora_damm_v2_native │ 1606 │              0 │
+2. │ raydium_cpmm_native    │   98 │              0 │
+3. │ orca_native            │   24 │              0 │
+   └────────────────────────┴──────┴────────────────┘
+
+-- run 2026-10-08T18:44:21Z prod clickhouse-0 --readonly 1
+SELECT toDate(ingest_time) d, countIf(dateDiff('second', block_time, ingest_time) >= 600) late_10m, countIf(dateDiff('second', block_time, ingest_time) >= 86400) late_1d, count() rows FROM pulse.creates WHERE ingest_time >= '2026-09-28 00:00:00' GROUP BY d ORDER BY d
+-- output:
+    ┌──────────d─┬─late_10m─┬─late_1d─┬──rows─┐
+ 1. │ 2026-09-28 │        0 │       0 │ 51582 │
+ 2. │ 2026-09-29 │        8 │       8 │ 54423 │
+ 3. │ 2026-09-30 │        0 │       0 │ 60934 │
+ 4. │ 2026-10-01 │       11 │      11 │ 62010 │
+ 5. │ 2026-10-02 │        0 │       0 │ 58533 │
+ 6. │ 2026-10-03 │        0 │       0 │ 62201 │
+ 7. │ 2026-10-04 │        0 │       0 │ 60622 │
+ 8. │ 2026-10-05 │     5585 │    5585 │ 67456 │
+ 9. │ 2026-10-06 │        0 │       0 │ 65651 │
+10. │ 2026-10-07 │        0 │       0 │ 67758 │
+11. │ 2026-10-08 │        0 │       0 │ 45663 │
+    └────────────┴──────────┴─────────┴───────┘
+
+-- run 2026-10-08T18:44:23Z prod clickhouse-0 --readonly 1
+SELECT toDate(ingest_time) d, countIf(dateDiff('second', block_time, ingest_time) >= 600) late_10m, count() rows FROM pulse.graduations WHERE ingest_time >= '2026-09-28 00:00:00' GROUP BY d ORDER BY d
+-- output:
+    ┌──────────d─┬─late_10m─┬─rows─┐
+ 1. │ 2026-09-28 │        0 │ 4588 │
+ 2. │ 2026-09-29 │        0 │ 4651 │
+ 3. │ 2026-09-30 │        0 │ 5608 │
+ 4. │ 2026-10-01 │        0 │ 5583 │
+ 5. │ 2026-10-02 │        0 │ 5448 │
+ 6. │ 2026-10-03 │        0 │ 5957 │
+ 7. │ 2026-10-04 │        0 │ 5628 │
+ 8. │ 2026-10-05 │        0 │ 5460 │
+ 9. │ 2026-10-06 │        0 │ 5861 │
+10. │ 2026-10-07 │        0 │ 5746 │
+11. │ 2026-10-08 │        0 │ 3858 │
+    └────────────┴──────────┴──────┘
+
+-- run 2026-10-08T18:44:30Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(ingest_time) h, venue, count() rows, min(block_time) bt_min, max(block_time) bt_max, uniqExact(creator) creators, countIf(slot=0) slot0 FROM pulse.creates WHERE ingest_time >= '2026-10-05 00:00:00' AND ingest_time < '2026-10-06 00:00:00' AND dateDiff('second', block_time, ingest_time) >= 600 GROUP BY h, venue ORDER BY h, rows DESC
+-- output:
+   ┌───────────────────h─┬─venue────┬─rows─┬──────────────────bt_min─┬──────────────────bt_max─┬─creators─┬─slot0─┐
+1. │ 2026-10-05 08:00:00 │ bags     │ 1449 │ 2026-07-03 23:25:18.000 │ 2026-09-29 17:56:25.000 │      379 │     0 │
+2. │ 2026-10-05 08:00:00 │ moonshot │ 1010 │ 2026-07-04 07:42:58.000 │ 2026-09-29 17:51:31.000 │      581 │     0 │
+3. │ 2026-10-05 09:00:00 │ bags     │ 1836 │ 2026-07-02 18:02:01.000 │ 2026-09-29 17:51:41.000 │      436 │     0 │
+4. │ 2026-10-05 09:00:00 │ moonshot │ 1290 │ 2026-07-02 18:39:24.000 │ 2026-09-29 17:14:37.000 │      702 │     0 │
+   └─────────────────────┴──────────┴──────┴─────────────────────────┴─────────────────────────┴──────────┴───────┘
+

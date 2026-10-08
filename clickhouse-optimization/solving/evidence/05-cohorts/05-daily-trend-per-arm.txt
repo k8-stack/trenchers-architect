@@ -1,0 +1,28 @@
+-- run 2026-10-08T18:36:15Z prod clickhouse-0 --readonly 1
+SELECT event_date AS d,
+ countIf(normalized_query_hash=11105056517820972097) AS bundle_c, round(sumIf(read_bytes, normalized_query_hash=11105056517820972097)/1e12,3) AS bundle_tb,
+ countIf(normalized_query_hash=13254855883517696508) AS dbc_c,
+ countIf(normalized_query_hash=2274781702963511153) AS xfer_c, round(sumIf(read_bytes, normalized_query_hash=2274781702963511153)/1e12,3) AS xfer_tb,
+ countIf(normalized_query_hash=5746543909704258593) AS stored_c, round(sumIf(read_bytes, normalized_query_hash=5746543909704258593)/1e12,3) AS stored_tb,
+ countIf(normalized_query_hash=34844931963085507) AS ins_c,
+ countIf(normalized_query_hash=2047730818414740887) AS birth_c, round(sumIf(read_bytes, normalized_query_hash=2047730818414740887)/1e12,3) AS birth_tb,
+ countIf(normalized_query_hash=7829940261182563815) AS lw_c,
+ countIf(normalized_query_hash=13005673344981251936) AS dfast_c, round(sumIf(read_bytes, normalized_query_hash=13005673344981251936)/1e12,3) AS dfast_tb,
+ countIf(extract(log_comment,'shape=(\\w+)')='dev_ratio' AND normalized_query_hash!=13005673344981251936) AS dother_c, round(sumIf(read_bytes, extract(log_comment,'shape=(\\w+)')='dev_ratio' AND normalized_query_hash!=13005673344981251936)/1e12,3) AS dother_tb,
+ countIf(extract(log_comment,'shape=(\\w+)')='insider_graph') AS insg_c,
+ countIf(exception_code!=0) AS exc
+FROM system.query_log
+WHERE event_date >= '2026-10-01' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query
+ AND extract(log_comment, 'shape=(\\w+)') IN ('cohort_backfill','cohort_birth','dev_ratio','insider_graph')
+GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─bundle_c─┬─bundle_tb─┬─dbc_c─┬─xfer_c─┬─xfer_tb─┬─stored_c─┬─stored_tb─┬─ins_c─┬─birth_c─┬─birth_tb─┬──lw_c─┬─dfast_c─┬─dfast_tb─┬─dother_c─┬─dother_tb─┬─insg_c─┬─exc─┐
+1. │ 2026-10-02 │     7521 │       0.7 │   177 │    177 │   0.076 │     8601 │     0.069 │  1222 │     774 │      0.7 │  7698 │       0 │        0 │      382 │     0.135 │   7454 │   0 │
+2. │ 2026-10-03 │    13671 │     1.333 │   286 │    286 │   0.126 │    15691 │     0.142 │  1847 │    1459 │    1.328 │ 13957 │   10299 │    0.579 │     3067 │     0.367 │  12010 │  14 │
+3. │ 2026-10-04 │    15924 │     1.571 │   380 │    380 │   0.169 │    17895 │     0.168 │  1690 │    1477 │    1.358 │ 16306 │   18590 │     1.02 │     7589 │     0.481 │  13199 │  60 │
+4. │ 2026-10-05 │    19824 │     2.067 │   549 │    549 │   0.251 │    22378 │      0.23 │  2314 │    2060 │    1.914 │ 20373 │   20750 │    1.188 │     6025 │     0.447 │  12789 │  39 │
+5. │ 2026-10-06 │    19407 │     2.157 │  4228 │   4228 │   1.925 │    25895 │     0.181 │  2569 │    2274 │    2.141 │ 23637 │   20389 │     1.19 │     6257 │      0.46 │  11272 │  21 │
+6. │ 2026-10-07 │    25248 │     2.763 │   694 │    694 │   0.334 │    28227 │     0.268 │  2290 │    2286 │    2.174 │ 25942 │   22491 │    1.466 │     4939 │     0.439 │  14367 │   8 │
+7. │ 2026-10-08 │    21222 │     2.415 │   667 │    667 │   0.318 │    23449 │     0.252 │  1948 │    1509 │    1.451 │ 21889 │   16937 │    1.138 │     4178 │     0.357 │  13606 │  17 │
+   └────────────┴──────────┴───────────┴───────┴────────┴─────────┴──────────┴───────────┴───────┴─────────┴──────────┴───────┴─────────┴──────────┴──────────┴───────────┴────────┴─────┘
+

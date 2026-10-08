@@ -1,0 +1,27 @@
+-- run 2026-10-08T18:40:11Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE
+WITH q AS (SELECT extract(query, 'wallet = \'(\\w+)\'') AS w, min(event_time) AS t FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=11046772637843894870 GROUP BY w)
+SELECT count() AS asked, countIf(l.n_before > 0) AS had_older_row, countIf(l.pair_before > 0) AS had_older_pair, countIf(l.n_before > 0 AND l.pair_before = 0) AS older_row_no_pair, round(avgIf(dateDiff('hour', l.oldest, q.t), l.n_before>0)) AS avg_age_h_of_older_row
+FROM q LEFT JOIN (SELECT wallet, countIf(first_seen < '2026-10-07 00:00:00') AS n_before, countIf(first_seen < '2026-10-07 00:00:00' AND funded_lamports IS NOT NULL) AS pair_before, min(first_seen) AS oldest FROM pulse.wallet_links WHERE wallet IN (SELECT w FROM q) GROUP BY wallet) l ON l.wallet = q.w
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │    10 │ 4001489 │   495 │
+2. │ system   │ query_log    │     2 │ 3988566 │   647 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:40:19Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT extract(query, 'wallet = \'(\\w+)\'') AS w, min(event_time) AS t FROM system.query_log WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=11046772637843894870 GROUP BY w)
+SELECT count() AS asked, countIf(l.n_before > 0) AS had_older_row, countIf(l.pair_before > 0) AS had_older_pair, countIf(l.n_before > 0 AND l.pair_before = 0) AS older_row_no_pair, round(avgIf(dateDiff('hour', l.oldest, q.t), l.n_before>0)) AS avg_age_h_of_older_row
+FROM q LEFT JOIN (SELECT wallet, countIf(first_seen < '2026-10-07 00:00:00') AS n_before, countIf(first_seen < '2026-10-07 00:00:00' AND funded_lamports IS NOT NULL) AS pair_before, min(first_seen) AS oldest FROM pulse.wallet_links WHERE wallet IN (SELECT w FROM q) GROUP BY wallet) l ON l.wallet = q.w
+-- output:
+   ┌─asked─┬─had_older_row─┬─had_older_pair─┬─older_row_no_pair─┬─avg_age_h_of_older_row─┐
+1. │ 14365 │          6589 │            251 │              6338 │                    887 │
+   └───────┴───────────────┴────────────────┴───────────────────┴────────────────────────┘
+
+-- run 2026-10-08T18:40:23Z prod clickhouse-0 --readonly 1
+SELECT count() AS physical_rows, uniqExact(wallet) AS wallets, countIf(funded_lamports IS NOT NULL) AS rows_with_pair, uniqExactIf(wallet, funded_lamports IS NOT NULL) AS wallets_with_pair, uniqExactIf(wallet, first_seen >= now() - INTERVAL 1 DAY) AS wallets_written_24h FROM pulse.wallet_links
+-- output:
+   ┌─physical_rows─┬─wallets─┬─rows_with_pair─┬─wallets_with_pair─┬─wallets_written_24h─┐
+1. │       4001519 │ 3210607 │         731363 │            641280 │               81358 │
+   └───────────────┴─────────┴────────────────┴───────────────────┴─────────────────────┘
+

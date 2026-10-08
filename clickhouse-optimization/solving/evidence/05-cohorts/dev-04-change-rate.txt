@@ -1,0 +1,35 @@
+-- run 2026-10-08T18:41:04Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.graduations WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00'
+-- output:
+   ┌─database─┬─table───────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ graduations │    10 │ 378623 │    53 │
+   └──────────┴─────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-08T18:41:05Z prod clickhouse-0 --readonly 1
+SELECT toDate(block_time) d, count() rows, uniqExact(mint) mints, uniqExact(creator) creators, countIf(slot=0) slot0, uniqExactIf(mint, venue LIKE '%_native') native_rows_mints FROM pulse.creates WHERE block_time >= '2026-10-01 00:00:00' AND block_time < '2026-10-09 00:00:00' GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬──rows─┬─mints─┬─creators─┬─slot0─┬─native_rows_mints─┐
+1. │ 2026-10-01 │ 61996 │ 61996 │    20025 │     0 │              1290 │
+2. │ 2026-10-02 │ 58535 │ 58535 │    22153 │     0 │              1054 │
+3. │ 2026-10-03 │ 62206 │ 62206 │    20700 │     0 │              1402 │
+4. │ 2026-10-04 │ 60615 │ 60615 │    23673 │     0 │              1428 │
+5. │ 2026-10-05 │ 61879 │ 61879 │    23301 │     0 │              1478 │
+6. │ 2026-10-06 │ 65644 │ 65644 │    25452 │     0 │              1528 │
+7. │ 2026-10-07 │ 67759 │ 67759 │    24920 │     0 │              1728 │
+8. │ 2026-10-08 │ 45389 │ 45389 │    17647 │     0 │              1156 │
+   └────────────┴───────┴───────┴──────────┴───────┴───────────────────┘
+
+-- run 2026-10-08T18:41:08Z prod clickhouse-0 --readonly 1
+SELECT toDate(g.block_time) d, uniqExact(g.mint) graduated_mints, uniqExactIf(g.mint, g.mint IN (SELECT mint FROM pulse.creates)) with_create_row FROM pulse.graduations g WHERE g.block_time >= '2026-10-01 00:00:00' AND g.block_time < '2026-10-09 00:00:00' GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─graduated_mints─┬─with_create_row─┐
+1. │ 2026-10-01 │            5583 │            5571 │
+2. │ 2026-10-02 │            5448 │            5445 │
+3. │ 2026-10-03 │            5957 │            5950 │
+4. │ 2026-10-04 │            5628 │            5627 │
+5. │ 2026-10-05 │            5462 │            5460 │
+6. │ 2026-10-06 │            5859 │            5855 │
+7. │ 2026-10-07 │            5746 │            5744 │
+8. │ 2026-10-08 │            3852 │            3849 │
+   └────────────┴─────────────────┴─────────────────┘
+

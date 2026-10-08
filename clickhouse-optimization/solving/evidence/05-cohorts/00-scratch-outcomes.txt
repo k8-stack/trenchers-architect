@@ -1,0 +1,16 @@
+-- run 2026-10-08T18:35:21Z prod clickhouse-0 --readonly 1
+SELECT outcome, lane, count() FROM ops.ch_query_shapes_hourly WHERE hour >= '2026-10-07 00:00:00' AND shape IN ('cohort_backfill','cohort_birth','dev_ratio','dev_tokens','insider_graph') GROUP BY outcome, lane
+-- output:
+   ┌─outcome──┬─lane────────┬─count()─┐
+1. │ timeout  │ background  │      23 │
+2. │ finished │ interactive │     120 │
+3. │ finished │ background  │     726 │
+   └──────────┴─────────────┴─────────┘
+
+-- run 2026-10-08T18:35:23Z prod clickhouse-0 --readonly 1
+SELECT version(), min(event_date) FROM system.query_log
+-- output:
+   ┌─version()──┬─min(event_date)─┐
+1. │ 24.8.14.39 │      2026-10-01 │
+   └────────────┴─────────────────┘
+

@@ -1,0 +1,125 @@
+-- run 2026-10-08T18:35:49Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash AS h, any(log_comment) AS lc, substring(any(query),1,1800) AS q
+FROM system.query_log
+WHERE event_date = '2026-10-08' AND event_time >= '2026-10-08 12:00:00' AND event_time < '2026-10-08 13:00:00' AND type='QueryFinish' AND is_initial_query
+ AND extract(log_comment, 'shape=(\\w+)') IN ('cohort_backfill','cohort_birth','dev_ratio','dev_tokens','insider_graph')
+ AND normalized_query_hash IN (11105056517820972097,2274781702963511153,5746543909704258593,13254855883517696508,34844931963085507,2047730818414740887,7829940261182563815,13005673344981251936,18219410994681448334,16066498914085751815,12859261881326435751,4845001445039796741,13301031290918644682,13867303659497285175,8827031586811551285,6804908561819525540,3973024502051538712,11046772637843894870)
+GROUP BY h FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:  12859261881326435751
+lc: shape=dev_ratio lane=background
+q:  SELECT c.creator AS creator, toUInt32(count(DISTINCT g.mint)) AS n, toUInt32(uniqExactIf(g.mint, c.venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(g.block_time) > transform(c.creator, CAST(['2HRAh7fvzByGGveTFdKwDGVwVaCox4PRZv8yq1LQxiPR','2JxPmU9UU5KhSQ7h5v8PfhgbxPQhHNyBqNrhPAjPiWCu','2bBBni41SkWUE2kVeXN4RQHCqGz4pm8KHh7naqjtLPW2','2bBRwhGoL4fRZk6g8NnhBZywsF8PdLJnBRfWDCEMogD2','2cQ99QcpMbmCVXS2C2YUq7mks3E4opJoHm9h4e4pGQ1G','2m82hQ4MChjaHT1AynZyeRssJeTZZsfj37172S5VjkA3','33eB4rf6Y2519sdyLrMoFebUJ36eR8H8yqKmbSeKmM8r','3Apj6TLb4uySeNAruDZUKDtFGkDHDYFkx9rvS16sQhb6','4EDHp9BaAUptCjUtTxgLWUKSShnLzLCHw9nVdmHKTgpy','4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU','4UU4VH4QbBscrrot2T3sWM6d1XLTp4ELmXWb4TVxscnd','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4xGT72FSvvHYAu6Us1Cus3rm6csK297U78GbmsVw1G8a','5FqUo9aBjsp7QeeyN6Vi2ZmF2fjS4H5EU7wnAQwPy17z','5bat3imyiQm3qfwJ9GpGLuEwJ2uTjJxN43iidakLmAck','5sQj95nSb4isb2rBkSgSe1QdZATtVHi9AAeynxBm4Gxn','6WM3V5hPSbbb7WNsLmo2QbbAc7vwJ6dumg1ypPXdv3cR','6ut4ecTnJBVmh73hV6xNJjNiuTTXzhC4k5rV82CDiLnt','6vG4wTVhv9jHZ9XKdH6B6MAGjLjwQqnJB43U4ECf99Y4','7UbZQsJycti98ouVpfoogiZiLWFHeYUB7GVPbVAvbmAj','7ZV54HcwtzRhZSEPskT8ox5hn9yNocK9xpe4BQXoziaP','7oitV5VogJQQVSMW55rdkGc3f9jko7AqWxoaucBQJXu3','7qS94nqG8TXifQ7ptKrFWs9aU34uh6RssdJ5QBYAQDk5','7ufmve7ZSFCzuNcKRunYrGtyb2Ka1MXzkWwf7jZhVsmL','8DcYT1eF4U4GU8KiEA8MxEC4ZLoWc57kiCwKRFijDtXi','8YcbyX92UHTU23HZv3ccP9o13qibErQkKaUjoxqxd7SJ','8inTY66csRNgKNtGhqGhd4odAV2VeJBDcRVuF7UE3Eeh','9H3Pz2Nqjp98NxR2A85BGy2C2apKvnXQGaAcHUfiAqoD','9mNE2wVwcJVBtqenhkNeomS2dmPQpLgie4rPATngtaAo','9ncm3MfxC3b2HYxP8NrijRZSeE36vFfxgJvGRd16Buwi','9pKSH7nR9jrcjEKN9AnDtVpew8KbBG9nCejZaFiy6zMM','9vt6A9
+
+Row 2:
+──────
+h:  13254855883517696508
+lc: shape=cohort_backfill lane=background
+q:  SELECT groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers FROM (SELECT slot, signature, trader, side FROM pulse.trades WHERE mint = '539psULAqtP2njC9dEg5krdTMiVT4siogwXzspWfqUb1' AND slot >= 454527608 AND slot <= 454527934 AND venue = 'meteora_dbc' UNION ALL SELECT slot, signature, trader, side FROM pulse.trades_unpriced WHERE reason IN ('dust', 'exotic_quote') AND mint = '539psULAqtP2njC9dEg5krdTMiVT4siogwXzspWfqUb1' AND slot >= 454527608 AND slot <= 454527934 AND venue = 'meteora_dbc' AND venue NOT IN ('pumpswap', 'send.fun')) GROUP BY slot HAVING uniqExact(signature) >= 4 AND notEmpty(buyers) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 15 FORMAT RowBinary
+
+
+Row 3:
+──────
+h:  11105056517820972097
+lc: shape=cohort_backfill lane=background
+q:  SELECT groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers FROM (SELECT slot, signature, trader, side FROM pulse.trades WHERE mint = '5RANxvd2tjJosNUKdjD8nHiDMGDS4cbv1urhAfzJpump' AND slot >= 451973248 AND slot <= 452000248 UNION ALL SELECT slot, signature, trader, side FROM pulse.trades_unpriced WHERE reason IN ('dust', 'exotic_quote') AND mint = '5RANxvd2tjJosNUKdjD8nHiDMGDS4cbv1urhAfzJpump' AND slot >= 451973248 AND slot <= 452000248 AND venue NOT IN ('pumpswap', 'send.fun')) GROUP BY slot HAVING uniqExact(signature) >= 4 AND notEmpty(buyers) SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 15 FORMAT RowBinary
+
+
+Row 4:
+──────
+h:  13005673344981251936
+lc: shape=dev_ratio lane=background
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('24TbVPoWAkhhQ7XkvHUY995rnEfgVAHzmardGJtMKAP4','EGkKcpAPcvvsofKPJnrgboPrqS8BpBuUR5Ht8CzAXLQS'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('HUqsnnLp94nhSriXBsrXBoMuHpNpJzcyfG2n2Mh4pump','9qcWEMtfudyF1TKobdDaKSTYSwbXm4ybBDe68hw9pump')) AS counted FROM pulse.creates WHERE creator IN ('24TbVPoWAkhhQ7XkvHUY995rnEfgVAHzmardGJtMKAP4','EGkKcpAPcvvsofKPJnrgboPrqS8BpBuUR5Ht8CzAXLQS') GROUP BY creator FORMAT RowBinary
+
+
+Row 5:
+──────
+h:  2047730818414740887
+lc: shape=cohort_birth lane=background
+q:  SELECT min(slot) AS slot FROM pulse.trades WHERE mint = '8XA8j1fVD6emGB8EYjj4e2Y4za25gAZLRUEp9Pffmzix' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 6:
+──────
+h:  7829940261182563815
+lc: shape=cohort_birth lane=background
+q:  SELECT trader, slot FROM pulse.trades WHERE mint = '5RANxvd2tjJosNUKdjD8nHiDMGDS4cbv1urhAfzJpump' AND side = 'buy' AND slot >= 451973248 AND slot <= 451973253 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 7:
+──────
+h:  16066498914085751815
+lc: shape=dev_ratio lane=background
+q:  SELECT creator, toUInt32(count(DISTINCT mint)) AS n, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr'))) AS uncovered, toUInt32(uniqExactIf(mint, venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr') OR toUnixTimestamp64Milli(block_time) > transform(creator, CAST(['2HRAh7fvzByGGveTFdKwDGVwVaCox4PRZv8yq1LQxiPR','2JxPmU9UU5KhSQ7h5v8PfhgbxPQhHNyBqNrhPAjPiWCu','2bBBni41SkWUE2kVeXN4RQHCqGz4pm8KHh7naqjtLPW2','2bBRwhGoL4fRZk6g8NnhBZywsF8PdLJnBRfWDCEMogD2','2cQ99QcpMbmCVXS2C2YUq7mks3E4opJoHm9h4e4pGQ1G','2m82hQ4MChjaHT1AynZyeRssJeTZZsfj37172S5VjkA3','33eB4rf6Y2519sdyLrMoFebUJ36eR8H8yqKmbSeKmM8r','3Apj6TLb4uySeNAruDZUKDtFGkDHDYFkx9rvS16sQhb6','4EDHp9BaAUptCjUtTxgLWUKSShnLzLCHw9nVdmHKTgpy','4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU','4UU4VH4QbBscrrot2T3sWM6d1XLTp4ELmXWb4TVxscnd','4Yh4C82JADRGCLvGg6smAn3u44hhni52y3BGAPPQDjxu','4xGT72FSvvHYAu6Us1Cus3rm6csK297U78GbmsVw1G8a','5FqUo9aBjsp7QeeyN6Vi2ZmF2fjS4H5EU7wnAQwPy17z','5bat3imyiQm3qfwJ9GpGLuEwJ2uTjJxN43iidakLmAck','5sQj95nSb4isb2rBkSgSe1QdZATtVHi9AAeynxBm4Gxn','6WM3V5hPSbbb7WNsLmo2QbbAc7vwJ6dumg1ypPXdv3cR','6ut4ecTnJBVmh73hV6xNJjNiuTTXzhC4k5rV82CDiLnt','6vG4wTVhv9jHZ9XKdH6B6MAGjLjwQqnJB43U4ECf99Y4','7UbZQsJycti98ouVpfoogiZiLWFHeYUB7GVPbVAvbmAj','7ZV54HcwtzRhZSEPskT8ox5hn9yNocK9xpe4BQXoziaP','7oitV5VogJQQVSMW55rdkGc3f9jko7AqWxoaucBQJXu3','7qS94nqG8TXifQ7ptKrFWs9aU34uh6RssdJ5QBYAQDk5','7ufmve7ZSFCzuNcKRunYrGtyb2Ka1MXzkWwf7jZhVsmL','8DcYT1eF4U4GU8KiEA8MxEC4ZLoWc57kiCwKRFijDtXi','8YcbyX92UHTU23HZv3ccP9o13qibErQkKaUjoxqxd7SJ','8inTY66csRNgKNtGhqGhd4odAV2VeJBDcRVuF7UE3Eeh','9H3Pz2
+
+Row 8:
+──────
+h:  5746543909704258593
+lc: shape=cohort_backfill lane=background
+q:  SELECT creator, create_slot, anchored, snipers, bundlers, insiders, sniper_window FROM pulse.cohorts WHERE mint = '5RANxvd2tjJosNUKdjD8nHiDMGDS4cbv1urhAfzJpump' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 9:
+───────
+h:  6804908561819525540
+lc: shape=dev_tokens lane=interactive
+q:  SELECT toUInt64(uniqExact(mint)) AS total FROM pulse.creates WHERE creator = 'CZqbkTK58ynwm1ofEchrPnULKWM4MafEa3i7GPjJQuc' AND creator != '' SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 10:
+───────
+h:  8827031586811551285
+lc: shape=dev_tokens lane=interactive
+q:  SELECT mint, ts, name, symbol FROM ( SELECT mint, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, name, symbol, block_time FROM pulse.creates WHERE creator = 'CZqbkTK58ynwm1ofEchrPnULKWM4MafEa3i7GPjJQuc' AND creator != '' LIMIT 1 BY mint ) ORDER BY block_time DESC LIMIT 30 SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 11:
+───────
+h:  4845001445039796741
+lc: shape=dev_ratio lane=background
+q:  SELECT creator, mint FROM (SELECT c AS creator, mint FROM (SELECT mint, argMin(creator, block_time) AS birth_creator, groupUniqArray(creator) AS creators FROM pulse.creates WHERE mint IN (SELECT mint FROM pulse.creates WHERE venue NOT IN ('pump.fun','raydium_launchpad','moonshot','meteora_dbc','bags','believe','jupiter_studio','daos_fun','soar','surge','stonkfun','bonk','bonkers','printr')) GROUP BY mint HAVING length(creators) > 1) ARRAY JOIN creators AS c WHERE c != birth_creator UNION DISTINCT SELECT creator, mint FROM pulse.creates WHERE venue IN ('send_dex_native','meteora_damm_v2_native','meteora_damm_v1_native','orca_native','meteora_dlmm_native','raydium_cpmm_native','pumpswap_native','raydium_clmm_native') AND mint IN (SELECT mint FROM pulse.graduations) AND (mint, creator) NOT IN (SELECT mint, creator FROM pulse.creates WHERE venue NOT IN ('send_dex_native','meteora_damm_v2_native','meteora_damm_v1_native','orca_native','meteora_dlmm_native','raydium_cpmm_native','pumpswap_native','raydium_clmm_native') AND mint IN (SELECT mint FROM pulse.graduations))) LIMIT 100001 FORMAT RowBinary
+
+
+Row 12:
+───────
+h:  34844931963085507
+lc: shape=cohort_backfill lane=background
+q:  SELECT insiders FROM pulse.cohorts WHERE mint = '8XA8j1fVD6emGB8EYjj4e2Y4za25gAZLRUEp9Pffmzix' ORDER BY updated_at DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 13:
+───────
+h:  13301031290918644682
+lc: shape=dev_ratio lane=background
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('DXGjbdkayUHr43PohYFZBrpyK5i78qDpohrKBgSmMreU'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('CFhvbQg9ske2MHzUKBmALu8ap8rEJFV6K7dUvor6Hxdb','7iCT4PVA5aiwRfwXdbMD5D2tXRc5ovEhDQZmfP64RmcU','HJ3C2u39QgRUHxACJ3YXguqHtV9wnRe3wKaCZ1WL9vh1','b2UMSNTddP2NM8mMDZqNayXQSBretuDtcYHskRVXTm5')) AS counted FROM pulse.creates WHERE creator IN ('DXGjbdkayUHr43PohYFZBrpyK5i78qDpohrKBgSmMreU') GROUP BY creator FORMAT RowBinary
+
+
+Row 14:
+───────
+h:  2274781702963511153
+lc: shape=cohort_backfill lane=background
+q:  SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = '539psULAqtP2njC9dEg5krdTMiVT4siogwXzspWfqUb1' AND kind = 'transfer' ORDER BY slot, event_index LIMIT 20000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 15:
+───────
+h:  18219410994681448334
+lc: shape=dev_ratio lane=background
+q:  SELECT creator, toUInt32(uniqExact(mint)) AS n, toUInt32(uniqExactIf(mint, mint IN (SELECT mint FROM pulse.graduations WHERE mint IN (SELECT mint FROM pulse.creates WHERE creator IN ('4EDHp9BaAUptCjUtTxgLWUKSShnLzLCHw9nVdmHKTgpy'))))) AS graduated, groupUniqArrayIf(mint, mint IN ('3y9QDYCPpuHekneh7WFvh7z8JDCtGVvCYwW6FFxxpump')) AS counted FROM pulse.creates WHERE creator IN ('4EDHp9BaAUptCjUtTxgLWUKSShnLzLCHw9nVdmHKTgpy') GROUP BY creator FORMAT RowBinary
+
+
+Row 16:
+───────
+h:  11046772637843894870
+lc: shape=insider_graph lane=background
+q:  SELECT count() FROM pulse.wallet_links WHERE wallet = '2sFLqxiAXvt5arXu5Q6wwagwm9nHf6qwiFXXeHvctU6q' AND funded_lamports IS NOT NULL FORMAT RowBinary
+
+
+Row 17:
+───────
+h:  3973024502051538712
+lc: shape=dev_tokens lane=interactive
+q:  SELECT any(creator) AS creator FROM pulse.creates WHERE mint = '9AALmABCJjvKmaKBbSZZLYLeBsshphC69eM3DVJCpump' SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+

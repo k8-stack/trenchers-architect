@@ -1,0 +1,11 @@
+-- run 2026-10-08T18:48:34Z prod clickhouse-0 --readonly 1
+SELECT multiIf(span = 27000, 'span_capped (no graduation within 3h)', span < 27000, 'graduated within 3h', 'other') AS cls, count() AS scans, uniqExact(m) AS mints, round(sum(read_bytes)/1e9,1) AS gb, round(avg(read_rows)/1e6,2) AS mrows, round(avg(result_rows),1) AS blocks_avg, countIf(result_rows>0) AS scans_with_blocks
+FROM (SELECT extract(query, 'mint = \'([^\']+)\'') AS m, toUInt64OrZero(extract(query,'slot <= (\\d+)')) - toUInt64OrZero(extract(query,'slot >= (\\d+)')) AS span, read_bytes, read_rows, result_rows FROM system.query_log
+ WHERE event_date='2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND type='QueryFinish' AND normalized_query_hash=11105056517820972097)
+GROUP BY cls
+-- output:
+   ┌─cls───────────────────────────────────┬─scans─┬─mints─┬─────gb─┬─mrows─┬─blocks_avg─┬─scans_with_blocks─┐
+1. │ span_capped (no graduation within 3h) │ 21952 │ 13420 │ 2449.4 │  1.59 │         15 │              8950 │
+2. │ graduated within 3h                   │  3296 │  2808 │  313.5 │  1.38 │       46.5 │              2875 │
+   └───────────────────────────────────────┴───────┴───────┴────────┴───────┴────────────┴───────────────────┘
+

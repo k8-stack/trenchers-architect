@@ -1,0 +1,89 @@
+-- run 2026-10-08T18:42:13Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, countIf(normalized_query_hash=2274781702963511153) xfer, uniqExactIf(extract(query, 'mint = \'(\\w+)\''), normalized_query_hash=2274781702963511153) xfer_mints, countIf(normalized_query_hash=11105056517820972097) bundle, countIf(normalized_query_hash=5746543909704258593) stored FROM system.query_log WHERE event_date='2026-10-06' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (2274781702963511153,11105056517820972097,5746543909704258593) GROUP BY h ORDER BY h
+-- output:
+    ┌───────────────────h─┬─xfer─┬─xfer_mints─┬─bundle─┬─stored─┐
+ 1. │ 2026-10-06 00:00:00 │   19 │         17 │    673 │    776 │
+ 2. │ 2026-10-06 01:00:00 │   12 │         12 │    654 │    749 │
+ 3. │ 2026-10-06 02:00:00 │    7 │          7 │    578 │    651 │
+ 4. │ 2026-10-06 03:00:00 │   12 │          8 │    563 │    655 │
+ 5. │ 2026-10-06 04:00:00 │    8 │          7 │    503 │    583 │
+ 6. │ 2026-10-06 05:00:00 │    6 │          6 │    420 │    472 │
+ 7. │ 2026-10-06 06:00:00 │   12 │         10 │    503 │    575 │
+ 8. │ 2026-10-06 07:00:00 │   11 │         11 │    435 │    495 │
+ 9. │ 2026-10-06 08:00:00 │    4 │          4 │    312 │    336 │
+10. │ 2026-10-06 09:00:00 │    9 │          8 │    441 │    500 │
+11. │ 2026-10-06 10:00:00 │   14 │         12 │    369 │    433 │
+12. │ 2026-10-06 11:00:00 │    8 │          8 │    424 │    489 │
+13. │ 2026-10-06 12:00:00 │    3 │          3 │    397 │    437 │
+14. │ 2026-10-06 13:00:00 │   16 │         15 │    444 │    529 │
+15. │ 2026-10-06 14:00:00 │   12 │         11 │    583 │    664 │
+16. │ 2026-10-06 15:00:00 │   22 │         22 │   2454 │   2694 │
+17. │ 2026-10-06 16:00:00 │   17 │         17 │   2042 │   2242 │
+18. │ 2026-10-06 17:00:00 │   14 │         14 │   1398 │   1637 │
+19. │ 2026-10-06 18:00:00 │  106 │        105 │   1399 │   1735 │
+20. │ 2026-10-06 19:00:00 │   15 │         13 │   1296 │   1454 │
+21. │ 2026-10-06 20:00:00 │    6 │          5 │    726 │    845 │
+22. │ 2026-10-06 21:00:00 │   11 │         10 │    960 │   1053 │
+23. │ 2026-10-06 22:00:00 │   23 │         18 │    991 │   1107 │
+24. │ 2026-10-06 23:00:00 │ 3861 │       3512 │    842 │   4784 │
+    └─────────────────────┴──────┴────────────┴────────┴────────┘
+
+-- promql 2026-10-08T18:42:26Z at 2026-10-06T23:00:00Z: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1h]))
+reason=budget 0
+reason=cold 0
+reason=emergency 6.050420168067227
+
+-- promql 2026-10-08T18:42:27Z at 2026-10-06T23:00:00Z: sum by (outcome) (increase(st_indexer_cohort_settle_readback_total{namespace="trenchers"}[1h]))
+outcome=error 0
+outcome=hit_classified 162.35294117647058
+outcome=hit_unclassified 523.3613445378151
+outcome=miss 424.5378151260504
+outcome=no_client 0
+outcome=skipped_resettle 4.033613445378151
+
+-- promql 2026-10-08T18:42:28Z at 2026-10-06T23:00:00Z: sum by (outcome) (increase(st_indexer_cohort_publish_total{namespace="trenchers"}[1h]))
+ 9576.806722689076
+
+-- promql 2026-10-08T18:42:28Z at 2026-10-07T00:00:00Z: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[1h]))
+reason=budget 0
+reason=cold 0
+reason=emergency 9.075724314229586
+
+-- promql 2026-10-08T18:42:29Z at 2026-10-07T00:00:00Z: sum by (outcome) (increase(st_indexer_cohort_settle_readback_total{namespace="trenchers"}[1h]))
+outcome=error 0
+outcome=hit_classified 167.39669290690125
+outcome=hit_unclassified 589.9220804249231
+outcome=miss 4060.8824237113936
+outcome=no_client 0
+outcome=skipped_resettle 2.0168276253843525
+
+-- promql 2026-10-08T18:42:30Z at 2026-10-07T00:00:00Z: sum by (outcome) (increase(st_indexer_cohort_publish_total{namespace="trenchers"}[1h]))
+ 8076.386225851639
+
+-- run 2026-10-08T18:42:38Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT DISTINCT extract(query, 'mint = \'(\\w+)\'') AS m FROM system.query_log WHERE event_date='2026-10-06' AND event_time >= '2026-10-06 23:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=2274781702963511153)
+SELECT c.v AS venue, toStartOfMonth(c.b) AS launch_month, count() AS mints FROM q LEFT JOIN (SELECT mint, any(venue) AS v, min(block_time) AS b FROM pulse.creates WHERE mint IN (SELECT m FROM q) GROUP BY mint) c ON c.mint=q.m GROUP BY venue, launch_month ORDER BY mints DESC LIMIT 15
+-- output:
+   ┌─venue───────┬─launch_month─┬─mints─┐
+1. │             │   1970-01-01 │  3508 │
+2. │ meteora_dbc │   2026-09-01 │     3 │
+3. │ moonshot    │   2026-08-01 │     1 │
+   └─────────────┴──────────────┴───────┘
+
+-- run 2026-10-08T18:42:49Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT DISTINCT extract(query, 'mint = \'(\\w+)\'') AS m FROM system.query_log WHERE event_date='2026-10-06' AND event_time >= '2026-10-06 23:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=2274781702963511153),
+ later AS (SELECT DISTINCT extract(query, 'mint = \'(\\w+)\'') AS m FROM system.query_log WHERE event_date IN ('2026-10-07','2026-10-08') AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=2274781702963511153)
+SELECT count() AS spike_mints, countIf(m IN (SELECT m FROM later)) AS asked_again_1007_08, countIf(endsWith(m,'pump')) AS ends_pump, countIf(endsWith(m,'bonk')) AS ends_bonk, countIf(endsWith(m,'BAGS')) AS ends_bags, any(m) AS sample1, anyLast(m) AS sample2 FROM q
+-- output:
+   ┌─spike_mints─┬─asked_again_1007_08─┬─ends_pump─┬─ends_bonk─┬─ends_bags─┬─sample1──────────────────────────────────────┬─sample2──────────────────────────────────────┐
+1. │        3512 │                   5 │         0 │         0 │      3496 │ 9kZqhxuUdFnVso9sZRe9LdMGVA52hyvw7HhHwjLDBAGS │ 4NrwfB46BAA7AmDXBBBvdCFtLL1T71JH6znTFTvL2gan │
+   └─────────────┴─────────────────────┴───────────┴───────────┴───────────┴──────────────────────────────────────────────┴──────────────────────────────────────────────┘
+
+-- run 2026-10-08T18:42:52Z prod clickhouse-0 --readonly 1
+SELECT result_rows>0 AS had_rows, count() c, round(sum(read_bytes)/1e9) gb FROM system.query_log WHERE event_date='2026-10-06' AND event_time >= '2026-10-06 23:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=2274781702963511153 GROUP BY had_rows
+-- output:
+   ┌─had_rows─┬────c─┬───gb─┐
+1. │        0 │ 3857 │ 1756 │
+2. │        1 │    4 │    2 │
+   └──────────┴──────┴──────┘
+

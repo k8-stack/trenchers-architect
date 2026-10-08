@@ -1,0 +1,101 @@
+-- run 2026-10-08T18:43:50Z prod clickhouse-0 --readonly 1
+SHOW CREATE TABLE pulse.creates
+-- output:
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.creates
+(
+    `block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),
+    `slot` UInt64,
+    `signature` String,
+    `mint` String,
+    `creator` String,
+    `name` String,
+    `symbol` String,
+    `uri` String,
+    `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3),
+    `venue` LowCardinality(String) DEFAULT 'pump.fun',
+    INDEX idx_symbol_lc lower(symbol) TYPE bloom_filter(0.01) GRANULARITY 4,
+    INDEX idx_name_ngram lower(name) TYPE ngrambf_v1(3, 4096, 2, 0) GRANULARITY 4,
+    PROJECTION p_by_creator
+    (
+        SELECT 
+            creator,
+            mint,
+            block_time
+        ORDER BY 
+            creator,
+            mint
+    )
+)
+ENGINE = ReplacingMergeTree(block_time)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000, deduplicate_merge_projection_mode = 'rebuild' │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-08T18:43:52Z prod clickhouse-0 --readonly 1
+SHOW CREATE TABLE pulse.graduations
+-- output:
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.graduations
+(
+    `block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),
+    `slot` UInt64,
+    `signature` String,
+    `mint` String,
+    `version` LowCardinality(String),
+    `target_dex` LowCardinality(String),
+    `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3),
+    `venue` LowCardinality(String) DEFAULT 'pump.fun'
+)
+ENGINE = ReplacingMergeTree(block_time)
+PARTITION BY tuple()
+ORDER BY mint
+SETTINGS index_granularity = 8192, max_suspicious_broken_parts = 1000 │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-08T18:43:54Z prod clickhouse-0 --readonly 1
+SHOW CREATE TABLE pulse.creator_launch_history
+-- output:
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.creator_launch_history
+(
+    `creator` String,
+    `filled_at` DateTime64(3, 'UTC'),
+    `pump_created` UInt32,
+    `pump_migrated` UInt32,
+    `dbc_created` UInt32,
+    `dbc_migrated` UInt32,
+    `launchlab_created` UInt32,
+    `launchlab_migrated` UInt32,
+    `complete` UInt8,
+    `pages` UInt32,
+    `read_at` DateTime64(3, 'UTC')
+)
+ENGINE = ReplacingMergeTree(read_at)
+ORDER BY creator
+SETTINGS index_granularity = 8192 │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-08T18:43:56Z prod clickhouse-0 --readonly 1
+SHOW CREATE TABLE pulse.creates_provisional
+-- output:
+   ┌─statement──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ CREATE TABLE pulse.creates_provisional
+(
+    `block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),
+    `slot` UInt64,
+    `signature` String,
+    `mint` String,
+    `creator` String,
+    `name` String,
+    `symbol` String,
+    `uri` String,
+    `venue` LowCardinality(String),
+    `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3)
+)
+ENGINE = ReplacingMergeTree
+ORDER BY (mint, signature)
+SETTINGS index_granularity = 8192 │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

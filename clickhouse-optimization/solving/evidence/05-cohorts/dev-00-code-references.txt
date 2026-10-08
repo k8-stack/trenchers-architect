@@ -1,0 +1,57 @@
+Code references for the dev-ratio / dev_tokens / dev_lifetime arms of issue 5.
+Repo solana-terminal @ d40111e62 (deployed st-indexerd/st-api/st-botd image, RS created 2026-10-08 11:11:56Z).
+`git diff af9b3b44b d40111e62 -- dev_ratio_reconciler.rs dev_lifetime.rs terminal/dev_tokens.rs` is EMPTY: no change in these three files since the 10-05 image.
+Frontend trenchers_fe @ 456f26383 (working tree HEAD, read-only).
+
+dev ratio (crates/st-indexer/src/dev_ratio_reconciler.rs)
+  :1-94      module doc (window lower bound, lifetime half, two cadences, non-birth rule)
+  :124       DEFAULT_SWEEP_SECS = 300 (prod env DEV_RATIO_SWEEP_SECS=300)
+  :176       DEFAULT_FAST_SECS = 3; :183 FAST_MAX_CREATORS = 64; :190 FAST_MAX_ATTEMPTS = 10; :201 FAST_MIN_AGE_SECS = 4
+  :234       COUNT_QUERY_MAX_SECS = 20; :272 SWEEP_READ; :285 FAST_READ (5 s server deadline: the code-159 kills)
+  :238-239   NON_BIRTH_REFRESH 3600 s / RETRY 600 s
+  :344-363   non_birth_sql (pre-merge duplicate creators + pool-native rows of graduated mints)
+  :460       refresh_non_birth
+  :549-558   fast_sql (creates via p_by_creator + graduations subquery + groupUniqArrayIf(counted))
+  :653       FastLane::on_sweep_applied clears every attempt budget -> an unresolvable creator gets 10 asks per 300 s sweep
+  :698-770   run_fast_lane (762: registry.fill_unknown_creator_stats; paints a card only if its own mint is counted under the card creator)
+  :903-925   launched_sql (sweep, creates by creator IN list); :929-946 migrated_sql (graduations JOIN creates)
+  :1027-1241 start_dev_ratio_reconciler: one task, sweep tick + fast tick; :1086 registry.visible_creators(); :1183 registry.apply_creator_stats(&stats)
+registry (crates/st-indexer/src/registry/mod.rs)
+  :2688-2721 Tier2.creator_stats / CreatorStats / DevRatioScope (wire field creator_stats {mints_created, mints_graduated, scope})
+  :23388-23393, :23498 creator_stats reset to None when the card's creator is replaced (platform wallet / durable creator)
+  :23536     learning an unknown creator from PumpSwap coin_creator (adopted graduates)
+  :27133     visible_creators (known creators of visible cards)
+  :27181     apply_creator_stats (full repaint of visible cards, emits MetadataUpdate)
+  :27242     unknown_ratio_cards (fast lane work list)
+  :27283, :27340 fill_unknown_creator_stats: paints only when card.creator == paint.creator and card has no value
+  :7363      LAB-BACKFILL only (daemon never calls)
+persistence/snapshot.rs:3022-3025  creator_stats NOT persisted in the Redis snapshot: restored cards start unknown
+bin/st-indexerd.rs:24905  start_dev_ratio_reconciler(registry, shutdown) (after the leader-gated block; leader-only INFERRED, as issue 4 §3.2)
+pulse_filter.rs:294       server-side Trenches filters read t2.creator_stats
+
+dev lifetime (crates/st-indexer/src/dev_lifetime.rs)
+  :37        pump.fun read = ONE classic getProgramAccounts (10 credits) -> refused by Helius (>10 M accounts)
+  :211 DEFAULT_MAX_ACCOUNTS 200,000; :240 DEFAULT_CREDITS_PER_HOUR 1,500; :242 DEFAULT_REFILL_SECS 86,400
+  :847-873   env DEV_LIFETIME_ENABLED (default ON), _CREDITS_PER_HOUR, _PUMP_MAX_ACCOUNTS, _REFILL_SECS
+  :1183-1216 start_fill_worker; :1830 load_durable (shape dev_lifetime: reads pulse.creator_launch_history)
+  Prod env: no DEV_LIFETIME_* in the deploy env nor in secret trenchers-secrets key names (dev-06-env.txt) -> defaults: enabled, 1,500 credits/h.
+
+dev tokens (crates/st-indexer/src/terminal/dev_tokens.rs)
+  build_creator_sql: SELECT any(creator) FROM pulse.creates WHERE mint=?   (create-row identity, not the card's)
+  build_count_sql:   uniqExact(mint) WHERE creator=?                        (no non-birth exclusion; served by p_by_creator)
+  build_list_sql:    newest 30 LIMIT 1 BY mint WHERE creator=?              (needs name/symbol: no projection, reads ~4.5 M rows)
+  http_server.rs:5704-5737 handle_dev_tokens; :7990 route GET /terminal/{mint}/dev-tokens (no server cache)
+
+write path for creates and graduations (the hook for per-creator state)
+  persistence/clickhouse.rs:16319-16326 creates_table_for: only meteora_dlmm (provisional) goes to creates_provisional; every other venue, incl. *_native pool rows, to pulse.creates
+  persistence/clickhouse.rs:20407-20470 writer arms WriterEvent::Create / ::Graduate: ins.write then ins.commit; failed batch dropped ("append-only, no replay")
+  confirmed_gate.rs:448-449, :527-528 creates and graduations go through the confirmation gate (CH_CONFIRMED_GATE=1, CH_CONFIRMED_GATE_ALL=1 in prod)
+  Create producers: bin/st-indexerd.rs:10128, 11501, 12488, 12814, 12923, 13024, 13150, 13266, 13371, 13474, 17964, 18726, 18772, 19259, 19363;
+                    creator_repair.rs:2302; seven_day_backfill.rs:2488; stonkfun_backfill.rs:895
+  Graduate producers: bin/st-indexerd.rs:11616, 12532, 12852, 12953, 13054, 13179, 13294, 13401, 18460, 20004; seven_day_backfill.rs:2574, 3895
+  pulse.creates = ReplacingMergeTree(block_time) ORDER BY mint, PROJECTION p_by_creator (creator, mint, block_time), ingest_time MATERIALIZED (dev-09-schemas.txt)
+
+frontend (trenchers_fe 456f26383)
+  src/hooks/use-terminal-dev-tokens.ts:18-38  Dev Tokens panel: GET /terminal/{mint}/dev-tokens, refetchInterval 60 s, staleTime 30 s
+  src/components/terminal/trades-tab-labels.ts:146-175 tab label uses card creator_stats.mints_created; the /dev-tokens fetch only when the card lacks it
+  src/lib/dev-ratio.ts, token-list-row.tsx, token-detail-page.tsx, apply-trenches-stage-filters.ts (badge, detail, two filters; earlier evidence 2026-10-05-step1b/cohorts/dev-00-code-refs.txt)

@@ -370,6 +370,7 @@ Design kept: the separate waiting room (`WriterGate` before the batch), NOT mark
 - **P2 DECIDED: a retracted fill disappears silently** (tape row removed, chart / counters / price / ATH step back, no marker).
 - Steps 5 (hourly correction, I3-T01) and 6 (history clean-up, I3-T02) **not built** by owner decision; their leaks stay counted only.
 - Step 7 (live retraction, I3-T03) **building now**.
+- Design: `evidence/03-phantom-trades/80-live-retraction-design.md`. Prod 24 h to 10-09 (MEASURED, pod /metrics): 49 abandoned slots, early verdict agreed with finality 49/49 (0 disagree); 585 fake fills pushed to users, only 147 retracted by the exact card (gap: cards it does not own), 60 fake ATH raises, fake fill on screen p50 ~8 s. Decision (engineering, from those numbers): retract on the early verdict (~0.07 s p50, 2.5 s p99), restore exactly if finality ever disagrees. Build: R1 indexer book + card, R2 room frame `trades_retracted` v1, R3 ws-server backlog slot, R4 frontend (silent), R5 holders later after measuring.
 
 ## 8. Experiments that must run first
 

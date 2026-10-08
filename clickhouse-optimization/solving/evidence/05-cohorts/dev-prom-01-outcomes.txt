@@ -1,0 +1,154 @@
+-- promql 2026-10-08T18:41:36Z at 2026-10-08T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_ratio_fast_ticks_total{namespace="trenchers"}[24h]))
+outcome=applied 26825.31434525877
+outcome=skipped_backoff 24.008336227856894
+outcome=skipped_budget 784.2723167766585
+outcome=skipped_not_ready 0
+outcome=skipped_query_error 8.002778742618965
+
+-- promql 2026-10-08T18:41:37Z at 2026-10-08T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_ratio_sweeps_total{namespace="trenchers"}[24h]))
+outcome=applied 288.10003473428276
+outcome=skipped_no_inlineable_creators 0
+outcome=skipped_no_visible_creators 0
+outcome=skipped_query_error 0
+
+-- promql 2026-10-08T18:41:38Z at 2026-10-08T00:00:00Z: sum(increase(st_indexer_dev_ratio_fast_painted_total{namespace="trenchers"}[24h]))
+ 66581.11844390412
+
+-- promql 2026-10-08T18:41:38Z at 2026-10-08T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 36.012504341785345
+outcome=filled 0
+outcome=reused 1542.5356026398053
+outcome=rpc_error 180.0625217089267
+outcome=truncated 0
+outcome=worker_restarted 0
+outcome=write_error 0
+
+-- promql 2026-10-08T18:41:39Z at 2026-10-08T00:00:00Z: avg by (scope) (avg_over_time(st_indexer_dev_ratio_cards{namespace="trenchers"}[24h]))
+scope=lifetime 0
+scope=unknown 14.557638888888889
+scope=window 355.2003472222222
+
+-- promql 2026-10-08T18:41:40Z at 2026-10-08T00:00:00Z: max by (scope) (max_over_time(st_indexer_dev_ratio_cards{namespace="trenchers"}[24h]))
+scope=lifetime 0
+scope=unknown 67
+scope=window 384
+
+-- promql 2026-10-08T18:41:40Z at 2026-10-08T00:00:00Z: avg by (state) (avg_over_time(st_indexer_dev_ratio_creators{namespace="trenchers"}[24h]))
+state=dropped_by_guard 0
+state=in_list 269.9670138888889
+state=resolved_launched 267.265625
+state=resolved_migrated 144.64618055555556
+state=unresolved 2.701388888888889
+state=visible 269.9670138888889
+
+-- promql 2026-10-08T18:41:41Z: sum by (outcome) (increase(st_indexer_dev_ratio_fast_ticks_total{namespace="trenchers"}[7h]))
+outcome=applied 7953.468414779501
+outcome=skipped_backoff 56.058213746523634
+outcome=skipped_budget 341.4064362336115
+outcome=skipped_not_ready 0
+outcome=skipped_query_error 19.01975109257052
+
+-- promql 2026-10-08T18:41:42Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[7h]))
+outcome=breaker_tripped 10.011918951132301
+outcome=filled 0
+outcome=reused 548.6531585220501
+outcome=rpc_error 51.06078665077474
+outcome=truncated 0
+outcome=worker_restarted 0
+outcome=write_error 0
+
+-- promql 2026-10-08T18:41:42Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[8d]))
+outcome=breaker_tripped 126.03253234992843
+outcome=filled 0
+outcome=reused 14153.612749573631
+outcome=rpc_error 631.1636878787948
+outcome=truncated 27034.65208519246
+outcome=worker_restarted 0
+outcome=write_error 0
+
+-- promql 2026-10-08T18:41:43Z: st_indexer_dev_lifetime_wanted{namespace="trenchers"}
+ 252
+
+-- promql 2026-10-08T18:41:44Z: avg by (scope) (st_indexer_dev_ratio_cards{namespace="trenchers"})
+scope=lifetime 0
+scope=unknown 14
+scope=window 330
+
+-- promql 2026-10-08T18:41:44Z: avg by (state) (st_indexer_dev_ratio_creators{namespace="trenchers"})
+state=dropped_by_guard 0
+state=in_list 253
+state=resolved_launched 248
+state=resolved_migrated 133
+state=unresolved 5
+state=visible 253
+
+## daily dev_lifetime outcomes for 2026-10-02
+-- promql 2026-10-08T18:41:52Z at 2026-10-03T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 0
+outcome=filled 0
+outcome=reused 1626.3740656948585
+outcome=rpc_error 0
+outcome=truncated 5907.670746210653
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-03
+-- promql 2026-10-08T18:41:53Z at 2026-10-04T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 0
+outcome=filled 0
+outcome=reused 1773.2493084679481
+outcome=rpc_error 0
+outcome=truncated 5936.202913549223
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-04
+-- promql 2026-10-08T18:41:54Z at 2026-10-05T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 0
+outcome=filled 0
+outcome=reused 1734.4114195840318
+outcome=rpc_error 0
+outcome=truncated 5969.146219199978
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-05
+-- promql 2026-10-08T18:41:54Z at 2026-10-06T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 24.009413575628006
+outcome=filled 0
+outcome=reused 1866.9128864267782
+outcome=rpc_error 120.04706787814003
+outcome=truncated 2101.5288083416085
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-06
+-- promql 2026-10-08T18:41:55Z at 2026-10-07T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 36.01648092798292
+outcome=filled 0
+outcome=reused 1997.0075718746023
+outcome=rpc_error 180.0824046399146
+outcome=truncated 0
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-07
+-- promql 2026-10-08T18:41:56Z at 2026-10-08T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 36.012504341785345
+outcome=filled 0
+outcome=reused 1542.5356026398053
+outcome=rpc_error 180.0625217089267
+outcome=truncated 0
+outcome=worker_restarted 0
+outcome=write_error 0
+
+## daily dev_lifetime outcomes for 2026-10-08
+-- promql 2026-10-08T18:41:56Z at 2026-10-09T00:00:00Z: sum by (outcome) (increase(st_indexer_dev_lifetime_fills_total{namespace="trenchers"}[24h]))
+outcome=breaker_tripped 29.026682561192647
+outcome=filled 0
+outcome=reused 1490.5637072801258
+outcome=rpc_error 147.1345313741959
+outcome=truncated 0
+outcome=worker_restarted 0
+outcome=write_error 0
+

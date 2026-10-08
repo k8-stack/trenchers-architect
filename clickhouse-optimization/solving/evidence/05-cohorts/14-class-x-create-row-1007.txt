@@ -1,0 +1,22 @@
+-- run 2026-10-08T18:41:30Z prod clickhouse-0 --readonly 1
+WITH per AS (SELECT mint, countIf(h=5746543909704258593 AND result_rows>0) hit, countIf(h=5746543909704258593 AND result_rows=0) miss, countIf(h=11105056517820972097) bundle, sumIf(read_bytes,h=11105056517820972097) bb, countIf(h=2047730818414740887) probe, sumIf(read_bytes,h=2047730818414740887) pb,
+   multiIf(hit>=2 AND miss=0,'A', hit=1 AND miss=0,'B', hit=0 AND miss=1,'C', hit=0 AND miss>=2,'D', hit>0 AND miss>0,'E','F') cls
+  FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, normalized_query_hash h, result_rows, read_bytes FROM system.query_log WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %')) GROUP BY mint)
+SELECT cls, (c.mint != '') AS has_create, count() mints, sum(hit) hits, sum(bundle) scans, round(sum(bb)/1e9,1) scan_gb, sum(probe) probes, round(sum(pb)/1e9,1) probe_gb
+FROM per LEFT JOIN (SELECT DISTINCT mint FROM pulse.creates WHERE mint IN (SELECT mint FROM per)) AS c ON c.mint = per.mint
+GROUP BY cls, has_create ORDER BY cls, has_create
+-- output:
+    ┌─cls─┬─has_create─┬─mints─┬──hits─┬─scans─┬─scan_gb─┬─probes─┬─probe_gb─┐
+ 1. │ A   │          0 │  1007 │  3057 │  2918 │   268.3 │      2 │      1.9 │
+ 2. │ A   │          1 │  1322 │  5386 │  5095 │   678.1 │      3 │      2.8 │
+ 3. │ B   │          0 │   881 │   881 │   837 │    78.2 │      5 │      5.1 │
+ 4. │ B   │          1 │ 10596 │ 10596 │ 10472 │  1263.1 │      6 │      5.9 │
+ 5. │ C   │          0 │  3070 │     0 │  1112 │    88.1 │   1939 │   1842.7 │
+ 6. │ C   │          1 │    60 │     0 │    44 │     4.1 │     16 │     15.1 │
+ 7. │ D   │          0 │  1493 │     0 │  4383 │   345.5 │    187 │    179.6 │
+ 8. │ D   │          1 │     5 │     0 │    15 │     1.1 │      4 │      3.8 │
+ 9. │ E   │          0 │   117 │   329 │   328 │    32.3 │    122 │    115.7 │
+10. │ E   │          1 │     2 │     3 │     3 │     0.2 │      2 │        2 │
+11. │ F   │          1 │    68 │     0 │    41 │     3.9 │      0 │        0 │
+    └─────┴────────────┴───────┴───────┴───────┴─────────┴────────┴──────────┘
+

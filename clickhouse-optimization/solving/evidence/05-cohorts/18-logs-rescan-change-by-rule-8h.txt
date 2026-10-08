@@ -1,0 +1,12 @@
+# source: same pod, --since=8h (pod log retained from 2026-10-08T15:56:56Z, ~2.75 h); raw lines in 18a-raw-cohort-log-lines.txt; parsed by 18-pair2.py. Rule: sniper_set "applied" = stored row stamped with the running window (2); "rederived" = stored under another window (5 or unknown 0); counts compare the stored row bundler count (restore line) with the launch-era scan count (settle line)
+('applied', 'v2', 'restore#1', 'scan<stored') 270
+('applied', 'v2', 'restore#1', 'scan==stored') 463
+('applied', 'v2', 'restore#1', 'scan>stored') 1
+('rederived', 'legacy', 'restore#1', 'scan<stored') 8
+('rederived', 'legacy', 'restore#1', 'scan==stored') 107
+('rederived', 'legacy', 'restore#1', 'scan>stored') 161
+('rederived', 'v2', 'restore#1', 'scan<stored') 96
+('rederived', 'v2', 'restore#1', 'scan==stored') 432
+('rederived', 'v2', 'restore#1', 'scan>stored') 142
+restores with no settle line: {'restore#1': 420, 'restore#2+': 27}
+distinct restored mints 2127 restores 2154

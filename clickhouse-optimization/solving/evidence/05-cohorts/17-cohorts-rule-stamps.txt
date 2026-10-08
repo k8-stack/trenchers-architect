@@ -1,0 +1,37 @@
+-- run 2026-10-08T18:42:55Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT sniper_window, anchored, count() FROM pulse.cohorts GROUP BY sniper_window, anchored
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    13 │ 4814480 │   678 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-08T18:42:56Z prod clickhouse-0 --readonly 1
+SELECT sniper_window, anchored, count() AS row_versions, uniqExact(mint) AS mints, min(updated_at) AS oldest, max(updated_at) AS newest FROM pulse.cohorts GROUP BY sniper_window, anchored ORDER BY sniper_window, anchored
+-- output:
+   ┌─sniper_window─┬─anchored─┬─row_versions─┬───mints─┬──────────────────oldest─┬──────────────────newest─┐
+1. │             0 │        0 │           31 │      22 │ 2026-10-05 09:29:47.516 │ 2026-10-08 17:27:20.018 │
+2. │             0 │        1 │      3057854 │ 3051004 │ 2026-06-12 19:22:31.007 │ 2026-09-08 07:22:44.854 │
+3. │             0 │        2 │       867895 │  853914 │ 2026-09-08 07:23:50.131 │ 2026-10-08 18:24:57.050 │
+4. │             2 │        0 │           52 │      28 │ 2026-10-05 13:10:21.918 │ 2026-10-08 17:40:27.331 │
+5. │             2 │        2 │       276835 │  268723 │ 2026-10-05 08:24:11.009 │ 2026-10-08 18:42:52.186 │
+6. │             5 │        0 │            4 │       4 │ 2026-10-05 13:06:20.325 │ 2026-10-08 09:00:32.231 │
+7. │             5 │        2 │       611809 │  608589 │ 2026-09-25 13:12:46.316 │ 2026-10-08 18:22:02.413 │
+   └───────────────┴──────────┴──────────────┴─────────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-08T18:42:59Z prod clickhouse-0 --readonly 1
+SELECT toDate(updated_at) AS d, count() AS rows_written, uniqExact(mint) AS mints FROM pulse.cohorts WHERE updated_at >= '2026-09-28' GROUP BY d ORDER BY d
+-- output:
+    ┌──────────d─┬─rows_written─┬─mints─┐
+ 1. │ 2026-09-28 │        57366 │ 57366 │
+ 2. │ 2026-09-29 │        62014 │ 62014 │
+ 3. │ 2026-09-30 │        68676 │ 68676 │
+ 4. │ 2026-10-01 │        70545 │ 70545 │
+ 5. │ 2026-10-02 │        65538 │ 65538 │
+ 6. │ 2026-10-03 │        68668 │ 68668 │
+ 7. │ 2026-10-04 │        67662 │ 67662 │
+ 8. │ 2026-10-05 │        76061 │ 76061 │
+ 9. │ 2026-10-06 │        84371 │ 84371 │
+10. │ 2026-10-07 │        83399 │ 82837 │
+11. │ 2026-10-08 │        61859 │ 59783 │
+    └────────────┴──────────────┴───────┘
+

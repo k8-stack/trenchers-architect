@@ -1,0 +1,12 @@
+-- run 2026-10-08T18:39:42Z prod clickhouse-0 --readonly 1
+SELECT cls, count() mints, sum(hit) hits, sum(miss) misses, sum(bundle) bundle_scans, round(sum(bgb),1) bundle_gb, sum(buys) buys_scans, sum(probe) raw_birth_probes, round(sum(pgb),1) probe_gb FROM (SELECT mint, countIf(h=5746543909704258593 AND result_rows>0) hit, countIf(h=5746543909704258593 AND result_rows=0) miss, countIf(h=11105056517820972097) bundle, sumIf(read_bytes,h=11105056517820972097)/1e9 bgb, countIf(h=7829940261182563815) buys, countIf(h=2047730818414740887) probe, sumIf(read_bytes,h=2047730818414740887)/1e9 pgb, multiIf(hit>=2 AND miss=0,'A hit>=2 (settled row re-restored)', hit=1 AND miss=0,'B hit=1', hit=0 AND miss=1,'C miss=1', hit=0 AND miss>=2,'D miss>=2 (never settles)', hit>0 AND miss>0,'E miss then hit (settled today)','F no readback') cls FROM (SELECT extract(query, 'mint = \'([^\']+)\'') mint, normalized_query_hash h, result_rows, read_bytes FROM system.query_log WHERE event_date = '2026-10-07' AND event_time >= '2026-10-07 00:00:00' AND event_time < '2026-10-08 00:00:00' AND query_kind='Select' AND type='QueryFinish' AND (log_comment LIKE 'shape=cohort_backfill %' OR log_comment LIKE 'shape=cohort_birth %')) GROUP BY mint) GROUP BY cls ORDER BY cls
+-- output:
+   ┌─cls────────────────────────────────┬─mints─┬──hits─┬─misses─┬─bundle_scans─┬─bundle_gb─┬─buys_scans─┬─raw_birth_probes─┬─probe_gb─┐
+1. │ A hit>=2 (settled row re-restored) │  2329 │  8443 │      0 │         8013 │     946.3 │       8408 │                5 │      4.7 │
+2. │ B hit=1                            │ 11477 │ 11477 │      0 │        11309 │    1341.3 │      11482 │               11 │     10.9 │
+3. │ C miss=1                           │  3130 │     0 │   3130 │         1156 │      92.2 │       1179 │             1955 │   1857.8 │
+4. │ D miss>=2 (never settles)          │  1498 │     0 │   4720 │         4398 │     346.6 │       4498 │              191 │    183.4 │
+5. │ E miss then hit (settled today)    │   119 │   332 │    125 │          331 │      32.5 │        333 │              124 │    117.7 │
+6. │ F no readback                      │    68 │     0 │      0 │           41 │       3.9 │         42 │                0 │        0 │
+   └────────────────────────────────────┴───────┴───────┴────────┴──────────────┴───────────┴────────────┴──────────────────┴──────────┘
+
