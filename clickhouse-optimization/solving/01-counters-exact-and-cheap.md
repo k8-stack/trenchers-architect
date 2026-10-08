@@ -338,6 +338,8 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
 
 **Fixes in PR st#3245 (`fix/counters-prod-followups` → `dev`)**, task CI green (run 37769869735): budget before verify + reconcile cells skip the pre-verify + evidence budget 600/h (`fa0e647ba`); persisted MV coverage start + seed (`b2c81c669`); prod manifest `CH_MINT_DAILY_REPAIR_EVIDENCE_PER_HOUR=600`, `CH_MINT_DAILY_MV_SINCE=20260813` (`c1a310971`). Seed proof (MEASURED, read-only): prod `pulse.mint_daily_backfill_ledger` has every day 20260801..20260813 with no gap; cutover 20260807; so floor = 0.
 
+**st#3245 merged into `dev` 2026-10-08 11:58 UTC** (merge `5aa108b3c`, head `33bb57272`, merged by Anand by accident before the last Greptile pass; content is correct). Greptile 4/5 at merge: P1 (old seed could apply to a re-created view) and P0 (st-common doc) were fixed in `33bb57272`; the only remaining finding was the PR description's old seed format, corrected after merge. Task CI on `33bb57272` green (run 37772671945). Prod seed is now view-bound: `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-f606-4a61-a6ad-5ea42071e769`. Next: `dev` → `main` promotion (Anand), `deploy-frankfurt`, then checks I1-M28 / I1-M29; the kubectl-diff check stays red until then because of the stopgap drift.
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
