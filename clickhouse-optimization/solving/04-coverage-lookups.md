@@ -592,3 +592,14 @@ Dropped from the 10-07 plan: M1 (in-memory coverage map) is not needed once R3 r
 New unknowns: U10 whether the live path hands a trade to the writer before the card/visible set shows the token (if not, the card guard in R2 covers it; X4 checks it); U11 whether a mint-scoped barrier can see rows held by the confirmation gate at `d40111e62` (read `slot_gate.rs`).
 
 Expected (ESTIMATE): ~9.4 TB/day → ~1.1 TB after R1-R4 (rollup arm 0.99 TB still on today's layout) → ~0.2 TB after R5; kills ~500 → ~0.
+
+### 13.1 Build status (Anand 2026-10-08: "approving, do this end to end")
+
+| Part | State |
+|---|---|
+| R1 floor fix | **Already built by issue 1's session:** st#3245 (`fix/counters-prod-followups`) MERGED into dev 2026-10-08 11:58:46Z. New module `mint_daily_mv_since.rs` persists the MV coverage start in the 0094 ledger (`~mint_daily_mv_since`), never moved by a same-cutover `MODIFY QUERY`; prod manifest seeds `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-f606-4a61-a6ad-5ea42071e769`. Verified (MEASURED 10-08): the uuid equals prod `system.tables.uuid` of `pulse.mint_daily_mv`; the backfill ledger holds every day through 20260813, so `zero_floor_day(20260807, 20260813, ledger)` = 0, i.e. the true floor. Not in production until dev → main promotion and deploy (Anand). Issue 4 does not rebuild it. |
+| R2 exact zero from the rollup | building (agent), branch `feat/coverage-zero-exact` off dev |
+| R3 one verdict + watched rooms only | building (agent), branch `fix/coverage-status-one-verdict` off dev |
+| R4 pool check gate + back-off | building (agent), branch `fix/coverage-pool-probe-gate` off dev |
+| R5 rollup layout | schema step (issue 1 §5.4), not built here |
+| R6 card min/max slot | after issue 1 part C is healthy in prod |
