@@ -340,7 +340,7 @@ Baselines (MEASURED, standard window 10-06 07:00 → 10-07 07:00, `01-…`, `16-
 
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
-| I4-M01 | R1: floor back to 0 | log line of the zero floor / `ch_raw_read_total{shape="coverage",bound="zero_confirm"}` vs `by_design`; card `st_indexer_card_counters_parked{reason="uncovered_history"}` | zero_confirm back to ~1,000/h, by_design ≤ ~10/h; uncovered_history parked falls to ~0 within the park expiry | 1 h and 24 h after the deploy carrying st#3245 | WAITING | |
+| I4-M01 | R1: floor back to 0 (needs st#3245 + #3254 + #3256; seed uuid re-checked = prod 2026-10-09) | log line of the zero floor / `ch_raw_read_total{shape="coverage",bound="zero_confirm"}` vs `by_design`; card `st_indexer_card_counters_parked{reason="uncovered_history"}` | zero_confirm back to ~1,000/h, by_design ≤ ~10/h; uncovered_history parked falls to ~0 within the park expiry | 1 h and 24 h after the deploy carrying st#3245 | WAITING | |
 | I4-M02 | R1: a later `MODIFY QUERY` no longer moves the floor | after the next deploy that runs 0027/0141: same metrics as M01 | no drop of zero_confirm across the boot | next such deploy | WAITING | |
 | I4-M03 | R2 shadow is exact | `st_indexer_zero_exact_shadow_total{outcome}`, `st_indexer_zero_exact_card_conflict_total` | 7 days with `disagree` = 0 and `card_conflict` = 0, including one rollout | `CH_ZERO_EXACT=shadow` after M01 passes | WAITING | |
 | I4-M04 | R2 on: raw scans gone | query_log hashes 6421796252461947740 and 2047730818414740887; `st_indexer_zero_exact_raw_avoided_total` | unfloored probe ≤ ~50/day, cohort birth ≤ ~100/day; coverage rows with have_from=0 but trades present: 0 (bounded daily check) | 24 h after `on` | WAITING | |
@@ -357,7 +357,7 @@ Deferred:
 | I4-T02 | Decision 5 (quote-asset deep history): live-only → delete the pool walk and probe (pool reads to 0); deep → own slot and credit budget | Anand | DEFERRED |
 | I4-T03 | R5 `mint_daily` layout (no month partitions, small granules), shared with issue 1 §5.4: rollup coverage arm 0.99 TB → ~0.05 TB | schema step 5 | DEFERRED |
 | I4-T04 | R6 card carries min/max slot so deploys do not re-probe every token | issue 1 part C healthy in prod | DEFERRED |
-| I4-T05 | `scripts/ci/task-ci.sh clean cov-zero`, `clean cov-status`, `clean cov-pool` | each PR merged | WAITING |
+| I4-T05 | `scripts/ci/task-ci.sh clean cov-zero`, `clean cov-status`, `clean cov-pool` (+ `cov-seed`, `cov-seed-log`) | each PR merged | DONE 2026-10-09, all five deleted |
 | I4-T06 | Remove unused clone `/home/anand/TrenchersAI/st-wt-coverage` (rm refused by the safety check; Anand) | any time | DEFERRED |
 | I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | WAITING |
 
