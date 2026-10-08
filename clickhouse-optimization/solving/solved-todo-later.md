@@ -321,6 +321,44 @@ Baselines measured before any of this shipped (issue 2 §2, §5, evidence `02-gl
 
 ---
 
+## Issue 4 · Coverage and completeness lookups (TRE-6190)
+
+PRs (all into dev, all flags default off, none merged as of 2026-10-08): R1 floor fix st#3245 (issue 1's session, MERGED to dev 11:58Z; prod seed `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-…`), R2 exact zero st#3250 (`CH_ZERO_EXACT=off|shadow|on`), R3 one verdict + watched rooms st#3251 (`ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `ST_STATUS_VIEWED_REREAD_SECS`), R4 pool probe gate st#3248 (`TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`). Issue file: `04-coverage-lookups.md` §13; evidence `evidence/04-coverage/`.
+
+Baselines (MEASURED, standard window 10-06 07:00 → 10-07 07:00, `01-…`, `16-…`; and 10-08 after the D1 re-trigger, `33-…`):
+
+| Baseline | Value |
+|---|---|
+| Coverage family total | ~449,000 calls, ~9.4 TB, ~504 killed / day |
+| Pool probe | 1,503 calls, 4.09 TB, 495 killed |
+| Unfloored mint probe / cohort birth scan | 1,363 calls 1.29 TB / 2,325 calls 2.20 TB |
+| Floored zero-confirm | 33,053 calls, ~0 TB |
+| `terminal_completeness` | 271,837 calls, 0.73 TB; status frames 163 k/day |
+| After the 10-08 10:13 D1 re-trigger | zero-confirm 0/h, unfloored 297/h; exact cards 396,728 parked `uncovered_history`, 1,372 ready |
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I4-M01 | R1: floor back to 0 | log line of the zero floor / `ch_raw_read_total{shape="coverage",bound="zero_confirm"}` vs `by_design`; card `st_indexer_card_counters_parked{reason="uncovered_history"}` | zero_confirm back to ~1,000/h, by_design ≤ ~10/h; uncovered_history parked falls to ~0 within the park expiry | 1 h and 24 h after the deploy carrying st#3245 | WAITING | |
+| I4-M02 | R1: a later `MODIFY QUERY` no longer moves the floor | after the next deploy that runs 0027/0141: same metrics as M01 | no drop of zero_confirm across the boot | next such deploy | WAITING | |
+| I4-M03 | R2 shadow is exact | `st_indexer_zero_exact_shadow_total{outcome}`, `st_indexer_zero_exact_card_conflict_total` | 7 days with `disagree` = 0 and `card_conflict` = 0, including one rollout | `CH_ZERO_EXACT=shadow` after M01 passes | WAITING | |
+| I4-M04 | R2 on: raw scans gone | query_log hashes 6421796252461947740 and 2047730818414740887; `st_indexer_zero_exact_raw_avoided_total` | unfloored probe ≤ ~50/day, cohort birth ≤ ~100/day; coverage rows with have_from=0 but trades present: 0 (bounded daily check) | 24 h after `on` | WAITING | |
+| I4-M05 | R3 D2 size before switching | `st_indexer_status_adoption_disagreements_total{push,http}` with flags off | measured (any value), recorded as the baseline | 24 h after st#3251 deploys | WAITING | |
+| I4-M06 | R3 on: reads and frames fall, badge right | `terminal_completeness` calls/day; `st_indexer_status_lane_reads_total{room}`; `_skipped_unviewed_total`; disagreements after ONE_VERDICT on | completeness ≲ a few thousand/day; disagreements 0; `/status` answers unchanged | 24 h after each flag | WAITING | |
+| I4-M07 | R4 U2 answered | `st_indexer_trade_backfill_pool_walk_slot_busy_total{decided="read"}` with flags off | measured; expected ≈ PoolWalk decisions, `walk_pool_address` still 0 | 24 h after st#3248 deploys | WAITING | |
+| I4-M08 | R4 on: pool probe falls, decisions unchanged | query_log hash 609493496697812899; `_pool_probe_skipped_total{reason}`; `walk_requested`, `walk_held_*` | pool probe ≲ ~314 calls, ≲ ~0.9 TB, kills ≲ ~50/day; walk outcome counters unchanged | 24 h after both flags on | WAITING | |
+
+Deferred:
+
+| ID | What | Trigger | Status |
+|---|---|---|---|
+| I4-T01 | On R2 `Pending`, skip the cohort RPC oldest-walk for that mint and retry next round (today it may spend Helius credits, same as a racing `None` today) | after M03 shows how often `Pending` happens | DEFERRED |
+| I4-T02 | Decision 5 (quote-asset deep history): live-only → delete the pool walk and probe (pool reads to 0); deep → own slot and credit budget | Anand | DEFERRED |
+| I4-T03 | R5 `mint_daily` layout (no month partitions, small granules), shared with issue 1 §5.4: rollup coverage arm 0.99 TB → ~0.05 TB | schema step 5 | DEFERRED |
+| I4-T04 | R6 card carries min/max slot so deploys do not re-probe every token | issue 1 part C healthy in prod | DEFERRED |
+| I4-T05 | `scripts/ci/task-ci.sh clean cov-zero`, `clean cov-status`, `clean cov-pool` | each PR merged | WAITING |
+| I4-T06 | Remove unused clone `/home/anand/TrenchersAI/st-wt-coverage` (rm refused by the safety check; Anand) | any time | DEFERRED |
+| I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | WAITING |
+
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).
