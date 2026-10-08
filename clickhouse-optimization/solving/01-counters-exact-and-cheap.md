@@ -340,6 +340,8 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
 
 **st#3245 merged into `dev` 2026-10-08 11:58 UTC** (merge `5aa108b3c`, head `33bb57272`, merged by Anand by accident before the last Greptile pass; content is correct). Greptile 4/5 at merge: P1 (old seed could apply to a re-created view) and P0 (st-common doc) were fixed in `33bb57272`; the only remaining finding was the PR description's old seed format, corrected after merge. Task CI on `33bb57272` green (run 37772671945). Prod seed is now view-bound: `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-f606-4a61-a6ad-5ea42071e769`. Next: `dev` → `main` promotion (Anand), `deploy-frankfurt`, then checks I1-M28 / I1-M29; the kubectl-diff check stays red until then because of the stopgap drift.
 
+**Promotion review (st#3249, dev → main, 2026-10-08):** Greptile raised two P1 findings in #3245 code, both valid: (1) the coverage seed never ran when the schema fingerprint matched (Verify-accepted boot skips both `note_boot` calls), so prod cards would have stayed parked; (2) the new evidence repair budget (default 600) bypassed `CH_MINT_DAILY_REPAIR_PER_HOUR=0` (verify-only). Fixed in `f2086b348` (task CI run 37825141102 green), **PR st#3255 into `dev`**. #3249 must not go to `main` before #3255 is in `dev`. #3249's other two findings (GLOBAL_FEES_EXACT frontend merge; wallet-tracker limit and promotion description) are not issue 1 and were left alone.
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
