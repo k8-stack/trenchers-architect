@@ -325,6 +325,8 @@ Baselines measured before any of this shipped (issue 2 §2, §5, evidence `02-gl
 
 PRs (all into dev, all flags default off, none merged as of 2026-10-08): R1 floor fix st#3245 (issue 1's session, MERGED to dev 11:58Z; prod seed `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-…`), R2 exact zero st#3250 (`CH_ZERO_EXACT=off|shadow|on`), R3 one verdict + watched rooms st#3251 (`ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `ST_STATUS_VIEWED_REREAD_SECS`), R4 pool probe gate st#3248 (`TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`). Issue file: `04-coverage-lookups.md` §13; evidence `evidence/04-coverage/`.
 
+**Flags in the manifests (Anand 2026-10-08, pushed to the PRs):** prod and staging st-indexerd: `CH_ZERO_EXACT=shadow` (#3250), `ST_STATUS_ONE_VERDICT=1` + `ST_STATUS_VIEWED_ONLY=1` (#3251), `TRADE_BACKFILL_POOL_PROBE_GATE=1` + `TRADE_BACKFILL_POOL_PROBE_BACKOFF=1` (#3248). They switch on with the deploy that carries each PR; write that date into each check's When column. `CH_ZERO_EXACT=on` stays its own PR after I4-M03 passes.
+
 Baselines (MEASURED, standard window 10-06 07:00 → 10-07 07:00, `01-…`, `16-…`; and 10-08 after the D1 re-trigger, `33-…`):
 
 | Baseline | Value |
@@ -342,7 +344,7 @@ Baselines (MEASURED, standard window 10-06 07:00 → 10-07 07:00, `01-…`, `16-
 | I4-M02 | R1: a later `MODIFY QUERY` no longer moves the floor | after the next deploy that runs 0027/0141: same metrics as M01 | no drop of zero_confirm across the boot | next such deploy | WAITING | |
 | I4-M03 | R2 shadow is exact | `st_indexer_zero_exact_shadow_total{outcome}`, `st_indexer_zero_exact_card_conflict_total` | 7 days with `disagree` = 0 and `card_conflict` = 0, including one rollout | `CH_ZERO_EXACT=shadow` after M01 passes | WAITING | |
 | I4-M04 | R2 on: raw scans gone | query_log hashes 6421796252461947740 and 2047730818414740887; `st_indexer_zero_exact_raw_avoided_total` | unfloored probe ≤ ~50/day, cohort birth ≤ ~100/day; coverage rows with have_from=0 but trades present: 0 (bounded daily check) | 24 h after `on` | WAITING | |
-| I4-M05 | R3 D2 size before switching | `st_indexer_status_adoption_disagreements_total{push,http}` with flags off | measured (any value), recorded as the baseline | 24 h after st#3251 deploys | WAITING | |
+| I4-M05 | R3 D2 size before switching | `st_indexer_status_adoption_disagreements_total{push,http}` with flags off | measured (any value), recorded as the baseline | n/a | DEFERRED | not measurable: Anand 2026-10-08 put both R3 flags on in the PR manifests, so they go live with the deploy |
 | I4-M06 | R3 on: reads and frames fall, badge right | `terminal_completeness` calls/day; `st_indexer_status_lane_reads_total{room}`; `_skipped_unviewed_total`; disagreements after ONE_VERDICT on | completeness ≲ a few thousand/day; disagreements 0; `/status` answers unchanged | 24 h after each flag | WAITING | |
 | I4-M07 | R4 U2 answered | `st_indexer_trade_backfill_pool_walk_slot_busy_total{decided="read"}` with flags off | measured; expected ≈ PoolWalk decisions, `walk_pool_address` still 0 | 24 h after st#3248 deploys | WAITING | |
 | I4-M08 | R4 on: pool probe falls, decisions unchanged | query_log hash 609493496697812899; `_pool_probe_skipped_total{reason}`; `walk_requested`, `walk_held_*` | pool probe ≲ ~314 calls, ≲ ~0.9 TB, kills ≲ ~50/day; walk outcome counters unchanged | 24 h after both flags on | WAITING | |
