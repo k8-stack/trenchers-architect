@@ -69,7 +69,7 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 | `solving/01-…`, `02-…`, `03-…` | **the issues being solved**: one self-contained file each, evidence in `solving/evidence/0N-*/`; read the one you work on in full |
 | `redesign/R1-R2-counters-and-fees.md` | (superseded for counters by solving/01, for fees by solving/02) counters and Global Fees Paid: current architecture, why it costs ~36 TB/day, proposed state model, verification, physical organization, queries, benchmark plan B1 to B6 |
 | `redesign/R3-R4-fee-state-and-bots.md` | existing fee values and the bot fee floor: transition, corrections, restart behaviour, bot wire and gate rule, B7 to B9 |
-| `solving/` | one self-contained file per issue being solved; issue 1 = `solving/01-counters-exact-and-cheap.md` (Linear TRE-6074); issue 2 = `solving/02-global-fees-paid.md` (Linear TRE-6078); issue 3 = `solving/03-phantom-forked-trades.md` (Linear TRE-6086); issue 4 = `solving/04-coverage-lookups.md` (Linear TRE-6190) |
+| `solving/` | one self-contained file per issue being solved; issue 1 = `solving/01-counters-exact-and-cheap.md` (Linear TRE-6074); issue 2 = `solving/02-global-fees-paid.md` (Linear TRE-6078); issue 3 = `solving/03-phantom-forked-trades.md` (Linear TRE-6086); issue 4 = `solving/04-coverage-lookups.md` (Linear TRE-6190); issue 5 = `solving/05-launch-cohorts-and-dev-ratio.md` (Linear TRE-6288) |
 | `redesign/BACKLOG.md` | approved but deferred units (U1 gate outcome metric, U2 build check) with what is already known |
 | `LEDGER.md` | one row per unit or step, with status and headline numbers |
 | `HAND-STEPS.md` | what only Anand can do, open and done |
@@ -94,6 +94,7 @@ Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/da
 | 2 | Global Fees Paid: exact, durable, correctable, safe for bots (`exec_fee` 7.75 TB/day) | `solving/02-global-fees-paid.md` | TRE-6078 | Researched, not started. Parts depend on issue 1 (§7 of the file) |
 | 3 | Phantom and forked-chain trades stored and counted | `solving/03-phantom-forked-trades.md` | TRE-6086 (urgent) | Planned, phases 0 to 6; not started. Its core (the confirmation gate) is issue 1 part A |
 | 4 | Coverage and completeness lookups (~9.4 TB/day, ~500 kills) | `solving/04-coverage-lookups.md` | TRE-6190 | Researched, phases 0 to 5; not started. Only product question: Decision 5 (skipped) |
+| 5 | Launch cohorts and dev ratio (~7.67 TB/day) | `solving/05-launch-cohorts-and-dev-ratio.md` | TRE-6288 | Researched, phases 0 to 5; not started. No new product decisions (Decisions 12 and 13 cover it) |
 
 Headline numbers:
 - **Issue 1:** `counters_rebuild` 22.8 TB/day (32 % of reads), ~2,200 kills/day, 570 unrepaired disagreements/day.
