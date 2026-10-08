@@ -325,7 +325,7 @@ Baselines measured before any of this shipped (issue 2 §2, §5, evidence `02-gl
 
 PRs (all into dev, all flags default off, none merged as of 2026-10-08): R1 floor fix st#3245 (issue 1's session, MERGED to dev 11:58Z; prod seed `CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-…`), R2 exact zero st#3250 (`CH_ZERO_EXACT=off|shadow|on`), R3 one verdict + watched rooms st#3251 (`ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `ST_STATUS_VIEWED_REREAD_SECS`), R4 pool probe gate st#3248 (`TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`). Issue file: `04-coverage-lookups.md` §13; evidence `evidence/04-coverage/`.
 
-**Flags in the manifests (Anand 2026-10-08, pushed to the PRs):** prod and staging st-indexerd: `CH_ZERO_EXACT=shadow` (#3250), `ST_STATUS_ONE_VERDICT=1` + `ST_STATUS_VIEWED_ONLY=1` (#3251), `TRADE_BACKFILL_POOL_PROBE_GATE=1` + `TRADE_BACKFILL_POOL_PROBE_BACKOFF=1` (#3248). They switch on with the deploy that carries each PR; write that date into each check's When column. `CH_ZERO_EXACT=on` stays its own PR after I4-M03 passes.
+**Flags in the manifests (Anand 2026-10-08; #3248/#3250/#3251 merged to dev 17:58Z flag-off, flags in st#3253):** prod and staging st-indexerd: `CH_ZERO_EXACT=shadow` (#3250), `ST_STATUS_ONE_VERDICT=1` + `ST_STATUS_VIEWED_ONLY=1` (#3251), `TRADE_BACKFILL_POOL_PROBE_GATE=1` + `TRADE_BACKFILL_POOL_PROBE_BACKOFF=1` (#3248). They switch on with the deploy that carries each PR; write that date into each check's When column. `CH_ZERO_EXACT=on` stays its own PR after I4-M03 passes.
 
 Baselines (MEASURED, standard window 10-06 07:00 → 10-07 07:00, `01-…`, `16-…`; and 10-08 after the D1 re-trigger, `33-…`):
 
