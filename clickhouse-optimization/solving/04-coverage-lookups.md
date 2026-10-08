@@ -611,3 +611,8 @@ Expected (ESTIMATE): ~9.4 TB/day → ~1.1 TB after R1-R4 (rollup arm 0.99 TB sti
 **Flags (Anand 2026-10-08):** added to the three PRs' prod and staging manifests: `CH_ZERO_EXACT=shadow` (#3250 head `0b257a6da`), R3 both `1` (#3251), R4 both `1` (#3248). Anand chose shadow-first for the zero gate.
 
 **2026-10-08 ~18:00Z:** st#3248, #3250, #3251 MERGED into dev (17:57-17:58Z, by Anand's account) at their pre-flag heads, flags default off. The flag commits were pushed seconds later and missed the merge, so they moved to **st#3253** (`feat/coverage-flags-on`, config + doc only): `CH_ZERO_EXACT=shadow`, R3 and R4 flags `1`, prod and staging.
+
+**2026-10-08/09, promotion st#3249 review (MEASURED from the PR):** three unresolved Greptile threads.
+- **Ours (R1):** P1 "Coverage seed never runs" (`persistence/clickhouse.rs:12670`): when the schema fingerprint matches, `CH_SCHEMA_FINGERPRINT_SKIP` accepts a Verify pass without Execute, both `mint_daily_mv_since::note_boot` calls are skipped, so the `CH_MINT_DAILY_MV_SINCE` seed is never applied and the floor stays at the moved metadata day. This would leave production parked after the promotion. Fix being built: branch `fix/mv-since-seed-on-verify` off dev.
+- **Not ours:** P1 "Disabled repairs start writing" (`rollup_repair.rs:2604`, issue 1's repair budget from #3245) and P0 "Changes lack stated requirements" (the promotion description table). Left to their owners.
+- Failing CI on #3249: one test, `terminal::memory_tail::tests::should_serve_the_birth_bar_of_a_mint_created_in_the_first_noted_second` (2 vs 3); none of #3248/#3250/#3251 touched memory_tail; not ours. `kubectl diff` reports the same 8 drifted manifests on #3249 and on our #3253: dev ahead of the cluster, pre-existing.
