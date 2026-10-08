@@ -39,6 +39,7 @@ Windows: **full day 2026-10-07 00:00 → 10-08 00:00 UTC** (image `f123c8b45`, n
 | `22-bundle-scan-window-class-1007.txt` | bundle scans whose window was capped at 27,000 slots vs ended at graduation |
 | `23-creates-graduations-lookups-1007.txt` | the create-anchor and graduation point reads (cohort part included) |
 | `30-code-references.txt` | every code line cited for the cohort arms, at `d40111e62`; diff vs `origin/dev` |
+| `31-state-check-1008-1905Z.txt` | review state check: deployed image, PR states (st#3249 open, `CH_ZERO_EXACT` not in prod), U14 answered (leader-only lanes), issue 3's 10-09 decision |
 
 ## Dev arms (`dev-*`, fork agent, verified by the parent against `02-…`)
 

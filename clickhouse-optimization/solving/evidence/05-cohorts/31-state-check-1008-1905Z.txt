@@ -1,0 +1,33 @@
+# State check before the issue 5 review, 2026-10-08 19:05Z (read-only)
+
+## Deployed images (kubectl --context franktrench-production-admin -n trenchers get deploy <d> -o jsonpath=...image)
+st-indexerd ghcr.io/trenchersai/solana-terminal/st-indexerd:d40111e62a80002ed62f13f0e42f938dd0f9ee1f
+st-api      ghcr.io/trenchersai/solana-terminal/st-api:d40111e62a80002ed62f13f0e42f938dd0f9ee1f
+st-botd     ghcr.io/trenchersai/solana-terminal/st-botd:d40111e62a80002ed62f13f0e42f938dd0f9ee1f
+pod st-indexerd-66fb458b94-lwlxl started 2026-10-08T11:11:57Z, restarts 0
+-> unchanged since the research; code citations at d40111e62 stand.
+
+## PRs (gh pr view)
+3249 OPEN   main<-dev  (promotion; carries issue 4 R1 seed, R2 CH_ZERO_EXACT, flags #3253)
+3250 MERGED 2026-10-08T17:58:01Z dev  (R2 exact zero, default off)
+3253 MERGED 2026-10-08T18:47:57Z dev  (CH_ZERO_EXACT=shadow in prod/staging manifests)
+3245 MERGED 2026-10-08T11:58:46Z dev  (R1 floor seed)
+3237 MERGED 2026-10-08T10:00:07Z main (the deployed d40111e62)
+origin/main head d40111e62
+-> CH_ZERO_EXACT is NOT in production yet; its 7-day shadow has not started.
+
+## U14: is the dev ratio reconciler leader-only?  ANSWERED (MEASURED, code at d40111e62)
+crates/st-indexer/src/bin/st-indexerd.rs
+  :22765  "contending for leadership (active-passive HA)"
+  :22821  let handle = st_indexer::run_until_leader_with(lock_conn, cfg, ...)   <- blocks until this process holds the lock
+  :23157  "leadership lost; stepping down so the new leader is sole writer"  <- a deposed leader stops
+  :24905  st_indexer::start_dev_ratio_reconciler(...)   (after :22821)
+  :25890  st_indexer::start_cohort_backfill(...)        (after :22821)
+-> both lanes run on the leader only, and stop when it steps down. A per-creator dev map
+   (phase 1, option A) is therefore seeded by whichever process wins leadership, after takeover.
+
+## Issue 3 decisions 2026-10-09 (03-phantom-forked-trades.md, "Decisions 2026-10-09 (Anand)")
+- steps 5 (hourly correction, I3-T01) and 6 (history clean-up, I3-T02): NOT built by owner decision; leaks stay counted only.
+- step 7 (live retraction, I3-T03): building; holders (R5) later.
+-> phase 4 here can no longer wait for issue 3's history clean-up; historical phantom rows stay in
+   pulse.trades. See issue file §7 phase 4 and U15.

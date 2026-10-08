@@ -1,7 +1,7 @@
 # Issue 5 · Launch cohorts (snipers, bundlers, insiders) and the dev ratio
 **Linear:** [TRE-6288](https://linear.app/trenchersai/issue/TRE-6288) (related: TRE-6190, TRE-6086, TRE-6074) 
 
-**Status:** RESEARCH DONE 2026-10-08 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** RESEARCH DONE 2026-10-08 (read-only); reviewed 2026-10-08 19:05Z (state check `31-…`: image still `d40111e62`, promotion st#3249 still open, so `CH_ZERO_EXACT` is not in production; U14 answered; phase 4 adjusted for issue 3's 10-09 decision). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
 **Owner:** Anand · **Opened:** 2026-10-08
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/05-cohorts/`. Start at `evidence/05-cohorts/00-INDEX.md`, which lists every query, script, code line and source. §12 holds the rules for working on this issue.
 
@@ -378,9 +378,9 @@ Every behaviour change is behind its own flag, default off. Phases 1 and 2 can r
 
 ### Phase 4 · One-time re-derivation of old-rule rows (C2)
 
-**Change:** a bounded job, one trades day partition at a time, writing rule-current sealed rows that replace old sets (keeping `insiders` and live-tagged bundlers outside the scanned span). X2 first (one day, read-only on production within the 2 GB / 20 M row rule, compared with 200 current-rule rows of that day).
+**Change:** a bounded job, one trades day partition at a time, writing rule-current sealed rows that replace old sets (keeping `insiders` and live-tagged bundlers outside the scanned span). **Rows in slots the chain abandoned are excluded by the job itself** (PROPOSED, 2026-10-08 review): issue 3 will not clean history (steps 5-6 not built, 10-09), and before the gate (10-08) ~440-2,800 phantom rows a day were stored (issue 3 §7 phase 5, ESTIMATE), so a re-derivation over raw history could promote a phantom buyer to a member that today's union already carries. Per day the job asks the chain which slots in that day were skipped (`getBlocks` finalized, ~17 calls a day per issue 3's survey cost, ESTIMATE ~2,000 calls for ~120 days) and filters `slot NOT IN (skipped)`; no delete, no new table. X2 first (one day, read-only on production within the 2 GB / 20 M row rule, compared with 200 current-rule rows of that day; also counts how many old-rule members sat in skipped slots).
 **Proof:** rows by rule stamp: old-rule share falls from 94 % to ~0; bundle scans fall to first-time reconstructions only (~1,000-1,500 a day); spot checks equal.
-**Rollback:** the old rows stay as older versions until merge; the job is resumable per day. **Depends on:** phase 2 on; issue 3 step 6 (history cleanup of phantom and twin rows) ideally first, otherwise days are re-derived again after it (the hook covers this); P1 backups (`HAND-STEPS.md`) are not needed because no DDL runs, only inserts into an existing table.
+**Rollback:** the old rows stay as older versions until merge; the job is resumable per day. **Depends on:** phase 2 on. No longer on issue 3 step 6 (not built, 10-09); the skipped-slot filter above replaces that dependency. P1 backups (`HAND-STEPS.md`) are not needed because no DDL runs, only inserts into an existing table.
 
 ### Phase 5 · Bot: unknown never passes a cohort cap (Decision 12 point 5)
 
@@ -402,7 +402,7 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 |---|---|---|
 | 1 (counters, TRE-6074) | nothing blocking. Phase 1 copies part C's pattern (state from writer commits). Part B's daily reconcile repairs `mint_daily`, not trades, so it does not touch launch windows | part A/B/C live in prod since 10-08 (`d40111e62`); follow-ups st#3245 in dev |
 | 2 (fees, TRE-6078) | none; phase 5 follows the same unknown-handling rule as its bot fee gate (R4) | card st#3247 in dev |
-| 3 (phantoms, TRE-6086) | the confirmation gate is on in prod (`CH_CONFIRMED_GATE=1`, `_ALL=1`): ClickHouse rows, creates and graduations are confirmed, so re-derivations and the dev seed see no new phantoms. The live ledger tags cohorts before the writer (issue 4 U10), so a phantom fill can still put a member into a live-derived row; its removal belongs to issue 3 step 7 (I3-T03). Phase 4 should follow issue 3 step 6 (history cleanup) or re-derive the cleaned days again | gate live since 10-08; steps 5-8 deferred |
+| 3 (phantoms, TRE-6086) | the confirmation gate is on in prod (`CH_CONFIRMED_GATE=1`, `_ALL=1`): ClickHouse rows, creates and graduations are confirmed, so re-derivations and the dev seed see no new phantoms. The live ledger tags cohorts before the writer (issue 4 U10), so a phantom fill can still put a member into a live-derived row (U15); issue 3 step 7 (I3-T03, building) retracts fills from the book and card, holders later, cohort tags not in its scope. **Steps 5 and 6 (hourly correction, history clean-up) will not be built (Anand, 2026-10-09)**: historical phantom rows stay in `pulse.trades`, so phase 4 must exclude abandoned-slot rows itself (§7 phase 4) instead of waiting | gate live since 10-08; step 7 building; steps 5-6 not built; step 8 open |
 | 4 (coverage, TRE-6190) | R2 exact zero answers `cohort_birth` for anchored and unanchored tokens (phase 3 depends on it); R1 floor fix is its prerequisite. The cohort `have_from` and launch-probe reads stay issue 4's | #3245, #3250, #3253 merged into dev; promotion st#3249 OPEN; `CH_ZERO_EXACT=shadow` then `on` after 7 clean days |
 
 ---
@@ -446,7 +446,8 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 | U11 | How often a reloaded card shows a frozen held % that the bot treats as known | code read only | X5: lab frames of seen_create = 0 tokens whose sniper % stays constant while holders and trades change |
 | U12 | Dev cards showing too many tokens (identity) | not measurable from counters | sample 50 visible cards: card creator vs `pulse.creates` creator vs the on-chain curve creator |
 | U13 | How the 224,000 `cohort_backfill` Helius calls a day split (balance walks vs oldest walks for never-settling tokens) | lane total only (`19-…`) | add a method label, or count oldest-walk calls in phase 0 |
-| U14 | Whether the dev reconciler is leader-only | spawn position only | read the leader gate between `st-indexerd.rs:22562` and `:24905`; phase 1 handover test |
+| U14 | Whether the dev reconciler is leader-only | **ANSWERED 2026-10-08 (MEASURED, `31-…`): yes.** `run_until_leader_with` blocks at `st-indexerd.rs:22821` until the lock is held; `start_dev_ratio_reconciler` (`:24905`) and `start_cohort_backfill` (`:25890`) are spawned after it; a deposed leader steps down (`:23157`). The dev map is seeded by the process that wins leadership, after takeover | phase 1 handover test still checks a create committed in the drain window |
+| U15 | How many live-tagged cohort members come from fills in slots the chain later abandoned (the live ledger tags before the gate; I3-T03 retracts book and card, not cohort tags) | issue 3 prod 24 h to 10-09: 49 abandoned slots, 585 fake fills pushed (issue 3 §7 "Decisions 2026-10-09") | phase 0: count cohort tags (sniper / bundler) whose slot gets the gate's `Abandoned` verdict, by kind; if not ~0, the tag must wait for the slot's verdict or be undone on retraction |
 
 **Experiments:**
 - **X1:** U4 restart-in-era test on testing.
@@ -518,3 +519,4 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
   - **New:** bundlers are not a launch-window-only fact under the live rule (D6), so "replace" needs a re-derivation over the live rule's span.
   - **New:** dev lifetime still on (D9); RC17's root cause is the replacing `pulse.creates` key (D8); the non-birth list is frozen at 965 rows; unresolvable creators down to 435.
   - Plan in six phases (0-5); no new product decisions.
+- **2026-10-08 19:05Z review** (`31-…`): image still `d40111e62`; promotion st#3249 open, so issue 4's `CH_ZERO_EXACT` shadow has not started in production (phase 3 waits on its 7 clean days after the promotion). U14 answered (dev and cohort lanes are leader-only). Issue 3 decided 10-09 not to build steps 5-6, so phase 4 now filters skipped slots itself (`getBlocks` per day) instead of waiting for a history clean-up; new U15 (cohort tags from phantom fills).
