@@ -1,0 +1,21 @@
+Issue 2 · production verification 2026-10-08 (read-only). Prod st-indexerd image d40111e62 (main, PR #3237), pod start 10:10:31Z, 0 restarts.
+
+FLAGS on the live pod: GLOBAL_FEES_ROW_STAMP=1, GLOBAL_FEES_FOLD=1, GLOBAL_FEES_START_DAY=2026-09-18; CH_CONFIRMED_GATE=1 (+ issue 1/3 flags). GLOBAL_FEES_EXACT absent (card PR not shipped).
+SCHEMA (system.columns / system.tables): trades.fee_counted_lamports UInt64, fee_rule_version UInt8; mint_daily.gfee_lamports, gfee_unstamped_rows SimpleAggregateFunction(sum, UInt64); views mint_daily_gfee_mv, mint_daily_gfee_backfill_mv (10:13:05Z).
+
+STAMPING, last ~1,500 slots of 10-08 (EXPLAIN 86,798 rows): rule 1 counted>0 78,157 rows 35.825 SOL; rule 1 counted=0 596; unstamped 0.
+PROMETHEUS increase[1h] st_indexer_trade_fee_stamp_total: live stamped 359,087; gap_heal_replay stamped 36,561 + legacy 426; gap_heal_block_walk stamped 1,529; chain_catchup 2; seven_day_backfill 4; held_no_gate 0 and unstamped 0 on every lane. st_indexer_trade_fee_stamp_rule_mismatch 0.
+FOLD: days_total{folded} 20, {error} 0; last_day 20261007; pending_days 1; cells_total delta 1,747,750 / rewrite 190 / agree 55 / verify_mismatch 0; lamports_total 319,162,014,628,470.
+
+DAY 2026-10-01 TOTAL (mint_daily slot range 452119504..452442275, two half-day reads 8.64 M + 11.97 M rows, max_bytes_to_read 2 GB):
+  raw effective fee (rule SQL, no dedup) 6,911,550,675,582 + 15,055,896,760,008 = 21,967,447,435,590
+  rollup sum(gfee_lamports)                                                    = 21,967,447,435,590  EXACT
+  raw rows 20,604,188; rollup sum(trades) 20,604,109; raw zero-leg rows 1,015; rollup sum(gfee_unstamped_rows) 287
+
+UNSTAMPED GAP EXPLAINED (I2-T13):
+  per mint: 351 mint-halves with zero-leg rows vs 39 mints in rollup; the 303 missing mints are all "mixed" (stamped + zero rows), 724 zero rows.
+  copies of the 1,015 zero-leg keys (signature, event_index), two halves: keys 409 + 606; with a stamped copy 324 + 404 = 728, ALL at another slot (fork twins, issue 3 mechanism B); same-slot 0.
+  1,015 - 728 = 287 = rollup. The copy rule (unstamped only if every copy is) is right; the fee is counted once from the stamped copy, which is why the fee total is exact.
+  Read sizes (query_log): per-mint halves 567.94 MiB / 785.98 MiB; key reads and copy reads under the 2 GB cap.
+
+SIDE FINDING for issue 1/3 (not issue 2): rollup trades on 10-01 exceed raw distinct keys by far less than the 728 twin copies (raw rows - rollup trades = 79), so most twin copies of 10-01 are still counted twice in mint_daily.trades (historical twins; I3-T02 history clean-up / issue 1 reconcile of old days).
