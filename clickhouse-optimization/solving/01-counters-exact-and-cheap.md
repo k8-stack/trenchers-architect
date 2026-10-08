@@ -324,6 +324,16 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
   - The wash-detection tally `CountedTally` (`registry/mod.rs:3162-3176`) is off the wire and must never be rebuilt from `mint_daily` (pinned by tests).
   - **Consequence: one genuine product decision (P4) blocks part C only.** Exactness requires one definition for the displayed volume. Gross: exact and cheap now (`mint_daily` + switch the live PumpSwap increment to gross). Net: needs a new counted-notional column on `pulse.trades` and in `mint_daily`, exact only from the day it is written; older history stays gross or is marked tracked. A and B do not depend on it.
 
+### Production (from 2026-10-08)
+
+**Shipped:** #3216 was superseded by **#3235** (issue 1 + issue 3 combined) → `dev` 2026-10-07 17:01 UTC, fixes **#3239**, promotion **#3237** → `main` 2026-10-08 10:00 UTC, `deploy-frankfurt` run 37760570329 → image `d40111e62`. All five switches = 1; `CH_SHADOW_VERIFY_POST_WRITE=1` (old check still on).
+
+**First 30 to 35 min (MEASURED, prod metrics :8092 and query_log):** slot feed connected, confirmed/finalized advancing; gate healthy, 355,718 live trade rows released after confirmation, 68 held, no wrong drop; reconciliation of 7 days in 235 s, 28.9 GB read (~4.1 GB/day), 664,343 cells agree, **1,228 disagree** (~175/day; fields trades 1228, vol 1228, fees 1202, buys 785, sells 619); card boot 16 bulk statements, no storm.
+
+**Prod defect 1, repair loop:** `rollup_repair` 1,205 queries / 570 GiB in 35 min (~23 TB/day pace): each reconcile evidence cell is verified from raw (~470 MB) and then refused by the hourly budget (60), and verified again on every retry; 55 repaired, 144 refused, 1,358 pending, 1,288 mints distrusted (their reads fall back to raw). **Mitigation (Anand, 2026-10-08 ~11:05 UTC):** `kubectl set env deploy/st-indexerd CH_MINT_DAILY_REPAIR_PER_HOUR=2000` on prod (was 60). **This is cluster drift from the manifest until the fix PR sets it.** Code fix in progress: `fix/counters-repair-budget-before-verify` (budget before any raw read, reconcile cells skip the pre-verify, separate evidence budget, read metrics).
+
+**Prod defect 2, exact card parked:** 932 ready, 393,796 parked `uncovered_history`, 50,991 `zero_unproven`. Root cause (MEASURED in code at `main`): the day-coverage floor uses `metadata_modification_time` of `pulse.mint_daily_mv` (`mint_daily.rs` `mv_metadata_day_sql`, `zero_floor_day`), and migration 0141's `MODIFY QUERY` moved it to the deploy day (prod 2026-10-08, staging 2026-10-06), so nearly every mint looks born before the floor. Nothing wrong is shown (cards stay on today's counters), but part C has almost no effect until fixed. Code fix in progress: `fix/counters-mv-coverage-floor` (persist the MV coverage start, move it only on a cutover change, one-time seed env).
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
