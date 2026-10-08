@@ -334,6 +334,10 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
 
 **Prod defect 2, exact card parked:** 932 ready, 393,796 parked `uncovered_history`, 50,991 `zero_unproven`. Root cause (MEASURED in code at `main`): the day-coverage floor uses `metadata_modification_time` of `pulse.mint_daily_mv` (`mint_daily.rs` `mv_metadata_day_sql`, `zero_floor_day`), and migration 0141's `MODIFY QUERY` moved it to the deploy day (prod 2026-10-08, staging 2026-10-06), so nearly every mint looks born before the floor. Nothing wrong is shown (cards stay on today's counters), but part C has almost no effect until fixed. Code fix in progress: `fix/counters-mv-coverage-floor` (persist the MV coverage start, move it only on a cutover change, one-time seed env).
 
+**Stopgap result (MEASURED 2026-10-08 11:25 UTC, 18 min after):** 125 cells repaired, 0 refused; pending evidence 1,483 (re-hydrated after restart plus new mismatches); `rollup_repair` ~60 to 140 GiB per 5 min (~1 to 1.6 TB/h) because every repair now runs with its pre-verify. ESTIMATE: backlog empties in ~3.5 h for ~3.5 to 5 TB in total, then stops (my earlier "~1.5 TB in ~1 h" was too low).
+
+**Fixes in PR st#3245 (`fix/counters-prod-followups` → `dev`)**, task CI green (run 37769869735): budget before verify + reconcile cells skip the pre-verify + evidence budget 600/h (`fa0e647ba`); persisted MV coverage start + seed (`b2c81c669`); prod manifest `CH_MINT_DAILY_REPAIR_EVIDENCE_PER_HOUR=600`, `CH_MINT_DAILY_MV_SINCE=20260813` (`c1a310971`). Seed proof (MEASURED, read-only): prod `pulse.mint_daily_backfill_ledger` has every day 20260801..20260813 with no gap; cutover 20260807; so floor = 0.
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
