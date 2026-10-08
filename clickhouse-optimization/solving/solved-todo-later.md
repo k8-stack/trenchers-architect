@@ -183,7 +183,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | I1-M11 | Cost of the reconciliation | query_log shape `counters_reconcile`: bytes, rows, peak memory, duration per day; `_read_bytes_total` | ≤ ~5 GiB per production day (~21 M rows), peak < 500 MiB, 0 killed | first 3 days | WAITING | |
 | I1-M12 | Mismatches found and fixed | `_cells_total{outcome}`, `_mismatch_fields_total{field}`, `st_indexer_rollup_repair_total{trigger="reconcile",outcome}`, `st_indexer_rollup_repair_pending_cells{class}` | every disagreeing cell repaired (repaired = disagree); pending evidence drains to 0 | daily for 7 d | WAITING | |
 | I1-M13 | First-enable mass mismatch never trips distrust-all | `st_indexer_rollup_distrust_all`, `_distrust_fallback_total` | 0 for the whole first week | daily for 7 d | WAITING | |
-| I1-M14 | Repair cost of what reconcile finds | query_log shape `rollup_repair` bytes / day vs pre-switch-on | recorded; if > ~1 TB / day, start I1-T02 | daily for 7 d | WAITING | |
+| I1-M14 | Repair cost of what reconcile finds | query_log shape `rollup_repair` bytes / day vs pre-switch-on | recorded; if > ~1 TB / day, start I1-T02 | daily for 7 d | DUE | 2026-10-08 first day: rollup_repair ~1,050 GB/h (~25 TB/day) from the first 7-day reconcile backlog (752 disagree cells, 546 pending at 19:00Z, ~8 GB per cell); expected to drain in ~4-5 h (ESTIMATE). Recheck: if it stays > ~1 TB/day after the backlog, start I1-T02 (`81-counters-reads-before-after.txt`) |
 | I1-M15 | Fingerprint works | days ≥ the auto since-day log `fp="tracked"`; `_mismatch_fields_total{field="fp"}` | fp mismatches 0 on otherwise clean days | first 3 tracked days | WAITING | |
 
 ### C. Exact card in production (`CARD_COUNTERS_EXACT=1`)

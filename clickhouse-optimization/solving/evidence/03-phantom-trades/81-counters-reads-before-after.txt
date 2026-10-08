@@ -1,0 +1,72 @@
+### SQL (2026-10-08T18:58:40Z):
+SELECT toDate(hour) AS day, round(sumIf(read_bytes, shape='counters_rebuild')/1e12,2) AS rebuild_TB, sumIf(calls, shape='counters_rebuild') AS rebuild_calls, countIf(shape='counters_rebuild' AND outcome!='ok') AS rebuild_bad_hours, round(sumIf(read_bytes, shape='counters_bound_shadow')/1e12,2) AS bound_shadow_TB, round(sumIf(read_bytes, shape='counters_reconcile')/1e9,1) AS reconcile_GB, round(sumIf(read_bytes, shape LIKE 'card_base%')/1e9,1) AS card_base_GB, round(sumIf(read_bytes, shape='exec_fee')/1e12,2) AS exec_fee_TB, round(sum(read_bytes)/1e12,1) AS all_TB FROM ops.ch_query_shapes_hourly WHERE hour >= toDateTime('2026-10-03 00:00:00') GROUP BY day ORDER BY day
+--- output:
+   ┌────────day─┬─rebuild_TB─┬─rebuild_calls─┬─rebuild_bad_hours─┬─bound_shadow_TB─┬─reconcile_GB─┬─card_base_GB─┬─exec_fee_TB─┬─all_TB─┐
+1. │ 2026-10-03 │      28.49 │         17604 │                55 │            0.13 │            0 │            0 │       16.56 │   80.8 │
+2. │ 2026-10-04 │      31.13 │         21132 │                62 │            0.16 │            0 │            0 │       16.92 │   79.8 │
+3. │ 2026-10-05 │      23.57 │         20877 │                57 │            0.25 │            0 │            0 │        8.47 │   79.5 │
+4. │ 2026-10-06 │      22.17 │         19843 │                59 │            0.23 │            0 │            0 │        6.97 │   61.3 │
+5. │ 2026-10-07 │      23.23 │         21768 │                52 │            0.23 │            0 │            0 │       10.01 │   67.3 │
+6. │ 2026-10-08 │      13.35 │         10048 │                61 │            0.13 │         52.7 │         77.3 │        7.61 │   57.2 │
+   └────────────┴────────────┴───────────────┴───────────────────┴─────────────────┴──────────────┴──────────────┴─────────────┴────────┘
+
+### SQL (2026-10-08T18:58:42Z):
+SELECT shape, round(sum(read_bytes)/1e9,1) GB, sum(calls) calls FROM ops.ch_query_shapes_hourly WHERE hour >= now()-INTERVAL 24 HOUR AND (shape ILIKE '%counter%' OR shape ILIKE '%card%' OR shape ILIKE '%reconcile%' OR shape ILIKE '%fee%' OR shape ILIKE '%rollup_repair%') GROUP BY shape ORDER BY GB DESC LIMIT 15
+--- output:
+    ┌─shape─────────────────┬──────GB─┬──calls─┐
+ 1. │ counters_rebuild      │ 17782.5 │  14993 │
+ 2. │ exec_fee              │ 10194.9 │  37457 │
+ 3. │ rollup_repair         │  8355.5 │  11934 │
+ 4. │ mint_daily_counters   │  1561.4 │ 143369 │
+ 5. │ token_card_lookup     │   324.3 │ 145431 │
+ 6. │ counters_bound_shadow │   183.6 │    154 │
+ 7. │ global_fees_fold      │    94.3 │    991 │
+ 8. │ card_base_probe       │    53.5 │    116 │
+ 9. │ counters_reconcile    │    52.7 │    532 │
+10. │ card_base_bulk        │    23.8 │     32 │
+11. │ token_card_hydrate    │     1.8 │      4 │
+12. │ token_card_backfill   │     0.7 │     18 │
+    └───────────────────────┴─────────┴────────┘
+
+### SQL (2026-10-08T18:58:52Z):
+WITH toDateTime('2026-10-08 11:00:00') AS cut SELECT shape, round(sumIf(read_bytes, hour >= cut - INTERVAL 72 HOUR AND hour < cut - INTERVAL 1 HOUR)/71/1e9,1) AS before_GB_per_h, round(sumIf(read_bytes, hour >= cut)/greatest(dateDiff('hour', cut, (SELECT max(hour) FROM ops.ch_query_shapes_hourly))+1,1)/1e9,1) AS after_GB_per_h FROM ops.ch_query_shapes_hourly WHERE hour >= cut - INTERVAL 72 HOUR AND shape IN ('counters_rebuild','counters_bound_shadow','rollup_repair','mint_daily_counters','exec_fee','counters_reconcile','card_base_probe','card_base_bulk','token_card_lookup','global_fees_fold') GROUP BY shape ORDER BY before_GB_per_h DESC
+--- output:
+    ┌─shape─────────────────┬─before_GB_per_h─┬─after_GB_per_h─┐
+ 1. │ counters_rebuild      │           913.1 │          825.9 │
+ 2. │ exec_fee              │           368.2 │          358.9 │
+ 3. │ mint_daily_counters   │            67.1 │           67.8 │
+ 4. │ token_card_lookup     │            11.3 │           13.8 │
+ 5. │ counters_bound_shadow │             9.5 │            5.9 │
+ 6. │ rollup_repair         │               0 │         1050.6 │
+ 7. │ card_base_probe       │               0 │            7.6 │
+ 8. │ global_fees_fold      │               0 │              0 │
+ 9. │ card_base_bulk        │               0 │            1.8 │
+10. │ counters_reconcile    │               0 │            2.7 │
+    └───────────────────────┴─────────────────┴────────────────┘
+
+### SQL (2026-10-08T18:58:54Z):
+SELECT max(hour) last_hour, round(sum(read_bytes)/1e12,2) all_TB_last24h FROM ops.ch_query_shapes_hourly WHERE hour >= now()-INTERVAL 24 HOUR
+--- output:
+   ┌───────────last_hour─┬─all_TB_last24h─┐
+1. │ 2026-10-08 17:00:00 │          71.45 │
+   └─────────────────────┴────────────────┘
+
+### SQL (2026-10-08T18:59:10Z):
+SELECT hour, round(sum(read_bytes)/1e9) GB, sum(calls) calls FROM ops.ch_query_shapes_hourly WHERE shape='rollup_repair' AND hour >= toDateTime('2026-10-08 09:00:00') GROUP BY hour ORDER BY hour
+--- output:
+   ┌────────────────hour─┬───GB─┬─calls─┐
+1. │ 2026-10-08 10:00:00 │ 1001 │  1889 │
+2. │ 2026-10-08 11:00:00 │ 1231 │  2791 │
+3. │ 2026-10-08 12:00:00 │  544 │  1190 │
+4. │ 2026-10-08 13:00:00 │  910 │  1341 │
+5. │ 2026-10-08 14:00:00 │  925 │  1346 │
+6. │ 2026-10-08 15:00:00 │ 1449 │  1238 │
+7. │ 2026-10-08 16:00:00 │ 1122 │  1139 │
+8. │ 2026-10-08 17:00:00 │ 1175 │  1000 │
+   └─────────────────────┴──────┴───────┘
+
+# Reading 2026-10-08 ~19:00Z (deploy d40111e62 ~10:30Z; window before = 71 h ending 10:00Z):
+# GB/h before -> after: counters_rebuild 913 -> 826 (old check still on, CH_SHADOW_VERIFY_POST_WRITE=1);
+# counters_reconcile + card_base_* 0 -> ~12 (new method, ~0.3 TB/day); rollup_repair 0 -> ~1,050 (repairing cells
+# the first reconcile found: 752 disagree of 345,536 over the 7-day lookback; repaired 1,061, pending evidence 546
+# at 18:59Z, ~130 repairs/h, ~8 GB per repaired cell). Total of these shapes ~1,360 -> ~2,330 GB/h.
