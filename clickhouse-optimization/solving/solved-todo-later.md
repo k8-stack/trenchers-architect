@@ -45,7 +45,7 @@ IDs are `I<issue>-M<nn>` for measurements and `I<issue>-T<nn>` for deferred work
 
 | What | PR | Flag(s) | Merged | Deployed | Switched on in prod |
 |---|---|---|---|---|---|
-| **Combined: issue 1 (#3216) + issue 3 (#3221, 4a/4b/4c, #3201) + dev, ONE PR to dev** (Anand 2026-10-07). Branch `feat/issue1-3-combined`, pushed at `27e1ec176` with `GREPTILE_SKIP=1` (owner's request, 2026-10-07) after 7 pre-push Greptile rounds; pre-push Greptile 5/5 on `b51ae4167` (round 8, after dev merge); lost-batch fix in; PR Greptile 5/5 still gates the merge. Route: dev first, then main | **st#3235** | all flags below; frankfurt: every one `1` (grace `1000`, `CH_SHADOW_VERIFY_POST_WRITE` stays `1`); staging: every Helius-dependent flag `0` | | | |
+| **Combined: issue 1 (#3216) + issue 3 (#3221, 4a/4b/4c, #3201) + dev, ONE PR to dev** (Anand 2026-10-07). Branch `feat/issue1-3-combined`, pushed at `27e1ec176` with `GREPTILE_SKIP=1` (owner's request, 2026-10-07) after 7 pre-push Greptile rounds; pre-push Greptile 5/5 on `b51ae4167` (round 8, after dev merge); lost-batch fix in; PR Greptile 5/5 still gates the merge. Route: dev first, then main | **st#3235** | all flags below; frankfurt: every one `1` (grace `1000`, `CH_SHADOW_VERIFY_POST_WRITE` stays `1`); staging: every Helius-dependent flag `0` | dev 2026-10-07 (#3235), main 2026-10-08 (#3237) | 2026-10-08, st-indexerd `d40111e62` | 2026-10-08 (all flags live, verified on the pod env) |
 | Issue 1 parts A, B, C (gate for trades, daily reconcile, exact card) | st#3216 (superseded by the combined PR) | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE`, `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT` | | | |
 | Issue 3: gate every table | st#3221 (on #3216; superseded by the combined PR) | `CH_CONFIRMED_GATE_ALL` | | | |
 | Issue 3: steps 4a grace, 4b fast abandon, 4c RPC backup | branch `feat/confirm-latency` (on #3221; Greptile rounds 1-2 fixed; in the combined PR) | `CH_CONFIRMED_GATE_FLUSH_GRACE_MS`, `CH_CONFIRMED_GATE_FAST_ABANDON`, `CH_CONFIRMED_GATE_RPC_BACKUP` | | | |
@@ -73,6 +73,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 ---
 
 ## Issue 3 · Phantom and forked-chain trades (TRE-6086)
+
+**First production reading (2026-10-08, pod `st-indexerd-69c966fc9d-88fx7`, 29 min after deploy, /metrics scrape; NOT the 24 h / 7 d checks below):** feed connected 1, reconnects 0, coverage gaps 0; gate healthy 1, RPC backup up 1; confirm delay mean 341 ms from first shred (6,142 slots); gate released 351,634 live trade rows, 1.84 M holder_state, 95 k transfers, 25.8 k unpriced, 1.1 k fee_claims, 916 creates, 108 graduations; `released_rpc` 1,174 slots answered by RPC (mostly holder_state / transfers, likely the boot catch-up: watch on I3-M15 / I3-M34); `dropped_abandoned` 0 yet (no abandoned block with data in the window); early-verdict disagree 0; wrong drops 0; lost batches dropped 0; task exits only the two one-shot boot tasks. Live DB freshness: ≤3 s 26.6 %, ≤5 s 67.4 %, ≤10 s 99.7 % (p50 ≈ 4.1 s interpolated, vs 3.6 s baseline: at the I3-M30 limit, recheck at 24 h).
 
 ### A. Block-status feed (needs `ST_SLOT_STATUS=1`)
 
