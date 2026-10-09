@@ -618,3 +618,16 @@ Expected (ESTIMATE): ~9.4 TB/day → ~1.1 TB after R1-R4 (rollup arm 0.99 TB sti
 - Failing CI on #3249: one test, `terminal::memory_tail::tests::should_serve_the_birth_bar_of_a_mint_created_in_the_first_noted_second` (2 vs 3); none of #3248/#3250/#3251 touched memory_tail; not ours. `kubectl diff` reports the same 8 drifted manifests on #3249 and on our #3253: dev ahead of the cluster, pre-existing.
 
 **2026-10-08 ~20:00Z, seed-on-Verify fixed:** st#3254 (merged 18:49Z; on a fingerprint-matched Verify pass `mint_daily_mv_since::write_due_at_verify` forces Execute when a record or seed write is due, so the record is written at the existing `note_boot` site before any MV DDL; an Execute-pass MODIFY QUERY now blocks an automatic record of the moved day) and follow-up st#3256 (merged 19:56Z; logs the probe's read failures; Greptile 5/5, 0 open). Re-checked 2026-10-09: prod `pulse.mint_daily_mv` uuid `137c0b37-f606-4a61-a6ad-5ea42071e769` = the dev manifest seed, metadata day 20261008. Expected on the promotion boot (INFERRED from code): seed 20260813 recorded, floor = 0 (ledger holds every day through 20260813). The other #3249 repair-budget finding was fixed by issue 1 in st#3255. All issue 4 task CIs cleaned (cov-zero, cov-status, cov-pool, cov-seed, cov-seed-log).
+
+## 14. Production result after the promotion (MEASURED 2026-10-09 ~08:00Z, `evidence/04-coverage/40-post-deploy-2026-10-09.txt`)
+
+Image `a5d85a8b6` (#3249 merged 10-08 19:55Z; pod started 20:57:55Z, ready, 0 restarts) carries #3245, #3248, #3250, #3251, #3253, #3254, #3256; flags live as in the manifests.
+
+| Part | Result |
+|---|---|
+| R1 floor | **Works.** Record 20260813 `seed`; zero-confirm 0/h → 1,000-2,350/h; by_design 9/h; exact cards parked `uncovered_history` 396,728 → **0**, ready 1,372 → **400,437** |
+| R3 status | **Works.** completeness ~12,000/h → ~160-300/h; 226,574 unviewed reads skipped vs 3,076 viewed in 10 h; push/HTTP disagreements 0 |
+| R2 zero (shadow) | disagree **0** (agree 524), but **card_conflict 4,666** in 10 h: the guard uses `tx_count > 0` and a genesis create seeds `tx_count = 1`, so untraded created tokens look traded. Safe, but on-mode would save little. Fix before `on` (I4-T07). Pending 8,922 / 10 h |
+| R4 pool | **Partial.** ~1,000 calls/day remain, 63 % time out; the gate learns facts only from a successful read, so it rarely applies (276 skips + 50 back-off in 10 h) (I4-T08) |
+
+Remaining coverage-family reads, 2026-10-09 00:00-07:00 (7 h): pool 290 calls 0.80 TB (182 failed), unfloored probe 393 / 0.73 TB (avg 33 M rows, up from 17.8 M), cohort birth 442 / 0.43 TB, rollup coverage 25,305 / 0.27 TB, everything else ~0.04 TB. Total 2.28 TB / 7 h vs 5.56 TB in 10-08 13:00-20:00 (that window includes the D1 re-trigger). ESTIMATE per day now ≈ 7.8 TB; the R2 (shadow) and R4 savings are not realized yet.

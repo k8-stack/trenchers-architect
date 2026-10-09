@@ -1,0 +1,139 @@
+Post-deploy check 2026-10-09T07:56:27Z, image a5d85a8b6 (pod start 2026-10-08T20:57:55Z)
+-- run 2026-10-09T07:56:27Z prod clickhouse-0 --readonly 1
+SELECT day, reason, ver FROM pulse.mint_daily_repair_pending WHERE mint='~mint_daily_mv_since' ORDER BY ver DESC LIMIT 3 FORMAT TSV
+-- output:
+20260813	mv_since:20260807:137c0b37-f606-4a61-a6ad-5ea42071e769:seed	1791493246256
+
+-- run 2026-10-09T07:56:29Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, countIf(normalized_query_hash=6421796252461947740) unfloored, countIf(normalized_query_hash=15163968441040966627) zero_confirm, countIf(normalized_query_hash=2047730818414740887) cohort_birth, countIf(normalized_query_hash=609493496697812899) pool, countIf(normalized_query_hash=9357563112033748167) completeness, round(sum(read_bytes)/1e12,3) tb, countIf(exception_code=394 OR exception_code=159) killed FROM system.query_log WHERE event_date>='2026-10-08' AND event_time>='2026-10-08 18:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash IN (6421796252461947740,15163968441040966627,2047730818414740887,609493496697812899,9357563112033748167) GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-08 18:00:00	404	0	116	71	12277	0.809	43
+2026-10-08 19:00:00	377	0	50	62	12569	0.613	40
+2026-10-08 20:00:00	394	0	102	74	11519	0.723	45
+2026-10-08 21:00:00	94	1696	84	76	1566	0.523	91
+2026-10-08 22:00:00	61	2345	97	58	445	0.43	55
+2026-10-08 23:00:00	44	1522	63	63	305	0.366	50
+2026-10-09 00:00:00	38	1397	50	58	225	0.374	57
+2026-10-09 01:00:00	42	1376	35	44	307	0.275	45
+2026-10-09 02:00:00	35	1212	38	61	229	0.296	54
+2026-10-09 03:00:00	30	770	51	58	313	0.237	40
+2026-10-09 04:00:00	60	986	40	37	289	0.263	36
+2026-10-09 05:00:00	52	1211	56	8	680	0.159	13
+2026-10-09 06:00:00	136	1306	172	24	180	0.381	16
+2026-10-09 07:00:00	81	1091	125	21	160	0.283	16
+
+-- promql 2026-10-09T07:56:45Z: sum by (reason) (st_indexer_card_counters_parked{namespace="trenchers"})
+reason=backoff 0
+reason=disabled 0
+reason=distrusted 192
+reason=gate_closed 0
+reason=uncovered_history 0
+reason=zero_unproven 49363
+
+-- promql 2026-10-09T07:56:45Z: sum by (state) (st_indexer_card_counters_cards{namespace="trenchers"})
+state=parked 49555
+state=pending 0
+state=ready 400437
+
+-- promql 2026-10-09T07:56:46Z: sum by (site,outcome) (increase(st_indexer_zero_exact_shadow_total{namespace="trenchers"}[10h]))
+outcome=agree,site=cohort_birth 297.2478716974544
+outcome=agree,site=coverage 227.18945075866043
+outcome=blocked,site=cohort_birth 0
+outcome=blocked,site=coverage 4665.890834523679
+outcome=disagree,site=cohort_birth 0
+outcome=disagree,site=coverage 0
+outcome=pending,site=cohort_birth 431.35970606600284
+outcome=pending,site=coverage 8922.440323847832
+outcome=unanswered,site=cohort_birth 0
+outcome=unanswered,site=coverage 1.0008345848399138
+
+-- promql 2026-10-09T07:56:46Z: sum(increase(st_indexer_zero_exact_card_conflict_total{namespace="trenchers"}[10h]))
+ 4665.890834523679
+
+-- promql 2026-10-09T07:56:47Z: sum by (site,verdict) (increase(st_indexer_zero_exact_verdict_total{namespace="trenchers"}[10h]))
+site=cohort_birth,verdict=blocked_cutover 0
+site=cohort_birth,verdict=blocked_day 0
+site=cohort_birth,verdict=blocked_insert 0
+site=cohort_birth,verdict=blocked_reread 0
+site=cohort_birth,verdict=blocked_writer 0
+site=cohort_birth,verdict=card_conflict 0
+site=cohort_birth,verdict=pending 431.3597060660028
+site=cohort_birth,verdict=rows 297.24787169745434
+site=cohort_birth,verdict=zero 0
+site=coverage,verdict=blocked_cutover 0
+site=coverage,verdict=blocked_day 0
+site=coverage,verdict=blocked_insert 0
+site=coverage,verdict=blocked_reread 0
+site=coverage,verdict=blocked_writer 0
+site=coverage,verdict=card_conflict 4665.890834523677
+site=coverage,verdict=pending 8922.44032384783
+site=coverage,verdict=rows 168.1402102531055
+site=coverage,verdict=zero 60.05007509039481
+
+-- promql 2026-10-09T07:56:48Z: sum by (room) (increase(st_indexer_status_lane_reads_total{namespace="trenchers"}[10h]))
+room=unviewed 0
+room=viewed 3075.564679213055
+
+-- promql 2026-10-09T07:56:48Z: sum(increase(st_indexer_status_lane_skipped_unviewed_total{namespace="trenchers"}[10h]))
+ 226573.93748898385
+
+-- promql 2026-10-09T07:56:49Z: sum(increase(st_indexer_status_adoption_disagreements_total{namespace="trenchers"}[10h]))
+ 0
+
+-- promql 2026-10-09T07:56:50Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_skipped_total{namespace="trenchers"}[10h]))
+reason=backoff 50.04172924199568
+reason=slot_busy 276.16156405980763
+
+-- promql 2026-10-09T07:56:50Z: sum by (decided) (increase(st_indexer_trade_backfill_pool_walk_slot_busy_total{namespace="trenchers"}[10h]))
+decided=facts 276.1666743211979
+decided=read 143.11934563210767
+
+-- promql 2026-10-09T07:56:51Z: sum by (outcome) (increase(st_indexer_trade_backfill_pool_probe_failures_total{namespace="trenchers"}[10h]))
+outcome=bound_timeout 0
+outcome=error 0
+outcome=killed 0
+outcome=prior_failed 0
+outcome=timeout 268.2236687370969
+
+-- promql 2026-10-09T07:56:52Z: sum by (bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape="coverage"}[1h]))
+bound=by_design 9.07568109625264
+bound=flag_off 0
+bound=lifecycle 13.109317139031592
+bound=lifecycle_creates 0
+bound=lifecycle_rollup 11.092499117642117
+bound=no_card 0
+bound=slot_floor_only 0
+bound=tripped 0
+bound=unanchored 74.6222667914106
+bound=zero_confirm 1167.7376343845065
+
+-- promql 2026-10-09T07:56:52Z: sum(increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[10h]))
+ 0
+
+-- run 2026-10-09T07:57:27Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() killed, round(sum(read_bytes)/1e12,3) tb FROM system.query_log WHERE event_date='2026-10-09' AND event_time>='2026-10-09 04:00:00' AND type='ExceptionWhileProcessing' AND normalized_query_hash IN (6421796252461947740,15163968441040966627,2047730818414740887,609493496697812899,9357563112033748167) GROUP BY h ORDER BY killed DESC FORMAT TSV
+-- output:
+609493496697812899	47	0.165
+6421796252461947740	35	0.172
+
+-- run 2026-10-09T07:57:29Z prod clickhouse-0 --readonly 1
+SELECT 'before' w, count() calls, round(sum(read_bytes)/1e12,2) tb, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_date='2026-10-08' AND event_time>='2026-10-08 13:00:00' AND event_time<'2026-10-08 20:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784)
+UNION ALL
+SELECT 'after', count(), round(sum(read_bytes)/1e12,2), countIf(type='ExceptionWhileProcessing') FROM system.query_log WHERE event_date='2026-10-09' AND event_time>='2026-10-09 00:00:00' AND event_time<'2026-10-09 07:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) FORMAT TSV
+-- output:
+before	123656	5.56	332
+after	49916	2.28	261
+
+-- run 2026-10-09T07:57:38Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, extract(log_comment,'shape=(\\w+)') sh, count() calls, round(sum(read_bytes)/1e12,3) tb, countIf(type='ExceptionWhileProcessing') failed, round(avg(read_rows)/1e6,2) mrows FROM system.query_log WHERE event_date='2026-10-09' AND event_time>='2026-10-09 00:00:00' AND event_time<'2026-10-09 07:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) GROUP BY h, sh ORDER BY tb DESC LIMIT 12 FORMAT TSV
+-- output:
+609493496697812899	coverage_lookup	290	0.804	182	44.39
+6421796252461947740	coverage_lookup	393	0.733	79	33.45
+2047730818414740887	cohort_birth	442	0.429	0	18.37
+16343612425245415784	mint_daily_counters	25305	0.272	0	0.2
+15163968441040966627	coverage_lookup	8258	0.013	0	0.03
+18155510452545523578	coverage_lookup	5746	0.013	0	0.04
+12984914113831991533	coverage_lookup	2872	0.007	0	0.04
+9357563112033748167	terminal_completeness	2223	0.006	0	0.04
+7829940261182563815	cohort_birth	4387	0.003	0	0.01
+
