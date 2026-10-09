@@ -363,7 +363,7 @@ Deferred:
 | I4-T04 | R6 card carries min/max slot so deploys do not re-probe every token | issue 1 part C healthy in prod | DEFERRED |
 | I4-T05 | `scripts/ci/task-ci.sh clean cov-zero`, `clean cov-status`, `clean cov-pool` (+ `cov-seed`, `cov-seed-log`) | each PR merged | DONE 2026-10-09, all five deleted |
 | I4-T06 | Remove unused clone `/home/anand/TrenchersAI/st-wt-coverage` (rm refused by the safety check; Anand) | any time | DEFERRED |
-| I4-T07 | R2 card guard: use real fills (card buys + sells, or a live-fill flag), not `tx_count > 0`, which counts the create sentinel; then re-run shadow 7 days | before `CH_ZERO_EXACT=on` | DUE |
+| I4-T07 | R2 card guard: use real fills (card buys + sells, or a live-fill flag), not `tx_count > 0`, which counts the create sentinel; then re-run shadow 7 days | before `CH_ZERO_EXACT=on` | PR open: #3289 |
 | I4-T08 | R4: pool reads mostly time out (63 %), so the gate never learns its facts; options: remember a timed-out pair in the back-off (already) plus learn facts from `prior_coverage` + registry without the heavy read, or Decision 5 live-only | now | DUE |
 | I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | WAITING |
 
