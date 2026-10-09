@@ -507,6 +507,39 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 
 ---
 
+## 14. Build: Part 1 (trust the stored cohort) and Part 2 (one-time re-derivation)
+
+**Go from Anand 2026-10-09: "lets do part1 and part2"** (Part 1 = phase 2, Part 2 = phase 4). Build only: branch `feat/cohort-trust-stored` in the clone `~/TrenchersAI/st-wt-cohort-trust`, cut from `origin/dev` at `013970869` (issue 4's `cohort_backfill.rs` changes included). PRs go into `dev` with every flag default off. Merging, promotion and turning flags on stay Anand's hand steps.
+
+### 14.1 Part 1 design (PROPOSED from the code at `origin/dev` `013970869`; line numbers there)
+
+**Code finding that changes §6.1 C1 (MEASURED):**
+- The repair hook `terminal/candle_revision::note_committed` only notifies chart rooms in RAM. It carries `(lane, mint, block time)` and no slot, and keeps nothing durable (`candle_revision.rs:196`). It cannot be the durable "re-derive once" mark on its own.
+- The read-back SQL does not select `updated_at` (`cohort_backfill.rs:2327`), and `updated_at` compared with a create time needs a slot-to-time conversion (`slot_time.rs`: 400 ms nominal, 380-450 ms measured), which is not exact.
+- A drain write from a restored book that still owes its scan stamps the row with its window and a fresh `updated_at` (`cohort_publish`, `:3282`), so "written after the era ended" does NOT prove the row was scanned. §6.1's seal by `updated_at` is therefore unsound. Replaced by the column below.
+- `sniper_window = 2` proves the SNIPER set is under the current rule. It does not prove the bundler set: bundlers are unioned, so a window-2 row can still carry members from a pre-09-22/09-23 bundler rule. A rescan cannot remove them either (union). So Part 1 is exactly "skip a rescan that provably adds nothing"; removing old-rule members is Part 2.
+
+**Design:**
+
+| Piece | What |
+|---|---|
+| Column | migration: `ALTER TABLE pulse.cohorts ADD COLUMN IF NOT EXISTS complete_through_slot UInt64 DEFAULT 0 AFTER sniper_window` (metadata-only, like 0111). Meaning: every launch-era block of this mint at or below this slot is in the row's sets. `0` = not proven (every existing row; any row an older image writes) |
+| Write | `cohort_publish` writes `complete_through_slot = live tip - margin` only when the book is anchored or born, does NOT owe a scan (`bundles_stale` false) and was not touched by a repair in its era this process; otherwise `0`. Same in the Redis snapshot export (serde default 0) |
+| Trust (pure, unit-tested) | a restored row (read-back or snapshot) is applied WITHOUT `mark_bundles_stale` only when: `anchored = 2`, `sniper_window` = running window, `complete_through_slot >= create_slot + 27,000` (the era end the rescan would read; graduation only shortens it), and the mint is not in this process's era-touched set |
+| Repair mark | writer commit arms pass the slot of every repair-lane and boot-band row; per mint, if a row's slot falls in `[create_slot, create_slot + 27,000]`: book loaded → mark stale and era-touched (its next row writes `0`, a rescan follows); book not loaded → bounded queue, the cohort sweep point-reads the row and, if its `complete_through_slot` covers the repaired slot, rewrites it with `0` |
+| After a rescan | a settled rescan that found nothing new still rewrites the row once, so it gets its `complete_through_slot` and is trusted on the next load |
+| Flag | `COHORT_TRUST_STORED=off|shadow|on`, default `off`. Shadow: decide, still rescan, compare the sets before and after the rescan, count `st_indexer_cohort_trust_total{decision,reason,outcome=same|snipers_changed|bundlers_added}` (this is phase 0's U1 counter). On: trusted rows skip the rescan |
+| Era-touch counter | `st_indexer_cohort_era_touched_total{lane,loaded}` (phase 0's U2) |
+
+**Proof before `on`:** 7 days of shadow: `decision=trust, outcome!=same` must be 0 (a non-zero count names the mint in a warn line and blocks `on`).
+
+### 14.2 Part 2 (one-time re-derivation): starts with X2
+
+Open design points, to settle with X2 (read-only, one day) before writing the job:
+1. Bundlers under the live rule span the token's whole fed life, so one token's set needs every day it traded, not one day partition. The job must accumulate per mint across days, or read per mint over `[create, graduation]` with the trades-by-token order (0092) not live.
+2. Concurrent live writes: the live drain writes the same rows while the job runs (ReplacingMergeTree, last `updated_at` wins), so the job must merge live-tagged members after its own read, not overwrite them.
+3. Phantom rows in history: filter slots the chain skipped (§7 phase 4).
+
 ## 13. History
 
 - **2026-10-05, workload map §3F** (`../evidence/2026-10-05-step1b/cohorts/`): bundle scan FIX UPSTREAM (69 % re-scan a stored cohort; 95 % for tokens older than 7 days; repeats return the same block count 8,174/8,185 and 1,211/1,214); raw birth probe FIX UPSTREAM "because `CH_ZERO_AUTHORITATIVE=0`"; read-back KEEP; transfers arm REMOVE until complete; dev fast lane and sweep PRECOMPUTE; non-birth list FIX UPSTREAM; dev tokens list KEEP; insider guard FIX UPSTREAM (2.6 % useful). Evictions then: ~243,000 a day.
