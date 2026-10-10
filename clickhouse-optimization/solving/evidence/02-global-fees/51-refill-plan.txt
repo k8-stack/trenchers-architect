@@ -1,0 +1,614 @@
+51 · REFILL PLAN for the log-truncated pump.fun / PumpSwap events, 2026-09-18 .. truncation-recovery cutover (2026-10-10, read-only)
+Issue 2 (TRE-6078). Cause: 50-X9-lost-live-rows.txt (Solana 10,000-byte log cap; pre-st#3155 live lane decoded trades from log lines only).
+Code read at origin/dev 15dad6f3f (2026-10-10 16:35 +0530, "Merge #3323") via git show/grep; prod st-indexerd image 637e92744.
+Prod ClickHouse clickhouse-0 --readonly 1 (EXPLAIN ESTIMATE first, max_bytes_to_read=2e9, every data read partition + slot bounded).
+Prometheus: svc/monitoring-kube-prometheus-prometheus port-forward :19152 (namespace="trenchers").
+Labels: MEASURED (read from prod/code), INFERRED (follows from measured facts/code), ESTIMATE (arithmetic on samples), UNKNOWN.
+
+=====================================================================================================================
+0. RECOMMENDATION IN ONE PARAGRAPH
+=====================================================================================================================
+Refill by SIGNATURE, not by slot: (1) select candidate transactions from what pulse.trades already holds with predicate P'
+(>=2 stored pump.fun-venue events, all the same side, >=2 distinct traders; OR >=3 events), per day in 4 h slot chunks;
+(2) getTransaction each candidate (1 Helius credit); (3) decode with the st#3155 CPI recovery FORCED ON for that one
+transaction (the code path exists, the cutover gate is what blocks it today); (4) align the full event list to the
+transaction's STORED rows by content, write only the events that have no stored twin, under their execution-position key,
+skipping (and ledgering) any key collision, fork twin or failed tx; (5) write through the old-partition writer with the
+fee legs stamped (prod already has CH_CONFIRMED_GATE=1 + GLOBAL_FEES_ROW_STAMP=1); (6) mark each refilled day
+`~gfee_refill` in the 0094 ledger. Size: ~1.4 M getTransaction calls (ESTIMATE, +/-50 %), ~2.4-2.7 M events written
+(MEASURED 2.29 M for 09-29T18..cutover + ESTIMATE 0.15-0.4 M for 09-18..09-29T18). Needs NEW code (a one-shot lane,
+modelled on history_heal), because no lane will recover below the cutover and none takes a signature list. Before the
+full run, a pilot over one 10-minute window with a getBlock walk measures the candidate predicate's true recall
+(GT recall is 98.9-99.6 %, but 2 of 18 calibrated hours show the predicate finding fewer tx than Prometheus counted lossy).
+
+=====================================================================================================================
+1. HOW MANY EVENTS ARE MISSING, PER DAY
+=====================================================================================================================
+-- Counter coverage (MEASURED): st_indexer_log_truncated_events_total first appears 2026-09-29 17:59 UTC (min_over_time of
+   timestamp() over 30d; earliest series pump_fun/cpi 09-29 17:59:45, pumpswap/log 09-29 17:59:45). Before that: no counter.
+   Lost events = cpi - log (log_attribution.rs metric help text, origin/dev:crates/st-indexer/src/parsers/log_attribution.rs:805).
+   Post-cutover check (MEASURED): 6 h to 10-10T00Z pump_fun lost 45,535-25,839 = 19,696 = recovered{lane=live} 19,696;
+   pumpswap 161,105-92,568 = 68,537 = recovered 68,537. So cpi-log is an exact count of what the live lane lost.
+
+-- PromQL @ 2026-10-10T12:5xZ (range, step 1h, 2026-09-29T19Z..10-10T00Z):
+     sum by (venue,channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers",venue=~"pump_fun|pumpswap"}[1h]))
+     sum by (venue) (increase(st_indexer_log_truncated_lossy_txs_total{namespace="trenchers",venue=~"pump_fun|pumpswap"}[1h]))
+     count(count by (pod) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[1h]) > 0))
+   Aggregated per UTC day (bucket ending T assigned to day of T-1h); the 10-09 15:00-16:00 bucket is EXCLUDED: it holds the
+   cutover (slot 454906857 ~ 15:25 UTC, see §2.3) and the deploy artefact (pump_fun 146,978 lost in one hour with 2 pods).
+day	hours_covered	hours_with_2_pods	pump_fun_lost_ev	pumpswap_lost_ev	total_lost_ev	lossy_tx_pump_fun	lossy_tx_pumpswap	lossy_tx_sum(upper bound)
+09-29	6	3	17454	2511	19965	6069	2336	8405
+09-30	24	1	43168	8587	51755	17159	8401	25560
+10-01	24	4	53686	46380	100066	17966	27717	45683
+10-02	24	2	58174	115112	173286	18008	62782	80790
+10-03	24	2	39977	212475	252452	14457	110103	124560
+10-04	24	1	28591	229004	257595	12992	119221	132213
+10-05	24	1	31088	177869	208957	15391	94623	110014
+10-06	24	1	35388	243767	279155	17768	127416	145184
+10-07	24	0	52601	273379	325980	25428	142784	168212
+10-08	24	2	160517	234238	394755	52239	124463	176702
+10-09	15	1	112333	108972	221305	31479	57325	88804
+TOTAL 09-29T18..10-09T15			632977	1652294	2285271	228956	877171	1106127
+   MEASURED: 2,285,271 events lost 09-29T18..10-09T15 (pump.fun 632,977, PumpSwap 1,652,294), in <= 1,106,127 transactions
+   (the lossy-tx counter is per venue: a tx cut in both venues counts twice, so this is an upper bound).
+   Hours with 2 pods (rolling deploys) may count a few hundred events twice (INFERRED: both pods stream the same slots); the
+   largest such hour pre-cutover (10-01T20, 10-02T14) is ~10 k events, i.e. < 1 % of the total.
+   10-09 15:00-15:25 (pre-cutover part of the excluded bucket): ESTIMATE ~4-8 k events (25 min at the day's ~15 k/h).
+   10-08 pump.fun 160 k is real, not an artefact (MEASURED: 6 h to 10-08T12Z pump_fun cpi 211,854 vs log 108,862, one pod).
+
+-- 09-18 .. 09-29T18 (no counter): ESTIMATE from rows. Calibration below (§2.4): in 18 one-hour buckets 09-30..10-08 with one
+   pod, Prometheus lost 140,198 events where the candidate predicate P' found 84,612 tx -> 1.66 lost events per candidate tx.
+   Sampled P' (two hours per day, x24): 225,084 candidate tx for 09-18..09-29T18 -> ESTIMATE ~0.37 M events at 1.66/cand;
+   the Oct ratio varies 0.4-3.9 per hour and September candidates are fewer and smaller, so a range of 0.15-0.4 M.
+   ESTIMATE TOTAL 09-18 .. cutover: ~2.45-2.7 M events in ~1.2-1.3 M transactions.
+
+-- Context (MEASURED, pulse.mint_daily_confirmed FINAL): pulse.trades holds 15.2-22.0 M rows/day in 09-18..10-09, so the refill
+   adds ~1-2 % per day before 10-02 and ~1.5-2 % per day 10-03..10-08.
+-- Per-event value (MEASURED on ground truth, 10-04 15:00-15:47, 3,164 tx with gap-healed tails): the live siblings carry an
+   effective fee of 76,261 lamports per event; the 7,292 tail rows hold 850 SOL volume (0.117 SOL/event). ESTIMATE for the
+   whole refill at that shape: ~190 SOL of Global Fees Paid and ~290 k SOL volume (shape-biased: these are 4-sell PumpSwap
+   bundles; treat as an order of magnitude only).
+
+=====================================================================================================================
+2. HOW TO FIND THE AFFECTED TRANSACTIONS IN WHAT WE STORE
+=====================================================================================================================
+2.1 Is there a marker? NO (MEASURED).
+-- pulse.trades columns (system.columns): block_time, slot, signature, event_index, mint, trader, creator, side, ix_name, ...,
+   network_fee_lamports, counted_tip_lamports, router_fee_gross_lamports, pool, ..., tx_index, ohlc_main, fee_counted_lamports,
+   fee_rule_version. No truncation flag, no "events in tx" count, no log size.
+-- Tables matching trunc|key_break|ledger|refill|watermark|pins|mint_daily|gate|reconc in pulse/ops (system.tables):
+   pulse.trade_key_breaks (57,947 rows; columns chain, day, mint, kind, slot, signature, event_index, venue, kept, other_mint,
+   other_slot, detected_at: key COLLISIONS and fork re-inclusions seen by the live key door, not truncation);
+   pulse.ingest_pins (truncation_recovery_from_slot = 454906857 pinned 2026-10-09 15:09:35.229; pumpswap_raw_index_from_slot =
+   450826000 pinned 09-26 10:38; event_index_band_cutover_slot = 452000000); no truncation ledger exists.
+-- The truncation counters are aggregate Prometheus series (no signature); Loki: X9 PART 5 found 1-2 "truncat" lines per 10 min,
+   not per transaction. So the affected signatures must be inferred from row shapes.
+-- event_index gaps do NOT mark a cut transaction (INFERRED from code + MEASURED): below the cutover every lane numbers the
+   events the cut log KEPT consecutively by log ordinal (cpi_recovery.rs:87-99 "Why a cutover"; venue.rs:714-722), so a cut tx
+   stores 0..k-1 with no gap. Ground truth confirms: tails healed later sit at k.. (late_min > live_max) for 3,164/3,164 and
+   3,506/3,514 tx (q2 below), never inside a gap.
+
+2.2 Ground truth (MEASURED): rows written > 1 h after the block by gap_heal (zero legs) in the two windows, split per signature.
+-- SQL @ 2026-10-10T12:58:53Z: EXPLAIN ESTIMATE SELECT signature, venue, ix_name, event_index, network_fee_lamports, ingest_time, block_time FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015
+pulse	trades	3	980401	125
+
+-- SQL @ 2026-10-10T12:58:55Z: SELECT venue, count() rows, uniqExact(signature) txs, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) late_rows FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 GROUP BY venue ORDER BY rows DESC SETTINGS max_bytes_to_read=2000000000
+pump.fun	615223	598576	13224
+meteora_damm_v2	234053	233681	7
+meteora_dbc	59051	59031	0
+raydium_cpmm	23503	23420	0
+stonkfun	13002	12957	11
+meteora_dlmm	12723	12619	672
+whirlpool	8053	7789	32
+raydium_clmm	5146	5051	275
+raydium_launchpad	977	969	0
+raydium	257	251	0
+moonshot	237	237	0
+meteora_damm_v1	73	69	0
+bonk	10	10	0
+bags	5	5	0
+jupiter_studio	3	3	0
+moonit	2	2	0
+heaven	1	1	0
+boop	1	1	0
+
+-- SQL @ 2026-10-10T12:59:08Z: SELECT multiIf(live_ev=0,'G0 no live row (whole tx late)', late_ev>0 AND late_min>live_max,'G tail truth', late_ev>0,'late interleaved','no late row') cls, count() txs, sum(late_ev) late_rows, sum(late_zero) late_zero_rows, sum(live_ev) live_rows FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature) GROUP BY cls ORDER BY txs DESC SETTINGS max_bytes_to_read=2000000000
+no late row	589504	0	0	594643
+G0 no live row (whole tx late)	5908	5932	5932	0
+G tail truth	3164	7292	7292	7356
+
+-- SQL @ 2026-10-10T12:59:10Z: SELECT live_ev, count() all_txs, countIf(late_ev>0 AND late_min>live_max) G_txs, sumIf(late_ev, late_ev>0 AND late_min>live_max) G_lost_rows, round(100*countIf(late_ev>0 AND late_min>live_max)/count(),2) pct_of_bucket_in_G FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature) WHERE live_ev>0 GROUP BY live_ev ORDER BY live_ev SETTINGS max_bytes_to_read=2000000000
+1	584884	36	63	0.01
+2	7075	2849	5693	40.27
+3	402	0	0	0
+4	36	26	52	72.22
+5	11	0	0	0
+6	260	253	1484	97.31
+
+-- SQL @ 2026-10-10T12:59:12Z: SELECT ix, live_ev, count() all_txs, countIf(late_ev>0 AND late_min>live_max) G_txs, sumIf(late_ev, late_ev>0 AND late_min>live_max) G_lost FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature) WHERE live_ev>0 GROUP BY ix, live_ev HAVING G_txs>0 ORDER BY G_txs DESC LIMIT 20 SETTINGS max_bytes_to_read=2000000000
+pumpswap_sell	2	4896	2767	5533
+sell	6	260	253	1484
+buy	2	435	82	160
+buy	1	106797	27	54
+buy	4	31	26	52
+pumpswap_sell	1	131538	9	9
+
+-- SQL @ 2026-10-10T12:59:14Z: SELECT multiIf(live_ev=0,'G0 no live row (whole tx late)', late_ev>0 AND late_min>live_max,'G tail truth', late_ev>0,'late interleaved','no late row') cls, count() txs, sum(late_ev) late_rows, sum(late_zero) late_zero_rows, sum(live_ev) live_rows FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun') GROUP BY signature) GROUP BY cls ORDER BY txs DESC SETTINGS max_bytes_to_read=2000000000
+no late row	474130	0	0	476528
+G0 no live row (whole tx late)	6468	6470	6470	0
+G tail truth	3506	6991	6991	7002
+late interleaved	8	8	8	8
+
+-- SQL @ 2026-10-10T12:59:16Z: SELECT live_ev, count() all_txs, countIf(late_ev>0 AND late_min>live_max) G_txs, sumIf(late_ev, late_ev>0 AND late_min>live_max) G_lost_rows, round(100*countIf(late_ev>0 AND late_min>live_max)/count(),2) pct_of_bucket_in_G FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun') GROUP BY signature) WHERE live_ev>0 GROUP BY live_ev ORDER BY live_ev SETTINGS max_bytes_to_read=2000000000
+1	472108	14	14	0
+2	5180	3488	6973	67.34
+3	354	4	4	1.13
+4	2	0	0	0
+
+-- SQL @ 2026-10-10T12:59:18Z: SELECT ix, live_ev, count() all_txs, countIf(late_ev>0 AND late_min>live_max) G_txs, sumIf(late_ev, late_ev>0 AND late_min>live_max) G_lost FROM (SELECT signature, countIf(lag<=3600000) live_ev, countIf(lag>3600000) late_ev, countIf(lag>3600000 AND network_fee_lamports=0) late_zero, maxIf(event_index, lag<=3600000) live_max, minIf(event_index, lag>3600000) late_min, max(event_index) emax, anyIf(ix_name, lag<=3600000) ix, uniqExactIf(mint, lag<=3600000) mints FROM (SELECT signature, event_index, ix_name, mint, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun') GROUP BY signature) WHERE live_ev>0 GROUP BY ix, live_ev HAVING G_txs>0 ORDER BY G_txs DESC LIMIT 20 SETTINGS max_bytes_to_read=2000000000
+pumpswap_sell	2	4646	3486	6971
+pumpswap_sell	1	103134	9	9
+buy	3	26	4	4
+buy	1	70237	3	3
+buy	2	223	2	2
+sell	1	62937	1	1
+pumpswap_buy	1	235800	1	1
+
+=> MEASURED: G (tail truth: tx with live rows AND later-written rows all after the live keys) = 3,164 tx / 7,292 rows (10-04)
+   and 3,506 tx / 6,991 rows (10-05). Recall of "tx has >= 2 stored events": 3,128/3,164 = 98.9 % and 3,492/3,506 = 99.6 %;
+   txs that kept ONE event and still lost a tail: 36 and 14 (1.1 % / 0.4 %). Shapes in G: pumpswap_sell x2 (4-sell bundles),
+   pump.fun sell x6 (12-sell bundles), buy x2, buy x4.
+   "G0" (5,908 / 6,468 tx stored ONLY late, no live row) are whole-tx live drops (X8 "no live frame" class); whether any is an
+   all-cut truncation (log cut before its first event line) is UNKNOWN from rows (the pilot in §6 answers it).
+   Non-prefix cuts (cpi_recovery.rs:29-33: a later shorter line can survive an earlier cut one): content check below.
+   Gap-heal coverage of the windows was partial (late rows only 15:00-15:47 on 10-04; 08:00-08:55 with holes on 10-05), so G is a
+   SUBSET of the true loss of those hours (Prometheus: 11,206 events / 5,384 lossy tx in 10-04 15-16), not all of it.
+-- SQL @ 2026-10-10T12:59:43Z: SELECT count() late_rows_in_tx_with_live, countIf(has(live_keys, k)) late_row_content_equals_a_live_row, uniqExactIf(signature, has(live_keys,k)) txs_with_content_dup FROM (SELECT signature, groupArrayIf((trader, sol_amount_lamports, token_amount_raw, side), lag<=3600000) live_keys, groupArrayIf((trader, sol_amount_lamports, token_amount_raw, side), lag>3600000) late_keys FROM (SELECT signature, trader, sol_amount_lamports, token_amount_raw, side, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature HAVING length(live_keys)>0 AND length(late_keys)>0) ARRAY JOIN late_keys AS k SETTINGS max_bytes_to_read=2000000000
+7292	1	1
+
+-- SQL @ 2026-10-10T12:59:45Z: SELECT toStartOfFiveMinute(block_time) m, count() rows, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) late_rows, uniqExactIf(slot, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) late_slots, uniqExact(slot) slots, min(ingest_time) FILTER (WHERE toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) first_late_write FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun' GROUP BY m ORDER BY m SETTINGS max_bytes_to_read=2000000000
+2026-10-04 14:55:00	122	0	0	3	1970-01-01 00:00:00.000
+2026-10-04 15:00:00	45335	716	195	1112	2026-10-05 05:11:50.948
+2026-10-04 15:05:00	50370	1796	192	1121	2026-10-05 05:28:51.102
+2026-10-04 15:10:00	54906	942	272	1115	2026-10-05 05:40:28.410
+2026-10-04 15:15:00	48176	1684	300	1122	2026-10-05 05:51:51.151
+2026-10-04 15:20:00	47525	1509	428	1132	2026-10-05 06:05:51.336
+2026-10-04 15:25:00	48902	1725	196	1126	2026-10-05 06:18:20.939
+2026-10-04 15:30:00	53798	1432	288	1123	2026-10-05 06:30:51.524
+2026-10-04 15:35:00	47186	908	327	1121	2026-10-05 06:48:21.987
+2026-10-04 15:40:00	58815	2321	484	1129	2026-10-05 07:07:00.784
+2026-10-04 15:45:00	57485	191	114	1123	2026-10-05 07:15:20.854
+2026-10-04 15:50:00	54996	0	0	1118	1970-01-01 00:00:00.000
+2026-10-04 15:55:00	47607	0	0	1092	1970-01-01 00:00:00.000
+
+-- SQL @ 2026-10-10T12:59:47Z: SELECT count() late_rows_in_tx_with_live, countIf(has(live_keys, k)) late_row_content_equals_a_live_row, uniqExactIf(signature, has(live_keys,k)) txs_with_content_dup FROM (SELECT signature, groupArrayIf((trader, sol_amount_lamports, token_amount_raw, side), lag<=3600000) live_keys, groupArrayIf((trader, sol_amount_lamports, token_amount_raw, side), lag>3600000) late_keys FROM (SELECT signature, trader, sol_amount_lamports, token_amount_raw, side, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun') GROUP BY signature HAVING length(live_keys)>0 AND length(late_keys)>0) ARRAY JOIN late_keys AS k SETTINGS max_bytes_to_read=2000000000
+6999	1	1
+
+-- SQL @ 2026-10-10T12:59:49Z: SELECT toStartOfFiveMinute(block_time) m, count() rows, countIf(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) late_rows, uniqExactIf(slot, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) late_slots, uniqExact(slot) slots, min(ingest_time) FILTER (WHERE toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) > 3600000) first_late_write FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun' GROUP BY m ORDER BY m SETTINGS max_bytes_to_read=2000000000
+2026-10-05 07:55:00	99	0	0	3	1970-01-01 00:00:00.000
+2026-10-05 08:00:00	39153	1	1	1122	2026-10-06 05:09:07.843
+2026-10-05 08:05:00	38767	0	0	1122	1970-01-01 00:00:00.000
+2026-10-05 08:10:00	37678	587	157	1132	2026-10-06 05:10:07.796
+2026-10-05 08:15:00	37771	2669	779	1119	2026-10-06 05:16:07.630
+2026-10-05 08:20:00	37740	3180	653	1123	2026-10-06 05:23:51.375
+2026-10-05 08:25:00	41157	2386	198	1109	2026-10-06 05:36:40.436
+2026-10-05 08:30:00	41390	8	7	1132	2026-10-06 06:00:38.683
+2026-10-05 08:35:00	43314	2345	193	1123	2026-10-06 06:18:07.744
+2026-10-05 08:40:00	46903	1189	108	1132	2026-10-06 06:33:37.753
+2026-10-05 08:45:00	42698	11	11	1110	2026-10-06 06:44:09.084
+2026-10-05 08:50:00	44483	1093	89	1116	2026-10-06 07:04:42.792
+2026-10-05 08:55:00	45854	0	0	1125	1970-01-01 00:00:00.000
+
+=> MEASURED: of 7,292 / 6,999 late rows in tx that also have live rows, exactly 1 / 1 has the same (trader, sol, token, side) as a
+   live row of its tx, i.e. non-prefix cuts (which would duplicate an event under two keys) are ~0.01 % of healed tails.
+=> MEASURED (gap_heal pace): the 10-04 15:00-15:47 range was written 10-05 05:11 -> 07:15 (~10.5 k slots in ~2 h); the 10-05
+   08:00-08:55 range 10-06 05:09 -> 07:05. ~5-6 k slots/hour: a getBlock re-walk of 7.0 M slots at that pace takes ~50 days.
+
+2.3 Slot at 15:00 UTC per day (MEASURED by bounded probes `SELECT toUnixTimestamp(min(block_time)) FROM pulse.trades WHERE
+    _partition_id=<day> AND slot BETWEEN s AND s+50`, iterated; script findslot.py; error column = seconds off 15:00:00):
+2026-09-18 448117606 3.0
+2026-09-19 448441800 1.0
+2026-09-20 448765816 1.0
+2026-09-21 449089345 2.0
+2026-09-22 449412956 0.0
+2026-09-23 449737619 0.0
+2026-09-24 450063051 1.0
+2026-09-25 450386667 -1.0
+2026-09-26 450708530 3.0
+2026-09-27 451030899 3.0
+2026-09-28 451352951 1.0
+2026-09-29 451675812 1.0
+2026-09-30 451998558 2.0
+2026-10-01 452321619 0.0
+2026-10-02 452644305 0.0
+2026-10-03 452967558 0.0
+2026-10-04 453290563 1.0
+2026-10-05 453613233 1.0
+2026-10-06 453935599 1.0
+2026-10-07 454256831 0.0
+2026-10-08 454578660 -3.0
+2026-10-09 454901246 -26.0
+   => ~323 k slots/day (13.47 k/h). Cutover 454906857 = 10-09 15:00 + 5,611 slots ~ 15:25 UTC (INFERRED). Refill range:
+      slots ~447.92 M (09-18 00:00, ESTIMATE = s15(09-18) - 15 h x 13,470) .. 454,906,856 = ~6.99 M slots.
+
+2.4 Candidate predicate, measured per day (one [15:00,16:00) hour + one ~[03:00,04:00) hour per day; all stored rows of venue
+    'pump.fun', which includes PumpSwap ix_names):
+-- First try, "tx with >= 2 stored events" (hour 15:00-16:00):
+-- SQL @ 2026-10-10T13:02:34Z: EXPLAIN ESTIMATE SELECT signature, ix_name, ingest_time, block_time FROM pulse.trades WHERE _partition_id='20260918' AND slot BETWEEN 448117606 AND 448131076 AND venue='pump.fun'
+pulse	trades	3	846214	109
+
+# per day, block window [15:00,16:00) UTC = slots [s15, s15+13470); columns: day, txs (pump.fun venue incl. PumpSwap), tx with >=2 stored events (CANDIDATES), their rows, candidates having >=1 row written >1h after block (already partly healed), candidates with a PumpSwap row, candidates by stored count 2/3/4/6+, time span
+2026-09-18	475967	36783	74714	0	36258	36454	44	17	268	2026-09-18 14:59:57.000	2026-09-18 15:59:54.000
+2026-09-19	607636	49990	104572	0	48560	48656	134	166	1034	2026-09-19 14:59:59.000	2026-09-19 16:00:04.000
+2026-09-20	504361	64274	128849	0	63696	63979	291	3	1	2026-09-20 14:59:59.000	2026-09-20 15:59:55.000
+2026-09-21	540119	54571	112554	0	53254	53556	147	100	768	2026-09-21 14:59:58.000	2026-09-21 16:00:15.000
+2026-09-22	502602	52475	107363	0	51572	51702	191	44	538	2026-09-22 15:00:00.000	2026-09-22 16:00:14.000
+2026-09-23	559754	45367	94104	0	44090	44383	132	82	770	2026-09-23 15:00:00.000	2026-09-23 15:59:57.000
+2026-09-24	546839	27092	56548	0	26003	26344	170	51	527	2026-09-24 14:59:59.000	2026-09-24 15:59:46.000
+2026-09-25	544608	19560	42301	0	18506	18593	170	75	722	2026-09-25 15:00:01.000	2026-09-25 16:00:15.000
+2026-09-26	598056	27716	58201	0	26750	26847	147	125	597	2026-09-26 14:59:57.000	2026-09-26 16:00:02.000
+2026-09-27	614453	25822	57459	84	23847	24244	202	131	1245	2026-09-27 14:59:57.000	2026-09-27 16:00:17.000
+2026-09-28	806071	9831	21869	0	8730	8974	272	199	386	2026-09-28 14:59:59.000	2026-09-28 16:00:08.000
+2026-09-29	517243	12287	28334	0	10872	11144	253	18	872	2026-09-29 14:59:59.000	2026-09-29 16:00:24.000
+2026-09-30	580962	10956	23826	0	10051	10327	187	17	425	2026-09-30 14:59:58.000	2026-09-30 16:00:04.000
+2026-10-01	625496	14867	31979	0	13628	14111	237	20	499	2026-10-01 15:00:00.000	2026-10-01 16:00:26.000
+2026-10-02	735420	7694	18959	0	6078	6482	365	33	814	2026-10-02 15:00:00.000	2026-10-02 16:00:06.000
+2026-10-03	663380	18666	38975	0	17703	18061	222	51	332	2026-10-03 15:00:00.000	2026-10-03 15:59:57.000
+2026-10-04	599466	7887	24733	3188	6554	4263	434	2854	336	2026-10-04 14:59:59.000	2026-10-04 16:00:04.000
+2026-10-05	746837	4403	11597	0	3148	3410	384	10	599	2026-10-05 14:59:59.000	2026-10-05 16:00:29.000
+2026-10-06	668682	10509	22278	0	9782	10128	70	23	288	2026-10-06 14:59:59.000	2026-10-06 16:00:28.000
+2026-10-07	649230	12485	27065	0	11573	11816	183	14	472	2026-10-07 15:00:00.000	2026-10-07 16:00:31.000
+2026-10-08	614731	13627	30739	0	11327	12533	283	13	798	2026-10-08 15:00:03.000	2026-10-08 16:00:45.000
+2026-10-09	507967	15911	41367	0	14962	12431	385	2622	473	2026-10-09 15:00:04.000	2026-10-09 15:49:02.000
+=> Too broad in September (19-64 k tx/hour, ~98 % mixed buy+sell single-trader arbitrage, see q5/q8).
+-- SQL @ 2026-10-10T13:03:42Z: SELECT live_shape, live_traders>1 multi_trader, count() txs, countIf(g) G_txs, sumIf(late_ev,g) G_lost FROM (SELECT signature, arraySort(groupArrayIf(ix_name, lag<=3600000)) live_shape, uniqExactIf(trader, lag<=3600000) live_traders, countIf(lag>3600000) late_ev, (late_ev>0 AND minIf(event_index, lag>3600000) > maxIf(event_index, lag<=3600000)) g FROM (SELECT signature, ix_name, trader, event_index, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature HAVING length(live_shape)>=2) GROUP BY live_shape, multi_trader ORDER BY txs DESC LIMIT 25 SETTINGS max_bytes_to_read=2000000000
+['pumpswap_sell','pumpswap_sell']	1	4190	2767	5533
+['pumpswap_buy','pumpswap_sell']	0	2016	0	0
+['sell','sell','sell']	1	318	0	0
+['buy','buy']	1	293	82	160
+['sell','sell','sell','sell','sell','sell']	1	260	253	1484
+['sell','sell']	1	200	0	0
+['buy','pumpswap_sell']	0	97	0	0
+['buy','buy','buy']	1	78	0	0
+['pumpswap_buy','sell']	0	73	0	0
+['buy','sell']	0	67	0	0
+['pumpswap_sell','sell']	0	47	0	0
+['buy','pumpswap_buy']	0	44	0	0
+['buy','buy','buy','buy']	1	31	26	52
+['pumpswap_buy','pumpswap_buy']	0	22	0	0
+['pumpswap_sell','pumpswap_sell']	0	17	0	0
+['sell','sell','sell','sell','sell']	1	11	0	0
+['pumpswap_buy','pumpswap_buy']	1	6	0	0
+['sell','sell','sell','sell']	1	5	0	0
+['pumpswap_buy','pumpswap_buy','pumpswap_sell']	0	5	0	0
+['buy','sell']	1	3	0	0
+['buy','pumpswap_buy','pumpswap_sell']	0	1	0	0
+
+-- SQL @ 2026-10-10T13:03:44Z: SELECT shape, traders>1 multi_trader, count() txs FROM (SELECT signature, arraySort(groupArray(ix_name)) shape, uniqExact(trader) traders FROM pulse.trades WHERE _partition_id='20260920' AND slot BETWEEN 448765816 AND 448779286 AND venue='pump.fun' GROUP BY signature HAVING count()>=2) GROUP BY shape, multi_trader ORDER BY txs DESC LIMIT 15 SETTINGS max_bytes_to_read=2000000000
+['pumpswap_buy','pumpswap_sell']	0	56926
+['buy','pumpswap_buy']	0	3214
+['pumpswap_sell','sell']	0	2760
+['pumpswap_sell','pumpswap_sell']	0	491
+['sell','sell']	0	218
+['sell','sell','sell']	0	215
+['pumpswap_buy','pumpswap_buy']	0	78
+['buy','buy']	1	67
+['buy','pumpswap_sell']	0	65
+['pumpswap_sell','pumpswap_sell','pumpswap_sell']	0	42
+['buy','sell']	0	33
+['buy','pumpswap_buy']	1	31
+['pumpswap_buy','sell']	0	28
+['buy','buy','buy']	1	24
+['pumpswap_sell','sell']	1	23
+
+-- SQL @ 2026-10-10T13:04:05Z: SELECT countIf(ev>=2) cand_ge2, countIf((ev>=2 AND tr>=2) OR ev>=3) candP, countIf(g) G_txs, countIf(g AND ev>=2) G_in_ge2, countIf(g AND ((ev>=2 AND tr>=2) OR ev>=3)) G_in_P, sumIf(late_ev, g) G_rows, sumIf(late_ev, g AND ((ev>=2 AND tr>=2) OR ev>=3)) G_rows_in_P FROM (SELECT signature, countIf(lag<=3600000) ev, uniqExactIf(trader, lag<=3600000) tr, countIf(lag>3600000) late_ev, (late_ev>0 AND ev>0 AND minIf(event_index, lag>3600000) > maxIf(event_index, lag<=3600000)) g FROM (SELECT signature, trader, event_index, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 AND venue='pump.fun') GROUP BY signature) SETTINGS max_bytes_to_read=2000000000
+5536	4584	3506	3492	3491	6991	6976
+
+-- SQL @ 2026-10-10T13:04:07Z: SELECT countIf(ev>=2) cand_ge2, countIf((ev>=2 AND tr>=2) OR ev>=3) candP, countIf(g) G_txs, countIf(g AND ev>=2) G_in_ge2, countIf(g AND ((ev>=2 AND tr>=2) OR ev>=3)) G_in_P, sumIf(late_ev, g) G_rows, sumIf(late_ev, g AND ((ev>=2 AND tr>=2) OR ev>=3)) G_rows_in_P FROM (SELECT signature, countIf(lag<=3600000) ev, uniqExactIf(trader, lag<=3600000) tr, countIf(lag>3600000) late_ev, (late_ev>0 AND ev>0 AND minIf(event_index, lag>3600000) > maxIf(event_index, lag<=3600000)) g FROM (SELECT signature, trader, event_index, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 AND venue='pump.fun') GROUP BY signature) SETTINGS max_bytes_to_read=2000000000
+7784	5401	3164	3128	3128	7292	7229
+
+# candidate predicate P = (>=2 stored pump.fun-venue events AND >=2 distinct traders) OR >=3 events, per day, window [15:00,16:00) UTC; all stored rows (live + any repair)
+2026-09-18	449	2046	446	3	91
+2026-09-19	1477	7546	1405	72	137
+2026-09-20	451	1203	182	269	115
+2026-09-21	1246	5904	1188	58	193
+2026-09-22	874	4161	759	115	155
+2026-09-23	1223	5816	1153	70	194
+2026-09-24	986	4336	872	114	186
+2026-09-25	1153	5487	1056	97	176
+2026-09-26	1166	5101	1012	154	195
+2026-09-27	2058	9931	1956	102	348
+2026-09-28	2621	7449	2584	37	327
+2026-09-29	5937	15634	5928	9	252
+2026-09-30	2656	7226	2654	2	199
+2026-10-01	7998	18241	7995	3	276
+2026-10-02	5805	15181	5597	208	197
+2026-10-03	16561	34765	16411	150	152
+2026-10-04	5468	19895	5462	6	216
+2026-10-05	1346	5483	1329	17	239
+2026-10-06	7384	16028	7381	3	172
+2026-10-07	6568	15231	6562	6	216
+2026-10-08	6586	16657	6561	25	225
+2026-10-09	6486	22517	6291	195	168
+# same predicate P, second sample hour per day: slots [s15-161700, s15-148230) (~03:00-04:00 UTC; actual span printed)
+2026-09-18	77	183	498293	2026-09-18 02:37:54.000	2026-09-18 03:49:04.000
+2026-09-19	34	73	412894	2026-09-19 03:03:05.000	2026-09-19 04:02:52.000
+2026-09-20	90	228	440855	2026-09-20 03:02:38.000	2026-09-20 04:02:24.000
+2026-09-21	77	189	393870	2026-09-21 03:01:18.000	2026-09-21 04:01:12.000
+2026-09-22	91	204	434650	2026-09-22 03:01:56.000	2026-09-22 04:01:49.000
+2026-09-23	69	160	474418	2026-09-23 03:05:31.000	2026-09-23 04:04:59.000
+2026-09-24	268	665	436361	2026-09-24 03:05:17.000	2026-09-24 04:04:43.000
+2026-09-25	176	401	444808	2026-09-25 03:00:48.000	2026-09-25 04:00:38.000
+2026-09-26	405	962	703448	2026-09-26 02:56:55.000	2026-09-26 03:57:53.000
+2026-09-27	217	574	562166	2026-09-27 02:58:01.000	2026-09-27 03:58:34.000
+2026-09-28	17958	36494	512871	2026-09-28 02:57:45.000	2026-09-28 03:57:57.000
+2026-09-29	3810	7698	476467	2026-09-29 02:59:55.000	2026-09-29 03:59:59.000
+2026-09-30	26537	53075	502741	2026-09-30 02:59:25.000	2026-09-30 03:59:32.000
+2026-10-01	10158	20329	587354	2026-10-01 03:00:26.000	2026-10-01 04:00:15.000
+2026-10-02	14325	28692	595098	2026-10-02 03:00:04.000	2026-10-02 04:00:04.000
+2026-10-03	21638	43287	509911	2026-10-03 03:01:16.000	2026-10-03 04:00:59.000
+2026-10-04	20805	41646	571486	2026-10-04 02:59:46.000	2026-10-04 03:59:57.000
+2026-10-05	5595	11195	487595	2026-10-05 03:00:00.000	2026-10-05 03:59:59.000
+2026-10-06	24110	48242	589789	2026-10-06 02:59:22.000	2026-10-06 03:59:34.000
+2026-10-07	3098	6333	521211	2026-10-07 02:57:33.000	2026-10-07 03:57:37.000
+2026-10-08	8628	17294	536182	2026-10-08 02:58:28.000	2026-10-08 03:58:26.000
+2026-10-09	5701	11966	460179	2026-10-09 03:02:34.000	2026-10-09 04:02:31.000
+-- SQL @ 2026-10-10T13:06:26Z: SELECT shape, tr, count() txs, uniqExact(m) mints FROM (SELECT signature, arraySort(groupArray(ix_name)) shape, uniqExact(trader) tr, any(mint) m, count() ev FROM pulse.trades WHERE _partition_id='20260930' AND slot BETWEEN 451836858 AND 451850328 AND venue='pump.fun' GROUP BY signature HAVING (ev>=2 AND tr>=2) OR ev>=3) GROUP BY shape, tr ORDER BY txs DESC LIMIT 12 SETTINGS max_bytes_to_read=2000000000
+['pumpswap_buy','pumpswap_sell']	2	21895	4
+['pumpswap_sell','pumpswap_sell']	2	4543	8
+['buy','buy']	2	64	53
+['sell','sell']	2	29	27
+['pumpswap_buy','pumpswap_buy']	2	5	5
+['buy','buy','buy']	3	1	1
+
+-- SQL @ 2026-10-10T13:06:28Z: SELECT shape, tr, count() txs, uniqExact(m) mints FROM (SELECT signature, arraySort(groupArray(ix_name)) shape, uniqExact(trader) tr, any(mint) m, count() ev FROM pulse.trades WHERE _partition_id='20261007' AND slot BETWEEN 454095131 AND 454108601 AND venue='pump.fun' GROUP BY signature HAVING (ev>=2 AND tr>=2) OR ev>=3) GROUP BY shape, tr ORDER BY txs DESC LIMIT 12 SETTINGS max_bytes_to_read=2000000000
+['pumpswap_sell','pumpswap_sell']	2	2814	7
+['buy','buy','sell']	3	95	1
+['buy','sell']	2	70	3
+['buy','buy']	2	65	49
+['buy','buy','buy']	3	21	9
+['pumpswap_buy','pumpswap_sell','pumpswap_sell']	1	9	3
+['pumpswap_buy','pumpswap_buy']	2	8	8
+['sell','sell']	2	7	5
+['pumpswap_buy','pumpswap_buy','pumpswap_sell']	1	6	3
+['sell','sell','sell','sell']	4	3	1
+
+=> All G shapes are multi-trader SAME-SIDE bundles (MEASURED q5: G rows only in multi_trader=1 shapes). The mass in Sept/Oct is
+   ['pumpswap_buy','pumpswap_sell'] (arbitrage: 1 trader on 09-20, 2 traders on 09-30 03h, 21,895 tx in 4 mints), never in G.
+   Final predicate P' = ((ev>=2 AND traders>=2 AND distinct sides=1) OR ev>=3):
+# P' = ((ev>=2 AND tr>=2 AND sides=1) OR ev>=3)  (sides = distinct side values among the tx's stored events)
+-- SQL @ 2026-10-10T13:06:45Z: GT recall of P' in 20261004 window [453290563,453304015]
+5398	3164	3128	7292	7229
+-- SQL @ 2026-10-10T13:06:47Z: GT recall of P' in 20261005 window [453518978,453532480]
+4584	3506	3491	6991	6976
+# per day: day, hourA=[15:00,16:00) candP2, candP2_rows, hourB=[~03:00,04:00) candP2, candP2_rows
+2026-09-18	427	2002	54	137
+2026-09-19	1462	7516	22	49
+2026-09-20	425	1151	69	186
+2026-09-21	1201	5814	50	135
+2026-09-22	861	4135	79	180
+2026-09-23	1206	5782	52	126
+2026-09-24	936	4236	241	611
+2026-09-25	1121	5423	151	351
+2026-09-26	1102	4973	348	848
+2026-09-27	2002	9819	166	472
+2026-09-28	2506	7219	1183	2944
+2026-09-29	1393	6546	2731	5540
+2026-09-30	2642	7198	4642	9285
+2026-10-01	2227	6699	2109	4231
+2026-10-02	4923	13417	2337	4716
+2026-10-03	3664	8971	5567	11145
+2026-10-04	5465	19889	8942	17920
+2026-10-05	1346	5483	5339	10683
+2026-10-06	4439	10138	8393	16808
+2026-10-07	6566	15227	3028	6193
+2026-10-08	6584	16653	8626	17290
+2026-10-09	6486	22517	5697	11958
+=> MEASURED recall of P' on ground truth: 10-04 3,128/3,164 tx = 98.9 % (rows 7,229/7,292 = 99.1 %); 10-05 3,491/3,506 = 99.6 %
+   (rows 6,976/6,991 = 99.8 %). Candidates in those hours: 5,398 and 4,584.
+=> Calibration against Prometheus (same hours; P' tx vs lossy tx counter):
+day     bucket pods prom_lost_ev prom_lossy_tx candP'_tx candP'_rows cand/lossy
+09-30   T16    1    2974    1122    2642    7198    2.35
+09-30   T04    1    695     692     4642    9285    6.71
+10-01   T16    2    6422    2999    2227    6699    0.74
+10-01   T04    1    414     412     2109    4231    5.12
+10-02   T16    1    9683    4003    4923    13417   1.23
+10-02   T04    1    3080    1833    2337    4716    1.27
+10-03   T16    1    9106    4139    3664    8971    0.89
+10-03   T04    1    10669   5494    5567    11145   1.01
+10-04   T16    1    11206   5384    5465    19889   1.02
+10-04   T04    1    10237   5437    8942    17920   1.64
+10-05   T16    1    4779    1955    1346    5483    0.69
+10-05   T04    1    11596   6112    5339    10683   0.87
+10-06   T16    1    8996    4480    4439    10138   0.99
+10-06   T04    1    10485   5614    8393    16808   1.50
+10-07   T16    1    15071   7725    6566    15227   0.85
+10-07   T04    1    5577    3135    3028    6193    0.97
+10-08   T16    1    14811   6958    6584    16653   0.95
+10-08   T04    1    10819   6441    8626    17290   1.34
+(T16 = bucket 15:00-16:00, T04 = 03:00-04:00; P' hour B actually spans ~02:58-03:58.)
+pods=1, 09-30..10-08: lost=140,198 lossy_tx=70,936 cand=84,612 cand_rows=195,247 lost_per_cand=1.66
+=> INFERRED: P' is ~1:1 with the lossy count in most hours, but where cand/lossy < 1 at least (1 - ratio) of the lossy tx are NOT
+   candidates: 10-05 T16 >= 31 % (that hour was pump.fun-dominated: 1,441 of 1,955 lossy tx pump.fun, 4,262 of 4,779 events),
+   10-07 T16 >= 15 %, 10-03 T16 >= 11 %. So recall is 99 % on PumpSwap bundles (ground truth) and UNKNOWN, possibly 70-90 %,
+   on pump.fun-curve cuts (likely shapes: a cut tx that kept one event, or one signer; and all-cut tx with no stored row).
+   Precision: 1 lossy tx per 1-7 candidates (hours with ratio 5-7 are early-Oct night hours with few cuts).
+=> ESTIMATE candidate volume (mean of the two sample hours x 24; 10-09 x 15.4 h): 1.37 M tx, 3.60 M stored rows to re-read.
+   Per day: 09-18 5.8 k, 09-19 17.8 k, 09-20 5.9 k, 09-21 15.0 k, 09-22 11.3 k, 09-23 15.1 k, 09-24 14.1 k, 09-25 15.3 k,
+   09-26 17.4 k, 09-27 26.0 k, 09-28 44.3 k, 09-29 49.5 k, 09-30 87.4 k, 10-01 52.0 k, 10-02 87.1 k, 10-03 110.8 k,
+   10-04 172.9 k, 10-05 80.2 k, 10-06 154.0 k, 10-07 115.1 k, 10-08 182.5 k, 10-09 93.8 k (to 15:25).
+   Two sample hours per day: the hour-to-hour spread is up to 10x (09-28: 2,506 vs 1,183; 10-05: 1,346 vs 5,339), so +/-50 %.
+=> Already healed (MEASURED, q4 cand_with_late): only 2 of the 22 sampled 15:00 hours have any candidate with a late row
+   (10-04: 3,188; 09-27: 84). ESTIMATE < 5 % of candidates already carry a gap-healed (zero-leg) tail.
+
+=====================================================================================================================
+3. HOW TO RE-READ THEM: the code that exists (origin/dev 15dad6f3f)
+=====================================================================================================================
+3.1 Decoder: crates/st-indexer/src/parsers/cpi_recovery.rs (st#3155)
+   - Module doc 1-99: emit_cpi! copies are byte-identical to log lines and cannot be cut; align log events to copies by content
+     (greedy subsequence, align_by_content 230-239), return the copy list numbered by execution position (complete_from_cpi
+     212-224); pump.fun pool parts rebuilt in their 30000+k band (complete_pump_fun_from_cpi 269-305). Mismatch -> keep the log.
+   - THE GATE: CpiRecovery::new 516-529: `let active = !failed && crate::venue::truncation_recovery_applies(slot);` and
+     `truncated: active && log_is_truncated(logs)`. venue.rs:719-726 truncation_recovery_applies_at(cutover, slot) =
+     slot >= cutover; cutover from pulse.ingest_pins truncation_recovery_from_slot (persistence/clickhouse.rs:6741-6743,
+     13025). Below 454906857 EVERY lane returns the log events untouched (cpi_recovery.rs:87-99 explains why: recovering an old
+     slot can move keys - a recovered pump.fun event widens pump.fun's block and offsets every PumpSwap key
+     (venue.rs:618-630 pumpswap_event_index_at = pump_events + position) - and the key door / R12 probe would see new keys).
+   - Entry points usable on a fetched transaction: trade_events_of_rpc_json(lane, slot, result, logs) 688-704 (getTransaction /
+     getBlock `encoding: json`), trade_events_of_proto 662-680, pump_fun_events_of_rpc_json 706-719. Test seam
+     venue::with_truncation_recovery_cutover (venue.rs:703) forces a cutover on ONE thread; a refill can call the same
+     functions under an explicit cutover of 0 for the transactions it re-reads, without touching the process-wide pin.
+3.2 Callers (all gated by the same cutover):
+   - live: bin/st-indexerd.rs:11952-11975 (RecoveryLane::Live).
+   - gap heal: gap_heal.rs:1819-1832 (replayed_trade_events / walked_trade_events), getBlock walk heal_block 6171.. with
+     recovery at 6252-6262, fee legs + Global Fees stamp 6493-6513 (axiom_fees::per_event_legs_rpc, global_fees::
+     stamp_repair_events), R12 drop of keys already stored 6516-6530.
+   - chain catch-up: chain_catchup.rs:2873-2881 (pump.fun only).
+   - trade backfill: trade_backfill.rs:5490-5506 backfill_trade_events (RecoveryLane::TradeBackfill), used at 9918-9921.
+3.3 Why the trade backfill's CPI counter is 0 (st_indexer_truncated_trades_recovered_total{lane="trade_backfill"} = 0 over
+    24 h, X9 PART 3; MEASURED): INFERRED from code: (a) the gate - its walks are deep-history (older-range) and forward walks of
+    visible mints (trade_backfill.rs module doc 1-30), almost all below the cutover, where CpiRecovery is inactive; (b) past the
+    cutover live already stores cut transactions whole, and the backfill only fetches signatures its coverage probes call
+    missing (deep_history_missing / forward_history_missing), so it rarely holds a post-cutover cut tx at all; (c) the counter
+    counts DECISIONS with recovered > 0 (cpi_recovery.rs:370 record). Nothing is broken; it is simply never asked.
+3.4 Does any lane already support "refill these signatures" or "re-walk this slot range with recovery"? NO (MEASURED by grep
+    for env/trigger names: GAP_HEAL_* in gap_heal.rs:424-447, TRADE_BACKFILL_* in trade_backfill.rs:567-576, TRUNCATION_RECOVERY_
+    FROM_SLOT only as the pin proposal persistence/clickhouse.rs:34376-34380; no signature-list input anywhere).
+   - gap heal re-walks a slot range only from its own watermark cursor (pulse.watermark heal_from..heal_to, gap_heal.rs:1-60),
+     recovery off below the cutover, pace ~5-6 k slots/h (MEASURED §2.2) = ~50 days for 7 M slots, plus full-block bytes.
+   - the closest pattern is the ONE-SHOT history heal (history_heal.rs:1-75, HEAL_ID "2026-07-usdq-damm"; runner in
+     trade_backfill.rs:12568-12720): Redis-gated heal:<id>:seeded/pending/cursor/done, existing-key pre-filter that NEVER fails
+     open (heal_existing_rows 12629-12660), raise-only counter rebuild after each mint, rows through the old-partition writer.
+     It is per MINT (getSignaturesForAddress walk), not per signature.
+   - Lowering the durable pin truncation_recovery_from_slot to 09-18 is NOT an option (INFERRED from venue.rs:663-722 and
+     cpi_recovery.rs:87-99): the pin governs live and every repair lane's KEYS; replays would re-key stored rows.
+3.5 Code needed (one PR, st-indexerd; my proposal):
+   a) a one-shot "truncation refill" generation in the history-heal mould (new HEAL_ID, own Redis keys, flag default OFF,
+      e.g. TRUNC_REFILL_ENABLED + TRUNC_REFILL_FROM_SLOT/TO_SLOT bounded by the pin), work unit = 4 h slot chunk (~54 k slots);
+   b) per chunk: ONE bounded read of the chunk's pump.fun-venue rows (signature, slot, event_index, mint, trader, side,
+      sol_amount_lamports, token_amount_raw, ix_name) -> candidate signatures by P' + the stored rows of each candidate;
+   c) getTransaction per candidate (json, maxSupportedTransactionVersion 0; trade_backfill.rs:5569 already builds this call),
+      paced like the backfill (MIN_INTERVAL, budget), metered under its own lane label;
+   d) decode with gap heal's per-tx path (walked_trade_events + assemble_tx_records gap_heal.rs:1838, the same extractors, pool
+      resolution and fee-leg stamping as heal_block 6171-6530) under an explicit recovery cutover of 0 for that call only;
+   e) ALIGN, then write only novel events: every stored row of the tx must match a decoded event by (mint, trader, side, sol,
+      token) in order; unmatched decoded events are the lost ones; write each at its execution-position key unless that key is
+      already taken by a different stored event (non-prefix cut, pump.fun-width shift, pre-450826000 PumpSwap kept-position
+      key) -> skip and ledger (pulse.trade_key_breaks, kind 'trunc_refill_skip'); slot of getTransaction != stored slot ->
+      skip, ledger 'trunc_refill_fork'; meta.err -> skip; stored rows that match nothing -> skip, ledger 'trunc_refill_mismatch';
+   f) rows go to the writer as WriterEvent::Trade (old-partition lane: block_time >= 2 UTC days old,
+      persistence/clickhouse.rs:1239 OLD_PARTITION_MIN_AGE_DAYS = 2), so split_preexisting (2047) + drop_preexisting (2379-2400)
+      drop any key that landed meanwhile;
+   g) after each chunk: raise-only counter rebuild for touched mints (trade_backfill::rebuild_counters_for_with_deadline, as
+      gap heal does), and at day end write the `~gfee_refill` record (mint_daily_repair_pending, state 2, reason
+      `gfee_refill:<rows>:<lamports>:<unix_ms>`, the MV_RECORD/FOLD_RECORD pattern in global_fees.rs:905-930);
+   h) metrics: candidates, fetched, cut, events_written, skipped{reason}, credits; reuse
+      st_indexer_truncated_trades_recovered_total with a new RecoveryLane::Refill label (cpi_recovery.rs:312-325).
+
+=====================================================================================================================
+4. COST
+=====================================================================================================================
+4.1 Credit prices (MEASURED 2026-08-02 from the Helius admin API, memory helius-metering-gap-audit.md): RPC 1 credit/request,
+    DAS 10, Enhanced 100, LaserStream ~19.07 credits/MB. getTransactionsForAddress: 10 credits per 100 tx returned
+    (trade_backfill.rs:108 and :268 code docs; INFERRED from code doc). Price of a credit in USD: UNKNOWN (not in memory/docs).
+4.2 Account state (MEASURED, Prometheus helius_* gauges @ 2026-10-10 ~13:00Z): plan limit 200,000,000/cycle; billed this cycle
+    (ends 2026-10-14 00:00 UTC) laserstreamGrpc 193.8 M + rpc 162.7 M + das 29.1 M + enhancedApi 1.6 M = ~387 M;
+    helius_credits_remaining 0, helius_prepaid_remaining 0; helius_credits_used increase over 1 d = 21.0 M credits/day;
+    getTransaction already 182 k calls/day (helius_rpc_calls_total). 429s over 1 d: none reported.
+    => The account is past its plan; the refill is overage (or waits for the 10-14 reset). Whether overage is billed or
+       throttled: UNKNOWN; check the Helius dashboard before step 3.
+4.3 Options (ESTIMATE):
+   | method                         | calls            | credits        | bytes over the wire      | time                        |
+   | getTransaction per candidate   | ~1.37 M (+/-50%) | ~1.4 M         | ~10-20 GB (5-15 KB/tx)   | 8 h at 50 rps; 38 h at 10 rps |
+   | getBlock per slot (full walk)  | ~6.99 M          | ~7.0 M (if 1 cr; UNKNOWN) | ~20-35 TB (3-5 MB/block, UNKNOWN) | ~50 days at gap heal's measured 5-6 k slots/h |
+   | gTFA per affected mint-window  | fewer            | ~0.1 cr/tx     | all of the mint's tx     | complex; not worth it at 1.4 M credits |
+   The signature method costs ~0.4 % of this cycle's billed credits and ~7 % of one day's usage.
+   Pilot (§6 step 1): getBlock for 10 minutes of slots (~2,245 slots) ~2.2 k credits + ~10 GB; or getTransaction for every
+   pump.fun-venue signature in those 10 minutes (~100 k credits). Prefer the getBlock pilot.
+4.4 ClickHouse reads for candidate selection (MEASURED unit cost): one hour of pump.fun-venue rows (~1 M rows) read 125-220 MiB
+    (q4/q6/q7 in system.query_log). Whole range in 4 h chunks: ~132 reads of ~0.5-0.9 GB, ~70-90 GB total, each under the
+    2 GB / 20 M cap (ESTIMATE). Run on the Background lane with the shared memory guard, one chunk at a time.
+4.5 ClickHouse writes (ESTIMATE): ~2.4-2.7 M trade rows (~0.5 GB uncompressed) into 22 old day-partitions, through the
+    old-partition lane (flush at 25 k rows, OLD_FLUSH_MIN_ROWS persistence/clickhouse.rs:1242) -> ~100-150 inserts total, each
+    folding into mint_daily (write-time fold CH_MINT_DAILY_WRITE_FOLD=1 / mint_daily_mv), mint_daily_gfee_mv, the candle MVs
+    (candles_q_1s, candles_usd_1s), and transfer/holder side effects of the same lane. Partitions 09-18..09-28 are inside the
+    60-day hot TTL (engine: TTL block_time + 60 DAY TO VOLUME 'cold', MEASURED), so no cold-volume tiny parts until ~11-17.
+4.6 What the refilled rows do to mint_daily (MEASURED state + INFERRED effect):
+   - pulse.mint_daily_gfee_mv folds every inserted pulse.trades row with ohlc_side_pool = 0 and block_time >= 2026-08-07
+     (create_table_query, MEASURED). Its activation is recorded `~gfee_mv` day 20261008 (gfee_mv_live_since:1791454385656).
+     Refill rows are inserted after activation, so their fee folds by the view: counts (trades/buys/sells), volume and
+     gfee_lamports of the affected (mint, day) cells rise exactly by the refilled rows. With legs stamped (fee_rule_version 1)
+     gfee_unstamped_rows does not rise.
+   - The one-time fee fold has ALREADY run: `~gfeefold` recorded for every day 20260918..20261008 (21 days, MEASURED; e.g.
+     20261004 gfeefold:22534838:91042:16940896569625). A recorded day is never folded again (global_fees_fold.rs:1-30), which is
+     correct here: the view adds the refill's fee, a re-fold would add nothing. 10-09 is after activation (view only).
+   - Issue 1: pulse.mint_daily_confirmed has every day 09-18..10-09 confirmed (MEASURED, physical_rows = deduped_rows, e.g.
+     20261004 21,278,720). The confirm cache is KEYED by the physical row count (mint_daily.rs:1336-1362), so a changed day is
+     rescanned automatically (~4.5 min per day, mint_daily.rs comment) and the gate stays consistent as long as raw and rollup
+     moved together. `~reconcile` (36 records up to 20261009, baseline 22594368) is issue 1's reconciliation: refilled days WILL
+     change; hence the planned `~gfee_refill` per-day marker so the reconciler and the fee verification treat the change as
+     expected, not as drift.
+
+=====================================================================================================================
+5. CORRECTNESS RISKS
+=====================================================================================================================
+R1 Duplicates under a second key (the dangerous one: additive MVs fold twice, no merge undoes it). Sources: non-prefix cuts
+   (MEASURED ~1 in 7,000 healed tails), pump.fun width shift moving PumpSwap keys in mixed tx (cpi_recovery.rs:91-93), the
+   pre-450826000 PumpSwap kept-position key (gap_heal.rs:46-53 "residual pre-cutover mismatch"). Mitigation: content alignment
+   against the tx's stored rows (§3.5 e) BEFORE choosing keys; never write an event whose content already exists in the tx.
+R2 Same key twice (re-run, overlap with gap heal's earlier tails, two chunks): the old-partition door drops existing keys, but
+   split_preexisting FAILS OPEN on a probe error (persistence/clickhouse.rs:2037-2047, 2422-2425). Mitigation: the refill reads
+   the stored rows itself immediately before writing (§3.5 b) and skips the chunk when that read fails (fail CLOSED, like
+   heal_existing_rows trade_backfill.rs:12629-12660); idempotent by construction on a re-run.
+R3 Fork twins: getTransaction returns the canonical inclusion. If the stored rows sit at another slot (phantom twin), writing
+   the tail at either slot is wrong. Mitigation: skip + ledger when slots differ (MEASURED scale: X8 found 454 fork-twin keys
+   over 10-04..10-06, all venues); issue 1's confirmed gate owns twins. The repair-lane fee stamp requires the gate: prod has
+   CH_CONFIRMED_GATE=1, ST_SLOT_STATUS=1, GLOBAL_FEES_ROW_STAMP=1 (MEASURED deploy env), so refill rows carry legs
+   (global_fees.rs:48-60). With the gate off they would be written zero-leg (held_no_gate).
+R4 Tails already healed with ZERO legs (10-04/10-05 windows, < 5 % of candidates): the refill computes the same keys, the door
+   drops them, so those rows stay unstamped (gfee_unstamped_rows). Not fixable by an insert (a second copy double-folds);
+   needs a separate leg re-stamp decision (UNKNOWN scope; measure count per day before deciding).
+R5 Days already reconciled / folded: counts, volume and fees of 09-18..10-09 change after issue 1 confirmed them and after the
+   fee fold recorded them. Expected; mark `~gfee_refill` per day; issue 1's reconciler must read the marker; re-verify each day
+   (raw vs rollup per cell, rollup_repair) after the refill. mint_daily gate: may show `unconfirmed_days` while the confirm
+   scan re-counts changed days (mint_daily.rs:1205-1207: "usually merge lag; wait one refresh").
+R6 Recall: P' misses (a) cut tx that kept one event (MEASURED 0.4-1.1 % of ground-truth tails), (b) all-cut tx with no stored row
+   (UNKNOWN), (c) the pump.fun-dominated hours where P' < Prometheus lossy (>= 11-31 % in 3 of 18 hours). The pilot measures it;
+   if pump.fun recall is poor, widen the predicate for pump.fun-curve shapes (e.g. any tx with a pump.fun event in a slot range
+   where Prometheus lost pump.fun events) and price it before running.
+R7 RPC copy also cut: some provider copies are cut too (trade_backfill.rs:5491-5495 names 3PYAUPa9...); the CPI path handles it
+   (copies cannot be cut). A walk that mis-resolves instructions (unresolved > 0) keeps the log only -> mismatch counter.
+R8 Card counters: inserts do not touch the in-memory/Redis cards; the raise-only rebuild after each chunk does (bounded per sweep).
+   Dead mints are not on screen; they only matter for API history reads, which read ClickHouse.
+R9 Candles: refill rows feed the candle MVs (correct: those trades happened) and change OHLCV of past minutes; candle_q pins
+   (candle_q_owned_from 1791244800 = 2026-10-05) mean days before 10-05 sit in the old candle path. Expected, not a risk to counts.
+R10 Helius account past plan (remaining 0, prepaid 0): risk of throttling or surprise overage during the run.
+R11 launchlab truncation (counted, not recovered even live: X9 conclusion 5) is out of scope; ~4 events/2 h.
+
+=====================================================================================================================
+6. RUN PLAN
+=====================================================================================================================
+1. Pilot truth (no writes): getBlock walk of 10-05 15:00-15:10 (~2,245 slots, slots ~453,613,233..453,615,478; one of the hours
+   where P' < lossy) and of 10-04 15:50-16:00; for every pump.fun / PumpSwap tx decode log + CPI copies; truth = tx where copies >
+   accepted log events. Compare to P' over the same slots and to Prometheus. Output: recall, precision, share of all-cut tx,
+   share of non-prefix/collision cases. (Can be a throwaway st-indexer test binary or the refill PR in dry-run mode.)
+2. Build the refill (§3.5) behind a default-OFF flag, with DRY_RUN (decode, align, count, no writes). CI + review.
+3. Deploy; dry-run one day (10-04): compare written-would-be events per hour with Prometheus cpi-log per hour (target >= 95 %),
+   check skip reasons, credits used.
+4. Write mode on one day (10-04). Verify: (a) no (mint, signature, event_index) pair stored twice by content; (b) per (mint, day)
+   cell raw vs rollup (counts, vol, gfee) equal; (c) gfee_unstamped_rows unchanged; (d) mint_daily gate open after the confirm
+   rescan; (e) `~gfee_refill` row present; (f) trade_key_breaks skip rows small.
+5. Run the rest newest-first (10-09 .. 09-18), one day at a time, pausing on any verification failure. ~1-2 days of wall time
+   at 10-20 rps.
+6. After: issue 1 reconciliation over the marked days; re-run Global Fees verification for 09-18..10-09; record the per-day
+   added events next to the Prometheus per-day table above; record in solving/solved-todo-later.md the residuals (R4 zero-leg
+   tails, R6 misses, launchlab).
+Hand steps for Anand: approve the PR, the flag flip, and the Helius overage (R10).
+
+=====================================================================================================================
+7. READ BUDGET (my prod reads)
+=====================================================================================================================
+-- SQL @ 2026-10-10T13:1xZ: system.query_log, event_date='2026-10-10', event_time >= 12:55, my bounded selects on pulse.trades
+   (queries carrying max_bytes_to_read, excluding another session's fee-sum reads that matched the pattern):
+   200 queries (incl. ~88 one-granule slot probes), max 1,082,881 rows / 218.44 MiB per query, total 111.9 M rows / 16.54 GiB.
+   Every data read: _partition_id + slot range, EXPLAIN ESTIMATE run for the first read of each shape (q1, q4).
