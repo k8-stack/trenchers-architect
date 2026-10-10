@@ -61,3 +61,20 @@ mrows_avg: 47.1
 p50ms:     5000
 q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'AKzAhPPLMH5NG35kGbgkwtrTLeGyVrfCtApjnvqAATcm' AND pool = '4QLwWwu4Ce7gVzNHCNTG5A7ffKa4bzthY2jyU3zgww
 
+-- promql 2026-10-10T06:19:54Z: sum by (site,outcome) (increase(st_indexer_zero_exact_shadow_total{namespace="trenchers"}[33h]))
+outcome=agree,site=cohort_birth 1135.5722195650592
+outcome=agree,site=coverage 776.3478203804209
+outcome=blocked,site=cohort_birth 9.010609960159362
+outcome=blocked,site=coverage 14344.525026918249
+outcome=disagree,site=cohort_birth 0
+outcome=disagree,site=coverage 0
+outcome=pending,site=cohort_birth 1465.71884774611
+outcome=pending,site=coverage 33346.235017361236
+outcome=unanswered,site=cohort_birth 0
+outcome=unanswered,site=coverage 5.002066340903857
+
+-- promql 2026-10-10T06:19:54Z: sum(increase(st_indexer_rollup_zero_disagreements_total{namespace="trenchers"}[33h]))
+ 0
+
+-- promql 2026-10-10T06:19:55Z: max(st_indexer_zero_authority_tripped{namespace="trenchers"})
+
