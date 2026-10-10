@@ -1,0 +1,792 @@
+X9 · Why did ~7,000 live fills/day on 10-04 (15:00-15:46) and 10-05 (08:00-14:47) never reach pulse.trades? (2026-10-10, read-only)
+Code read via git show at af9b3b44b (deployed 10-05 08:21 -> ...), c26c8d420 (deployed 10-04), 34c733a7b and 637e92744
+(prod image at time of writing: st-indexerd:637e92744..., pod st-indexerd-5f97bdb44-vdhns, age ~99 min at 2026-10-10 ~11:00Z;
+34c733a7b is an ancestor of 637e92744).
+Prod ClickHouse --readonly 1 (EXPLAIN ESTIMATE first, max_bytes_to_read=2e9). Lab clickhouse-lab-0 user lab_ro. Prometheus :19150, Loki :19151.
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:39:14Z: DESCRIBE pulse.signals_frames
+chain	LowCardinality(String)	DEFAULT	\'solana\'			
+mint	String				ZSTD(1)	
+slot	UInt64				DoubleDelta, ZSTD(1)	
+seq	UInt64				DoubleDelta, ZSTD(1)	
+ts	DateTime64(3, \'UTC\')				DoubleDelta, ZSTD(1)	
+provenance	LowCardinality(String)					
+fields_unknown	Array(LowCardinality(String))					
+frame_kind	LowCardinality(String)					
+frame_json	String	DEFAULT	\'\'		ZSTD(3)	
+writer_epoch	UInt64	DEFAULT	0			
+ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)			
+has_trade	UInt8					
+trade_trader	String	DEFAULT	\'\'		ZSTD(1)	
+trade_is_buy	UInt8	DEFAULT	0			
+trade_sol_lamports	UInt64	DEFAULT	0			
+trade_token_raw	UInt64	DEFAULT	0			
+bc_pct_bp	UInt16					
+virtual_sol_reserves	UInt64					
+virtual_token_reserves	UInt64					
+real_sol_reserves	UInt64					
+real_token_reserves	UInt64	DEFAULT	0			
+holder_count	UInt32					
+dev_pct_bp	Nullable(UInt16)					
+top10_pct_bp	Nullable(UInt16)					
+sniper_pct_bp	Nullable(UInt16)					
+bundler_pct_bp	Nullable(UInt16)					
+insider_pct_bp	Nullable(UInt16)					
+smart_trader_pct_bp	Nullable(UInt16)					
+pro_traders_count	Nullable(Int64)					
+momentum_5m_bp	Nullable(Int32)					
+momentum_1h_bp	Nullable(Int32)					
+dev_sold	UInt8	DEFAULT	0			
+phase	LowCardinality(String)					
+name	String	DEFAULT	\'\'		ZSTD(1)	
+symbol	String	DEFAULT	\'\'		ZSTD(1)	
+image_url	Nullable(String)				ZSTD(1)	
+created_at_ts	Int64					
+seen_create	UInt8	DEFAULT	0			
+has_socials	UInt8					
+creator	String	DEFAULT	\'\'		ZSTD(1)	
+uri	String	DEFAULT	\'\'		ZSTD(1)	
+detected_at_ts	Int64	DEFAULT	0			
+create_slot	UInt64	DEFAULT	0			
+creation_anchored	UInt8	DEFAULT	0			
+source	LowCardinality(String)	DEFAULT	\'\'			
+is_mayhem	UInt8	DEFAULT	0			
+migrated_at_ts	Nullable(Int64)					
+migration_target_dex	Nullable(String)					
+migration_witnessed	UInt8	DEFAULT	0			
+migration_slot	Nullable(UInt64)					
+migration_pool	Nullable(String)				ZSTD(1)	
+last_updated_ts	Int64	DEFAULT	0			
+creator_funded_by	Nullable(String)				ZSTD(1)	
+creator_first_funded_at	Nullable(Int64)					
+creator_wallet_age_secs	Nullable(Int64)					
+creator_sol_balance_lamports	Nullable(UInt64)					
+description	Nullable(String)				ZSTD(3)	
+twitter	Nullable(String)				ZSTD(1)	
+website	Nullable(String)				ZSTD(1)	
+telegram	Nullable(String)				ZSTD(1)	
+enriched	UInt8	DEFAULT	0			
+twitter_followers	Nullable(UInt64)					
+twitter_following	Nullable(UInt64)					
+lp_burned	Nullable(UInt8)					
+dex_paid	Nullable(UInt8)					
+last_trade_at_ts	Nullable(Int64)					
+last_signature	Nullable(String)				ZSTD(1)	
+last_slot	Nullable(UInt64)					
+price_sol	Float64	DEFAULT	0			
+price_usd	Nullable(Float64)					
+liquidity_sol	Float64	DEFAULT	0			
+bonding_curve_pct	Float64	DEFAULT	0			
+market_cap_usd	Nullable(Float64)					
+liquidity_usd	Nullable(Float64)					
+ath_market_cap_usd	Nullable(Float64)					
+buy_count	UInt64	DEFAULT	0			
+sell_count	UInt64	DEFAULT	0			
+tx_count	UInt64	DEFAULT	0			
+total_volume_sol	Float64	DEFAULT	0			
+total_volume_usd	Nullable(Float64)					
+total_fees_sol	Float64	DEFAULT	0			
+volume_1m_sol	Float64	DEFAULT	0			
+volume_5m_sol	Float64	DEFAULT	0			
+volume_30m_sol	Float64	DEFAULT	0			
+volume_1h_sol	Float64	DEFAULT	0			
+volume_6h_sol	Float64	DEFAULT	0			
+volume_24h_sol	Float64	DEFAULT	0			
+volume_1m_usd	Nullable(Float64)					
+volume_5m_usd	Nullable(Float64)					
+volume_30m_usd	Nullable(Float64)					
+volume_1h_usd	Nullable(Float64)					
+volume_6h_usd	Nullable(Float64)					
+volume_24h_usd	Nullable(Float64)					
+buy_volume_5m_usd	Nullable(Float64)					
+sell_volume_5m_usd	Nullable(Float64)					
+buy_volume_1h_usd	Nullable(Float64)					
+sell_volume_1h_usd	Nullable(Float64)					
+buy_volume_6h_usd	Nullable(Float64)					
+sell_volume_6h_usd	Nullable(Float64)					
+buy_volume_24h_usd	Nullable(Float64)					
+sell_volume_24h_usd	Nullable(Float64)					
+buy_count_1m	UInt32	DEFAULT	0			
+sell_count_1m	UInt32	DEFAULT	0			
+buy_count_5m	UInt32	DEFAULT	0			
+sell_count_5m	UInt32	DEFAULT	0			
+buy_count_30m	UInt32	DEFAULT	0			
+sell_count_30m	UInt32	DEFAULT	0			
+buy_count_1h	UInt32	DEFAULT	0			
+sell_count_1h	UInt32	DEFAULT	0			
+buy_count_6h	UInt32	DEFAULT	0			
+sell_count_6h	UInt32	DEFAULT	0			
+buy_count_24h	UInt32	DEFAULT	0			
+sell_count_24h	UInt32	DEFAULT	0			
+price_change_1m	Nullable(Float64)					
+price_change_5m	Nullable(Float64)					
+price_change_30m	Nullable(Float64)					
+price_change_1h	Nullable(Float64)					
+price_change_6h	Nullable(Float64)					
+price_change_24h	Nullable(Float64)					
+sig_unique_traders	UInt32					
+sig_buys	UInt64					
+sig_sells	UInt64					
+sig_total_volume_lamports	UInt64					
+sig_buy_time_spread_secs	UInt32					
+sig_buy_size_entropy_milli	UInt32					
+sig_recent_buy_ratio_bp	Array(UInt16)					
+sig_first_window_vol_bp	Array(UInt16)					
+sig_max_wallet_share_bp	UInt16					
+sig_non_creator_trades	UInt64					
+sig_dev_buys	UInt64					
+sig_dev_sells	UInt64					
+sig_dev_buy_lamports	UInt64					
+sig_dev_sell_lamports	UInt64					
+sig_dev_buy_tokens_raw	UInt64					
+sig_dev_sell_tokens_raw	UInt64					
+sig_dev_net_tokens_raw	UInt64					
+sig_first_buy_offsets_secs	Array(UInt32)					
+sig_spread_birth_anchored	Nullable(UInt8)					
+global_fees_paid_sol	Float64	DEFAULT	0			
+bundler_count	Nullable(Int64)					
+kol_count	Nullable(Int64)					
+creator_mints_created	Nullable(UInt32)					
+creator_mints_graduated	Nullable(UInt32)					
+producer_build	LowCardinality(String)	DEFAULT	\'\'			
+global_fees_paid_lamports	Nullable(UInt64)					
+global_fees_confirmed_lamports	Nullable(UInt64)					
+global_fees_coverage	LowCardinality(Nullable(String))					
+global_fees_since	Nullable(Int64)					
+global_fees_rev	Nullable(UInt64)					
+
+######## PART 1 · LAB: frames of anchor mints in the loss windows ########
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:39:25Z: SELECT mint, provenance, producer_build, writer_epoch, frame_kind, count() frames, countIf(has_trade=1) trade_frames, min(ts), max(ts), min(ingest_time), max(ingest_time), min(slot), max(slot), round(min(global_fees_paid_sol),4) fmin, round(max(global_fees_paid_sol),4) fmax FROM pulse.signals_frames WHERE ts BETWEEN '2026-10-04 15:25:00' AND '2026-10-04 15:40:00' AND mint IN ('dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump','EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd') GROUP BY ALL ORDER BY mint, min(ts)
+EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd	observed	c26c8d420b46073610a6700bc1996e4af53e95cf	1048623	trade	1341	1341	2026-10-04 15:25:00.826	2026-10-04 15:32:17.612	2026-10-04 15:25:01.779	2026-10-04 15:32:18.114	453296179	453297813	0.0278	0.1424
+dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump	observed	c26c8d420b46073610a6700bc1996e4af53e95cf	1048623	trade	1436	1436	2026-10-04 15:25:00.319	2026-10-04 15:32:13.792	2026-10-04 15:25:01.779	2026-10-04 15:32:14.023	453296177	453297799	0.1274	0.225
+
+-- SQL @ 2026-10-10T12:39:40Z: EXPLAIN ESTIMATE SELECT signature FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453296000 AND 453298000 AND mint='dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump'
+pulse	trades	2	158396	20
+
+-- SQL @ 2026-10-10T12:39:47Z: SELECT toStartOfMinute(block_time) m, writer_epoch, network_fee_lamports>0 stamped, venue, count() n, min(slot), max(slot), min(ingest_time), max(ingest_time), uniqExact(trader) traders FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453296000 AND 453298000 AND mint='dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump' GROUP BY ALL ORDER BY m, writer_epoch SETTINGS max_bytes_to_read=2000000000
+2026-10-04 15:24:00	1048623	1	pump.fun	23	453296008	453296160	2026-10-04 15:24:19.898	2026-10-04 15:24:59.911	9
+2026-10-04 15:25:00	1048623	1	pump.fun	35	453296177	453296389	2026-10-04 15:25:04.904	2026-10-04 15:25:59.894	15
+2026-10-04 15:26:00	1048623	1	pump.fun	33	453296405	453296631	2026-10-04 15:26:04.903	2026-10-04 15:27:04.898	12
+2026-10-04 15:27:00	1048623	1	pump.fun	29	453296639	453296840	2026-10-04 15:27:04.898	2026-10-04 15:27:59.910	10
+2026-10-04 15:28:00	1048623	1	pump.fun	35	453296855	453297077	2026-10-04 15:28:04.902	2026-10-04 15:29:04.946	13
+2026-10-04 15:29:00	1048623	1	pump.fun	31	453297084	453297301	2026-10-04 15:29:04.946	2026-10-04 15:30:04.955	11
+2026-10-04 15:30:00	1048623	1	pump.fun	32	453297309	453297509	2026-10-04 15:30:04.955	2026-10-04 15:31:00.015	13
+2026-10-04 15:31:00	1048623	0	pump.fun	606	453297697	453297748	2026-10-05 06:37:28.189	2026-10-05 06:37:28.189	606
+2026-10-04 15:31:00	1048623	1	pump.fun	663	453297525	453297748	2026-10-04 15:31:05.016	2026-10-04 15:32:05.047	640
+2026-10-04 15:32:00	1048623	1	pump.fun	578	453297749	453297799	2026-10-04 15:32:05.047	2026-10-04 15:32:15.048	578
+2026-10-04 15:32:00	1048623	0	pump.fun	574	453297749	453297798	2026-10-05 06:37:28.189	2026-10-05 06:37:28.189	574
+
+-- SQL @ 2026-10-10T12:39:58Z: SELECT slot, countIf(network_fee_lamports>0) stamped, countIf(network_fee_lamports=0) zero, min(tx_index), max(tx_index), groupUniqArray(ix_name) ix, groupUniqArray(side) sides, min(event_index), max(event_index), uniqExact(signature) sigs FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453297690 AND 453297800 AND mint='dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump' GROUP BY slot ORDER BY slot SETTINGS max_bytes_to_read=2000000000
+453297694	16	0	684	1130	['pumpswap_sell']	['sell']	0	0	16
+453297695	16	0	905	1134	['pumpswap_sell']	['sell']	0	0	16
+453297697	12	12	132	989	['pumpswap_sell']	['sell']	0	3	6
+453297698	4	4	779	781	['pumpswap_sell']	['sell']	0	3	2
+453297699	16	16	361	1442	['pumpswap_sell']	['sell']	0	3	8
+453297700	20	20	579	729	['pumpswap_sell']	['sell']	0	3	10
+453297701	16	16	56	180	['pumpswap_sell']	['sell']	0	3	8
+453297702	16	16	123	337	['pumpswap_sell']	['sell']	0	3	8
+453297703	16	16	128	884	['pumpswap_sell']	['sell']	0	3	8
+453297704	24	24	2062	2585	['pumpswap_sell']	['sell']	0	3	12
+453297705	33	32	614	1288	['pumpswap_sell','pumpswap_buy']	['sell','buy']	0	3	17
+453297706	8	8	660	1014	['pumpswap_sell']	['sell']	0	3	4
+453297707	8	8	628	845	['pumpswap_sell']	['sell']	0	3	4
+453297708	16	16	799	1080	['pumpswap_sell']	['sell']	0	3	8
+453297709	12	12	87	320	['pumpswap_sell']	['sell']	0	3	6
+453297710	12	12	340	659	['pumpswap_sell']	['sell']	0	3	6
+453297711	8	8	543	925	['pumpswap_sell']	['sell']	0	3	4
+453297712	12	12	590	1302	['pumpswap_sell']	['sell']	0	3	6
+453297713	12	12	7	790	['pumpswap_sell']	['sell']	0	3	6
+453297714	12	12	81	907	['pumpswap_sell']	['sell']	0	3	6
+453297715	8	8	168	732	['pumpswap_sell']	['sell']	0	3	4
+453297716	12	12	68	905	['pumpswap_sell']	['sell']	0	3	6
+453297717	12	12	61	841	['pumpswap_sell']	['sell']	0	3	6
+453297718	8	8	77	765	['pumpswap_sell']	['sell']	0	3	4
+453297719	12	12	78	869	['pumpswap_sell']	['sell']	0	3	6
+453297720	8	8	304	820	['pumpswap_sell']	['sell']	0	3	4
+453297721	4	4	502	515	['pumpswap_sell']	['sell']	0	3	2
+453297722	6	6	690	694	['pumpswap_sell']	['sell']	0	3	3
+453297723	2	2	587	587	['pumpswap_sell']	['sell']	0	3	1
+453297724	2	2	1054	1054	['pumpswap_sell']	['sell']	0	3	1
+453297725	4	4	501	738	['pumpswap_sell']	['sell']	0	3	2
+453297726	14	14	476	750	['pumpswap_sell']	['sell']	0	3	7
+453297727	8	8	443	971	['pumpswap_sell']	['sell']	0	3	4
+453297728	32	32	723	1387	['pumpswap_sell']	['sell']	0	3	16
+453297729	9	8	116	887	['pumpswap_sell']	['sell']	0	3	5
+453297730	4	4	508	525	['pumpswap_sell']	['sell']	0	3	2
+453297731	4	4	184	190	['pumpswap_sell']	['sell']	0	3	2
+453297732	4	4	300	311	['pumpswap_sell']	['sell']	0	3	2
+453297733	12	12	201	366	['pumpswap_sell']	['sell']	0	3	6
+453297734	12	12	145	368	['pumpswap_sell']	['sell']	0	3	6
+453297735	16	16	243	644	['pumpswap_sell']	['sell']	0	3	8
+453297736	20	20	773	1079	['pumpswap_sell']	['sell']	0	3	10
+453297737	12	12	16	213	['pumpswap_sell']	['sell']	0	3	6
+453297738	12	12	280	939	['pumpswap_sell']	['sell']	0	3	6
+453297739	12	12	394	960	['pumpswap_sell']	['sell']	0	3	6
+453297740	12	12	277	1286	['pumpswap_sell']	['sell']	0	3	6
+453297741	12	12	395	965	['pumpswap_sell']	['sell']	0	3	6
+453297742	8	8	499	799	['pumpswap_sell']	['sell']	0	3	4
+453297743	12	12	51	912	['pumpswap_sell']	['sell']	0	3	6
+453297744	12	12	85	1257	['pumpswap_sell']	['sell']	0	3	6
+453297745	12	12	50	845	['pumpswap_sell']	['sell']	0	3	6
+453297746	12	12	246	950	['pumpswap_sell']	['sell']	0	3	6
+453297747	12	12	458	1008	['pumpswap_sell']	['sell']	0	3	6
+453297748	10	10	673	1163	['pumpswap_sell']	['sell']	0	3	5
+453297749	10	10	491	818	['pumpswap_sell']	['sell']	0	3	5
+453297750	10	10	548	925	['pumpswap_sell']	['sell']	0	3	5
+453297751	14	14	458	1133	['pumpswap_sell']	['sell']	0	3	7
+453297752	8	8	79	393	['pumpswap_sell']	['sell']	0	3	4
+453297753	12	12	110	397	['pumpswap_sell']	['sell']	0	3	6
+453297754	12	12	95	358	['pumpswap_sell']	['sell']	0	3	6
+453297755	16	16	47	509	['pumpswap_sell']	['sell']	0	3	8
+453297756	16	16	235	889	['pumpswap_sell']	['sell']	0	3	8
+453297757	16	16	52	291	['pumpswap_sell']	['sell']	0	3	8
+453297758	12	12	145	789	['pumpswap_sell']	['sell']	0	3	6
+453297759	12	12	175	912	['pumpswap_sell']	['sell']	0	3	6
+453297760	12	12	408	1251	['pumpswap_sell']	['sell']	0	3	6
+453297761	12	12	141	480	['pumpswap_sell']	['sell']	0	3	6
+453297762	12	12	204	1210	['pumpswap_sell']	['sell']	0	3	6
+453297763	12	12	191	893	['pumpswap_sell']	['sell']	0	3	6
+453297764	12	12	816	1178	['pumpswap_sell']	['sell']	0	3	6
+453297765	12	12	387	817	['pumpswap_sell']	['sell']	0	3	6
+453297766	12	12	411	1077	['pumpswap_sell']	['sell']	0	3	6
+453297767	8	8	461	849	['pumpswap_sell']	['sell']	0	3	4
+453297768	16	16	557	1015	['pumpswap_sell']	['sell']	0	3	8
+453297769	8	8	638	1128	['pumpswap_sell']	['sell']	0	3	4
+453297770	8	8	521	779	['pumpswap_sell']	['sell']	0	3	4
+453297771	16	16	516	962	['pumpswap_sell']	['sell']	0	3	8
+453297772	8	8	751	1059	['pumpswap_sell']	['sell']	0	3	4
+453297773	12	12	209	908	['pumpswap_sell']	['sell']	0	3	6
+453297774	8	8	690	921	['pumpswap_sell']	['sell']	0	3	4
+453297775	12	12	92	883	['pumpswap_sell']	['sell']	0	3	6
+453297776	20	20	118	1357	['pumpswap_sell']	['sell']	0	3	10
+453297777	12	12	109	882	['pumpswap_sell']	['sell']	0	3	6
+453297778	12	12	192	1025	['pumpswap_sell']	['sell']	0	3	6
+453297779	8	8	234	817	['pumpswap_sell']	['sell']	0	3	4
+453297780	16	16	126	1055	['pumpswap_sell']	['sell']	0	3	8
+453297781	12	12	535	1010	['pumpswap_sell']	['sell']	0	3	6
+453297782	8	8	535	828	['pumpswap_sell']	['sell']	0	3	4
+453297783	12	12	426	925	['pumpswap_sell']	['sell']	0	3	6
+453297784	8	8	532	943	['pumpswap_sell']	['sell']	0	3	4
+453297785	12	12	436	845	['pumpswap_sell']	['sell']	0	3	6
+453297786	12	12	398	910	['pumpswap_sell']	['sell']	0	3	6
+453297787	12	12	421	941	['pumpswap_sell']	['sell']	0	3	6
+453297788	8	8	620	974	['pumpswap_sell']	['sell']	0	3	4
+453297789	12	12	459	907	['pumpswap_sell']	['sell']	0	3	6
+453297790	12	12	508	996	['pumpswap_sell']	['sell']	0	3	6
+453297791	8	8	518	938	['pumpswap_sell']	['sell']	0	3	4
+453297792	8	8	26	745	['pumpswap_sell']	['sell']	0	3	4
+453297793	12	12	137	946	['pumpswap_sell']	['sell']	0	3	6
+453297794	8	8	473	768	['pumpswap_sell']	['sell']	0	3	4
+453297795	12	12	43	871	['pumpswap_sell']	['sell']	0	3	6
+453297796	16	16	564	1175	['pumpswap_sell']	['sell']	0	3	8
+453297797	4	4	519	523	['pumpswap_sell']	['sell']	0	3	2
+453297798	12	12	531	1040	['pumpswap_sell']	['sell']	0	3	6
+453297799	4	0	510	519	['pumpswap_sell']	['sell']	0	1	2
+
+-- SQL @ 2026-10-10T12:40:14Z: SELECT signature, event_index, slot, tx_index, trader, side, ix_name, sol_amount_lamports, token_amount_raw, fee_lamports, creator_fee_lamports, network_fee_lamports, counted_tip_lamports, router_fee_gross_lamports, fee_counted_lamports, fee_rule_version, pool, writer_epoch, ingest_time, virtual_sol_reserves, ohlc_main FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453297700 AND 453297701 AND mint='dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump' ORDER BY slot, signature, event_index SETTINGS max_bytes_to_read=2000000000 FORMAT TSVWithNames
+signature	event_index	slot	tx_index	trader	side	ix_name	sol_amount_lamports	token_amount_raw	fee_lamports	creator_fee_lamports	network_fee_lamports	counted_tip_lamports	router_fee_gross_lamports	fee_counted_lamports	fee_rule_version	pool	writer_epoch	ingest_time	virtual_sol_reserves	ohlc_main
+2WQJx4vWG22MMkkj7QE6X9kstGdeubQRzReZ2ZWoxfWfxLd1KxWqUM7CWwQnkAvvGMfzNpjUfbWhpGj1QfcMU5hM	0	453297700	609	HGpvPMY8hrMfqoxNnwL9yCk1pn2fvuMpJvQ7fYdz4Br7	sell	pumpswap_sell	108352330	331841004184	1029348	325057	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2WQJx4vWG22MMkkj7QE6X9kstGdeubQRzReZ2ZWoxfWfxLd1KxWqUM7CWwQnkAvvGMfzNpjUfbWhpGj1QfcMU5hM	1	453297700	609	6weLYjpK9yqcXCwccXzUnu3LasoTtZBYSbxPLoDHwdUR	sell	pumpswap_sell	108045235	331841004184	1026431	324136	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2WQJx4vWG22MMkkj7QE6X9kstGdeubQRzReZ2ZWoxfWfxLd1KxWqUM7CWwQnkAvvGMfzNpjUfbWhpGj1QfcMU5hM	2	453297700	609	DVmKEp7Y1eHRBFaiVomi1jf6o5KNtFyQaiCFofx4iFDh	sell	pumpswap_sell	107739444	331841004184	1023525	323219	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+2WQJx4vWG22MMkkj7QE6X9kstGdeubQRzReZ2ZWoxfWfxLd1KxWqUM7CWwQnkAvvGMfzNpjUfbWhpGj1QfcMU5hM	3	453297700	609	4q5YANEUi4aLe5U8bGsUjmAjGJqPRW4cAWmgdup7n1LA	sell	pumpswap_sell	107434950	331841004184	1020633	322305	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+2b7KXQqBrAXsfkBYbPdFChDostk1RFBjeZGFZR7iTPPHsApvhSfvhX3CG7Rc8Lr5geePWWLabYu4xeoNaHic3cVi	0	453297700	611	2qHiC4iqVwTYURiCxPMnVprwq754ojR7K16nCQNGhX3F	sell	pumpswap_sell	107131744	331841004184	1017753	321396	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2b7KXQqBrAXsfkBYbPdFChDostk1RFBjeZGFZR7iTPPHsApvhSfvhX3CG7Rc8Lr5geePWWLabYu4xeoNaHic3cVi	1	453297700	611	Gny3k44jbvjM567r6W3dyDj2xifRZGTSEhF8r8VHN5iQ	sell	pumpswap_sell	106829820	331841004184	1014884	320490	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2b7KXQqBrAXsfkBYbPdFChDostk1RFBjeZGFZR7iTPPHsApvhSfvhX3CG7Rc8Lr5geePWWLabYu4xeoNaHic3cVi	2	453297700	611	FXhsdZ7pqZP75DBSYabYiKNf24qjWn8NW1acxhyugSrF	sell	pumpswap_sell	106529171	331841004184	1012028	319588	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+2b7KXQqBrAXsfkBYbPdFChDostk1RFBjeZGFZR7iTPPHsApvhSfvhX3CG7Rc8Lr5geePWWLabYu4xeoNaHic3cVi	3	453297700	611	Pzno5YLyDs1bBr9wKuyeCSwz1mR1hjP4s72e4aJVygi	sell	pumpswap_sell	106229789	331841004184	1009184	318690	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+2wCzo7mD7yJ8sryak7Qcfcf4w3d96H32yGyH8TtLLBQ7wRs9NcZF27Fyp43hyoTW3J14KGLjWeGECTSjwprRcqNt	0	453297700	725	8nefqeJ5D6JMqGfLApWXkzypKPgporjZ7tJ78Szm9Pz1	sell	pumpswap_sell	104751644	331841004184	995142	314255	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2wCzo7mD7yJ8sryak7Qcfcf4w3d96H32yGyH8TtLLBQ7wRs9NcZF27Fyp43hyoTW3J14KGLjWeGECTSjwprRcqNt	1	453297700	725	Ff5j3sDpeYHfJvGvEeZbchPjniKx2kDaZybeJbmNbbG	sell	pumpswap_sell	104459719	331841004184	992368	313380	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+2wCzo7mD7yJ8sryak7Qcfcf4w3d96H32yGyH8TtLLBQ7wRs9NcZF27Fyp43hyoTW3J14KGLjWeGECTSjwprRcqNt	2	453297700	725	8t4RiQ9o6a4K5u9YpqxifyxAqGRdaThBAxajEUDoTaq6	sell	pumpswap_sell	104169013	331841004184	989606	312508	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+2wCzo7mD7yJ8sryak7Qcfcf4w3d96H32yGyH8TtLLBQ7wRs9NcZF27Fyp43hyoTW3J14KGLjWeGECTSjwprRcqNt	3	453297700	725	E6Ez2JLGmciGVnSzDZ6JBQZcA5EDEHBShE8fMi9sfBo5	sell	pumpswap_sell	103879519	331841004184	986856	311639	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+3QEJw6Q15PBd4V559LWq2CxavXhztJuZAqKQyxAUSiema2biNBmnUKXy49vaHbnSPJ4dHgZEbiP55rasLuNbCwuw	0	453297700	600	5jzLLYpkGEkPND94dCPUUjZB6RSeXVX51Ltd7CED6Ro3	sell	pumpswap_sell	109593896	331841004184	1041143	328782	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+3QEJw6Q15PBd4V559LWq2CxavXhztJuZAqKQyxAUSiema2biNBmnUKXy49vaHbnSPJ4dHgZEbiP55rasLuNbCwuw	1	453297700	600	FSnT9EgUPPwpcSjy2tNA467HVbm9eN89BrHrv651kumj	sell	pumpswap_sell	109281512	331841004184	1038176	327845	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+3QEJw6Q15PBd4V559LWq2CxavXhztJuZAqKQyxAUSiema2biNBmnUKXy49vaHbnSPJ4dHgZEbiP55rasLuNbCwuw	2	453297700	600	FS17AW7somdj8bFVBzLZRqoXejLcDWqLn9DnV8xfhvs7	sell	pumpswap_sell	108970461	331841004184	1035221	326912	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+3QEJw6Q15PBd4V559LWq2CxavXhztJuZAqKQyxAUSiema2biNBmnUKXy49vaHbnSPJ4dHgZEbiP55rasLuNbCwuw	3	453297700	600	FuuKjZJ6awHrft8FJpkdHdZ2oGcwPyMxsMjFotdqG1rW	sell	pumpswap_sell	108660736	331841004184	1032278	325983	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+4TqK3Z9o9UgFoK6tD81Fj3qnWPJDHqPvn2iMpQMFi5ijsSNCAuiHfTExXbBuppEWNKtuM59nizeALxNVJYVPMeRX	0	453297700	598	7jFP5Vv3wUR9wMcyNd929XK4613mDGmjowmCFb3YKWK8	sell	pumpswap_sell	110856926	331841004184	1053142	332571	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+4TqK3Z9o9UgFoK6tD81Fj3qnWPJDHqPvn2iMpQMFi5ijsSNCAuiHfTExXbBuppEWNKtuM59nizeALxNVJYVPMeRX	1	453297700	598	DfBvGFQPkZ4Nziq9g1YbNLcJSoRnbsk81BfvAHJqepeZ	sell	pumpswap_sell	110539129	331841004184	1050122	331618	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+4TqK3Z9o9UgFoK6tD81Fj3qnWPJDHqPvn2iMpQMFi5ijsSNCAuiHfTExXbBuppEWNKtuM59nizeALxNVJYVPMeRX	2	453297700	598	YA8ALkLVGPqTMRW2p5jnMM86SRumT6Q3FbficovAM6M	sell	pumpswap_sell	110222697	331841004184	1047117	330669	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+4TqK3Z9o9UgFoK6tD81Fj3qnWPJDHqPvn2iMpQMFi5ijsSNCAuiHfTExXbBuppEWNKtuM59nizeALxNVJYVPMeRX	3	453297700	598	2guVxgv9irud3xF1F5gfrLtmfaTqkR1tjQgqqb1Z4td7	sell	pumpswap_sell	109907622	331841004184	1044123	329723	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5HKmFH1Z1Uf3XmkYkwkfzp7phRZneQEyrtRfuLaQFtVwEKF5kTERthjNGVXjZ8ne1M8xmGTpdLkmst4xzWCNeTWT	0	453297700	728	UEToMMSwnVBWfm2HyZyGSFqXNPCU6F7gs33cztvPy2P	sell	pumpswap_sell	102449991	331841004184	973275	307350	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5HKmFH1Z1Uf3XmkYkwkfzp7phRZneQEyrtRfuLaQFtVwEKF5kTERthjNGVXjZ8ne1M8xmGTpdLkmst4xzWCNeTWT	1	453297700	728	7PsNaeu3F2FfYkGQXJhA1juLPfAH7c3QoJFtvN9UqiFT	sell	pumpswap_sell	102167629	331841004184	970593	306503	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5HKmFH1Z1Uf3XmkYkwkfzp7phRZneQEyrtRfuLaQFtVwEKF5kTERthjNGVXjZ8ne1M8xmGTpdLkmst4xzWCNeTWT	2	453297700	728	BGJjeG84VPSBEr3YT3AqSNKCbwMhPDN3YBsX19kBX7U7	sell	pumpswap_sell	101886432	331841004184	967922	305660	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5HKmFH1Z1Uf3XmkYkwkfzp7phRZneQEyrtRfuLaQFtVwEKF5kTERthjNGVXjZ8ne1M8xmGTpdLkmst4xzWCNeTWT	3	453297700	728	6dEe9QprKyfqsoqyUwdjY3E9pcYsvejnJnmbtxYaMQQx	sell	pumpswap_sell	101606394	331841004184	965262	304820	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5dVCyk9Vir49b29v1u8PpfuWDcZs4GQWEPF5GtKH6WHevkYaygyEgcoxgpuFTtxkuK9jv52WM5SzDTUTDrbMjF8g	0	453297700	729	HPxrtUEwFiTGsC5MML1S4ycS2ZXCg3QWjUAEBj8UHp55	sell	pumpswap_sell	101327510	331841004184	962612	303983	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5dVCyk9Vir49b29v1u8PpfuWDcZs4GQWEPF5GtKH6WHevkYaygyEgcoxgpuFTtxkuK9jv52WM5SzDTUTDrbMjF8g	1	453297700	729	4YV9yG8L5L9GsxsYh6D83UDefdWq7BeFKKopTH5gudgN	sell	pumpswap_sell	101049772	331841004184	959973	303150	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5dVCyk9Vir49b29v1u8PpfuWDcZs4GQWEPF5GtKH6WHevkYaygyEgcoxgpuFTtxkuK9jv52WM5SzDTUTDrbMjF8g	2	453297700	729	AC87q5YsYo6ZsM7Uz7EqFWoqxu89ZtknoXoy3ytSV7Gt	sell	pumpswap_sell	100773174	331841004184	957346	302320	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5dVCyk9Vir49b29v1u8PpfuWDcZs4GQWEPF5GtKH6WHevkYaygyEgcoxgpuFTtxkuK9jv52WM5SzDTUTDrbMjF8g	3	453297700	729	9WGQhwTyFogQkWZWuCcmzkggPw94Bno5ZiziA4AJRJs	sell	pumpswap_sell	100497711	331841004184	954729	301494	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5kjKgCBXxmsnhdzsLf1yZ4mvFrT2GF7GeK1yzyQ8nsY99fmab49mRN1KEZvTgig44SMBL9Ptp8cvg5bHxYJN9Jhc	0	453297700	726	9b8sgZty4GdtrczUoxUHJ1d93Frg6Jmkc8tbdMTuv3vx	sell	pumpswap_sell	103591229	331841004184	984118	310774	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5kjKgCBXxmsnhdzsLf1yZ4mvFrT2GF7GeK1yzyQ8nsY99fmab49mRN1KEZvTgig44SMBL9Ptp8cvg5bHxYJN9Jhc	1	453297700	726	HcFDL7t8vGrJczPTjyyaEasMfLVTp8EmQYEnCVetsucT	sell	pumpswap_sell	103304139	331841004184	981390	309913	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5kjKgCBXxmsnhdzsLf1yZ4mvFrT2GF7GeK1yzyQ8nsY99fmab49mRN1KEZvTgig44SMBL9Ptp8cvg5bHxYJN9Jhc	2	453297700	726	XHqKV3EMF3iarxVZJ4jy4gBZXhGDAoVGFkML82sHj5Z	sell	pumpswap_sell	103018240	331841004184	978674	309055	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5kjKgCBXxmsnhdzsLf1yZ4mvFrT2GF7GeK1yzyQ8nsY99fmab49mRN1KEZvTgig44SMBL9Ptp8cvg5bHxYJN9Jhc	3	453297700	726	Btzv8TA2Mhhq9GMdGdrgS27VD6b8HJhSaPgwiHkoo3k1	sell	pumpswap_sell	102733526	331841004184	975969	308201	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+KDKXKkS1EafZ5ieXPoL1hn4qprG2nhtSMrp3BkexnwuncsAhUjX3Yn7YCgVGaJxyKEw3J8XEZWst5qpwvWfHoL3	0	453297700	579	FDdUF7N5SBAdoVdbvMLpqFRNURkvgLQRQv6a7wx814Q1	sell	pumpswap_sell	112141917	331841004184	1065349	336426	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+KDKXKkS1EafZ5ieXPoL1hn4qprG2nhtSMrp3BkexnwuncsAhUjX3Yn7YCgVGaJxyKEw3J8XEZWst5qpwvWfHoL3	1	453297700	579	9t2gSxHooPPvNNZRxJwc4e2dNzChqtGiq8Wp6H8GaPFS	sell	pumpswap_sell	111818583	331841004184	1062277	335456	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+KDKXKkS1EafZ5ieXPoL1hn4qprG2nhtSMrp3BkexnwuncsAhUjX3Yn7YCgVGaJxyKEw3J8XEZWst5qpwvWfHoL3	2	453297700	579	7a3s8wdKbe5tPeZhwH6L6TsgxXrykFSEEANRMz4Ute9U	sell	pumpswap_sell	111496645	331841004184	1059219	334490	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+KDKXKkS1EafZ5ieXPoL1hn4qprG2nhtSMrp3BkexnwuncsAhUjX3Yn7YCgVGaJxyKEw3J8XEZWst5qpwvWfHoL3	3	453297700	579	A9oYtAhV3fmZoKM6PTL5n9EgMLAfxsDqNo4W2wyiwXnF	sell	pumpswap_sell	111176095	331841004184	1056174	333529	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+sJo7SYaTAGNfMuKu4enLP1pmvNAT2TtkPispuTJrpMjySSiEbdSPi4CpxKtNyt1sbQ9Tbow5cqjhaHxy2dvEbmk	0	453297700	613	GM3rXU3Wkj5NTRyiugFgTP2TXFYm1EcznhU3sP84qmsz	sell	pumpswap_sell	105931668	331841004184	1006352	317796	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+sJo7SYaTAGNfMuKu4enLP1pmvNAT2TtkPispuTJrpMjySSiEbdSPi4CpxKtNyt1sbQ9Tbow5cqjhaHxy2dvEbmk	1	453297700	613	4RHeVrj5SVH2HNPNrDSzT3Qf9xREtmStGybiA4SBVm3B	sell	pumpswap_sell	105634799	331841004184	1003531	316905	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+sJo7SYaTAGNfMuKu4enLP1pmvNAT2TtkPispuTJrpMjySSiEbdSPi4CpxKtNyt1sbQ9Tbow5cqjhaHxy2dvEbmk	2	453297700	613	7e573UqGD6SifZN15PUGX2Jt3mdLXbSYjr74LCHhMQKL	sell	pumpswap_sell	105339177	331841004184	1000723	316018	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+sJo7SYaTAGNfMuKu4enLP1pmvNAT2TtkPispuTJrpMjySSiEbdSPi4CpxKtNyt1sbQ9Tbow5cqjhaHxy2dvEbmk	3	453297700	613	GhE6ubNc3J1mTAKYhEFVxLofA4HGc8wWRdwBX55B3b8T	sell	pumpswap_sell	105044795	331841004184	997926	315135	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+22J5yC42o8t8RkhSueEXPxgmbo1ATZu5dmRfJ9raC8KbEFm3eA92yd3kTybXqArfdeAVYypein65i5b1RamugKsT	0	453297701	137	FA5dP65suJ81CswFBDMYwJaX2zoQ418uLqEcsNotxwC1	sell	pumpswap_sell	94964366	331841004184	902162	284894	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+22J5yC42o8t8RkhSueEXPxgmbo1ATZu5dmRfJ9raC8KbEFm3eA92yd3kTybXqArfdeAVYypein65i5b1RamugKsT	1	453297701	137	CjEXbBjkJy7JJhmdnTbRyXuYjyoJmGzLE7D9rr8C13Fe	sell	pumpswap_sell	94712359	331841004184	899768	284138	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+22J5yC42o8t8RkhSueEXPxgmbo1ATZu5dmRfJ9raC8KbEFm3eA92yd3kTybXqArfdeAVYypein65i5b1RamugKsT	2	453297701	137	9JNdm4ozn1gBtZSskoqkuctfDnGWe1DGmH8kfZpFMyRT	sell	pumpswap_sell	94461354	331841004184	897384	283385	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+22J5yC42o8t8RkhSueEXPxgmbo1ATZu5dmRfJ9raC8KbEFm3eA92yd3kTybXqArfdeAVYypein65i5b1RamugKsT	3	453297701	137	Eh17NokGECf7KfH1qg5tfUZinvdvz8dBkVv5MeBgXRq	sell	pumpswap_sell	94211346	331841004184	895009	282635	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+367uq25tDzwb6CkU3WkK8g2YHNv6k29mbvVvDhT57weXP9ybbBjd6cEQ3DNjMphhjF24xXruxdVxetmhLqVA2TfH	0	453297701	136	6QfhJqVVMDhAWrMWg16wp7AnQHCuS9RCkHdKQzig6zSe	sell	pumpswap_sell	95982519	331841004184	911835	287948	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+367uq25tDzwb6CkU3WkK8g2YHNv6k29mbvVvDhT57weXP9ybbBjd6cEQ3DNjMphhjF24xXruxdVxetmhLqVA2TfH	1	453297701	136	8h8z8CXsUxtHjucpr2jfrn8h3FfWu1QMuN9pJJ9YFe92	sell	pumpswap_sell	95726451	331841004184	909402	287180	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+367uq25tDzwb6CkU3WkK8g2YHNv6k29mbvVvDhT57weXP9ybbBjd6cEQ3DNjMphhjF24xXruxdVxetmhLqVA2TfH	2	453297701	136	9X9KjG8SeexmDtHBvewduZKcnmHS3rMRzH7X9mSv8qPL	sell	pumpswap_sell	95471406	331841004184	906980	286415	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+367uq25tDzwb6CkU3WkK8g2YHNv6k29mbvVvDhT57weXP9ybbBjd6cEQ3DNjMphhjF24xXruxdVxetmhLqVA2TfH	3	453297701	136	78t8c2tVF5DPegxgQ29WuBMPzSWMpKMNshaj7JFm9UYm	sell	pumpswap_sell	95217380	331841004184	904566	285653	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+4AK6DpA9XjY7tcYCV9NshJjWdUehq4G3PGZMdB4NjabzfGEt8iA5aKMLhhdwJqmVnxL5qWHe77WHuugL67dYC6Et	0	453297701	60	4noZnjNm4toTigKuFkM54uJJEUaoVoTGqvDPSv5mJyWc	sell	pumpswap_sell	98068569	331841004184	931652	294206	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+4AK6DpA9XjY7tcYCV9NshJjWdUehq4G3PGZMdB4NjabzfGEt8iA5aKMLhhdwJqmVnxL5qWHe77WHuugL67dYC6Et	1	453297701	60	39APCMFrg4tgfsWFotwGHWhLY1gozKnMcWparS4QdiBh	sell	pumpswap_sell	97804114	331841004184	929140	293413	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+4AK6DpA9XjY7tcYCV9NshJjWdUehq4G3PGZMdB4NjabzfGEt8iA5aKMLhhdwJqmVnxL5qWHe77WHuugL67dYC6Et	2	453297701	60	2ePhNEfCD24d9HjaAZ7XKqairL3rg8xa2hAMw6LGmFcy	sell	pumpswap_sell	97540727	331841004184	926638	292623	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+4AK6DpA9XjY7tcYCV9NshJjWdUehq4G3PGZMdB4NjabzfGEt8iA5aKMLhhdwJqmVnxL5qWHe77WHuugL67dYC6Et	3	453297701	60	32GBvnE4wyUvAk3mcsRZUVhRTtJDh7kqUpyrXT3VwQrT	sell	pumpswap_sell	97278402	331841004184	924146	291836	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5ZpRtW85WJdDrk58JZJmWv3T9TfMs7DJvsiqUbuuaKsr3GUbe7Upsuq46AYUPeSR3F6UQkzCpdCcQAP2s8JtNPAC	0	453297701	58	BoM2e7fGGNJxQy8xAJK9qBgKk5qp8fbePt56qdRfPiVE	sell	pumpswap_sell	99137191	331841004184	941804	297412	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5ZpRtW85WJdDrk58JZJmWv3T9TfMs7DJvsiqUbuuaKsr3GUbe7Upsuq46AYUPeSR3F6UQkzCpdCcQAP2s8JtNPAC	1	453297701	58	BL6rXRNiwfhFY9SRy8uGfPkwAwX9xkBVqscvEk8ToscK	sell	pumpswap_sell	98868404	331841004184	939251	296606	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+5ZpRtW85WJdDrk58JZJmWv3T9TfMs7DJvsiqUbuuaKsr3GUbe7Upsuq46AYUPeSR3F6UQkzCpdCcQAP2s8JtNPAC	2	453297701	58	565bmaWmxv4XeTsrfAQbPcx5zr7ytUaXpA4h4up5XpvZ	sell	pumpswap_sell	98600709	331841004184	936708	295803	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+5ZpRtW85WJdDrk58JZJmWv3T9TfMs7DJvsiqUbuuaKsr3GUbe7Upsuq46AYUPeSR3F6UQkzCpdCcQAP2s8JtNPAC	3	453297701	58	9Cou932NzNNUTK3zSQmy4EirdJpD6cks2MxZYQFTNvZM	sell	pumpswap_sell	98334099	331841004184	934175	295003	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+65LsrgMo6sBgC8NhrDFStgw9wtNsj5tZD68fR9D7gYsTLTmbYZWCtavGhyLMN1Pc6nmTsSHzpYaiVm6Wcs4qHwER	0	453297701	180	C7jQZGDEooBph6GVDgZjZQ6xEvABU7k9NjizESYJqYmz	sell	pumpswap_sell	92976068	331841004184	883274	278929	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+65LsrgMo6sBgC8NhrDFStgw9wtNsj5tZD68fR9D7gYsTLTmbYZWCtavGhyLMN1Pc6nmTsSHzpYaiVm6Wcs4qHwER	1	453297701	180	E2KyBgVhnZh4Td4pZg7EPFCUrqggXYCUqcVPy6qKJU4Z	sell	pumpswap_sell	92731930	331841004184	880954	278196	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+65LsrgMo6sBgC8NhrDFStgw9wtNsj5tZD68fR9D7gYsTLTmbYZWCtavGhyLMN1Pc6nmTsSHzpYaiVm6Wcs4qHwER	2	453297701	180	E9GMZPYJEYrEv1riXEj3xDF7qyWF4mT4BSMWAfAhT3NU	sell	pumpswap_sell	92488751	331841004184	878644	277467	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+65LsrgMo6sBgC8NhrDFStgw9wtNsj5tZD68fR9D7gYsTLTmbYZWCtavGhyLMN1Pc6nmTsSHzpYaiVm6Wcs4qHwER	3	453297701	180	6bTcqxoCZkDvVGEaBjMAY6tgb4y7rVZfqRCfhWYxGyUc	sell	pumpswap_sell	92246528	331841004184	876343	276740	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+MGUJZn1CgZNwnLgG4n2pZMfD3k59iMJa4xQc3uyrUt2TH2CVtcvFYtrr2yxjesopZR3wXqKwSqfD6ZmEESi2Trq	0	453297701	66	FATjSqdNgFMhB9L4PK3ffGXB1pvu4TiBEJBvRfKXwH1L	sell	pumpswap_sell	97017134	331841004184	921664	291052	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+MGUJZn1CgZNwnLgG4n2pZMfD3k59iMJa4xQc3uyrUt2TH2CVtcvFYtrr2yxjesopZR3wXqKwSqfD6ZmEESi2Trq	1	453297701	66	HmGt49Z5HQB4exhyssGbtt7tF8iWGZgPANfUAzv7jV6s	sell	pumpswap_sell	96756918	331841004184	919192	290271	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+MGUJZn1CgZNwnLgG4n2pZMfD3k59iMJa4xQc3uyrUt2TH2CVtcvFYtrr2yxjesopZR3wXqKwSqfD6ZmEESi2Trq	2	453297701	66	ED6Lj2N64avSUvgswzFynAJyGQVewdW7fndxXqhXU8cH	sell	pumpswap_sell	96497746	331841004184	916730	289494	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+MGUJZn1CgZNwnLgG4n2pZMfD3k59iMJa4xQc3uyrUt2TH2CVtcvFYtrr2yxjesopZR3wXqKwSqfD6ZmEESi2Trq	3	453297701	66	5q9vMb7G9FGuyecsmZX1BxHusiA7D2Sd4sZisyUmGAuc	sell	pumpswap_sell	96239615	331841004184	914277	288719	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+gBQf36Kxw4Ga4Sgd1DirCCLQG14BCH6V7gDXvV49Get1S8F6tRys61Aea452FwbVAdRnPyVNZgMVRNSb3JSCW3Q	0	453297701	56	AzSCMdv2L3vrPKDGTXvFD6vGNP3jHLEuk2ySWSApvZon	sell	pumpswap_sell	100223375	331841004184	952123	300671	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+gBQf36Kxw4Ga4Sgd1DirCCLQG14BCH6V7gDXvV49Get1S8F6tRys61Aea452FwbVAdRnPyVNZgMVRNSb3JSCW3Q	1	453297701	56	DHSUMEWkf6qrtLvGRjWzPJ6nZqmKpW1CCpKGs9hsmFnX	sell	pumpswap_sell	99950162	331841004184	949528	299851	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+gBQf36Kxw4Ga4Sgd1DirCCLQG14BCH6V7gDXvV49Get1S8F6tRys61Aea452FwbVAdRnPyVNZgMVRNSb3JSCW3Q	2	453297701	56	obtzwtjCie29XtehUyqi9gHpJicqnRj6nRGizodXnQL	sell	pumpswap_sell	99678064	331841004184	946942	299035	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+gBQf36Kxw4Ga4Sgd1DirCCLQG14BCH6V7gDXvV49Get1S8F6tRys61Aea452FwbVAdRnPyVNZgMVRNSb3JSCW3Q	3	453297701	56	DtH27CVPjjqFjiD7kDA1zXZHfZdW5V3nC39XUkZDFNA7	sell	pumpswap_sell	99407076	331841004184	944368	298222	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+gh5btM34CGk8djHq7wecH6VbgupqLrZyx5BpYEQTxY98Us9Ajn1ervEr7okkzMSyFRTmNQz1qnENdd8S4fZaS2U	0	453297701	174	71NYjsup6mqf7yDpq4KM7EB66noXLeQbFGKeyDvtfU3R	sell	pumpswap_sell	93962329	331841004184	892643	281887	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+gh5btM34CGk8djHq7wecH6VbgupqLrZyx5BpYEQTxY98Us9Ajn1ervEr7okkzMSyFRTmNQz1qnENdd8S4fZaS2U	1	453297701	174	BD9TNq2x3RzvL3gAxkA38539hJXZjTYK4p5ZAYjHYhWe	sell	pumpswap_sell	93714297	331841004184	890286	281143	68300	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-04 15:31:50.026	17584505288	1
+gh5btM34CGk8djHq7wecH6VbgupqLrZyx5BpYEQTxY98Us9Ajn1ervEr7okkzMSyFRTmNQz1qnENdd8S4fZaS2U	2	453297701	174	6Wx9zRZKSNpCAYSQjx6p3uLPjEURHrmgZgWg1n7rAdar	sell	pumpswap_sell	93467247	331841004184	887940	280402	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+gh5btM34CGk8djHq7wecH6VbgupqLrZyx5BpYEQTxY98Us9Ajn1ervEr7okkzMSyFRTmNQz1qnENdd8S4fZaS2U	3	453297701	174	HSdpATepQ49wQdWgmCYjV8WNiUW3UZEm3JwF8uHd4RTA	sell	pumpswap_sell	93221172	331841004184	885602	279664	0	0	0	0	0	Bte58T3VWztCXtLEwTwqCtBEBwzkdz64YWMKGynF9Bt7	1048623	2026-10-05 06:37:28.189	17584505288	2
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:40:41Z: SELECT last_signature, count() frames, groupArray(trade_trader) traders, groupArray(trade_sol_lamports) sol, groupArray(round(global_fees_paid_sol,6)) fee FROM pulse.signals_frames WHERE ts BETWEEN '2026-10-04 15:31:40' AND '2026-10-04 15:32:20' AND mint='dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump' AND has_trade=1 AND slot BETWEEN 453297700 AND 453297701 GROUP BY last_signature ORDER BY last_signature FORMAT TSV
+22J5yC42o8t8RkhSueEXPxgmbo1ATZu5dmRfJ9raC8KbEFm3eA92yd3kTybXqArfdeAVYypein65i5b1RamugKsT	2	['FA5dP65suJ81CswFBDMYwJaX2zoQ418uLqEcsNotxwC1','CjEXbBjkJy7JJhmdnTbRyXuYjyoJmGzLE7D9rr8C13Fe']	[94964366,94712359]	[0.147577,0.147645]
+2WQJx4vWG22MMkkj7QE6X9kstGdeubQRzReZ2ZWoxfWfxLd1KxWqUM7CWwQnkAvvGMfzNpjUfbWhpGj1QfcMU5hM	2	['HGpvPMY8hrMfqoxNnwL9yCk1pn2fvuMpJvQ7fYdz4Br7','6weLYjpK9yqcXCwccXzUnu3LasoTtZBYSbxPLoDHwdUR']	[108352330,108045235]	[0.145938,0.146006]
+2b7KXQqBrAXsfkBYbPdFChDostk1RFBjeZGFZR7iTPPHsApvhSfvhX3CG7Rc8Lr5geePWWLabYu4xeoNaHic3cVi	2	['2qHiC4iqVwTYURiCxPMnVprwq754ojR7K16nCQNGhX3F','Gny3k44jbvjM567r6W3dyDj2xifRZGTSEhF8r8VHN5iQ']	[107131744,106829820]	[0.146075,0.146143]
+2wCzo7mD7yJ8sryak7Qcfcf4w3d96H32yGyH8TtLLBQ7wRs9NcZF27Fyp43hyoTW3J14KGLjWeGECTSjwprRcqNt	2	['8nefqeJ5D6JMqGfLApWXkzypKPgporjZ7tJ78Szm9Pz1','Ff5j3sDpeYHfJvGvEeZbchPjniKx2kDaZybeJbmNbbG']	[104751644,104459719]	[0.146348,0.146416]
+367uq25tDzwb6CkU3WkK8g2YHNv6k29mbvVvDhT57weXP9ybbBjd6cEQ3DNjMphhjF24xXruxdVxetmhLqVA2TfH	2	['6QfhJqVVMDhAWrMWg16wp7AnQHCuS9RCkHdKQzig6zSe','8h8z8CXsUxtHjucpr2jfrn8h3FfWu1QMuN9pJJ9YFe92']	[95982519,95726451]	[0.147441,0.147509]
+3QEJw6Q15PBd4V559LWq2CxavXhztJuZAqKQyxAUSiema2biNBmnUKXy49vaHbnSPJ4dHgZEbiP55rasLuNbCwuw	2	['5jzLLYpkGEkPND94dCPUUjZB6RSeXVX51Ltd7CED6Ro3','FSnT9EgUPPwpcSjy2tNA467HVbm9eN89BrHrv651kumj']	[109593896,109281512]	[0.145801,0.14587]
+4AK6DpA9XjY7tcYCV9NshJjWdUehq4G3PGZMdB4NjabzfGEt8iA5aKMLhhdwJqmVnxL5qWHe77WHuugL67dYC6Et	2	['4noZnjNm4toTigKuFkM54uJJEUaoVoTGqvDPSv5mJyWc','39APCMFrg4tgfsWFotwGHWhLY1gozKnMcWparS4QdiBh']	[98068569,97804114]	[0.147167,0.147236]
+4TqK3Z9o9UgFoK6tD81Fj3qnWPJDHqPvn2iMpQMFi5ijsSNCAuiHfTExXbBuppEWNKtuM59nizeALxNVJYVPMeRX	2	['7jFP5Vv3wUR9wMcyNd929XK4613mDGmjowmCFb3YKWK8','DfBvGFQPkZ4Nziq9g1YbNLcJSoRnbsk81BfvAHJqepeZ']	[110856926,110539129]	[0.145665,0.145733]
+5HKmFH1Z1Uf3XmkYkwkfzp7phRZneQEyrtRfuLaQFtVwEKF5kTERthjNGVXjZ8ne1M8xmGTpdLkmst4xzWCNeTWT	2	['UEToMMSwnVBWfm2HyZyGSFqXNPCU6F7gs33cztvPy2P','7PsNaeu3F2FfYkGQXJhA1juLPfAH7c3QoJFtvN9UqiFT']	[102449991,102167629]	[0.146621,0.146689]
+5ZpRtW85WJdDrk58JZJmWv3T9TfMs7DJvsiqUbuuaKsr3GUbe7Upsuq46AYUPeSR3F6UQkzCpdCcQAP2s8JtNPAC	2	['BoM2e7fGGNJxQy8xAJK9qBgKk5qp8fbePt56qdRfPiVE','BL6rXRNiwfhFY9SRy8uGfPkwAwX9xkBVqscvEk8ToscK']	[99137191,98868404]	[0.147031,0.147099]
+5dVCyk9Vir49b29v1u8PpfuWDcZs4GQWEPF5GtKH6WHevkYaygyEgcoxgpuFTtxkuK9jv52WM5SzDTUTDrbMjF8g	2	['HPxrtUEwFiTGsC5MML1S4ycS2ZXCg3QWjUAEBj8UHp55','4YV9yG8L5L9GsxsYh6D83UDefdWq7BeFKKopTH5gudgN']	[101327510,101049772]	[0.146758,0.146826]
+5kjKgCBXxmsnhdzsLf1yZ4mvFrT2GF7GeK1yzyQ8nsY99fmab49mRN1KEZvTgig44SMBL9Ptp8cvg5bHxYJN9Jhc	2	['9b8sgZty4GdtrczUoxUHJ1d93Frg6Jmkc8tbdMTuv3vx','HcFDL7t8vGrJczPTjyyaEasMfLVTp8EmQYEnCVetsucT']	[103591229,103304139]	[0.146484,0.146553]
+65LsrgMo6sBgC8NhrDFStgw9wtNsj5tZD68fR9D7gYsTLTmbYZWCtavGhyLMN1Pc6nmTsSHzpYaiVm6Wcs4qHwER	2	['C7jQZGDEooBph6GVDgZjZQ6xEvABU7k9NjizESYJqYmz','E2KyBgVhnZh4Td4pZg7EPFCUrqggXYCUqcVPy6qKJU4Z']	[92976068,92731930]	[0.14785,0.147919]
+KDKXKkS1EafZ5ieXPoL1hn4qprG2nhtSMrp3BkexnwuncsAhUjX3Yn7YCgVGaJxyKEw3J8XEZWst5qpwvWfHoL3	2	['FDdUF7N5SBAdoVdbvMLpqFRNURkvgLQRQv6a7wx814Q1','9t2gSxHooPPvNNZRxJwc4e2dNzChqtGiq8Wp6H8GaPFS']	[112141917,111818583]	[0.145528,0.145596]
+MGUJZn1CgZNwnLgG4n2pZMfD3k59iMJa4xQc3uyrUt2TH2CVtcvFYtrr2yxjesopZR3wXqKwSqfD6ZmEESi2Trq	2	['FATjSqdNgFMhB9L4PK3ffGXB1pvu4TiBEJBvRfKXwH1L','HmGt49Z5HQB4exhyssGbtt7tF8iWGZgPANfUAzv7jV6s']	[97017134,96756918]	[0.147304,0.147372]
+gBQf36Kxw4Ga4Sgd1DirCCLQG14BCH6V7gDXvV49Get1S8F6tRys61Aea452FwbVAdRnPyVNZgMVRNSb3JSCW3Q	2	['AzSCMdv2L3vrPKDGTXvFD6vGNP3jHLEuk2ySWSApvZon','DHSUMEWkf6qrtLvGRjWzPJ6nZqmKpW1CCpKGs9hsmFnX']	[100223375,99950162]	[0.146894,0.146962]
+gh5btM34CGk8djHq7wecH6VbgupqLrZyx5BpYEQTxY98Us9Ajn1ervEr7okkzMSyFRTmNQz1qnENdd8S4fZaS2U	2	['71NYjsup6mqf7yDpq4KM7EB66noXLeQbFGKeyDvtfU3R','BD9TNq2x3RzvL3gAxkA38539hJXZjTYK4p5ZAYjHYhWe']	[93962329,93714297]	[0.147714,0.147782]
+sJo7SYaTAGNfMuKu4enLP1pmvNAT2TtkPispuTJrpMjySSiEbdSPi4CpxKtNyt1sbQ9Tbow5cqjhaHxy2dvEbmk	2	['GM3rXU3Wkj5NTRyiugFgTP2TXFYm1EcznhU3sP84qmsz','4RHeVrj5SVH2HNPNrDSzT3Qf9xREtmStGybiA4SBVm3B']	[105931668,105634799]	[0.146211,0.146279]
+
+=> MEASURED: for 18 sampled signatures (slots 453297700-701, mint dBbrw3...pump) every tx carries 4 pumpswap_sell events from 4
+   different traders with identical token_amount_raw. Live stored event_index 0,1 (stamped, ingest 15:31:50, ohlc_main=1);
+   events 2,3 were stored by one repair batch at 2026-10-05 06:37:28.189 (zero legs, ohlc_main=2, same writer_epoch 1048623).
+   The lab has exactly 2 frames per signature, whose trade_trader = the traders of events 0 and 1. Events 2 and 3 produced NO frame.
+   Frame count 15:25:00-15:32:14 for this mint = 1,436 = live-stored rows in the same minutes (35+33+29+35+31+32+663+578).
+=> The X8 part-4 join matched frames to zero rows on (mint, last_signature); the frames it found belong to SIBLING events of
+   the same transaction, not to the zero-leg events. "The live path processed these fills" is not what the frames show.
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:40:58Z: SELECT toStartOfFifteenMinutes(ts) q, min(slot), max(slot) FROM pulse.signals_frames WHERE (ts BETWEEN '2026-10-04 14:45:00' AND '2026-10-04 16:00:00' OR ts BETWEEN '2026-10-05 07:45:00' AND '2026-10-05 15:00:00') AND has_trade=1 AND slot>0 GROUP BY q ORDER BY q
+2026-10-04 14:45:00	453287199	453290563
+2026-10-04 15:00:00	453290563	453293917
+2026-10-04 15:15:00	453293918	453297300
+2026-10-04 15:30:00	453297300	453300675
+2026-10-04 15:45:00	453300675	453304015
+2026-10-05 07:45:00	453515607	453518978
+2026-10-05 08:00:00	453518978	453522356
+2026-10-05 08:15:00	453522357	453525723
+2026-10-05 08:30:00	453525723	453529111
+2026-10-05 08:45:00	453529112	453532480
+2026-10-05 09:00:00	453532480	453535836
+2026-10-05 09:15:00	453535837	453539222
+2026-10-05 09:30:00	453539222	453542599
+2026-10-05 09:45:00	453542600	453545978
+2026-10-05 10:00:00	453545978	453549347
+2026-10-05 10:15:00	453549347	453552716
+2026-10-05 10:30:00	453552716	453556082
+2026-10-05 10:45:00	453556082	453559457
+2026-10-05 11:00:00	453559457	453562837
+2026-10-05 11:15:00	453562837	453566221
+2026-10-05 11:30:00	453566221	453569591
+2026-10-05 11:45:00	453569592	453572956
+2026-10-05 12:00:00	453572956	453576301
+2026-10-05 12:15:00	453576301	453579680
+2026-10-05 12:30:00	453579680	453583040
+2026-10-05 12:45:00	453583041	453586422
+2026-10-05 13:00:00	453586422	453589791
+2026-10-05 13:15:00	453589791	453593165
+2026-10-05 13:30:00	453593165	453596531
+2026-10-05 13:45:00	453596531	453599874
+2026-10-05 14:00:00	453599875	453603207
+2026-10-05 14:15:00	453603208	453606548
+2026-10-05 14:30:00	453606549	453609901
+2026-10-05 14:45:00	453609901	453613231
+
+######## PART 2 · PROD: zero-leg rows in the loss windows, classified by whether the SAME transaction has stamped siblings ########
+-- SQL @ 2026-10-10T12:41:08Z: EXPLAIN ESTIMATE SELECT signature, event_index, network_fee_lamports FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015
+pulse	trades	3	980401	125
+
+-- SQL @ 2026-10-10T12:41:18Z: SELECT multiIf(st=0,'tx has NO stamped event', zmin > smax,'zero events all AFTER the stamped ones (tail of tx)','zero events interleaved') cls, count() txs, sum(z) zero_rows, sum(st) stamped_rows, uniqExact(mint) mints, groupUniqArray(5)(ev) events_per_tx_sample, groupUniqArray(5)(smax+1) stamped_per_tx_sample, groupUniqArray(4)(ix) ix FROM (SELECT signature, mint, countIf(network_fee_lamports=0) z, countIf(network_fee_lamports>0) st, minIf(event_index, network_fee_lamports=0) zmin, maxIf(event_index, network_fee_lamports>0) smax, count() ev, any(ix_name) ix FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 GROUP BY signature, mint HAVING z>0 AND max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) > 3600000) GROUP BY cls ORDER BY zero_rows DESC SETTINGS max_bytes_to_read=2000000000
+zero events all AFTER the stamped ones (tail of tx)	3376	7504	7574	53	[6,4,12,2,3]	[6,4,2,1,12002]	['pumpswap_sell','dlmm_buy','sell','buy']
+tx has NO stamped event	6680	6704	0	179	[2,1]	[1]	['pumpswap_sell','dlmm_sell','pumpswap_buy','clmm_buy']
+zero events interleaved	13	13	13	9	[2]	[12001,24002,24001,16002,18002]	['clmm_buy','clmm_sell','dlmm_sell','orca_sell']
+
+=> MEASURED (10-04 15:00-15:59 block window, rows written > 1 h after block): 7,504 late zero-leg rows (3,376 tx, 53 mints) are the
+   TAIL events of transactions whose leading events were stored live and stamped (stamped events per tx = half of the events:
+   4->2, 6->3, 12->6, 2->1). This matches X8 part 4's "live frame, card fee ROSE" 7,477 rows / 49 mints. A separate 6,704 rows
+   are whole transactions with no stamped event (X8's "no live frame" class). 13 rows interleaved.
+
+-- SQL @ 2026-10-10T12:41:35Z: EXPLAIN ESTIMATE SELECT signature, event_index, network_fee_lamports FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480
+pulse	trades	3	707857	91
+
+-- SQL @ 2026-10-10T12:41:43Z: SELECT multiIf(st=0,'tx has NO stamped event', zmin > smax,'zero events all AFTER the stamped ones (tail of tx)','zero events interleaved') cls, count() txs, sum(z) zero_rows, sum(st) stamped_rows, uniqExact(mint) mints, groupUniqArray(6)(concat(toString(ev),'/',toString(st))) events_slash_stamped, groupUniqArray(4)(ix) ix FROM (SELECT signature, mint, countIf(network_fee_lamports=0) z, countIf(network_fee_lamports>0) st, minIf(event_index, network_fee_lamports=0) zmin, maxIf(event_index, network_fee_lamports>0) smax, count() ev, any(ix_name) ix FROM pulse.trades WHERE _partition_id='20261005' AND slot BETWEEN 453518978 AND 453532480 GROUP BY signature, mint HAVING z>0 AND max(toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time)) > 3600000) GROUP BY cls ORDER BY zero_rows DESC SETTINGS max_bytes_to_read=2000000000
+tx has NO stamped event	7433	7447	0	323	['1/0','2/0']	['pumpswap_sell','orca_buy','dlmm_sell','pumpswap_buy']
+zero events all AFTER the stamped ones (tail of tx)	3619	7105	7118	43	['2/1','4/3','3/1','3/2','4/2']	['pumpswap_sell','dlmm_buy','dlmm_sell','pumpswap_buy']
+zero events interleaved	42	42	43	6	['3/2','2/1']	['pumpswap_sell','clmm_buy','pumpswap_buy','dlmm_sell']
+
+=> MEASURED 10-05 08:00-09:00: 7,105 tail zero rows / 3,619 tx / 43 mints (X8: 6,938 / 34 for the full day, lab-covered only).
+### Is truncation systematic for multi-event tx, or only in the windows? (10-04 15:00-15:59, all txs with >=2 events of one mint)
+-- SQL @ 2026-10-10T12:41:56Z: SELECT ix, ev, multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, uniqExact(mint) mints FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st, any(ix_name) ix FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453290563 AND 453304015 GROUP BY signature, mint HAVING ev>=2) GROUP BY ALL HAVING txs>=20 ORDER BY ix, ev, cls SETTINGS max_bytes_to_read=2000000000
+buy	2	all stamped	213	426	115
+buy	3	all stamped	78	234	58
+buy	3	partial	31	93	31
+buy	4	partial	78	312	26
+buy	6	partial	26	156	26
+buy_exact_in	2	all stamped	30	60	24
+cpmm_buy	2	all stamped	381	762	8
+cpmm_sell	2	all stamped	259	518	5
+damm_v2_buy	2	all stamped	305	610	15
+damm_v2_sell	2	all stamped	151	302	43
+dlmm_buy	2	partial	64	128	5
+dlmm_sell	2	partial	66	132	2
+orca_buy	2	all stamped	125	250	10
+pumpswap_buy	2	all stamped	1773	3546	94
+pumpswap_buy	2	none stamped	24	48	3
+pumpswap_buy	2	partial	37	74	6
+pumpswap_sell	2	all stamped	2063	4126	81
+pumpswap_sell	2	partial	27	54	5
+pumpswap_sell	4	partial	2766	11064	5
+sell	2	all stamped	205	410	65
+sell	3	all stamped	318	954	25
+sell	12	partial	240	2880	19
+
+######## PART 3 · PROMETHEUS: the live lane's own log-truncation counters (log_attribution.rs:741-790 @af9b3b44b) ########
+-- PromQL @ 2026-10-04T16:00:00Z (run 2026-10-10T12:42:55Z): sum by (venue,channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[1h]))
+   {'channel': 'cpi', 'venue': 'pump_fun'} 5619.882307068298
+   {'channel': 'cpi', 'venue': 'pumpswap'} 21983.390327308254
+   {'channel': 'log', 'venue': 'pump_fun'} 3425.5769239388137
+   {'channel': 'log', 'venue': 'pumpswap'} 12971.208705512205
+
+-- PromQL @ 2026-10-05T09:00:00Z (run 2026-10-10T12:42:55Z): sum by (venue,channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[1h]))
+   {'channel': 'cpi', 'venue': 'pump_fun'} 1486.6309467423168
+   {'channel': 'cpi', 'venue': 'pumpswap'} 21153.481537200947
+   {'channel': 'log', 'venue': 'pump_fun'} 1121.8295303829786
+   {'channel': 'log', 'venue': 'pumpswap'} 11980.762415167848
+
+-- PromQL @ 2026-10-04T16:00:00Z (run 2026-10-10T12:42:56Z): sum by (venue) (increase(st_indexer_log_truncated_lossy_txs_total{namespace="trenchers"}[1h]))
+   {'venue': 'pump_fun'} 734.1242274440555
+   {'venue': 'pumpswap'} 4650.797990346132
+
+-- PromQL @ 2026-10-05T09:00:00Z (run 2026-10-10T12:42:56Z): sum by (venue) (increase(st_indexer_log_truncated_lossy_txs_total{namespace="trenchers"}[1h]))
+   {'venue': 'pump_fun'} 362.7818465815603
+   {'venue': 'pumpswap'} 4725.057589276596
+
+-- PromQL @ 2026-10-04T00:00:00Z (run 2026-10-10T12:43:05Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 606202.6974465862
+   {'channel': 'log'} 353700.4053820636
+
+-- PromQL @ 2026-10-05T00:00:00Z (run 2026-10-10T12:43:05Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 632838.6205826459
+   {'channel': 'log'} 375937.5360946451
+
+-- PromQL @ 2026-10-06T00:00:00Z (run 2026-10-10T12:43:06Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 540953.1925147952
+   {'channel': 'log'} 333218.2978003266
+
+-- PromQL @ 2026-10-07T00:00:00Z (run 2026-10-10T12:43:07Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 675157.1753512861
+   {'channel': 'log'} 396999.41158050037
+
+-- PromQL @ 2026-10-08T00:00:00Z (run 2026-10-10T12:43:07Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 780378.9649183743
+   {'channel': 'log'} 454477.804793331
+
+-- PromQL @ 2026-10-09T00:00:00Z (run 2026-10-10T12:43:08Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 921340.2212116444
+   {'channel': 'log'} 525995.2567636309
+
+-- PromQL @ 2026-10-10T00:00:00Z (run 2026-10-10T12:43:08Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[24h]))
+   {'channel': 'cpi'} 1118822.9409884757
+   {'channel': 'log'} 613835.1866576012
+
+-- PromQL (run 2026-10-10T12:43:09Z): sum by (venue,channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[2h]))
+   {'channel': 'log', 'venue': 'pump_fun'} 2396.777910679612
+   {'channel': 'cpi', 'venue': 'pump_fun'} 3574.8388701456306
+   {'channel': 'log', 'venue': 'pumpswap'} 19243.67889174757
+   {'channel': 'cpi', 'venue': 'pumpswap'} 33264.70557305825
+   {'channel': 'log', 'venue': 'launchlab'} 192.03688932038835
+   {'channel': 'cpi', 'venue': 'launchlab'} 196.0666152912621
+
+-- PromQL (run 2026-10-10T12:43:10Z): sum by (venue,channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers"}[12h]))
+   {'channel': 'cpi', 'venue': 'launchlab'} 1319.4741888195904
+   {'channel': 'cpi', 'venue': 'pump_fun'} 20721.9578398015
+   {'channel': 'cpi', 'venue': 'pumpswap'} 287915.2797559749
+   {'channel': 'log', 'venue': 'launchlab'} 1286.4157819964803
+   {'channel': 'log', 'venue': 'pump_fun'} 14339.963755678891
+   {'channel': 'log', 'venue': 'pumpswap'} 161688.09700853453
+
+### Code history (git, read-only): the live lane reads trades from the LOG channel only at af9b3b44b / c26c8d420
+log_attribution.rs:60-110 @af9b3b44b (module doc): the recording node caps a tx log at 10,000 bytes; an event line past the cap is
+  "invisible to the log channel"; "It does not recover a cut event ... reading trades from [emit_cpi] is a separate change".
+Fix: PR #3155 "recover log-truncated pump.fun and PumpSwap trades from their emit_cpi copies" (cf3836c09 + b240dd453 backfill,
+  3ecafc600 pool part). First on main in 91d12cb8b (2026-10-09 15:11 +0530). NOT in af9b3b44b; IN 34c733a7b and 637e92744.
+  Commit msg: "prod, 24h: 180,695 PumpSwap and 62,317 pump.fun events" lost; gated by a truncation-recovery cutover slot pin.
+
+-- PromQL (run 2026-10-10T12:43:49Z): max by (pod) (st_indexer_truncation_recovery_from_slot{namespace="trenchers"})
+   {'pod': 'st-indexerd-5f97bdb44-vdhns'} 454906857
+
+-- PromQL (run 2026-10-10T12:43:50Z): sum by (venue,lane) (increase(st_indexer_truncated_trades_recovered_total{namespace="trenchers"}[2h]))
+   {'lane': 'live', 'venue': 'pump_fun'} 1169.9894764140272
+   {'lane': 'gap_heal', 'venue': 'pump_fun'} 6.006466346153847
+   {'lane': 'chain_catchup', 'venue': 'pump_fun'} 4.004310897435897
+   {'lane': 'trade_backfill', 'venue': 'pump_fun'} 0
+   {'lane': 'live', 'venue': 'pumpswap'} 14002.586504524887
+   {'lane': 'gap_heal', 'venue': 'pumpswap'} 16.08916069004525
+   {'lane': 'chain_catchup', 'venue': 'pumpswap'} 0
+   {'lane': 'trade_backfill', 'venue': 'pumpswap'} 0
+
+-- PromQL (run 2026-10-10T12:43:50Z): sum by (venue,lane) (increase(st_indexer_truncated_recovery_mismatch_total{namespace="trenchers"}[2h]))
+   {'lane': 'live', 'venue': 'pump_fun'} 0
+   {'lane': 'gap_heal', 'venue': 'pump_fun'} 0
+   {'lane': 'chain_catchup', 'venue': 'pump_fun'} 0
+   {'lane': 'trade_backfill', 'venue': 'pump_fun'} 0
+   {'lane': 'live', 'venue': 'pumpswap'} 0
+   {'lane': 'gap_heal', 'venue': 'pumpswap'} 0
+   {'lane': 'chain_catchup', 'venue': 'pumpswap'} 0
+   {'lane': 'trade_backfill', 'venue': 'pumpswap'} 0
+
+-- PromQL (run 2026-10-10T12:43:51Z): sum by (venue,lane) (increase(st_indexer_truncated_trades_recovered_total{namespace="trenchers"}[24h]))
+   {'lane': 'chain_catchup', 'venue': 'pump_fun'} 17.01239357832583
+   {'lane': 'chain_catchup', 'venue': 'pumpswap'} 0
+   {'lane': 'gap_heal', 'venue': 'pump_fun'} 140.08056997021387
+   {'lane': 'gap_heal', 'venue': 'pumpswap'} 188.210715002594
+   {'lane': 'live', 'venue': 'pump_fun'} 60138.770967774166
+   {'lane': 'live', 'venue': 'pumpswap'} 233647.95607106265
+   {'lane': 'trade_backfill', 'venue': 'pump_fun'} 0
+   {'lane': 'trade_backfill', 'venue': 'pumpswap'} 0
+
+-- PromQL range (run 2026-10-10T12:44:02Z), step 2h, 2026-10-08T00Z..now: lost = sum(increase(log_truncated_events{channel=cpi}[2h])) - same{channel=log}  (pump_fun+pumpswap only);  recovered = sum(increase(truncated_trades_recovered_total{lane="live"}[2h]))
+    10-08T02=28768 10-08T04=23946 10-08T06=18798 10-08T08=117523 10-08T10=15526 10-08T12=15370 10-08T14=31586 10-08T16=28674 10-08T18=29477 10-08T20=29357 10-08T22=32886 10-09T00=24561 10-09T02=24177 10-09T04=25076 10-09T06=1851 10-09T08=2646 10-09T10=19294 10-09T12=18647 10-09T14=25942 10-09T16=265072 10-09T18=34508 10-09T20=39365 10-09T22=26582 10-10T00=21597 10-10T02=21558 10-10T04=19274 10-10T06=28921 10-10T08=32171 10-10T10=13355 10-10T12=13912
+    10-09T16=33344 10-09T18=34508 10-09T20=39365 10-09T22=26582 10-10T00=21597 10-10T02=21558 10-10T04=19274 10-10T06=28921 10-10T08=32171 10-10T10=13355 10-10T12=13912
+
+=> MEASURED: live CPI recovery started in the 10-09 14:00-16:00 UTC bucket (the 265,072 lost in that bucket is the deploy's
+   counter reset, INFERRED). From 10-09T18 on, recovered == lost in every 2 h bucket (to the rounding shown). Mismatch 0 (2 h).
+   Before the fix: lost ~15-33 k per 2 h (~250-400 k/day per the 24 h figures above, pump_fun + pumpswap).
+
+######## PART 4 · TODAY (2026-10-10, image 637e92744, cutover slot 454906857): does the truncation tail still go missing? ########
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:44:16Z: SELECT toStartOfHour(ts) h, min(slot), max(slot), count() frames, any(producer_build) FROM pulse.signals_frames WHERE ts >= '2026-10-10 08:00:00' AND has_trade=1 AND slot>0 GROUP BY h ORDER BY h
+2026-10-10 08:00:00	455181587	455198093	398840	3a723ceea44fee94bb9c27d168b30a1bd88f169d
+2026-10-10 09:00:00	455198093	455214665	360536	3a723ceea44fee94bb9c27d168b30a1bd88f169d
+2026-10-10 10:00:00	455214666	455231180	353259	3a723ceea44fee94bb9c27d168b30a1bd88f169d
+2026-10-10 11:00:00	455231180	455247750	366793	637e92744321d065667967d9669dc720323d71f8
+2026-10-10 12:00:00	455247750	455259995	281782	637e92744321d065667967d9669dc720323d71f8
+
+-- SQL @ 2026-10-10T12:44:23Z: EXPLAIN ESTIMATE SELECT signature, mint, event_index, network_fee_lamports FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750
+pulse	trades	1	674657	87
+
+-- SQL @ 2026-10-10T12:44:25Z: EXPLAIN ESTIMATE SELECT signature, mint, event_index, network_fee_lamports FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455198093 AND 455214665
+pulse	trades	3	731056	94
+
+-- SQL @ 2026-10-10T12:44:33Z: SELECT ix, ev, multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, uniqExact(mint) mints FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st, any(ix_name) ix FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455198093 AND 455214665 GROUP BY signature, mint HAVING ev>=3 OR st<ev) GROUP BY ALL HAVING txs>=5 ORDER BY cls, ix, ev SETTINGS max_bytes_to_read=2000000000
+buy	3	all stamped	23	69	22
+pumpswap_sell	4	all stamped	1860	7440	3
+sell	3	all stamped	67	201	2
+
+-- SQL @ 2026-10-10T12:44:35Z: SELECT ix, ev, multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, uniqExact(mint) mints FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st, any(ix_name) ix FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750 GROUP BY signature, mint HAVING ev>=3 OR st<ev) GROUP BY ALL HAVING txs>=5 ORDER BY cls, ix, ev SETTINGS max_bytes_to_read=2000000000
+buy	3	all stamped	30	90	25
+buy_exact_in	3	all stamped	6	18	3
+damm_v2_buy	12	all stamped	6	72	1
+damm_v2_buy	13	all stamped	6	78	1
+pumpswap_sell	4	all stamped	2834	11336	5
+
+-- SQL @ 2026-10-10T12:44:46Z: SELECT count() rows, uniqExact(signature) txs, countIf(network_fee_lamports=0) zero_leg_rows, countIf(lag_ms > 60000) rows_written_gt_60s_after_block, countIf(network_fee_lamports=0 AND lag_ms > 60000) zero_and_late, quantileExact(0.5)(lag_ms) p50_lag_ms, quantileExact(0.99)(lag_ms) p99_lag_ms, groupUniqArray(writer_epoch) epochs FROM (SELECT signature, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag_ms, writer_epoch FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455198093 AND 455214665) SETTINGS max_bytes_to_read=2000000000
+718927	692779	0	0	0	3632	6307	[1048632]
+
+-- SQL @ 2026-10-10T12:44:48Z: SELECT multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, sum(ev-st) zero_rows FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455198093 AND 455214665 GROUP BY signature, mint HAVING st<ev OR ev>=2) GROUP BY cls ORDER BY cls SETTINGS max_bytes_to_read=2000000000
+all stamped	12240	28329	0
+
+-- SQL @ 2026-10-10T12:44:49Z: SELECT count() rows, uniqExact(signature) txs, countIf(network_fee_lamports=0) zero_leg_rows, countIf(lag_ms > 60000) rows_written_gt_60s_after_block, countIf(network_fee_lamports=0 AND lag_ms > 60000) zero_and_late, quantileExact(0.5)(lag_ms) p50_lag_ms, quantileExact(0.99)(lag_ms) p99_lag_ms, groupUniqArray(writer_epoch) epochs FROM (SELECT signature, network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag_ms, writer_epoch FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750) SETTINGS max_bytes_to_read=2000000000
+671356	640667	0	150	0	3785	6452	[1048632,1048633]
+
+-- SQL @ 2026-10-10T12:44:51Z: SELECT multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, sum(ev-st) zero_rows FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750 GROUP BY signature, mint HAVING st<ev OR ev>=2) GROUP BY cls ORDER BY cls SETTINGS max_bytes_to_read=2000000000
+all stamped	15646	37158	0
+
+-- SQL @ 2026-10-10T12:45:00Z: SELECT mint, count() txs FROM (SELECT signature, mint, count() ev FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750 AND ix_name='pumpswap_sell' GROUP BY signature, mint HAVING ev=4) GROUP BY mint ORDER BY txs DESC SETTINGS max_bytes_to_read=2000000000
+rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump	658
+KhwRGA23dU98FyRdaAL1SyMLfkjWv5mEmmHXDFPpump	544
+8Tj6ijggN2yYzQD4WumGM96hNi6Mg33FtnqRjLki7jMZ	544
+Cj6tDfEGFNWBXcybG3gSgWBV4sgFvVDijWN4VXZpump	544
+mtDPp9j9NHxUhEFH79PPivubQQjUasW9fycvBjepump	544
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:45:16Z: SELECT mint, frames_per_sig, count() sigs FROM (SELECT mint, last_signature, count() frames_per_sig FROM pulse.signals_frames WHERE ts BETWEEN '2026-10-10 11:00:00' AND '2026-10-10 12:05:00' AND has_trade=1 AND provenance='observed' AND mint IN ('rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump','KhwRGA23dU98FyRdaAL1SyMLfkjWv5mEmmHXDFPpump','8Tj6ijggN2yYzQD4WumGM96hNi6Mg33FtnqRjLki7jMZ','Cj6tDfEGFNWBXcybG3gSgWBV4sgFvVDijWN4VXZpump','mtDPp9j9NHxUhEFH79PPivubQQjUasW9fycvBjepump') AND slot BETWEEN 455231180 AND 455247750 GROUP BY mint, last_signature) GROUP BY mint, frames_per_sig ORDER BY mint, frames_per_sig
+8Tj6ijggN2yYzQD4WumGM96hNi6Mg33FtnqRjLki7jMZ	1	1647
+8Tj6ijggN2yYzQD4WumGM96hNi6Mg33FtnqRjLki7jMZ	2	1
+8Tj6ijggN2yYzQD4WumGM96hNi6Mg33FtnqRjLki7jMZ	4	544
+Cj6tDfEGFNWBXcybG3gSgWBV4sgFvVDijWN4VXZpump	1	279
+Cj6tDfEGFNWBXcybG3gSgWBV4sgFvVDijWN4VXZpump	2	1
+Cj6tDfEGFNWBXcybG3gSgWBV4sgFvVDijWN4VXZpump	4	544
+KhwRGA23dU98FyRdaAL1SyMLfkjWv5mEmmHXDFPpump	1	1376
+KhwRGA23dU98FyRdaAL1SyMLfkjWv5mEmmHXDFPpump	2	2
+KhwRGA23dU98FyRdaAL1SyMLfkjWv5mEmmHXDFPpump	4	544
+mtDPp9j9NHxUhEFH79PPivubQQjUasW9fycvBjepump	1	718
+mtDPp9j9NHxUhEFH79PPivubQQjUasW9fycvBjepump	2	2
+mtDPp9j9NHxUhEFH79PPivubQQjUasW9fycvBjepump	4	544
+rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump	1	76
+rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump	4	658
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:45:18Z: SELECT mint, frames_per_sig, count() sigs FROM (SELECT mint, last_signature, count() frames_per_sig FROM pulse.signals_frames WHERE ts BETWEEN '2026-10-04 15:00:00' AND '2026-10-04 15:50:00' AND has_trade=1 AND provenance='observed' AND mint IN ('dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump','EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd','HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A','ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa','BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK') GROUP BY mint, last_signature) GROUP BY mint, frames_per_sig ORDER BY mint, frames_per_sig
+BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK	1	187
+BBVKWzHkJG9Jbnxo74XFT8MijU6k6a7yn5Bf4TQoFmgK	2	545
+ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa	1	577
+ELJWurxZZqph2NjptT8mAF2uAZEghyYtUZK7iyigZzCa	2	545
+EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd	1	274
+EjeEBmdTQvJzj7s1ShvteCHbFFZDxUKRhZmmzZFBScFd	2	547
+HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A	1	550
+HWtLuyg3DPCzmvNJ1U74m8rcxQTu21CgiozWvTxURL4A	2	546
+dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump	1	1038
+dBbrw3wQrBE2yF2VhRjew84nryimt3i5JAkMgPHpump	2	592
+
+=> MEASURED today: 0 zero-leg rows among 718,927 (09:00-10:00 UTC, image 3a723ceea) and 671,356 (11:00-12:00, 637e92744) rows;
+   every multi-event (signature, mint) is fully stamped (12,240 and 15,646 tx; 0 partial, 0 none). The same 4-sell bundle shape
+   (544-658 tx per mint, 5 mints) now yields 4 frames per signature in the lab; on 10-04 the same shape yielded 2 (545-592 sigs/mint).
+   Caveat: repair lanes write 15-22 h after the block, so "no late zero copy yet" is not itself proof; the proof is that the live
+   rows for the tail events EXIST now (all 4 events stamped, p99 write lag 6.5 s).
+
+### Which lane wrote the 10-04 tails? (system.query_log around the zero copies' ingest_time 2026-10-05 06:37:28.189)
+-- SQL @ 2026-10-10T12:45:33Z: SELECT event_time, query_kind, written_rows, extract(log_comment,'shape=(\\w+)') shape, extract(log_comment,'lane=(\\w+)') lane, left(log_comment,120) lc FROM system.query_log WHERE event_date='2026-10-05' AND event_time BETWEEN '2026-10-05 06:37:20' AND '2026-10-05 06:37:40' AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.trades') ORDER BY event_time LIMIT 20
+2026-10-05 06:37:24	Insert	2557	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=live
+2026-10-05 06:37:28	Insert	4878	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:837,gap_heal:1215
+2026-10-05 06:37:28	Insert	317	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=live
+2026-10-05 06:37:29	Insert	698	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=live
+2026-10-05 06:37:34	Insert	2701	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=live
+2026-10-05 06:37:39	Insert	2946	trades_insert	writer	shape=trades_insert lane=writer writer=live table=trades producer=live
+
+######## PART 5 · LOKI (svc/loki :19151) ########
+-- LogQL 2026-10-04T14:50:00Z..2026-10-04T16:00:00Z (run 2026-10-10T12:45:59Z): sum by (pod) (count_over_time({namespace="trenchers", pod=~"st-indexerd.*"} [10m]))
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} ['6429', '6477', '6544', '6547', '6542', '6521', '6528', '6543', '6506', '6466', '6373', '6316', '6205', '6160', '6174', '6195', '6281', '6242', '6207', '6200', '6264', '6347', '6454', '6624', '6732', '6727', '6698', '6825', '6919', '6967']
+
+-- LogQL 2026-10-04T14:50:00Z..2026-10-04T16:00:00Z (run 2026-10-10T12:46:00Z): sum by (pod) (count_over_time({namespace="trenchers", pod=~"st-indexerd.*"} |~ "(?i)truncat" [10m]))
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} ['2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2', '1', '1', '1', '1', '1']
+
+-- LogQL 2026-10-04T15:00:00Z..2026-10-04T15:50:00Z (run 2026-10-10T12:46:01Z): {namespace="trenchers", pod=~"st-indexerd.*"} |~ "(?i)(channel full|try_send|backpressure|shed|dropped|writer.*(fenc|epoch)|reconnect)"
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:57.975150Z  INFO ingest health events_5s=3496 pumpswap_5s=2902 pumpswap_applied_5s=705 pumpswap_adopts_5s=0 pumpswap_tx_5s=1126 pumpswap_tx_idle_5s=370 ll_creates_5s=0 ll_trades_5s=10 ll_migrates_5s=0 ll_non_wsol_5s=0 ll_no_oracle_5s=0 ll_implausible_5s=0 ll_non_cp_curve_5s=0 dbc_cr
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:57.347662Z  INFO room pre-warm tick rooms=2000 interest=137 activated=1 evicted=1 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:57.202934Z  INFO room bridge alive (publishing frames) published=17846022 batch=23 bar=8731081 trades=3581780 stats=3579667 cohorts=1925021 control=28473 channel="room:events"
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:56.344763Z  INFO room pre-warm tick rooms=2000 interest=137 activated=2 evicted=2 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:55.345824Z  INFO room pre-warm tick rooms=2000 interest=137 activated=0 evicted=0 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:54.181488Z  INFO room bridge alive (publishing frames) published=17844003 batch=21 bar=8729996 trades=3581423 stats=3579310 cohorts=1924801 control=28473 channel="room:events"
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:53.344868Z  INFO room pre-warm tick rooms=2000 interest=137 activated=1 evicted=1 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:52.945133Z  INFO ingest health events_5s=3978 pumpswap_5s=3250 pumpswap_applied_5s=921 pumpswap_adopts_5s=1 pumpswap_tx_5s=1260 pumpswap_tx_idle_5s=336 ll_creates_5s=0 ll_trades_5s=10 ll_migrates_5s=0 ll_non_wsol_5s=0 ll_no_oracle_5s=0 ll_implausible_5s=0 ll_non_cp_curve_5s=0 dbc_cr
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:52.346816Z  INFO room pre-warm tick rooms=2000 interest=137 activated=1 evicted=1 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:51.262444Z  INFO room bridge alive (publishing frames) published=17842003 batch=12 bar=8729026 trades=3581031 stats=3578920 cohorts=1924554 control=28472 channel="room:events"
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:50.499590Z  INFO room pre-warm tick rooms=2000 interest=137 activated=1 evicted=1 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:49.347368Z  INFO room pre-warm tick rooms=2000 interest=137 activated=1 evicted=1 ring_dropped=0 ring_bytes=4300569
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:48.609218Z  INFO room bridge alive (publishing frames) published=17840002 batch=4 bar=8727890 trades=3580695 stats=3578584 cohorts=1924361 control=28472 channel="room:events"
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:48.002534Z  INFO KOL set refreshed kol_wallets=554 kol_seen=583
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} 2026-10-04T15:49:47.945294Z  INFO ingest health events_5s=4750 pumpswap_5s=3732 pumpswap_applied_5s=1063 pumpswap_adopts_5s=0 pumpswap_tx_5s=1458 pumpswap_tx_idle_5s=428 ll_creates_5s=0 ll_trades_5s=8 ll_migrates_5s=0 ll_non_wsol_5s=0 ll_no_oracle_5s=0 ll_implausible_5s=0 ll_non_cp_curve_5s=0 dbc_cr
+
+(the broad regex above matched routine INFO lines; narrower: WARN/ERROR lines of the writer/stream in the window)
+-- LogQL 2026-10-04T15:00:00Z..2026-10-04T15:50:00Z (run 2026-10-10T12:46:11Z): sum by (pod) (count_over_time({namespace="trenchers", pod=~"st-indexerd.*"} |~ " (WARN|ERROR) " |~ "(?i)(writer|persist|flush|stream|reconnect|channel|epoch|fence)" [10m]))
+   {'pod': 'st-indexerd-7c564fbc87-5cbz8'} ['5', '1', '1', '1']
+
+-- LogQL 2026-10-04T15:00:00Z..2026-10-04T15:50:00Z (run 2026-10-10T12:46:14Z): {namespace="trenchers", pod=~"st-indexerd.*"} |~ " (WARN|ERROR) " |~ "(?i)(writer|persist|flush|reconnect|channel full|epoch|fence)"
+   2026-10-04T15:48:31.810527Z  WARN trade backfill: counter rebuild persistently failing (history too large for the per-query memory budget); backing off exponentially; counters stay stale until a chunked rebuild or a higher CH_QUERY_MEM_BYTES lets it fit mint=8
+   2026-10-04T15:29:26.887717Z  WARN trade backfill: counter rebuild persistently failing (history too large for the per-query memory budget); backing off exponentially; counters stay stale until a chunked rebuild or a higher CH_QUERY_MEM_BYTES lets it fit mint=M
+   2026-10-04T15:12:24.998421Z  WARN trade backfill: counter rebuild persistently failing (history too large for the per-query memory budget); backing off exponentially; counters stay stale until a chunked rebuild or a higher CH_QUERY_MEM_BYTES lets it fit mint=J
+
+-- SQL @ 2026-10-10T12:46:26Z: EXPLAIN ESTIMATE SELECT signature FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455240000 AND 455240400 AND mint='rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump'
+pulse	trades	0	0	0
+
+-- SQL @ 2026-10-10T12:46:28Z: SELECT signature, event_index, trader, sol_amount_lamports, network_fee_lamports, counted_tip_lamports, router_fee_gross_lamports, fee_counted_lamports, fee_rule_version, ingest_time FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455240000 AND 455240400 AND mint='rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump' ORDER BY slot, signature, event_index LIMIT 8 SETTINGS max_bytes_to_read=2000000000 FORMAT TSVWithNames
+signature	event_index	trader	sol_amount_lamports	network_fee_lamports	counted_tip_lamports	router_fee_gross_lamports	fee_counted_lamports	fee_rule_version	ingest_time
+
+-- SQL @ 2026-10-10T12:46:34Z: SELECT min(slot), max(slot) FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231180 AND 455247750 AND mint='rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump' AND ix_name='pumpswap_sell' SETTINGS max_bytes_to_read=2000000000
+455231190	455234764
+
+-- SQL @ 2026-10-10T12:46:42Z: SELECT ev, count() txs, groupUniqArray(3)(fees) network_fee_per_event_sample, sum(nf_sum) sum_network_fee_rows, sum(nf_tx) sum_network_fee_per_tx, sum(fc_sum) sum_fee_counted FROM (SELECT signature, count() ev, groupArray(network_fee_lamports) fees, sum(network_fee_lamports) nf_sum, max(network_fee_lamports) nf_tx, sum(fee_counted_lamports) fc_sum FROM pulse.trades WHERE _partition_id='20261010' AND slot BETWEEN 455231190 AND 455234764 AND mint='rsViMzjQ3W8YXMsPKdGfgnDQjYSueDrC9hfPUrapump' GROUP BY signature) GROUP BY ev ORDER BY ev SETTINGS max_bytes_to_read=2000000000
+1	74	[[410000],[351500],[5000]]	2433812	2433812	2433812
+4	658	[[68300,68300,68300,68300]]	179765600	44941400	179765600
+
+### Side check: is stamping the full tx network fee on EVERY event intended? YES (MEASURED, axiom_fees.rs:17-36 @637e92744:
+    "F(pair) += tradeEvents * perEvent ... per EVENT, not per transaction", verified against Axiom on a 12-sell tx).
+    Today's 4-event tx on rsViMz...: 658 tx, every event 68,300, fee_counted = 4 x tx fee. So each truncated tail event was a
+    real per-event fee that NEITHER the card NOR the live row counted.
+
+######## PART 6 · Outside the windows: were truncated tails repaired at all, or simply absent? ########
+-- PromQL @ 2026-10-04T11:00:00Z (run 2026-10-10T12:47:14Z): sum by (channel) (increase(st_indexer_log_truncated_events_total{namespace="trenchers",venue=~"pump_fun|pumpswap"}[1h]))
+   {'channel': 'cpi'} 14379.831932773108
+   {'channel': 'log'} 8854.789915966387
+
+-- LAB SQL (clickhouse-lab-0, lab_ro) @ 2026-10-10T12:47:15Z: SELECT min(slot), max(slot) FROM pulse.signals_frames WHERE ts BETWEEN '2026-10-04 10:00:00' AND '2026-10-04 11:00:00' AND has_trade=1 AND slot>0
+453223180	453236665
+
+-- SQL @ 2026-10-10T12:47:24Z: EXPLAIN ESTIMATE SELECT signature, ingest_time, network_fee_lamports FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453223180 AND 453236665
+pulse	trades	1	805103	102
+
+-- SQL @ 2026-10-10T12:47:26Z: SELECT count() rows, countIf(lag_ms > 3600000) late_rows, countIf(network_fee_lamports=0 AND lag_ms > 3600000) late_zero_rows, countIf(network_fee_lamports=0) zero_rows FROM (SELECT network_fee_lamports, toUnixTimestamp64Milli(ingest_time)-toUnixTimestamp64Milli(block_time) lag_ms FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453223180 AND 453236665) SETTINGS max_bytes_to_read=2000000000
+798820	0	0	31
+
+-- SQL @ 2026-10-10T12:47:28Z: SELECT multiIf(st=ev,'all stamped',st=0,'none stamped','partial') cls, count() txs, sum(ev) rows, sum(ev-st) zero_rows FROM (SELECT signature, mint, count() ev, countIf(network_fee_lamports>0) st FROM pulse.trades WHERE _partition_id='20261004' AND slot BETWEEN 453223180 AND 453236665 GROUP BY signature, mint HAVING ev>=2 OR st<ev) GROUP BY cls ORDER BY cls SETTINGS max_bytes_to_read=2000000000
+all stamped	5339	11904	0
+none stamped	4	4	4
+partial	27	54	27
+
+=> MEASURED 10-04 10:00-11:00 UTC (not a loss window): the live counter says 14,380 - 8,855 = 5,525 pump.fun/PumpSwap events were
+   cut from the log channel, yet pulse.trades holds 0 rows written > 1 h after the block for that hour (798,820 rows), 27
+   partial tx. So outside the X8 windows the truncated tails were never stored at all: no zero-leg copy, no copy.
+   The "windows" of X8 are the hours a gap_heal re-walk happened to cover (RPC source with full logs), not the hours of the loss.
+   ESTIMATE of the pre-fix loss: ~240-500 k pump.fun + PumpSwap events/day (24 h cpi-log: 10-03 252 k ... 10-09 505 k), almost
+   all absent from pulse.trades, a small part refilled late with zero legs.
+Truncation-recovery cutover slot 454906857 (gauge above) ~ 2026-10-09 15:20 UTC (ESTIMATE from ~16.5 k slots/h, lab slot clock).
+Pre-cutover history: st_indexer_truncated_trades_recovered_total{lane="trade_backfill"} = 0 over 24 h (PART 3): the gap before
+the cutover is not being refilled (MEASURED for the last 24 h only).
+
+######## CONCLUSION ########
+1. CAUSE (MEASURED): Solana's 10,000-byte log cap. Bundle transactions with several PumpSwap / pump.fun swaps (here 4 sells by 4
+   signers per tx, ~1,100-1,240 per mint in 20-40 s) overflow the log; the live lane decoded trades ONLY from `Program data:` log
+   lines (log_attribution.rs:60-110 @af9b3b44b), so every swap past the cut was invisible to BOTH the registry (no frame, no card
+   fee) AND the writer (no row). Not a writer drop, channel, epoch, restart or deploy effect (0 writer drops, one pod, no
+   writer/stream WARN/ERROR in Loki 15:00-15:50). gap_heal later re-read the slots from a full-log source and stored the tails
+   with zero legs (producers=live:837,gap_heal:1215 insert at 2026-10-05 06:37:28).
+2. X8 PART 4 MISREAD (MEASURED): its join matched frames to zero rows by (mint, last_signature); the frames belonged to the
+   stamped SIBLING events (event_index 0,1). The 1.75 / 1.41 SOL "card fee rose" was fee already on stored stamped rows. The
+   tail events' fees were missed by the card too.
+3. FIX (MEASURED in git + metrics): PR #3155 (cf3836c09, b240dd453, 3ecafc600; new parsers/cpi_recovery.rs) decodes the
+   emit_cpi! copies when the log was cut. On main from 91d12cb8b (2026-10-09); live recovery from slot 454906857.
+4. TODAY (MEASURED): 2 h to 12:43Z: lost 14,021 PumpSwap / 1,178 pump.fun, recovered live 14,003 / 1,170, mismatch 0; since
+   10-09T18 recovered == lost in every 2 h bucket. pulse.trades 09-10Z and 11-12Z: 0 zero-leg rows in 1.39 M; all 27,886 multi-
+   event (tx, mint) fully stamped; the same 4-sell bundle shape now gives 4 lab frames per signature (was 2).
+5. OPEN: launchlab truncation is counted, not recovered (cpi 196 vs log 192 in 2 h: ~4 events/2 h). Pre-cutover history
+   (~250-500 k events/day, 09-18..10-09) stays missing unless the trade backfill's CPI completion is run over it (counter 0).
+######## READ BUDGET (my prod data reads, system.query_log) ########
+-- SQL @ 2026-10-10T12:48:11Z: SELECT event_time, read_rows, formatReadableSize(read_bytes) rb, query_duration_ms FROM system.query_log WHERE event_date='2026-10-10' AND event_time >= '2026-10-10 12:39:00' AND type='QueryFinish' AND has(tables,'pulse.trades') AND query_kind='Select' AND query LIKE '%max_bytes_to_read=2000000000%' AND query NOT LIKE '%system.query_log%' ORDER BY event_time
+2026-10-10 12:39:49	158396	20.37 MiB	31
+2026-10-10 12:40:00	29526	3.94 MiB	13
+2026-10-10 12:40:15	14227	2.03 MiB	13
+2026-10-10 12:41:20	980401	173.22 MiB	335
+2026-10-10 12:41:45	707857	125.27 MiB	341
+2026-10-10 12:41:58	980401	154.66 MiB	355
+2026-10-10 12:44:35	731056	114.95 MiB	257
+2026-10-10 12:44:36	674657	107.23 MiB	249
+2026-10-10 12:44:47	731056	94.37 MiB	111
+2026-10-10 12:44:49	731056	114.26 MiB	158
+2026-10-10 12:44:51	674657	88.02 MiB	101
+2026-10-10 12:44:53	674657	106.58 MiB	209
+2026-10-10 12:45:02	674657	102.08 MiB	61
+2026-10-10 12:46:29	0	0.00 B	8
+2026-10-10 12:46:35	86960	5.07 MiB	10
+2026-10-10 12:46:43	78768	7.49 MiB	17
+2026-10-10 12:47:28	805103	24.57 MiB	24
+2026-10-10 12:47:30	805103	126.54 MiB	339
+
+=> 18 data reads, max 980,401 rows / 173 MiB each, all well inside 2 GB / 20 M; EXPLAIN ESTIMATE before each new range. Total ~1.4 GiB.
