@@ -1,0 +1,63 @@
+Check 2026-10-10T06:11:39Z, prod image 34c733a7b
+-- run 2026-10-10T06:11:39Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, any(extract(log_comment,'shape=(\\w+)')) sh, count() calls, round(sum(read_bytes)/1e12,3) tb, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) GROUP BY h ORDER BY tb DESC LIMIT 10 FORMAT TSV
+-- output:
+609493496697812899	coverage_lookup	1251	3.727	795
+6421796252461947740	coverage_lookup	1515	2.871	333
+2047730818414740887	cohort_birth	1886	1.834	0
+16343612425245415784	mint_daily_counters	100520	1.02	12
+16740267880460655851	coverage_lookup	87	0.313	52
+3657164587707792212	cohort_birth	3818	0.286	0
+2969544477135712438	cohort_birth	183	0.179	0
+18155510452545523578	coverage_lookup	26952	0.067	0
+15163968441040966627	coverage_lookup	33970	0.056	0
+9357563112033748167	terminal_completeness	18183	0.047	0
+
+-- run 2026-10-10T06:11:41Z prod clickhouse-0 --readonly 1
+SELECT day, reason FROM pulse.mint_daily_repair_pending WHERE mint='~mint_daily_mv_since' ORDER BY ver DESC LIMIT 1 FORMAT TSV
+-- output:
+20260813	mv_since:20260807:137c0b37-f606-4a61-a6ad-5ea42071e769:seed
+
+-- run 2026-10-10T06:11:49Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() c, round(avg(read_rows)/1e6,1) mrows_avg, round(quantile(0.5)(query_duration_ms)) p50ms, any(substring(replaceRegexpAll(query,'\\s+',' '),1,260)) q FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash IN (16740267880460655851,3657164587707792212,2969544477135712438,6421796252461947740,609493496697812899) GROUP BY h FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:         16740267880460655851
+c:         87
+mrows_avg: 62.3
+p50ms:     5000
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHERE mint = 'DHgqeHwCSGyypkv4q8g3Rde4qYVSHYspMJavGWP3pump' AND ohlc_side_pool = 0 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 13333333
+
+Row 2:
+──────
+h:         2969544477135712438
+c:         183
+mrows_avg: 18.5
+p50ms:     2058
+q:         SELECT min(slot) AS slot FROM pulse.trades WHERE mint = '7ZQBEFtBuUxDbxoQ8tuP7vRDFgebH8GeP1YUhTpSpump' AND ohlc_side_pool = 0 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usa
+
+Row 3:
+──────
+h:         6421796252461947740
+c:         1514
+mrows_avg: 34
+p50ms:     1739
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHERE mint = 'A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_ex
+
+Row 4:
+──────
+h:         3657164587707792212
+c:         3820
+mrows_avg: 1.4
+p50ms:     259
+q:         SELECT trader, slot FROM (SELECT trader, slot FROM pulse.trades WHERE mint = 'FfTriVLG5xmcKqWoRyE2XrVgWQZzRbtXrMpVE11Wcoin' AND ohlc_side_pool = 0 AND side = 'buy' AND slot >= 439310114 AND slot <= 439310119 UNION ALL SELECT trader, slot FROM pulse.trades_unpr
+
+Row 5:
+──────
+h:         609493496697812899
+c:         1251
+mrows_avg: 47.1
+p50ms:     5000
+q:         SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt, toString(argMax(venue, slot)) AS venue FROM pulse.trades WHERE mint = 'AKzAhPPLMH5NG35kGbgkwtrTLeGyVrfCtApjnvqAATcm' AND pool = '4QLwWwu4Ce7gVzNHCNTG5A7ffKa4bzthY2jyU3zgww
+
