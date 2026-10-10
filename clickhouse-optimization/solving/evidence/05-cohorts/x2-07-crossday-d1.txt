@@ -1,0 +1,92 @@
+X2 step 6: cross-day (D+1 = 2026-10-08) for mints created 2026-10-07 12:00-13:00, never graduated, with trades on D+1 (135 mints per mint_daily, x2-08). (a) narrow per-mint slot ranges for mints with >=4 trades inside <=10k slots; (b) one 3h sample of D+1 for all 135.
+-- run 2026-10-10T06:30:05Z prod clickhouse-0 --readonly 1 log_comment=x2-07-est-conc
+EXPLAIN ESTIMATE SELECT mint FROM pulse.trades WHERE block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND slot BETWEEN 454377504 AND 454505895 AND ((mint = '8f4nGxdvtAviLXn2xSm8UDw9Xtic2iSgtbe7atwqpump' AND slot BETWEEN 454424538 AND 454424570) OR (mint = 'BbuzCwckaC6qAXjKQLGmiMKTCJboxwRHJN8zNrQTNqR' AND slot BETWEEN 454385752 AND 454385752) OR (mint = 'D7Jcis7MaNAX4cixSZKZracQEPGV6sNVavuP6sZipump' AND slot BETWEEN 454426676 AND 454426731) OR (mint = 'HvwUnXu8yhiYUsJWL2aUYMXWtrkRHQC7wchMDqCnXgZM' AND slot BETWEEN 454377504 AND 454383886) OR (mint = 'MsxHNp3Rub7QghmSinHkrb4dtb585TGYCiiwN4rpump' AND slot BETWEEN 454505737 AND 454505895))-- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     2 │ 180455 │    24 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:30:11Z prod clickhouse-0 --readonly 1 log_comment=x2-07-conc
+SELECT mint, slot, uniqExact(signature) AS txs, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers, groupUniqArray(ix_name) AS ix FROM pulse.trades WHERE block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND slot BETWEEN 454377504 AND 454505895 AND ((mint = '8f4nGxdvtAviLXn2xSm8UDw9Xtic2iSgtbe7atwqpump' AND slot BETWEEN 454424538 AND 454424570) OR (mint = 'BbuzCwckaC6qAXjKQLGmiMKTCJboxwRHJN8zNrQTNqR' AND slot BETWEEN 454385752 AND 454385752) OR (mint = 'D7Jcis7MaNAX4cixSZKZracQEPGV6sNVavuP6sZipump' AND slot BETWEEN 454426676 AND 454426731) OR (mint = 'HvwUnXu8yhiYUsJWL2aUYMXWtrkRHQC7wchMDqCnXgZM' AND slot BETWEEN 454377504 AND 454383886) OR (mint = 'MsxHNp3Rub7QghmSinHkrb4dtb585TGYCiiwN4rpump' AND slot BETWEEN 454505737 AND 454505895)) GROUP BY mint, slot HAVING txs >= 2 ORDER BY mint, slot-- output:
+   ┌─mint─────────────────────────────────────────┬──────slot─┬─txs─┬─buyers───────────────────────────────────────────┬─ix─────────────┐
+1. │ BbuzCwckaC6qAXjKQLGmiMKTCJboxwRHJN8zNrQTNqR  │ 454385752 │   5 │ []                                               │ ['sell']       │
+2. │ D7Jcis7MaNAX4cixSZKZracQEPGV6sNVavuP6sZipump │ 454426686 │   2 │ ['6aHZ5sByU955VHejUQA87BY5VCh395PuKr4hsYDDC22W'] │ ['sell','buy'] │
+3. │ HvwUnXu8yhiYUsJWL2aUYMXWtrkRHQC7wchMDqCnXgZM │ 454383071 │   2 │ ['CnTeYCBA7Hzj9r2s99SaEXKYpiWixtMUkqZWHwyNbm3g'] │ ['sell','buy'] │
+   └──────────────────────────────────────────────┴───────────┴─────┴──────────────────────────────────────────────────┴────────────────┘
+
+-- run 2026-10-10T06:30:21Z prod clickhouse-0 --readonly 1 log_comment=x2-07-est-d1s
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454377022 AND 454417300 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND mint IN (<135 literal mints>)
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 2266904 │   292 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:30:23Z prod clickhouse-0 --readonly 1 log_comment=x2-07-d1s (TSV output -> blocks_d1s.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, [<135 literal values>], ['pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_launchpad','pump.fun','pump.fun','orca_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','stonkfun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','stonkfun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','stonkfun','pump.fun','stonkfun','pump.fun','pump.fun'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454377022 AND 454417300 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND mint IN (<135 literal mints>) UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN (<135 literal mints>) AND slot BETWEEN 454377022 AND 454417300 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 0 data rows
+
+-- run 2026-10-10T06:30:37Z prod clickhouse-0 --readonly 1 log_comment=x2-07-est-top
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454429790 AND 454689028 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND mint IN ('E7r284DHCmgcuheoCN18zL57zJMjFwoDWknwLvE3oQAg','A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump','CQyVasStMobtPf3uJAhq2UNAMdyjDGgsVeEiQCeMG3Sr')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     4 │ 3890403 │   498 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:30:47Z prod clickhouse-0 --readonly 1 log_comment=x2-07-d1top (TSV output -> blocks_d1top.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, ['E7r284DHCmgcuheoCN18zL57zJMjFwoDWknwLvE3oQAg','A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump','CQyVasStMobtPf3uJAhq2UNAMdyjDGgsVeEiQCeMG3Sr'], ['meteora_dbc','pump.fun','pump.fun'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454429790 AND 454689028 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00' AND mint IN ('E7r284DHCmgcuheoCN18zL57zJMjFwoDWknwLvE3oQAg','A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump','CQyVasStMobtPf3uJAhq2UNAMdyjDGgsVeEiQCeMG3Sr') UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN ('E7r284DHCmgcuheoCN18zL57zJMjFwoDWknwLvE3oQAg','A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump','CQyVasStMobtPf3uJAhq2UNAMdyjDGgsVeEiQCeMG3Sr') AND slot BETWEEN 454429790 AND 454689028 AND block_time >= '2026-10-08 00:00:00' AND block_time < '2026-10-09 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 25 data rows
+
+-- local: D+1 blocks of the top-3 vs stored bundlers (A42x row from x2-06 read; others not read)
+A42xTbHbUmGD 454504868 txs 4 buyers 4 in stored 0
+A42xTbHbUmGD 454507949 txs 4 buyers 4 in stored 0
+A42xTbHbUmGD 454510374 txs 4 buyers 4 in stored 0
+A42xTbHbUmGD 454517063 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517071 txs 5 buyers 5 in stored 5
+A42xTbHbUmGD 454517078 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517085 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517099 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517144 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517235 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517241 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517248 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517254 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454517258 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454518049 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454518060 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454518072 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454519164 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454519184 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454519210 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454519231 txs 5 buyers 5 in stored 5
+A42xTbHbUmGD 454519239 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454519745 txs 4 buyers 4 in stored 4
+A42xTbHbUmGD 454526539 txs 5 buyers 5 in stored 0
+A42xTbHbUmGD 454537709 txs 4 buyers 4 in stored 1
+-- run 2026-10-10T06:31:07Z prod clickhouse-0 --readonly 1 log_comment=x2-07-est-a42
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454219408 AND 454377021 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN ('A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     3 │ 1902554 │   241 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:31:09Z prod clickhouse-0 --readonly 1 log_comment=x2-07-a42-d (TSV output -> blocks_a42_d.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, ['A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump'], ['pump.fun'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454219408 AND 454377021 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN ('A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump') UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN ('A42xTbHbUmGDT985PrAVm5YkBhsw6vKy1rMuwdc5pump') AND slot BETWEEN 454219408 AND 454377021 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 82 data rows
+
+-- local: A42x stored bundlers 249 | D blocks 82 buyers 243 | D+1 blocks 25 buyers 27
+stored members explained by D 243  only by D+1 (not D) 6  unexplained by D or D+1 0
+D+1 buyers NOT in stored (live missed) 20  D buyers not in stored 0
+
+== SUMMARY (local over the outputs above + x2-05, x2-06, x2-08)
+- Reference set CUR (200 mints, x2-05): stored bundlers that need a day after D: 0 MEASURED for 183 of 184 non-DBC mints
+  (span U post-cap curve blocks of D reproduce the stored set exactly); the 184th (DEQKHY..., graduated on D at create+3,223)
+  has 6 members in no >=4-tx block of D; after graduation its fills are PumpSwap (not fed) -> INFERRED not from D+1.
+  DBC 16: their extras are D's airdrop transfers (x2-05).
+- D+1 checks (non-graduated mints of the 12:00 hour still trading on 10-08: 135):
+  (a) 5 mints with >= 4 D+1 trades inside <= 10k slots: no >=4-tx block with a buyer (BbuzCw...: 5 sells in one slot).
+  (b) 3 h sample 10-08 00:00-03:00 for all 135: 0 qualifying blocks.
+  (c) top-3 by D+1 trades over 454429790..454689028: A42x... has 25 fed blocks on D+1 (27 distinct buyers):
+      7 of the 27 are in its stored row, 6 of those ONLY explainable by D+1 (not in any D block); 20 D+1 buyers are NOT in the
+      stored row (blocks at ~09:30-09:50Z and ~11:05-11:20Z on 10-08 = eviction storm / the 10:10 and 11:11 restarts, INFERRED).
+  => a current-rule row can hold members from a later day (MEASURED, 1 mint), and the live rule misses later-day blocks while the
+     book is not loaded (MEASURED, same mint). Full count over all multi-day mints: UNKNOWN (would need every D+k day read for
+     the 154 mints, ~20 M rows per day; method: the x2-mkq.py blocks read per 8 h slice of each day D+1..D+3).

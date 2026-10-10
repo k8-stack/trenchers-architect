@@ -478,7 +478,9 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 
 ## 11. Product decisions (genuine, for Anand)
 
-**None new.** Everything in §6 and §7 follows from the code, the measurements and the two decisions already in force:
+**One genuine question raised by X2 (2026-10-10), not yet asked:** for tokens launched before ~09-10, the dust and exotic-quote fills the CURRENT rule counts (as snipers since 10-09/10, toward bundle blocks since 09-23) are no longer stored (`trades_unpriced` keeps 30 days, X2-D4). Their cohorts can be re-derived from everything else, but not proven complete under the current rule. Show them as they are (a known small undercount: 2.6 % of bundlers on 10-07 launches), or mark that part unknown? This decides only whether Part 2 may write a proof for those rows; it blocks nothing in Part 1.
+
+Before X2: no new questions. Everything in §6 and §7 follows from the code, the measurements and the two decisions already in force:
 - Decision 12 decides that cohorts are kept, computed once, trusted, recomputed on repair or rule change, durable when undeterminable, and that unknown never passes a bot cap.
 - Decision 13 decides the dev ratio's meaning, identity and state; its lifetime scan stays deferred (U3 in `BACKLOG.md`).
 
@@ -546,6 +548,34 @@ Open design points, to settle with X2 (read-only, one day) before writing the jo
 1. Bundlers under the live rule span the token's whole fed life, so one token's set needs every day it traded, not one day partition. The job must accumulate per mint across days, or read per mint over `[create, graduation]` with the trades-by-token order (0092) not live.
 2. Concurrent live writes: the live drain writes the same rows while the job runs (ReplacingMergeTree, last `updated_at` wins), so the job must merge live-tagged members after its own read, not overwrite them.
 3. Phantom rows in history: filter slots the chain skipped (§7 phase 4).
+
+### 14.3 X2 result (2026-10-10, read-only; evidence `evidence/05-cohorts/x2-*`, summary `x2-00-SUMMARY.md`)
+
+Run by an agent; key numbers re-checked in `x2-05-derive-cur-1007.txt` (169/184 equal on the capped span without the unpriced arm, 181/184 with it, 183/184 with the post-cap curve blocks). **Process breach (disclosed, `x2-11`):** two skipped-slot counts read 42 M rows (324 MB) each, over the 20 M-row rule (the `trades_unpriced` arm was not partition-bounded). Every other read stayed under 20 M rows / 1 GB; 67 queries, 11.4 GiB in total.
+
+| Question | Answer (MEASURED unless marked) |
+|---|---|
+| Does a day-partition re-derivation reproduce current-rule rows? | Only over the token's whole fed curve life (not the 27,000-slot cap), with the `trades_unpriced` dust/exotic arm, plus the transfers airdrop arm for DBC: 183 of 184 non-DBC (2,2) rows of 10-07 12:00-13:00 equal; snipers 198/200 |
+| How much does it change old-rule rows? | 93 of 195 rows (09-12 12:00-13:00) change: snipers -99/+40, bundlers -417/+1,129 (329 of the removals are post-graduation PumpSwap buyers the old unbounded scan added; 88 DBC airdrop members) |
+| U7 (cap vs live rule) | 11 of 3,234 mints (0.34 %) had fed bundle blocks after create + 27,000 on 10-07 (113 blocks, 338 buyers; stored rows hold 277) |
+| Cross-day | 4.9 % of mints trade on their curve on more than one UTC day; 0 of the 200 reference rows needed a later day, one sampled mint did (6 members). Per-mint accumulation across days is needed for a small share (ESTIMATE 0.1-1 %) |
+| Phantom rows | 0 reference members from skipped slots (81 skipped slots in 12 h of 10-07; 2 phantom curve blocks with buyers, other mints) |
+| Cost of the full job | ESTIMATE ~0.37 TiB read once (1.96 B rows), 161 GiB of it on the cold blob disk (speed UNKNOWN); one day of the needed columns is ~4 GB, so the job must read per day in slot chunks |
+
+**Defects found by X2 (not filed):**
+- **X2-D1 (fixed in Part 1):** the cohort rule changed in production on 2026-10-10 04:11Z (image `34c733a7b`; commits `0df12da0d` and its train: dust and exotic-quote buys count as snipers, DBC venue scope, side pools excluded) with no change to `anchored` or `sniper_window`. A (2,2) row therefore does not say which rule made it. Part 1 now stamps every proof with `rule_epoch` (migration 0171) and trusts only the running `COHORT_RULE_EPOCH`; a test hashes the rule-defining source so a rule edit cannot ship without a decision on the epoch.
+- **X2-D2:** the scan's sniper read (`ch_buys_sql`) has no PumpSwap filter, so a token that migrates in its create slot gains PumpSwap buyers the live path never sees (2 of 200 mints, 12 members). `pulse.trades` stores PumpSwap fills as `venue='pump.fun'`; only `ix_name` tells them apart.
+- **X2-D3:** live tagging stops while a book is unloaded, so (2,2) rows are not the full-life rule either; a full-life re-derivation adds members to current rows too.
+- **X2-D4 (needs a product answer, see §11):** `pulse.trades_unpriced` keeps 30 days. 3.01 M rows (tokens created 06-12..09-09) can no longer get the dust/exotic arm; 0.57 M more (09-10..09-22) lose it one day per day from now; 0.19 M tokens created before 06-12 have no trades at all. On 10-07 launches that arm is 2.6 % of bundlers and is now part of the sniper rule.
+- **X2-D5:** pool-native "creates" (`meteora_damm_v2_native`, `raydium_cpmm_native`) carry launch cohorts with thousands of bundlers; INFERRED: the job must skip them (`a57be969a`: a pool init never anchors a birth).
+- **X2-D6:** 6 stored members of one mint have only sell rows in `pulse.trades` (cause UNKNOWN); a pure replace would drop members the live path saw.
+
+**What this changes in Part 2 (PROPOSED):**
+1. Span = the token's fed curve life (create to graduation, fed venue only, PumpSwap excluded), not the 3 h cap; per-mint accumulation across days for the multi-day share.
+2. Replace, not union (Decision 12 point 3), but keep members the job cannot re-derive from stored data (X2-D6, live tags in blocks missing from `pulse.trades`) only when they are provably live-observed; otherwise the row is not proven.
+3. A proof (`complete_through_slot` + `rule_epoch`) is written only where every input of the current rule is still stored: tokens whose curve life lies inside `trades_unpriced` retention. Older tokens get their wrong old-rule members removed but carry no proof until X2-D4 is answered.
+4. Skip pool-native creates (X2-D5); filter PumpSwap by `ix_name` (X2-D2, also a scan fix).
+5. Read per day in slot chunks under the 2 GB / 20 M rule, or on the testing cluster.
 
 ## 13. History
 

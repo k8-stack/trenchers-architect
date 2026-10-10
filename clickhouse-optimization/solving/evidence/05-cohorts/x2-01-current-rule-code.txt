@@ -1,0 +1,99 @@
+X2 step 1: the exact cohort rule, from code (MEASURED, read with git show <sha>:<path>, never checked out)
+Written 2026-10-10.
+
+0. WHICH CODE IS "CURRENT" (MEASURED, kubectl get rs st-indexerd, 2026-10-10 ~06:15Z)
+  f123c8b45  10-06 18:32Z
+  d40111e62  10-08 10:10Z and 11:11Z
+  a5d85a8b6  10-08 20:57Z, 10-09 08:00Z
+  91d12cb8b  10-09 15:06Z
+  34c733a7b  10-10 04:11Z  <- deployed NOW (the brief said d40111e62; it has moved)
+  git diff --stat f123c8b45 d40111e62 -- cohort_backfill.rs holder_ledger.rs: empty (registry/mod.rs changed, none of its changed lines
+    touch note_buy / note_quarantined_fill / cohort; grep of the diff).
+  git diff d40111e62 91d12cb8b: cohort_backfill.rs only, commits 7184252dd + 962ff3bec (issue 4 CH_ZERO_EXACT, default off) -> rule unchanged.
+  git diff d40111e62 34c733a7b: cohort_backfill.rs +438/-?, holder_ledger.rs +624/-? -> RULE CHANGED (see section 4).
+  => Rows written 10-06 18:32Z .. 10-10 04:11Z are under the d40111e62 rule below. Rows written after 10-10 04:11Z are under the
+     34c733a7b rule, with THE SAME STAMP (anchored=2, sniper_window=2). Env: no COHORT_* variable is set on st-indexerd (kubectl get
+     deploy -o json), so every default below applies.
+
+1. RULE AT d40111e62 (crates/st-indexer/src/..., line numbers at d40111e62)
+
+  Constants
+  - DEFAULT_SNIPER_WINDOW = 2 (holder_ledger.rs:285); COHORT_SNIPER_SLOTS unset -> W = 2.
+  - launch_scan_slots() = max(W, 5) = 5 (cohort_backfill.rs:480-488): the buy read spans create..create+5, W applied after.
+  - bundle_min_txs() = 4 (holder_ledger.rs:435-444).
+  - bundle_count_sides() = ON (holder_ledger.rs:464): the threshold counts buys AND sells; only buyers become members.
+  - bundle_count_quarantined() = ON (holder_ledger.rs:531): trades_unpriced rows with reason dust/exotic_quote count too.
+  - BUNDLE_SCAN_MAX_SPAN_SLOTS = 27,000 (cohort_backfill.rs:120).
+  - OPEN_SLOT_CAP = 16 (holder_ledger.rs:592), live only.
+
+  Anchor (cohort_from_ch, cohort_backfill.rs:2148-2210): creator c and create slot s from pulse.creates (anchored).
+    No create row -> s = earliest trade slot, creator unknown, unanchored (never written as anchored).
+  Graduation g = pulse.graduations slot (point lookup), era end e = g if s <= g <= s+27000 else s+27000
+    (bundle_scan_window, :1133-1160).
+
+  SNIPERS (ch_buys_sql :894-901, ch_buys :1533, window_snipers :497-521; applied at :5186):
+    SELECT DISTINCT trader FROM pulse.trades
+    WHERE mint = m AND side = 'buy' AND slot BETWEEN s AND s + 2 AND trader != c
+    - priced buys only (no trades_unpriced arm), NO venue scope (also on DBC), no ohlc_side_pool filter.
+    - settle_cohorts (holder_ledger.rs:4168) filters the book's creator again; sniper set REPLACES the held one when the held window
+      equals the running window (Applied) or differs (Rederived, COHORT_SNIPER_WINDOW_REDERIVE default on) (sniper_set_outcome :404-423).
+
+  BUNDLERS, block-count rule (ch_bundle_blocks_sql :1011-1057, quarantined+counted arm; called at :2187):
+    SELECT groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS buyers FROM (
+      SELECT slot, signature, trader, side FROM pulse.trades
+        WHERE mint = m AND slot BETWEEN s AND e [AND venue = v  -- DBC family only]
+      UNION ALL
+      SELECT slot, signature, trader, side FROM pulse.trades_unpriced
+        WHERE reason IN ('dust','exotic_quote') AND mint = m AND slot BETWEEN s AND e [AND venue = v]
+          AND venue NOT IN ('pumpswap','send.fun')     -- ('pumpswap') when the card venue is send_fun/send_dex_native (:1065)
+    ) GROUP BY slot HAVING uniqExact(signature) >= 4 AND notEmpty(buyers)
+    - CREATOR IS INCLUDED (doc of ch_bundle_blocks, "creator included"); settle only drops the zero key (holder_ledger.rs:4170).
+    - dust: a dust/exotic_quote BUY tags its buyer and counts; a refused SELL counts, tags nobody.
+    - a reconstruction never replaces: blocks_complete is false for any bounded window (ch_cohort :1567-1590) -> UNION into the
+      held set (settle_cohorts holder_ledger.rs:4204). A restored row is a floor (apply_persisted_cohort :2566-2600, stale :2591).
+
+  DBC FAMILY differences (venue in meteora_dbc, bags, moonshot, jupiter_studio, daos_fun, soar, believe, printr;
+    venue.rs:1363-1375, transfers_backfill.rs:169-178):
+    - the bundle scan is venue-scoped to the card venue (both arms);
+    - non-creator buyers in the create block (slot = s) are bundlers outright (dbc_create_block_buyers :715-726), from the
+      unscoped buy read;
+    - airdrop follower over pulse.transfers (apply_transfer_scan :1423; 3 hops; early buyers within s+2 with fan-out >= 3).
+      NOT reproduced in X2 (it reads pulse.transfers with no slot bound, issue D5).
+
+2. LIVE RULE (what a born book does; holder_ledger.rs note_buy :2037-2086, note_counted_tx :2124-2165,
+   Registry::note_buy :3723, note_quarantined_fill :3861) and how it differs from the scan
+  - Snipers: any non-creator priced buy with slot - created_slot <= W, only into a set derived under the running window.
+    Same set as the scan, given the same rows (both read priced buys only at d40111e62).
+  - Bundlers: per slot, a set of up to 4 tx hashes and its buyers; once 4 distinct txs of the mint (buy, sell, or a
+    quarantined dust/exotic fill via note_quarantined_fill) are seen, all its buyers, creator included, become bundlers.
+    Same predicate as the SQL.
+  - DIFFERENCES:
+    a) NO END SLOT: any block >= created_slot while the token's fills reach the classifier (pump.fun: the bonding curve,
+       PumpSwap not fed). The scan stops at min(graduation, s+27000). (D6)
+    b) NO VENUE SCOPE live for DBC tokens? (U3, not settled here.)
+    c) OPEN_SLOT_CAP = 16 (prune_open_slots :2180): a fill for a slot older than the newest 16 open slots of the book is
+       dropped -> live can UNDER-count a block that the scan counts. Scan >= live on that axis.
+    d) Live sees fills as they stream, BEFORE the phantom gate (gate on since 10-08 d40111e62): pre-10-08 a live tag can come
+       from a fill in a slot the chain later skipped, whose row then sat in pulse.trades too (issue 3).
+    e) Live sees only fills of the processes that were up; a process gap leaves holes that only gap-heal rows (written to
+       pulse.trades later) fill -> the scan can find blocks the live book never saw.
+    f) Live airdrop follower (note_transfer_frame) vs the scan's transfers read: different sources.
+  - Storage: the drain (drain_cohort_writes) writes the in-RAM union; so a stored row = live tags ∪ every scan the book took.
+
+3. WHAT A RE-DERIVATION JOB MUST COMPUTE TO EQUAL A CURRENT-RULE ROW
+  snipers  = the SQL above (exact, window-only, cannot change after s+2 unless rows are added into s..s+2).
+  bundlers = union over ALL blocks the live rule could tag = blocks in [s, end of fed life], not [s, s+27000].
+  So a day-partition job must accumulate (mint -> blocks) across every day the token traded on its fed venue.
+
+4. RULE CHANGE AT 34c733a7b (deployed 10-10 04:11Z; merges #3153 49cc68ce5 / 0df12da0d, #3179 f7f690479 / ed47f2f2b, TRE-6026)
+  - ch_buys_sql(quarantined, card_venue, venue_scoped) (cohort_backfill.rs:911@34c733a7b): snipers now ALSO from
+    trades_unpriced reason dust/exotic_quote buys (trader != '', unfed venues excluded), venue-scoped on DBC, and every
+    pulse.trades arm adds ohlc_side_pool = 0.
+  - Live: note_launch_window (holder_ledger.rs:2153@34c733a7b) + note_quarantined_launch_buy (:4179@34c733a7b), flag
+    COHORT_SNIPER_COUNT_QUARANTINED default ON (:567@34c733a7b): a quarantined launch-window buy makes a sniper (and a DBC
+    create-block bundler).
+  - ch_bundle_blocks_sql (:1054@34c733a7b): pulse.trades arm adds ohlc_side_pool = 0.
+  - f7f690479: stream T plain transfers feed insider and bundler sets inside the launch era (live).
+  - NO STAMP BUMP: rule_v2() is still anchored >= 2 (:2647@34c733a7b), sniper_window still 2. A row stamped (2,2) can be under
+    the d40111e62 sniper rule (dust buyers absent) or the 34c733a7b rule (present). The stamp no longer identifies the rule.
+    (DEFECT candidate X2-D1; affects Part 1's trust check and Part 2's "current rule" target.)

@@ -1,0 +1,247 @@
+X2 step 4 for REFERENCE SET CUR (200 mints created 2026-10-07 12:00-13:00, all stored (2,2)); scan-span read = slots [min create 454216731, max create + 27000 = 454257055]
+-- run 2026-10-10T06:21:48Z prod clickhouse-0 --readonly 1 log_comment=x2-05-est-span
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454216731 AND 454257055 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 3115218 │   404 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:21:58Z prod clickhouse-0 --readonly 1 log_comment=x2-05-est-span-unpriced
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND mint IN (<200 literal mints>) AND slot BETWEEN 454216731 AND 454257055 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00'
+-- output:
+   ┌─database─┬─table───────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades_unpriced │     7 │ 1340283 │   172 │
+   └──────────┴─────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:22:00Z prod clickhouse-0 --readonly 1 log_comment=x2-05-blocks-span (TSV output -> blocks_cur_span.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, [<200 literal values>], ['meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_launchpad','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_damm_v2_native','stonkfun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454216731 AND 454257055 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>) UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN (<200 literal mints>) AND slot BETWEEN 454216731 AND 454257055 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 4224 data rows
+
+-- run 2026-10-10T06:22:05Z prod clickhouse-0 --readonly 1 log_comment=x2-05-est-buys
+EXPLAIN ESTIMATE SELECT mint, slot, trader FROM pulse.trades WHERE slot BETWEEN 454216731 AND 454230060 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND side = 'buy' AND mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 844145 │   107 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:22:07Z prod clickhouse-0 --readonly 1 log_comment=x2-05-buys (TSV output -> buys_cur.tsv)
+SELECT mint, slot, trader, venue, src FROM (SELECT mint, slot, trader, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454216731 AND 454230060 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND side = 'buy' AND mint IN (<200 literal mints>) UNION ALL SELECT mint, slot, trader, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND side = 'buy' AND venue NOT IN ('pumpswap','send.fun') AND mint IN (<200 literal mints>) AND slot BETWEEN 454216731 AND 454230060 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00') WHERE slot <= transform(mint, [<200 literal values>], [toUInt64(454228039),toUInt64(454217150),toUInt64(454219376),toUInt64(454222589),toUInt64(454226396),toUInt64(454228552),toUInt64(454229381),toUInt64(454217344),toUInt64(454220727),toUInt64(454219335),toUInt64(454219471),toUInt64(454222381),toUInt64(454226211),toUInt64(454216863),toUInt64(454219695),toUInt64(454226066),toUInt64(454217044),toUInt64(454223983),toUInt64(454219361),toUInt64(454228374),toUInt64(454217080),toUInt64(454221955),toUInt64(454220613),toUInt64(454222891),toUInt64(454226456),toUInt64(454218604),toUInt64(454218653),toUInt64(454228746),toUInt64(454228447),toUInt64(454228921),toUInt64(454219980),toUInt64(454225622),toUInt64(454227114),toUInt64(454227889),toUInt64(454225305),toUInt64(454218853),toUInt64(454222801),toUInt64(454220527),toUInt64(454229474),toUInt64(454224729),toUInt64(454219640),toUInt64(454216952),toUInt64(454217409),toUInt64(454228237),toUInt64(454218963),toUInt64(454223962),toUInt64(454225535),toUInt64(454229031),toUInt64(454219358),toUInt64(454227583),toUInt64(454218411),toUInt64(454222449),toUInt64(454227925),toUInt64(454222550),toUInt64(454221978),toUInt64(454220351),toUInt64(454219467),toUInt64(454222687),toUInt64(454226253),toUInt64(454228196),toUInt64(454217073),toUInt64(454223234),toUInt64(454229898),toUInt64(454224410),toUInt64(454224905),toUInt64(454220833),toUInt64(454224163),toUInt64(454219469),toUInt64(454223229),toUInt64(454225162),toUInt64(454218095),toUInt64(454220692),toUInt64(454225327),toUInt64(454218729),toUInt64(454217924),toUInt64(454220728),toUInt64(454229570),toUInt64(454228818),toUInt64(454217638),toUInt64(454229476),toUInt64(454226222),toUInt64(454228672),toUInt64(454225479),toUInt64(454218525),toUInt64(454223945),toUInt64(454217735),toUInt64(454229337),toUInt64(454224787),toUInt64(454221332),toUInt64(454218653),toUInt64(454222374),toUInt64(454222492),toUInt64(454218581),toUInt64(454220672),toUInt64(454217516),toUInt64(454222001),toUInt64(454217004),toUInt64(454217015),toUInt64(454226730),toUInt64(454228670),toUInt64(454227639),toUInt64(454219287),toUInt64(454222236),toUInt64(454219010),toUInt64(454220410),toUInt64(454220511),toUInt64(454230055),toUInt64(454223070),toUInt64(454219172),toUInt64(454224560),toUInt64(454219302),toUInt64(454222362),toUInt64(454225660),toUInt64(454219469),toUInt64(454226842),toUInt64(454226299),toUInt64(454219497),toUInt64(454219228),toUInt64(454222645),toUInt64(454226122),toUInt64(454229072),toUInt64(454225635),toUInt64(454219297),toUInt64(454220428),toUInt64(454218328),toUInt64(454225813),toUInt64(454220613),toUInt64(454228350),toUInt64(454225104),toUInt64(454228166),toUInt64(454216732),toUInt64(454225538),toUInt64(454227389),toUInt64(454219670),toUInt64(454216731),toUInt64(454223819),toUInt64(454226879),toUInt64(454220473),toUInt64(454221940),toUInt64(454217262),toUInt64(454228907),toUInt64(454219272),toUInt64(454217043),toUInt64(454225170),toUInt64(454218425),toUInt64(454224900),toUInt64(454227565),toUInt64(454228740),toUInt64(454226885),toUInt64(454228081),toUInt64(454221575),toUInt64(454229775),toUInt64(454227892),toUInt64(454224944),toUInt64(454225680),toUInt64(454225207),toUInt64(454228974),toUInt64(454224784),toUInt64(454224853),toUInt64(454229679),toUInt64(454218245),toUInt64(454222762),toUInt64(454221961),toUInt64(454218594),toUInt64(454219342),toUInt64(454217484),toUInt64(454220509),toUInt64(454226932),toUInt64(454226396),toUInt64(454220811),toUInt64(454218649),toUInt64(454219224),toUInt64(454223067),toUInt64(454220584),toUInt64(454218164),toUInt64(454225738),toUInt64(454223888),toUInt64(454219224),toUInt64(454228031),toUInt64(454226288),toUInt64(454217736),toUInt64(454220507),toUInt64(454220507),toUInt64(454227538),toUInt64(454226832),toUInt64(454221562),toUInt64(454219897),toUInt64(454224409),toUInt64(454219891),toUInt64(454227600),toUInt64(454218539),toUInt64(454219296),toUInt64(454218393),toUInt64(454222116),toUInt64(454220734),toUInt64(454226081),toUInt64(454229261),toUInt64(454221768),toUInt64(454220613),toUInt64(454227204)], toUInt64(0)) + 5 AND slot >= transform(mint, [<200 literal values>], [toUInt64(454228039),toUInt64(454217150),toUInt64(454219376),toUInt64(454222589),toUInt64(454226396),toUInt64(454228552),toUInt64(454229381),toUInt64(454217344),toUInt64(454220727),toUInt64(454219335),toUInt64(454219471),toUInt64(454222381),toUInt64(454226211),toUInt64(454216863),toUInt64(454219695),toUInt64(454226066),toUInt64(454217044),toUInt64(454223983),toUInt64(454219361),toUInt64(454228374),toUInt64(454217080),toUInt64(454221955),toUInt64(454220613),toUInt64(454222891),toUInt64(454226456),toUInt64(454218604),toUInt64(454218653),toUInt64(454228746),toUInt64(454228447),toUInt64(454228921),toUInt64(454219980),toUInt64(454225622),toUInt64(454227114),toUInt64(454227889),toUInt64(454225305),toUInt64(454218853),toUInt64(454222801),toUInt64(454220527),toUInt64(454229474),toUInt64(454224729),toUInt64(454219640),toUInt64(454216952),toUInt64(454217409),toUInt64(454228237),toUInt64(454218963),toUInt64(454223962),toUInt64(454225535),toUInt64(454229031),toUInt64(454219358),toUInt64(454227583),toUInt64(454218411),toUInt64(454222449),toUInt64(454227925),toUInt64(454222550),toUInt64(454221978),toUInt64(454220351),toUInt64(454219467),toUInt64(454222687),toUInt64(454226253),toUInt64(454228196),toUInt64(454217073),toUInt64(454223234),toUInt64(454229898),toUInt64(454224410),toUInt64(454224905),toUInt64(454220833),toUInt64(454224163),toUInt64(454219469),toUInt64(454223229),toUInt64(454225162),toUInt64(454218095),toUInt64(454220692),toUInt64(454225327),toUInt64(454218729),toUInt64(454217924),toUInt64(454220728),toUInt64(454229570),toUInt64(454228818),toUInt64(454217638),toUInt64(454229476),toUInt64(454226222),toUInt64(454228672),toUInt64(454225479),toUInt64(454218525),toUInt64(454223945),toUInt64(454217735),toUInt64(454229337),toUInt64(454224787),toUInt64(454221332),toUInt64(454218653),toUInt64(454222374),toUInt64(454222492),toUInt64(454218581),toUInt64(454220672),toUInt64(454217516),toUInt64(454222001),toUInt64(454217004),toUInt64(454217015),toUInt64(454226730),toUInt64(454228670),toUInt64(454227639),toUInt64(454219287),toUInt64(454222236),toUInt64(454219010),toUInt64(454220410),toUInt64(454220511),toUInt64(454230055),toUInt64(454223070),toUInt64(454219172),toUInt64(454224560),toUInt64(454219302),toUInt64(454222362),toUInt64(454225660),toUInt64(454219469),toUInt64(454226842),toUInt64(454226299),toUInt64(454219497),toUInt64(454219228),toUInt64(454222645),toUInt64(454226122),toUInt64(454229072),toUInt64(454225635),toUInt64(454219297),toUInt64(454220428),toUInt64(454218328),toUInt64(454225813),toUInt64(454220613),toUInt64(454228350),toUInt64(454225104),toUInt64(454228166),toUInt64(454216732),toUInt64(454225538),toUInt64(454227389),toUInt64(454219670),toUInt64(454216731),toUInt64(454223819),toUInt64(454226879),toUInt64(454220473),toUInt64(454221940),toUInt64(454217262),toUInt64(454228907),toUInt64(454219272),toUInt64(454217043),toUInt64(454225170),toUInt64(454218425),toUInt64(454224900),toUInt64(454227565),toUInt64(454228740),toUInt64(454226885),toUInt64(454228081),toUInt64(454221575),toUInt64(454229775),toUInt64(454227892),toUInt64(454224944),toUInt64(454225680),toUInt64(454225207),toUInt64(454228974),toUInt64(454224784),toUInt64(454224853),toUInt64(454229679),toUInt64(454218245),toUInt64(454222762),toUInt64(454221961),toUInt64(454218594),toUInt64(454219342),toUInt64(454217484),toUInt64(454220509),toUInt64(454226932),toUInt64(454226396),toUInt64(454220811),toUInt64(454218649),toUInt64(454219224),toUInt64(454223067),toUInt64(454220584),toUInt64(454218164),toUInt64(454225738),toUInt64(454223888),toUInt64(454219224),toUInt64(454228031),toUInt64(454226288),toUInt64(454217736),toUInt64(454220507),toUInt64(454220507),toUInt64(454227538),toUInt64(454226832),toUInt64(454221562),toUInt64(454219897),toUInt64(454224409),toUInt64(454219891),toUInt64(454227600),toUInt64(454218539),toUInt64(454219296),toUInt64(454218393),toUInt64(454222116),toUInt64(454220734),toUInt64(454226081),toUInt64(454229261),toUInt64(454221768),toUInt64(454220613),toUInt64(454227204)], toUInt64(0)) ORDER BY mint, slot
+-- output: rc=0, 540 data rows
+
+-- run 2026-10-10T06:23:35Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT * FROM pulse.graduations WHERE mint IN ('7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump','8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump')
+-- output:
+   ┌─database─┬─table───────┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ graduations │     5 │ 58884 │     8 │
+   └──────────┴─────────────┴───────┴───────┴───────┘
+
+-- run 2026-10-10T06:23:37Z prod clickhouse-0 --readonly 1
+SELECT mint, slot, block_time, signature, version, target_dex, venue, ingest_time FROM pulse.graduations WHERE mint IN ('7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump','8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump') FORMAT Vertical
+-- output:
+Row 1:
+──────
+mint:        7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump
+slot:        454225622
+block_time:  2026-10-07 12:39:59.000
+signature:   5ToqyfSLHV8ukEjYXp4ooWqDCpYX4XBNEyHh5EENrStV2nmiR7bk2QeNsfpw5LgYpH9WopeLGz1htT5ysvkC3KLM
+version:     v2
+target_dex:  pumpswap
+venue:       pump.fun
+ingest_time: 2026-10-07 12:40:01.771
+
+Row 2:
+──────
+mint:        8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump
+slot:        454218649
+block_time:  2026-10-07 12:08:48.000
+signature:   3eiCqkBqciVXYPEHZXwP6ZvRqtYvZitWGLkuY7Rr7jngJgHXVGDBMBdXx5CHcU9KitANADts3HtbnbR3ae7rG3pz
+version:     v2
+target_dex:  pumpswap
+venue:       pump.fun
+ingest_time: 2026-10-07 12:08:51.638
+
+-- run 2026-10-10T06:23:39Z prod clickhouse-0 --readonly 1
+SELECT mint, slot, block_time, signature, ingest_time FROM pulse.creates WHERE mint IN ('7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump','8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump') FORMAT Vertical
+-- output:
+Row 1:
+──────
+mint:        7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump
+slot:        454225622
+block_time:  2026-10-07 12:39:59.000
+signature:   3wNRrRfzLG1W5jBmgzM8uhvBCTBTLZpeXAL9SoNRcMhyvTHg86NwYNLW5o2uTFUWL5cweqCHNVy3KhwH7CvJjAdc
+ingest_time: 2026-10-07 12:40:01.765
+
+Row 2:
+──────
+mint:        8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump
+slot:        454218649
+block_time:  2026-10-07 12:08:48.000
+signature:   44sqAs9HQCvH92ad3Zz7MBqdtdb1oAAjYaxhtXGRBw77eECGyBpWqaL9N7iwi3GaZGqnDWq6jG9EZFYmpUdGujro
+ingest_time: 2026-10-07 12:08:51.627
+
+-- rest of day D for the CUR set (live-rule proxy / U7): slots 454257056..454377021 in two chunks
+-- run 2026-10-10T06:23:49Z prod clickhouse-0 --readonly 1 log_comment=x2-05-est-rest-454257056
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454257056 AND 454317000 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 4450186 │   572 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:23:51Z prod clickhouse-0 --readonly 1 log_comment=x2-05-est-rest-454317001
+EXPLAIN ESTIMATE SELECT mint, slot, signature, trader, side, venue FROM pulse.trades WHERE slot BETWEEN 454317001 AND 454377100 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │    14 │ 4852294 │   632 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:23:58Z prod clickhouse-0 --readonly 1
+SELECT log_comment, read_rows, formatReadableSize(read_bytes) rb, read_bytes, query_duration_ms, formatReadableSize(memory_usage) mem FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND log_comment IN ('x2-05-blocks-span','x2-05-buys','x2-04-grad-cur') AND type = 'QueryFinish' ORDER BY event_time
+-- output:
+   ┌─log_comment───────┬─read_rows─┬─rb─────────┬─read_bytes─┬─query_duration_ms─┬─mem────────┐
+1. │ x2-04-grad-cur    │    384041 │ 19.81 MiB  │   20774979 │                12 │ 4.42 MiB   │
+2. │ x2-05-blocks-span │   4455501 │ 749.74 MiB │  786159130 │               921 │ 171.75 MiB │
+3. │ x2-05-buys        │   2184428 │ 176.19 MiB │  184752429 │               109 │ 23.02 MiB  │
+   └───────────────────┴───────────┴────────────┴────────────┴───────────────────┴────────────┘
+
+-- run 2026-10-10T06:24:06Z prod clickhouse-0 --readonly 1 log_comment=x2-05-blocks-rest-454257056 (TSV output -> blocks_cur_rest_454257056.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, [<200 literal values>], ['meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_launchpad','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_damm_v2_native','stonkfun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454257056 AND 454317000 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>) UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN (<200 literal mints>) AND slot BETWEEN 454257056 AND 454317000 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 241 data rows
+
+-- run 2026-10-10T06:24:10Z prod clickhouse-0 --readonly 1 log_comment=x2-05-blocks-rest-454317001 (TSV output -> blocks_cur_rest_454317001.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, [<200 literal values>], ['meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_launchpad','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_damm_v2_native','stonkfun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454317001 AND 454377100 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>) UNION ALL SELECT mint, slot, signature, trader, side, venue, 1 AS src FROM pulse.trades_unpriced WHERE reason IN ('dust','exotic_quote') AND venue NOT IN ('pumpswap','send.fun') AND mint IN (<200 literal mints>) AND slot BETWEEN 454317001 AND 454377100 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00')) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+-- output: rc=0, 10 data rows
+
+-- run 2026-10-10T06:24:13Z prod clickhouse-0 --readonly 1
+SELECT log_comment, read_rows, formatReadableSize(read_bytes) rb, read_bytes, query_duration_ms FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND log_comment LIKE 'x2-05-blocks-rest%' AND type = 'QueryFinish' ORDER BY event_time
+-- output:
+   ┌─log_comment─────────────────┬─read_rows─┬─rb─────────┬─read_bytes─┬─query_duration_ms─┐
+1. │ x2-05-blocks-rest-454257056 │   5790469 │ 977.30 MiB │ 1024776368 │              1200 │
+   └─────────────────────────────┴───────────┴────────────┴────────────┴───────────────────┘
+
+-- run 2026-10-10T06:24:58Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT venue, ix_name, pool FROM pulse.trades WHERE slot BETWEEN 454226000 AND 454232111 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint = 'DEQKHY5YVPFiwcVhoUUE5gnkWj66LVPoPgLHAswqpump'
+-- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 428526 │    55 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:25:00Z prod clickhouse-0 --readonly 1
+SELECT slot > 454227111 AS after_grad, venue, ix_name, substring(pool,1,8) p, ohlc_main, ohlc_side_pool, count() n FROM pulse.trades WHERE slot BETWEEN 454226000 AND 454232111 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint = 'DEQKHY5YVPFiwcVhoUUE5gnkWj66LVPoPgLHAswqpump' GROUP BY ALL ORDER BY after_grad, n DESC
+-- output:
+   ┌─after_grad─┬─venue────┬─ix_name───────┬─p────────┬─ohlc_main─┬─ohlc_side_pool─┬────n─┐
+1. │          0 │ pump.fun │ buy           │          │         1 │              0 │  534 │
+2. │          0 │ pump.fun │ sell          │          │         1 │              0 │  370 │
+3. │          1 │ pump.fun │ pumpswap_buy  │ 6Fpp3Cbe │         1 │              0 │ 4060 │
+4. │          1 │ pump.fun │ pumpswap_sell │ 6Fpp3Cbe │         1 │              0 │ 3217 │
+   └────────────┴──────────┴───────────────┴──────────┴───────────┴────────────────┴──────┘
+
+-- run 2026-10-10T06:25:19Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint FROM pulse.trades WHERE slot BETWEEN 454218649 AND 454225627 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN ('7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump','8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump')
+-- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 451159 │    57 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:25:21Z prod clickhouse-0 --readonly 1
+SELECT substring(mint,1,10) m, slot, side, ix_name, count() n, uniqExact(trader) traders FROM pulse.trades WHERE slot BETWEEN 454218649 AND 454225627 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND ((mint = '7j923R5y7rVSiQSCXTBY7tHqUMLk6sk6rUWA5Q2Hpump' AND slot <= 454225624) OR (mint = '8pcpTFTUe8iw6cpF7RvLxa1LD5QGtb7CNaDCVdMMpump' AND slot <= 454218651)) GROUP BY ALL ORDER BY m, slot
+-- output:
+   ┌─m──────────┬──────slot─┬─side─┬─ix_name──────┬─n─┬─traders─┐
+1. │ 7j923R5y7r │ 454225622 │ buy  │ pumpswap_buy │ 2 │       2 │
+2. │ 7j923R5y7r │ 454225622 │ buy  │ buy          │ 1 │       1 │
+3. │ 7j923R5y7r │ 454225623 │ buy  │ pumpswap_buy │ 1 │       1 │
+4. │ 7j923R5y7r │ 454225624 │ buy  │ pumpswap_buy │ 4 │       4 │
+5. │ 8pcpTFTUe8 │ 454218649 │ buy  │ pumpswap_buy │ 2 │       2 │
+6. │ 8pcpTFTUe8 │ 454218649 │ buy  │ buy          │ 1 │       1 │
+7. │ 8pcpTFTUe8 │ 454218651 │ buy  │ pumpswap_buy │ 3 │       3 │
+   └────────────┴───────────┴──────┴──────────────┴───┴─────────┘
+
+-- run 2026-10-10T06:25:59Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT slot FROM pulse.trades WHERE slot BETWEEN 454223888 AND 454377100 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint = 'DEQKHY5YVPFiwcVhoUUE5gnkWj66LVPoPgLHAswqpump' AND trader IN ('24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK','8ja9UBKFNf4rzk5T6VZEzsopBEoNhc8BsqfQHnAomxFe','9imZtERBx9UTyEFpqGRgsMesEcJBSDfs3uS6kdakTWHz','9vyxfikjNMcoyBXyRKJo17vyJtzWxb3mwUZ7tsGRMzk2','DQDXzPu3Sh9tpYQgDKboZKfFvw7HBnaur6p6Eo7FrJ1u','DTDqw8tb96uVspxA4Wor1atsEbLLnKWLSMmv4p3ZvVjJ')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     5 │ 2652903 │   339 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:26:01Z prod clickhouse-0 --readonly 1
+SELECT trader, slot, slot - 454223888 AS off, side, ix_name, signature FROM pulse.trades WHERE slot BETWEEN 454223888 AND 454377100 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint = 'DEQKHY5YVPFiwcVhoUUE5gnkWj66LVPoPgLHAswqpump' AND trader IN ('24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK','8ja9UBKFNf4rzk5T6VZEzsopBEoNhc8BsqfQHnAomxFe','9imZtERBx9UTyEFpqGRgsMesEcJBSDfs3uS6kdakTWHz','9vyxfikjNMcoyBXyRKJo17vyJtzWxb3mwUZ7tsGRMzk2','DQDXzPu3Sh9tpYQgDKboZKfFvw7HBnaur6p6Eo7FrJ1u','DTDqw8tb96uVspxA4Wor1atsEbLLnKWLSMmv4p3ZvVjJ') ORDER BY slot LIMIT 40
+-- output:
+    ┌─trader───────────────────────────────────────┬──────slot─┬──off─┬─side─┬─ix_name─┬─signature────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK │ 454223967 │   79 │ sell │ sell    │ 5nr9qqWgfvXskZRJPT3oBcpv4xEF9RWZM1Rc98DcqdNLwMzehG4mjuUegzf3xtCEaxwS9VFiW46dp83ESUxqbRto │
+ 2. │ 8ja9UBKFNf4rzk5T6VZEzsopBEoNhc8BsqfQHnAomxFe │ 454223975 │   87 │ sell │ sell    │ 6vcBoGLhN8TxGZi5bt17asRMCYTXdGQrgrXp99JV8JqpiTDtTxTxPbMtyFDXzFkj2vhU9ZoeDBPRzDXfimYWcDh  │
+ 3. │ 9vyxfikjNMcoyBXyRKJo17vyJtzWxb3mwUZ7tsGRMzk2 │ 454224038 │  150 │ sell │ sell    │ RokshnMJg1Tg24tp6GXrEN3xEfMjavBBoRfXdxivo8us79FWWmccY73CN86p6Mj9mCkUM2iasYYEq5fyRCQUjt8  │
+ 4. │ 9imZtERBx9UTyEFpqGRgsMesEcJBSDfs3uS6kdakTWHz │ 454224195 │  307 │ sell │ sell    │ 2HWidcnyGVqFEFaipaEwEU2k1NeHaG25JmHrgbFK4fJdLgKo4aG997rfdUYZLQFS2Xo8uNCDGWqVjfRzyKyigaUe │
+ 5. │ 24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK │ 454224216 │  328 │ sell │ sell    │ 4NAEe7x75FhdUen6Y24Ced62MCUngrwiPXkyY7gkHv2CVSSRFju2uoTFNZmTYQz4ZdPKvJCoYdaL6KvKgRD531sk │
+ 6. │ 8ja9UBKFNf4rzk5T6VZEzsopBEoNhc8BsqfQHnAomxFe │ 454224219 │  331 │ sell │ sell    │ 3nM5pEeAH47gRSNUigAmxR5xcZXuC3xgfA4Wck7ctJhXiEL5LRzqPXBsRFduTJXQXDmxeXMBA1Wa1XhSZVxhfnuZ │
+ 7. │ DQDXzPu3Sh9tpYQgDKboZKfFvw7HBnaur6p6Eo7FrJ1u │ 454224261 │  373 │ buy  │ buy     │ 2KfUiG3X6DSkAs7yjAaiSm9sPgKBFrCRpUS21DuM9NJykTepSnYXegGwbaWMdqT3xVFfiBTtDJgmuvwWogT9fDq5 │
+ 8. │ DTDqw8tb96uVspxA4Wor1atsEbLLnKWLSMmv4p3ZvVjJ │ 454224270 │  382 │ sell │ sell    │ 63NCZykAKe79v8Dgv3rSawVDvavULVtuB4kwvFx3cFfEzueueMhZQWG8CEBWPXut3ragEwJLWCkwkcNKff2Rv7Ky │
+ 9. │ 9vyxfikjNMcoyBXyRKJo17vyJtzWxb3mwUZ7tsGRMzk2 │ 454224273 │  385 │ sell │ sell    │ 2T9YuqkXUezxQtVGLvVNo7Jyt8bPRNZG358RjZppAC2MpwW6R5wfL8eWvPWsS9h9RLPgQ394Z2v2mccpuhoRk2kn │
+10. │ DQDXzPu3Sh9tpYQgDKboZKfFvw7HBnaur6p6Eo7FrJ1u │ 454224424 │  536 │ sell │ sell    │ 2x27WDfJk6Hccutj32q5twi5ZNGgRH6DreEkPEzAgZw7byejsFPBvspkQSgKeGcb61NyCzQWa6MmMpwG8eoC2wzp │
+11. │ 24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK │ 454225044 │ 1156 │ sell │ sell    │ 3gQQyvB1KwDfXNoJtCP4XTSFub3ytdGG5cibooYKiorNwDrgoGyWDqMcPjKBLo6vctfBbGuLpEEXmsNDYWu83aLT │
+12. │ 24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK │ 454225065 │ 1177 │ sell │ sell    │ zuDqmjvKsbf47ZRUbAbUykK9aZRmEDknCFy2iqsNmrNBEqSfdjn7UgvtVbXRxYfwTk1eBqnWwuvptRBbmb8WGSD  │
+13. │ 24nNs7q1KQQR8zG3xumgjM76wKjJqQRPzzX7qKx1btkK │ 454225067 │ 1179 │ sell │ sell    │ ZBGkwKiUvwRa6cv9CHBpmkCTgEZP6Vug1kdoi5yToAcPWmJSKAD3NcBCETqsWQawVLzy1Vy5TAWNmme8eo4ue9v  │
+14. │ 8ja9UBKFNf4rzk5T6VZEzsopBEoNhc8BsqfQHnAomxFe │ 454225108 │ 1220 │ sell │ sell    │ 3SQQeds6VgDdrARJLaY8qnLmVCXcaWKT6VvMKCTLR3MyzexZukyEXSZNiwnynVT3TivkmH4kPkYhBN4osV5F9iRy │
+    └──────────────────────────────────────────────┴───────────┴──────┴──────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-10T06:26:19Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, from_owner, to_owner FROM pulse.transfers WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN ('47Jvyo3W94JC7uwUs92XobZK9w42CYTvpStganxHXYMb','D1qWLjgQf3u6EWe5V7PPBpCZjsCGJMtmY9c3jwrRHnVz','CHpERV2D49U61bhVTvrFJRj3SXQrQZGCZ4xaQjKkpump','GH6A7FkxrXkoYLWq2Rmioo57gXvx1sr6VXeu5kg3pump','4gkcaynzByvwhsYZkHy5FKRGysMngDDCsau7q26ipump','8KADfgsFrqukood3QhgmZvxeEquat55z4QC94oJB9kv4') AND kind = 'transfer'
+-- output:
+   ┌─database─┬─table─────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ transfers │    11 │ 417807 │    52 │
+   └──────────┴───────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:26:20Z prod clickhouse-0 --readonly 1 log_comment=x2-05-transfers-dbc (TSV output -> transfers_dbc.tsv)
+SELECT mint, slot, from_owner, to_owner FROM pulse.transfers WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN ('47Jvyo3W94JC7uwUs92XobZK9w42CYTvpStganxHXYMb','D1qWLjgQf3u6EWe5V7PPBpCZjsCGJMtmY9c3jwrRHnVz','CHpERV2D49U61bhVTvrFJRj3SXQrQZGCZ4xaQjKkpump','GH6A7FkxrXkoYLWq2Rmioo57gXvx1sr6VXeu5kg3pump','4gkcaynzByvwhsYZkHy5FKRGysMngDDCsau7q26ipump','8KADfgsFrqukood3QhgmZvxeEquat55z4QC94oJB9kv4') AND kind = 'transfer' ORDER BY mint, slot
+-- output: rc=0, 671 data rows
+
+-- VARIANT: same span read WITHOUT the trades_unpriced arm (what a re-derivation of a launch older than the trades_unpriced TTL can see). Estimate = x2-05-est-span above.
+-- run 2026-10-10T06:37:06Z prod clickhouse-0 --readonly 1 log_comment=x2-05-span-noq (TSV output -> blocks_cur_span_noq.tsv)
+SELECT mint, slot, uniqExact(signature) AS txs_all, uniqExactIf(signature, venue = cv) AS txs_v, groupUniqArrayIf(trader, side = 'buy' AND trader != '') AS b_all, groupUniqArrayIf(trader, side = 'buy' AND trader != '' AND venue = cv) AS b_v, countIf(src = 1) AS n_unpriced, groupUniqArray(venue) AS venues FROM (SELECT *, transform(mint, [<200 literal values>], ['meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','raydium_launchpad','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_damm_v2_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','meteora_dbc','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_damm_v2_native','stonkfun','pump.fun','pump.fun','pump.fun','raydium_cpmm_native','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','pump.fun','meteora_dbc','pump.fun','pump.fun','meteora_dbc'], '') AS cv FROM (SELECT mint, slot, signature, trader, side, venue, 0 AS src FROM pulse.trades WHERE slot BETWEEN 454216731 AND 454257055 AND block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' AND mint IN (<200 literal mints>))) GROUP BY mint, slot HAVING (txs_all >= 4 AND notEmpty(b_all)) OR (txs_v >= 4 AND notEmpty(b_v)) ORDER BY mint, slot
+
+-- output: rc=0, 3283 data rows
+
+== ALL n=200
+ snipers: equal(d40 rule) 198  equal(34c rule) 195  members only stored 0  only derived 12  stored sniper total 232  34c-rule extra (dust buyers) 4 mints with 34c extra 3
+ bundlers span: stored>=derived 200  derived>=stored 179  equal 179  members only stored 3844  only derived 0  stored total 6137  derived total 2293  span blocks 1932  span blocks w/ unpriced rows 0
+ stored extras explained by blocks after era end (read range) 3  unexplained 3841 mints w/ unexplained 21
+--
+== non-DBC n=184
+ snipers: equal(d40 rule) 182  equal(34c rule) 180  members only stored 0  only derived 12  stored sniper total 223  34c-rule extra (dust buyers) 3 mints with 34c extra 2
+ bundlers span: stored>=derived 184  derived>=stored 169  equal 169  members only stored 3437  only derived 0  stored total 5598  derived total 2161  span blocks 1862  span blocks w/ unpriced rows 0
+ stored extras explained by blocks after era end (read range) 3  unexplained 3434 mints w/ unexplained 15
+-- local, NO-QUARANTINE variant, pool-native: n=6 equal 1, stored 3629, derived 310, stored-only 3319 in 5 mints
+-- local, NO-QUARANTINE variant, launches (non-native): n=194 equal 178, stored 2508, derived 1983, stored-only 525 in 16 mints
+
+== LOCAL ANALYSIS (x2-compare.py over the TSV outputs above; rule = x2-01 section 1; per-mint detail x2-05-per-mint-cur.json)
+-- span = [create, min(grad, create+27000)]; 'after era end' = blocks read beyond it on D; DBC airdrop arm NOT reproduced
+mints 200 missing stored 0
+== ALL n=200
+ snipers: equal(d40 rule) 198  equal(34c rule) 195  members only stored 0  only derived 12  stored sniper total 232  34c-rule extra (dust buyers) 4 mints with 34c extra 3
+ bundlers span: stored>=derived 200  derived>=stored 191  equal 191  members only stored 473  only derived 0  stored total 6137  derived total 5664  span blocks 2794  span blocks w/ unpriced rows 1789
+ stored extras explained by blocks after era end (read range) 61  unexplained 412 mints w/ unexplained 7
+ with post-era blocks in read range: equal 190  all>=stored 193  members derived-not-stored 2581
+ FED-VENUE live proxy (span U card-venue blocks after era end): mints w/ such blocks 6  blocks 1588  new members 2642  of which in stored 61  not in stored 2581  | stored extras explained 61  | stored==proxy 190  stored<=proxy 193  stored>=proxy 196
+ after cap: mints with blocks 4  blocks 295  new members 562  | U7 strict (cap<slot<=grad): mints 0  blocks 0  new members 0
+== non-DBC n=184
+ snipers: equal(d40 rule) 182  equal(34c rule) 180  members only stored 0  only derived 12  stored sniper total 223  34c-rule extra (dust buyers) 3 mints with 34c extra 2
+ bundlers span: stored>=derived 184  derived>=stored 181  equal 181  members only stored 67  only derived 0  stored total 5598  derived total 5531  span blocks 2723  span blocks w/ unpriced rows 1788
+ stored extras explained by blocks after era end (read range) 61  unexplained 6 mints w/ unexplained 1
+ with post-era blocks in read range: equal 180  all>=stored 183  members derived-not-stored 2581
+ FED-VENUE live proxy (span U card-venue blocks after era end): mints w/ such blocks 6  blocks 1588  new members 2642  of which in stored 61  not in stored 2581  | stored extras explained 61  | stored==proxy 180  stored<=proxy 183  stored>=proxy 180
+ after cap: mints with blocks 4  blocks 295  new members 562  | U7 strict (cap<slot<=grad): mints 0  blocks 0  new members 0
+== DBC n=16
+ snipers: equal(d40 rule) 16  equal(34c rule) 15  members only stored 0  only derived 0  stored sniper total 9  34c-rule extra (dust buyers) 1 mints with 34c extra 1
+ bundlers span: stored>=derived 16  derived>=stored 10  equal 10  members only stored 406  only derived 0  stored total 539  derived total 133  span blocks 71  span blocks w/ unpriced rows 1
+ stored extras explained by blocks after era end (read range) 0  unexplained 406 mints w/ unexplained 6
+ with post-era blocks in read range: equal 10  all>=stored 10  members derived-not-stored 0
+ FED-VENUE live proxy (span U card-venue blocks after era end): mints w/ such blocks 0  blocks 0  new members 0  of which in stored 0  not in stored 0  | stored extras explained 0  | stored==proxy 10  stored<=proxy 10  stored>=proxy 16
+ after cap: mints with blocks 0  blocks 0  new members 0  | U7 strict (cap<slot<=grad): mints 0  blocks 0  new members 0
+
+== LIVE-RULE PROXY (x2-proxy.py): stored vs span U post-cap blocks of never-graduated mints, whole day D, non-DBC
+DIFF DEQKHY5YVPFi grad 454227111 stored 310 proxy 304 only_st 6 only_proxy 0 post_blocks 0 upd 2026-10-08 07:22:02.220
+{'mints': 184, 'eq': 183, 'prox_sup_st': 183, 'st_sup_prox': 184, 'only_st': 6, 'only_prox': 0, 'post_blocks': 24, 'post_new': 61, 'mints_post': 2, 'post_new_in_st': 61}
+
+== notes (local inspection, queries above)
+- the 2 sniper mismatches: 7j923R5y7r..., 8pcpTFTUe8...: graduation row slot == create slot (v2 -> pumpswap); window buys s..s+2 are ix_name pumpswap_buy (stored with venue 'pump.fun'); live never classified them; scan adds 7 + 5.
+- pulse.trades stores PumpSwap fills of pump.fun mints with venue = 'pump.fun' (DEQKHY... after graduation: ix_name pumpswap_buy 4,060 rows, pumpswap_sell 3,217, all venue pump.fun).
+- DBC stored-only members: 406 in 6 mints, ALL found as from/to of plain transfers of the mint on D (403 recipients): the airdrop arm.
+- DEQKHY... 6 stored-only members: in no >=4-tx block of D; 5 of 6 appear in pulse.trades only as SELLERS (no buy row) -> a buy the live path saw is absent from pulse.trades (cause UNKNOWN).

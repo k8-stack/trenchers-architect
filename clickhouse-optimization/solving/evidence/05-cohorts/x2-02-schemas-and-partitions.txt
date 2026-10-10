@@ -1,0 +1,136 @@
+-- run 2026-10-10T06:15:23Z prod clickhouse-0 --readonly 1
+SELECT table, groupArray(name || ':' || type) FROM system.columns WHERE database='pulse' AND table IN ('trades','trades_unpriced','creates','graduations','cohorts','mint_daily') GROUP BY table FORMAT Vertical
+-- output:
+Row 1:
+──────
+table:                               creates
+groupArray(concat(name, ':', type)): ['block_time:DateTime64(3, \'UTC\')','slot:UInt64','signature:String','mint:String','creator:String','name:String','symbol:String','uri:String','ingest_time:DateTime64(3, \'UTC\')','venue:LowCardinality(String)']
+
+Row 2:
+──────
+table:                               cohorts
+groupArray(concat(name, ':', type)): ['mint:String','creator:String','create_slot:UInt64','anchored:UInt8','snipers:Array(String)','bundlers:Array(String)','insiders:Array(String)','updated_at:DateTime64(3, \'UTC\')','venue:LowCardinality(String)','sniper_window:UInt8']
+
+Row 3:
+──────
+table:                               trades
+groupArray(concat(name, ':', type)): ['block_time:DateTime64(3, \'UTC\')','slot:UInt64','signature:String','event_index:Int32','mint:String','trader:String','creator:String','side:LowCardinality(String)','ix_name:LowCardinality(String)','sol_amount_lamports:UInt64','token_amount_raw:UInt64','token_decimals:UInt8','token_decimals_known:UInt8','token_decimals_authority:UInt8','token_decimals_source:LowCardinality(String)','fee_lamports:UInt64','creator_fee_lamports:UInt64','buyback_fee_lamports:UInt64','is_mayhem:UInt8','virtual_sol_reserves:UInt64','virtual_token_reserves:UInt64','real_sol_reserves:UInt64','real_token_reserves:UInt64','ingest_time:DateTime64(3, \'UTC\')','venue:LowCardinality(String)','writer_epoch:UInt64','network_fee_lamports:UInt64','counted_tip_lamports:UInt64','router_fee_gross_lamports:UInt64','pool:String','quote_mint:String','quote_amount_raw:UInt64','quote_decimals:UInt8','quote_virtual_reserve_raw:UInt128','quote_real_reserve_raw:UInt128','quote_usd:Float64','sol_usd:Float64','quote_path:String','quote_trust:LowCardinality(String)','pre_price_sol:Float64','post_price_sol:Float64','ohlc_side_pool:UInt8','tx_index:UInt32','ohlc_main:UInt8','fee_counted_lamports:UInt64','fee_rule_version:UInt8']
+
+Row 4:
+──────
+table:                               mint_daily
+groupArray(concat(name, ':', type)): ['mint:String','day:Date','min_slot:SimpleAggregateFunction(min, UInt64)','max_slot:SimpleAggregateFunction(max, UInt64)','first_sig:AggregateFunction(argMin, String, Tuple(UInt64, Int32))','first_time:AggregateFunction(argMin, DateTime64(3, \'UTC\'), Tuple(UInt64, Int32))','last_sig:AggregateFunction(argMax, String, Tuple(UInt64, Int32))','trades:SimpleAggregateFunction(sum, UInt64)','buys:SimpleAggregateFunction(sum, UInt64)','sells:SimpleAggregateFunction(sum, UInt64)','vol_lamports:SimpleAggregateFunction(sum, UInt64)','fees_lamports:SimpleAggregateFunction(sum, UInt64)','fp:SimpleAggregateFunction(sum, UInt64)','gfee_lamports:SimpleAggregateFunction(sum, UInt64)','gfee_unstamped_rows:SimpleAggregateFunction(sum, UInt64)']
+
+Row 5:
+──────
+table:                               graduations
+groupArray(concat(name, ':', type)): ['block_time:DateTime64(3, \'UTC\')','slot:UInt64','signature:String','mint:String','version:LowCardinality(String)','target_dex:LowCardinality(String)','ingest_time:DateTime64(3, \'UTC\')','venue:LowCardinality(String)']
+
+Row 6:
+──────
+table:                               trades_unpriced
+groupArray(concat(name, ':', type)): ['chain:LowCardinality(String)','reason:LowCardinality(String)','mint:String','quote_mint:String','venue:LowCardinality(String)','slot:UInt64','signature:String','event_index:Int32','block_time:DateTime64(3, \'UTC\')','trader:String','side:LowCardinality(String)','sol_amount_lamports:UInt64','token_amount_raw:UInt64','token_decimals:UInt8','quote_amount_raw:UInt64','detail:String','ingest_time:DateTime64(3, \'UTC\')','pool:String','quote_decimals:UInt8','token_decimals_known:UInt8','virtual_quote_reserve_raw:UInt128','real_quote_reserve_raw:UInt128','virtual_token_reserve_raw:UInt128','real_token_reserve_raw:UInt128','fee_quote_raw:UInt64','creator:String','virtual_quote_reserve_signed_raw:Int128']
+
+-- run 2026-10-10T06:15:31Z prod clickhouse-0 --readonly 1
+SELECT table, partition, sum(rows) AS rows, formatReadableSize(sum(data_compressed_bytes)) AS comp, formatReadableSize(sum(data_uncompressed_bytes)) AS uncomp, min(min_block_number) AS mb FROM system.parts WHERE database='pulse' AND table IN ('trades','trades_unpriced') AND active AND partition >= '20261003' GROUP BY table, partition ORDER BY table, partition
+-- output:
+    ┌─table───────────┬─partition─┬─────rows─┬─comp───────┬─uncomp─────┬───────mb─┐
+ 1. │ trades          │ 20261003  │ 21344650 │ 4.27 GiB   │ 7.81 GiB   │ 22489393 │
+ 2. │ trades          │ 20261004  │ 21292949 │ 4.31 GiB   │ 7.92 GiB   │ 22509016 │
+ 3. │ trades          │ 20261005  │ 21628145 │ 4.41 GiB   │ 8.50 GiB   │ 22528575 │
+ 4. │ trades          │ 20261006  │ 22020760 │ 4.48 GiB   │ 8.63 GiB   │ 22547981 │
+ 5. │ trades          │ 20261007  │ 21770085 │ 4.42 GiB   │ 8.55 GiB   │ 22567340 │
+ 6. │ trades          │ 20261008  │ 20798458 │ 4.28 GiB   │ 8.47 GiB   │ 22586313 │
+ 7. │ trades          │ 20261009  │ 19555353 │ 4.05 GiB   │ 7.89 GiB   │ 22605488 │
+ 8. │ trades          │ 20261010  │  4527899 │ 956.86 MiB │ 1.93 GiB   │ 22624509 │
+ 9. │ trades_unpriced │ 20261003  │  1517459 │ 150.12 MiB │ 339.14 MiB │  1417882 │
+10. │ trades_unpriced │ 20261004  │  1312570 │ 132.52 MiB │ 300.83 MiB │  1435950 │
+11. │ trades_unpriced │ 20261005  │  1186235 │ 122.88 MiB │ 284.67 MiB │  1454216 │
+12. │ trades_unpriced │ 20261006  │  1298698 │ 134.96 MiB │ 339.04 MiB │  1472038 │
+13. │ trades_unpriced │ 20261007  │  1446467 │ 147.66 MiB │ 385.46 MiB │  1489651 │
+14. │ trades_unpriced │ 20261008  │  1423933 │ 137.76 MiB │ 366.90 MiB │  1507072 │
+15. │ trades_unpriced │ 20261009  │  1860473 │ 168.48 MiB │ 414.17 MiB │  1524422 │
+16. │ trades_unpriced │ 20261010  │   383856 │ 40.28 MiB  │ 86.96 MiB  │  1541818 │
+    └─────────────────┴───────────┴──────────┴────────────┴────────────┴──────────┘
+
+-- run 2026-10-10T06:15:33Z prod clickhouse-0 --readonly 1
+SELECT table, column, formatReadableSize(sum(column_data_compressed_bytes)) c, formatReadableSize(sum(column_data_uncompressed_bytes)) u FROM system.parts_columns WHERE database='pulse' AND table IN ('trades','trades_unpriced') AND active AND partition='20261007' AND column IN ('mint','slot','signature','trader','side','venue','reason','ohlc_side_pool','block_time') GROUP BY table, column ORDER BY table, column
+-- output:
+    ┌─table───────────┬─column─────────┬─c──────────┬─u──────────┐
+ 1. │ trades          │ block_time     │ 504.82 KiB │ 165.91 MiB │
+ 2. │ trades          │ mint           │ 188.35 MiB │ 930.77 MiB │
+ 3. │ trades          │ ohlc_side_pool │ 20.04 KiB  │ 48.79 KiB  │
+ 4. │ trades          │ side           │ 10.32 MiB  │ 20.81 MiB  │
+ 5. │ trades          │ signature      │ 1.80 GiB   │ 1.80 GiB   │
+ 6. │ trades          │ slot           │ 3.00 MiB   │ 165.91 MiB │
+ 7. │ trades          │ trader         │ 800.31 MiB │ 931.98 MiB │
+ 8. │ trades          │ venue          │ 10.30 MiB  │ 20.81 MiB  │
+ 9. │ trades_unpriced │ block_time     │ 3.45 MiB   │ 10.71 MiB  │
+10. │ trades_unpriced │ mint           │ 1.09 MiB   │ 57.08 MiB  │
+11. │ trades_unpriced │ reason         │ 7.88 KiB   │ 1.34 MiB   │
+12. │ trades_unpriced │ side           │ 271.24 KiB │ 1.34 MiB   │
+13. │ trades_unpriced │ signature      │ 85.97 MiB  │ 118.86 MiB │
+14. │ trades_unpriced │ slot           │ 3.89 MiB   │ 10.71 MiB  │
+15. │ trades_unpriced │ trader         │ 28.84 MiB  │ 60.14 MiB  │
+16. │ trades_unpriced │ venue          │ 78.48 KiB  │ 1.34 MiB   │
+    └─────────────────┴────────────────┴────────────┴────────────┘
+
+-- run 2026-10-10T06:15:55Z prod clickhouse-0 --readonly 1
+SELECT table, min(partition) AS first_part, max(partition) AS last_part, count(DISTINCT partition) AS n_parts, sum(rows) AS rows FROM system.parts WHERE database='pulse' AND table IN ('trades','trades_unpriced') AND active GROUP BY table
+-- output:
+   ┌─table───────────┬─first_part─┬─last_part─┬─n_parts─┬───────rows─┐
+1. │ trades          │ 20240820   │ 20261010  │     506 │ 1963244129 │
+2. │ trades_unpriced │ 20260825   │ 20261010  │      32 │   42776810 │
+   └─────────────────┴────────────┴───────────┴─────────┴────────────┘
+
+-- run 2026-10-10T06:19:44Z prod clickhouse-0 --readonly 1
+SELECT partition, sum(rows) rows, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND table='trades_unpriced' AND active GROUP BY partition ORDER BY partition
+-- output:
+    ┌─partition─┬────rows─┬──────────────────mn─┬──────────────────mx─┐
+ 1. │ 20260825  │     138 │ 2026-08-25 23:49:34 │ 2026-08-25 23:50:14 │
+ 2. │ 20260910  │  792165 │ 2026-09-10 00:00:00 │ 2026-09-10 23:59:59 │
+ 3. │ 20260911  │ 1131227 │ 2026-09-11 00:00:00 │ 2026-09-11 23:59:59 │
+ 4. │ 20260912  │ 1028511 │ 2026-09-12 00:00:00 │ 2026-09-12 23:59:59 │
+ 5. │ 20260913  │ 1517414 │ 2026-09-13 00:00:00 │ 2026-09-13 23:59:59 │
+ 6. │ 20260914  │ 1734640 │ 2026-09-14 00:00:00 │ 2026-09-14 23:59:59 │
+ 7. │ 20260915  │ 1426131 │ 2026-09-15 00:00:00 │ 2026-09-15 23:59:59 │
+ 8. │ 20260916  │ 1370802 │ 2026-09-16 00:00:00 │ 2026-09-16 23:59:59 │
+ 9. │ 20260917  │ 1332070 │ 2026-09-17 00:00:00 │ 2026-09-17 23:59:59 │
+10. │ 20260918  │ 1393413 │ 2026-09-18 00:00:00 │ 2026-09-18 23:59:59 │
+11. │ 20260919  │ 1421723 │ 2026-09-19 00:00:00 │ 2026-09-19 23:59:59 │
+12. │ 20260920  │ 1591558 │ 2026-09-20 00:00:00 │ 2026-09-20 23:59:59 │
+13. │ 20260921  │ 1840841 │ 2026-09-21 00:00:00 │ 2026-09-21 23:59:59 │
+14. │ 20260922  │ 1504652 │ 2026-09-22 00:00:00 │ 2026-09-22 23:59:59 │
+15. │ 20260923  │ 1401796 │ 2026-09-23 00:00:00 │ 2026-09-23 23:59:59 │
+16. │ 20260924  │ 1324524 │ 2026-09-24 00:00:00 │ 2026-09-24 23:59:59 │
+17. │ 20260925  │ 1762351 │ 2026-09-25 00:00:00 │ 2026-09-25 23:59:59 │
+18. │ 20260926  │ 1826483 │ 2026-09-26 00:00:00 │ 2026-09-26 23:59:59 │
+19. │ 20260927  │ 1663122 │ 2026-09-27 00:00:00 │ 2026-09-27 23:59:59 │
+20. │ 20260928  │ 1594136 │ 2026-09-28 00:00:00 │ 2026-09-28 23:59:59 │
+21. │ 20260929  │ 1145877 │ 2026-09-29 00:00:00 │ 2026-09-29 23:59:59 │
+22. │ 20260930  │ 1187945 │ 2026-09-30 00:00:00 │ 2026-09-30 23:59:59 │
+23. │ 20261001  │ 1118486 │ 2026-10-01 00:00:00 │ 2026-10-01 23:59:59 │
+24. │ 20261002  │ 1236576 │ 2026-10-02 00:00:01 │ 2026-10-02 23:59:59 │
+25. │ 20261003  │ 1517459 │ 2026-10-03 00:00:00 │ 2026-10-03 23:59:59 │
+26. │ 20261004  │ 1312570 │ 2026-10-04 00:00:00 │ 2026-10-04 23:59:59 │
+27. │ 20261005  │ 1186235 │ 2026-10-05 00:00:00 │ 2026-10-05 23:59:59 │
+28. │ 20261006  │ 1298698 │ 2026-10-06 00:00:00 │ 2026-10-06 23:59:59 │
+29. │ 20261007  │ 1446467 │ 2026-10-07 00:00:00 │ 2026-10-07 23:59:59 │
+30. │ 20261008  │ 1423933 │ 2026-10-08 00:00:00 │ 2026-10-08 23:59:59 │
+31. │ 20261009  │ 1860473 │ 2026-10-09 00:00:00 │ 2026-10-09 23:59:59 │
+32. │ 20261010  │  388372 │ 2026-10-10 00:00:00 │ 2026-10-10 06:19:41 │
+    └───────────┴─────────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-10T06:19:46Z prod clickhouse-0 --readonly 1
+SELECT partition, sum(rows) rows, formatReadableSize(sum(data_compressed_bytes)) comp FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition IN ('20260612','20260701','20260801','20260825','20260912','20260926','20261001') GROUP BY partition ORDER BY partition
+-- output:
+   ┌─partition─┬─────rows─┬─comp───────┐
+1. │ 20260612  │  1104112 │ 164.61 MiB │
+2. │ 20260701  │  5640682 │ 944.17 MiB │
+3. │ 20260801  │ 26000056 │ 3.93 GiB   │
+4. │ 20260825  │ 20344214 │ 3.22 GiB   │
+5. │ 20260912  │ 19376718 │ 3.01 GiB   │
+6. │ 20260926  │ 17836405 │ 3.21 GiB   │
+7. │ 20261001  │ 20604188 │ 4.16 GiB   │
+   └───────────┴──────────┴────────────┘
+

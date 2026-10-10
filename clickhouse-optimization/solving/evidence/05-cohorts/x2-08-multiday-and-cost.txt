@@ -1,0 +1,113 @@
+X2 step 8: multi-day trading of the 3,234 mints created 2026-10-07 12:00-13:00 (pulse.mint_daily point reads)
+-- run 2026-10-10T06:26:57Z prod clickhouse-0 --readonly 1 log_comment=x2-08-est-md
+EXPLAIN ESTIMATE SELECT mint, day, trades FROM pulse.mint_daily WHERE mint IN (<3234 literal mints>) AND day >= '2026-10-07'
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │     4 │ 1579715 │   195 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:27:00Z prod clickhouse-0 --readonly 1 log_comment=x2-08-md (TSV output -> md_all.tsv)
+SELECT mint, day, sum(trades) trades, sum(buys) buys, min(min_slot) mn, max(max_slot) mx FROM pulse.mint_daily WHERE mint IN (<3234 literal mints>) AND day >= '2026-10-07' GROUP BY mint, day ORDER BY mint, day
+-- output: rc=0, 2998 data rows
+
+-- run 2026-10-10T06:27:16Z prod clickhouse-0 --readonly 1 log_comment=x2-08-grad-all (TSV output -> grad_all.tsv)
+SELECT mint, min(slot) grad_slot, min(block_time) grad_time FROM pulse.graduations WHERE mint IN (<3234 literal mints>) GROUP BY mint
+-- output: rc=0, 195 data rows
+
+-- local analysis of the two outputs above (python over TSV):
+mints 3234 graduated (any time) 195 with any trade row since 10-07 2709 traded on >1 day 216
+days with trades during curve life (<= graduation day, all days if never graduated): {0: 525, 1: 2550, 2: 126, 3: 26, 4: 7}
+curve life spans >1 UTC day: 159 (never graduated 154 , graduated on a later day 5 )
+graduation day distribution: {'2026-10-07': 190, '2026-10-08': 3, '2026-10-09': 2}
+non-graduated mints: trades on days after D, per day: {'2026-10-08': 1125, '2026-10-09': 187, '2026-10-10': 23}
+non-graduated mints with any trade after D: 154
+-- run 2026-10-10T06:36:19Z prod clickhouse-0 --readonly 1
+SELECT table, count(DISTINCT partition) days, sum(rows) rows_total, formatReadableSize(sumIf(column_data_uncompressed_bytes, column IN ('mint','slot','signature','trader','side','venue','ix_name','block_time','reason'))) needed_uncompressed, formatReadableSize(sumIf(column_data_compressed_bytes, column IN ('mint','slot','signature','trader','side','venue','ix_name','block_time','reason'))) needed_compressed, formatReadableSize(sumIf(column_data_uncompressed_bytes, column IN ('mint','slot','signature','trader','side','venue','ix_name','block_time','reason') AND disk_name != 'default')) needed_on_cold_uncomp, groupUniqArray(disk_name) disks FROM (SELECT table, partition, disk_name, column, column_data_uncompressed_bytes, column_data_compressed_bytes, if(column = 'mint', rows, 0) rows FROM system.parts_columns WHERE database = 'pulse' AND table IN ('trades','trades_unpriced') AND active AND partition >= '20260612') GROUP BY table
+-- output:
+   ┌─table───────────┬─days─┬─rows_total─┬─needed_uncompressed─┬─needed_compressed─┬─needed_on_cold_uncomp─┬─disks──────────────┐
+1. │ trades          │  121 │ 1963191991 │ 360.67 GiB          │ 238.58 GiB        │ 160.62 GiB            │ ['blob','default'] │
+2. │ trades_unpriced │   32 │   42797569 │ 7.76 GiB            │ 3.56 GiB          │ 0.00 B                │ ['default']        │
+   └─────────────────┴──────┴────────────┴─────────────────────┴───────────────────┴───────────────────────┴────────────────────┘
+
+-- run 2026-10-10T06:36:21Z prod clickhouse-0 --readonly 1
+SELECT substring(partition,1,6) ym, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk, groupUniqArray(disk_name) disks FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition >= '20260612' GROUP BY ym ORDER BY ym
+-- output:
+   ┌─ym─────┬──────rows─┬─disk───────┬─disks──────────────┐
+1. │ 202606 │  76153919 │ 12.13 GiB  │ ['blob']           │
+2. │ 202607 │ 496102691 │ 80.21 GiB  │ ['blob']           │
+3. │ 202608 │ 649317602 │ 101.63 GiB │ ['blob','default'] │
+4. │ 202609 │ 546702102 │ 91.37 GiB  │ ['default']        │
+5. │ 202610 │ 194915677 │ 39.71 GiB  │ ['default']        │
+   └────────┴───────────┴────────────┴────────────────────┘
+
+-- run 2026-10-10T06:36:22Z prod clickhouse-0 --readonly 1
+SELECT anchored, sniper_window, count() n FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window FROM pulse.cohorts GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC SETTINGS log_comment = 'x2-08-stamps'
+-- output:
+   ┌─anchored─┬─sniper_window─┬───────n─┐
+1. │        1 │             0 │ 2978185 │
+2. │        2 │             0 │  813812 │
+3. │        2 │             5 │  595169 │
+4. │        2 │             2 │  366997 │
+5. │        0 │             2 │      36 │
+6. │        0 │             0 │      18 │
+7. │        0 │             5 │       3 │
+   └──────────┴───────────────┴─────────┘
+
+-- run 2026-10-10T06:36:39Z prod clickhouse-0 --readonly 1
+SELECT toDate(block_time) d, min(slot) s FROM pulse.creates WHERE toDate(block_time) IN ('2026-06-12','2026-08-25','2026-09-10','2026-09-17','2026-09-22','2026-09-23','2026-10-03','2026-10-10') GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─────────s─┐
+1. │ 2026-06-12 │ 426043759 │
+2. │ 2026-08-25 │ 441507605 │
+3. │ 2026-09-10 │ 445741740 │
+4. │ 2026-09-17 │ 447653399 │
+5. │ 2026-09-22 │ 449210441 │
+6. │ 2026-09-23 │ 449533948 │
+7. │ 2026-10-03 │ 452765159 │
+8. │ 2026-10-10 │ 455049503 │
+   └────────────┴───────────┘
+
+-- run 2026-10-10T06:36:45Z prod clickhouse-0 --readonly 1
+SELECT multiIf(cs < 426043759, 'a <06-12 (no trades)', cs < 445741740, 'b 06-12..09-09 (no trades_unpriced)', cs < 449533948, 'c 09-10..09-22', 'd >=09-23') era, countIf(anchored = 1) a1, countIf(anchored = 2 AND sniper_window = 0) w0, countIf(anchored = 2 AND sniper_window = 5) w5, countIf(anchored = 2 AND sniper_window = 2) cur, countIf(anchored = 0) a0, count() n FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, argMax(create_slot, updated_at) cs FROM pulse.cohorts GROUP BY mint) GROUP BY era ORDER BY era SETTINGS log_comment = 'x2-08-era'
+-- output:
+   ┌─era─────────────────────────────────┬──────a1─┬─────w0─┬─────w5─┬────cur─┬─a0─┬───────n─┐
+1. │ a <06-12 (no trades)                │  106478 │  59423 │  17740 │   9035 │  0 │  192676 │
+2. │ b 06-12..09-09 (no trades_unpriced) │ 2871706 │  95140 │  22196 │  22327 │ 30 │ 3011399 │
+3. │ c 09-10..09-22                      │       0 │ 543697 │  12229 │  11970 │ 20 │  567916 │
+4. │ d >=09-23                           │       0 │ 115552 │ 543004 │ 323671 │  7 │  982234 │
+   └─────────────────────────────────────┴─────────┴────────┴────────┴────────┴────┴─────────┘
+
+
+== COST OF THE FULL ONE-TIME JOB (ESTIMATE from the MEASURED numbers above and in x2-02 / x2-11)
+Inputs (MEASURED, system.parts_columns above):
+  pulse.trades partitions 2026-06-12..2026-10-10: 121 days, 1,963,191,991 rows; needed columns (mint, slot, signature, trader,
+  side, venue, ix_name, block_time) = 360.67 GiB uncompressed / 238.58 GiB compressed; 160.62 GiB uncompressed of it on the
+  'blob' (cold) disk (partitions older than 60 days). pulse.trades_unpriced: 32 partitions, 7.76 GiB uncompressed.
+  One recent day (2026-10-07): 21.77 M rows; needed columns ~4.06 GB uncompressed (x2-02: signature 1.80 GiB, trader 0.93,
+  mint 0.93, slot 0.17, block_time 0.17, side+venue 0.04, ix_name ~0.02) + unpriced ~0.3 GB.
+Throughput (MEASURED, x2-11): hot reads of this shape ran 0.8-1.0 GB/s (977 MB in 1.2 s; 786 MB in 0.92 s; 819 MB in 0.56 s).
+ESTIMATE:
+  - read once: ~0.37 TiB (361 GiB trades + 8 GiB unpriced), i.e. ~13 % of ONE day of today's bundle rescans (2.76 TB/day, §2).
+  - query time: ~6-8 min on hot data at 0.8-1.0 GB/s; the 161 GiB on blob: throughput UNKNOWN (cold reads were not tested).
+  - under X2's per-read rule (2 GB) a full day needs >= 3 reads (8 h slices): ~360 reads for 121 days. Not a constraint for the
+    job itself (it runs under its own guard), but a day is NOT one 2 GB read.
+  - memory: GROUP BY (mint, slot) over 8 h ~ 7 M rows -> ~1-3 M groups; measured peaks 130-190 MiB for 4-6 M-row reads.
+What the job CAN re-derive exactly (MEASURED, x2-08-era query above, rows by creation era and stamp):
+  a) created before 2026-06-12: 192,676 rows (183,641 old-rule): no trades -> cannot re-derive at all.
+  b) 2026-06-12..09-09: 3,011,399 rows (2,989,042 old-rule): trades exist, trades_unpriced does NOT (TTL 30 d, first
+     partition 20260910) -> the dust/exotic_quote arm of the current rule cannot be applied. Size of that gap on 10-07
+     launches (x2-05 variant): 52 of 2,035 span bundlers (2.6 %) in 7 of 194 launch mints; 3,319 of 3,629 on pool-native rows.
+  c) 09-10..09-22: 567,916 rows (555,926 old-rule): full inputs today, but trades_unpriced partition 20260910 hits its 30-day
+     TTL now and one more partition drops every day -> exact only if the job (or a TTL extension, DDL = hand step) runs first.
+  d) >= 09-23: 982,234 rows (658,556 old-rule): fully re-derivable.
+  Whole table (x2-08-stamps): 4,754,220 mints; current (2,2) 366,997 = 7.7 %; old-rule 4,387,166 = 92.3 %
+  (anchored=1: 2,978,185; (2,0): 813,812; (2,5): 595,169; anchored=0: 57).
+
+== PER-DAY ACCUMULATION ACROSS DAYS (MEASURED for the 3,234 mints created 2026-10-07 12:00-13:00, local over x2-08-md/grad-all)
+  graduated: 195 (190 on D, 3 on D+1, 2 on D+2); any mint_daily row since 10-07: 2,709.
+  curve life (days with trades up to and incl. the graduation day; all days if never graduated):
+    0 days 525, 1 day 2,550, 2 days 126, 3 days 26, 4 days 7  -> 159 mints (4.9 %) trade on their curve on > 1 UTC day.
+  never-graduated mints trading after D: 154; their trades after D: 1,125 (10-08), 187 (10-09), 23 (10-10) -> sparse.
+  bundle blocks after D (x2-07): found for 1 mint in the sampled set (A42x...: 25 fed blocks on D+1, 6 stored members only
+  explainable by D+1). => accumulation per mint across days IS needed (rarely, ~0.1-1 % of mints, ESTIMATE), so a day job must
+  carry per-mint state (create slot, graduation slot, member set) until the curve ends, or re-read D..D+k per creation day.

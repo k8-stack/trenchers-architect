@@ -1,0 +1,180 @@
+-- run 2026-10-10T06:17:20Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT toHour(block_time) h, count() FROM pulse.creates WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' GROUP BY h
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    16 │ 4714714 │   586 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:17:22Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT anchored, sniper_window FROM pulse.cohorts WHERE mint IN (SELECT mint FROM pulse.creates WHERE block_time >= '2026-10-07 12:00:00' AND block_time < '2026-10-07 13:00:00')
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    10 │ 4923677 │   711 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:17:30Z prod clickhouse-0 --readonly 1
+SELECT toHour(block_time) h, count() n, uniqExact(mint) m, min(slot), max(slot), countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr')) dbc FROM pulse.creates WHERE block_time >= '2026-10-07 00:00:00' AND block_time < '2026-10-08 00:00:00' GROUP BY h ORDER BY h
+-- output:
+    ┌──h─┬────n─┬────m─┬─min(slot)─┬─max(slot)─┬─dbc─┐
+ 1. │  0 │ 2770 │ 2770 │ 454055507 │ 454068932 │ 376 │
+ 2. │  1 │ 2757 │ 2757 │ 454068944 │ 454082346 │ 404 │
+ 3. │  2 │ 2406 │ 2406 │ 454082365 │ 454095664 │ 289 │
+ 4. │  3 │ 2230 │ 2230 │ 454095690 │ 454109128 │ 258 │
+ 5. │  4 │ 2240 │ 2240 │ 454109137 │ 454122565 │ 215 │
+ 6. │  5 │ 2505 │ 2505 │ 454122573 │ 454135992 │ 192 │
+ 7. │  6 │ 2069 │ 2069 │ 454136012 │ 454149417 │ 202 │
+ 8. │  7 │ 1783 │ 1783 │ 454149444 │ 454162884 │ 241 │
+ 9. │  8 │ 2087 │ 2087 │ 454162887 │ 454176336 │ 318 │
+10. │  9 │ 2193 │ 2193 │ 454176349 │ 454189814 │ 307 │
+11. │ 10 │ 2434 │ 2434 │ 454189818 │ 454203257 │ 385 │
+12. │ 11 │ 2808 │ 2808 │ 454203261 │ 454216666 │ 322 │
+13. │ 12 │ 3234 │ 3234 │ 454216692 │ 454230080 │ 258 │
+14. │ 13 │ 2894 │ 2894 │ 454230095 │ 454243446 │ 354 │
+15. │ 14 │ 2982 │ 2982 │ 454243449 │ 454256826 │ 311 │
+16. │ 15 │ 3765 │ 3765 │ 454256831 │ 454270181 │ 307 │
+17. │ 16 │ 3513 │ 3513 │ 454270189 │ 454283607 │ 335 │
+18. │ 17 │ 3285 │ 3285 │ 454283612 │ 454296936 │ 365 │
+19. │ 18 │ 3400 │ 3400 │ 454296937 │ 454310294 │ 466 │
+20. │ 19 │ 3290 │ 3290 │ 454310299 │ 454323561 │ 429 │
+21. │ 20 │ 3302 │ 3302 │ 454323564 │ 454336885 │ 374 │
+22. │ 21 │ 3852 │ 3852 │ 454336895 │ 454350222 │ 411 │
+23. │ 22 │ 3116 │ 3116 │ 454350224 │ 454363597 │ 394 │
+24. │ 23 │ 2844 │ 2844 │ 454363604 │ 454377021 │ 306 │
+    └────┴──────┴──────┴───────────┴───────────┴─────┘
+
+-- (mint list = the 3,234 mints of pulse.creates block_time 2026-10-07 12:00-13:00, literal list elided in the log; full list in scratch creates_1007_12.tsv)
+-- (the two runs above at 06:18 failed client-side: argument list too long; not executed)
+-- run 2026-10-10T06:18:27Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est
+EXPLAIN ESTIMATE SELECT mint, anchored, sniper_window, updated_at FROM pulse.cohorts WHERE mint IN (<3234 literal mints>)
+
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    12 │ 4923761 │   713 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:18:38Z prod clickhouse-0 --readonly 1
+SELECT column, formatReadableSize(sum(column_data_compressed_bytes)) c, formatReadableSize(sum(column_data_uncompressed_bytes)) u, sum(rows) FROM system.parts_columns WHERE database='pulse' AND table='cohorts' AND active GROUP BY column ORDER BY sum(column_data_uncompressed_bytes) DESC
+-- output:
+    ┌─column────────┬─c──────────┬─u──────────┬─sum(rows)─┐
+ 1. │ bundlers      │ 2.16 GiB   │ 2.22 GiB   │   4923778 │
+ 2. │ snipers       │ 489.52 MiB │ 632.92 MiB │   4923778 │
+ 3. │ insiders      │ 169.83 MiB │ 220.58 MiB │   4923778 │
+ 4. │ mint          │ 197.43 MiB │ 210.98 MiB │   4923778 │
+ 5. │ creator       │ 187.34 MiB │ 209.84 MiB │   4923778 │
+ 6. │ updated_at    │ 28.39 MiB  │ 37.56 MiB  │   4923778 │
+ 7. │ create_slot   │ 23.84 MiB  │ 37.56 MiB  │   4923778 │
+ 8. │ venue         │ 1.66 MiB   │ 4.71 MiB   │   4923778 │
+ 9. │ anchored      │ 839.07 KiB │ 4.70 MiB   │   4923778 │
+10. │ sniper_window │ 600.90 KiB │ 2.31 MiB   │   2422722 │
+    └───────────────┴────────────┴────────────┴───────────┘
+
+-- run 2026-10-10T06:18:46Z prod clickhouse-0 --readonly 1 log_comment=x2-03-rulemix
+SELECT anchored, sniper_window, count() n, min(updated_at) min_upd, max(updated_at) max_upd, countIf(updated_at >= '2026-10-10 04:11:16') after_34c, countIf(updated_at < '2026-10-08 00:00:00') before_1008 FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, max(updated_at) updated_at FROM pulse.cohorts WHERE mint IN (<3234 literal mints>) GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC
+
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function max(updated_at) AS updated_at is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT anchored, sniper_window, count() n, min(updated_at) min_upd, max(updated_at) max_upd, countIf(updated_at >= '2026-10-10 04:11:16') after_34c, countIf(updated_at < '2026-10-08 00:00:00') before_1008 FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, max(updated_at) updated_at FROM pulse.cohorts WHERE mint IN (<3234 literal mints>) GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC
+)
+command terminated with exit code 184
+-- run 2026-10-10T06:19:02Z prod clickhouse-0 --readonly 1 log_comment=x2-03-rulemix
+SELECT anchored, sniper_window, count() n, min(upd) min_upd, max(upd) max_upd, countIf(upd >= '2026-10-10 04:11:16') after_34c, countIf(upd < '2026-10-08 00:00:00') before_1008 FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, max(updated_at) upd FROM pulse.cohorts WHERE mint IN (<3234 literal mints>) GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC
+-- output:
+   ┌─anchored─┬─sniper_window─┬────n─┬─────────────────min_upd─┬─────────────────max_upd─┬─after_34c─┬─before_1008─┐
+1. │        2 │             2 │ 3234 │ 2026-10-07 12:00:13.190 │ 2026-10-10 05:14:52.973 │         1 │        3219 │
+   └──────────┴───────────────┴──────┴─────────────────────────┴─────────────────────────┴───────────┴─────────────┘
+
+-- creates block_time 2026-09-26 12:00-13:00 fetched to scratch (SELECT mint, slot, creator, venue, block_time FROM pulse.creates WHERE block_time >= '2026-09-26 12:00:00' AND block_time < '2026-09-26 13:00:00'): 2118 rows
+-- run 2026-10-10T06:19:24Z prod clickhouse-0 --readonly 1 log_comment=x2-03-rulemix-2026-09-26
+SELECT anchored, sniper_window, count() n, min(upd) min_upd, max(upd) max_upd, countIf(upd >= '2026-10-10 04:11:16') after_34c, countIf(upd < '2026-10-08 00:00:00') before_1008 FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, max(updated_at) upd FROM pulse.cohorts WHERE mint IN (<2118 literal mints>) GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC
+-- output:
+   ┌─anchored─┬─sniper_window─┬────n─┬─────────────────min_upd─┬─────────────────max_upd─┬─after_34c─┬─before_1008─┐
+1. │        2 │             5 │ 2058 │ 2026-09-26 12:00:06.499 │ 2026-10-09 15:38:53.112 │         0 │        2057 │
+2. │        2 │             2 │   47 │ 2026-10-05 09:08:22.030 │ 2026-10-10 05:41:45.565 │         1 │          20 │
+   └──────────┴───────────────┴──────┴─────────────────────────┴─────────────────────────┴───────────┴─────────────┘
+
+-- creates block_time 2026-09-12 12:00-13:00 fetched to scratch (SELECT mint, slot, creator, venue, block_time FROM pulse.creates WHERE block_time >= '2026-09-12 12:00:00' AND block_time < '2026-09-12 13:00:00'): 1187 rows
+-- run 2026-10-10T06:19:30Z prod clickhouse-0 --readonly 1 log_comment=x2-03-rulemix-2026-09-12
+SELECT anchored, sniper_window, count() n, min(upd) min_upd, max(upd) max_upd, countIf(upd >= '2026-10-10 04:11:16') after_34c, countIf(upd < '2026-10-08 00:00:00') before_1008 FROM (SELECT mint, argMax(anchored, updated_at) anchored, argMax(sniper_window, updated_at) sniper_window, max(updated_at) upd FROM pulse.cohorts WHERE mint IN (<1187 literal mints>) GROUP BY mint) GROUP BY anchored, sniper_window ORDER BY n DESC
+-- output:
+   ┌─anchored─┬─sniper_window─┬────n─┬─────────────────min_upd─┬─────────────────max_upd─┬─after_34c─┬─before_1008─┐
+1. │        2 │             0 │ 1133 │ 2026-09-12 12:00:04.730 │ 2026-10-07 18:35:32.229 │         0 │        1133 │
+2. │        2 │             5 │   44 │ 2026-09-25 17:13:09.908 │ 2026-10-04 16:35:10.542 │         0 │          44 │
+3. │        2 │             2 │    9 │ 2026-10-06 02:44:14.563 │ 2026-10-09 21:11:11.518 │         0 │           5 │
+   └──────────┴───────────────┴──────┴─────────────────────────┴─────────────────────────┴───────────┴─────────────┘
+
+-- REFERENCE SET CUR: 200 mints of the 3,234 (creates 2026-10-07 12:00-13:00), chosen by md5(mint) order; list in scratch ref_cur.tsv
+-- run 2026-10-10T06:20:17Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-cur
+EXPLAIN ESTIMATE SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    10 │ 3093789 │   473 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:20:19Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-grad
+EXPLAIN ESTIMATE SELECT mint, slot FROM pulse.graduations WHERE mint IN (<200 literal mints>)
+-- output:
+   ┌─database─┬─table───────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ graduations │     5 │ 384040 │    49 │
+   └──────────┴─────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-10T06:20:39Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-cur-b0
+EXPLAIN ESTIMATE SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>)-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    12 │ 1141312 │   200 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:20:48Z prod clickhouse-0 --readonly 1 log_comment=x2-04-stored-cur-b0 (TSV output -> stored_cur_0.tsv)
+SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>) ORDER BY updated_at DESC LIMIT 1 BY mint-- output: rc=0, 50 data rows
+
+-- run 2026-10-10T06:20:51Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-cur-b1
+EXPLAIN ESTIMATE SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>)-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    12 │ 1191910 │   209 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:20:52Z prod clickhouse-0 --readonly 1 log_comment=x2-04-stored-cur-b1 (TSV output -> stored_cur_1.tsv)
+SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>) ORDER BY updated_at DESC LIMIT 1 BY mint-- output: rc=0, 50 data rows
+
+-- run 2026-10-10T06:20:56Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-cur-b2
+EXPLAIN ESTIMATE SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>)-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    10 │ 1169534 │   210 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:20:57Z prod clickhouse-0 --readonly 1 log_comment=x2-04-stored-cur-b2 (TSV output -> stored_cur_2.tsv)
+SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>) ORDER BY updated_at DESC LIMIT 1 BY mint-- output: rc=0, 50 data rows
+
+-- run 2026-10-10T06:21:00Z prod clickhouse-0 --readonly 1 log_comment=x2-03-est-cur-b3
+EXPLAIN ESTIMATE SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>)-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ cohorts │    10 │ 1149384 │   200 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-10T06:21:02Z prod clickhouse-0 --readonly 1 log_comment=x2-04-stored-cur-b3 (TSV output -> stored_cur_3.tsv)
+SELECT mint, creator, create_slot, anchored, sniper_window, venue, updated_at, snipers, bundlers FROM pulse.cohorts WHERE mint IN (<50 literal mints>) ORDER BY updated_at DESC LIMIT 1 BY mint-- output: rc=0, 50 data rows
+
+-- run 2026-10-10T06:21:12Z prod clickhouse-0 --readonly 1 log_comment=x2-04-grad-cur (TSV output -> grad_cur.tsv)
+SELECT mint, min(slot) grad_slot, any(venue) gvenue, any(target_dex) tdex FROM pulse.graduations WHERE mint IN (<200 literal mints>) GROUP BY mint
+-- output: rc=0, 11 data rows
+
+-- run 2026-10-10T06:21:13Z prod clickhouse-0 --readonly 1
+SELECT log_comment, type, read_rows, formatReadableSize(read_bytes) rb, read_bytes, query_duration_ms FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND log_comment LIKE 'x2-%' AND type = 'QueryFinish' ORDER BY event_time
+-- output:
+    ┌─log_comment──────────────┬─type────────┬─read_rows─┬─rb─────────┬─read_bytes─┬─query_duration_ms─┐
+ 1. │ x2-03-est                │ QueryFinish │         1 │ 54.00 B    │         54 │                11 │
+ 2. │ x2-03-rulemix            │ QueryFinish │   4923792 │ 249.50 MiB │  261615214 │               779 │
+ 3. │ x2-03-rulemix-2026-09-26 │ QueryFinish │   4923573 │ 256.19 MiB │  268636984 │               443 │
+ 4. │ x2-03-rulemix-2026-09-12 │ QueryFinish │   4841880 │ 259.32 MiB │  271914808 │               180 │
+ 5. │ x2-03-est-cur            │ QueryFinish │         1 │ 54.00 B    │         54 │                 3 │
+ 6. │ x2-03-est-grad           │ QueryFinish │         1 │ 58.00 B    │         58 │                 2 │
+ 7. │ x2-03-est-cur-b0         │ QueryFinish │         1 │ 54.00 B    │         54 │                 3 │
+ 8. │ x2-04-stored-cur-b0      │ QueryFinish │   1141305 │ 189.47 MiB │  198671657 │               390 │
+ 9. │ x2-03-est-cur-b1         │ QueryFinish │         1 │ 54.00 B    │         54 │                 3 │
+10. │ x2-04-stored-cur-b1      │ QueryFinish │   1191910 │ 200.50 MiB │  210235137 │               304 │
+11. │ x2-03-est-cur-b2         │ QueryFinish │         1 │ 54.00 B    │         54 │                 2 │
+12. │ x2-04-stored-cur-b2      │ QueryFinish │   1169534 │ 258.20 MiB │  270737336 │               211 │
+13. │ x2-03-est-cur-b3         │ QueryFinish │         1 │ 54.00 B    │         54 │                 3 │
+14. │ x2-04-stored-cur-b3      │ QueryFinish │   1149384 │ 220.66 MiB │  231380112 │               179 │
+    └──────────────────────────┴─────────────┴───────────┴────────────┴────────────┴───────────────────┘
+

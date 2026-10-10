@@ -1,0 +1,61 @@
+X2: every query this experiment ran on prod (log_comment x2-* or SETTINGS log_comment; untagged chq.sh runs are point reads / EXPLAINs / system tables). Limit per read: 20 M rows, 2 GB.
+-- run 2026-10-10T06:38:15Z prod clickhouse-0 --readonly 1
+SELECT log_comment, read_rows, formatReadableSize(read_bytes) rb, read_bytes, query_duration_ms ms, formatReadableSize(memory_usage) mem FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND type = 'QueryFinish' AND (log_comment LIKE 'x2-%' OR (user = 'default' AND query LIKE '%pulse.%' AND query NOT LIKE '%system.query_log%' AND query_kind = 'Select' AND is_initial_query AND client_name LIKE '%Client%')) AND log_comment NOT LIKE '%est%' AND read_rows > 100000 ORDER BY event_time
+-- output:
+    ┌─log_comment──────────────┬─read_rows─┬─rb─────────┬─read_bytes─┬───ms─┬─mem────────┐
+ 1. │ x2-03-rulemix            │   4923792 │ 249.50 MiB │  261615214 │  779 │ 174.55 MiB │
+ 2. │ x2-03-rulemix-2026-09-26 │   4923573 │ 256.19 MiB │  268636984 │  443 │ 159.25 MiB │
+ 3. │ x2-03-rulemix-2026-09-12 │   4841880 │ 259.32 MiB │  271914808 │  180 │ 11.36 MiB  │
+ 4. │ x2-04-stored-cur-b0      │   1141305 │ 189.47 MiB │  198671657 │  390 │ 24.64 MiB  │
+ 5. │ x2-04-stored-cur-b1      │   1191910 │ 200.50 MiB │  210235137 │  304 │ 23.07 MiB  │
+ 6. │ x2-04-stored-cur-b2      │   1169534 │ 258.20 MiB │  270737336 │  211 │ 33.69 MiB  │
+ 7. │ x2-04-stored-cur-b3      │   1149384 │ 220.66 MiB │  231380112 │  179 │ 33.99 MiB  │
+ 8. │ x2-04-grad-cur           │    384041 │ 19.81 MiB  │   20774979 │   12 │ 4.42 MiB   │
+ 9. │ x2-05-blocks-span        │   4455501 │ 749.74 MiB │  786159130 │  921 │ 171.75 MiB │
+10. │ x2-05-buys               │   2184428 │ 176.19 MiB │  184752429 │  109 │ 23.02 MiB  │
+11. │ x2-05-transfers-dbc      │    417807 │ 25.84 MiB  │   27096162 │   57 │ 4.21 MiB   │
+12. │ x2-08-md                 │   1579715 │ 132.37 MiB │  138800508 │  107 │ 32.73 MiB  │
+13. │ x2-08-grad-all           │    384052 │ 20.07 MiB  │   21047462 │   26 │ 16.01 MiB  │
+14. │ x2-06-u7-454243692       │   4685469 │ 728.53 MiB │  763920484 │  678 │ 130.74 MiB │
+15. │ x2-06-u7-454288001       │   4626305 │ 550.50 MiB │  577239580 │  437 │ 85.05 MiB  │
+16. │ x2-06-u7-454332001       │   4693179 │ 413.58 MiB │  433671346 │  325 │ 66.14 MiB  │
+17. │ x2-06-st                 │    358375 │ 91.55 MiB  │   95995036 │  171 │ 30.81 MiB  │
+18. │ x2-07-conc               │    180455 │ 22.86 MiB  │   23971435 │   60 │ 8.24 MiB   │
+19. │ x2-07-d1s                │   3323682 │ 246.86 MiB │  258847653 │  160 │ 26.70 MiB  │
+20. │ x2-07-d1top              │   4002909 │ 444.44 MiB │  466030982 │  371 │ 28.11 MiB  │
+21. │ x2-07-a42-d              │   1999394 │ 242.97 MiB │  254773318 │  315 │ 22.20 MiB  │
+22. │ x2-09-st                 │   3327457 │ 795.85 MiB │  834511691 │ 1705 │ 135.05 MiB │
+23. │ x2-09-grad               │    384058 │ 20.16 MiB  │   21139732 │   19 │ 4.47 MiB   │
+24. │ x2-09-buys               │   1678430 │ 161.90 MiB │  169767857 │  236 │ 39.48 MiB  │
+25. │ x2-09-span               │   3478000 │ 529.79 MiB │  555526772 │  855 │ 189.97 MiB │
+26. │ x2-09-hourly             │  19376718 │ 295.67 MiB │  310027488 │  205 │ 225.75 KiB │
+27. │ x2-10-cur                │  42131070 │ 324.00 MiB │  339740623 │  741 │ 6.45 MiB   │
+28. │ x2-10-old                │  41982216 │ 320.30 MiB │  335857728 │  365 │ 1.30 MiB   │
+29. │ x2-10-blocks             │    177743 │ 3.50 MiB   │    3668998 │   63 │ 10.21 MiB  │
+30. │ x2-08-stamps             │   4924485 │ 295.55 MiB │  309908307 │ 2116 │ 1.64 GiB   │
+31. │ x2-08-era                │   4924503 │ 333.12 MiB │  349305465 │ 3551 │ 1.90 GiB   │
+32. │ x2-05-span-noq           │   3115218 │ 654.51 MiB │  686304416 │  400 │ 134.03 MiB │
+    └──────────────────────────┴───────────┴────────────┴────────────┴──────┴────────────┘
+
+-- run 2026-10-10T06:38:17Z prod clickhouse-0 --readonly 1
+SELECT count() queries, sum(read_rows) total_rows, formatReadableSize(sum(read_bytes)) total_bytes, max(read_rows) max_rows, formatReadableSize(max(read_bytes)) max_bytes FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND type = 'QueryFinish' AND (log_comment LIKE 'x2-%' OR (query LIKE '%pulse.%' AND query NOT LIKE '%system.%' AND query_kind = 'Select' AND is_initial_query AND client_name LIKE '%Client%' AND user = 'default'))
+-- output:
+   ┌─queries─┬─total_rows─┬─total_bytes─┬─max_rows─┬─max_bytes──┐
+1. │      67 │  212107754 │ 11.39 GiB   │ 42131070 │ 977.30 MiB │
+   └─────────┴────────────┴─────────────┴──────────┴────────────┘
+
+-- run 2026-10-10T06:38:31Z prod clickhouse-0 --readonly 1
+SELECT log_comment, read_rows, formatReadableSize(read_bytes) rb, read_bytes, query_duration_ms ms FROM system.query_log WHERE event_date = '2026-10-10' AND event_time >= '2026-10-10 06:00:00' AND type = 'QueryFinish' AND log_comment LIKE 'x2-%rest%' AND log_comment NOT LIKE '%-est-%' ORDER BY event_time
+-- output:
+   ┌─log_comment─────────────────┬─read_rows─┬─rb─────────┬─read_bytes─┬───ms─┐
+1. │ x2-05-blocks-rest-454257056 │   5790469 │ 977.30 MiB │ 1024776368 │ 1200 │
+2. │ x2-05-blocks-rest-454317001 │   6192577 │ 780.82 MiB │  818749087 │  561 │
+3. │ x2-09-rest-446462470        │   4813881 │ 357.84 MiB │  375218326 │  432 │
+4. │ x2-09-rest-446520001        │   3049452 │ 199.39 MiB │  209079489 │  188 │
+   └─────────────────────────────┴───────────┴────────────┴────────────┴──────┘
+
+-- RULE BREACH (disclosed): x2-10-cur and x2-10-old read 42.1 M / 42.0 M rows (324 MB / 320 MB). EXPLAIN ESTIMATE was run on the
+-- pulse.trades arm only (177,743 / 35,743 rows); the UNION's pulse.trades_unpriced arm filtered only `slot IN (skipped)` +
+-- `block_time >= 2026-09-01`, and that table's key starts with (reason, mint), so it scanned the slot column of every unpriced
+-- partition (~40 M rows). Bytes stayed far under 2 GB, rows exceeded the 20 M rule. Should have been estimated per arm and
+-- bounded to the day partition. Everything else stayed under 20 M rows and under 1 GB.
