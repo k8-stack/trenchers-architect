@@ -373,7 +373,7 @@ Deferred:
 
 ## Issue 5 · Launch cohorts and dev ratio (TRE-6288)
 
-Part 1 (trust the stored cohort): branch `feat/cohort-trust-stored` (clone `~/TrenchersAI/st-wt-cohort-trust`), commit `fb9dc5a08`, flag `COHORT_TRUST_STORED=off|shadow|on` default `off`, migration 0171 (`pulse.cohorts.complete_through_slot`, metadata-only, applied by the cohort schema gate at boot). Issue file: `05-launch-cohorts-and-dev-ratio.md` §14; evidence `evidence/05-cohorts/`. Part 2 (one-time re-derivation): X2 dry run running 2026-10-10.
+Part 1 (trust the stored cohort): **PR st#3318** into dev, branch `feat/cohort-trust-stored` (clone `~/TrenchersAI/st-wt-cohort-trust`), commit `fb9dc5a08`, flag `COHORT_TRUST_STORED=off|shadow|on` default `off`, migration 0171 (`pulse.cohorts.complete_through_slot`, metadata-only, applied by the cohort schema gate at boot). Issue file: `05-launch-cohorts-and-dev-ratio.md` §14; evidence `evidence/05-cohorts/`. Part 2 (one-time re-derivation): X2 dry run running 2026-10-10.
 
 Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bundle-block scans 25,248 / 2.76 TB a day, of which 19,653 / 2.32 TB re-scanned a stored cohort; current-rule rows (`anchored=2, sniper_window=2`) 0.27 M of 4.81 M; a rescan of a current-rule row changed it 1 in 734 (counts, 2.75 h of logs).
 
