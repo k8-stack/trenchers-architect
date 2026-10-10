@@ -19,7 +19,7 @@ Answers from Anand to the questions in `../workload-map.md` §6, with their rati
 | U1, U2 | Start the two no-schema units from `R3-R4-fee-state-and-bots.md` §8 | **APPROVED, DEFERRED (Anand, 2026-10-05): recorded in `BACKLOG.md`, to start later** | U1 bot gate outcome metric (unknown / below / pass); U2 build check that keeps ClickHouse and indexer HTTP off the bot's dependency tree |
 | C1 to C7 | Common requirements | **IN FORCE (2026-10-05)** | See below |
 | 5 to 28 | Remaining questions in `../workload-map.md` §6 | **being decided one at a time (from 2026-10-05)**; see "Decisions on questions 5 to 28" below | Questions 1 to 4 are now requirements R1 to R4 |
-| Dec-5 | Quote-asset cards: deep pool history or live-only | **SKIPPED by Anand 2026-10-06** (proposal kept on file, not in force) | Proposal: live-only from first sighting, tracked label; no pool probe or walk; gap repair kept |
+| Dec-5 | Quote-asset cards: deep pool history or live-only | **IN FORCE (approved by Anand 2026-10-10, option A; was skipped 2026-10-06)** | Live-only from first sighting: no pool probe, no pool walk, no walk request at adoption; gap repair and catch-up fills kept; coverage stated as tracked since first sighting, never "preparing" |
 | Q11 | Transfers backfill: finish the historical window? | **SKIPPED by Anand 2026-10-06** (not investigated) | |
 | Dec-12 | Launch cohorts for tokens not seen born | **IN FORCE (approved by Anand 2026-10-06)** | Keep them (bots depend on them); compute once per token and rule version, trust the stored cohort, recompute only when launch-window rows or the rule change; durable "cannot be determined"; unknown never passes a bot cap silently |
 | Dec-13 | Dev ratio: is the window count enough | **IN FORCE (points 1 to 5 approved by Anand 2026-10-06); one-time lifetime scan DEFERRED to `BACKLOG.md` U3** | Yes, as a labelled "tracked since" lower bound; fix which wallet counts as the dev; keep the count as per-creator state updated on create and graduation; stop the lifetime chain fill (Helius refuses it, 0 fills in 7 days) |
@@ -93,7 +93,7 @@ Method (Anand, 2026-10-05): one question at a time, in order; each is investigat
 
 ### Decision 5 · Quote-asset cards (mSOL, jupSOL, xStocks and similar): deep pool history or live-only
 
-**Status:** SKIPPED by Anand 2026-10-06. Proposed 2026-10-05; kept here as a record, not in force. Evidence: `../evidence/2026-10-05-decisions/q05-quote-assets/README.txt`, `../evidence/2026-10-05-A1/coverage/`.
+**Status:** IN FORCE, approved by Anand 2026-10-10 ("yes go with A, delete it end to end"), after issue 4 measured the walk never started (0 since 09-30) and the pool probe still cost 38-72 reads/hour, ~half timing out, with the R4 gate on. Skipped 2026-10-06; proposed 2026-10-05. Evidence: `../evidence/2026-10-05-decisions/q05-quote-assets/README.txt`, `../evidence/2026-10-05-A1/coverage/`.
 
 **The question restated.** These are established assets (543 mints in 7 days) that Trenchers adopts as cards when one of their own pools trades, so tokens quoted in them get a market. The question assumed "deep history" was being delivered at a cost. It is not: the cost is paid and nothing is delivered. The real question is whether any consumer needs these cards' trade history from before we first saw them.
 

@@ -657,3 +657,7 @@ Prod image `637e92744` (pod 10:59:11Z), `CH_ZERO_EXACT=on`, pool gate + back-off
 
 - **I4-M09 spot check, day 1: PASS.** 200 mints created 2026-10-10 that the indexer asked about 11:10-11:40Z: raw `pulse.trades` rows vs `mint_daily` trades, identical for all 200 (175 with trades, 25 without); 0 with a rollup below raw.
 - Pool gate first hour: 84 reads with `no_facts`, 7.6 `slot_busy` skips, 51 timeouts; facts learned ack 55, read 30. Facts need a registered pair plus an acknowledged row more than 10 min into the leader term, so skips should rise; re-check after 24 h (I4-M08).
+
+## 17. Decision 5 approved: live-only (Anand 2026-10-10)
+
+Measured before the decision (2026-10-10, `evidence/04-coverage/43-pool-now.txt`): pool probe 72 calls (11:00Z) and 38 (12:00Z) with 42 and 19 timeouts; gate 2 h: `no_facts` 105 reads, `birth_proven` 6, skips 27; quote-asset walks: requested 207 / 24 h, `walk_pool_address` 0 (never since 09-30); `fill_written` 25,665 / 24 h. Decision: delete the pool walk and the pool probe; keep live, gap-repair and catch-up fills of the primary pool; quote-asset cards are "tracked since first sighting" and must never show "preparing". The R4 gate (#3248, #3292) becomes dead code and is removed with it.

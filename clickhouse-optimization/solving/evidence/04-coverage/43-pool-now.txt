@@ -1,0 +1,44 @@
+-- run 2026-10-10T13:02:28Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, count() calls, countIf(type='ExceptionWhileProcessing') failed, round(sum(read_bytes)/1e12,3) tb, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date='2026-10-10' AND event_time>='2026-10-10 11:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash=609493496697812899 GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-10 11:00:00	72	42	0.266	72
+2026-10-10 12:00:00	38	19	0.125	38
+2026-10-10 13:00:00	4	1	0.009	4
+
+-- promql 2026-10-10T13:02:33Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_gate_read_total{namespace="trenchers"}[2h]))
+reason=birth_proven 6.016564853556485
+reason=no_facts 105.43933054393305
+reason=not_walk 1.0027608089260809
+reason=rows_may_expire 0
+
+-- promql 2026-10-10T13:02:33Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_skipped_total{namespace="trenchers"}[2h]))
+reason=backoff 0
+reason=slot_busy 27.07677112970711
+
+-- promql 2026-10-10T13:02:34Z: sum by (decided) (increase(st_indexer_trade_backfill_pool_walk_slot_busy_total{namespace="trenchers"}[2h]))
+decided=facts 27.078966527196652
+decided=read 42.12283682008368
+
+-- promql 2026-10-10T13:02:35Z: sum by (outcome) (increase(st_indexer_trade_backfill_pool_probe_failures_total{namespace="trenchers"}[2h]))
+outcome=bound_timeout 0
+outcome=error 0
+outcome=killed 0
+outcome=prior_failed 0
+outcome=timeout 60.2510460251046
+
+-- promql 2026-10-10T13:02:35Z: sum by (outcome) (increase(st_indexer_quote_asset_backfill_total{namespace="trenchers"}[24h]))
+outcome=fill_refused_no_primary 9.017939146567716
+outcome=fill_refused_side_pool 19849.08079472365
+outcome=fill_refused_skip 0
+outcome=fill_written 25664.582218452022
+outcome=walk_budget_exhausted 0
+outcome=walk_held_no_decoder 102.14476381107463
+outcome=walk_held_no_primary 13.018797236336805
+outcome=walk_hole_unsettled 0
+outcome=walk_pool_address 0
+outcome=walk_pool_birth_found 0
+outcome=walk_pool_birth_reached 0
+outcome=walk_requested 207.14891885953347
+outcome=walk_seat_moved 0
+outcome=walk_skipped 0
+
