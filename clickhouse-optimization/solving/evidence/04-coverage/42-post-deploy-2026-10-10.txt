@@ -1,0 +1,121 @@
+Post-deploy check 2026-10-10T12:00:55Z, prod image 637e92744 (pod 2026-10-10T10:59:11Z), CH_ZERO_EXACT=on
+-- run 2026-10-10T12:00:55Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, countIf(normalized_query_hash IN (6421796252461947740,16740267880460655851)) unfloored, countIf(normalized_query_hash IN (2047730818414740887,2969544477135712438)) cohort_birth_scan, countIf(normalized_query_hash=609493496697812899) pool, countIf(normalized_query_hash=15163968441040966627) zero_confirm, round(sum(read_bytes)/1e12,3) tb, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_date='2026-10-10' AND event_time>='2026-10-10 06:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash IN (6421796252461947740,16740267880460655851,2047730818414740887,2969544477135712438,609493496697812899,15163968441040966627) GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-10 06:00:00	72	52	55	0	0.358	58
+2026-10-10 07:00:00	98	71	90	0	0.586	83
+2026-10-10 08:00:00	122	73	56	0	0.427	41
+2026-10-10 09:00:00	113	79	48	0	0.353	34
+2026-10-10 10:00:00	69	32	64	0	0.351	38
+2026-10-10 11:00:00	10	4	72	0	0.278	45
+
+-- promql 2026-10-10T12:01:00Z: sum by (site,verdict) (increase(st_indexer_zero_exact_verdict_total{namespace="trenchers"}[1h]))
+site=cohort_birth,verdict=blocked_cutover 0
+site=cohort_birth,verdict=blocked_day 0
+site=cohort_birth,verdict=blocked_insert 0
+site=cohort_birth,verdict=blocked_reread 0
+site=cohort_birth,verdict=blocked_writer 0
+site=cohort_birth,verdict=card_conflict 0
+site=cohort_birth,verdict=pending 33.1628
+site=cohort_birth,verdict=rows 0
+site=cohort_birth,verdict=zero 0
+site=coverage,verdict=blocked_cutover 0
+site=coverage,verdict=blocked_day 0
+site=coverage,verdict=blocked_insert 0
+site=coverage,verdict=blocked_reread 0
+site=coverage,verdict=blocked_writer 0
+site=coverage,verdict=card_conflict 6.029599999999999
+site=coverage,verdict=pending 944.6373333333332
+site=coverage,verdict=rows 8.039466666666666
+site=coverage,verdict=zero 428.10159999999996
+
+-- promql 2026-10-10T12:01:01Z: sum by (site) (increase(st_indexer_zero_exact_card_conflict_total{namespace="trenchers"}[1h]))
+site=cohort_birth 0
+site=coverage 6.030774358974359
+
+-- promql 2026-10-10T12:01:02Z: sum by (site) (increase(st_indexer_zero_exact_raw_avoided_total{namespace="trenchers"}[1h]))
+site=cohort_birth 33.17554871794872
+site=coverage 1381.3092102564103
+
+-- promql 2026-10-10T12:01:02Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_skipped_total{namespace="trenchers"}[1h]))
+reason=backoff 0
+reason=slot_busy 0
+
+-- promql 2026-10-10T12:01:03Z: sum by (source) (increase(st_indexer_trade_backfill_pool_probe_gate_skips_total{namespace="trenchers"}[1h]))
+source=ack 0
+source=read 0
+
+-- promql 2026-10-10T12:01:04Z: sum by (source) (increase(st_indexer_trade_backfill_pool_probe_facts_learned_total{namespace="trenchers"}[1h]))
+source=ack 55.323418803418804
+source=read 30.176410256410257
+
+-- promql 2026-10-10T12:01:04Z: sum by (bound) (increase(st_indexer_ch_raw_read_total{namespace="trenchers",shape="coverage"}[1h]))
+bound=by_design 0
+bound=flag_off 0
+bound=lifecycle 21.127298290598294
+bound=lifecycle_creates 0
+bound=lifecycle_rollup 52.31521481481482
+bound=no_card 0
+bound=slot_floor_only 0
+bound=tripped 0
+bound=unanchored 5.030309116809118
+bound=zero_confirm 3.0181854700854704
+
+-- promql 2026-10-10T12:01:05Z: sum by (reason) (st_indexer_card_counters_parked{namespace="trenchers"})
+reason=backoff 0
+reason=disabled 0
+reason=distrusted 0
+reason=gate_closed 0
+reason=uncovered_history 0
+reason=zero_unproven 54324
+
+-- run 2026-10-10T12:01:16Z prod clickhouse-0 --readonly 1
+SELECT count() rows, countIf(have_from=0) zero_rows, countIf(have_from=0 AND cnt=0) zero_cnt FROM pulse.coverage FINAL WHERE updated_at >= '2026-10-10 11:10:00' SETTINGS max_execution_time=20
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression or function identifier 'cnt' in scope SELECT count() AS rows, countIf(have_from = 0) AS zero_rows, countIf((have_from = 0) AND (cnt = 0)) AS zero_cnt FROM pulse.coverage FINAL WHERE updated_at >= '2026-10-10 11:10:00' SETTINGS max_execution_time = 20. (UNKNOWN_IDENTIFIER)
+(query: SELECT count() rows, countIf(have_from=0) zero_rows, countIf(have_from=0 AND cnt=0) zero_cnt FROM pulse.coverage FINAL WHERE updated_at >= '2026-10-10 11:10:00' SETTINGS max_execution_time=20)
+command terminated with exit code 47
+-- run 2026-10-10T12:01:29Z prod clickhouse-0 --readonly 1
+SELECT count() reads, countIf(result_rows=0) zero_result, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints, any(substring(query,1,200)) q FROM system.query_log WHERE event_date='2026-10-10' AND event_time BETWEEN '2026-10-10 11:10:00' AND '2026-10-10 11:55:00' AND type='QueryFinish' AND normalized_query_hash=16343612425245415784 FORMAT Vertical
+-- output:
+Row 1:
+──────
+reads:       2873
+zero_result: 0
+mints:       2305
+q:           SELECT toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot, toUInt64(sum(trades)) AS cnt FROM pulse.mint_daily WHERE mint = 'GcgeCyfdNw9W4koTkXwrX2UqX5qsyyrwspSk3Bcmpump' SETTINGS
+
+-- I4-M09 spot check 2026-10-10T12:02:18Z: 200 mints created 2026-10-10 that the indexer asked about 11:10-11:40Z; raw rows before now-2min vs mint_daily
+WITH r AS (SELECT mint, count() raw_rows FROM pulse.trades WHERE block_time >= '2026-10-10 00:00:00' AND block_time < now() - INTERVAL 2 MINUTE AND mint IN ('4wQ3iHTKELecpr24LbZUs5a8oruzFQQmyaTyHcXRpump','69Lf8eHiSyg4U6NQTYQek58FMesWqWojGTok9Hgppump','9WrD1KsmAJxUbYM1VCZwd1Y2fEmn68h1HpJPoop7pump','81aaS8BHLAfF9bgycev9GFaKRntf391BU9xmYBKZ4Yrz','D5XqjJQ445QqziPPyAck3x2epGhermbR7tQkemdWR6rX','CopEdXY
+-- output:
+Row 1:
+──────
+sampled:                 200
+with_trades:             175
+rollup_zero_but_raw_has: 0
+rollup_below_raw:        0
+rollup_above_raw:        4
+-- same, no time cutoff, mismatching mints:
+(end)
+-- promql 2026-10-10T12:02:42Z: sum by (decided) (increase(st_indexer_trade_backfill_pool_walk_slot_busy_total{namespace="trenchers"}[70m]))
+decided=facts 7.2172882352941174
+decided=read 25.222181176470585
+
+-- promql 2026-10-10T12:02:42Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_gate_read_total{namespace="trenchers"}[70m]))
+reason=birth_proven 0
+reason=no_facts 83.89221129084969
+reason=not_walk 2.0596509803921568
+reason=rows_may_expire 0
+
+-- promql 2026-10-10T12:02:43Z: sum by (outcome) (increase(st_indexer_trade_backfill_pool_probe_failures_total{namespace="trenchers"}[70m]))
+outcome=bound_timeout 0
+outcome=error 0
+outcome=killed 0
+outcome=prior_failed 0
+outcome=timeout 51.092025
+
+-- promql 2026-10-10T12:02:43Z: sum by (reason) (increase(st_indexer_trade_backfill_pool_probe_skipped_total{namespace="trenchers"}[70m]))
+reason=backoff 0
+reason=slot_busy 7.640062500000001
+

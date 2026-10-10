@@ -643,3 +643,17 @@ Remaining coverage-family reads, 2026-10-09 00:00-07:00 (7 h): pool 290 calls 0.
 - Last 24 h, coverage family ≈ 10.4 TB: pool probe 1,251 calls 3.73 TB (795 failed); unfloored probe 1,515 / 2.87 TB (avg 34 M rows, was 17.8 M); cohort birth 1,886 / 1.83 TB; rollup coverage 100,520 / 1.02 TB; plus NEW variants with `ohlc_side_pool = 0` (another team's side-pool change, TRE-6026): coverage probe hash 16740267880460655851 (87 calls, 62 M rows, 0.31 TB, 52 failed) and cohort scans 2969544477135712438 / 3657164587707792212. The savings of R2 (shadow) and R4's fix are not realized yet; R2 must also cover the new side-pool variants (to check before `on`).
 - **2026-10-10, owner decision: `CH_ZERO_EXACT=on`** added to st#3289's prod and staging manifests (with the card-guard fix; #3292 already sets `TRADE_BACKFILL_POOL_PROBE_GATE_ACKS=1`). Shadow evidence at the time (MEASURED, prod Prometheus over 33 h): agree 1,912 (coverage 776, cohort_birth 1,136), disagree 0, rollup zero disagreements 0. Known gap: the 14,344 answers the old `tx_count` guard blocked were never compared, and in `on` the raw read is skipped, so no live comparison runs. Rollback = `shadow`.
 - **2026-10-10 ~07:30Z:** st#3289 (head `801a344c8`) and st#3292 (head `e9a9266a6`) re-merged with dev after conflicts (registry fold marks; writer insert/loss refactor). On #3292 the new pool-withdrawal failure arms of both insert paths now answer the in-flight marks with `note_failed`. Both: Greptile 5/5, 0 unresolved, mergeable, awaiting code owner. Task CI: all tests pass except `quote_canonical::tests::should_never_evict_an_entry_refreshed_after_it_was_ranked`, which fails identically on both branches and on a re-run; it comes from dev commit `d52073d37` (another session), not issue 4.
+
+## 16. After st#3289 + st#3292 deployed (MEASURED 2026-10-10 ~12:10Z, `evidence/04-coverage/42-post-deploy-2026-10-10.txt`)
+
+Prod image `637e92744` (pod 10:59:11Z), `CH_ZERO_EXACT=on`, pool gate + back-off + acks on.
+
+| | Before (06:00-10:00Z, per hour) | First hour after (11:00Z) |
+|---|---:|---:|
+| Unfloored token scan (both variants) | 72-122 | **10** |
+| Cohort birth scan (both variants) | 52-79 | **4** |
+| Pool probe | 48-90 | 72 (gate warming up) |
+| R2 verdicts (1 h) | | zero 428, pending 978, rows 8, card_conflict **6** (was ~466/h), raw avoided 1,414 |
+
+- **I4-M09 spot check, day 1: PASS.** 200 mints created 2026-10-10 that the indexer asked about 11:10-11:40Z: raw `pulse.trades` rows vs `mint_daily` trades, identical for all 200 (175 with trades, 25 without); 0 with a rollup below raw.
+- Pool gate first hour: 84 reads with `no_facts`, 7.6 `slot_busy` skips, 51 timeouts; facts learned ack 55, read 30. Facts need a registered pair plus an acknowledged row more than 10 min into the leader term, so skips should rise; re-check after 24 h (I4-M08).
