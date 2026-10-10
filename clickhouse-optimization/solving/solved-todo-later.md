@@ -151,7 +151,7 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | I3-M51 | Early removal speed | `st_indexer_live_retract_seconds{verdict}` | early p50 < 0.5 s, p99 < 3 s | 24 h | DUE | |
 | I3-M52 | Nothing lost / missed | `live_retract_missed_total{reason}`, `late_fills_total`, `restored_total` | missed ≈ 0; restores match early-verdict disagreements | 7 d | DUE | |
 | I3-M53 | Room row eviction | `live_retract_room_events_total{event="rows_evicted_pending"}` vs `{event="ledger_reset"}` | no pending row evicted without a ledger reset | 24 h | DUE | 2026-10-10: 4,189 evicted pending in 61 min, 0 ledger resets: explained + fixed in st#3328 (cap 1,024 -> 4,096; evicted pending slots kept for the whole window; ledger withheld pre-emptively if the bound is hit) |
-| I3-M54 | Frontend switch on | Vercel env `VITE_LIVE_RETRACT=true` in production after the backend | set; `room_retract` frames reach clients | after deploy | WAITING | |
+| I3-M54 | Frontend switch on | Vercel env `VITE_LIVE_RETRACT=true` in production after the backend | set; `room_retract` frames reach clients | after deploy | DUE | 2026-10-10: VITE_LIVE_RETRACT=true added in Vercel (production + dev env); build-time, so live from the next successful deploy. Dev deploys were failing on the terminal-chart chunk size (160,556 > 160,000) since fe#8153; fix in progress |
 
 ### F. Product decisions still open
 
