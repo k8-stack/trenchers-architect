@@ -384,6 +384,9 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 | I5-P04 | repairs reach the proof | `st_indexer_cohort_era_touched_total{result}` and `st_indexer_cohort_trust_rewrites_total{outcome}`; `touched_overflow` = 0 | counters move after a gap heal; `read_failed` and `send_refused` ~0; overflow 0 | during shadow | WAITING | |
 | I5-P05 | on: the scans go | `COHORT_TRUST_STORED=on`; `ops.ch_query_shapes_hourly` hash `11105056517820972097` calls/day; `trust_total{outcome="skipped"}` | bundle scans fall from ~25,000/day by the `proven` share, falling further as rows gain proofs; no rise of unknown-cohort frames (lab `signals_frames`) | 24 h and 7 days after `on` | WAITING | |
 
+| I5-R01 | Part 2 dry run | `COHORT_REDERIVE=dry`, `COHORT_REDERIVE_FROM`/`_TO` = 3 recent days; `st_indexer_cohort_rederive_self_check_total`, `_total{outcome}`, `_members_total` | self_check `differ` = 0; `changed` share and member deltas in line with X2 (old-rule rows change often, current rows rarely); no killed `cohort_rederive` queries in `ops.ch_query_shapes_hourly` | after Part 2 is deployed | WAITING | |
+| I5-R02 | Part 2 on | `COHORT_REDERIVE=on`; rows by `rule_epoch` / `complete_through_slot > 0` in `pulse.cohorts` (bounded scan of two columns); `_days_total`, `send_refused`, `skipped_*` | old-rule share falls toward 0 day by day; `days_total{result="failed"}` 0 after retries; bundle-block scans per day fall toward first-time reconstructions only | daily during the run | WAITING | |
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Other issues

@@ -478,7 +478,7 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 
 ## 11. Product decisions (genuine, for Anand)
 
-**One genuine question raised by X2 (2026-10-10), not yet asked:** for tokens launched before ~09-10, the dust and exotic-quote fills the CURRENT rule counts (as snipers since 10-09/10, toward bundle blocks since 09-23) are no longer stored (`trades_unpriced` keeps 30 days, X2-D4). Their cohorts can be re-derived from everything else, but not proven complete under the current rule. Show them as they are (a known small undercount: 2.6 % of bundlers on 10-07 launches), or mark that part unknown? This decides only whether Part 2 may write a proof for those rows; it blocks nothing in Part 1.
+**DECIDED (Anand 2026-10-10): "show as is".** Older tokens keep the cohorts re-derived from everything still stored, a known small undercount; Part 2 may write a proof for them. The question was: for tokens launched before ~09-10, the dust and exotic-quote fills the CURRENT rule counts (as snipers since 10-09/10, toward bundle blocks since 09-23) are no longer stored (`trades_unpriced` keeps 30 days, X2-D4). Their cohorts can be re-derived from everything else, but not proven complete under the current rule. Show them as they are (a known small undercount: 2.6 % of bundlers on 10-07 launches), or mark that part unknown? This decides only whether Part 2 may write a proof for those rows; it blocks nothing in Part 1.
 
 Before X2: no new questions. Everything in §6 and §7 follows from the code, the measurements and the two decisions already in force:
 - Decision 12 decides that cohorts are kept, computed once, trusted, recomputed on repair or rule change, durable when undeterminable, and that unknown never passes a bot cap.
@@ -576,6 +576,17 @@ Run by an agent; key numbers re-checked in `x2-05-derive-cur-1007.txt` (169/184 
 3. A proof (`complete_through_slot` + `rule_epoch`) is written only where every input of the current rule is still stored: tokens whose curve life lies inside `trades_unpriced` retention. Older tokens get their wrong old-rule members removed but carry no proof until X2-D4 is answered.
 4. Skip pool-native creates (X2-D5); filter PumpSwap by `ix_name` (X2-D2, also a scan fix).
 5. Read per day in slot chunks under the 2 GB / 20 M rule, or on the testing cluster.
+
+### 14.4 Build state 2026-10-10
+
+| Part | Branch / commit | State |
+|---|---|---|
+| Part 1 trust the stored cohort (`COHORT_TRUST_STORED`, migration 0171: `complete_through_slot`, `rule_epoch`) | `feat/cohort-trust-stored` @ `0f916412f` (rebased on `origin/dev` `f2e63fa63`) | Greptile local review rounds 1-5: 2/5, 2/5, 0/5, 4/5, **5/5** (every finding fixed: armed scans with `era_gen`, live-skip proof drop, repair version from the stamp counter written AT it, per-mint outstanding marks, retries, rule epoch + rule-source tripwire, grant re-check under the book guard, touched marked before the version, no claim for a touched mint). Task CI: fmt+clippy green; one test fixed (gate now 4 statements), re-running; `quote_canonical::should_never_evict_an_entry_refreshed_after_it_was_ranked` failed once (not touched by this change; watching). No PR yet |
+| Part 2 one-time re-derivation (`COHORT_REDERIVE=off|dry|on`, `cohort_rederive.rs`) | `feat/cohort-rederive` @ `15c1c811e`, stacked on Part 1 | built; task CI and Greptile running |
+
+**Part 2 as built (PROPOSED design §14.3, implemented):** per creation day, one read of the day's slot range plus D + 1 for every token (the lane's own predicates with the token list inlined, `GROUP BY mint, slot`), over the fed curve life; skipped slots dropped via one finalized `getBlocks` per day (no list, no write); bundlers replaced when the whole fed life was read (graduated inside the read, or no `mint_daily` day after D + 1), else unioned; snipers replaced; insiders, creator, venue kept; proof + epoch unless touched; never a mint with a loaded book or a row changed since the read; version from the stamp counter, drawn before the touched check. Dry mode: counts deltas and self-checks 5 non-DBC tokens a day against the per-token scan (must be `equal`). ESTIMATE ~0.7 TiB read once.
+
+**Rollout order (hand steps for Anand):** merge Part 1 (PR into dev) -> promote -> 0171 applies at boot -> `COHORT_TRUST_STORED=shadow` 7 days (I5-P03 = 0) -> merge Part 2 -> `COHORT_REDERIVE=dry` with `_FROM`/`_TO` = 3 days (I5-R01) -> `on` (all days) -> `COHORT_TRUST_STORED=on`.
 
 ## 13. History
 
