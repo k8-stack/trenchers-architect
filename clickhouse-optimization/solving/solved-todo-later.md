@@ -369,6 +369,22 @@ Deferred:
 | I4-T08 | R4: pool reads mostly time out (63 %), so the gate never learns its facts; options: remember a timed-out pair in the back-off (already) plus learn facts from `prior_coverage` + registry without the heavy read, or Decision 5 live-only | now | PR open: #3292 |
 | I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | WAITING |
 
+## Issue 5 · Launch cohorts and dev ratio (TRE-6288)
+
+Part 1 (trust the stored cohort): branch `feat/cohort-trust-stored` (clone `~/TrenchersAI/st-wt-cohort-trust`), commit `fb9dc5a08`, flag `COHORT_TRUST_STORED=off|shadow|on` default `off`, migration 0171 (`pulse.cohorts.complete_through_slot`, metadata-only, applied by the cohort schema gate at boot). Issue file: `05-launch-cohorts-and-dev-ratio.md` §14; evidence `evidence/05-cohorts/`. Part 2 (one-time re-derivation): X2 dry run running 2026-10-10.
+
+Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bundle-block scans 25,248 / 2.76 TB a day, of which 19,653 / 2.32 TB re-scanned a stored cohort; current-rule rows (`anchored=2, sniper_window=2`) 0.27 M of 4.81 M; a rescan of a current-rule row changed it 1 in 734 (counts, 2.75 h of logs).
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I5-P01 | 0171 applied, gate open | `system.columns` of `pulse.cohorts` has `complete_through_slot`; `st_ch_schema_ok{migration="cohorts_sniper_window"}` = 1; `st_indexer_cohort_durable_writes_total` keeps moving | column present, gate 1, writes continue | first boot of the image with fb9dc5a08 | WAITING | |
+| I5-P02 | rows start carrying a proof (flag still `off`) | `SELECT countIf(complete_through_slot > 0), count() FROM pulse.cohorts WHERE updated_at > <deploy>` (bounded by `updated_at`) | a growing share of new rows carry a proof; every proof >= create_slot (spot 20) | 24 h after the deploy | WAITING | |
+| I5-P03 | shadow: no failed trust | `COHORT_TRUST_STORED=shadow`; `st_indexer_cohort_trust_total{reason="proven",outcome=~"snipers_changed|bundlers_added|both"}`; log line "a row the trust rule would skip CHANGED" | 0 over 7 days incl. one restart (a live fill during the rescan await can cause a rare false alarm: check each logged mint) | 7 days of shadow | WAITING | |
+| I5-P04 | repairs reach the proof | `st_indexer_cohort_era_touched_total{result}` and `st_indexer_cohort_trust_rewrites_total{outcome}`; `touched_overflow` = 0 | counters move after a gap heal; `read_failed` and `send_refused` ~0; overflow 0 | during shadow | WAITING | |
+| I5-P05 | on: the scans go | `COHORT_TRUST_STORED=on`; `ops.ch_query_shapes_hourly` hash `11105056517820972097` calls/day; `trust_total{outcome="skipped"}` | bundle scans fall from ~25,000/day by the `proven` share, falling further as rows gain proofs; no rise of unknown-cohort frames (lab `signals_frames`) | 24 h and 7 days after `on` | WAITING | |
+
+**Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
+
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).

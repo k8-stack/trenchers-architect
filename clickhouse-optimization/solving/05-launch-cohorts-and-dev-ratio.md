@@ -533,6 +533,13 @@ Schema step (T1): trades by token (0092) and smaller granules on pulse.cohorts m
 
 **Proof before `on`:** 7 days of shadow: `decision=trust, outcome!=same` must be 0 (a non-zero count names the mint in a warn line and blocks `on`).
 
+### 14.1b Part 1 build state (2026-10-10)
+
+- Built on `feat/cohort-trust-stored` @ `fb9dc5a08` (cut from `origin/dev` `013970869`). Task CI `ci/cohort-trust` running; Greptile local review running. No PR yet.
+- Final design deltas from §14.1 (from the code): the Redis snapshot format is NOT changed (a snapshot-restored book reaches the trust decision through the same read-back, so a restart still skips its scans; a born book restored from a snapshot writes `0` until reloaded once); the durable rewrite after a repair is queued for loaded books too (a loaded book's own row write can be shed with its eviction rescue) and is versioned at the stored row's `updated_at` + 1 ms so it can never roll back a newer row; trust also requires `anchored = 2` exactly (`CURRENT_RULE`).
+- Production state seen 2026-10-10: image `a5d85a8b6` since 10-08 20:57Z (issue 4's R1 floor fix live, MEASURED in `solved-todo-later.md` I4-M01); issue 4 decided 10-10 that `CH_ZERO_EXACT=on` ships with st#3289, which is what phase 3 here waits on.
+- Post-ship checks: `solved-todo-later.md` I5-P01..P05.
+
 ### 14.2 Part 2 (one-time re-derivation): starts with X2
 
 Open design points, to settle with X2 (read-only, one day) before writing the job:
