@@ -204,7 +204,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | I1-M30 | Overlapped card reads (fix #3239) | `st_indexer_card_counters_overlap_kept_total`, `base_reads_total{trigger="overlap"}` | overlaps rare; each followed by one re-read; card never below truth (I1-M25 sample) | 7 d | WAITING | |
 | I1-M28 | Repair cost after st#3245 | `st_indexer_rollup_repair_raw_reads_total{purpose}`, `_refused_before_read_total`; query_log `rollup_repair` bytes / day | ~3 raw reads per reconcile repair; refusals cost 0 reads; ≤ ~0.3 TB / day | 24 h after st#3245 deploys | WAITING | |
 | I1-M29 | Cards become exact after the coverage seed | `_cards{state}`, `_parked{reason}`, `_queries_total{kind="bulk"}` | ready rises from ~1 k to most cards via one reopen bulk pass; `uncovered_history` ≈ 0 | 1 h after st#3245 deploys | WAITING | |
-| I1-M32 | Repairs converge after st#3287 | `st_indexer_rollup_repair_converged_total{runs}`, `rollup_repair_total{outcome}`, `raw_reads_total{purpose}`, `_budget_used{class}`; query_log `rollup_repair` bytes/day | `runs="1"` ≫ others; `still_disagree` ≈ 0; ≤ ~0.5 TB/day; pending evidence drains to ~0 | 24 h after st#3287 deploys | WAITING | |
+| I1-M32 | Repairs converge after st#3287 | `st_indexer_rollup_repair_converged_total{runs}`, `rollup_repair_total{outcome}`, `raw_reads_total{purpose}`, `_budget_used{class}`; query_log `rollup_repair` bytes/day | `runs="1"` ≫ others; `still_disagree` ≈ 0; ≤ ~0.5 TB/day; pending evidence drains to ~0 | 24 h after st#3287 deploys | DUE | first 11 min after deploy 2026-10-10 07:04: 35 repairs, 35 converged on run 1, still_disagree 0, ~1 raw read per repair, pending 237 (MEASURED); 24 h value pending |
 | I1-T16-ISSUE2 | gfee deltas inserted into `mint_daily` around a cell rewrite could double fee legs (found 2026-10-09) | — | check in issue 2 (TRE-6078) | DEFERRED | |
 | I1-M27 | Indexer memory | `_overlay_entries`, container working set | overlay bounded (< cap 200 k); no material memory increase | 7 d | WAITING | |
 
@@ -219,6 +219,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 
 | ID | Work | Why deferred | Trigger to start | Status |
 |---|---|---|---|---|
+| I1-T00 | One-time full-history reconciliation sweep (every day since 2026-08-07), prerequisite of I1-T01: the daily check alone covers only the last 7 days plus re-touched days | ~0.25 TB once (ESTIMATE); lookback clamp 25 needs a small change | owner go | DEFERRED |
 | I1-T01 | Turn off the old lifetime check (`CH_SHADOW_VERIFY_POST_WRITE=0`); this is where the ~23 TB / day saving lands | kept on for comparison by owner decision | I1-M30 shows parity for 3 days | DEFERRED |
 | I1-T02 | Repair from the values the reconciliation already computed, instead of `rollup_repair` re-reading raw (~3 GiB × up to 3 runs per cell) | low mismatch count expected | I1-M14 > ~1 TB / day | DEFERRED |
 | I1-T03 | Canonical copy rule: reconcile and repair keep the lowest-slot copy of a twin (`LIMIT 1 BY signature, event_index` after `ORDER BY slot`); issue 3 G1 says that is the fake in ~90 % of twins | must align with issue 3's correction job | I3-T02 (history clean-up) designed | DEFERRED |
