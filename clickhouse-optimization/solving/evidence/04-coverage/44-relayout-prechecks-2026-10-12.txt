@@ -1,0 +1,37 @@
+R5 re-layout production pre-checks 2026-10-12T06:48:00Z, read-only
+-- run 2026-10-12T06:48:00Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, extract(create_table_query,'index_granularity = (\\d+)') gran, total_rows, formatReadableSize(total_bytes) size FROM system.tables WHERE database='pulse' AND name LIKE 'mint_daily%' AND engine NOT LIKE '%View%' AND name NOT LIKE '%ledger%' ORDER BY name FORMAT TSV
+-- output:
+mint_daily	AggregatingMergeTree	toYYYYMM(day)	mint, day	8192	9543361	2.08 GiB
+mint_daily_backfill_null	Null				0	0.00 B
+mint_daily_confirmed	ReplacingMergeTree	tuple()	day	8192	73	2.43 KiB
+mint_daily_repair_pending	ReplacingMergeTree	tuple()	mint, day	8192	127262	5.66 MiB
+
+-- run 2026-10-12T06:48:02Z prod clickhouse-0 --readonly 1
+SELECT count() pending_mutations FROM system.mutations WHERE database='pulse' AND table='mint_daily' AND is_done=0
+-- output:
+0
+
+-- run 2026-10-12T06:48:04Z prod clickhouse-0 --readonly 1
+SELECT name, formatReadableSize(free_space) free, formatReadableSize(total_space) total FROM system.disks FORMAT TSV
+-- output:
+blob	16.00 EiB	16.00 EiB
+blob_cached	16.00 EiB	16.00 EiB
+default	176.60 GiB	503.65 GiB
+
+-- run 2026-10-12T06:48:06Z prod clickhouse-0 --readonly 1
+SELECT count() parts, uniqExact(partition) partitions FROM system.parts WHERE database='pulse' AND table='mint_daily' AND active
+-- output:
+53	20
+
+CH_MINT_DAILY_BACKFILL=0
+-- run 2026-10-12T07:23:54Z prod clickhouse-0 --readonly 1
+SELECT count() cells, sum(trades) trades, sum(fp) fp, sum(gfee_lamports) gfee, min(day) first_day, max(day) last_day FROM pulse.mint_daily WHERE day < today() - 1 SETTINGS max_execution_time=60
+-- output:
+9341982	1885425714	1923980156644427813	367254419577725	2024-08-20	2026-10-10
+
+-- run 2026-10-12T07:23:56Z prod clickhouse-0 --readonly 1
+SELECT count() reads, round(avg(read_rows)) avg_rows, round(avg(read_bytes)/1024) avg_kb, round(quantile(0.5)(query_duration_ms)) p50_ms FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type='QueryFinish' AND normalized_query_hash=16343612425245415784
+-- output:
+97064	236521	12679	22
+
