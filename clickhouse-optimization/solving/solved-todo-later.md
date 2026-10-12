@@ -126,6 +126,12 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | I3-M42 | Dashboard live | Grafana `phantom-observe` dashboard loads with data (incl. the "Real confirmation gate" row) | all panels populated | after deploy | PARTIAL | 2026-10-12: ConfigMap grafana-dashboard-phantom-observe present (4 d), has the "Real confirmation gate" row; every panel metric has series except the O2 shadow row (idle while gate on) (MEASURED). Grafana UI not opened (UNKNOWN) |
 | I3-M43 | Merge of #3201 into the gate did not change gate behaviour | with `ST_PHANTOM_OBSERVE=1` and the gate on: `st_indexer_confirmed_gate_shadow_rows_total` stays 0 (shadow idle); no extra early broadcasts unless `CH_CONFIRMED_GATE_FAST_ABANDON=1`; exposure `ch_row` counts only gate leaks (should track I3-M15 fail-open releases) | as stated | 24 h | PARTIAL | 2026-10-12: shadow_rows series absent (idle); FAST_ABANDON on (startup log); ch_row exposure 0 in 4 d. ch_row does not track the 1.41 M released_unknown fail-open rows (they were not in abandoned slots as far as tables show, INFERRED) |
 
+**2026-10-12 root causes of the 3 FAILs (evidence `91-fail-root-causes-2026-10-12.md`):** none is a gate correctness bug.
+- I3-M30: query error. No `namespace` filter, so staging was summed in. Prod alone: 0.15 % of rows > 10 s (baseline 0.2 %), p50 3.96 s (MEASURED) -> PASS. Always filter `namespace="trenchers"`.
+- I3-M15: `released_unknown` is slot-0 holder rows from the bootstrap walk (finalized gPAv2 read, no slot), not fakes -> relabel as `passthrough_unslotted` (PR 1, building).
+- I3-M34: RPC backup ~14 k calls/day: old backfill transfers (out of window) plus ~8 % of fresh transfers for an UNKNOWN reason -> add reason/kind labels (PR 1), re-check after 1 day. `CH_CONFIRMED_GATE_RPC_BACKUP` stays a switch until explained.
+- I3-M36: OOM not from the gate (bounded caps). Memory steps of 1.4-1.5 GiB track big holder walks + glibc retention (INFERRED) -> needs its own ticket.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
