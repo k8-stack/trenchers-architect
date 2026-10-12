@@ -1,0 +1,29 @@
+R5 after-switch check 2026-10-12T12:43:41Z, prod image cdf46151d (pod 12:18:24Z)
+-- run 2026-10-12T12:43:41Z prod clickhouse-0 --readonly 1
+SELECT 'new' t, sum(trades) trades, sum(fp) fp, sum(gfee_lamports) gfee, uniqExact(mint, day) cells FROM pulse.mint_daily WHERE day < '2026-10-11' UNION ALL SELECT 'old', sum(trades), sum(fp), sum(gfee_lamports), uniqExact(mint, day) FROM pulse.mint_daily_prev_month8192 WHERE day < '2026-10-11' SETTINGS max_execution_time=120 FORMAT TSV
+-- output:
+new	1885424563	6338225270247669680	367254176075369	7207846
+old	1885424563	6338225270247669680	367254176075369	7207846
+
+-- run 2026-10-12T12:43:45Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, count() reads, round(avg(read_rows)) avg_rows, round(avg(read_bytes)/1024) avg_kb, round(quantile(0.5)(query_duration_ms)) p50_ms FROM system.query_log WHERE event_date='2026-10-12' AND event_time >= '2026-10-12 10:00:00' AND type='QueryFinish' AND normalized_query_hash=16343612425245415784 GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-12 10:00:00	3740	228025	12394	22
+2026-10-12 11:00:00	4185	225920	12246	21
+2026-10-12 12:00:00	3668	84727	4613	6
+
+-- run 2026-10-12T12:43:47Z prod clickhouse-0 --readonly 1
+SELECT count() pool_probe_calls_since_deploy FROM system.query_log WHERE event_date='2026-10-12' AND event_time >= '2026-10-12 12:20:00' AND normalized_query_hash=609493496697812899
+-- output:
+6
+
+-- run 2026-10-12T12:43:56Z prod clickhouse-0 --readonly 1
+SELECT count() reads, round(avg(read_rows)) avg_rows, round(avg(read_bytes)/1024) avg_kb, round(quantile(0.5)(query_duration_ms)) p50_ms FROM system.query_log WHERE event_date='2026-10-12' AND event_time >= '2026-10-12 12:25:00' AND type='QueryFinish' AND normalized_query_hash=16343612425245415784
+-- output:
+2099	2638	167	3
+
+-- run 2026-10-12T12:43:58Z prod clickhouse-0 --readonly 1
+SELECT min(event_time), max(event_time), count() FROM system.query_log WHERE event_date='2026-10-12' AND event_time >= '2026-10-12 12:00:00' AND normalized_query_hash=609493496697812899
+-- output:
+2026-10-12 12:00:11	2026-10-12 12:21:05	76
+
