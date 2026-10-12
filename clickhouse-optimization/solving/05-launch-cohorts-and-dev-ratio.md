@@ -590,6 +590,26 @@ Run by an agent; key numbers re-checked in `x2-05-derive-cur-1007.txt` (169/184 
 
 **2026-10-12 update (MEASURED from git and GitHub):** task CI run 38062895859 on Part 2 `7643a6ee9` failed clippy on an unread `CandRow.cts` field (`cohort_rederive.rs:610`, left after the marker/proof split). Fixed in `e15c82bdd`: the field and its `argMax(complete_through_slot)` column were dropped from the candidate read. `dev` (`a026f22bf`) already made `seed_fresh_verdict_for_tests` `#[cfg(test)]`, so no separate dev fix PR is needed and the ci-only allow commit is retired. Merged `origin/dev` into Part 1 (`7a041f405`, clean, highest dev CH migration 0167, no 0171 clash) and Part 1 into Part 2 (`800282ea1`, clean). Task CI started on both heads with no workaround commit. Push + Greptile re-review pending on the CI result.
 
+**2026-10-12 review round (MEASURED: git, GitHub, task CI).** GitHub Greptile had #3318 at 3/5 and #3321 at 1/5 with findings posted after the 10-10 pushes. All fixed, plus nine more from local Greptile rounds (`greptile review -b origin/dev`, rounds 1-12 today: 4, 3, 4, 3, 4, 3, 4, 4, 4, 4, 3, **5/5**; the last round reviewed the final commit only, so the GitHub re-review is the full check):
+
+| # | Finding | Part | Fix |
+|---|---|---|---|
+| A | pool-init slot hid launch-era repairs | 1 | only a BORN book's create slot can place a repair outside the era |
+| B | pruned stamps let the job outrank an in-flight image | 2 | pruned stamps kept by mint hash while the job may write (cap 1 M, watermark past it) |
+| E | job kept writing after a step-down | 2 | job stops on `leader::stepped_down`; re-derived rows in their own writer buffer, aborted unsent after a step-down |
+| F | in-SQL `SETTINGS` on >8 KiB statements (Code 164 on the POST path): every day would fail | 2 | guard as URL options (`trade_backfill::guarded_query`) |
+| G | replayed CREATE restored a cleared proof | 1 | birth proof only on the first create with no prior loss |
+| H | buys before the CREATE ignored | 1 | `pre_anchor_txs` counter withholds the birth proof |
+| I | transfer repairs never withdraw a proof (no lane tag) | 1 | DBC-family rows never carry a proof (writer + restore) |
+| J | trusted restore erased a sniper added during the read | 1 | `CohortToken` (book epoch, membership gen, era gen, pre-anchor count) taken before the read; the grant needs exactly the restore's own change |
+| K | scan bounded at an early graduation proved the whole era | 1 | `Cohort::covers_era` / `ScanArm::may_prove` |
+| L | repair after the job read a row left the done marker | 2 | job-scoped repair log (skip mints repaired after the day read began); a repair rewrite resets a MARKED row; while the job runs, repairs inside its 600,000-slot read span count |
+| M | trade-only replace dropped transfer-backed bundlers (hot transfer lane) | 2 | a token with a plain transfer in its era keeps its stored bundlers (union) |
+| N | done marker under non-default membership settings | 2 | job inert unless `rule_config_default()` |
+| O | job's own pruned reservation blocked its retry | 2 | a retained stamp at or below `own_prev` is the caller's own |
+
+Also: unread `cts` field (clippy) removed; `dev` merged into both (clean; dev's unused-helper lint was already fixed on dev, so no separate PR); PR descriptions' Rollout sections rewritten to "on directly" (GraphQL `updatePullRequest`, since `gh pr edit` fails on Projects classic). Rule-source hash for Part 2 now `0x17b017634a7a187c` (guard parameter removed from `blocks_sql`/`buys_sql`, no rule change, epoch kept). Task CI: Part 1 `4d095c45c` green (lint + all st-indexer/st-common tests, the old `quote_canonical` failure is gone on current dev); Part 2 runs at `1003abf65`. Part 1 pushed `4d095c45c`; Part 2 push after its CI.
+
 ~~Rollout order (hand steps for Anand):~~ merge Part 1 (PR into dev) -> promote -> 0171 applies at boot -> `COHORT_TRUST_STORED=shadow` 7 days (I5-P03 = 0) -> merge Part 2 -> `COHORT_REDERIVE=dry` with `_FROM`/`_TO` = 3 days (I5-R01) -> `on` (all days) -> `COHORT_TRUST_STORED=on`.
 
 ## 13. History
