@@ -424,4 +424,4 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 ### 2026-10-12 dev FE deploy unblock (issue 3 follow-up)
 - [x] (MERGED, dev deploy green 10-12) fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
 - [x] (MERGED 10-12) terminal-chart chunk 163,632 B -> 155.30 kB (MEASURED, Vercel preview) via fe#8491 (fix/terminal-chart-chunk-usd, Greptile pre-push 5/5). Merge AFTER fe#8484, rebase on dev. Watch the chunk as chart USD work continues; never raise the ceiling.
-- [ ] After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
+- [x] (10-12 MEASURED: FE prod ff2f7b8a4 has fe#8153/8196/8459/8484/8491, retract handler in prod bundle; backend prod image a61c7c660 has #3235/3237/3239/3316/3328/3150, ST_LIVE_RETRACT=1 on st-indexerd) After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
