@@ -230,7 +230,7 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | ID | Work | Why deferred | Trigger to start | Status |
 |---|---|---|---|---|
 | I1-T00 | One-time full-history reconciliation sweep, prerequisite of I1-T01: built in st#3319 (`CH_COUNTERS_RECONCILE_SWEEP_FROM=20240820`, day-batched repair) | ~0.5 TB once (ESTIMATE) | st#3319 deployed; done when `st_indexer_counters_reconcile_sweep_remaining_days` = 0 and no unresolved `mass_mismatch` day | IN PROGRESS |
-| I1-T01 | Turn off the old lifetime check (`CH_SHADOW_VERIFY_POST_WRITE=0`); this is where the ~20 TB / day saving lands. **PR st#3405 (2026-10-12)** | kept on for comparison by owner decision | ALL of: I1-T00 done (sweep remaining 0, no unresolved mass_mismatch day); I1-M32 repairs converge; I1-M30 every old-check disagreement matched by a daily-check finding or proven transition noise, 3 consecutive days | DEFERRED |
+| I1-T01 | Turn off the old lifetime check (`CH_SHADOW_VERIFY_POST_WRITE=0`); this is where the ~20 TB / day saving lands. **PR st#3405 (2026-10-12)** | DONE 2026-10-12 ~07:12 UTC: prod `CH_SHADOW_VERIFY_POST_WRITE=0`; `counters_rebuild` 40 to 48 GiB per 10 min → ~10 to 60 MiB (MEASURED) | ALL of: I1-T00 done (sweep remaining 0, no unresolved mass_mismatch day); I1-M32 repairs converge; I1-M30 every old-check disagreement matched by a daily-check finding or proven transition noise, 3 consecutive days | DEFERRED |
 | I1-T02 | Repair from the values the reconciliation already computed, instead of `rollup_repair` re-reading raw (~3 GiB × up to 3 runs per cell) | low mismatch count expected | I1-M14 > ~1 TB / day | DEFERRED |
 | I1-T03 | Canonical copy rule: reconcile and repair keep the lowest-slot copy of a twin (`LIMIT 1 BY signature, event_index` after `ORDER BY slot`); issue 3 G1 says that is the fake in ~90 % of twins | must align with issue 3's correction job | I3-T02 (history clean-up) designed | DEFERRED |
 | I1-T04 | `mint_daily` re-layout (one partition, small granules, `first_sig`/`last_sig` out of the hot row): card point read ~100 k rows → ~8 k | an improvement, not needed for correctness | redesign step 5 | DEFERRED |
@@ -406,3 +406,15 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).
+
+## Prod Redis full, deploy blocked (2026-10-12)
+
+Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Prod `redis-0` pinned at maxmemory 2600mb (noeviction) since ~2026-10-11 21:00Z, ~120 refused cmds/s, so new SUBSCRIBEs were refused (`board:pulse` NUMSUB 2 = old pods only). Live fix 07:25Z: `CONFIG SET maxmemory 3300mb` (rollback `2726297600`). Used memory then fell 2.54G -> 2.46G (registry HDEL drain unblocked).
+
+| ID | Check | Where | Pass | When | Status |
+|---|---|---|---|---|---|
+| RD-01 | stuck pod replaced | delete `st-ws-server-56567d4c-k5lv8` (or re-run deploy); `PUBSUB NUMSUB board:pulse` | 3 subscribers, rollout complete, all deploys on `a398274` | now | DONE 07:33Z: Anand deleted pod; all 6 deploys on a398274, ws 2/2 ready |
+| RD-02 | headroom holds | `redis_memory_used_bytes / redis_memory_max_bytes{namespace="trenchers"}`; `redis_memory_used_rss` vs 5Gi limit (frag ~1.29x) | < 85 % and RSS < 4.3 GiB | daily x7 | WAITING |
+| RD-03 | make the cap durable | prod redis-0 args say `--maxmemory 2000mb` (RDB `save 900 1` IS on, 2.18 GB dump on 8Gi PVC): a restart reloads ~2.4 GB of data into a 2000mb cap = every write refused at once | manifest = live value, applied in a quiet window | next infra PR | WAITING |
+| RD-04 | stale temp RDB | `/data/temp-233998.rdb` 1.1 GB left by the 2026-09-27 21:10Z OOMKill mid-BGSAVE | removed; disk use drops ~1.1 GB | next quiet window | WAITING |
+| RD-T01 | real fix | registry cold-prune / separate Redis budget for `registry:snapshot`+`registry:ledger`; let HDEL run when HSET fails | snapshot field count bounded at CARD_STORE_MAX | open since 09-29 | WAITING |
