@@ -421,5 +421,5 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 
 ### 2026-10-12 dev FE deploy unblock (issue 3 follow-up)
 - [ ] fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
-- [ ] terminal-chart chunk at 163,632 B, over the 160,000 limit (grew from the 10-11/10-12 chart USD commits). The FE agent is cutting it on fix/terminal-chart-chunk-usd. Never raise the ceiling.
+- [ ] terminal-chart chunk 163,632 B -> 155.30 kB (MEASURED, Vercel preview) via fe#8491 (fix/terminal-chart-chunk-usd, Greptile pre-push 5/5). Merge AFTER fe#8484, rebase on dev. Watch the chunk as chart USD work continues; never raise the ceiling.
 - [ ] After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
