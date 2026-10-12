@@ -421,6 +421,6 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 | RD-T01 | real fix | registry cold-prune / separate Redis budget for `registry:snapshot`+`registry:ledger`; let HDEL run when HSET fails | snapshot field count bounded at CARD_STORE_MAX | open since 09-29 | WAITING |
 
 ### 2026-10-12 dev FE deploy unblock (issue 3 follow-up)
-- [ ] fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
-- [ ] terminal-chart chunk 163,632 B -> 155.30 kB (MEASURED, Vercel preview) via fe#8491 (fix/terminal-chart-chunk-usd, Greptile pre-push 5/5). Merge AFTER fe#8484, rebase on dev. Watch the chunk as chart USD work continues; never raise the ceiling.
+- [x] (MERGED, dev deploy green 10-12) fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
+- [x] (MERGED 10-12) terminal-chart chunk 163,632 B -> 155.30 kB (MEASURED, Vercel preview) via fe#8491 (fix/terminal-chart-chunk-usd, Greptile pre-push 5/5). Merge AFTER fe#8484, rebase on dev. Watch the chunk as chart USD work continues; never raise the ceiling.
 - [ ] After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
