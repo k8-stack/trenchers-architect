@@ -418,3 +418,8 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 | RD-03 | make the cap durable | prod redis-0 args say `--maxmemory 2000mb` (RDB `save 900 1` IS on, 2.18 GB dump on 8Gi PVC): a restart reloads ~2.4 GB of data into a 2000mb cap = every write refused at once | manifest = live value, applied in a quiet window | next infra PR | WAITING |
 | RD-04 | stale temp RDB | `/data/temp-233998.rdb` 1.1 GB left by the 2026-09-27 21:10Z OOMKill mid-BGSAVE | removed; disk use drops ~1.1 GB | next quiet window | WAITING |
 | RD-T01 | real fix | registry cold-prune / separate Redis budget for `registry:snapshot`+`registry:ledger`; let HDEL run when HSET fails | snapshot field count bounded at CARD_STORE_MAX | open since 09-29 | WAITING |
+
+### 2026-10-12 dev FE deploy unblock (issue 3 follow-up)
+- [ ] fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
+- [ ] terminal-chart chunk at 163,632 B, over the 160,000 limit (grew from the 10-11/10-12 chart USD commits). The FE agent is cutting it on fix/terminal-chart-chunk-usd. Never raise the ceiling.
+- [ ] After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
