@@ -690,3 +690,7 @@ Promotion #3411 (11:52Z) deployed image `cdf46151d` (pod 12:18:24Z, ready, 0 res
 - **One-token coverage read** (hash 16343612425245415784) since 12:25Z: 2,099 reads, avg **2,638 rows / 167 KiB, p50 3 ms** (was 225,920-236,521 rows / ~12,400 KiB, p50 21-22 ms): ~90x fewer rows.
 - **Pool probe:** last call 12:21:05Z (old pod draining), none after: 0.
 - Task CIs cleaned: cov-d5, cov-verify, cov-relayout, cov-zero2, cov-pool2, cov-seedfix.
+
+**Same-day checks 2026-10-12 ~14:30Z (MEASURED, `evidence/04-coverage/46-day-check-2026-10-12.txt`):**
+- Spot check on the flat layout: 200 mints created 10-12 that the indexer asked about 12:30-13:30Z; raw `pulse.trades` rows = `mint_daily` trades for all 200 (184 with trades); 0 rollup-below-raw, 0 above.
+- Issue 4 read arms (coverage_lookup, terminal_completeness, the coverage rollup read, cohort first-trade scans; the cohort lane's launch-buyer reads `3657164587707792212` / `11012939590871382548` excluded, they are issue 5): 24 h before the switch deploy 160,499 calls, **8.04 TB, 1,012 failed**; 1.74 h after: 17,527 calls, 24.6 GB, 1 failed, i.e. **~0.34 TB/day and ~14 failed/day** (ESTIMATE by rate). Against the 2026-10-07 baseline of ~9.4 TB/day and ~500 killed/day.
