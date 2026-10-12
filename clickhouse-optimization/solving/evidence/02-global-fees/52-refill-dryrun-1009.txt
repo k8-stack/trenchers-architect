@@ -1,0 +1,85 @@
+52 · TRUNCATION REFILL DRY RUN, 2026-10-09 (below the cutover): why events_new is ~48% of Prometheus, what stored_unmatched is, the fix
+Issue 2 (TRE-6078). Dry run (prod log 2026-10-12T13:39:01Z): day=20261009 slots 454698759..454906857 chunks=4 candidates=90716 fetched=90716
+matched=181473 events_new=108593 lamports=8506670634 skipped={dust:128, stored_unmatched:6735} unresolved=6735 -> PARTIAL.
+Reads: prod ClickHouse via ops MCP ch_query (read-only), every data read on _partition_id='20261009' (or 1004/1005) + the slot range,
+max_bytes_to_read=2e9, EXPLAIN ESTIMATE first (11,783,879 pump.fun-venue rows / 1,531 marks in the range). Prometheus via prom_query (@ 1791559500
+= 2026-10-09T15:25Z). Labels: MEASURED / INFERRED / ESTIMATE / UNKNOWN. No code pushed.
+
+=====================================================================================================================
+1. WHY events_new (108,593) IS ~48% OF THE PROMETHEUS LOST COUNT
+=====================================================================================================================
+1.1 Hypothesis "the rest are zero-leg tails gap heal already stored, counted as matched": REJECTED (MEASURED).
+    Candidate transactions' stored pump.fun-venue rows, per 4 h chunk (P' in SQL, as the lane reads them):
+      chunk [454698759,454752759)  rows 56,913  txs 27,526  zero-leg rows 0  rule-1 rows 56,913  side rows 613  PumpSwap rows 55,277
+      chunk [454752759,454806759)  rows 19,691  txs  8,572  zero-leg rows 0  rule-1 rows 19,691  side rows 1,372 PumpSwap rows 17,543
+      chunk [454806759,454860759)  rows 56,413  txs 27,037  zero-leg rows 0  rule-1 rows 56,413  side rows 567  PumpSwap rows 51,345
+      chunk [454860759,454906857)  rows 67,162  txs 27,581  zero-leg rows 0  rule-1 rows 67,162  side rows 253  PumpSwap rows 46,211
+      TOTAL                        rows 200,179 txs 90,716 (= candidates)  zero-leg 0  rule-1 200,179
+    Ingest lag of those rows (chunk 1): 100% within 60 s of block_time = written by LIVE, no repair-lane tail at all.
+    So matched (181,473) = live rows of the candidates; the other 18,706 stored rows belong to the 6,735 stored_unmatched txs.
+    (Zero-leg tails exist on older days: 10-04 14,166 / 10-05 13,718 zero-leg pump.fun rows, ~all ingested >60 s late. Not on 10-09.)
+
+1.2 The real cause: P' misses most PUMP.FUN-curve losses (MEASURED + INFERRED).
+    Prometheus, 10-09 00:00-15:00 (51 §1 table, the 15:00 bucket excluded as the deploy artefact):
+      pump_fun lost 112,333 events in <= 31,479 lossy tx;  pumpswap lost 108,972 events in <= 57,325 lossy tx;  total 221,305 (+4-8k to 15:25).
+      (A raw 925 m window to 15:25 gives pump_fun 239,786 / pumpswap 112,628: it includes the cutover deploy hour, where 3 pods counted
+       the same slots; not used.)
+    Candidates by shape (MEASURED): PumpSwap-only 82,486 tx (170,376 rows), curve-only 8,027 tx (29,803 rows), mixed 203 tx.
+    => PumpSwap: 82.7k candidates for 57.3k lossy tx (P' over-selects, as designed); events_new 108,593 ~= PumpSwap lost 108,972.
+       INFERRED: nearly all new events are PumpSwap; the dry run does not log a per-venue split (UNKNOWN exactly, see fix 3d).
+    => pump.fun curve: 8.2k candidate tx against 31.5k lossy tx = <= 26% recall. A cut pump.fun bundle keeps 0 or 1 TradeEvent line
+       (the lines are long), so its stored rows are ev<=1 and P' cannot see it. In 12:00-15:25 alone the curve has 689,133 tx, 683,678 of
+       them single-event (MEASURED): ev=1 is not a usable filter (tipped 210,612; fee>0.001 SOL 47,373: still 1.5-7x the lossy count).
+1.3 What Prometheus counts that the refill rightly ignores (INFERRED from code, sizes UNKNOWN per category):
+    cpi-minus-log counts every venue event in a LIVE cut transaction: dust (refill skipped 128), foreign-quoted / multi-hop PumpSwap
+    fills (not refillable on the gap-heal path, see 2), unrouted pools, side-pool fills. Double counting per CPI copy: no (one copy per
+    event; 51 §1 post-cutover check cpi-log == recovered exactly). Double counting across pods: only in deploy hours (excluded).
+    Budget: ~225k lost = ~109k PumpSwap (refill finds ~all) + ~112k pump.fun (refill finds <= ~26% of the tx) + small ignorable rest.
+
+=====================================================================================================================
+2. THE 6,735 stored_unmatched TRANSACTIONS
+=====================================================================================================================
+2.1 MEASURED: 6,074 candidate txs (4,578 in 00:00-08:00, 1,496 in 08:00-15:25) hold a PumpSwap row whose quote is NOT WSOL
+    (quote_mint set: USDC EPjF..., H72pex..., 64oAuE..., CARDS..., pump tokens; 10,087 such rows; 2,507 of those txs also hold
+    side-pool rows, all foreign-quoted). Live converts a foreign-quoted fill to SOL (quote_amount_raw kept, sol_amount = converted);
+    the refill decodes through gap heal's per-tx step, which DROPS foreign-quoted fills (`heal_skipped_foreign`, never converts).
+    So the stored foreign row has no decoded partner -> stored_unmatched -> whole tx skipped. 6,074 / 6,735 = 90% explained.
+    Multi-hop routes show the same (sample zLhn2N...: WSOL leg idx0 quote '' + two hops idx1/2 quoted 64oAuE...).
+2.2 Remaining ~661 txs: UNKNOWN (no per-tx log). Candidates: trader attribution differences, a pool the registry no longer resolves
+    (Unproven/unrouted now), PumpSwap SOL leg differences. Needs the fix 3d log to classify.
+2.3 Sample (23 rows, 12:30-15:25, txs with a foreign-quoted PumpSwap row): every row rule-1 stamped, legs set (5,000-1,140,650
+    lamports network fee), ingest lag 0-5 s (live), side flag 0 in this sample; quote_amount_raw = the foreign leg, sol_amount = the
+    converted SOL value. Full rows in the session transcript (query at 2026-10-12, slots 454880000..454906857).
+2.4 DUPLICATE RISK of write mode as built (INFERRED from plan_tx + MEASURED shapes): NONE for stored pump.fun-venue rows of the same
+    signature: a tx is written only when EVERY stored pump-venue row matched a distinct decoded event; any difference skips the tx.
+    Other-venue rows of candidate txs (MEASURED 00:00-08:00: 959 DLMM, 93 CLMM, 84 Raydium, 16 Whirlpool, 15 CPMM, 1 DAMM v2 rows) are
+    other fills of arbitrage routes, never pump/PumpSwap fills, and their keys are collision-protected. Decoded "new" events that are
+    duplicates of stored trades: 0 by construction. Residual: a "new" event live REFUSED on purpose (unproven pool then, routed now)
+    would be written though live never stored it: not a duplicate, but a row live judged unwritable. Size UNKNOWN (fix 3d).
+
+=====================================================================================================================
+3. PROPOSED FIX (no build yet)
+=====================================================================================================================
+3a Matching (no duplicate possible, and the 6,074 foreign txs stop blocking the tx's WSOL tails):
+   decode keeps foreign-quoted / multi-hop PumpSwap events as NON-WRITABLE placeholders (raw position kept: keys unchanged);
+   a stored foreign row matches a placeholder by (mint, trader, side, token_amount) ignoring sol (it is a conversion); placeholders
+   never written; a lost foreign event = unresolved (day stays partial), a lost WSOL event in the same tx is written. Every other rule
+   unchanged (all stored rows must match, keys collision-checked). Optional stricter guard: also require the stored row's raw quote
+   leg (quote_amount_raw) == the event's quote amount.
+3b Zero-leg tails (older days only, ~14k rows/day on 10-04/10-05; 0 on 10-09):
+   (i)  re-insert the same key with legs: ReplacingMergeTree keeps one row at merge, max-over-copies gives the fee, BUT every additive
+        view folds the second copy's trades/volume/candles: each needs a rollup_repair rewrite + candle repair per touched (mint,day).
+        Cost ~28k extra rows/2 days + thousands of cell rewrites; risk: candle double-fold until repaired. Not recommended.
+   (ii) fee-only path: insert FEE-ONLY delta rows into mint_daily (the fold's FeeOnlyRow) for those keys' computed fee and leave
+        pulse.trades as is; gfee_unstamped_rows stays >0 (coverage still tracked_with_gaps) unless a second fee-only row subtracts it
+        (not possible: SummingMergeTree adds). Cost small; card value right, label still gaps.
+   (iii) leave them unstamped (counted gfee_unstamped_rows, coverage tracked_with_gaps): zero cost, honest. RECOMMENDED for now;
+        revisit with (ii) plus an `unstamped_resolved` counter column if the label matters.
+3c Recall (the 112k pump.fun events): P' cannot find cut curve bundles. Options: (1) getBlock walk of the day's slots for pump.fun
+   only (~208k credits for 10-09's 15 h, ~323k/day, plus ~3-5 MB/block: ~1 TB/day of transfer, UNKNOWN credit price for getBlock);
+   (2) accept the curve gap: the day records partial (unresolved = lost curve estimate cannot be counted per tx, so a separate
+   `recall_gap` flag per day from Prometheus would be needed); (3) a signature source of cut tx: none stored (no payer column,
+   ev=1 shape is ~684k tx per 3.4 h). Recommendation: refill PumpSwap now (3a), mark days partial while curve recall < target, decide
+   (1) on credit price.
+3d Dry-run logging before write: per-venue new/matched, and a capped sample (<=50/day) of stored_unmatched signatures with the
+   unmatched row and the decoded events, to classify the ~661 unknown txs and the "live refused" class.
