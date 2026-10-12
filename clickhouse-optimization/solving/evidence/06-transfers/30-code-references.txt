@@ -1,0 +1,14 @@
+# code references, st-indexerd a398274d4 (transfers_backfill.rs last changed 41f300ec5 2026-10-06)
+124:pub const CREDITS_PER_HOUR_DEFAULT: u64 = 60_000;
+135:pub const REWALK_AFTER_DEFAULT_SECS: u64 = 6 * 3_600;
+137:const CURSOR_WRITE_EVERY: Duration = Duration::from_secs(60);
+337:pub(crate) fn worklist_sql(scope: Scope, limit: usize) -> String {
+563:pub(crate) fn traded_filter_sql() -> String {
+642:pub(crate) fn landed_prefix<C>(finished: &[Finished<C>], present: &HashSet<RowKey>) -> usize {
+662:pub(crate) fn landed_sql() -> String {
+959:const VERIFY_BATCH: usize = 100;
+1174:    async fn open_job(&mut self, mint: String, create_slot: u64) -> Job {
+1448:            if !crate::trade_backfill::send_writer_batch(&self.ch_tx, events, WRITER_SEND_TIMEOUT)
+1480:    async fn prove_and_persist(&mut self) {
+1598:    fn rewind(&mut self) {
+1629:async fn run_lane(mut lane: Lane, mut shutdown: tokio::sync::watch::Receiver<bool>) {

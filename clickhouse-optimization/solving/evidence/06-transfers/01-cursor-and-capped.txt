@@ -1,0 +1,11 @@
+-- run 2026-10-12T12:46:12Z prod clickhouse-0 --readonly 1
+SELECT lane, cursor_slot, cursor_mint, mints_done, pages, credits, done, updated_at FROM pulse.transfers_backfill_cursor FINAL ORDER BY updated_at DESC;
+SELECT lane, done, count() mints, min(updated_at), max(updated_at) FROM pulse.transfers_backfill_capped FINAL GROUP BY lane, done ORDER BY lane, done;
+-- output:
+   ┌─lane──────────────────────────────────────────┬─cursor_slot─┬─cursor_mint──────────────────────────────────┬─mints_done─┬───pages─┬──credits─┬─done─┬──────────────updated_at─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │   449182520 │ CmXV2pGLkoQhgg1fQDkTbjEVRRkK6xoHm3fe8uaG1iqW │     278924 │ 1681711 │ 16817110 │    0 │ 2026-10-12 12:45:09.723 │
+   └───────────────────────────────────────────────┴─────────────┴──────────────────────────────────────────────┴────────────┴─────────┴──────────┴──────┴─────────────────────────┘
+   ┌─lane──────────────────────────────────────────┬─done─┬─mints─┬─────────min(updated_at)─┬─────────max(updated_at)─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │    0 │ 11239 │ 2026-09-30 14:07:11.891 │ 2026-10-12 12:43:36.422 │
+   └───────────────────────────────────────────────┴──────┴───────┴─────────────────────────┴─────────────────────────┘
+

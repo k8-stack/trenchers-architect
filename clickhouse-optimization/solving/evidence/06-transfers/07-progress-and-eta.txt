@@ -1,0 +1,20 @@
+-- run 2026-10-12T12:48:19Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.creates WHERE block_time >= toDateTime64('2026-08-25 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-27 17:00:00',3,'UTC');
+SELECT countIf(slot <= 449182520) walked_positions, countIf(slot > 449182520) left_positions, count() total, countIf(venue IN ('meteora_dbc','bags','moonshot','jupiter_studio','daos_fun','soar','believe','printr') AND slot > 449182520) left_dbc, min(slot), max(slot) FROM pulse.creates WHERE block_time >= toDateTime64('2026-08-25 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-27 17:00:00',3,'UTC');
+SELECT partition, count() parts FROM system.parts WHERE database='pulse' AND table='mint_daily' AND active GROUP BY partition ORDER BY partition;
+SELECT name, create_table_query FROM system.tables WHERE database='pulse' AND name='mint_daily' FORMAT Vertical
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    10 │ 4829510 │   596 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+   ┌─walked_positions─┬─left_positions─┬───total─┬─left_dbc─┬─min(slot)─┬─max(slot)─┐
+1. │          1123605 │         282697 │ 1406302 │    28483 │         0 │ 451057743 │
+   └──────────────────┴────────────────┴─────────┴──────────┴───────────┴───────────┘
+   ┌─partition─┬─parts─┐
+1. │ tuple()   │     2 │
+   └───────────┴───────┘
+Row 1:
+──────
+name:               mint_daily
+create_table_query: CREATE TABLE pulse.mint_daily (`mint` String, `day` Date, `min_slot` SimpleAggregateFunction(min, UInt64), `max_slot` SimpleAggregateFunction(max, UInt64), `first_sig` AggregateFunction(argMin, String, Tuple(UInt64, Int32)), `first_time` AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)), `last_sig` AggregateFunction(argMax, String, Tuple(UInt64, Int32)), `trades` SimpleAggregateFunction(sum, UInt64), `buys` SimpleAggregateFunction(sum, UInt64), `sells` SimpleAggregateFunction(sum, UInt64), `vol_lamports` SimpleAggregateFunction(sum, UInt64), `fees_lamports` SimpleAggregateFunction(sum, UInt64), `fp` SimpleAggregateFunction(sum, UInt64) DEFAULT 0, `gfee_lamports` SimpleAggregateFunction(sum, UInt64) DEFAULT 0, `gfee_unstamped_rows` SimpleAggregateFunction(sum, UInt64) DEFAULT 0) ENGINE = AggregatingMergeTree ORDER BY (mint, day) SETTINGS index_granularity = 1024, non_replicated_deduplication_window = 1000 COMMENT 'mint_daily_relayout v1 src=653f10f1-128d-4316-8d40-f688a948c4e1 block=4488682'
+

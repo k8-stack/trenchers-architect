@@ -1,0 +1,18 @@
+# Evidence index · Issue 6 (transfers backfill)
+
+Issue file: `../../06-transfers-backfill.md`. All reads are read-only: production ClickHouse `clickhouse-0` with `--readonly 1`, Prometheus through a port-forward (filter `namespace="trenchers"`), and code via `git show` at the deployed sha `a398274d4`. Every file holds the exact SQL or PromQL with its raw output and a UTC timestamp.
+
+Helpers: `chq.sh <file> < sql` (production ClickHouse, readonly); `pq.sh <file> '<promql>' [time]` (production Prometheus on localhost:19171).
+
+| File | What it shows |
+|---|---|
+| `01-cursor-and-capped.txt` | the durable cursor row (lane, slot, launches done, pages, credits, `done`) and the open capped launches |
+| `02-schemas.txt` | engines, partition and sort keys of `pulse.transfers`, `creates`, `mint_daily`, `graduations` and the cursor tables; the `pulse.transfers` partition count (902) |
+| `03-daily-per-arm.txt` | **the cost table:** calls, GB, rows, rows per call and results per arm per day, 10-06 → 10-12 |
+| `04-sample-landed-sql.txt`, `landed-sample.sql` | the newest landed checks, with cost; one full statement |
+| `05-explain-current-vs-bounded.txt` | EXPLAIN ESTIMATE of that statement as it runs vs bounded by `block_time` (1,932 → 8 parts, 30.3 M → 260 K rows) |
+| `06-equivalence-run.txt` | **both run for real:** same 562 rows, same hash; 1.50 GiB / 753 ms vs 16 MiB / 14 ms |
+| `07-progress-and-eta.txt` | launch positions in the window behind and ahead of the cursor |
+| `08-prom-series.txt`, `08-prom.txt` | backfill metrics: durable slot over time, 7-day events (`rewalk` 0), credits, rows and launches per day, pages per hour |
+| `09-trade-filter-explain.txt`, `filter-sample.sql` | the trade filter before and after issue 4's `mint_daily` re-layout (7.9 M → 186 K rows per call at 12:23Z on 10-12) |
+| `30-code-references.txt` | the lines of `transfers_backfill.rs` cited in the issue file |

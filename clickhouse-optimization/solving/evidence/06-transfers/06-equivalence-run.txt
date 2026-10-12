@@ -1,0 +1,27 @@
+-- run 2026-10-12T12:47:48Z prod clickhouse-0 --readonly 1
+SELECT 'current' v, count() n, groupBitXor(cityHash64(mint, slot, signature, event_index)) h, min(block_time), max(block_time) FROM (SELECT mint, slot, signature, event_index, block_time FROM pulse.transfers WHERE mint IN ['8rzRDpTqXkKGqgQ3b31GJBPvRKE4e7u4bXnkptQiPUNm','HNBajJiv4ng4CpFhJycqzMaccPeKoBCFismcLLCGDPxk','EuqLyYHDETMckV7geiWyuGVyhZjMJxbo6TDyexHbpump','GTUANm4taz2q4rkyFj76BaqZ9AVgXPNzeS2rMEY7pump','BUhzN5dmvPQ59iqfsxLvvbf11AD1LhqjzaKFDXMnhmHd','3q6YEVCrPADcErUjE8yjf88WAxwcxBfVP1g6DWy2HBXF','EhnwPey23Rn9HyNfaRUrAJn8VPqBcBhwgsBLx9DcTtTx','HsMaMGk1o8xHWiQsFtyortfxsj3qD2Btsquthg5ocDET','2YUoAyksVh15TV9aqRAXxKMSToUKwDnz9uSRNocBKrKz'] AND slot >= toUInt64(449192308) AND slot <= toUInt64(449217373));
+SELECT 'bounded' v, count() n, groupBitXor(cityHash64(mint, slot, signature, event_index)) h, min(block_time), max(block_time) FROM (SELECT mint, slot, signature, event_index, block_time FROM pulse.transfers WHERE mint IN ['8rzRDpTqXkKGqgQ3b31GJBPvRKE4e7u4bXnkptQiPUNm','HNBajJiv4ng4CpFhJycqzMaccPeKoBCFismcLLCGDPxk','EuqLyYHDETMckV7geiWyuGVyhZjMJxbo6TDyexHbpump','GTUANm4taz2q4rkyFj76BaqZ9AVgXPNzeS2rMEY7pump','BUhzN5dmvPQ59iqfsxLvvbf11AD1LhqjzaKFDXMnhmHd','3q6YEVCrPADcErUjE8yjf88WAxwcxBfVP1g6DWy2HBXF','EhnwPey23Rn9HyNfaRUrAJn8VPqBcBhwgsBLx9DcTtTx','HsMaMGk1o8xHWiQsFtyortfxsj3qD2Btsquthg5ocDET','2YUoAyksVh15TV9aqRAXxKMSToUKwDnz9uSRNocBKrKz'] AND slot >= toUInt64(449192308) AND slot <= toUInt64(449217373) AND block_time >= toDateTime64('2026-09-21 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-23 00:00:00',3,'UTC'));
+SELECT query_duration_ms, read_rows, formatReadableSize(read_bytes) FROM system.query_log WHERE event_time > now() - 120 AND type='QueryFinish' AND query LIKE '%groupBitXor(cityHash64(mint, slot%' AND query NOT LIKE '%query_log%' ORDER BY event_time
+-- output:
+   ┌─v───────┬───n─┬───────────────────h─┬─────────min(block_time)─┬─────────max(block_time)─┐
+1. │ current │ 562 │ 2980746505945258020 │ 2026-09-21 22:39:29.000 │ 2026-09-22 00:30:47.000 │
+   └─────────┴─────┴─────────────────────┴─────────────────────────┴─────────────────────────┘
+   ┌─v───────┬───n─┬───────────────────h─┬─────────min(block_time)─┬─────────max(block_time)─┐
+1. │ bounded │ 562 │ 2980746505945258020 │ 2026-09-21 22:39:29.000 │ 2026-09-22 00:30:47.000 │
+   └─────────┴─────┴─────────────────────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-12T12:47:58Z prod clickhouse-0 --readonly 1
+SYSTEM FLUSH LOGS
+-- output:
+Received exception from server (version 24.8.14):
+Code: 164. DB::Exception: Received from localhost:9000. DB::Exception: trenchers: Cannot execute query in readonly mode. (READONLY)
+(query: SYSTEM FLUSH LOGS)
+command terminated with exit code 164
+-- run 2026-10-12T12:48:00Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_duration_ms, read_rows, formatReadableSize(read_bytes) rb, if(query LIKE '%block_time >= toDateTime64%','bounded','current') v FROM system.query_log WHERE event_date=today() AND event_time > now() - 600 AND type='QueryFinish' AND query LIKE '%groupBitXor(cityHash64(mint, slot%' AND query NOT LIKE '%system.query_log%' ORDER BY event_time
+-- output:
+   ┌──────────event_time─┬─query_duration_ms─┬─read_rows─┬─rb────────┬─v───────┐
+1. │ 2026-10-12 12:47:51 │               753 │  30303343 │ 1.50 GiB  │ current │
+2. │ 2026-10-12 12:47:51 │                14 │    260172 │ 16.12 MiB │ bounded │
+   └─────────────────────┴───────────────────┴───────────┴───────────┴─────────┘
+

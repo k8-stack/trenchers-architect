@@ -1,0 +1,24 @@
+-- run 2026-10-12T12:46:41Z prod clickhouse-0 --readonly 1
+SELECT database, name, engine, partition_key, sorting_key, primary_key, total_rows, formatReadableSize(total_bytes) size FROM system.tables WHERE database='pulse' AND name IN ('transfers','transfers_backfill_cursor','transfers_backfill_capped','creates','mint_daily','graduations');
+SELECT partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) b FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY partition ORDER BY partition DESC LIMIT 5;
+SELECT count() partitions, min(partition), max(partition), sum(rows) FROM (SELECT partition, sum(rows) rows FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY partition)
+-- output:
+   ┌─database─┬─name──────────────────────┬─engine───────────────┬─partition_key──────────┬─sorting_key────────────────────────┬─primary_key────────────────────────┬─total_rows─┬─size───────┐
+1. │ pulse    │ creates                   │ ReplacingMergeTree   │ tuple()                │ mint                               │ mint                               │    4829450 │ 1.37 GiB   │
+2. │ pulse    │ graduations               │ ReplacingMergeTree   │ tuple()                │ mint                               │ mint                               │     393925 │ 56.22 MiB  │
+3. │ pulse    │ mint_daily                │ AggregatingMergeTree │                        │ mint, day                          │ mint, day                          │    7341591 │ 1.88 GiB   │
+4. │ pulse    │ transfers                 │ ReplacingMergeTree   │ toYYYYMMDD(block_time) │ mint, slot, signature, event_index │ mint, slot, signature, event_index │  458578566 │ 44.94 GiB  │
+5. │ pulse    │ transfers_backfill_capped │ ReplacingMergeTree   │                        │ lane, mint                         │ lane, mint                         │      11244 │ 843.55 KiB │
+6. │ pulse    │ transfers_backfill_cursor │ ReplacingMergeTree   │                        │ lane                               │ lane                               │          1 │ 1.05 KiB   │
+   └──────────┴───────────────────────────┴──────────────────────┴────────────────────────┴────────────────────────────────────┴────────────────────────────────────┴────────────┴────────────┘
+   ┌─partition─┬─parts─┬────rows─┬─b──────────┐
+1. │ 20261012  │    10 │ 2643676 │ 215.25 MiB │
+2. │ 20261011  │    12 │ 5521182 │ 457.18 MiB │
+3. │ 20261010  │    12 │ 6008846 │ 587.08 MiB │
+4. │ 20261009  │     8 │ 5055173 │ 438.71 MiB │
+5. │ 20261008  │     7 │ 5973583 │ 536.99 MiB │
+   └───────────┴───────┴─────────┴────────────┘
+   ┌─partitions─┬─min(partition)─┬─max(partition)─┬─sum(rows)─┐
+1. │        902 │ 20240129       │ 20261012       │ 458578566 │
+   └────────────┴────────────────┴────────────────┴───────────┘
+

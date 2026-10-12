@@ -1,0 +1,11 @@
+-- run 2026-10-12T12:47:35Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['8rzRDpTqXkKGqgQ3b31GJBPvRKE4e7u4bXnkptQiPUNm','HNBajJiv4ng4CpFhJycqzMaccPeKoBCFismcLLCGDPxk','EuqLyYHDETMckV7geiWyuGVyhZjMJxbo6TDyexHbpump','GTUANm4taz2q4rkyFj76BaqZ9AVgXPNzeS2rMEY7pump','BUhzN5dmvPQ59iqfsxLvvbf11AD1LhqjzaKFDXMnhmHd','3q6YEVCrPADcErUjE8yjf88WAxwcxBfVP1g6DWy2HBXF','EhnwPey23Rn9HyNfaRUrAJn8VPqBcBhwgsBLx9DcTtTx','HsMaMGk1o8xHWiQsFtyortfxsj3qD2Btsquthg5ocDET','2YUoAyksVh15TV9aqRAXxKMSToUKwDnz9uSRNocBKrKz'] AND slot >= toUInt64(449192308) AND slot <= toUInt64(449217373);
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['8rzRDpTqXkKGqgQ3b31GJBPvRKE4e7u4bXnkptQiPUNm','HNBajJiv4ng4CpFhJycqzMaccPeKoBCFismcLLCGDPxk','EuqLyYHDETMckV7geiWyuGVyhZjMJxbo6TDyexHbpump','GTUANm4taz2q4rkyFj76BaqZ9AVgXPNzeS2rMEY7pump','BUhzN5dmvPQ59iqfsxLvvbf11AD1LhqjzaKFDXMnhmHd','3q6YEVCrPADcErUjE8yjf88WAxwcxBfVP1g6DWy2HBXF','EhnwPey23Rn9HyNfaRUrAJn8VPqBcBhwgsBLx9DcTtTx','HsMaMGk1o8xHWiQsFtyortfxsj3qD2Btsquthg5ocDET','2YUoAyksVh15TV9aqRAXxKMSToUKwDnz9uSRNocBKrKz'] AND slot >= toUInt64(449192308) AND slot <= toUInt64(449217373) AND block_time >= toDateTime64('2026-09-21 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-23 00:00:00',3,'UTC');
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │  1932 │ 30302906 │  4521 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+   ┌─database─┬─table─────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ transfers │     8 │ 260172 │    33 │
+   └──────────┴───────────┴───────┴────────┴───────┘
+
