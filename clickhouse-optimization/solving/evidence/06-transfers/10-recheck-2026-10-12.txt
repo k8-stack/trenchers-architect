@@ -1,0 +1,88 @@
+-- run 2026-10-12T12:57:03Z prod clickhouse-0 --readonly 1
+SELECT lane, cursor_slot, cursor_mint, mints_done, pages, credits, done, updated_at FROM pulse.transfers_backfill_cursor FINAL ORDER BY updated_at DESC
+-- output:
+   ┌─lane──────────────────────────────────────────┬─cursor_slot─┬─cursor_mint──────────────────────────────────┬─mints_done─┬───pages─┬──credits─┬─done─┬──────────────updated_at─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │   449182520 │ CmXV2pGLkoQhgg1fQDkTbjEVRRkK6xoHm3fe8uaG1iqW │     278924 │ 1682823 │ 16828230 │    0 │ 2026-10-12 12:56:20.097 │
+   └───────────────────────────────────────────────┴─────────────┴──────────────────────────────────────────────┴────────────┴─────────┴──────────┴──────┴─────────────────────────┘
+
+-- run 2026-10-12T12:57:05Z prod clickhouse-0 --readonly 1
+SELECT lane, done, count() mints, min(updated_at), max(updated_at) FROM pulse.transfers_backfill_capped FINAL GROUP BY lane, done ORDER BY lane, done
+-- output:
+   ┌─lane──────────────────────────────────────────┬─done─┬─mints─┬─────────min(updated_at)─┬─────────max(updated_at)─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │    0 │ 11239 │ 2026-09-30 14:07:11.891 │ 2026-10-12 12:55:46.967 │
+   └───────────────────────────────────────────────┴──────┴───────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-12T12:57:07Z prod clickhouse-0 --readonly 1
+SELECT count() calls, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_per_call, round(quantile(0.5)(read_rows)/1e6,2) p50_Mrows, sum(result_rows) res, countIf(type='ExceptionWhileProcessing') exc, min(event_time), max(event_time) FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%'
+-- output:
+   ┌─calls─┬─────GB─┬─Mrows_per_call─┬─p50_Mrows─┬────res─┬─exc─┬─────min(event_time)─┬─────max(event_time)─┐
+1. │  1312 │ 2374.4 │          34.15 │     29.72 │ 599694 │   0 │ 2026-10-11 12:57:21 │ 2026-10-12 12:56:20 │
+   └───────┴────────┴────────────────┴───────────┴────────┴─────┴─────────────────────┴─────────────────────┘
+
+-- promql 2026-10-12T12:57:18Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[7d]))
+event=cursor_write_failed 0
+event=late_create 0
+event=rewalk 0
+event=worklist_read 32.02448643903716
+event=worklist_reread 7.0016816044727666
+
+-- promql 2026-10-12T12:57:19Z: st_indexer_transfers_backfill_done{namespace="trenchers"}
+ 0
+
+-- promql 2026-10-12T12:57:19Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+ 449182520
+
+-- promql 2026-10-12T12:57:20Z: st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}
+ 8
+
+-- promql 2026-10-12T12:57:20Z: st_indexer_transfers_backfill_held{namespace="trenchers"}
+ 0
+
+-- run 2026-10-12T12:57:31Z prod clickhouse-0 --readonly 1
+SELECT event_time, read_rows, formatReadableSize(read_bytes) rb, result_rows, length(query) qlen, length(query)-length(replaceAll(query,'''',''))  quotes FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%' ORDER BY qlen DESC LIMIT 3
+-- output:
+   ┌──────────event_time─┬─read_rows─┬─rb───────┬─result_rows─┬─qlen─┬─quotes─┐
+1. │ 2026-10-12 00:31:21 │  67168599 │ 3.31 GiB │        1004 │ 2616 │    104 │
+2. │ 2026-10-12 00:21:31 │  71206448 │ 3.51 GiB │        1451 │ 2613 │    104 │
+3. │ 2026-10-12 00:20:22 │  70704479 │ 3.48 GiB │          16 │ 2519 │    100 │
+   └─────────────────────┴───────────┴──────────┴─────────────┴──────┴────────┘
+
+-- run 2026-10-12T12:57:41Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['2Pcfx4bADEdaCzTK2nKm6iMGJMb7YynKf2dftUzUzeJt','ED2fH3NgD4P9YNwxM8K365HH1rswwFvnBsqy2Nexpump','5fkAwDM6UKtodAifU3HgPkCK1VGqC8ppHzr6gbggYAZg','CHiVbH2MRuZoNNF2TirdaypbdYchfYhzU9ksaWeypump','78FA8DMjgrPXUJmRiTzoNdkjRWqFRHCVSps2GRSYDa1V','GSSAMVBL6h7zyw1DSQVhvoYmRD3R8nJxLBiRT2KqjF58','EJ7pi9gPzVz8W7AB6W2fuRmurU3HvDJBoHcYsUJQzYLH','87gXrMyw1qF5k5banUAP7BoCTBGTTiSCbLUz4gsWvXMv','JAkpyrkcJAvKs1j6wXUtJcQ2uiGphPPfXevV2wb3AUTH','Bc81PpN91iVAMFpFCfEgVDU5CaFKhwn87JCaFo1bKLam','ELxzeRrMZ4aG8BBf49tfKkWixQrrNYSHjGLKiFCtqrFi','2U9p1vYFT7RrmHvSUiWAbmbAAXdaaJy6YVZmjujgH8pi','C784bBX2tHN2rbgHYRS9nMAwjFqd6SHmBPSPERVnHKv5','Ca18gsF597cffA72gEHHpiRekmEDFZrwgoMwCCUymbbE','AUkqs2VF5oB7jQWztmRE2RUKhzngbXZcGRs8SPY313p9','gwd33uxUEzkTX3jpQfPX2qdvkjaLVh4EPdoppfZVe91','DWgUdYDPXV1bDv2k4LdHdpaYbkUmhrQw6SKBo1Aqpump','GKmWEFXU65QqqgBsb9MYfF87ryYGYyP6rAHqFhC7pump','Hb5r4WJEsRU5dR7XMCzW4jrwFR1DfpYjK5ABBeLTC1NT','2X3eb3SLBCbCntKCRbSHkeZoUf9SsMJcjZBmUbTEmyMe','8CiVGBPQvNJJvBZnBTvKbEkn6EU2ZAoZ1JWT6wDRRg1e','HZ5BRtN79aspx2o3KzgAQaSTpqGcnuBGkHifgzEfpump','Go8KDvukbiJreiyGh7Vjpd7WHJCu14TipERDUQ1rpump','FgU8hVMmCss3biVXvmsgBiDNdYLaDHtEcXXMcCSVpump','4QRiEmjgMPbPDbHgXR7BSxVtTiEZEraRDAk1LTdrpump','91ySaDP6WtgSfn2769VDgCVDSk2NuRHCRKBqWXv7qEKW','Hnnvm4t1nxe5jYoqhoR9Umhimo2YTEZmycBk1U4rc474','6mDv7DySzonkyxPPHgmijHogaKpiqtjhxkxLDGkMpump','B7BiHxkefF7vMTZ4ysbzCy9FuueURHCAVLii3Bkj1C2Z','FKzS4oAX9Qbf7ndmc7s2HPP6RQt83xXSRpzjkoQJKrak','EUZbWz8Dh6mbX1b9qst73QMVcUeFeexouPaunwCxwVpW','8huL16SNrTh5Q1KGcKHGvx2M2De8dbDgxLqrELaQKekX','DAZhziURx1aMFdTUsNVS49ghFKT9dBzsnQ1v9AmpF5rt','DbrBmNHwzGussgC4xVCVzrMJK3ATeDrnCPVM23dHMgMp','FfRCJDiPt7w6kZfuJxGQPR1a9GqgoufEuv2Hup7XLH3G','HX7jTYvuVivpZ8oHYE5fxKBd78azactbk7E4hFnZ2wR9','52hi49wh3GpAfCUrCXZW6koTTjCH1ZeEAmpSRUowhTt6','yaowgveTpTqPvJyguFNwqwJsfWf2LfXPxTCJzH3Z7bg','BUjFuMTYZQX9tyewRopYHnMm8N9DN1EjeK6gz8sMsUyp','4gPjj4Thv55UBJP8C1QfifhWHJkQUN4kxLX9aCSSpump','7HCXaAvnsu8faKdbcEPeGiDCveX9qhPSNpovFZgPH7zn','AxqFTafQc7vmjk6E18U9Qh8uP6YaEDMgtHzgNRNb1ack','D8CkN66KUVaR15PtxLUKYndvPu1TXBKDSkmYGPqkpump','32mZfywmvXzRffeaPWWKRDA1Fcy5RST9YTiqNBkhpump','38w1X6yExFDt55uUGTNYm9czXWXK8nSNdXcuE2Y4KL4u','99pRP8dotn1qmNxPDnnTHgHAcAHcDA91RgGUTRtUYQgp','8w9wj1M6Ki9rsAermcvkRYwtfBhzHvKDPs9BXD7JdVWj','Fqzf5dyf5dFLf3jo7j6DA3kwSWLVzX8URWBDdSompump','4aLsZjSc14wy6NecHxGsQgYn1vZitzWGawJqaa1meG7M','AtguuAs9sUEFLsuHGBENfsLZSjm49omHgaH6PugFpump','FryZgkLvLcZ1xwRNyiEHWzxftGRLPaNbER5AJnhezPx3','2g4vQEkrPVFVAzaJHtPVuKygLuwLnscAhdmspgE8Qpr4'] AND slot >= toUInt64(449180389) AND slot <= toUInt64(449200139)
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │  1943 │ 67212468 │  9146 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-12T12:57:43Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['2Pcfx4bADEdaCzTK2nKm6iMGJMb7YynKf2dftUzUzeJt','ED2fH3NgD4P9YNwxM8K365HH1rswwFvnBsqy2Nexpump','5fkAwDM6UKtodAifU3HgPkCK1VGqC8ppHzr6gbggYAZg','CHiVbH2MRuZoNNF2TirdaypbdYchfYhzU9ksaWeypump','78FA8DMjgrPXUJmRiTzoNdkjRWqFRHCVSps2GRSYDa1V','GSSAMVBL6h7zyw1DSQVhvoYmRD3R8nJxLBiRT2KqjF58','EJ7pi9gPzVz8W7AB6W2fuRmurU3HvDJBoHcYsUJQzYLH','87gXrMyw1qF5k5banUAP7BoCTBGTTiSCbLUz4gsWvXMv','JAkpyrkcJAvKs1j6wXUtJcQ2uiGphPPfXevV2wb3AUTH','Bc81PpN91iVAMFpFCfEgVDU5CaFKhwn87JCaFo1bKLam','ELxzeRrMZ4aG8BBf49tfKkWixQrrNYSHjGLKiFCtqrFi','2U9p1vYFT7RrmHvSUiWAbmbAAXdaaJy6YVZmjujgH8pi','C784bBX2tHN2rbgHYRS9nMAwjFqd6SHmBPSPERVnHKv5','Ca18gsF597cffA72gEHHpiRekmEDFZrwgoMwCCUymbbE','AUkqs2VF5oB7jQWztmRE2RUKhzngbXZcGRs8SPY313p9','gwd33uxUEzkTX3jpQfPX2qdvkjaLVh4EPdoppfZVe91','DWgUdYDPXV1bDv2k4LdHdpaYbkUmhrQw6SKBo1Aqpump','GKmWEFXU65QqqgBsb9MYfF87ryYGYyP6rAHqFhC7pump','Hb5r4WJEsRU5dR7XMCzW4jrwFR1DfpYjK5ABBeLTC1NT','2X3eb3SLBCbCntKCRbSHkeZoUf9SsMJcjZBmUbTEmyMe','8CiVGBPQvNJJvBZnBTvKbEkn6EU2ZAoZ1JWT6wDRRg1e','HZ5BRtN79aspx2o3KzgAQaSTpqGcnuBGkHifgzEfpump','Go8KDvukbiJreiyGh7Vjpd7WHJCu14TipERDUQ1rpump','FgU8hVMmCss3biVXvmsgBiDNdYLaDHtEcXXMcCSVpump','4QRiEmjgMPbPDbHgXR7BSxVtTiEZEraRDAk1LTdrpump','91ySaDP6WtgSfn2769VDgCVDSk2NuRHCRKBqWXv7qEKW','Hnnvm4t1nxe5jYoqhoR9Umhimo2YTEZmycBk1U4rc474','6mDv7DySzonkyxPPHgmijHogaKpiqtjhxkxLDGkMpump','B7BiHxkefF7vMTZ4ysbzCy9FuueURHCAVLii3Bkj1C2Z','FKzS4oAX9Qbf7ndmc7s2HPP6RQt83xXSRpzjkoQJKrak','EUZbWz8Dh6mbX1b9qst73QMVcUeFeexouPaunwCxwVpW','8huL16SNrTh5Q1KGcKHGvx2M2De8dbDgxLqrELaQKekX','DAZhziURx1aMFdTUsNVS49ghFKT9dBzsnQ1v9AmpF5rt','DbrBmNHwzGussgC4xVCVzrMJK3ATeDrnCPVM23dHMgMp','FfRCJDiPt7w6kZfuJxGQPR1a9GqgoufEuv2Hup7XLH3G','HX7jTYvuVivpZ8oHYE5fxKBd78azactbk7E4hFnZ2wR9','52hi49wh3GpAfCUrCXZW6koTTjCH1ZeEAmpSRUowhTt6','yaowgveTpTqPvJyguFNwqwJsfWf2LfXPxTCJzH3Z7bg','BUjFuMTYZQX9tyewRopYHnMm8N9DN1EjeK6gz8sMsUyp','4gPjj4Thv55UBJP8C1QfifhWHJkQUN4kxLX9aCSSpump','7HCXaAvnsu8faKdbcEPeGiDCveX9qhPSNpovFZgPH7zn','AxqFTafQc7vmjk6E18U9Qh8uP6YaEDMgtHzgNRNb1ack','D8CkN66KUVaR15PtxLUKYndvPu1TXBKDSkmYGPqkpump','32mZfywmvXzRffeaPWWKRDA1Fcy5RST9YTiqNBkhpump','38w1X6yExFDt55uUGTNYm9czXWXK8nSNdXcuE2Y4KL4u','99pRP8dotn1qmNxPDnnTHgHAcAHcDA91RgGUTRtUYQgp','8w9wj1M6Ki9rsAermcvkRYwtfBhzHvKDPs9BXD7JdVWj','Fqzf5dyf5dFLf3jo7j6DA3kwSWLVzX8URWBDdSompump','4aLsZjSc14wy6NecHxGsQgYn1vZitzWGawJqaa1meG7M','AtguuAs9sUEFLsuHGBENfsLZSjm49omHgaH6PugFpump','FryZgkLvLcZ1xwRNyiEHWzxftGRLPaNbER5AJnhezPx3','2g4vQEkrPVFVAzaJHtPVuKygLuwLnscAhdmspgE8Qpr4'] AND slot >= toUInt64(449180389) AND slot <= toUInt64(449200139) AND block_time >= toDateTime64('2026-09-20 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-23 00:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table─────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ transfers │    13 │ 751717 │    99 │
+   └──────────┴───────────┴───────┴────────┴───────┘
+
+-- run 2026-10-12T12:57:58Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.transfers WHERE mint IN ['2Pcfx4bADEdaCzTK2nKm6iMGJMb7YynKf2dftUzUzeJt','ED2fH3NgD4P9YNwxM8K365HH1rswwFvnBsqy2Nexpump','5fkAwDM6UKtodAifU3HgPkCK1VGqC8ppHzr6gbggYAZg','CHiVbH2MRuZoNNF2TirdaypbdYchfYhzU9ksaWeypump','78FA8DMjgrPXUJmRiTzoNdkjRWqFRHCVSps2GRSYDa1V','GSSAMVBL6h7zyw1DSQVhvoYmRD3R8nJxLBiRT2KqjF58','EJ7pi9gPzVz8W7AB6W2fuRmurU3HvDJBoHcYsUJQzYLH','87gXrMyw1qF5k5banUAP7BoCTBGTTiSCbLUz4gsWvXMv','JAkpyrkcJAvKs1j6wXUtJcQ2uiGphPPfXevV2wb3AUTH','Bc81PpN91iVAMFpFCfEgVDU5CaFKhwn87JCaFo1bKLam','ELxzeRrMZ4aG8BBf49tfKkWixQrrNYSHjGLKiFCtqrFi','2U9p1vYFT7RrmHvSUiWAbmbAAXdaaJy6YVZmjujgH8pi','C784bBX2tHN2rbgHYRS9nMAwjFqd6SHmBPSPERVnHKv5','Ca18gsF597cffA72gEHHpiRekmEDFZrwgoMwCCUymbbE','AUkqs2VF5oB7jQWztmRE2RUKhzngbXZcGRs8SPY313p9','gwd33uxUEzkTX3jpQfPX2qdvkjaLVh4EPdoppfZVe91','DWgUdYDPXV1bDv2k4LdHdpaYbkUmhrQw6SKBo1Aqpump','GKmWEFXU65QqqgBsb9MYfF87ryYGYyP6rAHqFhC7pump','Hb5r4WJEsRU5dR7XMCzW4jrwFR1DfpYjK5ABBeLTC1NT','2X3eb3SLBCbCntKCRbSHkeZoUf9SsMJcjZBmUbTEmyMe','8CiVGBPQvNJJvBZnBTvKbEkn6EU2ZAoZ1JWT6wDRRg1e','HZ5BRtN79aspx2o3KzgAQaSTpqGcnuBGkHifgzEfpump','Go8KDvukbiJreiyGh7Vjpd7WHJCu14TipERDUQ1rpump','FgU8hVMmCss3biVXvmsgBiDNdYLaDHtEcXXMcCSVpump','4QRiEmjgMPbPDbHgXR7BSxVtTiEZEraRDAk1LTdrpump','91ySaDP6WtgSfn2769VDgCVDSk2NuRHCRKBqWXv7qEKW','Hnnvm4t1nxe5jYoqhoR9Umhimo2YTEZmycBk1U4rc474','6mDv7DySzonkyxPPHgmijHogaKpiqtjhxkxLDGkMpump','B7BiHxkefF7vMTZ4ysbzCy9FuueURHCAVLii3Bkj1C2Z','FKzS4oAX9Qbf7ndmc7s2HPP6RQt83xXSRpzjkoQJKrak','EUZbWz8Dh6mbX1b9qst73QMVcUeFeexouPaunwCxwVpW','8huL16SNrTh5Q1KGcKHGvx2M2De8dbDgxLqrELaQKekX','DAZhziURx1aMFdTUsNVS49ghFKT9dBzsnQ1v9AmpF5rt','DbrBmNHwzGussgC4xVCVzrMJK3ATeDrnCPVM23dHMgMp','FfRCJDiPt7w6kZfuJxGQPR1a9GqgoufEuv2Hup7XLH3G','HX7jTYvuVivpZ8oHYE5fxKBd78azactbk7E4hFnZ2wR9','52hi49wh3GpAfCUrCXZW6koTTjCH1ZeEAmpSRUowhTt6','yaowgveTpTqPvJyguFNwqwJsfWf2LfXPxTCJzH3Z7bg','BUjFuMTYZQX9tyewRopYHnMm8N9DN1EjeK6gz8sMsUyp','4gPjj4Thv55UBJP8C1QfifhWHJkQUN4kxLX9aCSSpump','7HCXaAvnsu8faKdbcEPeGiDCveX9qhPSNpovFZgPH7zn','AxqFTafQc7vmjk6E18U9Qh8uP6YaEDMgtHzgNRNb1ack','D8CkN66KUVaR15PtxLUKYndvPu1TXBKDSkmYGPqkpump','32mZfywmvXzRffeaPWWKRDA1Fcy5RST9YTiqNBkhpump','38w1X6yExFDt55uUGTNYm9czXWXK8nSNdXcuE2Y4KL4u','99pRP8dotn1qmNxPDnnTHgHAcAHcDA91RgGUTRtUYQgp','8w9wj1M6Ki9rsAermcvkRYwtfBhzHvKDPs9BXD7JdVWj','Fqzf5dyf5dFLf3jo7j6DA3kwSWLVzX8URWBDdSompump','4aLsZjSc14wy6NecHxGsQgYn1vZitzWGawJqaa1meG7M','AtguuAs9sUEFLsuHGBENfsLZSjm49omHgaH6PugFpump','FryZgkLvLcZ1xwRNyiEHWzxftGRLPaNbER5AJnhezPx3','2g4vQEkrPVFVAzaJHtPVuKygLuwLnscAhdmspgE8Qpr4'] AND block_time >= toDateTime64('2026-08-24 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-29 00:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │   960 │ 19114100 │  2508 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-12T12:58:06Z prod clickhouse-0 --readonly 1
+SELECT count() keys, countIf(np > 1) keys_in_2plus_partitions, countIf(nbt > 1) keys_with_2plus_block_times, sum(c) rows FROM (SELECT mint, slot, signature, event_index, uniqExact(toYYYYMMDD(block_time)) np, uniqExact(block_time) nbt, count() c FROM pulse.transfers WHERE mint IN ['2Pcfx4bADEdaCzTK2nKm6iMGJMb7YynKf2dftUzUzeJt','ED2fH3NgD4P9YNwxM8K365HH1rswwFvnBsqy2Nexpump','5fkAwDM6UKtodAifU3HgPkCK1VGqC8ppHzr6gbggYAZg','CHiVbH2MRuZoNNF2TirdaypbdYchfYhzU9ksaWeypump','78FA8DMjgrPXUJmRiTzoNdkjRWqFRHCVSps2GRSYDa1V','GSSAMVBL6h7zyw1DSQVhvoYmRD3R8nJxLBiRT2KqjF58','EJ7pi9gPzVz8W7AB6W2fuRmurU3HvDJBoHcYsUJQzYLH','87gXrMyw1qF5k5banUAP7BoCTBGTTiSCbLUz4gsWvXMv','JAkpyrkcJAvKs1j6wXUtJcQ2uiGphPPfXevV2wb3AUTH','Bc81PpN91iVAMFpFCfEgVDU5CaFKhwn87JCaFo1bKLam','ELxzeRrMZ4aG8BBf49tfKkWixQrrNYSHjGLKiFCtqrFi','2U9p1vYFT7RrmHvSUiWAbmbAAXdaaJy6YVZmjujgH8pi','C784bBX2tHN2rbgHYRS9nMAwjFqd6SHmBPSPERVnHKv5','Ca18gsF597cffA72gEHHpiRekmEDFZrwgoMwCCUymbbE','AUkqs2VF5oB7jQWztmRE2RUKhzngbXZcGRs8SPY313p9','gwd33uxUEzkTX3jpQfPX2qdvkjaLVh4EPdoppfZVe91','DWgUdYDPXV1bDv2k4LdHdpaYbkUmhrQw6SKBo1Aqpump','GKmWEFXU65QqqgBsb9MYfF87ryYGYyP6rAHqFhC7pump','Hb5r4WJEsRU5dR7XMCzW4jrwFR1DfpYjK5ABBeLTC1NT','2X3eb3SLBCbCntKCRbSHkeZoUf9SsMJcjZBmUbTEmyMe','8CiVGBPQvNJJvBZnBTvKbEkn6EU2ZAoZ1JWT6wDRRg1e','HZ5BRtN79aspx2o3KzgAQaSTpqGcnuBGkHifgzEfpump','Go8KDvukbiJreiyGh7Vjpd7WHJCu14TipERDUQ1rpump','FgU8hVMmCss3biVXvmsgBiDNdYLaDHtEcXXMcCSVpump','4QRiEmjgMPbPDbHgXR7BSxVtTiEZEraRDAk1LTdrpump','91ySaDP6WtgSfn2769VDgCVDSk2NuRHCRKBqWXv7qEKW','Hnnvm4t1nxe5jYoqhoR9Umhimo2YTEZmycBk1U4rc474','6mDv7DySzonkyxPPHgmijHogaKpiqtjhxkxLDGkMpump','B7BiHxkefF7vMTZ4ysbzCy9FuueURHCAVLii3Bkj1C2Z','FKzS4oAX9Qbf7ndmc7s2HPP6RQt83xXSRpzjkoQJKrak','EUZbWz8Dh6mbX1b9qst73QMVcUeFeexouPaunwCxwVpW','8huL16SNrTh5Q1KGcKHGvx2M2De8dbDgxLqrELaQKekX','DAZhziURx1aMFdTUsNVS49ghFKT9dBzsnQ1v9AmpF5rt','DbrBmNHwzGussgC4xVCVzrMJK3ATeDrnCPVM23dHMgMp','FfRCJDiPt7w6kZfuJxGQPR1a9GqgoufEuv2Hup7XLH3G','HX7jTYvuVivpZ8oHYE5fxKBd78azactbk7E4hFnZ2wR9','52hi49wh3GpAfCUrCXZW6koTTjCH1ZeEAmpSRUowhTt6','yaowgveTpTqPvJyguFNwqwJsfWf2LfXPxTCJzH3Z7bg','BUjFuMTYZQX9tyewRopYHnMm8N9DN1EjeK6gz8sMsUyp','4gPjj4Thv55UBJP8C1QfifhWHJkQUN4kxLX9aCSSpump','7HCXaAvnsu8faKdbcEPeGiDCveX9qhPSNpovFZgPH7zn','AxqFTafQc7vmjk6E18U9Qh8uP6YaEDMgtHzgNRNb1ack','D8CkN66KUVaR15PtxLUKYndvPu1TXBKDSkmYGPqkpump','32mZfywmvXzRffeaPWWKRDA1Fcy5RST9YTiqNBkhpump','38w1X6yExFDt55uUGTNYm9czXWXK8nSNdXcuE2Y4KL4u','99pRP8dotn1qmNxPDnnTHgHAcAHcDA91RgGUTRtUYQgp','8w9wj1M6Ki9rsAermcvkRYwtfBhzHvKDPs9BXD7JdVWj','Fqzf5dyf5dFLf3jo7j6DA3kwSWLVzX8URWBDdSompump','4aLsZjSc14wy6NecHxGsQgYn1vZitzWGawJqaa1meG7M','AtguuAs9sUEFLsuHGBENfsLZSjm49omHgaH6PugFpump','FryZgkLvLcZ1xwRNyiEHWzxftGRLPaNbER5AJnhezPx3','2g4vQEkrPVFVAzaJHtPVuKygLuwLnscAhdmspgE8Qpr4'] AND block_time >= toDateTime64('2026-08-24 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-29 00:00:00',3,'UTC') GROUP BY mint, slot, signature, event_index)
+-- output:
+   ┌─keys─┬─keys_in_2plus_partitions─┬─keys_with_2plus_block_times─┬─rows─┐
+1. │ 1014 │                        0 │                           0 │ 1014 │
+   └──────┴──────────────────────────┴─────────────────────────────┴──────┘
+
+-- run 2026-10-12T12:58:08Z prod clickhouse-0 --readonly 1
+SELECT read_rows, formatReadableSize(read_bytes), query_duration_ms FROM system.query_log WHERE event_date=today() AND event_time > now()-120 AND type='QueryFinish' AND query LIKE '%keys_in_2plus_partitions%' AND query NOT LIKE '%query_log%'
+-- output:
+
+-- run 2026-10-12T12:58:15Z prod clickhouse-0 --readonly 1
+SELECT event_time, read_rows, formatReadableSize(read_bytes), query_duration_ms FROM system.query_log WHERE event_date=today() AND event_time > now()-600 AND type='QueryFinish' AND query LIKE '%keys_in_2plus_partitions%' AND query NOT LIKE '%query_log%'
+-- output:
+   ┌──────────event_time─┬─read_rows─┬─formatReadableSize(read_bytes)─┬─query_duration_ms─┐
+1. │ 2026-10-12 12:58:08 │  19114100 │ 969.36 MiB                     │               336 │
+   └─────────────────────┴───────────┴────────────────────────────────┴───────────────────┘
+

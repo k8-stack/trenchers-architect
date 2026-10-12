@@ -12,7 +12,7 @@
 - **PROPOSED:** a recommended design.
 - **UNKNOWN:** not established; §8 says how to settle it.
 
-**Deployed image:** st-indexerd `a398274d4` (merge of st#3407, 2026-10-12 06:55Z). `transfers_backfill.rs` last changed in `41f300ec5` (10-06), so the code read here is what has run all week (MEASURED).
+**Deployed image:** st-indexerd `cdf46151d` since 2026-10-12 12:18:24Z (promotion #3411; before that `a398274d4`). `git diff a398274d4 cdf46151d -- transfers_backfill.rs` is empty and the file last changed in `41f300ec5` (10-06), so the code read here is what has run all week (MEASURED).
 
 **Workload-map context:** Question 11 ("is the rest of the window worth finishing?") was **SKIPPED by Anand 2026-10-06**. This file does not reopen it. The job keeps running to the end of its window; this issue is only about making it cheap while it does.
 
@@ -78,6 +78,15 @@ The rows' own times span 09-21 22:39 → 09-22 00:30. Why it costs this much: `p
 - It read ~7.9 M rows a call until 12:00Z today.
 - Issue 4's `mint_daily` re-layout (one partition, `index_granularity = 1024`; new part `all_1_9_1` at 12:23:16Z) took it to **~186 K rows, ~10 MiB, 56-175 ms** a call, 182 of 7,171 granules.
 - At ~580 calls a day that is ~6 GB/day instead of ~250 GB. No work left here.
+
+### 2.5 Re-check 2026-10-12 12:56-12:58Z (`10-recheck-2026-10-12.txt`, MEASURED)
+
+- Cursor row: slot **449,182,520** (unchanged), 278,924 launches, 1,682,823 pages, `done = 0`, written 12:56:20.
+- Capped tail: **11,239** open, `done = 0`, newest write 12:55:46.
+- Landed check, last 24 h (12:57 10-11 → 12:56 10-12): **1,312 calls, 2,374 GB**, 34.2 M rows/call (p50 29.7 M), 0 exceptions.
+- Prometheus 7 d: `rewalk` **0**, `cursor_write_failed` 0, `late_create` 0; `done` 0; durable slot 449,182,520; `unproven` 8; `held` 0. Nothing has changed since §2.3.
+- Largest batch in 24 h (`big-landed.sql`): **52 launches**, slots 449,180,389 → 449,200,139, 3.5 GiB, 71 M rows. `EXPLAIN ESTIMATE` as it runs: 1,943 parts, 67.2 M rows. Bounded to [09-20, 09-23) (wider than the real ±1 day bound would be): **13 parts, 752 K rows** (~89x fewer). This settles U3.
+- U2 sample: the same 52 launches, window days only (08-24 → 09-29, 19.1 M rows / 969 MiB read): 1,014 keys, **0 keys in two partitions, 0 keys with two block times**.
 
 ---
 
@@ -177,8 +186,8 @@ The writer already knows each insert's outcome. An acknowledgement path exists f
 | # | Unknown | Settled by |
 |---|---|---|
 | U1 | Exact pages left in the capped tail (how many resume rounds) | After the main walk, `st_indexer_transfers_backfill_pages_total` vs open rows in `transfers_backfill_capped` per day |
-| U2 | Whether any other writer stores a transfer key with a different `block_time` | Read-only: for one window day, keys in `pulse.transfers` present in two partitions (bounded by mint list); expected 0 |
-| U3 | Cost of a full 100-launch bounded check | The step-2 after-numbers, or one `EXPLAIN ESTIMATE` of a large batch |
+| U2 | Whether any other writer stores a transfer key with a different `block_time` | **Sample 2026-10-12: 0 of 1,014 keys (52 launches, §2.5).** Not blocking either way: the bounded result is a subset of today's, so it can never prove more; a mismatch could only cause one extra re-walk, which writes this job's own copy inside the bound. Full answer: the 24 h after-number `rewalk` stays 0 |
+| U3 | Cost of a full 100-launch bounded check | **Settled 2026-10-12 (§2.5):** the largest real batch in 24 h is 52 launches; its bounded EXPLAIN is 13 parts / 752 K rows vs 1,943 / 67.2 M. ESTIMATE ~20-30 GB/day bounded. Confirmed by the step-2 after-numbers |
 
 ---
 
@@ -202,4 +211,5 @@ There is no implementation choice to make: 5.1 is decided by the measurement in 
 
 ## 11. History
 
+- 2026-10-12 13:00Z: re-check (`10-recheck-…`): nothing moved since research; 2,374 GB in the last 24 h; image now `cdf46151d` with the same backfill code; U3 settled by EXPLAIN (52-launch batch, 67.2 M → 752 K rows); U2 sample 0 of 1,014 keys. Code change specified, awaiting go.
 - 2026-10-12: research (read-only). Landed check measured and taken apart; bounded variant proven identical on a live statement; trade filter found already fixed by issue 4's re-layout; progress and ETA measured.

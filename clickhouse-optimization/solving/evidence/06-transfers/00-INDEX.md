@@ -16,3 +16,4 @@ Helpers: `chq.sh <file> < sql` (production ClickHouse, readonly); `pq.sh <file> 
 | `08-prom-series.txt`, `08-prom.txt` | backfill metrics: durable slot over time, 7-day events (`rewalk` 0), credits, rows and launches per day, pages per hour |
 | `09-trade-filter-explain.txt`, `filter-sample.sql` | the trade filter before and after issue 4's `mint_daily` re-layout (7.9 M → 186 K rows per call at 12:23Z on 10-12) |
 | `30-code-references.txt` | the lines of `transfers_backfill.rs` cited in the issue file |
+| `10-recheck-2026-10-12.txt`, `big-landed.sql` | 12:56Z re-check: cursor, capped, 24 h landed cost (1,312 calls, 2,374 GB), Prometheus events (`rewalk` 0); largest 24 h batch (52 launches) EXPLAIN unbounded vs bounded (U3); U2 sample (0 keys in two partitions) |
