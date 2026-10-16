@@ -386,7 +386,7 @@ Open: remove `CH_COUNTERS_RECONCILE_SWEEP_FROM` / `_SWEEP_DAYS_PER_TICK` from th
 
 | Item | State |
 |---|---|
-| PR | st#3548 into dev, branch `chore/counters-exact-cleanup` @ `f9217fd15` (merged with dev after #3534; one conflict in the staging manifest, comments only) |
+| PR | st#3548 into dev, branch `chore/counters-exact-cleanup` @ `eee4b4e8b` (re-merged with dev after #3546 fixed dev's compile break; conflict with #3540 in `exact_counters.rs` resolved by dropping its `enabled()` guard) (merged with dev after #3534; one conflict in the staging manifest, comments only) |
 | Removed flags | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT`, `CH_SHADOW_VERIFY_POST_WRITE`, sweep settings (st#3536) |
 | Kept | `ST_SLOT_STATUS` (staging never Helius), gate switches (issue 3), budgets and tuning knobs, 1 % sampled shadow, `ch_bounds` stamps |
 | CI fix | run 38902164862 failed 2 tests in `board_publisher.rs` (MEASURED): they assumed the exact store off. The 4 exact gfee fields are now base `BOARD_CARD_FIELDS`; `BOARD_GFEE_FIELDS`, `board_fields_for`, `gfee_card::active` deleted. No board change in prod (store was on there) |
