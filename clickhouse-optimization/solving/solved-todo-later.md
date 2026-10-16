@@ -417,6 +417,33 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
+## Issue 6 · Transfers backfill landed check (TRE-6770)
+
+PR `feat/transfers-backfill-receipts` → dev (clone `~/TrenchersAI/st-wt-transfers-receipts`, head `0df1dbe5f`). Flags `TRANSFERS_BACKFILL_RECEIPTS`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY`, both default off. Issue file `06-transfers-backfill.md` §12-13; evidence `evidence/06-transfers/` 11-14.
+
+Baselines (MEASURED 10-16, `11-…`):
+- Landed check: 1,312 calls and 4,104 GB in 24 h, ~5.7 TB/day pace since the resume began.
+- Capped-list read: ~2,750 calls a day, 6.5 GB by 14:00.
+- `rewalk` 0 over 14 days; `unproven` 200; capped tail 13,626 open, closing ~91/h.
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I6-M01 | the landed read is gone | `system.query_log`, log_comment `%transfers_backfill%`, query `%FROM pulse.transfers WHERE mint IN%`, 24 h | 0 calls, except fallback probes (each one is counted in `events_total{event="receipt_fallback_probe"}`) | 24 h after flags on | WAITING | |
+| I6-M02 | receipts arrive, nothing overflows | `st_indexer_transfers_backfill_receipts_total{outcome}` | `landed` rising; `overflow` 0; `lost` ~0 (each `lost` must match a `shed_historical` or past-retention count) | 24 h | WAITING | |
+| I6-M03 | proofs still move the cursor | `unproven_mints`, capped `done = 1` rows per hour, `durable_slot` | capped closes continue at ≥ the 10-16 rate (~91/h); `unproven` does not grow without bound | 24 h | WAITING | |
+| I6-M04 | no lost row passes the cursor | `events_total{event="rewalk"}`; `receipt_fallback_probe` | rewalk 0 or explained; fallback ~0 (a steady rate means a writer path sends no receipt: find it) | 7 days | WAITING | |
+| I6-M05 | the capped list is read once | `events_total{event="capped_load"}`; query_log `%transfers_backfill_capped FINAL%` calls/day | 1 per boot or rewind; daily calls fall from ~2,750 to a handful | 24 h | WAITING | |
+| I6-M06 | `done` stays exact | when `done = 1`: no open row in `pulse.transfers_backfill_capped FINAL`; the loop exited (no `transfers_backfill` shape in `query_log`); then hand off to issue 5 (T1, `COHORT_RESETTLE`) | done only with 0 open capped rows and an empty unproven queue | at `done` (~10-22 to 10-24) | WAITING | |
+
+**Deferred:**
+- I6-T01: the writer defect (`old_row_exists` without the mint for transfers), which needs its own issue (Anand's call).
+- I6-T02: the same receipt fits the per-mint trade walk (today a `TradeFlush` barrier plus a key read-back).
+- I6-T-CLEAN, after `done`:
+  - disarm the lane: unset `TRANSFERS_BACKFILL_FROM`/`TO` and both flags;
+  - clean the task CI (`task-ci.sh clean tre6770-receipts`);
+  - decide whether the receipt inbox stays as a general writer feature or goes with the job;
+  - checks that must pass first: I6-M01 to I6-M06.
+
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).

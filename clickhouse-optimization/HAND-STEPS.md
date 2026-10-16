@@ -51,6 +51,13 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-05 · Q-W deferred (not ClickHouse scope). P3: keep per-fill. U1 and U2 approved and deferred, recorded in `redesign/BACKLOG.md`.
 - [ ] Say when to start U1 (gate outcome metric) and U2 (build check), `redesign/BACKLOG.md`.
 
+### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16)
+- [ ] Review and merge the PR `feat/transfers-backfill-receipts` into `dev`. The agent's background task opens it once scratch CI is green; it needs a code-owner review. Greptile local 5/5.
+- [ ] Promote `dev` → `main` with the next promotion.
+- [ ] Turn both flags on for prod st-indexerd, in `k8s/frankfurt/apps/st-indexerd.yaml` env, or via your usual env path: `TRANSFERS_BACKFILL_RECEIPTS=1`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1`. Staging never runs this job. Rollback: remove either flag.
+- [ ] Decide whether the writer defect in `06-transfers-backfill.md` §13 gets its own issue: `old_row_exists` matches transfers without the mint, so an ambiguous insert can be accepted on another mint's row.
+- [ ] Optional: re-post the scope update on TRE-6770 (the Linear connector was down; the text is in the PR description).
+
 ### Optional
 - [ ] Let the ops MCP read `wt`: `kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client -q "GRANT SHOW TABLES, SELECT ON wt.* TO ops_mcp_ro"` (the agent already reads `wt` through the admin context, so this is only for the MCP).
 
@@ -64,3 +71,4 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
 - [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
 - After #3134 merges: `task-ci.sh clean ch-qf1`.
+- After the TRE-6770 PR merges: `task-ci.sh clean tre6770-receipts`.
