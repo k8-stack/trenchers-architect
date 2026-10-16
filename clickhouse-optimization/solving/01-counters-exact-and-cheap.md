@@ -391,7 +391,8 @@ Open: remove `CH_COUNTERS_RECONCILE_SWEEP_FROM` / `_SWEEP_DAYS_PER_TICK` from th
 | Kept | `ST_SLOT_STATUS` (staging never Helius), gate switches (issue 3), budgets and tuning knobs, 1 % sampled shadow, `ch_bounds` stamps |
 | CI fix | run 38902164862 failed 2 tests in `board_publisher.rs` (MEASURED): they assumed the exact store off. The 4 exact gfee fields are now base `BOARD_CARD_FIELDS`; `BOARD_GFEE_FIELDS`, `board_fields_for`, `gfee_card::active` deleted. No board change in prod (store was on there) |
 | Greptile round 1 (0/5, 4 findings) | fixed in `0563fd8b0`: (1) P1 read-only indexer: the store's on/off and all its guards restored from dev, `enabled()` = process writes ClickHouse (`CLICKHOUSE_URL` set, `CH_READ_ONLY` unset) instead of the flag; prod/staging st-indexerd unchanged, testing read-only indexer stays off; (2) P0 scope: normal days never become new mass days, `MASS_CHUNK=0` hands all cells over (dev behaviour); invalid `CH_MINT_DAILY_FP_SINCE` compares nothing (fail closed); (3) P2 observability doc row; (4) P1 description: staging moves from forced post-write to sampled check |
-| Next | task CI `counters-clean8`, Greptile re-review, merge, promote, deploy, final prod check |
+| Greptile round 2 (3/5, 2 findings) | fixed in `e1fc40ea3`: chunk-repair e2e test starts from a recorded mass day; `ExactStore::forget` always clears (store-off mode keeps dust replay identities) |
+| Next | task CI `counters-clean9`, Greptile re-review, merge, promote, deploy, final prod check |
 
 ## 12. History of this issue
 
