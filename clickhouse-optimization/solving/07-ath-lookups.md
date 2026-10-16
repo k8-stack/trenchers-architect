@@ -471,11 +471,29 @@ Brief files (session scratchpad `ath-brief/`: COMMON.md, STREAM-DATA.md, STREAM-
 | DATA, PR 2 | `st-wt-ath-data` | `feat/ath-daily-high-read` (stacked) | `ATH_DAILY_HIGH_READ` (+ fold complete) | B's raw rung value and A's candle branch read `mint_daily.high` |
 | FLOOR, PR 1 | `st-wt-ath-floor` | `feat/ath-candle-bound` | `ATH_CANDLE_BOUND` | 1a: A and C candle reads bounded per token (mint_daily / summary first day − 1 day), UNION ALL per bound group |
 | FLOOR, PR 2 | `st-wt-ath-floor` | `feat/ath-floor-backoff` | `ATH_FLOOR_BACKOFF` | 1b: failure backoff, only the unanswered requeued, C chunks ≤ 32, counter |
-| C final | (after FLOOR PR 1 numbers) | | | per-day clean high, §16 |
+| C final | after DATA PR 1 | `feat/ath-clean-day-pruned` | `ATH_CLEAN_DAY_PRUNED` | §16: exact day-pruned clean peak using `mint_daily.high` (replaces the earlier per-day stored clean-high idea: no new state needed) |
 
 Fold source decision (MEASURED, `evidence/07-ath/21-fold-source-cost.txt`): raw trades for every day, 89.9 GiB compressed once (the 20 columns the expression reads). Not candles (1.2 GB) because exactness would rest on trust reasoning: `candle_day_trust` covers 2025-09-27 → 2026-09-24 only, 13 days are at older formula versions (101/127/132), and the wash-dust filter came after many candle days were built.
 
 **Production order (Anand's hand steps, PROPOSED):** merge FLOOR PR 1 → deploy → `ATH_CANDLE_BOUND=1` (A, C save ~7 TB/day at once) → merge DATA PR 1 → deploy → `ATH_DAILY_HIGH=1` (column + view + activation) → `ATH_DAILY_HIGH_FOLD=1` (fold runs ~1-2 days) → merge DATA PR 2 → deploy → `ATH_DAILY_HIGH_READ=1` once the completion marker exists → FLOOR PR 2 any time → `ATH_FLOOR_BACKOFF=1`.
+
+---
+
+## 16. C final: day-pruned clean peak on top of `mint_daily.high` (PROPOSED, 2026-10-16; builds after DATA PR 1)
+
+What C must return (MEASURED, `ath_clean_peak.rs:106-186` at `ebd949373`): per token the clean max, the raw max of retained 1m bars, the first retained bar, and the FDV ceiling. A bar is clean when `(supply <= 0 OR high * supply <= 1e9) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10 * nb) AND high <= 100 * mh))`, where `nb` is the max of the 15 bars before and after it (ROWS, not minutes) and `mh` the median of the 31-bar window.
+
+**Exact day-pruned read (no new state):**
+1. Per-day raw highs `H_d` come from `mint_daily.high` (point read, retained days only for the "retained" semantics: `day >= today - 365`). Raw max = `max(H_d)` (proved equal per day, §14).
+2. First retained bar and `first_ts` are computed from the token's FIRST retained day only (one small read) and the summary, then passed into the bar read as constants, so they do not depend on which days are read.
+3. Visit days in descending `H_d`. For a visited day `d`, read its bars plus context: earlier and later days until at least 15 bars lie on each side of `d` (or the token's first/last bar is reached; a day's bar count is known from the read itself, so context is extended in a second small read only when short). Compute the windows over that range and keep only day `d`'s bars as results: their `nb` and `mh` equal the full series' values because every row the ROWS window touches is present.
+4. Stop when the best clean bar found `C*` is ≥ the next unvisited day's `H_d`: no bar there can exceed `C*`. That is exact because a bar's high ≤ its day's `H_d`.
+5. If every day is visited without a clean bar, the answer is NoCleanBars, the same as today (that case reads what 1a reads).
+6. The supply ceiling is applied per bar inside the read, as today.
+
+**Cost (ESTIMATE):** most tokens resolve on the top day ± context (2-4 day parts instead of ~50 % of 476): C ~2.2 TB/day after 1a → ~0.1-0.2 TB/day.
+**Tests:** equivalence against the full read on fixtures with spikes at day edges, sparse tokens (context spanning days), launch-hour bars, a ceiling-capped top bar, and no clean bar; a live equivalence run on a token subset (bounded) before the flag.
+**Flag:** `ATH_CLEAN_DAY_PRUNED` (default off), requires `ATH_DAILY_HIGH` fold complete.
 
 ---
 
