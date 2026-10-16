@@ -1,7 +1,7 @@
 # Issue 6 · The transfers backfill re-reads the whole `pulse.transfers` table to prove its own rows landed
 **Linear:** [TRE-6770](https://linear.app/trenchersai/issue/TRE-6770) (related: TRE-6288 issue 5, TRE-6190 issue 4)
 
-**Status:** RESEARCH DONE 2026-10-12 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
+**Status:** RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
 **Owner:** Anand · **Opened:** 2026-10-12
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
@@ -12,7 +12,7 @@
 - **PROPOSED:** a recommended design.
 - **UNKNOWN:** not established; §8 says how to settle it.
 
-**Deployed image:** st-indexerd `cdf46151d` since 2026-10-12 12:18:24Z (promotion #3411; before that `a398274d4`). `git diff a398274d4 cdf46151d -- transfers_backfill.rs` is empty and the file last changed in `41f300ec5` (10-06), so the code read here is what has run all week (MEASURED).
+**Deployed image:** st-indexerd `68b8d6966` (ReplicaSet 2026-10-16 11:41:41Z; `git diff a398274d4 68b8d6966 -- transfers_backfill.rs` empty, MEASURED 10-16). Before that `cdf46151d` since 2026-10-12 12:18:24Z (promotion #3411) and `a398274d4`. `git diff a398274d4 cdf46151d -- transfers_backfill.rs` is empty and the file last changed in `41f300ec5` (10-06), so the code read here is what has run all week (MEASURED).
 
 **Workload-map context:** Question 11 ("is the rest of the window worth finishing?") was **SKIPPED by Anand 2026-10-06**. This file does not reopen it. The job keeps running to the end of its window; this issue is only about making it cheap while it does.
 
@@ -88,6 +88,40 @@ The rows' own times span 09-21 22:39 → 09-22 00:30. Why it costs this much: `p
 - Largest batch in 24 h (`big-landed.sql`): **52 launches**, slots 449,180,389 → 449,200,139, 3.5 GiB, 71 M rows. `EXPLAIN ESTIMATE` as it runs: 1,943 parts, 67.2 M rows. Bounded to [09-20, 09-23) (wider than the real ±1 day bound would be): **13 parts, 752 K rows** (~89x fewer). This settles U3.
 - U2 sample: the same 52 launches, window days only (08-24 → 09-29, 19.1 M rows / 969 MiB read): 1,014 keys, **0 keys in two partitions, 0 keys with two block times**.
 
+### 2.6 Re-check 2026-10-16 14:00-14:13Z (`11-recheck-2026-10-16.txt`, MEASURED)
+
+**The main walk is finished; the job is in the capped-tail resume, and the landed check costs more, not less.**
+
+| | 10-12 | 10-16 |
+|---|---:|---:|
+| Cursor slot | 449,182,520 | **451,057,743** (= the window's last create; main walk done) |
+| Launches walked / pages / credits | 278,924 / 1.68 M / 16.8 M | 355,492 / 2.22 M / 22.2 M |
+| Capped rows | 11,239 open | **13,626 open, 819 closed** (closing since 04:17Z) |
+| `done` | 0 | 0 |
+| Landed check, last 24 h | 1,312 calls, 2,374 GB | **1,312 calls, 4,104 GB**, 56.9 M rows/call, 0 exceptions |
+| `rewalk` 7 d / 24 h | 0 | **0 / 0**; `cursor_write_failed` 0; `held` 0; `shed_historical` (transfers, 7 d) 0 |
+| `unproven` | 8 | **200** (24 h max 200) |
+
+Per day, landed check: 10-12 2,518 GB, 10-13 2,804, 10-14 2,820, 10-15 2,687, **10-16 to 14:07 2,991 GB in 773 calls (69 M rows/call)**. The trade filter stays fixed (10-14 GB/day since 10-13).
+
+**Why it got more expensive.** The resume started ~04:00Z. Per hour since then: ~55 calls, **230-265 GB/h (≈ 5.7 TB/day)**, 60-80 launches per batch, slot span 130 K → 880 K (~4 days of chain), vs 7-25 launches and 10-23 K slots before. A wider batch still searches all ~2,000 parts, with more launches per part.
+
+**The same batch is re-read every minute until it lands.** The newest statement (`resume-landed.sql`, 69 launches, slots 441,667,950 → 442,546,531) ran at 14:10:36, 14:11:45 and 14:12:44, each 81.8 M rows, 4.53 GiB, 3.7-5.8 s, **24,514 rows**.
+- INFERRED from code (`refill_capped` :1142, `capped_open_sql` LIMIT 200 :670): the resume queues the 200 oldest open capped rows; a row closes only after its proof; old-partition rows land when the writer's cold batch flushes (25,000 rows or 2 h, `OLD_COLD_FLUSH_MAX_AGE` `persistence/clickhouse.rs:1616`). So 200 launches wait on the flush (`unproven` pinned at 200) and the check repeats on them every minute. The resume closes ~91 launches/h (819 in 04:17-13:00), and pages fell to ~4,070/h (97,680 in 24 h), below the 6,000/h credit cap: **this phase is limited by proof latency, not credits.**
+
+**Day bound on today's batches (EXPLAIN ESTIMATE, then run):**
+
+| Batch | As it runs | Bounded by create days ±1 | Ratio |
+|---|---:|---:|---:|
+| Live in-flight batch (creates 08-25 → 08-29), bound [08-24, 08-31) | 1,998 parts, 81.8 M rows | 883 parts, 12.9 M rows | 6.3x |
+| Next batch one day ahead (70 open capped, creates 09-03), bound [09-02, 09-05) | 1,998 parts, 80.5 M rows | 25 parts, 0.53 M rows | ~150x |
+
+- Equivalence on the live batch: bounded **24,514 rows** = the live statement's 24,514 result rows; the same keys inside the window but outside the bound ([08-31, 10-01), 8.6 M rows read): **0 rows**. The unbounded statement itself was not re-run (81.8 M rows is over the 20 M read rule); its result count comes from `query_log`.
+- Why the in-flight batch gains only 6.3x: the cold days it hits hold hundreds of unmerged parts: **08-25 502 parts (495 level 0), 08-27 311**, 08-26 42, 08-28 41, all on `blob`. The `hot_cold` policy's `cold` volume has `prefer_not_to_merge = 1`, so backfill parts there never merge; 0 merges running. The open tail's days (08-29 → 09-27) hold 1-28 parts each, so the ratio returns to ~100-150x as the resume moves on. Part growth today is ~1 small part per partition per 2 h; `parts_to_delay_insert` = 1,000 / `parts_to_throw_insert` = 3,000 per partition: no insert risk before `done` (INFERRED).
+- The capped read (`capped_open_sql`) now runs ~2,750 times a day for 6.5 GB: small, no change proposed.
+
+**Revised ETA (INFERRED):** 13,578 untouched open rows + 48 re-capped at ~91 closed/h ≈ 150 h ≈ 6-7 days → `done` ≈ **10-22 to 10-24**. 48 of 867 resumed rows (5.5 %) needed another round.
+
 ---
 
 ## 3. How it works today (MEASURED, `crates/st-indexer/src/transfers_backfill.rs` at `a398274d4`)
@@ -134,8 +168,14 @@ The page already holds every row's `block_time`, and that value alone decides wh
 - Change size: one SQL string, two fields on `Finished`, the bind, and a test pinning the bound. It touches only `transfers_backfill.rs`.
 
 **Value.** It is worth it only while the job runs.
-- If it ships in ~3 days and the job runs to ~10-25, it saves ~10 days × ~2.4 TB ≈ **20-25 TB**.
-- Each day of delay costs ~2.4 TB.
+- (10-12 estimate, superseded) ~10 days × ~2.4 TB ≈ 20-25 TB.
+- **10-16 (§2.6):** the check now runs at ~5.7 TB/day and `done` is ~6-7 days out. Bounded, the in-flight cold band (08-25 → 08-28) costs ~0.9 TB/day while it lasts, the rest of the tail ~40 GB/day (ESTIMATE from the two EXPLAINs). Shipped in ~2 days it saves **~20-25 TB**; **each day of delay costs ~5-5.7 TB.**
+
+**Exact change (PROPOSED, 10-16; only `crates/st-indexer/src/transfers_backfill.rs`):**
+- `Job` and `Finished` gain `bt: Option<(i64, i64)>`: min and max `block_time` in ms of the rows the job sent. Folded in the page handler next to `job.keys.extend(keys)` (:1466) from `y.rows[*].block_time` (the value `TransferRow::from_record` stores unchanged, `persistence/clickhouse.rs:18384`). `push_unproven` / `finish_mint` carry it; a launch with no rows has `None` and adds nothing.
+- New pure `landed_time_bound(batch) -> Option<(i64, i64)>`: `lo` = start of the UTC day of the batch's min `block_time` minus 1 day; `hi` = start of the UTC day after the max `block_time` plus 1 day (exclusive).
+- `landed_sql` becomes `SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ? AND slot >= toUInt64(?) AND slot <= toUInt64(?) AND block_time >= fromUnixTimestamp64Milli(toInt64(?)) AND block_time < fromUnixTimestamp64Milli(toInt64(?)) LIMIT 1000000` (the same time idiom as `worklist_sql` :351); `prove_and_persist` (:1480) binds `lo`, `hi`. `landed_prefix`, `should_rewalk`, `rewind` and the `done` rule are untouched.
+- Tests: (a) the bound contains every key's `block_time` with at least one whole day each side, including rows at 23:59:59.999 and 00:00:00.000 and a batch spanning many days; (b) `landed_sql` contains both `block_time` predicates and 5 binds (the existing `matches('?').count() == 3` assertion moves to 5); (c) a batch whose launches have no rows still skips the read; (d) the bound comes from row `block_time`, not slot.
 
 ### 5.2 Writer commit acknowledgement instead of a read (the workload map's FIX UPSTREAM)
 
@@ -148,9 +188,8 @@ The writer already knows each insert's outcome. An acknowledgement path exists f
 ### 5.3 Finish sooner: raise the credit cap (a spend decision, §9)
 
 `TRANSFERS_BACKFILL_CREDITS_PER_HOUR` = 60,000 (~$0.30/h, ~$7/day).
-- Doubling it roughly halves the days left (INFERRED; the Helius limiter and writer flush horizon must keep up).
-- That halves the remaining read cost even without 5.1.
-- With 5.1 shipped, the reads no longer matter and this is only about when the data is complete.
+- (10-12) Doubling it roughly halves the days left (INFERRED; the Helius limiter and writer flush horizon must keep up).
+- **10-16: moot for the rest of the job (INFERRED, §2.6).** The main walk is over; the resume runs ~4,070 pages/h, below the 6,000/h cap, held back by proof latency (200 launches in flight, cold flush ≤ 2 h). More credits would not move `done`.
 
 ### 5.4 Rejected
 
@@ -185,15 +224,16 @@ The writer already knows each insert's outcome. An acknowledgement path exists f
 
 | # | Unknown | Settled by |
 |---|---|---|
-| U1 | Exact pages left in the capped tail (how many resume rounds) | After the main walk, `st_indexer_transfers_backfill_pages_total` vs open rows in `transfers_backfill_capped` per day |
-| U2 | Whether any other writer stores a transfer key with a different `block_time` | **Sample 2026-10-12: 0 of 1,014 keys (52 launches, §2.5).** Not blocking either way: the bounded result is a subset of today's, so it can never prove more; a mismatch could only cause one extra re-walk, which writes this job's own copy inside the bound. Full answer: the 24 h after-number `rewalk` stays 0 |
-| U3 | Cost of a full 100-launch bounded check | **Settled 2026-10-12 (§2.5):** the largest real batch in 24 h is 52 launches; its bounded EXPLAIN is 13 parts / 752 K rows vs 1,943 / 67.2 M. ESTIMATE ~20-30 GB/day bounded. Confirmed by the step-2 after-numbers |
+| U1 | Exact pages left in the capped tail (how many resume rounds) | **Partly measured 10-16 (§2.6):** 819 closed + 48 re-capped in the first ~9 h (5.5 % need another round), ~91 closed/h, ETA 6-7 days. Settled by a daily count of `done = 1` vs re-capped rows in `transfers_backfill_capped` |
+| U2 | Whether any other writer stores a transfer key with a different `block_time` | **Sample 2026-10-12: 0 of 1,014 keys (52 launches, §2.5).** **10-16: live 69-launch batch, bounded count 24,514 = live result 24,514; 0 rows of those keys elsewhere in [08-31, 10-01).** Not blocking either way: the bounded result is a subset of today's, so it can never prove more; a mismatch could only cause one extra re-walk, which writes this job's own copy inside the bound. Full answer: the 24 h after-number `rewalk` stays 0 |
+| U3 | Cost of a full 100-launch bounded check | **Settled 2026-10-12 (§2.5):** the largest real batch in 24 h is 52 launches; its bounded EXPLAIN is 13 parts / 752 K rows vs 1,943 / 67.2 M. ESTIMATE ~20-30 GB/day bounded. **Revised 10-16 for the resume phase:** ~150x on fresh days, only 6.3x on the cold 08-25 → 08-28 days (300-500 unmerged parts each), so ~0.9 TB/day while in-flight stragglers sit there, ~40 GB/day after. Confirmed by the step-2 after-numbers |
+| U4 | Why `unproven` sits at exactly 200 | INFERRED 10-16: the 200-row capped read waits on proof of its rows (cold flush ≤ 2 h). Not blocking. Settled after deploy by closes per hour vs the old-lane flush cadence |
 
 ---
 
 ## 9. Product / spend decisions (genuine, for Anand)
 
-- **S1 (optional).** Raise `TRANSFERS_BACKFILL_CREDITS_PER_HOUR` to finish sooner (5.3)? Not needed for the read saving; it only moves the date the window is complete. Default: leave it at 60,000.
+- **S1 (optional).** Raise `TRANSFERS_BACKFILL_CREDITS_PER_HOUR` to finish sooner (5.3)? Not needed for the read saving; it only moves the date the window is complete. Default: leave it at 60,000. **10-16: recommend no.** In the resume phase the job uses ~4,070 pages/h of the 6,000 allowed; credits are not what holds it back (§2.6).
 
 There is no implementation choice to make: 5.1 is decided by the measurement in §2.2.
 
@@ -210,6 +250,8 @@ There is no implementation choice to make: 5.1 is decided by the measurement in 
 ---
 
 ## 11. History
+
+- 2026-10-16 14:13Z: re-check (`11-recheck-…`). Image `68b8d6966`, backfill code unchanged. Main walk done (cursor 451,057,743); capped resume since ~04:00Z, 13,626 open / 819 closed; landed check 4.1 TB in 24 h and ~5.7 TB/day pace (same batch re-read every minute while cold flushes land); `rewalk` 0. Day bound measured on the live batch (6.3x, cold days with 300-500 unmerged parts) and on the next batch (~150x); equivalence on the live batch (24,514 = 24,514, 0 outside). S1 now moot (proof-bound, not credit-bound). ETA `done` 10-22 to 10-24. Code change unchanged, awaiting go.
 
 - 2026-10-12 13:00Z: re-check (`10-recheck-…`): nothing moved since research; 2,374 GB in the last 24 h; image now `cdf46151d` with the same backfill code; U3 settled by EXPLAIN (52-launch batch, 67.2 M → 752 K rows); U2 sample 0 of 1,014 keys. Code change specified, awaiting go.
 - 2026-10-12: research (read-only). Landed check measured and taken apart; bounded variant proven identical on a live statement; trade filter found already fixed by issue 4's re-layout; progress and ETA measured.

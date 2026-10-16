@@ -1,0 +1,381 @@
+# 2026-10-16 re-check. Deployed st-indexerd image 68b8d6966 (RS 2026-10-16 11:41:41Z); transfers_backfill.rs identical to a398274d4 (git diff empty, last change 41f300ec5).
+-- run 2026-10-16T14:07:33Z prod clickhouse-0 --readonly 1
+SELECT lane, cursor_slot, cursor_mint, mints_done, pages, credits, done, updated_at FROM pulse.transfers_backfill_cursor FINAL ORDER BY updated_at DESC
+-- output:
+   ┌─lane──────────────────────────────────────────┬─cursor_slot─┬─cursor_mint──────────────────────────────────┬─mints_done─┬───pages─┬──credits─┬─done─┬──────────────updated_at─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │   451057743 │ 35Z8e7x6K9scQyn34WimAuXp9WWWCwvr9Ji4UfmraMGF │     355492 │ 2216173 │ 22161730 │    0 │ 2026-10-16 13:50:59.021 │
+   └───────────────────────────────────────────────┴─────────────┴──────────────────────────────────────────────┴────────────┴─────────┴──────────┴──────┴─────────────────────────┘
+
+-- run 2026-10-16T14:07:35Z prod clickhouse-0 --readonly 1
+SELECT lane, done, count() mints, min(updated_at), max(updated_at) FROM pulse.transfers_backfill_capped FINAL GROUP BY lane, done ORDER BY lane, done
+-- output:
+   ┌─lane──────────────────────────────────────────┬─done─┬─mints─┬─────────min(updated_at)─┬─────────max(updated_at)─┐
+1. │ traded100+dbc:20260825T160000:20260927T170000 │    0 │ 13626 │ 2026-10-01 18:32:47.135 │ 2026-10-16 12:16:09.893 │
+2. │ traded100+dbc:20260825T160000:20260927T170000 │    1 │   819 │ 2026-10-16 04:17:13.888 │ 2026-10-16 12:16:41.080 │
+   └───────────────────────────────────────────────┴──────┴───────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-16T14:07:37Z prod clickhouse-0 --readonly 1
+SELECT count() calls, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_per_call, round(quantile(0.5)(read_rows)/1e6,2) p50_Mrows, sum(result_rows) res, countIf(type='ExceptionWhileProcessing') exc, min(event_time), max(event_time) FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%'
+-- output:
+   ┌─calls─┬─────GB─┬─Mrows_per_call─┬─p50_Mrows─┬─────res─┬─exc─┬─────min(event_time)─┬─────max(event_time)─┐
+1. │  1312 │ 4103.6 │          56.86 │     54.29 │ 9525631 │   0 │ 2026-10-15 14:08:08 │ 2026-10-16 14:07:16 │
+   └───────┴────────┴────────────────┴───────────┴─────────┴─────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-16T14:07:40Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, multiIf(query ILIKE '%FROM pulse.transfers WHERE mint IN%','landed', query ILIKE '%FROM pulse.mint_daily WHERE mint IN%','trade_filter', query ILIKE '%FROM pulse.creates FINAL%','worklist', 'other') arm, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_per_call, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-12' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%transfers_backfill%' GROUP BY d, arm HAVING GB > 0.05 ORDER BY d, GB DESC
+-- output:
+    ┌──────────d─┬─arm──────────┬────q─┬─────GB─┬─Mrows_per_call─┬─exc─┐
+ 1. │ 2026-10-12 │ landed       │ 1311 │ 2518.4 │          36.26 │   0 │
+ 2. │ 2026-10-12 │ trade_filter │  532 │  119.9 │           4.09 │   0 │
+ 3. │ 2026-10-12 │ worklist     │    5 │    1.7 │           4.82 │   0 │
+ 4. │ 2026-10-13 │ landed       │ 1313 │ 2803.6 │          40.32 │   0 │
+ 5. │ 2026-10-13 │ trade_filter │  544 │     10 │           0.33 │   0 │
+ 6. │ 2026-10-13 │ worklist     │    5 │    1.7 │           4.88 │   0 │
+ 7. │ 2026-10-14 │ landed       │ 1315 │ 2820.3 │          40.49 │   0 │
+ 8. │ 2026-10-14 │ trade_filter │  537 │   12.7 │           0.42 │   0 │
+ 9. │ 2026-10-14 │ worklist     │    3 │      1 │           4.93 │   0 │
+10. │ 2026-10-15 │ landed       │ 1310 │ 2687.2 │           38.7 │   0 │
+11. │ 2026-10-15 │ trade_filter │  532 │   14.5 │           0.49 │   0 │
+12. │ 2026-10-15 │ worklist     │    6 │    2.1 │           4.99 │   0 │
+13. │ 2026-10-16 │ landed       │  773 │ 2991.1 │          69.36 │   0 │
+14. │ 2026-10-16 │ other        │ 2950 │    6.5 │           0.01 │   0 │
+15. │ 2026-10-16 │ trade_filter │   81 │    2.4 │           0.54 │   0 │
+16. │ 2026-10-16 │ worklist     │    2 │    0.7 │           5.03 │   0 │
+    └────────────┴──────────────┴──────┴────────┴────────────────┴─────┘
+
+-- run 2026-10-16T14:08:04Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,1) Mrows, round(avg((length(query)-length(replaceAll(query,'''','')))/2)) avg_mints, round(avg(toUInt64OrZero(extract(query,'slot <= toUInt64\((\d+)\)')) - toUInt64OrZero(extract(query,'slot >= toUInt64\((\d+)\)')))) avg_slot_span, sum(result_rows) res FROM system.query_log WHERE event_date >= '2026-10-15' AND event_time >= '2026-10-15 20:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%' GROUP BY h ORDER BY h
+-- output:
+    ┌───────────────────h─┬──q─┬────GB─┬─Mrows─┬─avg_mints─┬─avg_slot_span─┬─────res─┐
+ 1. │ 2026-10-15 20:00:00 │ 54 │  74.2 │  25.9 │         7 │          9880 │   14904 │
+ 2. │ 2026-10-15 21:00:00 │ 55 │  78.3 │  26.8 │         7 │         11168 │   23013 │
+ 3. │ 2026-10-15 22:00:00 │ 54 │  75.5 │  26.4 │         7 │         13165 │   17286 │
+ 4. │ 2026-10-15 23:00:00 │ 55 │ 123.4 │  42.3 │        20 │         18282 │   34158 │
+ 5. │ 2026-10-16 00:00:00 │ 55 │ 137.7 │  47.2 │        24 │         23058 │   96464 │
+ 6. │ 2026-10-16 01:00:00 │ 54 │ 136.1 │  47.5 │        23 │         23160 │   67128 │
+ 7. │ 2026-10-16 02:00:00 │ 55 │ 139.9 │  47.9 │        25 │         21598 │   85452 │
+ 8. │ 2026-10-16 03:00:00 │ 54 │ 130.6 │  45.6 │        22 │         17692 │   24602 │
+ 9. │ 2026-10-16 04:00:00 │ 56 │ 206.5 │  68.5 │        56 │        239580 │  261934 │
+10. │ 2026-10-16 05:00:00 │ 54 │ 249.8 │  86.2 │        79 │        130910 │  478548 │
+11. │ 2026-10-16 06:00:00 │ 55 │ 237.8 │  80.4 │        72 │        212125 │  323979 │
+12. │ 2026-10-16 07:00:00 │ 55 │ 231.5 │  78.5 │        69 │        250917 │  156915 │
+13. │ 2026-10-16 08:00:00 │ 55 │   237 │  78.9 │        70 │        339737 │  385780 │
+14. │ 2026-10-16 09:00:00 │ 55 │ 259.6 │  81.7 │        74 │        363314 │ 1080585 │
+15. │ 2026-10-16 10:00:00 │ 54 │ 263.2 │    83 │        74 │        465426 │ 1676685 │
+16. │ 2026-10-16 11:00:00 │ 54 │ 229.1 │  71.9 │        60 │        497306 │ 1992614 │
+17. │ 2026-10-16 12:00:00 │ 55 │ 235.2 │  71.6 │        59 │        702165 │ 1159591 │
+18. │ 2026-10-16 13:00:00 │ 55 │ 263.2 │  80.6 │        71 │        763068 │ 1275122 │
+19. │ 2026-10-16 14:00:00 │  7 │  34.1 │  81.8 │        69 │        878581 │  171598 │
+    └─────────────────────┴────┴───────┴───────┴───────────┴───────────────┴─────────┘
+
+-- run 2026-10-16T14:08:07Z prod clickhouse-0 --readonly 1
+SELECT normalizeQuery(query) nq, count() q, round(sum(read_bytes)/1e9,2) GB FROM system.query_log WHERE event_date = today() AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query NOT ILIKE '%FROM pulse.transfers WHERE mint IN%' AND query NOT ILIKE '%mint_daily%' AND query NOT ILIKE '%pulse.creates FINAL%' GROUP BY nq ORDER BY q DESC LIMIT 5
+-- output:
+   ┌─nq───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬────q─┬───GB─┐
+1. │ SELECT lane, mint, create_slot, span_from, span_to, resume_token, done, toUnixTimestamp64Milli(updated_at) AS updated_at FROM pulse.transfers_backfill_capped FINAL WHERE lane = ? AND done = ? ORDER BY create_slot, mint LIMIT ? FORMAT RowBinary  │ 2752 │ 6.47 │
+2. │ INSERT INTO transfers_backfill_cursor(`lane`,`cursor_slot`,`cursor_mint`,`mints_done`,`pages`,`credits`,`done`,`updated_at`) FORMAT RowBinary                                                                                                        │  109 │    0 │
+3. │ INSERT INTO transfers_backfill_capped(`lane`,`mint`,`create_slot`,`span_from`,`span_to`,`resume_token`,`done`,`updated_at`) FORMAT RowBinary                                                                                                         │   91 │    0 │
+4. │ SELECT lane, cursor_slot, cursor_mint, mints_done, pages, credits, done, toUnixTimestamp64Milli(updated_at) AS updated_at FROM pulse.transfers_backfill_cursor FINAL WHERE lane = ? FORMAT RowBinary                                                 │    1 │    0 │
+   └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴──────┴──────┘
+
+-- run 2026-10-16T14:08:46Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(block_time), max(block_time) FROM pulse.creates WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] GROUP BY mint
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    15 │ 2417034 │   301 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-16T14:08:48Z prod clickhouse-0 --readonly 1
+SELECT count() mints_found, min(bt) first_create, max(bt) last_create, min(s) min_slot, max(s) max_slot FROM (SELECT mint, min(block_time) bt, min(slot) s FROM pulse.creates WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] GROUP BY mint)
+-- output:
+   ┌─mints_found─┬────────────first_create─┬─────────────last_create─┬──min_slot─┬──max_slot─┐
+1. │          69 │ 2026-08-25 16:10:51.000 │ 2026-08-29 05:15:33.000 │ 441666866 │ 442524594 │
+   └─────────────┴─────────────────────────┴─────────────────────────┴───────────┴───────────┘
+
+-- run 2026-10-16T14:09:01Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] AND slot >= toUInt64(441667950) AND slot <= toUInt64(442546531)
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │  1998 │ 81764870 │ 10881 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-16T14:09:04Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] AND slot >= toUInt64(441667950) AND slot <= toUInt64(442546531) AND block_time >= toDateTime64('2026-08-24 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-08-31 00:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │   883 │ 12898773 │  1735 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-16T14:09:06Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.transfers WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] AND slot >= toUInt64(441667950) AND slot <= toUInt64(442546531) AND NOT (block_time >= toDateTime64('2026-08-24 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-08-31 00:00:00',3,'UTC')) AND block_time >= toDateTime64('2026-08-31 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-01 00:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ transfers │   129 │ 8585305 │  1085 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-16T14:09:16Z prod clickhouse-0 --readonly 1
+SELECT partition, count() parts, sum(rows) rows, round(avg(rows)) avg_rows, countIf(level=0) l0, any(disk_name) disk, max(modification_time) newest FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND partition >= '20260820' AND partition <= '20260930' GROUP BY partition ORDER BY partition
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(rows) AS rows is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT partition, count() parts, sum(rows) rows, round(avg(rows)) avg_rows, countIf(level=0) l0, any(disk_name) disk, max(modification_time) newest FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND partition >= '20260820' AND partition <= '20260930' GROUP BY partition ORDER BY partition)
+command terminated with exit code 184
+-- run 2026-10-16T14:09:25Z prod clickhouse-0 --readonly 1
+SELECT count() partitions, sum(p) parts, sum(r) rows FROM (SELECT partition, count() p, sum(rows) r FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY partition)
+-- output:
+   ┌─partitions─┬─parts─┬──────rows─┐
+1. │        907 │  2611 │ 477195106 │
+   └────────────┴───────┴───────────┘
+
+-- run 2026-10-16T14:09:31Z prod clickhouse-0 --readonly 1
+SELECT partition, count() parts, sum(rows) nrows, round(avg(rows)) avg_rows, countIf(level=0) l0, any(disk_name) disk, max(modification_time) newest FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND partition >= '20260820' AND partition <= '20261001' GROUP BY partition ORDER BY partition
+-- output:
+    ┌─partition─┬─parts─┬────nrows─┬─avg_rows─┬──l0─┬─disk────┬──────────────newest─┐
+ 1. │ 20260820  │     6 │ 16177925 │  2696321 │   1 │ blob    │ 2026-10-02 01:21:52 │
+ 2. │ 20260821  │     5 │ 17345563 │  3469113 │   0 │ blob    │ 2026-09-21 00:00:36 │
+ 3. │ 20260822  │    11 │ 16260482 │  1478226 │   6 │ blob    │ 2026-10-10 13:37:05 │
+ 4. │ 20260823  │    12 │ 14624323 │  1218694 │   8 │ blob    │ 2026-10-09 15:09:47 │
+ 5. │ 20260824  │     9 │ 14737904 │  1637545 │   2 │ blob    │ 2026-09-28 12:52:53 │
+ 6. │ 20260825  │   502 │ 13256174 │    26407 │ 495 │ blob    │ 2026-10-16 13:45:18 │
+ 7. │ 20260826  │    42 │   464240 │    11053 │  42 │ blob    │ 2026-10-16 13:45:24 │
+ 8. │ 20260827  │   311 │  6762743 │    21745 │ 311 │ blob    │ 2026-10-16 13:46:11 │
+ 9. │ 20260828  │    41 │  4486579 │   109429 │  38 │ blob    │ 2026-10-16 13:49:05 │
+10. │ 20260829  │     9 │    44186 │     4910 │   9 │ blob    │ 2026-10-04 07:47:51 │
+11. │ 20260830  │     5 │    72282 │    14456 │   4 │ blob    │ 2026-10-02 09:19:31 │
+12. │ 20260831  │    11 │   161231 │    14657 │  10 │ blob    │ 2026-10-09 05:59:11 │
+13. │ 20260901  │    10 │   169319 │    16932 │   9 │ blob    │ 2026-10-04 19:33:55 │
+14. │ 20260902  │    10 │   313829 │    31383 │   7 │ blob    │ 2026-10-03 11:15:09 │
+15. │ 20260903  │    28 │   169397 │     6050 │  26 │ blob    │ 2026-10-10 00:25:56 │
+16. │ 20260904  │     9 │   168479 │    18720 │   5 │ blob    │ 2026-10-05 23:09:51 │
+17. │ 20260905  │     2 │   143571 │    71786 │   1 │ blob    │ 2026-10-05 23:59:55 │
+18. │ 20260906  │     4 │   152928 │    38232 │   1 │ blob    │ 2026-10-07 12:51:34 │
+19. │ 20260907  │     3 │   131245 │    43748 │   1 │ blob    │ 2026-10-08 00:06:22 │
+20. │ 20260908  │     3 │   121519 │    40506 │   0 │ blob    │ 2026-10-09 00:00:26 │
+21. │ 20260909  │    10 │   855765 │    85576 │   3 │ blob    │ 2026-10-10 04:14:16 │
+22. │ 20260910  │     3 │   163295 │    54432 │   0 │ blob    │ 2026-10-11 00:00:30 │
+23. │ 20260911  │     3 │   222485 │    74162 │   0 │ blob    │ 2026-10-12 00:03:40 │
+24. │ 20260912  │     5 │   259546 │    51909 │   1 │ blob    │ 2026-10-13 00:05:16 │
+25. │ 20260913  │     4 │   369545 │    92386 │   1 │ blob    │ 2026-10-14 00:00:17 │
+26. │ 20260914  │     2 │   272102 │   136051 │   0 │ blob    │ 2026-10-15 00:00:05 │
+27. │ 20260915  │     4 │   265053 │    66263 │   1 │ blob    │ 2026-10-16 00:00:43 │
+28. │ 20260916  │     1 │   227519 │   227519 │   0 │ default │ 2026-10-14 13:10:36 │
+29. │ 20260917  │     3 │   337624 │   112541 │   1 │ default │ 2026-10-13 22:47:40 │
+30. │ 20260918  │     5 │   323876 │    64775 │   1 │ default │ 2026-10-13 00:25:05 │
+31. │ 20260919  │     2 │   326310 │   163155 │   0 │ default │ 2026-10-09 17:29:10 │
+32. │ 20260920  │     2 │   200830 │   100415 │   0 │ default │ 2026-10-15 21:41:45 │
+33. │ 20260921  │     3 │   314020 │   104673 │   0 │ default │ 2026-10-15 02:53:43 │
+34. │ 20260922  │     4 │   249170 │    62292 │   0 │ default │ 2026-10-13 02:17:58 │
+35. │ 20260923  │     5 │   216350 │    43270 │   0 │ default │ 2026-10-13 21:52:53 │
+36. │ 20260924  │     4 │   201066 │    50266 │   1 │ default │ 2026-10-14 08:22:53 │
+37. │ 20260925  │     6 │   264079 │    44013 │   1 │ default │ 2026-10-15 05:43:18 │
+38. │ 20260926  │     4 │   196817 │    49204 │   2 │ default │ 2026-10-15 17:15:13 │
+39. │ 20260927  │     5 │  1620865 │   324173 │   1 │ default │ 2026-10-16 04:10:16 │
+40. │ 20260928  │     5 │  4278141 │   855628 │   1 │ default │ 2026-10-07 03:56:01 │
+41. │ 20260929  │     3 │  4707384 │  1569128 │   1 │ default │ 2026-10-09 03:41:22 │
+42. │ 20260930  │     3 │  6596749 │  2198916 │   0 │ default │ 2026-10-07 10:53:37 │
+43. │ 20261001  │     4 │  6079753 │  1519938 │   0 │ default │ 2026-10-10 01:32:00 │
+    └───────────┴───────┴──────────┴──────────┴─────┴─────────┴─────────────────────┘
+
+-- run 2026-10-16T14:09:49Z prod clickhouse-0 --readonly 1
+SELECT policy_name, volume_name, volume_priority, disks, prefer_not_to_merge, perform_ttl_move_on_insert, move_factor FROM system.storage_policies
+-- output:
+   ┌─policy_name─┬─volume_name─┬─volume_priority─┬─disks───────┬─prefer_not_to_merge─┬─perform_ttl_move_on_insert─┬─move_factor─┐
+1. │ default     │ default     │               1 │ ['default'] │                   0 │                          1 │           0 │
+2. │ hot_cold    │ default     │               1 │ ['default'] │                   0 │                          1 │         0.1 │
+3. │ hot_cold    │ cold        │               2 │ ['blob']    │                   1 │                          0 │         0.1 │
+   └─────────────┴─────────────┴─────────────────┴─────────────┴─────────────────────┴────────────────────────────┴─────────────┘
+
+-- run 2026-10-16T14:09:52Z prod clickhouse-0 --readonly 1
+SELECT partition, toStartOfHour(modification_time) h, count() new_parts, sum(rows) nrows FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND partition IN ('20260825','20260826','20260827','20260828') AND modification_time >= now() - INTERVAL 12 HOUR GROUP BY partition, h ORDER BY partition, h
+-- output:
+    ┌─partition─┬───────────────────h─┬─new_parts─┬─nrows─┐
+ 1. │ 20260825  │ 2026-10-16 04:00:00 │         1 │   423 │
+ 2. │ 20260825  │ 2026-10-16 06:00:00 │         1 │    40 │
+ 3. │ 20260825  │ 2026-10-16 08:00:00 │         1 │    17 │
+ 4. │ 20260825  │ 2026-10-16 10:00:00 │         1 │    33 │
+ 5. │ 20260825  │ 2026-10-16 11:00:00 │         1 │    31 │
+ 6. │ 20260825  │ 2026-10-16 13:00:00 │         1 │   133 │
+ 7. │ 20260826  │ 2026-10-16 06:00:00 │         1 │   981 │
+ 8. │ 20260826  │ 2026-10-16 08:00:00 │         1 │   558 │
+ 9. │ 20260826  │ 2026-10-16 10:00:00 │         1 │   150 │
+10. │ 20260826  │ 2026-10-16 11:00:00 │         1 │    75 │
+11. │ 20260826  │ 2026-10-16 13:00:00 │         1 │  1750 │
+12. │ 20260827  │ 2026-10-16 08:00:00 │         1 │  2199 │
+13. │ 20260827  │ 2026-10-16 10:00:00 │         1 │  1219 │
+14. │ 20260827  │ 2026-10-16 11:00:00 │         1 │   144 │
+15. │ 20260827  │ 2026-10-16 13:00:00 │         1 │    34 │
+16. │ 20260828  │ 2026-10-16 10:00:00 │         1 │  1799 │
+17. │ 20260828  │ 2026-10-16 11:00:00 │         1 │     2 │
+18. │ 20260828  │ 2026-10-16 13:00:00 │         1 │   860 │
+    └───────────┴─────────────────────┴───────────┴───────┘
+
+-- run 2026-10-16T14:09:54Z prod clickhouse-0 --readonly 1
+SELECT name, value FROM system.merge_tree_settings WHERE name IN ('parts_to_delay_insert','parts_to_throw_insert','max_parts_in_total')
+-- output:
+   ┌─name──────────────────┬─value──┐
+1. │ parts_to_delay_insert │ 1000   │
+2. │ parts_to_throw_insert │ 3000   │
+3. │ max_parts_in_total    │ 100000 │
+   └───────────────────────┴────────┘
+
+-- run 2026-10-16T14:09:57Z prod clickhouse-0 --readonly 1
+SELECT count() merges_running FROM system.merges WHERE database='pulse' AND table='transfers'
+-- output:
+   ┌─merges_running─┐
+1. │              0 │
+   └────────────────┘
+
+-- promql 2026-10-16T14:10:26Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[7d]))
+event=cursor_write_failed 0
+event=late_create 0
+event=rewalk 0
+event=worklist_read 31.018307642965365
+event=worklist_reread 8.001645628996819
+
+-- promql 2026-10-16T14:10:27Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[24h]))
+event=cursor_write_failed 0
+event=late_create 0
+event=rewalk 0
+event=worklist_read 6.010459370827316
+event=worklist_reread 2.00266420561736
+
+-- promql 2026-10-16T14:10:29Z: st_indexer_transfers_backfill_done{namespace="trenchers"}
+ 0
+
+-- promql 2026-10-16T14:10:30Z: st_indexer_transfers_backfill_durable_slot{namespace="trenchers"}
+ 451057743
+
+-- promql 2026-10-16T14:10:31Z: st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}
+ 200
+
+-- promql 2026-10-16T14:10:31Z: max_over_time(st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}[24h])
+ 136
+ 200
+ 200
+ 29
+
+-- promql 2026-10-16T14:10:32Z: st_indexer_transfers_backfill_held{namespace="trenchers"}
+ 0
+
+-- promql 2026-10-16T14:10:33Z: sum by (outcome) (increase(st_indexer_transfers_backfill_mints_total{namespace="trenchers"}[24h]))
+outcome=capped 1087.2899778355206
+outcome=complete 15398.886460535805
+outcome=held 0
+outcome=resumed 1134.4949796541557
+
+-- promql 2026-10-16T14:10:33Z: sum by (outcome) (increase(st_indexer_transfers_backfill_pages_total{namespace="trenchers"}[24h]))
+outcome=failed 0
+outcome=ok 97680.57320486999
+
+-- promql 2026-10-16T14:10:34Z: sum by (outcome) (increase(st_indexer_transfers_backfill_rows_total{namespace="trenchers"}[24h]))
+outcome=deferred 0
+outcome=sent 296790.9824055864
+
+-- promql 2026-10-16T14:10:35Z: sum by (table,outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",outcome="shed_historical"}[7d]))
+outcome=shed_historical,table=trades 0
+outcome=shed_historical,table=transfers 0
+
+-- promql 2026-10-16T14:10:45Z (with pod): st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}
+st-indexerd-89f7c5cd6-zp5hp 200
+-- promql 2026-10-16T14:10:45Z (with pod): max_over_time(st_indexer_transfers_backfill_unproven_mints{namespace="trenchers"}[24h])
+st-indexerd-766c9f86c9-4dss8 29
+st-indexerd-7bc7b7775-jc4ks 200
+st-indexerd-89f7c5cd6-zp5hp 200
+st-indexerd-6665fdc565-zpszd 136
+-- promql 2026-10-16T14:10:46Z (with pod): st_indexer_transfers_backfill_held{namespace="trenchers"}
+st-indexerd-89f7c5cd6-zp5hp 0
+-- promql 2026-10-16T14:10:46Z (with pod): st_indexer_transfers_backfill_done{namespace="trenchers"}
+st-indexerd-89f7c5cd6-zp5hp 0
+-- run 2026-10-16T14:11:09Z prod clickhouse-0 --readonly 1
+SELECT done, updated_at >= '2026-10-16 04:00:00' touched_in_resume, count() mints, min(create_slot), max(create_slot) FROM pulse.transfers_backfill_capped FINAL GROUP BY done, touched_in_resume ORDER BY done, touched_in_resume
+-- output:
+   ┌─done─┬─touched_in_resume─┬─mints─┬─min(create_slot)─┬─max(create_slot)─┐
+1. │    0 │                 0 │ 13578 │        442446483 │        451051600 │
+2. │    0 │                 1 │    48 │        441666866 │        451057165 │
+3. │    1 │                 1 │   819 │        441665144 │        442445252 │
+   └──────┴───────────────────┴───────┴──────────────────┴──────────────────┘
+
+-- run 2026-10-16T14:11:12Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(updated_at) h, countIf(done=1) closed, countIf(done=0) recapped FROM pulse.transfers_backfill_capped FINAL WHERE updated_at >= '2026-10-16 00:00:00' GROUP BY h ORDER BY h
+-- output:
+   ┌───────────────────h─┬─closed─┬─recapped─┐
+1. │ 2026-10-16 00:00:00 │      0 │       74 │
+2. │ 2026-10-16 01:00:00 │      0 │       87 │
+3. │ 2026-10-16 02:00:00 │      0 │       56 │
+4. │ 2026-10-16 03:00:00 │      0 │       57 │
+5. │ 2026-10-16 04:00:00 │    236 │       17 │
+6. │ 2026-10-16 06:00:00 │    170 │        0 │
+7. │ 2026-10-16 08:00:00 │    168 │        0 │
+8. │ 2026-10-16 11:00:00 │    122 │        0 │
+9. │ 2026-10-16 12:00:00 │    123 │       31 │
+   └─────────────────────┴────────┴──────────┘
+
+-- run 2026-10-16T14:11:14Z prod clickhouse-0 --readonly 1
+SELECT max(event_time) last_cursor_move, argMax(query, event_time) FROM system.query_log WHERE 0
+-- output:
+   ┌────last_cursor_move─┬─argMax(query, event_time)─┐
+1. │ 1970-01-01 00:00:00 │                           │
+   └─────────────────────┴───────────────────────────┘
+
+-- next 70 open capped mints (the resume's upcoming batch), to EXPLAIN a forward-looking landed check
+-- run 2026-10-16T14:11:54Z prod clickhouse-0 --readonly 1
+SELECT count(), min(c.block_time), max(c.block_time), min(c.slot), max(c.slot) FROM pulse.creates c WHERE c.mint IN ['2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','FQtWTsXUZsarCvKTNu2sYBzT2upwQ3ZDpJ9DcNiipump','8TFkkj6CQfyKyWMz8w6N2oVkro5i97AfQwHmMdrSLjZX','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','9qrnkLtCipq4vDx6dPjo4pEnJGJ5E51g3b1mrbZV83MW','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','8dYbLwcGEtohpWAMzperZEH7d9NwHYWsy1xJVezUMJmH','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','HbtZJR6EM1SMAcg3wMJi2iyaqa64H8MhB41sVuUopump','C9Hvi5motvis2DL48wSranPimi96tQBiUCt86UQnpump','FPk24kZsfbAy9ugNAESCREPg9Cw8uDwdNaLXtsYdpump','8a3q4nqwcAyzKXuBL4XWrzoAFLAVZoziEqaAHEdPpump','FV5imCmKHvxSbAsTveZdfiX4qbRvV1MXvkFsR7LEpump','BNpvzYjqhNhk767HZmrsCLauwSLhJXiofybjbneApump','2u4HKh44c4Pps8v2KFcgczEYZZNrSgreheBcXMCupump','EhM75JoPBiMaedArVjTt8TM8WEPJyvyEjZKho3nxpump','5Jdq8qeiZpKEGFcgFKEEbkncSRfk26tHtjvtVLURpump','67QTyapnkr6V4BU5D3equN6G3Bv2hJgt8yrYbbmpump','BhjdqR6MevjJvwGt4DhG1TX3cv5BNzDVka99itfbpump','GECoHghbia67dgPTtgZffwxncGf8ZKxVm9sfqyeLpump','BfA7tKRbfdgm34HPBwb2CgoymbMqFi1fS1VqRcnwpump','FEhWKyGKqKjNZTpbVbvHvkisB3yZXm4QoFnfY4cpump','3DAgAh3ewfVPrwUcQ6AyNccV3aSLh5XXmChjo8B5pump','FexoXRxvYJUpwwWFzphgi86RAx1hSszNEVzS1KASpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','FJtGZeAk6wTRVDfqVc2UGcgUgbKfYJFN1gryAwi8pump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','BcsUMB2AV2ZzapEwNEY2VjbpxzYsquzAsNNVGyLApump','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','7ZuEmrhR5DLtZQnSZxENA7DEMPaZ41ms6zCiUZUpump','7kSPnzgi5pNaB4D787Xja1isAZsHkymAbonVCyGcpump','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','3eP3JkeCkRpuReMMy8SJkfZ5xuKrYwVDxjC5XGVapump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','89o8eMGnXxqisbEmv21J4p9hPaWENAZUBrs7CFfypump','6RpG9B7srVPZaccAr8YUQRMefFBvwC15kNCrkeBHpump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','84GCMDMekjbR5EfmwVi8mw6Jug15uD1Tgt6MKX6Wpump','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','2773tBNdTwRxRZhwqBjDemxW18bwWfDgvcykeZcPpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','cnXQ7WsZ7z2RgjejxSUBVsd3B4SmkqkHuCKBxCFpump','EyvumD9PpaVZJexVCrKEM26HMzk3Ja43a6qXt3eipump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','EMWtbpHaNqMbjUMZguuazhuZUVLWG3z4C5oZnGJPSqxS','2Zwrm6tASZZXeVZShifC5TndDnM93qcpfFehcmoapump']
+-- output:
+   ┌─count()─┬─────────min(block_time)─┬─────────max(block_time)─┬─min(slot)─┬─max(slot)─┐
+1. │      70 │ 2026-08-25 16:10:51.000 │ 2026-08-29 00:38:05.000 │ 441666866 │ 442472140 │
+   └─────────┴─────────────────────────┴─────────────────────────┴───────────┴───────────┘
+
+-- forward-looking batch: 70 open capped mints at OFFSET 2000 (about one day of resume ahead)
+-- run 2026-10-16T14:12:04Z prod clickhouse-0 --readonly 1
+SELECT count(), min(c.block_time), max(c.block_time), min(c.slot), max(c.slot) FROM pulse.creates c WHERE c.mint IN ['8G7aM6Gco4fHjVpmVvUdVvhKMKaWXJEqkCKRvPdepump','44XbJtGGSJpZVDKhh2rsBuGsTGrK2BWUidxL8Knupump','6x8nA5P6XYJhwtS2XodDKUte5hA8E88xrPsqNAyuFJpr','9udxhNZEKbx8HXyqrqwhZcoXrnzooqjW4kjzzWLfpump','7yJG5f4zJseh6VUGmxTHSGma8eLXJWQh5K4GygU6pump','3yGYTCY87UhmZJLXKMQdLqxM3b4gSYWDDcadP6jNpump','9YWiwGWv799mADiLeCoHL3ynVB7hmUbzP1npRvsbpump','3HjaFgjjhW7KwWqHexEUjd2u4Ga8nreouSo9QFvMcGBk','5PGqMsK92Ves8GgtdFqLFhSbr5nL4wth3AVJgcWk9iJW','Jr6wnzVCt52SE6X9CMAkRr2tGZsSTxAkcUHifRzBRCC','43mgJjzMNSQVgouPMF8HsJH8qKi5tped2SG17xpPpump','B1i92YZ4khDCoqDJPcQmPz4iSineB8qbgc8uC7gQpump','ATW7y2bUs5EUcT9E29NgPMEaYjm5G4PHwkbrahPfpump','3pbVfebddfTz2QNPwAnL4sJH3LEXDzZvtsqTCAChpump','3EZZneCemtq8WnMkgE7fWaRJeb2kX31dWxkaUjripump','9uwi2ghULnutdPzAceZFPMkAfBVBU9Kh1jE7Uo4Vpump','5fzi6CvA6Zh3orqkHNoKKKzWfwCj1nr3FmJjPJ8RPsPu','E8jr3TtEEa6gwvcJ7EoeKg7VSFACjHifQuwLZAh2pump','B4MFYciXRJWyfnroF7TCnWqz7tN4ToE3SjKhe2Pfpump','9Y4rpRFi2Taxq4B7zGg86c1gynvc1np9Kdv98BgMpump','78HBaYAAaNdv6jckRgetnf1QrCDuD16qXeCUakZupump','NfTTwuVQdkExjpQH8jd7yQrtxuYf1uqFDMuRsjopump','F7yxzg3e96WZqYRPGpJJShrK7N9rc7TWgzQFZGfbpump','WDJk9KAZqfyqMttJjVD8sJnJNbCkWt9yyu4Kzrspump','6H8FP8TA2RFUyAPhtqwETVZNE7Bj3GN3nY12BASWpump','5KRh1mEY18XcuQ5KfT394pjCi6orjecRRvDeQXq5pump','3hmwvHb2iCxR6sHh9GBTkkESL7L2hLUB1yK9u11VHoSM','9Uavku8occEnJCHxPU4irprsgPGqizx79NBkvrGQpump','4hxFreDSTaifPTDmoJihwpyhWgzmoB5YM44L7zwrpump','3zVyAFpuNejjrgwe52U7gEAF8oZv5ogQgSgYPd95pump','4FyLpLuw5swtGSP1sDLbvSNik34nYRzD4xvicTj1pump','EXRtmMsrha1XFtE9cKv58KTS2nv2yUEVhgDrZ3kepump','79Hu2GZpQ8XVdD9KcgPVCcZCtZonBa4oVV6mbD1Tpump','EnFFXU51PzNfHzSJm3SW1EsrfsYPoa6LebF1d6vdpump','AzocPhJAq7Rzn1mFCZxdw6A1QWD6RHn13Dt9AsGGpump','AnP2yjKWoTP23msGxtWxr14Kdb2DQgqGRDaChtRpump','8qT3o4k4aUmyLrgd7hHYmVxin3kFhQ9QsXdSXTP6pump','7HShQ2RuAtMFRFJiFH9HBYmBE9bTKxVxBYYJPAGqpump','49UR2TjRZsYPBUcSnBrU6cod1HTYrH1vGpapxSqUrFDh','974W16Waca3QQjR6MJu5mvcBeyuipMCyvFTZ5wbMpump','D8ktURL9roe7ai1Ckz1bUwrpUC4RiViZtKhw1Zkopump','GZ8hxB2cbLz6BLFwmJ8G6dySsRZnoTuNoQxMSFu5gCdr','E5THzwhi3FnERVLyJLskmX8ECT1Z6HMvg2jkYgjtpump','GF8EWdG3XK1hsbTp15UorBzZTfXFf854DnB8AhUopump','Aem5BAaKwfXSZqvc2qvunbxTxjnJLQxvB74n4Yi1pump','2Ua4hkmus8eoogVAv3qYEuZfdV8E9KE9n82459rxjoBb','5ciop9rGsnkdX3zRP4nJ9HCq5Y739Ktt9gigALbSviRj','FJhHvXKQQPBvoj9PEWiHwFiCoP2n8LpCYUi4sj4Npump','GeKhkmjkjXqX8mjaJ18YX6q3wej8ub5QW8JX348pump','26MDU2mvd12JvdTofx6RwJ4diDE5vMDDizNYvH4w52z2','95FsGyrCmCKQAqbHY7ojx2Yj8HVVcbzPabQRFpKxpump','FneivJXEeZVrQ6PkNQJRVAFxdc9KFn1W7LdvDXbRpump','FdBALdSyHmPeQsLfTYUBX6dB6nm9pC7sTvCE51Phpump','C3Z4kHNoWgWYa6ti5s4mecYd3DjasCuDeFtonnBqpump','ALHzYBU5i6dnS2EHDE9m4srZMc9Zx41iQrXmrz2xpump','9b6GdLz8zpVZwt8aXM5YWnR9bgRG8NobtPKu16gpump','4ZR7NX5TQLVsKoQQ4c4qFo8PUHmpA7orLcBDWPVGpump','G7t7vavPfP6yFCUHtTgsAcKkw2tbudu2CeXZwfKdpump','Ee9EJ8BH2mT6htZDQvuS9mL1xBxL6eeXvxAxtdaWpump','Ewm9gmUbxWGC5azjSNSDinCW7ZjG573nBfnfyuy7pump','5iW2arH7vSwd32Y5CX4cYowZnDpYL2GCrmXr1Ernpump','8KvEa7FyAEA6FN3usP2H9bu1wAYJbeXeGRxAWDkBpump','53ZxBZJNfRKtUMo8kEwiHXYTyhViAuqe1iRE7ssnpump','H5XJj8TkkF6wADJXw4PeG8aFp4no1dB6dYoG2EwUpump','Hb5ZBFqWEFLxorimUjrjyqZD9RpyiAg579tEKeUnpump','CLFy7jfkChjSc48brHbyRNzb69JE7Wv45ofnTQfnpump','8b4sBUgf1cmtuRsRJ27KkEmXERNLizHWC79XgWNZpump','AuvRuNPcratpuveE3AzJ29zsAHGprUVjpRKCykrbpump','GLCayeFXFUCqBxAjLgWYCDLhckqWXVR4ZyewSLfHpump','FPpnGo2MX1QyJ26qzX11fF3RWcLeE3upWMTNL7sSpump']
+-- output:
+   ┌─count()─┬─────────min(block_time)─┬─────────max(block_time)─┬─min(slot)─┬─max(slot)─┐
+1. │      70 │ 2026-09-03 12:46:22.000 │ 2026-09-03 17:28:40.000 │ 443974662 │ 444028352 │
+   └─────────┴─────────────────────────┴─────────────────────────┴───────────┴───────────┘
+
+-- run 2026-10-16T14:12:12Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['8G7aM6Gco4fHjVpmVvUdVvhKMKaWXJEqkCKRvPdepump','44XbJtGGSJpZVDKhh2rsBuGsTGrK2BWUidxL8Knupump','6x8nA5P6XYJhwtS2XodDKUte5hA8E88xrPsqNAyuFJpr','9udxhNZEKbx8HXyqrqwhZcoXrnzooqjW4kjzzWLfpump','7yJG5f4zJseh6VUGmxTHSGma8eLXJWQh5K4GygU6pump','3yGYTCY87UhmZJLXKMQdLqxM3b4gSYWDDcadP6jNpump','9YWiwGWv799mADiLeCoHL3ynVB7hmUbzP1npRvsbpump','3HjaFgjjhW7KwWqHexEUjd2u4Ga8nreouSo9QFvMcGBk','5PGqMsK92Ves8GgtdFqLFhSbr5nL4wth3AVJgcWk9iJW','Jr6wnzVCt52SE6X9CMAkRr2tGZsSTxAkcUHifRzBRCC','43mgJjzMNSQVgouPMF8HsJH8qKi5tped2SG17xpPpump','B1i92YZ4khDCoqDJPcQmPz4iSineB8qbgc8uC7gQpump','ATW7y2bUs5EUcT9E29NgPMEaYjm5G4PHwkbrahPfpump','3pbVfebddfTz2QNPwAnL4sJH3LEXDzZvtsqTCAChpump','3EZZneCemtq8WnMkgE7fWaRJeb2kX31dWxkaUjripump','9uwi2ghULnutdPzAceZFPMkAfBVBU9Kh1jE7Uo4Vpump','5fzi6CvA6Zh3orqkHNoKKKzWfwCj1nr3FmJjPJ8RPsPu','E8jr3TtEEa6gwvcJ7EoeKg7VSFACjHifQuwLZAh2pump','B4MFYciXRJWyfnroF7TCnWqz7tN4ToE3SjKhe2Pfpump','9Y4rpRFi2Taxq4B7zGg86c1gynvc1np9Kdv98BgMpump','78HBaYAAaNdv6jckRgetnf1QrCDuD16qXeCUakZupump','NfTTwuVQdkExjpQH8jd7yQrtxuYf1uqFDMuRsjopump','F7yxzg3e96WZqYRPGpJJShrK7N9rc7TWgzQFZGfbpump','WDJk9KAZqfyqMttJjVD8sJnJNbCkWt9yyu4Kzrspump','6H8FP8TA2RFUyAPhtqwETVZNE7Bj3GN3nY12BASWpump','5KRh1mEY18XcuQ5KfT394pjCi6orjecRRvDeQXq5pump','3hmwvHb2iCxR6sHh9GBTkkESL7L2hLUB1yK9u11VHoSM','9Uavku8occEnJCHxPU4irprsgPGqizx79NBkvrGQpump','4hxFreDSTaifPTDmoJihwpyhWgzmoB5YM44L7zwrpump','3zVyAFpuNejjrgwe52U7gEAF8oZv5ogQgSgYPd95pump','4FyLpLuw5swtGSP1sDLbvSNik34nYRzD4xvicTj1pump','EXRtmMsrha1XFtE9cKv58KTS2nv2yUEVhgDrZ3kepump','79Hu2GZpQ8XVdD9KcgPVCcZCtZonBa4oVV6mbD1Tpump','EnFFXU51PzNfHzSJm3SW1EsrfsYPoa6LebF1d6vdpump','AzocPhJAq7Rzn1mFCZxdw6A1QWD6RHn13Dt9AsGGpump','AnP2yjKWoTP23msGxtWxr14Kdb2DQgqGRDaChtRpump','8qT3o4k4aUmyLrgd7hHYmVxin3kFhQ9QsXdSXTP6pump','7HShQ2RuAtMFRFJiFH9HBYmBE9bTKxVxBYYJPAGqpump','49UR2TjRZsYPBUcSnBrU6cod1HTYrH1vGpapxSqUrFDh','974W16Waca3QQjR6MJu5mvcBeyuipMCyvFTZ5wbMpump','D8ktURL9roe7ai1Ckz1bUwrpUC4RiViZtKhw1Zkopump','GZ8hxB2cbLz6BLFwmJ8G6dySsRZnoTuNoQxMSFu5gCdr','E5THzwhi3FnERVLyJLskmX8ECT1Z6HMvg2jkYgjtpump','GF8EWdG3XK1hsbTp15UorBzZTfXFf854DnB8AhUopump','Aem5BAaKwfXSZqvc2qvunbxTxjnJLQxvB74n4Yi1pump','2Ua4hkmus8eoogVAv3qYEuZfdV8E9KE9n82459rxjoBb','5ciop9rGsnkdX3zRP4nJ9HCq5Y739Ktt9gigALbSviRj','FJhHvXKQQPBvoj9PEWiHwFiCoP2n8LpCYUi4sj4Npump','GeKhkmjkjXqX8mjaJ18YX6q3wej8ub5QW8JX348pump','26MDU2mvd12JvdTofx6RwJ4diDE5vMDDizNYvH4w52z2','95FsGyrCmCKQAqbHY7ojx2Yj8HVVcbzPabQRFpKxpump','FneivJXEeZVrQ6PkNQJRVAFxdc9KFn1W7LdvDXbRpump','FdBALdSyHmPeQsLfTYUBX6dB6nm9pC7sTvCE51Phpump','C3Z4kHNoWgWYa6ti5s4mecYd3DjasCuDeFtonnBqpump','ALHzYBU5i6dnS2EHDE9m4srZMc9Zx41iQrXmrz2xpump','9b6GdLz8zpVZwt8aXM5YWnR9bgRG8NobtPKu16gpump','4ZR7NX5TQLVsKoQQ4c4qFo8PUHmpA7orLcBDWPVGpump','G7t7vavPfP6yFCUHtTgsAcKkw2tbudu2CeXZwfKdpump','Ee9EJ8BH2mT6htZDQvuS9mL1xBxL6eeXvxAxtdaWpump','Ewm9gmUbxWGC5azjSNSDinCW7ZjG573nBfnfyuy7pump','5iW2arH7vSwd32Y5CX4cYowZnDpYL2GCrmXr1Ernpump','8KvEa7FyAEA6FN3usP2H9bu1wAYJbeXeGRxAWDkBpump','53ZxBZJNfRKtUMo8kEwiHXYTyhViAuqe1iRE7ssnpump','H5XJj8TkkF6wADJXw4PeG8aFp4no1dB6dYoG2EwUpump','Hb5ZBFqWEFLxorimUjrjyqZD9RpyiAg579tEKeUnpump','CLFy7jfkChjSc48brHbyRNzb69JE7Wv45ofnTQfnpump','8b4sBUgf1cmtuRsRJ27KkEmXERNLizHWC79XgWNZpump','AuvRuNPcratpuveE3AzJ29zsAHGprUVjpRKCykrbpump','GLCayeFXFUCqBxAjLgWYCDLhckqWXVR4ZyewSLfHpump','FPpnGo2MX1QyJ26qzX11fF3RWcLeE3upWMTNL7sSpump'] AND slot >= toUInt64(443974662) AND slot <= toUInt64(444055352)
+-- output:
+   ┌─database─┬─table─────┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ transfers │  1998 │ 80527004 │ 10720 │
+   └──────────┴───────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-16T14:12:15Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, slot, signature, event_index FROM pulse.transfers WHERE mint IN ['8G7aM6Gco4fHjVpmVvUdVvhKMKaWXJEqkCKRvPdepump','44XbJtGGSJpZVDKhh2rsBuGsTGrK2BWUidxL8Knupump','6x8nA5P6XYJhwtS2XodDKUte5hA8E88xrPsqNAyuFJpr','9udxhNZEKbx8HXyqrqwhZcoXrnzooqjW4kjzzWLfpump','7yJG5f4zJseh6VUGmxTHSGma8eLXJWQh5K4GygU6pump','3yGYTCY87UhmZJLXKMQdLqxM3b4gSYWDDcadP6jNpump','9YWiwGWv799mADiLeCoHL3ynVB7hmUbzP1npRvsbpump','3HjaFgjjhW7KwWqHexEUjd2u4Ga8nreouSo9QFvMcGBk','5PGqMsK92Ves8GgtdFqLFhSbr5nL4wth3AVJgcWk9iJW','Jr6wnzVCt52SE6X9CMAkRr2tGZsSTxAkcUHifRzBRCC','43mgJjzMNSQVgouPMF8HsJH8qKi5tped2SG17xpPpump','B1i92YZ4khDCoqDJPcQmPz4iSineB8qbgc8uC7gQpump','ATW7y2bUs5EUcT9E29NgPMEaYjm5G4PHwkbrahPfpump','3pbVfebddfTz2QNPwAnL4sJH3LEXDzZvtsqTCAChpump','3EZZneCemtq8WnMkgE7fWaRJeb2kX31dWxkaUjripump','9uwi2ghULnutdPzAceZFPMkAfBVBU9Kh1jE7Uo4Vpump','5fzi6CvA6Zh3orqkHNoKKKzWfwCj1nr3FmJjPJ8RPsPu','E8jr3TtEEa6gwvcJ7EoeKg7VSFACjHifQuwLZAh2pump','B4MFYciXRJWyfnroF7TCnWqz7tN4ToE3SjKhe2Pfpump','9Y4rpRFi2Taxq4B7zGg86c1gynvc1np9Kdv98BgMpump','78HBaYAAaNdv6jckRgetnf1QrCDuD16qXeCUakZupump','NfTTwuVQdkExjpQH8jd7yQrtxuYf1uqFDMuRsjopump','F7yxzg3e96WZqYRPGpJJShrK7N9rc7TWgzQFZGfbpump','WDJk9KAZqfyqMttJjVD8sJnJNbCkWt9yyu4Kzrspump','6H8FP8TA2RFUyAPhtqwETVZNE7Bj3GN3nY12BASWpump','5KRh1mEY18XcuQ5KfT394pjCi6orjecRRvDeQXq5pump','3hmwvHb2iCxR6sHh9GBTkkESL7L2hLUB1yK9u11VHoSM','9Uavku8occEnJCHxPU4irprsgPGqizx79NBkvrGQpump','4hxFreDSTaifPTDmoJihwpyhWgzmoB5YM44L7zwrpump','3zVyAFpuNejjrgwe52U7gEAF8oZv5ogQgSgYPd95pump','4FyLpLuw5swtGSP1sDLbvSNik34nYRzD4xvicTj1pump','EXRtmMsrha1XFtE9cKv58KTS2nv2yUEVhgDrZ3kepump','79Hu2GZpQ8XVdD9KcgPVCcZCtZonBa4oVV6mbD1Tpump','EnFFXU51PzNfHzSJm3SW1EsrfsYPoa6LebF1d6vdpump','AzocPhJAq7Rzn1mFCZxdw6A1QWD6RHn13Dt9AsGGpump','AnP2yjKWoTP23msGxtWxr14Kdb2DQgqGRDaChtRpump','8qT3o4k4aUmyLrgd7hHYmVxin3kFhQ9QsXdSXTP6pump','7HShQ2RuAtMFRFJiFH9HBYmBE9bTKxVxBYYJPAGqpump','49UR2TjRZsYPBUcSnBrU6cod1HTYrH1vGpapxSqUrFDh','974W16Waca3QQjR6MJu5mvcBeyuipMCyvFTZ5wbMpump','D8ktURL9roe7ai1Ckz1bUwrpUC4RiViZtKhw1Zkopump','GZ8hxB2cbLz6BLFwmJ8G6dySsRZnoTuNoQxMSFu5gCdr','E5THzwhi3FnERVLyJLskmX8ECT1Z6HMvg2jkYgjtpump','GF8EWdG3XK1hsbTp15UorBzZTfXFf854DnB8AhUopump','Aem5BAaKwfXSZqvc2qvunbxTxjnJLQxvB74n4Yi1pump','2Ua4hkmus8eoogVAv3qYEuZfdV8E9KE9n82459rxjoBb','5ciop9rGsnkdX3zRP4nJ9HCq5Y739Ktt9gigALbSviRj','FJhHvXKQQPBvoj9PEWiHwFiCoP2n8LpCYUi4sj4Npump','GeKhkmjkjXqX8mjaJ18YX6q3wej8ub5QW8JX348pump','26MDU2mvd12JvdTofx6RwJ4diDE5vMDDizNYvH4w52z2','95FsGyrCmCKQAqbHY7ojx2Yj8HVVcbzPabQRFpKxpump','FneivJXEeZVrQ6PkNQJRVAFxdc9KFn1W7LdvDXbRpump','FdBALdSyHmPeQsLfTYUBX6dB6nm9pC7sTvCE51Phpump','C3Z4kHNoWgWYa6ti5s4mecYd3DjasCuDeFtonnBqpump','ALHzYBU5i6dnS2EHDE9m4srZMc9Zx41iQrXmrz2xpump','9b6GdLz8zpVZwt8aXM5YWnR9bgRG8NobtPKu16gpump','4ZR7NX5TQLVsKoQQ4c4qFo8PUHmpA7orLcBDWPVGpump','G7t7vavPfP6yFCUHtTgsAcKkw2tbudu2CeXZwfKdpump','Ee9EJ8BH2mT6htZDQvuS9mL1xBxL6eeXvxAxtdaWpump','Ewm9gmUbxWGC5azjSNSDinCW7ZjG573nBfnfyuy7pump','5iW2arH7vSwd32Y5CX4cYowZnDpYL2GCrmXr1Ernpump','8KvEa7FyAEA6FN3usP2H9bu1wAYJbeXeGRxAWDkBpump','53ZxBZJNfRKtUMo8kEwiHXYTyhViAuqe1iRE7ssnpump','H5XJj8TkkF6wADJXw4PeG8aFp4no1dB6dYoG2EwUpump','Hb5ZBFqWEFLxorimUjrjyqZD9RpyiAg579tEKeUnpump','CLFy7jfkChjSc48brHbyRNzb69JE7Wv45ofnTQfnpump','8b4sBUgf1cmtuRsRJ27KkEmXERNLizHWC79XgWNZpump','AuvRuNPcratpuveE3AzJ29zsAHGprUVjpRKCykrbpump','GLCayeFXFUCqBxAjLgWYCDLhckqWXVR4ZyewSLfHpump','FPpnGo2MX1QyJ26qzX11fF3RWcLeE3upWMTNL7sSpump'] AND slot >= toUInt64(443974662) AND slot <= toUInt64(444055352) AND block_time >= toDateTime64('2026-09-02 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-09-05 00:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table─────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ transfers │    25 │ 528536 │    71 │
+   └──────────┴───────────┴───────┴────────┴───────┘
+
+-- resume-phase statement (resume-landed.sql, 69 mints): bounded run, and the same keys outside the bound inside [08-31, 10-01) (must be 0)
+-- run 2026-10-16T14:12:28Z prod clickhouse-0 --readonly 1
+SELECT 'bounded' v, count() n, groupBitXor(cityHash64(mint, slot, signature, event_index)) h, min(block_time), max(block_time) FROM pulse.transfers WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] AND slot >= toUInt64(441667950) AND slot <= toUInt64(442546531) AND block_time >= toDateTime64('2026-08-24 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-08-31 00:00:00',3,'UTC')
+-- output:
+   ┌─v───────┬─────n─┬───────────────────h─┬─────────min(block_time)─┬─────────max(block_time)─┐
+1. │ bounded │ 24514 │ 4328058962554169523 │ 2026-08-26 04:27:27.000 │ 2026-08-29 05:20:52.000 │
+   └─────────┴───────┴─────────────────────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-16T14:12:31Z prod clickhouse-0 --readonly 1
+SELECT 'outside_in_window' v, count() n FROM pulse.transfers WHERE mint IN ['6TzUruRt9PbbmAJ5iPjznY4diNkbSzibSq9ZyRKBpump','e5xE8Qdgskay4dMGDanRzfLrDJYuNRhUJk8ZzVupump','2Sn8P19ASsDQf6HDvfyqbaA15r6BZN3FP86ZW55hgSTj','C1TsRMAcm911NdBoR1NseWqPku2qd1aW2CupsuMvpump','FwL2b97pnA1gUGrdcgRBLikmFb5V2TA1UDixZ21Cpump','CYFVyFeb1dk13fcxXFwWwZVy91jydQyoZ4hqPL6Rpump','D7zpNML8mhoa4dBss9mJMEFvD94AgX3kwfaLp15iBung','7EBUh6UyJ8LDyF6DF7reXKCD66BZUaifTHGqogdHtzuq','7REWE9njWucwZ38bQ9fYTsi3bSFyptfK81zpTaGdpump','EJpv2bwNmB9Maa9J6wB6YGJb3qXvDPwSwPagX1pTGpGS','ECrNTECaooBaKsXuZHrKx5B5V8dtkqnBsXuJ6d2wpump','HeeBovJNKd27tQ6xkeP1dfSyTr8LyLwhJz9wfFTbPLEX','FnmkWZGGui3VHcbZThZAeaTbE1CaphM5wCLYBJqdpump','9CTJJs3iKbxvjCk6mkZ8zLhsLBqZ1UkPxkGD2SmZpump','B9WzibLki7fvx67VRjwcL3ucMvrbbkrWTpGyVPcSpump','WUQHELxiAQYDoBhCBkC2oCQ5YLdAFbuMC1EgjjTpump','FwC25ynh4HWbp7goSYZ3w3nM1NmcsXWmuRX2dCAnpump','UmL1Vovj5xfgQ5dCaw3DFZvC8dCQMRUjJWFLckCpump','5CertYK1zh47VXHiJgADuPGeJRkU8nnzr7yBTdfufsD3','G2oJZaC1F6dB6PJTxRPU9iZSKEomB1oXwTZ9hHPcpump','DTydkwMbfkhBnSdUEqnNjt48qoQWY5JqpPs7EFKkPQVt','E2h2ZM33P7FSDyBzS7ocXFGP12JpJNRqdq9BuqyCpump','FT6y58YZ9MJXXhvhJqCK9x95afE7amZtWW4twfDSpump','2ZjkaCyMvBpQ5rZ166j7Vp2kxdP6H6bwTXrktJ1spump','GiyPBQxiP89eMPsuBS4QBJ7qHvzULUrpq2Zbr2mfboog','9YqfBtBC7S6Vm3ubiUGvWKbj12oTUieh9XMtDJpcmoon','6ZMGstFFhFydaiwC4jCcH4wzPXZDfePB5xH3LPPTpump','8b9piT6spQTMHxdfb4LgFGMzHZ6G2XJzqtcvBTdopump','C31F1oRrCNU8Tgn5hL6atxy2i2yw4EJnGdBtMZYwpump','HyZLwid1NYTyjRaKQJKmxnhATBPff67aTdy1gnwQuEAz','41UDivnVj25ZSXpQ38LMzdzdSLfPEXbs79n1oV7jpump','3NfHZuhdHmfpq9YaJfvQ2cQ8ycELGMppr9zUrvrKpump','J9iJwxEmxASX5ZZdP2TALY6B1WBqtREyM77QVNzppump','CtZ9s7ZyvrtHQb3i2TqVRUSQKGp7g2QfJC11E4hKpump','YMdhCJy5HvdNyCKsPjhW74xMx5LTM3KGXyq4LHdpump','3anxpdxLgwEKTwJvNW4aYFgpgPdS2sD8XZn3yyQwpump','UNPaVsdj8AfprTLGqBcVMLij2Z9Qi1g7Dco2nyApump','DvNV3UG1Vdr5HF6tmgRD2KBhJ2DXij7BW4NQVqPpump','AfBDJWJjLs4xG7cJkTBhJt88cforXB2d8iUY2iEWpump','4r2Jb9tU2Rp94MAX1uvY4rtwxTPV95LXNuZ5md1y5Xz3','3c2yctWnX4u9f8ka4AxQkuPJbz7Qxzh72Yx25ed9pump','C77zg2u5rTLPAx1qv2SfkxrWY8CaZqwc99Cp3sojpump','2rd1x4Suazj4A4cpjkLgqGDxDfcyAcQrHoAQcN6Jpump','ad5PiZ6TKQA9ZFmPe4pLPmWAQeaBpCAV7DFvtGHpump','48PDFyY6qygTNP3xFju8y5xjUfFwo3U4nU6d9Detpump','21FHKhNSLJh4WgUyfAQ8aJFT3hA8ZQWskUvxVMuTpump','Qf6WU4aJHyZngY3KsxUJY3Av2iSi8dJ3gs7SrGxpump','9MGEAJxxjbdQCbSNURHQq8yiEE8ogrZaeVSwKeZUpump','3WyHnpv5Wdu5nLenYQT99ZuJ4vkRxDkV3kjgYcP5pump','3RRi3qCpxmbrbw2GE23pcXJdobPDrkrGT6W2JnKNpump','CwVUbmRu4BysL73fYNLR5xZqutn8rPMifyaaR8Jipump','DjNcC5oCb7VQtvXQYUXinSfxTFiem92gZ5haTMS4pump','65YbPfV6XJpAgiciJFCWoFxcuuY3PaFKoxqsY1gBpump','75n3Jcamau85WxLeQ8A5v73nvuhY6VpP3rANzkT4pump','2JFr2xQHp2MMWCWKh54WgB8iVrgXnW6zNbyy2KcXLbB8','8GhdzfWLoXiMZo4K788d5nUZYJVDDKzoeM2sNmNJpump','3Lm3au9H6KNo6t9MhYAG8APB6KEs6LnjcTve4ifDpump','3nP8wt2Z1xDuhEkTuFJwJ6GxzhHBfP2mfw2GeA2Cpump','AEQgk1vM1q34xgHyMQWPaQmrogArqK11vn98t6Lhpump','3c2Sh2GsiGersyZqvKcxjfo42gsESkvXQvUKzYeZpump','3doRL5ZMLoMWR15rUFMieEa3UgTWpKMDYKjmcr1S3fde','2wNxQBTpLccXLYP9QGevWz9L8THYRewcLFRx5hXCpump','25LMAhfeaY52bXHdmig9yQrsunUDJYTAKfAX8Ddepump','BH6L1o7L6mga8xKk7uryRbqeZmgsKSHjyYqakuGfpump','7U8SGaA1QriTzSha9SqpDUE5FtHuLAWbxDRtDhsupump','8iTwkx2zkL7sgAp3NyjS4G5tTmeX266GKoFQ5X7qpump','G1aEEoYTkz8vZqgyNDkPmhTqfUrTUFoVyh7d2sALpump','4KeNUDyAduiVpZfSiddr2BQPy8q6Lq6a6vFTHrwBpump','94MumCye7uvNiggHKY4zPiwn18NUbAirV3BJWrSGpump'] AND slot >= toUInt64(441667950) AND slot <= toUInt64(442546531) AND block_time >= toDateTime64('2026-08-31 00:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-01 00:00:00',3,'UTC')
+-- output:
+   ┌─v─────────────────┬─n─┐
+1. │ outside_in_window │ 0 │
+   └───────────────────┴───┘
+
+-- run 2026-10-16T14:12:41Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_duration_ms, read_rows, formatReadableSize(read_bytes) rb, result_rows FROM system.query_log WHERE event_date = today() AND event_time > now() - 300 AND type='QueryFinish' AND (query LIKE '%''bounded'' v%' OR query LIKE '%outside_in_window%') AND query NOT LIKE '%system.query_log%' ORDER BY event_time
+-- output:
+   ┌──────────event_time─┬─query_duration_ms─┬─read_rows─┬─rb─────────┬─result_rows─┐
+1. │ 2026-10-16 14:12:31 │               878 │  12898773 │ 1.18 GiB   │           1 │
+2. │ 2026-10-16 14:12:33 │               121 │   8585305 │ 434.43 MiB │           1 │
+   └─────────────────────┴───────────────────┴───────────┴────────────┴─────────────┘
+
+-- run 2026-10-16T14:12:50Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_duration_ms, read_rows, formatReadableSize(read_bytes) rb, result_rows FROM system.query_log WHERE event_date = today() AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query LIKE '%slot >= toUInt64(441667950) AND slot <= toUInt64(442546531)%' ORDER BY event_time DESC LIMIT 3
+-- output:
+   ┌──────────event_time─┬─query_duration_ms─┬─read_rows─┬─rb───────┬─result_rows─┐
+1. │ 2026-10-16 14:12:44 │              3753 │  81778971 │ 4.53 GiB │       24514 │
+2. │ 2026-10-16 14:11:45 │              4496 │  81777205 │ 4.53 GiB │       24514 │
+3. │ 2026-10-16 14:10:36 │              5836 │  81774002 │ 4.53 GiB │       24514 │
+   └─────────────────────┴───────────────────┴───────────┴──────────┴─────────────┘
+
