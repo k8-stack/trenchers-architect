@@ -132,6 +132,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 - I3-M34: RPC backup ~14 k calls/day: old backfill transfers (out of window) plus ~8 % of fresh transfers for an UNKNOWN reason -> add reason/kind labels (PR 1), re-check after 1 day. `CH_CONFIRMED_GATE_RPC_BACKUP` stays a switch until explained.
 - I3-M36: OOM not from the gate (bounded caps). Memory steps of 1.4-1.5 GiB track big holder walks + glibc retention (INFERRED) -> needs its own ticket.
 
+**2026-10-16 end-to-end re-check (prod image 68b8d6966, Prometheus, namespace="trenchers", last 3 d, MEASURED):** all gate flags still on; fake rows in skipped slots 0; wrong drops unrepaired 0; early verdict 70 agree / 0 disagree; dropped_abandoned 19,062; released_unknown 15,573 (was 1.41 M over the prior 4 d); released_rpc 1.20 M, released_rpc_failed 1; unhealthy / age_cap / cap 0; live-retract missed 0; freshness p50 3.91 s; slot feed connected min 1; indexer restarts 0, peak memory 18.5 GiB of 20. Cleanup PRs NOT merged yet: backend PR 1 (metric labels) failed clippy and was never pushed, PR 2 (flag cleanup) half done; agent resumed. fe#8554 open.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
