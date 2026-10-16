@@ -1,0 +1,20 @@
+-- run 2026-10-16T18:03:23Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e6,2) Mrows_call, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-01' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY d, s ORDER BY s, d
+-- output:
+    ┌──────────d─┬─s────────────────┬─────q─┬─────TB─┬─Mrows_call─┬─exc─┐
+ 1. │ 2026-10-10 │ ath_candle_floor │ 25549 │  7.988 │        5.8 │ 417 │
+ 2. │ 2026-10-11 │ ath_candle_floor │ 25266 │  7.799 │       5.78 │ 259 │
+ 3. │ 2026-10-12 │ ath_candle_floor │ 28828 │ 10.106 │       6.53 │ 136 │
+ 4. │ 2026-10-13 │ ath_candle_floor │ 30415 │ 12.086 │       7.41 │  64 │
+ 5. │ 2026-10-14 │ ath_candle_floor │ 30703 │ 14.152 │       8.56 │  86 │
+ 6. │ 2026-10-15 │ ath_candle_floor │ 26915 │  9.008 │       6.23 │ 106 │
+ 7. │ 2026-10-16 │ ath_candle_floor │ 20261 │  6.398 │        5.9 │  75 │
+ 8. │ 2026-10-10 │ ath_seed         │ 40604 │  3.936 │       1.74 │  48 │
+ 9. │ 2026-10-11 │ ath_seed         │ 39798 │  2.954 │       1.33 │  33 │
+10. │ 2026-10-12 │ ath_seed         │ 49105 │  5.261 │       1.91 │  82 │
+11. │ 2026-10-13 │ ath_seed         │ 49970 │  5.705 │       2.01 │ 152 │
+12. │ 2026-10-14 │ ath_seed         │ 75286 │  9.426 │       2.14 │ 206 │
+13. │ 2026-10-15 │ ath_seed         │ 46619 │      5 │        1.9 │  92 │
+14. │ 2026-10-16 │ ath_seed         │ 28217 │  3.394 │       2.18 │  47 │
+    └────────────┴──────────────────┴───────┴────────┴────────────┴─────┘
+

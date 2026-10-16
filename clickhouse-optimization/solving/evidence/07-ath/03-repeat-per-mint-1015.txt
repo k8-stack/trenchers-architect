@@ -1,0 +1,21 @@
+-- run 2026-10-16T18:04:50Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() calls, uniqExact(m) mints, round(count()/uniqExact(m),2) calls_per_mint, round(sum(read_bytes)/1e9) GB
+FROM (SELECT normalized_query_hash, read_bytes, arrayJoin(arrayDistinct(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\''))) m FROM system.query_log WHERE event_date='2026-10-15' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%ath_%' AND normalized_query_hash IN (13633684539976725562, 9480174148571272535, 9948451215691862526, 10069850113691833875, 14698016714055130443, 4294519044218804057))
+GROUP BY h ORDER BY GB DESC;
+SELECT normalized_query_hash h, round(avg(length(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\''))),1) mints_per_call, max(length(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\''))) max_mints FROM system.query_log WHERE event_date='2026-10-15' AND type='QueryFinish' AND normalized_query_hash IN (13633684539976725562, 9948451215691862526, 10069850113691833875, 14698016714055130443) GROUP BY h
+-- output:
+   ┌────────────────────h─┬──calls─┬─mints─┬─calls_per_mint─┬─────GB─┐
+1. │ 13633684539976725562 │ 105466 │ 52672 │              2 │ 426089 │
+2. │  9948451215691862526 │  14599 │ 12069 │           1.21 │  10325 │
+3. │  9480174148571272535 │   4567 │  3996 │           1.14 │   3770 │
+4. │ 14698016714055130443 │ 101386 │ 63859 │           1.59 │   3466 │
+5. │ 10069850113691833875 │   9474 │  7966 │           1.19 │   1783 │
+6. │  4294519044218804057 │  36951 │ 27738 │           1.33 │    118 │
+   └──────────────────────┴────────┴───────┴────────────────┴────────┘
+   ┌────────────────────h─┬─mints_per_call─┬─max_mints─┐
+1. │ 10069850113691833875 │              3 │         3 │
+2. │ 13633684539976725562 │          155.3 │      1000 │
+3. │ 14698016714055130443 │            6.7 │       500 │
+4. │  9948451215691862526 │            9.6 │       522 │
+   └──────────────────────┴────────────────┴───────────┘
+

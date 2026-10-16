@@ -1,0 +1,48 @@
+-- run 2026-10-16T18:05:05Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) size, (SELECT count(DISTINCT partition) FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) partitions FROM system.tables t WHERE database='pulse' AND name IN ('candles_1m','candles_1s','mint_price_summary','trades','mint_daily');
+SELECT engine_full FROM system.tables WHERE database='pulse' AND name IN ('candles_1m','mint_price_summary') FORMAT Vertical
+-- output:
+Received exception from server (version 24.8.14):
+Code: 1. DB::Exception: Received from localhost:9000. DB::Exception: Resolve identifier 't.name' from parent scope only supported for constants and CTE. Actual t.name node type COLUMN. In scope (SELECT countDistinct(partition) FROM system.parts AS p WHERE (p.database = 'pulse') AND (p.`table` = t.name) AND p.active) AS partitions. (UNSUPPORTED_METHOD)
+(query: SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) size, (SELECT count(DISTINCT partition) FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) partitions FROM system.tables t WHERE database='pulse' AND name IN ('candles_1m','candles_1s','mint_price_summary','trades','mint_daily');)
+command terminated with exit code 1
+-- run 2026-10-16T18:05:21Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) size FROM system.tables WHERE database='pulse' AND name IN ('candles_1m','candles_1s','mint_price_summary','trades','mint_daily');
+SELECT table, count(DISTINCT partition) partitions, count() parts, min(partition), max(partition) FROM system.parts WHERE database='pulse' AND active AND table IN ('candles_1m','candles_1s','mint_price_summary','trades') GROUP BY table;
+SELECT name, engine_full FROM system.tables WHERE database='pulse' AND name IN ('candles_1m','mint_price_summary') FORMAT Vertical
+-- output:
+   ┌─name───────────────┬─engine───────────────┬─partition_key──────────┬─sorting_key──────────────────┬─total_rows─┬─size───────┐
+1. │ candles_1m         │ AggregatingMergeTree │ toYYYYMMDD(ts)         │ mint, ts                     │   96248191 │ 6.66 GiB   │
+2. │ candles_1s         │ AggregatingMergeTree │ toYYYYMMDD(ts)         │ mint, ts                     │  258532274 │ 16.94 GiB  │
+3. │ mint_daily         │ AggregatingMergeTree │                        │ mint, day                    │    7875845 │ 2.03 GiB   │
+4. │ mint_price_summary │ AggregatingMergeTree │ tuple()                │ mint                         │    3520897 │ 194.36 MiB │
+5. │ trades             │ ReplacingMergeTree   │ toYYYYMMDD(block_time) │ slot, signature, event_index │ 2089346976 │ 350.95 GiB │
+   └────────────────────┴──────────────────────┴────────────────────────┴──────────────────────────────┴────────────┴────────────┘
+   ┌─table──────────────┬─partitions─┬─parts─┬─min(partition)─┬─max(partition)─┐
+1. │ trades             │        512 │  1423 │ 20240820       │ 20261016       │
+2. │ candles_1s         │         31 │   222 │ 20260916       │ 20261016       │
+3. │ candles_1m         │        365 │   704 │ 20251017       │ 20261016       │
+4. │ mint_price_summary │          1 │    11 │ tuple()        │ tuple()        │
+   └────────────────────┴────────────┴───────┴────────────────┴────────────────┘
+Row 1:
+──────
+name:        candles_1m
+engine_full: AggregatingMergeTree PARTITION BY toYYYYMMDD(ts) ORDER BY (mint, ts) TTL ts + toIntervalDay(365) SETTINGS index_granularity = 8192, ttl_only_drop_parts = 1, non_replicated_deduplication_window = 1000
+
+Row 2:
+──────
+name:        mint_price_summary
+engine_full: AggregatingMergeTree PARTITION BY tuple() ORDER BY mint SETTINGS index_granularity = 8192
+
+-- run 2026-10-16T18:05:41Z prod clickhouse-0 --readonly 1
+SELECT table, name, type, expr, granularity FROM system.data_skipping_indices WHERE database='pulse' AND table IN ('trades','candles_1m','candles_1s','mint_price_summary');
+SELECT table, name, sorting_key FROM system.projections WHERE database='pulse' AND table IN ('trades','candles_1m') LIMIT 20
+-- output:
+   ┌─table──┬─name───────┬─type─────────┬─expr───┬─granularity─┐
+1. │ trades │ idx_mint   │ bloom_filter │ mint   │           4 │
+2. │ trades │ idx_trader │ bloom_filter │ trader │           4 │
+   └────────┴────────────┴──────────────┴────────┴─────────────┘
+Received exception from server (version 24.8.14):
+Code: 60. DB::Exception: Received from localhost:9000. DB::Exception: Unknown table expression identifier 'system.projections' in scope SELECT `table`, name, sorting_key FROM system.projections WHERE (database = 'pulse') AND (`table` IN ('trades', 'candles_1m')) LIMIT 20. (UNKNOWN_TABLE)
+(query: SELECT table, name, sorting_key FROM system.projections WHERE database='pulse' AND table IN ('trades','candles_1m') LIMIT 20)
+command terminated with exit code 60

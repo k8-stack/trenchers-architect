@@ -1,0 +1,137 @@
+-- run 2026-10-16T18:03:37Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_call, round(avg(result_rows),1) res_avg, round(countIf(result_rows=0)/count(),3) zero_share, quantile(0.5)(query_duration_ms) p50, quantile(0.99)(query_duration_ms) p99, countIf(type='ExceptionWhileProcessing') exc, any(substring(replaceRegexpAll(query,'\\s+',' '),1,400)) sample
+FROM system.query_log WHERE event_date = '2026-10-15' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY s, h ORDER BY GB DESC FORMAT Vertical
+-- output:
+Code: 62. DB::Exception: Syntax error: failed at position 446 ('FROM') (line 2, col 1): FROM system.query_log WHERE event_date = '2026-10-15' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' . Expected end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+-- run 2026-10-16T18:03:52Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_call, round(avg(result_rows),1) res_avg, round(countIf(result_rows=0)/count(),3) zero_share, quantile(0.5)(query_duration_ms) p50, quantile(0.99)(query_duration_ms) p99, countIf(type='ExceptionWhileProcessing') exc, any(substring(replaceRegexpAll(query,'\\s+',' '),1,500)) sql_sample
+FROM system.query_log WHERE event_date = '2026-10-15' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY s, h ORDER BY GB DESC FORMAT Vertical
+-- output:
+Row 1:
+──────
+s:          ath_candle_floor
+h:          13633684539976725562
+q:          1435
+GB:         5491.1
+Mrows_call: 71.43
+res_avg:    64.1
+zero_share: 0.054
+p50:        2603
+p99:        5011.66
+exc:        77
+sql_sample: SELECT mint, max(h) AS max_high, min(t) AS first_ts FROM (SELECT mint, maxIf(high, isFinite(high) AND high > 0 AND abs(high - 18.446744073709553) > 18.446744073709553 * 1e-12) AS h, toInt64(min(ts)) AS t FROM pulse.candles_1m WHERE mint IN ('DKaEeSJLq3Gpj1Hq6YBUSwTxDg5Y9jqoVaKFQ8Fpump','CXz6j1c5r4AfuYmDzDWFb8bMXAor2j9ymqY5YvuUvhbu','4meQuU8kQavbN2BLYmw3BKKoBS8rxiXe2TktGMQxpump','542y6BSbbp4NcXHDXYRmPqdkj6k5shp5XPWefHy5dAna','5wjmZ2GJZ4ZgZD9cDCVENA5JPVxMrTRqx6iQXpSApump','AfZxocnDLmZJd638YwqZd4YK
+
+Row 2:
+──────
+s:          ath_seed
+h:          9480174148571272535
+q:          4658
+GB:         3965.7
+Mrows_call: 14.97
+res_avg:    1
+zero_share: 0.02
+p50:        1293
+p99:        18134.57000000003
+exc:        91
+sql_sample: SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1
+
+Row 3:
+──────
+s:          ath_candle_floor
+h:          9948451215691862526
+q:          4577
+GB:         2361.4
+Mrows_call: 9.54
+res_avg:    3.2
+zero_share: 0.006
+p50:        447
+p99:        3786.5999999999694
+exc:        28
+sql_sample: SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summary_first), card_created > toDateTime(86400) AND min(ts) OVER (PARTITION BY mint) > card_created + to
+
+Row 4:
+──────
+s:          ath_candle_floor
+h:          10069850113691833875
+q:          4902
+GB:         915
+Mrows_call: 3.48
+res_avg:    1
+zero_share: 0
+p50:        232
+p99:        588
+exc:        1
+sql_sample: SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summary_first), card_created > toDateTime(86400) AND min(ts) OVER (PARTITION BY mint) > card_created + to
+
+Row 5:
+──────
+s:          ath_seed
+h:          10069850113691833875
+q:          4574
+GB:         867.8
+Mrows_call: 3.48
+res_avg:    1
+zero_share: 0
+p50:        253
+p99:        1080.259999999982
+exc:        1
+sql_sample: SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summary_first), card_created > toDateTime(86400) AND min(ts) OVER (PARTITION BY mint) > card_created + to
+
+Row 6:
+──────
+s:          ath_candle_floor
+h:          14698016714055130443
+q:          15098
+GB:         237.9
+Mrows_call: 0.29
+res_avg:    4.9
+zero_share: 0.019
+p50:        17
+p99:        284.4400000000023
+exc:        0
+sql_sample: SELECT mint, max(ath_high) AS max_high, toInt64(toUnixTimestamp(min(first_ts))) AS history_from FROM pulse.mint_price_summary WHERE mint IN ('EUfspRJjmDv64NwAKyqaMFrbmPwFf2PttBGzRXWQpump','EzHiFCp13KgkKCg5fWX4XrgUNAezaakkGMFAaxkRpump','ECJNkfz3koW8E67sfr23Ecn9rXUZDGt5fZvrm7iKpump','TbXRBAHVQQKffQiXEJanhu23u2si9qGP67kWwBgpump') GROUP BY mint FORMAT RowBinary 
+
+Row 7:
+──────
+s:          ath_seed
+h:          4294519044218804057
+q:          36951
+GB:         117.8
+Mrows_call: 0.06
+res_avg:    1
+zero_share: 0
+p50:        5
+p99:        53
+exc:        0
+sql_sample: SELECT max(ath_high) AS max_high, toUnixTimestamp(min(first_ts)) AS min_ts_unix FROM pulse.mint_price_summary WHERE mint = '52ZzDVDPk8S4T1rfKNWSvtDnzhLN8omMK1xLCBBWpump' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 400000
+
+Row 8:
+──────
+s:          ath_seed
+h:          10370276793281573003
+q:          436
+GB:         48.9
+Mrows_call: 2.02
+res_avg:    1
+zero_share: 0
+p50:        23
+p99:        2730.2999999999975
+exc:        0
+sql_sample: SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1
+
+Row 9:
+───────
+s:          ath_candle_floor
+h:          7387069720823548152
+q:          903
+GB:         2.7
+Mrows_call: 0.06
+res_avg:    0.7
+zero_share: 0.27
+p50:        6
+p99:        50.98000000000002
+exc:        0
+sql_sample: SELECT mint, max(ath_high) AS max_high, toInt64(toUnixTimestamp(min(first_ts))) AS history_from FROM pulse.mint_price_summary WHERE mint IN ('E2Zv3cVEaisQqirPnp3ADhitzKGFgarhKiCWaaHW9BJv') GROUP BY mint FORMAT RowBinary 
+

@@ -1,0 +1,15 @@
+-- run 2026-10-16T18:07:06Z prod clickhouse-0 --readonly 1
+SELECT 'DG1Sos' m, (SELECT min(day) FROM pulse.mint_daily WHERE mint='DG1Sos2qR8Ut7c2JRsNGydt99NNV5VKuSjZNbjXepump') first_day, (SELECT min(block_time) FROM pulse.creates WHERE mint='DG1Sos2qR8Ut7c2JRsNGydt99NNV5VKuSjZNbjXepump') created, toDateTime(1759875809) lo, toDateTime(1789603166) hi;
+SELECT event_time, read_rows, formatReadableSize(read_bytes) rb, result_rows, query_duration_ms, extract(query, 'block_time >= toDateTime64\\((\\d+)') lo, extract(query, 'block_time <= toDateTime64\\((\\d+)') hi, extract(query, 'mint = \'([^\']+)\'') m FROM system.query_log WHERE event_date='2026-10-15' AND type='QueryFinish' AND normalized_query_hash=9480174148571272535 ORDER BY event_time DESC LIMIT 5
+-- output:
+   ┌─m──────┬──first_day─┬─────────────────created─┬──────────────────lo─┬──────────────────hi─┐
+1. │ DG1Sos │ 2026-08-04 │ 1970-01-01 00:00:00.000 │ 2025-10-07 22:23:29 │ 2026-09-16 23:59:26 │
+   └────────┴────────────┴─────────────────────────┴─────────────────────┴─────────────────────┘
+   ┌──────────event_time─┬─read_rows─┬─rb─────────┬─result_rows─┬─query_duration_ms─┬─lo─────────┬─hi─────────┬─m────────────────────────────────────────────┐
+1. │ 2026-10-15 23:59:30 │  22363181 │ 1.19 GiB   │           1 │              4218 │ 1759875809 │ 1789603166 │ DG1Sos2qR8Ut7c2JRsNGydt99NNV5VKuSjZNbjXepump │
+2. │ 2026-10-15 23:58:36 │   4515000 │ 262.50 MiB │           1 │               427 │ 1787646917 │ 1789603116 │ DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 │
+3. │ 2026-10-15 23:58:17 │  13190162 │ 672.54 MiB │           1 │              1683 │ 1783036800 │ 1789603096 │ J1vHdG4M2MameqKGcF1mGgRgaWJNoiUkL7RwNdtr6J5M │
+4. │ 2026-10-15 23:57:26 │  13226831 │ 667.99 MiB │           1 │               884 │ 1771374095 │ 1789603046 │ 2fLw74arfaMvyw6saBGTeLcwo267NhUzKbbcgtgopump │
+5. │ 2026-10-15 23:57:07 │  14506079 │ 733.79 MiB │           1 │              1053 │ 1772171759 │ 1789603026 │ 4N12LbXzkGW5o6SNsYHk9CYYqtTaAkYsY3iQn3eUpump │
+   └─────────────────────┴───────────┴────────────┴─────────────┴───────────────────┴────────────┴────────────┴──────────────────────────────────────────────┘
+

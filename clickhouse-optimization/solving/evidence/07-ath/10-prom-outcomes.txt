@@ -1,0 +1,98 @@
+-- promql 2026-10-16T18:08:14Z at 2026-10-16T00:00:00Z: sum by (outcome) (increase(ath_auto_repair_total{namespace="trenchers"}[1d]))
+outcome=disabled 2.005001758038399
+outcome=no_hydrate 0
+outcome=no_rpc 0
+outcome=preflight_failed 0
+outcome=refused_ceiling 0
+outcome=sweep_failed 0
+outcome=swept 0
+outcome=task_died 0
+
+-- promql 2026-10-16T18:08:15Z at 2026-10-16T00:00:00Z: sum by () (increase(ath_reset_total{namespace="trenchers"}[1d]))
+ 0
+
+-- promql 2026-10-16T18:08:16Z at 2026-10-16T00:00:00Z: sum by () (increase(st_indexer_ath_floor_backfill_noted_total{namespace="trenchers"}[1d]))
+ 0
+
+-- promql 2026-10-16T18:08:17Z at 2026-10-16T00:00:00Z: sum by (kind,op) (increase(st_indexer_ath_ledger_failures_total{namespace="trenchers"}[1d]))
+kind=error,op=budget 0
+kind=error,op=over_cap_read 0
+kind=error,op=over_cap_write 0
+kind=timeout,op=budget 0
+kind=timeout,op=over_cap_read 0
+kind=timeout,op=over_cap_write 0
+kind=unavailable,op=budget 0
+kind=unavailable,op=over_cap_read 0
+kind=unavailable,op=over_cap_write 0
+
+-- promql 2026-10-16T18:08:18Z at 2026-10-16T00:00:00Z: sum by (path,reason) (increase(st_indexer_ath_peak_refused_total{namespace="trenchers"}[1d]))
+path=candle_floor,reason=no_clean_bars 0
+path=candle_floor,reason=read_failed 2590.7158998837413
+path=candle_floor,reason=unsupported 122.12813662513769
+path=history_seed,reason=no_clean_bars 3.005239616854909
+path=history_seed,reason=read_failed 1.00253807106599
+path=history_seed,reason=unsupported 588.6759465205016
+
+-- promql 2026-10-16T18:08:19Z at 2026-10-16T00:00:00Z: sum by (gap,source) (increase(st_indexer_ath_provisional_peak_ignored_total{namespace="trenchers"}[1d]))
+gap=over_10x,source=history_seed 2.00507614213198
+gap=over_10x,source=live_fill 354.45192743281774
+gap=unpriced,source=history_seed 0
+gap=unpriced,source=live_fill 0
+gap=within_10x,source=history_seed 55.078778155350236
+gap=within_10x,source=live_fill 67659.47568822661
+
+-- promql 2026-10-16T18:08:20Z at 2026-10-16T00:00:00Z: sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[1d]))
+result=error 0
+result=ok 5003.1248976715115
+result=over_cap 252.2300881247463
+
+-- promql 2026-10-16T18:08:21Z at 2026-10-16T00:00:00Z: sum by (outcome,source) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[1d]))
+outcome=budget_skipped,source=off 0
+outcome=budget_skipped,source=summary 0
+outcome=covered,source=off 0
+outcome=covered,source=summary 25160.28210550433
+outcome=deferred,source=off 0
+outcome=deferred,source=summary 3832.634702286664
+outcome=error,source=off 0
+outcome=error,source=summary 0
+outcome=miss,source=off 0
+outcome=miss,source=summary 404.3560553393843
+outcome=over_cap,source=off 0
+outcome=over_cap,source=summary 2695.352453227656
+outcome=skipped_reset,source=off 0
+outcome=skipped_reset,source=summary 0
+outcome=skipped_seeded,source=off 0
+outcome=skipped_seeded,source=summary 1666.214191972013
+outcome=uncovered,source=off 0
+outcome=uncovered,source=summary 4850.9989304568735
+
+-- promql 2026-10-16T18:08:22Z at 2026-10-16T00:00:00Z: sum by (outcome) (increase(st_indexer_data_quality_ath_lane_total{namespace="trenchers"}[1d]))
+outcome=error 14.02510345751372
+outcome=no_client 0
+outcome=ok 1357.3080950845153
+outcome=skipped_empty 4.009829215007466
+outcome=timeout 0
+
+-- promql 2026-10-16T18:08:23Z at 2026-10-16T00:00:00Z: sum by () (increase(st_indexer_live_retract_ath_lowered_total{namespace="trenchers"}[1d]))
+ 44.02991761476245
+
+-- promql 2026-10-16T18:08:24Z at 2026-10-16T00:00:00Z: sum by () (increase(st_indexer_live_retract_ath_recomputed_total{namespace="trenchers"}[1d]))
+ 0
+
+-- promql 2026-10-16T18:08:25Z at 2026-10-16T00:00:00Z: sum by () (increase(ath_reset_room_deferred_total{namespace="trenchers"}[1d]))
+ 0
+
+-- promql 2026-10-16T18:08:25Z: max(ath_auto_repair_candidates{namespace="trenchers"})
+ 0
+
+candle_floor read_failed 2026-10-11=671 2026-10-12=4152 2026-10-13=12752 2026-10-14=6061 2026-10-15=738 2026-10-16=2590
+history_seed read_failed 2026-10-11=0 2026-10-12=0 2026-10-13=2 2026-10-14=0 2026-10-15=1 2026-10-16=1
+seed budget_skipped 2026-10-10=0 2026-10-11=0 2026-10-12=398 2026-10-13=834 2026-10-14=0 2026-10-15=0 2026-10-16=0
+seed covered 2026-10-10=31028 2026-10-11=28533 2026-10-12=28604 2026-10-13=26077 2026-10-14=26916 2026-10-15=33974 2026-10-16=25160
+seed deferred 2026-10-10=639 2026-10-11=324 2026-10-12=283 2026-10-13=3218 2026-10-14=3131 2026-10-15=2341 2026-10-16=3832
+seed error 2026-10-10=0 2026-10-11=0 2026-10-12=0 2026-10-13=0 2026-10-14=0 2026-10-15=0 2026-10-16=0
+seed miss 2026-10-10=38 2026-10-11=25 2026-10-12=52 2026-10-13=355 2026-10-14=413 2026-10-15=491 2026-10-16=404
+seed over_cap 2026-10-10=1130 2026-10-11=1170 2026-10-12=1215 2026-10-13=1756 2026-10-14=2518 2026-10-15=7442 2026-10-16=2695
+seed skipped_reset 2026-10-10=0 2026-10-11=0 2026-10-12=0 2026-10-13=0 2026-10-14=0 2026-10-15=0 2026-10-16=0
+seed skipped_seeded 2026-10-10=882 2026-10-11=563 2026-10-12=867 2026-10-13=1060 2026-10-14=1187 2026-10-15=1415 2026-10-16=1666
+seed uncovered 2026-10-10=3619 2026-10-11=4027 2026-10-12=3333 2026-10-13=5165 2026-10-14=5559 2026-10-15=7657 2026-10-16=4850
