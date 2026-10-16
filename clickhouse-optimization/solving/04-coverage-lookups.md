@@ -706,3 +706,12 @@ Promotion #3411 (11:52Z) deployed image `cdf46151d` (pod 12:18:24Z, ready, 0 res
 - R2 verdicts 24 h: coverage zero 8,957, pending 39,131, rows 199, card_conflict 81; cohort zero 10, pending 1,787, rows 38.
 - **Reads, 24 h, issue 4 arms (launch-buyer reads excluded):** 175,991 calls, **0.317 TB, 1 failed** (coverage_lookup 216 GB, mint_daily coverage read 48 GB, terminal_completeness 44 GB, cohort first-trade 9 GB). Pool probe 0; unfloored probe 31; first-trade scan 9; one-token coverage read avg 8,048 rows. Baseline 2026-10-07: ~9.4 TB/day, ~500 killed/day.
 - Cleanup (I4-T-CLEAN): 3 commits local in `st-wt-cov-cleanup`, never pushed; agent resumed to merge dev and open the PR.
+
+## 21. Cleanup live (MEASURED 2026-10-16 ~16:40Z, `evidence/04-coverage/48-cleanup-live-2026-10-16.txt`)
+
+- st#3534 merged 13:35Z (head c1daf7f43), in main, live in prod image `ebd949373` (pod 16:24:47Z, ready, 0 restarts). The five flags are gone from the prod deployment.
+- Backup dropped by the boot pass: `DROP TABLE IF EXISTS pulse.mint_daily_prev_month8192 SYNC` at 16:27:42Z; `st_indexer_mint_daily_relayout_total{outcome="dropped_kept_month"}` 1; guard gauge `schema_ok{migration="mint_daily_relayout"}` 1. Only `pulse.mint_daily` (flat, 1024) remains.
+- After deploy: pool probe 0; unfloored 6; coverage read avg 8,669 rows; zero rule serving (10 min: zero 71, pending 245, card_conflict 1); trip not latched; no ZeroExact/relayout alerts.
+- #3534 merged before its last Greptile fix landed (finding "Startup failure can hide alert"). Follow-up **st#3559** (Loki alert `ClickHouseMintDailyRelayoutHalfFinished` on the refusal log line, pinned by a test), local Greptile 5/5; reply posted on the #3534 thread.
+- dev does not compile on its own right now (`manual_timing` specified twice, `crates/st-sniper/src/bot_engine.rs` ~60830/60832, another session's merge); blocks every dev PR's test build, including #3559. Not issue 4.
+- Task CI `cov-cleanup` cleaned.

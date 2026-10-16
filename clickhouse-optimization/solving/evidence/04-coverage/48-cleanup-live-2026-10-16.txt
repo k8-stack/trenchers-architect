@@ -1,0 +1,35 @@
+Cleanup #3534 live check 2026-10-16T16:39:02Z, prod image ebd949373 (pod 16:24:47Z)
+-- promql 2026-10-16T16:39:04Z: sum by (site,verdict) (increase(st_indexer_zero_exact_verdict_total{namespace="trenchers"}[10m]))
+site=cohort_birth,verdict=blocked_cutover 0
+site=cohort_birth,verdict=blocked_day 0
+site=cohort_birth,verdict=blocked_insert 0
+site=cohort_birth,verdict=blocked_reread 0
+site=cohort_birth,verdict=blocked_writer 3.09408947368421
+site=cohort_birth,verdict=card_conflict 0
+site=cohort_birth,verdict=pending 12.631578947368421
+site=cohort_birth,verdict=rows 0
+site=cohort_birth,verdict=zero 0
+site=coverage,verdict=blocked_cutover 0
+site=coverage,verdict=blocked_day 0
+site=coverage,verdict=blocked_insert 0
+site=coverage,verdict=blocked_reread 0
+site=coverage,verdict=blocked_writer 0
+site=coverage,verdict=card_conflict 1.0313631578947366
+site=coverage,verdict=pending 245.4644315789473
+site=coverage,verdict=rows 0
+site=coverage,verdict=zero 71.16405789473683
+
+-- promql 2026-10-16T16:39:05Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-16T16:39:05Z: max(st_indexer_ch_schema_ok{namespace="trenchers",migration="mint_daily_relayout"})
+ 1
+
+-- promql 2026-10-16T16:39:06Z: sum by (outcome) (st_indexer_mint_daily_relayout_total{namespace="trenchers"})
+outcome=dropped_kept_month 1
+outcome=error 0
+outcome=half_finished 0
+outcome=unknown_staging 0
+
+-- promql 2026-10-16T16:39:06Z: ALERTS{alertstate="firing",alertname=~"ZeroExact.*|ClickHouseMintDailyRelayout.*"}
+
