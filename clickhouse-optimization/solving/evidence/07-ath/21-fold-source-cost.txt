@@ -1,0 +1,84 @@
+-- run 2026-10-16T19:42:36Z prod clickhouse-0 --readonly 1
+SELECT formatReadableSize(sum(data_compressed_bytes)) comp, formatReadableSize(sum(data_uncompressed_bytes)) uncomp, count() ncols FROM system.columns WHERE database='pulse' AND table='trades' AND name IN ('block_time','event_index','is_mayhem','is_wash_dust','ix_name','mint','ohlc_main','ohlc_side_pool','post_price_sol','pre_price_sol','real_sol_reserves','real_token_reserves','side','signature','slot','sol_amount_lamports','token_amount_raw','token_decimals','token_decimals_known','tx_index','venue','virtual_sol_reserves','virtual_token_reserves')
+-- output:
+   ┌─comp───────┬─uncomp─────┬─ncols─┐
+1. │ 262.87 GiB │ 411.87 GiB │    23 │
+   └────────────┴────────────┴───────┘
+
+-- run 2026-10-16T19:42:38Z prod clickhouse-0 --readonly 1
+SELECT formatReadableSize(sum(data_compressed_bytes)) comp_all FROM system.columns WHERE database='pulse' AND table='trades'
+-- output:
+   ┌─comp_all───┐
+1. │ 350.20 GiB │
+   └────────────┘
+
+-- run 2026-10-16T19:42:39Z prod clickhouse-0 --readonly 1
+SELECT count() rows_ge_20251017, formatReadableSize(sum(bytes_on_disk)) FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition >= '20251017'
+-- output:
+   ┌─rows_ge_20251017─┬─formatReadableSize(sum(bytes_on_disk))─┐
+1. │             1279 │ 351.26 GiB                             │
+   └──────────────────┴────────────────────────────────────────┘
+
+-- run 2026-10-16T19:42:41Z prod clickhouse-0 --readonly 1
+SELECT name, total_rows FROM system.tables WHERE database='pulse' AND name LIKE '%trust%'
+-- output:
+   ┌─name─────────────┬─total_rows─┐
+1. │ candle_day_trust │        365 │
+   └──────────────────┴────────────┘
+
+-- run 2026-10-16T19:42:50Z prod clickhouse-0 --readonly 1
+SELECT formatReadableSize(sum(data_compressed_bytes)) comp, formatReadableSize(sum(data_uncompressed_bytes)) uncomp, count() ncols, groupArray((name, formatReadableSize(data_compressed_bytes))) per_col FROM system.columns WHERE database='pulse' AND table='trades' AND name IN ('block_time','is_mayhem','is_wash_dust','ix_name','mint','ohlc_main','ohlc_side_pool','post_price_sol','pre_price_sol','real_sol_reserves','real_token_reserves','side','slot','sol_amount_lamports','token_amount_raw','token_decimals','token_decimals_known','venue','virtual_sol_reserves','virtual_token_reserves')
+-- output:
+   ┌─comp──────┬─uncomp─────┬─ncols─┬─per_col────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 89.87 GiB │ 229.46 GiB │    20 │ [('block_time','305.83 MiB'),('slot','325.87 MiB'),('mint','14.95 GiB'),('side','981.21 MiB'),('ix_name','1.25 GiB'),('sol_amount_lamports','11.45 GiB'),('token_amount_raw','14.26 GiB'),('token_decimals','256.05 MiB'),('token_decimals_known','36.00 MiB'),('is_mayhem','157.40 MiB'),('virtual_sol_reserves','7.46 GiB'),('virtual_token_reserves','5.96 GiB'),('real_sol_reserves','13.91 GiB'),('real_token_reserves','12.84 GiB'),('venue','716.11 MiB'),('pre_price_sol','2.52 GiB'),('post_price_sol','2.50 GiB'),('ohlc_side_pool','1.48 MiB'),('ohlc_main','34.81 MiB'),('is_wash_dust','6.36 MiB')] │
+   └───────────┴────────────┴───────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-16T19:42:51Z prod clickhouse-0 --readonly 1
+SELECT * FROM pulse.candle_day_trust ORDER BY 1 DESC LIMIT 3
+-- output:
+   ┌─rung─┬──────day─┬─trusted─┬─formula_version─┬─source───┬─detail─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬───────version─┬─source_watermark─┐
+1. │ 1m   │ 20260825 │       1 │             159 │ verifier │ raw_dedup_mints=85197 raw_dedup_trades=20254005 folded_mints=85197 folded_trades=20254005 short_mints=0 min_percent=99 max_percent=102 │ 1792177263031 │         22756427 │
+2. │ 1m   │ 20260825 │       1 │             159 │ verifier │ raw_dedup_mints=85197 raw_dedup_trades=20254004 folded_mints=85197 folded_trades=20254004 short_mints=0 min_percent=99 max_percent=102 │ 1792176313872 │         22756170 │
+3. │ 1m   │ 20260924 │       1 │             159 │ verifier │ raw_dedup_mints=77943 raw_dedup_trades=17274995 folded_mints=77943 folded_trades=17274995 short_mints=0 min_percent=99 max_percent=102 │ 1792119709688 │         22660646 │
+   └──────┴──────────┴─────────┴─────────────────┴──────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───────────────┴──────────────────┘
+
+-- run 2026-10-16T19:42:53Z prod clickhouse-0 --readonly 1
+SELECT name,type FROM system.columns WHERE database='pulse' AND table='candle_day_trust'
+-- output:
+   ┌─name─────────────┬─type───────────────────┐
+1. │ rung             │ LowCardinality(String) │
+2. │ day              │ UInt32                 │
+3. │ trusted          │ UInt8                  │
+4. │ formula_version  │ UInt32                 │
+5. │ source           │ LowCardinality(String) │
+6. │ detail           │ String                 │
+7. │ version          │ UInt64                 │
+8. │ source_watermark │ Int64                  │
+   └──────────────────┴────────────────────────┘
+
+-- run 2026-10-16T19:43:05Z prod clickhouse-0 --readonly 1
+SELECT rung, countIf(t = 1 AND fv = 159) trusted_v159, countIf(t = 1 AND fv != 159) trusted_other_formula, countIf(t = 0) untrusted, count() days, min(day), max(day), groupUniqArray(fv) formulas FROM (SELECT rung, day, argMax(trusted, version) t, argMax(formula_version, version) fv FROM pulse.candle_day_trust GROUP BY rung, day) GROUP BY rung
+-- output:
+   ┌─rung─┬─trusted_v159─┬─trusted_other_formula─┬─untrusted─┬─days─┬─min(day)─┬─max(day)─┬─formulas──────────┐
+1. │ 1m   │          350 │                    13 │         0 │  363 │ 20250927 │ 20260924 │ [127,101,159,132] │
+   └──────┴──────────────┴───────────────────────┴───────────┴──────┴──────────┴──────────┴───────────────────┘
+
+-- run 2026-10-16T19:43:06Z prod clickhouse-0 --readonly 1
+SELECT d.day, d.t, d.fv, p.rows FROM (SELECT day, argMax(trusted, version) t, argMax(formula_version, version) fv FROM pulse.candle_day_trust WHERE rung = '1m' GROUP BY day) d LEFT JOIN (SELECT toUInt32(partition) day, sum(rows) rows FROM system.parts WHERE database = 'pulse' AND table = 'trades' AND active GROUP BY partition) p ON p.day = d.day WHERE NOT (d.t = 1 AND d.fv = 159) ORDER BY d.day DESC LIMIT 40
+-- output:
+    ┌──────day─┬─t─┬──fv─┬─rows─┐
+ 1. │ 20251009 │ 1 │ 132 │   20 │
+ 2. │ 20251008 │ 1 │ 132 │   17 │
+ 3. │ 20251007 │ 1 │ 132 │   19 │
+ 4. │ 20251006 │ 1 │ 132 │   41 │
+ 5. │ 20251005 │ 1 │ 132 │   39 │
+ 6. │ 20251004 │ 1 │ 132 │   63 │
+ 7. │ 20251003 │ 1 │ 132 │   69 │
+ 8. │ 20251002 │ 1 │ 132 │  242 │
+ 9. │ 20251001 │ 1 │ 132 │   31 │
+10. │ 20250930 │ 1 │ 127 │   38 │
+11. │ 20250929 │ 1 │ 101 │   27 │
+12. │ 20250928 │ 1 │ 101 │   85 │
+13. │ 20250927 │ 1 │ 101 │   42 │
+    └──────────┴───┴─────┴──────┘
+

@@ -1,7 +1,7 @@
 # Issue 7 · All-time-high (ATH) lookups re-read a token's whole year of candles and trades
 **Linear:** [TRE-7079](https://linear.app/trenchersai/issue/TRE-7079) (related: TRE-6074 issue 1, TRE-6086 issue 3, TRE-6770 issue 6; product question = Decision 14)
 
-**Status:** RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** BUILDING since 2026-10-16 ~20:00Z (§15, Anand's go end to end). RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
 **§14 (10-16 ~19:30Z) is the recommended method: ATH as a per-day `high` column in `pulse.mint_daily` (issue 1/2 pattern); A and B fall to GBs; it replaces §13.7's phase 2.** **§13 corrects three things below:** (1) the 1a bound source is `pulse.mint_daily` first day, NOT `creates.block_time` or the card's anchored `created_at` (both measured unsafe); (2) C's tokens are mostly old, so C falls to ~50 %, not ~10 %; (3) phase 2 cannot use `mint_price_summary` (U6), it needs a durable stamp with a `mint_daily` fingerprint. Where §5-§9 disagree with §13, §13 wins.
 **Owner:** Anand · **Opened:** 2026-10-16
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/07-ath/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
@@ -461,6 +461,24 @@ Anand (10-16): "we have a daily rollup table; with it we can get GBs instead of 
 
 ---
 
+## 15. Build (2026-10-16, Anand: "lets start and complete this end to end")
+
+Brief files (session scratchpad `ath-brief/`: COMMON.md, STREAM-DATA.md, STREAM-FLOOR.md). Two agent streams, every behaviour behind a default-off flag, PRs into `dev`, merges / promotions / prod flags are Anand's steps.
+
+| Stream | Clone | Branch → PR | Flag (default off) | What |
+|---|---|---|---|---|
+| DATA, PR 1 | `st-wt-ath-data` | `feat/ath-daily-high-data` | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD` | migration 0174 `mint_daily.high` + separate view `mint_daily_high_mv` + activation record + backfill-side view + column-complete cell rewrite + one-time fold from `pulse.trades` (~90 GiB once, per day, paced) + completion marker |
+| DATA, PR 2 | `st-wt-ath-data` | `feat/ath-daily-high-read` (stacked) | `ATH_DAILY_HIGH_READ` (+ fold complete) | B's raw rung value and A's candle branch read `mint_daily.high` |
+| FLOOR, PR 1 | `st-wt-ath-floor` | `feat/ath-candle-bound` | `ATH_CANDLE_BOUND` | 1a: A and C candle reads bounded per token (mint_daily / summary first day − 1 day), UNION ALL per bound group |
+| FLOOR, PR 2 | `st-wt-ath-floor` | `feat/ath-floor-backoff` | `ATH_FLOOR_BACKOFF` | 1b: failure backoff, only the unanswered requeued, C chunks ≤ 32, counter |
+| C final | (after FLOOR PR 1 numbers) | | | per-day clean high, §16 |
+
+Fold source decision (MEASURED, `evidence/07-ath/21-fold-source-cost.txt`): raw trades for every day, 89.9 GiB compressed once (the 20 columns the expression reads). Not candles (1.2 GB) because exactness would rest on trust reasoning: `candle_day_trust` covers 2025-09-27 → 2026-09-24 only, 13 days are at older formula versions (101/127/132), and the wash-dust filter came after many candle days were built.
+
+**Production order (Anand's hand steps, PROPOSED):** merge FLOOR PR 1 → deploy → `ATH_CANDLE_BOUND=1` (A, C save ~7 TB/day at once) → merge DATA PR 1 → deploy → `ATH_DAILY_HIGH=1` (column + view + activation) → `ATH_DAILY_HIGH_FOLD=1` (fold runs ~1-2 days) → merge DATA PR 2 → deploy → `ATH_DAILY_HIGH_READ=1` once the completion marker exists → FLOOR PR 2 any time → `ATH_FLOOR_BACKOFF=1`.
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
@@ -477,6 +495,7 @@ Anand (10-16): "we have a daily rollup table; with it we can get GBs instead of 
 
 ## 12. History
 
+- 2026-10-16 ~20:00Z: build started (§15): agents DATA (column, fold, readers) and FLOOR (1a, 1b).
 - 2026-10-16 ~19:30Z: Anand pointed at the daily rollup. §14: per-day candle high = per-day raw-trades max with B's expression (6/6); design = `mint_daily.high` column via its own view, cell repair, one-time fill from candles (~1.2 GB); A and B to GBs, C via 1a then per-day clean high.
 - 2026-10-16 ~18:30-19:00Z: phase 0 (trailing 24 h; only 2 h on `ebd949373` exist) and U1-U6 settled read-only (§13). U1: `creates` and the anchored card time are unsafe bounds; `mint_daily` first day is safe (0 of ~399 k token-days). 1a re-proven exact with it (A, C). C's tokens are old (C falls ~50 %). U6: phase 2 cannot use the summary; durable stamp + `mint_daily` fingerprint. U2: B grows as tokens age past the 29-day horizon. K6 found (A timeouts).
 - 2026-10-16: research (read-only). The ~14 TB/day family was traced to three statements. The bounded A read was proven identical on a live subset. The floor lane's endless requeue was found in code and in counters. The repeat seeds were measured. The code map was written by a sub-agent and checked against the code.
