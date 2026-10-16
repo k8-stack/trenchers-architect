@@ -17,3 +17,19 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `09-prom-series.txt`, `10-prom-outcomes.txt` | ATH metrics: one-day outcome counters and the daily trend of read failures and seed outcomes |
 | `A-sample.sql`, `B-sample.sql`, `C-sample.sql` | one full statement of each family |
 | `30-code-references.md` | **code map** of every caller, its trigger, guard, use, flags, history 10-05 → 10-16, metrics, and the coverage/bot handling (written by a sub-agent from `git show ebd949373`; the requeue claim was re-checked by hand) |
+
+**Phase 0 and U1-U6, 2026-10-16 ~18:30-19:00Z** (issue file §13):
+
+| File | What it shows |
+|---|---|
+| `11-phase0-ebd949373.txt` | cost per statement: `ebd949373` 2 h vs the 22 h before; hourly A/B/C 10-14 12:00 → 10-16 18:00; first-day mix of tokens B finished on 10-16 (U2) |
+| `12-phase0-prom.txt` | outcome counters (24 h, 2 h, 10-05), pod starts and container restarts since 10-09, prod env flags, exec-fee and rebuild counters (U2) |
+| `13-u4-failures.txt` | exceptions per statement and code, 24 h: C batch = 10 s timeouts on ~81-token batches; A = 112 timeouts at 5 s |
+| `14-u1-candle-writers.txt` | every MV feeding candles / summary / `mint_daily`; `creates` and `token_card` columns |
+| `15-u1-bound-safety.txt` | **U1:** 7 probes (~399 k token-days): `creates` and anchored `created_at` violated, `mint_daily` first day 0 violations; pool-native examples; `mint_daily` TTL and backfill ledger |
+| `16-1a-bounded-equivalence.txt` | **1a proof with the `mint_daily` bound:** A and C, current vs bounded, same hashes; OR vs UNION ALL cost; bound lookup cost |
+| `17-u3-a-token-age.txt` | A token-read ages and bounded cost share (5.8 %); the no-`mint_daily` tokens are untraded creates |
+| `18-u5-c-token-age.txt` | C token-read ages (mostly 31+ days) and bounded cost share (47-65 %) |
+| `19-u6-phase2.txt` | `mint_daily` and summary columns; B repeats of finished reads over 4.8 days (39.7 %, ~2.0 TB/day) |
+
+Raw intermediate token lists stayed in the session scratchpad (not needed to re-run: each file holds its query).

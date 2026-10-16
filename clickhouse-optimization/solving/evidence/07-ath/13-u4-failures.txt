@@ -1,0 +1,21 @@
+-- run 2026-10-16T18:35:10Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, exception_code code, count() n, round(avg(length(extractAll(query, '\'[1-9A-HJ-NP-Za-km-z]{32,44}\''))),1) avg_lits, max(length(extractAll(query, '\'[1-9A-HJ-NP-Za-km-z]{32,44}\''))) max_lits, round(avg(read_rows)/1e6,1) Mrows, round(avg(query_duration_ms)) ms, round(sum(read_bytes)/1e9,1) GB, any(substring(exception,1,90)) ex FROM system.query_log WHERE event_date >= '2026-10-15' AND event_time >= '2026-10-15 18:30:00' AND event_time < '2026-10-16 18:30:00' AND type = 'ExceptionWhileProcessing' AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY h, code ORDER BY n DESC
+-- output:
+    ┌────────────────────h─┬─code─┬───n─┬─avg_lits─┬─max_lits─┬─Mrows─┬────ms─┬────GB─┬─ex─────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 13633684539976725562 │  159 │ 112 │    314.8 │     1000 │  50.6 │  5072 │ 306.5 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.097763689 seconds, maximum: 5. (TIME │
+ 2. │  9480174148571272535 │  307 │  70 │        1 │        1 │  32.2 │ 14220 │ 150.3 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, max bytes: 2.00 GiB, c │
+ 3. │  9948451215691862526 │  159 │  36 │    242.6 │      528 │  41.7 │ 10013 │  84.3 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.028180446 seconds, maximum: 10. (TI │
+ 4. │  4294519044218804057 │  241 │   3 │        1 │        1 │     0 │    15 │     0 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.99 GiB (attempt t │
+ 5. │ 10069850113691833875 │  159 │   3 │        3 │        3 │   1.3 │ 11782 │   0.2 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 15.300875755 seconds, maximum: 10. (TI │
+ 6. │  9480174148571272535 │  241 │   2 │        1 │        1 │  16.9 │ 10655 │   2.1 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 12.84 GiB (attempt t │
+ 7. │ 10370276793281573003 │  241 │   2 │        1 │        1 │   0.3 │   524 │   0.1 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.92 GiB (attempt t │
+ 8. │ 13633684539976725562 │  241 │   2 │      174 │      174 │  30.9 │  1722 │   3.3 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.14 GiB (attempt t │
+ 9. │ 10069850113691833875 │  241 │   2 │        3 │        3 │   1.5 │   556 │   0.2 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.32 GiB (attempt t │
+10. │ 14698016714055130443 │  241 │   2 │      6.5 │        8 │   0.2 │    46 │     0 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.44 GiB (attempt t │
+11. │ 10370276793281573003 │  307 │   2 │        1 │        1 │  30.8 │  7122 │   4.3 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, max bytes: 2.00 GiB, c │
+12. │  9948451215691862526 │  241 │   1 │        6 │        6 │     0 │   132 │     0 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.02 GiB (attempt t │
+13. │ 14698016714055130443 │  159 │   1 │      187 │      187 │   2.8 │ 10027 │   0.2 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.027111789 seconds, maximum: 10. (TI │
+14. │ 13571959721480733786 │  307 │   1 │        1 │        1 │  36.3 │  4116 │   2.1 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, max bytes: 2.00 GiB, c │
+15. │ 13633684539976725562 │  394 │   1 │      516 │      516 │  62.5 │  2763 │   3.4 │ Code: 394. DB::Exception: Query was cancelled. (QUERY_WAS_CANCELLED) (version 24.8.14.39 ( │
+    └──────────────────────┴──────┴─────┴──────────┴──────────┴───────┴───────┴───────┴────────────────────────────────────────────────────────────────────────────────────────────┘
+

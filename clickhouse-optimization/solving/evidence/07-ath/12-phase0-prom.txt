@@ -1,0 +1,181 @@
+-- promql 2026-10-16T18:33:46Z at 2026-10-16T18:30:00Z: sum by (path,reason) (increase(st_indexer_ath_peak_refused_total{namespace="trenchers"}[24h]))
+path=candle_floor,reason=no_clean_bars 0
+path=candle_floor,reason=read_failed 2975.9358457545673
+path=candle_floor,reason=unsupported 93.31718787560561
+path=history_seed,reason=no_clean_bars 2.0028156946084663
+path=history_seed,reason=read_failed 5.008573846490334
+path=history_seed,reason=unsupported 634.9230142327729
+
+-- promql 2026-10-16T18:33:46Z at 2026-10-16T18:30:00Z: sum by (path,reason) (increase(st_indexer_ath_peak_refused_total{namespace="trenchers"}[2h]))
+path=candle_floor,reason=no_clean_bars 0
+path=candle_floor,reason=read_failed 8.03347280334728
+path=candle_floor,reason=unsupported 3.005258577405858
+path=history_seed,reason=no_clean_bars 0
+path=history_seed,reason=read_failed 0
+path=history_seed,reason=unsupported 63.263598326359826
+
+-- promql 2026-10-16T18:33:47Z at 2026-10-16T18:30:00Z: sum by (outcome) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[24h]))
+outcome=budget_skipped 0
+outcome=covered 21519.571384775587
+outcome=deferred 5182.046215371851
+outcome=error 4.006867759562842
+outcome=miss 234.2964523290797
+outcome=over_cap 1929.8026733564448
+outcome=skipped_reset 0
+outcome=skipped_seeded 1238.544033471806
+outcome=uncovered 4940.063489208503
+
+-- promql 2026-10-16T18:33:48Z at 2026-10-16T18:30:00Z: sum by (outcome) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[2h]))
+outcome=budget_skipped 0
+outcome=covered 2684.18410041841
+outcome=deferred 782.2594142259414
+outcome=error 4.007011436541144
+outcome=miss 28.049080055788007
+outcome=over_cap 85.35564853556485
+outcome=skipped_reset 0
+outcome=skipped_seeded 16.028045746164576
+outcome=uncovered 333.3891213389121
+
+-- promql 2026-10-16T18:33:48Z at 2026-10-16T18:30:00Z: sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[24h]))
+result=error 7.012018579234973
+result=ok 4996.833274227686
+result=over_cap 175.5232334301146
+
+-- promql 2026-10-16T18:33:49Z at 2026-10-16T18:30:00Z: sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[2h]))
+result=error 6.02510460251046
+result=ok 352.4686192468619
+result=over_cap 8.03347280334728
+
+-- promql 2026-10-16T18:33:49Z at 2026-10-16T18:30:00Z: sum by (outcome) (increase(st_indexer_data_quality_ath_lane_total{namespace="trenchers"}[2h]))
+outcome=error 4.01673640167364
+outcome=no_client 0
+outcome=ok 109.19106164574617
+outcome=skipped_empty 0
+outcome=timeout 0
+
+-- promql 2026-10-16T18:33:50Z at 2026-10-16T18:30:00Z: sum by (gap,source) (increase(st_indexer_ath_provisional_peak_ignored_total{namespace="trenchers"}[2h]))
+gap=over_10x,source=history_seed 0
+gap=over_10x,source=live_fill 39.068361506276155
+gap=unpriced,source=history_seed 0
+gap=unpriced,source=live_fill 0
+gap=within_10x,source=history_seed 11.04602510460251
+gap=within_10x,source=live_fill 5738.912133891213
+
+-- promql 2026-10-16T18:33:51Z at 2026-10-16T18:30:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[24h]))
+lane=trade_backfill,outcome=deadline 79.08188564943822
+lane=trade_backfill,outcome=done 35175.96951981808
+lane=trade_backfill,outcome=failed 168.33348619950073
+
+-- promql 2026-10-16T18:33:51Z at 2026-10-16T18:30:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[2h]))
+lane=trade_backfill,outcome=deadline 24.042068619246862
+lane=trade_backfill,outcome=done 3949.4560669456064
+lane=trade_backfill,outcome=failed 26.10878661087866
+
+-- promql 2026-10-16T18:33:52Z at 2026-10-16T18:30:00Z: sum by (pod) (max_over_time(kube_pod_container_status_restarts_total{namespace="trenchers",pod=~"st-indexerd.*"}[7d]))
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 1
+
+-- promql 2026-10-16T18:33:53Z at 2026-10-16T18:30:00Z: count by (pod) (max_over_time(kube_pod_start_time{namespace="trenchers",pod=~"st-indexerd.*"}[7d]))
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+
+-- promql 2026-10-16T18:34:03Z at 2026-10-16T18:30:00Z: max by (pod) (max_over_time(kube_pod_start_time{namespace="trenchers",pod=~"st-indexerd.*"}[7d])) and container restarts, with pod names
+st-indexerd-b7b544946-m4zwp start=2026-10-09T15:06:52Z
+st-indexerd-c95dff66b-m26zr start=2026-10-10T04:11:16Z
+st-indexerd-66bcccd86-kdsqn start=2026-10-10T07:15:37Z
+st-indexerd-5f97bdb44-vdhns start=2026-10-10T10:59:11Z
+st-indexerd-5dccc5b485-p8g9c start=2026-10-10T13:43:39Z
+st-indexerd-5654677f5-2mndg start=2026-10-10T21:43:45Z
+st-indexerd-596c6b447f-vpr84 start=2026-10-11T06:00:50Z
+st-indexerd-75d78677df-7lpk7 start=2026-10-11T14:21:57Z
+st-indexerd-d4bb6cccc-xr9r4 start=2026-10-12T07:12:44Z
+st-indexerd-648c97d55d-wtnw7 start=2026-10-12T12:18:24Z
+st-indexerd-6bf8fc8d4f-kzq6l start=2026-10-12T13:49:23Z
+st-indexerd-56f7d4495-7nszm start=2026-10-13T09:03:55Z
+st-indexerd-6665fdc565-zpszd start=2026-10-14T18:24:40Z
+st-indexerd-766c9f86c9-4dss8 start=2026-10-15T19:01:06Z
+st-indexerd-7bc7b7775-jc4ks start=2026-10-15T20:40:24Z
+st-indexerd-89f7c5cd6-zp5hp start=2026-10-16T11:41:41Z
+st-indexerd-75b8466cd8-pgw4q start=2026-10-16T16:24:47Z
+-- container restarts per pod (max over 7d)
+st-indexerd-75d78677df-7lpk7 restarts=1
+(none listed = 0 restarts)
+ST_DATA_QUALITY=on
+ST_ATH_AUTO_REPAIR=0
+CH_BOUND_RAW_READS=1
+CH_BOUND_REBUILD=1
+CH_BOUND_PROBES=1
+CH_BOUND_ATH=1
+CH_BOUND_COVERAGE=1
+CH_BOUND_ZERO_CONFIRM=1
+GLOBAL_FEES_RECONCILE=1
+TERMINAL_ATH_SUMMARY_READ=1
+-- promql 2026-10-16T18:50:06Z at 2026-10-06T00:00:00Z: sum by (outcome) (increase(st_indexer_exec_fee_rebuild_total{namespace="trenchers"}[1d]))
+outcome=absent 25.012413108242303
+outcome=overflow 0
+outcome=query_failed 159.07881774959924
+outcome=raised 916.4905715199907
+outcome=refused_lower 7782.731448572163
+outcome=unchanged 27304.59171264185
+
+-- promql 2026-10-16T18:50:07Z at 2026-10-15T18:00:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[1h]))
+lane=trade_backfill,outcome=deadline 0
+lane=trade_backfill,outcome=done 4115.294117647059
+lane=trade_backfill,outcome=failed 3.0252100840336134
+
+-- promql 2026-10-16T18:50:07Z at 2026-10-15T13:00:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[1h]))
+lane=trade_backfill,outcome=deadline 1.0084036438105446
+lane=trade_backfill,outcome=done 631.2606810254009
+lane=trade_backfill,outcome=failed 0
+
+-- promql 2026-10-16T18:50:08Z at 2026-10-06T00:00:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[1d]))
+lane=trade_backfill,outcome=deadline 2032.0850808284763
+lane=trade_backfill,outcome=done 45610.76819493894
+lane=trade_backfill,outcome=failed 958.467524256798
+
+-- promql 2026-10-16T18:50:20Z at 2026-10-06T00:00:00Z: sum by (outcome) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[1d]))
+outcome=budget_skipped 0
+outcome=covered 40588.26267399543
+outcome=deferred 734.408104773551
+outcome=error 0
+outcome=miss 17.011704524218587
+outcome=over_cap 535.2592027232321
+outcome=skipped_reset 0
+outcome=skipped_seeded 1076.5613872105487
+outcome=uncovered 2596.2498610779417
+
+-- promql 2026-10-16T18:50:20Z at 2026-10-06T00:00:00Z: sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[1d]))
+result=error 0
+result=ok 2380.1500291728435
+result=over_cap 233.11153642931686
+

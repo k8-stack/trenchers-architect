@@ -1,7 +1,8 @@
 # Issue 7 · All-time-high (ATH) lookups re-read a token's whole year of candles and trades
 **Linear:** [TRE-7079](https://linear.app/trenchersai/issue/TRE-7079) (related: TRE-6074 issue 1, TRE-6086 issue 3, TRE-6770 issue 6; product question = Decision 14)
 
-**Status:** RESEARCH DONE 2026-10-16 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**§13 corrects three things below:** (1) the 1a bound source is `pulse.mint_daily` first day, NOT `creates.block_time` or the card's anchored `created_at` (both measured unsafe); (2) C's tokens are mostly old, so C falls to ~50 %, not ~10 %; (3) phase 2 cannot use `mint_price_summary` (U6), it needs a durable stamp with a `mint_daily` fingerprint. Where §5-§9 disagree with §13, §13 wins.
 **Owner:** Anand · **Opened:** 2026-10-16
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/07-ath/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -229,10 +230,13 @@ Today a restart and every new rebuild re-run B for a token whose pre-tracking pe
 - **K3.** B's completed answer is held in memory only; tokens are re-seeded on later days (§2.4).
 - **K4.** No Prometheus counter for the floor lane's drains or requeues.
 - **K5 (known, Decision 14).** An unknown ATH lets a bot entry pass the ATH drawdown gate (`st-sniper/src/bot_decision.rs`).
+- **K6 (2026-10-16, §13.3).** The DQ ATH lane times out at 5 s on large batches 112 times a day (307 GB wasted); the served tokens in those batches get no ATH check that tick. 1a removes the cause.
 
 ---
 
 ## 9. Unknowns and how each is settled
+
+**2026-10-16: U1-U6 are settled in §13 (U1 changes the bound source; U6 changes phase 2). Open: U2', U7, U8, R1-R3 in §13.8.**
 
 | # | Unknown | Settled by |
 |---|---|---|
@@ -252,6 +256,169 @@ Today a restart and every new rebuild re-run B for a token whose pre-tracking pe
 
 ---
 
+## 13. Phase 0 and the settled unknowns (2026-10-16 ~18:30-19:00Z, read-only)
+
+Evidence: `evidence/07-ath/11-` to `19-` (index in `00-INDEX.md`). Clock note: the work ran at 2026-10-16 18:30Z (10-17 in IST). `ebd949373` started 16:24:47Z, so **a full 24 h on the current image does not exist yet**. Phase 0 below = the trailing 24 h to 18:30Z (22 h on `68b8d6966`, 2 h on `ebd949373`), plus the 2 h alone. The clean 24 h re-measure is due after 2026-10-17 16:30Z (§13.8).
+
+### 13.1 Cost per family, trailing 24 h vs 10-15 (MEASURED, `11-phase0-ebd949373.txt`)
+
+| Family | 10-15 TB (calls) | Trailing 24 h TB (calls, M rows/call) | `ebd949373` 2 h × 12, TB/day (calls/day) |
+|---|---:|---:|---:|
+| A (DQ lane) | 5.49 (1,435) | **5.63** (1,460, ~72) | 5.87 (1,464) |
+| B (raw seed, 3 hashes) | 4.02 (5,094) | **4.10** (5,076, ~15) | 3.28 (4,416) |
+| C batch (floor) | 2.36 (4,577) | **2.39** (5,045, 8.8) | 0.95 (2,244) |
+| C single (floor + seed) | 1.79 (9,476) | **1.81** (9,602, 3.5) | 1.68 (8,940) |
+| D batch + single | 0.36 | **0.39** (16,047 + 33,879) | 0.43 |
+| **Total** | **14.0** | **14.3** | 12.2 (2 h only; post-restart; C batch is bursty) |
+
+- A is flat by the hour (57-65 calls, 205-295 GB per hour, 10-14 12:00 → 10-16 18:00). It does not move with restarts.
+- B and C come in bursts (10-14 12:00-18:00; 10-15 17:00-19:00 at 815 B calls / 734 GB in one hour), matched by bursts of counter rebuilds (`history_rebuild_total{done}` 4,115 in the hour to 10-15 18:00 vs 631 in the hour to 13:00).
+- New B hash `13571959721480733786` (2 calls, 28 M rows/call) appeared 18:26Z on `ebd949373`; same family, new text.
+- **Restarts since 10-10 00:00Z: 17 process starts** (16 pod starts 10-10 04:11 → 10-16 16:24, plus 1 container restart in `st-indexerd-75d78677df-7lpk7`), about 2.6 a day (`12-phase0-prom.txt`).
+
+### 13.2 Outcome counters, trailing 24 h (MEASURED, `12-phase0-prom.txt`, at 2026-10-16T18:30Z)
+
+| Counter | 10-05 (day to 10-06 00:00) | 10-15 (day to 10-16 00:00) | Trailing 24 h | `ebd949373` 2 h |
+|---|---:|---:|---:|---:|
+| floor `read_failed` (token-failures) | | 2,590 | **2,976** | 8 |
+| floor `unsupported` | | 122 | 93 | 3 |
+| seed `covered` | 40,588 | 25,160 | 21,520 | 2,684 |
+| seed `uncovered` | 2,596 | 4,851 | 4,940 | 333 |
+| seed `over_cap` | 535 | 2,695 | 1,930 | 85 |
+| seed `deferred` | 734 | 3,832 | 5,182 | 782 |
+| seed `skipped_seeded` | 1,077 | 1,666 | 1,239 | 16 |
+| raw read `ok` / `over_cap` / `error` | 2,380 / 233 / 0 | 5,003 / 252 / 0 | 4,997 / 176 / 7 | 352 / 8 / 6 |
+| counter rebuilds `done` | 45,611 | | 35,176 | 3,949 |
+
+### 13.3 U4 settled: why C and A reads fail (MEASURED, `13-u4-failures.txt`)
+
+- C batch: **36 server timeouts at 10 s** in 24 h, on batches of avg 81 tokens (max 176), avg 41.7 M rows read before dying; 1 memory-limit failure. 37 failures × ~81 tokens ≈ the 2,976 token-failures. So the floor's "storm" is about 37 failed reads a day, not a read every 5 s: the next tick's retry mostly succeeds. The code path (requeue with no backoff, no expiry) is still as described in §3; its TB cost is small.
+- **A: 112 server timeouts at 5 s** a day (avg 157 tokens, up to 500), 307 GB read and thrown away. The lane retries 3 times per tick, then those served tokens get **no ATH check** until a later tick succeeds. This is a correctness gap today (new defect **K6**, §8). 1a removes its cause (INFERRED).
+- B: 70 `max_bytes_to_read` 2 GiB refusals (the cap working as designed), 2-3 memory-limit failures.
+- Memory-limit failures (Code 241, "for user ... 18 GiB") across all families: server-wide pressure, not this lane.
+
+### 13.4 U1 settled: which lower bound is safe (MEASURED, `14-u1-candle-writers.txt`, `15-u1-bound-safety.txt`)
+
+**Every candle comes from `pulse.trades`.** MVs: `candles_1s_mv` (from `pulse.trades`) → `candles_1m_mv` (from `candles_1s`); `mint_price_summary_mv` (from `candles_1s`). Code writers of `candles_1m`: `candle_backfill.rs` (from trades, straight to 1m), `candle_repair.rs:580` (from `trades FINAL`). No other writer at `ebd949373`.
+
+**Probe:** for every token with a candle on a probe day (one day part read, guarded at 20 M rows / 2 GB), is its earliest candle that day before the source's bound? 7 probes, ~399,000 token-days:
+
+| Probe day (tokens) | `creates.block_time` − 1 day violated | anchored card `created_at` − 1 day violated | `mint_daily` first day violated | tokens with no `mint_daily` row |
+|---|---:|---:|---:|---:|
+| 2026-10-15 (81,161) | 0 | 0 | **0** | 0 |
+| 2026-10-01 (95,777) | 0 | 0 | **0** | 0 |
+| 2026-09-15 (65,299) | **13** | **15** | **0** | 0 |
+| 2026-08-20 (83,289) | **27** | **35** | **0** | 0 |
+| 2026-07-20 (36,657) | **15** | **14** | **0** | 0 |
+| 2026-06-15 (37,224) | **3** | **3** | **0** | 0 |
+| 2025-10-17 → 2026-05-31 (330) | **7** | **6** | **0** | 0 |
+
+- **`creates.block_time` is NOT safe.** The violators are pool-native creates (`meteora_damm_v2_native`, `raydium_cpmm_native`): the create row dates a later pool, while the token traded earlier elsewhere (e.g. `DJTu7vi8…` candles from 09-09, create row 09-25; leads up to 266 days).
+- **The card's anchored `created_at` is NOT safe** for the same tokens (3-35 a day). (Unanchored cards: hundreds a day have candles before `created_at`, as expected.)
+- Even on clean days, 43,146 of 81,161 tokens have a candle up to **157 s before** their create (minute bucketing plus clock skew), so any bound needs a margin.
+- **`pulse.mint_daily` first day is safe: 0 violations, and every token with a candle has a `mint_daily` row.** Why it holds: `mint_daily_mv` and `candles_1s_mv` fold the same `pulse.trades` inserts; `mint_daily_backfill` covered 2024-08-20 → 2026-08-13 (448 days, finished 08-26, `15-…`) while `candles_1m` holds 2025-10-17 → now; `mint_daily` has no TTL (`engine_full`).
+- **What can delete a `mint_daily` cell (code):** the per-(token, day) repair (lightweight DELETE then re-insert from deduplicated rows) and phantom repair (`consistency_jobs/phantom_repair.rs:34-40`, which queues the same cells' candle rebuilds before and after its delete). The whole-day backfill rewrite (`mint_daily_backfill.rs:529`) is finished. Residual risk: during a delete-then-reinsert of a token's FIRST-day cell, a read could see a later first day for a moment (§13.7 R1, with the mitigation built into 1a).
+
+### 13.5 U3 and U5 settled: age of the tokens A and C read (MEASURED, `17-u3-a-token-age.txt`, `18-u5-c-token-age.txt`)
+
+Cost proxy: a read touches ~1 granule per active `candles_1m` part from its bound to now; 476 heavy parts exist since 06-01 (older parts hold under 12 k rows a month).
+
+| Lane (window) | Token-reads | No `mint_daily` row | < 2 days | 2-30 days | ≥ 31 days | Bounded cost as share of today |
+|---|---:|---:|---:|---:|---:|---:|
+| A (10-16 08:00-10:00) | 7,381 | 624 | 5,456 | 1,058 | 243 | **5.8 %** |
+| C batch, floor (06:00-12:00) | 1,673 | 0 | 11 | 503 | 1,159 | **52 %** |
+| C single, floor | 1,307 | 0 | 9 | 510 | 788 | **47 %** |
+| C single, seed | 955 | 0 | 32 | 61 | 862 | **65 %** |
+
+- Over a whole day (two 6 h windows ran; two hit the guard): A 71-72 % under 2 days, 80-82 % under 8 days, 0.7 % before 06-12.
+- **A tokens with no `mint_daily` row (8-13 %) are created-but-never-traded tokens:** 41 of 400 sampled, all with a create row in the last 2 days and **no summary row** (`17-…`). They have no candles (U1: no token with candles lacks a row).
+- **Correction to §5.1/§7: C reads old tokens.** C batch only runs for tokens whose summary high would raise the card, and those are mostly 31+ days old. Bounding saves about half of C, not ~90 %.
+
+### 13.6 1a proven exact with the `mint_daily` bound (MEASURED, `16-1a-bounded-equivalence.txt`)
+
+Subset of 10 tokens from a live A batch: 3 born 10-16, one each 10-15, 10-09, 09-26, `6Hy5Ab…` (08-31) and `DJTu7vi8…` (09-09, the pool-native token whose create row says 09-25), and 2 tokens with no `mint_daily` row. Bound = first day − 1 day; no row → today − 1 day.
+
+| Read | Rows | Bytes | Result |
+|---|---:|---:|---|
+| A current (two halves of 5, guard) | 13.9 M (bigger half) | 712 MiB | 7 rows, hash `15400099690923293753` XOR `14613811125380283770` = `2267152130561573187` |
+| A bounded, OR of per-day groups | 9.3 M | 515 MiB | 7 rows, `2267152130561573187` (same) |
+| **A bounded, one sub-read per bound group (UNION ALL)** | **4.27 M** | **228 MiB** | **7 rows, `2267152130561573187` (same)** |
+| C current (4 tokens incl. `DJTu7vi8…`, `6Hy5Ab…`) | 12.4 M | 632 MiB | 4 rows, `7880460492573110138` |
+| C bounded | 5.4 M | 299 MiB | 4 rows, `7880460492573110138` (same) |
+| Bound lookup, 100 tokens, `mint_daily` | 0.44 M | 23 MiB | 22 ms |
+
+The 7 newer tokens alone cost 0.85 M rows; the three tokens born 08-31 to 09-26 cost the rest, which is real history and must be read. **Build: one sub-read per bound group, not an OR.**
+
+### 13.7 The three phases, settled from code and data
+
+**Phase 1a (A and C bounded).**
+- **Bound per token:** `b = day_start(min(mint_daily first day, summary first_ts day)) − 1 day`. Token with neither → `day_start(today UTC) − 1 day`.
+  - `mint_daily` first day: safe by U1 (0 / ~399 k) and by construction (§13.4).
+  - `mint_price_summary` `min(first_ts)`: no deletes ever (a `min` column fed by MV). Taking the min of the two can only widen the bound, never narrow it. It covers the moment a young token's first-day `mint_daily` cell is being repaired (R1).
+  - No row in either: no stored trade and no candle yet (U1, §13.5). The only window is an insert in flight, where the read equals one taken a moment earlier. That non-atomicity already exists today between A's candle and summary branches (INFERRED). The next A read (≤ 600 s) is exact.
+  - **Not used:** `creates.block_time`, the card's anchored `created_at` (both violated, §13.4).
+  - The 1-day margin covers the 157 s skew 550×; it costs one extra day part.
+- **Lookup:** one guarded read per A tick and per C batch: `SELECT mint, min(d) FROM (SELECT mint, min(day) d FROM pulse.mint_daily WHERE mint IN (…) GROUP BY mint UNION ALL SELECT mint, toDate(min(first_ts)) FROM pulse.mint_price_summary WHERE mint IN (…) GROUP BY mint) GROUP BY mint`. Cost ~23 MiB per 100 tokens, ~25-30 GB/day for A (ESTIMATE). Fresh every read, no cache: a history walk can add earlier days for a token (adoption), and a cached bound would then be too high. **If the lookup fails, the read fails** (no answer; today's retry path), never an unbounded fallback (that would turn a failure into a 3 GiB read).
+- **Batches:** group the batch's tokens by bound day; the candle part of the statement becomes `UNION ALL` of `SELECT … FROM pulse.candles_1m WHERE mint IN (group) AND ts >= toDateTime(b) …`, one per group (≤ ~125 groups, usually a handful). A: inside `ath_sql` (`fanout/data_quality.rs:1266`), the summary branch unchanged. C: the inner `b` subquery of `clean_peak_sql_over` (`ath_clean_peak.rs:251`) becomes the same `UNION ALL`; the windows (`min(ts) OVER`, ±15 bars) see exactly the same rows because no row is removed. The seed's one-token C (`?` bound 3 times, `:247`) renders its one group the same way. D unchanged.
+- **Tests:** bound ≤ first day − 1 day for every token, and today − 1 day with no row; every asked token in exactly one group; a failed lookup is a failed read; the C windows unchanged on a fixture with a bar before and after a group edge; mutation: drop the margin or use `creates` and a pinned fixture (the `DJTu7vi8…` shape) fails.
+- **After-checks (go into `solved-todo-later.md` when it ships):** A rows/call 72 M → ~4-5 M and A timeouts 112/day → ~0; C batch rows/call 8.8 M → ~4.5 M and its timeouts → ~0; `ath_out_of_range` verdict rate and C `unsupported` rate unchanged (no behaviour change); a daily U1 probe (one day part) = 0 for 7 days.
+
+**Phase 1b (floor lane: failures back off; only the unanswered go back).** In `ath_candle_floor.rs`:
+1. `Entry` gains `fails: u16` (consecutive failed reads; `restore_into` sets 0).
+2. New `fail_backoff(fails) = min(TICK × 2^fails, MAX_BACKOFF)`: 10 s, 20 s, 40 s, … 1 h after ~9 failures.
+3. `requeue_into(set, batch)` (`:266`) becomes `requeue_failed(set, batch, now)`: `fails + 1`, `due = now + fail_backoff`, `attempts` and `noted_at` unchanged. **No expiry on failures** (a failed read never answers and keeps being retried, at most hourly). The 7-day `MAX_UNANSWERED_AGE` stays where it is today: successful reads with no summary row. This differs from §5.2, which said "apply the 7-day expiry"; the rule "a failed read must still be retried" decides it.
+4. C failure (`:783-790`): today the whole batch goes back. New: the answered tokens that needed no clean read are settled exactly as on success (`apply_checked_floor` applies only the need set, `:594-610`, so for them success changes nothing); answered tokens without a row go through `settle_read` as today; **only the need set goes to `requeue_failed`.**
+5. D failure / timeout (`:817-824`): the whole batch to `requeue_failed` (nothing answered).
+6. `settle_read` (`:280`): unchanged, except a success clears `fails` (answered → settled; no row → `attempts + 1`, `fails = 0`).
+7. C reads chunked: the need set is read in chunks of ≤ 32 tokens, and a token with `fails ≥ 2` alone, so one heavy token cannot hold 500 others (the 36 timeouts were batches of avg 81, max 176 old tokens; one old token reads ~3.5 M rows in ~0.25 s). Each chunk's failure requeues only its tokens.
+8. K4 counter: `st_indexer_ath_candle_floor_total{event}` with drained / answered / settled / retried / abandoned / requeued_failed, and a gauge of the pending size.
+- Value: correctness hygiene and the missing counter; TB effect small (ESTIMATE ≤ 0.1-0.2 TB/day, the re-run D + C of ~37 failed batches a day).
+
+**Phase 2 (B's finished answer durable): U6 answered NO for `mint_price_summary`.**
+- The seed's coverage rung needs `first_ts > horizon` (`trade_backfill.rs:2877-2889`). So no summary row can make a token older than ~29 days "covered", and those are B's tokens (§13.9). Writing B's peak there would not stop the raw read.
+- `first_ts` / `last_ts` have five readers that mean "first or last candle": A's coverage rule (`data_quality.rs:1292`), C's launch-hour rule (`ath_clean_peak.rs`, `launch_ts`), the floor's `history_from` (`ath_candle_floor.rs:532`), the seed's coverage and ceiling, and search's `last_activity` (`search_ch.rs:1131`). A synthetic row would change their answers.
+- The in-memory skip is voided by the in-memory write ledger (`ch_bounds.rs:1093-1161`, empty on boot), so a durable stamp needs its own durable proof that nothing changed.
+- **Design:** on a complete seed only (invariant 4), write Redis `st:indexer:ath_seed_done:{mint}` = {raw peak, lifecycle floor, horizon, rule version, and the `mint_daily` fingerprint `sum(trades), sum(fp)` over [floor day, horizon day]}. The fingerprint is read BEFORE B runs. TTL 30 days (expiry only costs a re-read).
+  - Next seed: same floor, same rule version, and the same fingerprint now ⇒ reuse the peak (`best = max(summary, stamped)`) and skip B. Any difference ⇒ run B as today.
+  - Exactness (INFERRED from schema and code): B's answer is a max over the token's trades in [floor, horizon]. Any insert there (walk, heal, flag re-insert) adds to that day's `trades` and `fp` sums. A phantom delete goes with a cell repair that changes them. Trades after the old horizon are already in the summary, which the seed maxes in (the ceiling argument at `:2894-2903`). Redis down ⇒ no skip (fail closed, like the over-cap memo).
+  - Beside the existing 7-day over-cap memo; ~100 k keys × ~200 B ≈ 20 MB (ESTIMATE). Kept off the card snapshot because prod Redis ran full on 10-12.
+- **Value (MEASURED upper bound, `19-u6-phase2.txt`):** 10-12 → 10-16, 16,209 tokens, 26,057 finished B reads, **10,355 (39.7 %) re-read a token whose B read had already finished**, ~**2.0 TB/day** of B's ~4.4 TB/day. Part of that is legitimately re-armed by new history writes (unknown share, U7).
+
+**U2 answered (MEASURED + INFERRED):**
+- B's rise is not the fee scan: it skipped only 159 seeds on 10-05 (`exec_fee_rebuild_total{query_failed}`), and `GLOBAL_FEES_EXACT` is not set in the prod env.
+- Not restarts: no post-restart surge in the hourly series.
+- Not rebuild demand: rebuilds fell 45,611 → 35,176 a day.
+- It is **tokens ageing past the rolling 29-day horizon:** `covered` fell 40,588 → 21,520 and `uncovered` rose 2,596 → 4,940. Of the tokens B finished on 10-16, **86 % were first traded more than 29 days ago** (median first day 08-13; 213 / 444 / 750 / 93 of 1,500 born ≤ 29 d / 30-60 d / 61 d to 06-12 / before 06-12). INFERRED consequence: **B grows as the Aug-Sep cohort keeps ageing, until phase 3 (Decision 14) folds that history once.**
+
+### 13.8 Open risks and unknowns, and what settles each
+
+| # | Risk / unknown | Settled by |
+|---|---|---|
+| R1 | A first-day `mint_daily` cell deleted and re-inserted (cell repair, phantom repair) while A or C reads: bound briefly too late | 1a takes `min(mint_daily, summary first_ts)` (summary never deletes); a daily U1 probe after ship = 0; repair counters show which days they touch |
+| R2 | A future writer that adds candles without a `mint_daily` row, or deletes `mint_daily` without the candle rebuild | A pinned test listing the candle writers (fails when one is added); the daily probe |
+| R3 | C chunk size 32 still times out on very heavy old tokens | After-number: C batch exceptions → ~0; else the `fails ≥ 2` single-token path isolates them |
+| U2' | Re-measure phase 0 on a full 24 h of `ebd949373` | Rerun `11-` queries after 2026-10-17 16:30Z |
+| U7 | Share of B repeats re-armed by real history writes (phase 2's true saving) | Phase 2's counter: stamp reused vs fingerprint changed |
+| U8 | Exact A and C after-cost | After-numbers 24 h after 1a deploys |
+
+### 13.9 Expected effect, updated (ESTIMATE from the trailing 24 h, 14.3 TB/day)
+
+| | Now | After 1a | + 1b | + 2 | + 3 (Decision 14) |
+|---|---:|---:|---:|---:|---:|
+| A | 5.63 | ~0.36 (5.8 % + lookup) | ~0.36 | ~0.36 | ~0.36 |
+| C batch + floor single | 3.35 | ~1.7 | ~1.6 | ~1.6 | removed with the floor lane (D14 point 6) |
+| C single from seed | 0.85 | ~0.55 | ~0.55 | ~0.4 | 0 |
+| B | 4.10 (and growing, U2) | 4.10 | 4.10 | ≥ ~2.1 | 0 |
+| D | 0.39 | 0.39 | ~0.38 | ~0.3 | ~0 |
+| **Total** | **14.3** | **~7.1** | **~7.0** | **~4.8-5.5** | **~0.4 + one fold** |
+
+**Cost of delay:** 1a ≈ **7.2 TB/day** (A ~5.3, C ~1.9); phase 2 ≤ 2.0 TB/day; 1b ~0.1 TB/day; phase 3 ~4-6 TB/day and rising.
+
+### 13.10 Recommendation
+1a first: the largest saving, no product decision, proven exact on live data with a measured-safe bound, and it also ends A's 112 daily timeouts (K6), i.e. it restores checks that silently do not run today. 1b next or in the same review cycle (small, separate PR). Phase 2 after 1a, unless Decision 14 is approved first; phase 3 makes phase 2 unnecessary.
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
@@ -268,4 +435,5 @@ Today a restart and every new rebuild re-run B for a token whose pre-tracking pe
 
 ## 12. History
 
+- 2026-10-16 ~18:30-19:00Z: phase 0 (trailing 24 h; only 2 h on `ebd949373` exist) and U1-U6 settled read-only (§13). U1: `creates` and the anchored card time are unsafe bounds; `mint_daily` first day is safe (0 of ~399 k token-days). 1a re-proven exact with it (A, C). C's tokens are old (C falls ~50 %). U6: phase 2 cannot use the summary; durable stamp + `mint_daily` fingerprint. U2: B grows as tokens age past the 29-day horizon. K6 found (A timeouts).
 - 2026-10-16: research (read-only). The ~14 TB/day family was traced to three statements. The bounded A read was proven identical on a live subset. The floor lane's endless requeue was found in code and in counters. The repeat seeds were measured. The code map was written by a sub-agent and checked against the code.

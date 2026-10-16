@@ -1,0 +1,42 @@
+-- run 2026-10-16T18:47:51Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='mint_daily' ORDER BY position
+-- output:
+    ┌─name────────────────┬─type──────────────────────────────────────────────────────────────────┐
+ 1. │ mint                │ String                                                                │
+ 2. │ day                 │ Date                                                                  │
+ 3. │ min_slot            │ SimpleAggregateFunction(min, UInt64)                                  │
+ 4. │ max_slot            │ SimpleAggregateFunction(max, UInt64)                                  │
+ 5. │ first_sig           │ AggregateFunction(argMin, String, Tuple(UInt64, Int32))               │
+ 6. │ first_time          │ AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)) │
+ 7. │ last_sig            │ AggregateFunction(argMax, String, Tuple(UInt64, Int32))               │
+ 8. │ trades              │ SimpleAggregateFunction(sum, UInt64)                                  │
+ 9. │ buys                │ SimpleAggregateFunction(sum, UInt64)                                  │
+10. │ sells               │ SimpleAggregateFunction(sum, UInt64)                                  │
+11. │ vol_lamports        │ SimpleAggregateFunction(sum, UInt64)                                  │
+12. │ fees_lamports       │ SimpleAggregateFunction(sum, UInt64)                                  │
+13. │ fp                  │ SimpleAggregateFunction(sum, UInt64)                                  │
+14. │ gfee_lamports       │ SimpleAggregateFunction(sum, UInt64)                                  │
+15. │ gfee_unstamped_rows │ SimpleAggregateFunction(sum, UInt64)                                  │
+    └─────────────────────┴───────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-16T18:47:53Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='mint_price_summary'
+-- output:
+   ┌─name─────┬─type───────────────────────────────────┐
+1. │ mint     │ String                                 │
+2. │ ath_high │ SimpleAggregateFunction(max, Float64)  │
+3. │ first_ts │ SimpleAggregateFunction(min, DateTime) │
+4. │ last_ts  │ SimpleAggregateFunction(max, DateTime) │
+   └──────────┴────────────────────────────────────────┘
+
+-- run 2026-10-16T18:48:25Z prod clickhouse-0 --readonly 1
+SELECT count() mints, sum(ok) finished_reads, sum(greatest(ok - 1, 0)) repeat_finished_reads, round(sum(if(ok > 1, gb_ok * (ok - 1) / ok, 0)), 1) repeat_GB, round(sum(gb_ok), 1) finished_GB, round(sum(gb_all), 1) all_GB, countIf(ok > 1) mints_repeated, sum(exc) failed_reads, countIf(days_ok > 1) mints_ok_on_2plus_days FROM (SELECT extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') m, countIf(type = 'QueryFinish') ok, countIf(type = 'ExceptionWhileProcessing') exc, sumIf(read_bytes, type = 'QueryFinish') / 1e9 gb_ok, sum(read_bytes) / 1e9 gb_all, uniqExactIf(event_date, type = 'QueryFinish') days_ok FROM system.query_log PREWHERE normalized_query_hash IN (9480174148571272535, 10370276793281573003, 13571959721480733786) WHERE event_date >= '2026-10-12' AND event_time >= '2026-10-11 18:30:00' AND event_time < '2026-10-16 18:30:00' AND type IN ('QueryFinish', 'ExceptionWhileProcessing') AND is_initial_query GROUP BY m) SETTINGS max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u6'
+-- output:
+Received exception from server (version 24.8.14):
+Code: 307. DB::Exception: Received from localhost:9000. DB::Exception: Limit for rows or bytes to read exceeded, max bytes: 1.86 GiB, current bytes: 1.87 GiB: While executing MergeTreeSelect(pool: ReadPool, algorithm: Thread). (TOO_MANY_BYTES)
+(query: SELECT count() mints, sum(ok) finished_reads, sum(greatest(ok - 1, 0)) repeat_finished_reads, round(sum(if(ok > 1, gb_ok * (ok - 1) / ok, 0)), 1) repeat_GB, round(sum(gb_ok), 1) finished_GB, round(sum(gb_all), 1) all_GB, countIf(ok > 1) mints_repeated, sum(exc) failed_reads, countIf(days_ok > 1) mints_ok_on_2plus_days FROM (SELECT extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') m, countIf(type = 'QueryFinish') ok, countIf(type = 'ExceptionWhileProcessing') exc, sumIf(read_bytes, type = 'QueryFinish') / 1e9 gb_ok, sum(read_bytes) / 1e9 gb_all, uniqExactIf(event_date, type = 'QueryFinish') days_ok FROM system.query_log PREWHERE normalized_query_hash IN (9480174148571272535, 10370276793281573003, 13571959721480733786) WHERE event_date >= '2026-10-12' AND event_time >= '2026-10-11 18:30:00' AND event_time < '2026-10-16 18:30:00' AND type IN ('QueryFinish', 'ExceptionWhileProcessing') AND is_initial_query GROUP BY m) SETTINGS max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u6')
+command terminated with exit code 51
+-- B (hashes 9480174148571272535, 10370276793281573003, 13571959721480733786) per token 2026-10-12 00:00 -> 10-16 23:59Z (10-16 partial to ~18:50Z), query_log, per-day TSV aggregated locally
+tokens=14776 finished_reads=22889 repeat_finished_reads=8552 (37.4%) repeat_GB=7970 finished_GB=17353 all_GB=18394 days~4.8 -> repeat_TB_per_day~1.66; tokens_finished_on_2plus_days=3244; failed_reads=488
+-- RERUN with 10-15 12:00-24:00 filled in 6 h pieces (supersedes the line above): window 10-12 00:00 -> 10-16 ~18:50Z = 4.78 days
+tokens=16209 finished_reads=26057 repeat_finished_reads=10355 (39.7%) repeat_GB=9706 finished_GB=19956 all_GB=21170 -> repeat_TB_per_day~2.03 of all_TB_per_day~4.43; tokens_finished_on_2plus_days=3853; failed_reads=568

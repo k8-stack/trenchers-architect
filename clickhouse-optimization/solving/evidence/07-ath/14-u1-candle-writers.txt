@@ -1,0 +1,92 @@
+-- run 2026-10-16T18:35:31Z prod clickhouse-0 --readonly 1
+SELECT name, replaceRegexpAll(substring(as_select, 1, 260), '\\s+', ' ') sel, arrayStringConcat(dependencies_table, ',') deps FROM system.tables WHERE database = 'pulse' AND engine = 'MaterializedView' AND (create_table_query LIKE '%TO pulse.candles_1m %' OR create_table_query LIKE '%TO pulse.candles_1m\n%' OR create_table_query LIKE '%TO pulse.candles_1s%' OR create_table_query LIKE '%TO pulse.mint_price_summary%' OR create_table_query LIKE '%TO pulse.mint_daily%' OR name LIKE '%candles_1m%' OR name LIKE '%price_summary%') FORMAT Vertical
+-- output:
+Row 1:
+──────
+name: candles_1m_mv
+sel:  SELECT mint, bucket AS ts, argMinMergeState(open) AS open, max(high) AS high, min(low) AS low, argMaxMergeState(close) AS close, sum(vol_sol) AS vol_sol, sum(vol_token) AS vol_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells, sum(vol_sol_of
+deps: 
+
+Row 2:
+──────
+name: candles_1s_mv
+sel:  SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible), 'AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))') AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, 
+deps: 
+
+Row 3:
+──────
+name: mint_daily_backfill_mv
+sel:  SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) 
+deps: 
+
+Row 4:
+──────
+name: mint_daily_gfee_backfill_mv
+sel:  SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, toUInt64(sum(if(fee_rule_version > 0, fee_counted_lamports, toUInt64((toUInt128(network_fee_lamports) + toUInt128(counted_tip_lamports)) + intDiv((toUInt128(if(((toUInt128(ro
+deps: 
+
+Row 5:
+──────
+name: mint_daily_gfee_mv
+sel:  SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, toUInt64(sum(if(fee_rule_version > 0, fee_counted_lamports, toUInt64((toUInt128(network_fee_lamports) + toUInt128(counted_tip_lamports)) + intDiv((toUInt128(if(((toUInt128(ro
+deps: 
+
+Row 6:
+──────
+name: mint_daily_mv
+sel:  SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) 
+deps: 
+
+Row 7:
+──────
+name: mint_price_summary_mv
+sel:  SELECT mint, max(high) AS ath_high, min(ts) AS first_ts, max(ts) AS last_ts FROM pulse.candles_1s GROUP BY mint
+deps: 
+
+-- run 2026-10-16T18:35:32Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) sz FROM system.tables WHERE database='pulse' AND (name LIKE '%create%' OR name='token_card' OR name LIKE 'candles_1m%')
+-- output:
+   ┌─name───────────────────────┬─engine───────────────┬─partition_key──┬─sorting_key─────┬─total_rows─┬─sz─────────┐
+1. │ candles_1m                 │ AggregatingMergeTree │ toYYYYMMDD(ts) │ mint, ts        │   96273199 │ 6.67 GiB   │
+2. │ candles_1m_backfill_ledger │ ReplacingMergeTree   │                │ day             │        380 │ 6.73 KiB   │
+3. │ candles_1m_mv              │ MaterializedView     │                │                 │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ       │
+4. │ creates                    │ ReplacingMergeTree   │ tuple()        │ mint            │    5050218 │ 1.43 GiB   │
+5. │ creates_provisional        │ ReplacingMergeTree   │                │ mint, signature │        229 │ 42.50 KiB  │
+6. │ token_card                 │ ReplacingMergeTree   │ tuple()        │ chain, mint     │    3179298 │ 831.36 MiB │
+   └────────────────────────────┴──────────────────────┴────────────────┴─────────────────┴────────────┴────────────┘
+
+-- run 2026-10-16T18:35:42Z prod clickhouse-0 --readonly 1
+SELECT name, extract(create_table_query, 'TO (pulse\.[a-z0-9_]+)') to_tbl, arrayStringConcat(extractAll(as_select, 'FROM (pulse\.[a-z0-9_]+)'), ',') from_tbls FROM system.tables WHERE database='pulse' AND engine='MaterializedView' AND (create_table_query LIKE '%candles_1m%' OR create_table_query LIKE '%candles_1s%' OR create_table_query LIKE '%creates%' OR create_table_query LIKE '%price_summary%') ORDER BY to_tbl
+-- output:
+   ┌─name──────────────────┬─to_tbl───────────────────┬─from_tbls────────┐
+1. │ candles_1m_mv         │ pulse.candles_1m         │ pulse.candles_1s │
+2. │ candles_1s_mv         │ pulse.candles_1s         │ pulse.trades     │
+3. │ mint_price_summary_mv │ pulse.mint_price_summary │ pulse.candles_1s │
+   └───────────────────────┴──────────────────────────┴──────────────────┘
+
+-- run 2026-10-16T18:37:02Z prod clickhouse-0 --readonly 1
+SELECT table, name, type FROM system.columns WHERE database='pulse' AND ((table='creates') OR (table='token_card' AND (name ILIKE '%creat%' OR name ILIKE '%anchor%' OR name IN ('ver','mint','chain','source'))) OR (table='mint_daily' AND name IN ('mint','day','min_slot'))) ORDER BY table, position
+-- output:
+    ┌─table──────┬─name──────────────┬─type─────────────────────────────────┐
+ 1. │ creates    │ block_time        │ DateTime64(3, 'UTC')                 │
+ 2. │ creates    │ slot              │ UInt64                               │
+ 3. │ creates    │ signature         │ String                               │
+ 4. │ creates    │ mint              │ String                               │
+ 5. │ creates    │ creator           │ String                               │
+ 6. │ creates    │ name              │ String                               │
+ 7. │ creates    │ symbol            │ String                               │
+ 8. │ creates    │ uri               │ String                               │
+ 9. │ creates    │ ingest_time       │ DateTime64(3, 'UTC')                 │
+10. │ creates    │ venue             │ LowCardinality(String)               │
+11. │ mint_daily │ mint              │ String                               │
+12. │ mint_daily │ day               │ Date                                 │
+13. │ mint_daily │ min_slot          │ SimpleAggregateFunction(min, UInt64) │
+14. │ token_card │ chain             │ LowCardinality(String)               │
+15. │ token_card │ mint              │ String                               │
+16. │ token_card │ ver               │ UInt64                               │
+17. │ token_card │ creator           │ String                               │
+18. │ token_card │ created_at        │ DateTime64(3)                        │
+19. │ token_card │ create_slot       │ UInt64                               │
+20. │ token_card │ creation_anchored │ UInt8                                │
+    └────────────┴───────────────────┴──────────────────────────────────────┘
+
