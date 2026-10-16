@@ -1,7 +1,7 @@
 # Issue 6 · The transfers backfill re-reads the whole `pulse.transfers` table to prove its own rows landed
 **Linear:** [TRE-6770](https://linear.app/trenchersai/issue/TRE-6770) (related: TRE-6288 issue 5, TRE-6190 issue 4)
 
-**Status:** 2026-10-16 NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: keep the check (needed for restarts/OOM, §2.8), no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
+**Status:** 2026-10-16 BUILDING Plan v2 (§12, §13): branch `feat/transfers-backfill-receipts` (clone `~/TrenchersAI/st-wt-transfers-receipts`, from origin/dev `43933ea61`), local Greptile 5/5, flags default off. Earlier the same day: NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: keep the check (needed for restarts/OOM, §2.8), no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
 **Owner:** Anand · **Opened:** 2026-10-12
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
@@ -332,6 +332,23 @@ The writer already knows the exact moment each row is committed. The job pays a 
 - The same receipt fits the per-mint trade walk, which today uses the `TradeFlush` barrier plus a key read-back. That is the lasting value, for any future backfill.
 - Writer changes touch every ingest path, so the flag stays off until reviewed.
 
+## 13. Build (2026-10-16, go from Anand: "go ahead, build it with the capped list in memory")
+
+- Clone `~/TrenchersAI/st-wt-transfers-receipts`, branch `feat/transfers-backfill-receipts`, cut from origin/dev `43933ea61`. Commits: `d95413148` (feature), `243c00cc2` (Greptile review 1 fixes), `0df1dbe5f` (log narrowing).
+- Files changed:
+  - `transfer_receipts.rs` (new): a process-local inbox with a 2 M cap; overflow only sends proofs to the fallback.
+  - `persistence/clickhouse.rs`: `OldLaneRow::receipt_key`, plus hooks at the commit arm, the pre-existence drop, the 3 admit sheds, the retention refusal and the insert-failed shed.
+  - `transfers_backfill.rs`: `prove_by_receipts`, a fallback probe after 3 h, and the capped RAM copy.
+  - `docs/architecture/st-indexerd.md`.
+- Flags (default off): `TRANSFERS_BACKFILL_RECEIPTS`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY`. Manifests unchanged: turning the flags on is Anand's hand step after promotion.
+- Greptile local review 1 (0/5) found two real receipt holes, both fixed:
+  - (a) The in-chunk dedup may keep another producer's copy of a key, so a dropped backfill copy was reported landed before the survivor was inserted. Now keys report for every transfer row (any source), and a dropped key reports only when no copy survives.
+  - (b) The ambiguous-attempt arm's `old_row_exists` matches `(slot, signature, event_index)` WITHOUT the mint, so for transfers it can match another mint's row. That arm now sends no receipt; the fallback probe decides those rows.
+  - It also flagged scope against the old Linear text. The Linear connector was not connected, so the scope update could not be posted to TRE-6770; it is in the PR description.
+  - Review 2: **5/5, no findings**.
+- **Defect found, NOT fixed here (out of scope):** `old_row_exists_sql` (`persistence/clickhouse.rs:3010` at `68b8d6966`) omits the scope column (mint) for `pulse.transfers`. After an ambiguous insert, a different mint's row with the same `(slot, signature, event_index)` makes the writer accept the chunk as landed and drop it, so transfer rows of any producer can be lost silently. INFERRED from code; how often it happens is UNKNOWN (count the "already present server-side" log line for table=transfers). Needs Anand's call to open as its own issue.
+- Lost receipts do not rewind at once (a row the writer always refuses, e.g. past retention, would loop); they wait for the 6 h rewind as before.
+
 ---
 
 ## 10. Rules for working on this issue
@@ -345,6 +362,8 @@ The writer already knows the exact moment each row is committed. The job pays a 
 ---
 
 ## 11. History
+
+- 2026-10-16 ~15:45Z: Plan v2 built on `feat/transfers-backfill-receipts` (§13); local Greptile 5/5 after fixing two receipt holes; writer defect `old_row_exists` without mint recorded.
 
 - 2026-10-16 ~15:10Z: Plan v2 (§12): writer commit receipts replace the landed read (0 reads); kill safety from the durable cursor + re-walk; deploy drain instead of buffer transfer. Discussion only.
 
