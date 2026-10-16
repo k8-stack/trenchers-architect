@@ -363,7 +363,6 @@ The writer already knows the exact moment each row is committed. The job pays a 
 
 ## 11. History
 
-- 2026-10-17: **Anand stopped the backfill** ("stop this now", for its Helius spend: 789 K credits in 24 h, `15-…`). Disarm PR **st#3566** into dev (`transfers-backfill-arm.sh disarm`). Accepted: 13,626 capped launches stay incomplete; `done` never written. The cursor and capped table stay, so re-arming resumes. Checks I6-M01..M06 replaced by I6-M07 (spend 0, reads gone).
 - 2026-10-16: I6-T-CLEAN rewritten to the program rule (`solved-todo-later.md` top): stage 1 removes both flags and deletes the old every-minute probe and capped read once the checks pass, keeping the 3 h fallback probe, the one-time capped load and the 6 h rewind as fail-safes; stage 2 after `done` disarms the window and removes the branches, clone and task CI. The earlier text only said "unset the flags", which would have switched the old read back on.
 - 2026-10-16: flags PR **st#3565** into dev (Anand asked): `TRANSFERS_BACKFILL_RECEIPTS=1` and `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1` on st-indexerd in prod (after the `transfers-backfill-arm.sh` block, so the script keeps them) and staging (inert: no `TRANSFERS_BACKFILL_FROM`, no Helius).
 - 2026-10-16 18:02Z: st#3557 merged to dev (`718b277e9`). Hosted Greptile 5/5; workspace tests green (51 min). The PR lint job was red only on issue 1's `exact_counters.rs` fmt carried from dev, fixed on dev by st#3558. Docs audit: CONTEXT.md issue 6 row and the evidence index row for `14-…` brought current.

@@ -435,7 +435,6 @@ Baselines (MEASURED 10-16, `11-…`):
 
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
-| I6-M07 | **(10-17, replaces M01-M06: Anand stopped the backfill, st#3566)** the backfill is off | `increase(st_indexer_transfers_backfill_credits_total{namespace="trenchers"}[1h])`; `query_log` shape `transfers_backfill`; pod env | 0 credits; 0 calls; no `TRANSFERS_BACKFILL_FROM` in the pod env | 1 h after the deploy | WAITING | |
 | I6-M01 | the landed read is gone | `system.query_log`, log_comment `%transfers_backfill%`, query `%FROM pulse.transfers WHERE mint IN%`, 24 h | 0 calls, except fallback probes (each one is counted in `events_total{event="receipt_fallback_probe"}`) | 24 h after flags on | WAITING | |
 | I6-M02 | receipts arrive, nothing overflows | `st_indexer_transfers_backfill_receipts_total{outcome}` | `landed` rising; `overflow` 0; `lost` ~0 (each `lost` must match a `shed_historical` or past-retention count) | 24 h | WAITING | |
 | I6-M03 | proofs still move the cursor | `unproven_mints`, capped `done = 1` rows per hour, `durable_slot` | capped closes continue at ≥ the 10-16 rate (~91/h); `unproven` does not grow without bound | 24 h | WAITING | |
