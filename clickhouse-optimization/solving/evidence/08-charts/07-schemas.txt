@@ -1,0 +1,13 @@
+-- run 2026-10-16T20:06:43Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) size FROM system.tables WHERE database='pulse' AND name IN ('candles_usd_1s','candles_1s');
+SELECT table, count(DISTINCT partition) partitions, count() parts FROM system.parts WHERE database='pulse' AND active AND table IN ('candles_usd_1s','candles_1s') GROUP BY table
+-- output:
+   ┌─name───────────┬─engine───────────────┬─partition_key──┬─sorting_key─┬─total_rows─┬─size──────┐
+1. │ candles_1s     │ AggregatingMergeTree │ toYYYYMMDD(ts) │ mint, ts    │  259199992 │ 16.98 GiB │
+2. │ candles_usd_1s │ AggregatingMergeTree │ toYYYYMMDD(ts) │ mint, ts    │  102757922 │ 7.42 GiB  │
+   └────────────────┴──────────────────────┴────────────────┴─────────────┴────────────┴───────────┘
+   ┌─table──────────┬─partitions─┬─parts─┐
+1. │ candles_1s     │         31 │   221 │
+2. │ candles_usd_1s │         13 │   110 │
+   └────────────────┴────────────┴───────┘
+

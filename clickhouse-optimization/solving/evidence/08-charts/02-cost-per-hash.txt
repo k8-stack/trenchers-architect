@@ -1,0 +1,59 @@
+-- run 2026-10-16T19:52:02Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, any(user) u, any(http_user_agent) ua, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e3,1) Krows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, quantile(0.5)(query_duration_ms) p50, uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, any(substring(replaceRegexpAll(query,'\\s+',' '),1,600)) sql_sample FROM system.query_log WHERE event_date = '2026-10-15' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%chart_1s%' GROUP BY h ORDER BY GB DESC LIMIT 8 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:          1257712733717235287
+u:          trenchers
+ua:         clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+q:          276196
+GB:         1977.2
+Krows:      23.2
+res:        793.6
+zero:       0.013
+p50:        28
+mints:      4265
+sql_sample: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 SECOND) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1s WHERE mint = 'H6zF75Ns2jGFLBuoRzaHXzn6B1NKXCwTZnezHNBqpump' AND ts >= fromUnixTimestamp(1792080845) AND ts < fromUnixTimestamp(1792082345) ) GROUP BY bucket ORDER BY bucket ASC SETTIN
+
+Row 2:
+──────
+h:          12749628551328552072
+u:          trenchers
+ua:         clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+q:          278614
+GB:         803.5
+Krows:      9.8
+res:        31.5
+zero:       0.113
+p50:        19
+mints:      5139
+sql_sample: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(
+
+Row 3:
+──────
+h:          16047191825165107093
+u:          trenchers
+ua:         clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+q:          1160
+GB:         3.7
+Krows:      22.2
+res:        68.2
+zero:       0.422
+p50:        84
+mints:      1088
+sql_sample: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(
+
+Row 4:
+──────
+h:          484351438559077300
+u:          trenchers
+ua:         clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+q:          356
+GB:         3.6
+Krows:      119.4
+res:        62.1
+zero:       0.573
+p50:        21
+mints:      104
+sql_sample: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(
+

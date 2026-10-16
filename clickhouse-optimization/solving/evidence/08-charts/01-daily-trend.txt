@@ -1,0 +1,24 @@
+-- run 2026-10-16T19:51:47Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e3,1) Krows_call, round(countIf(result_rows=0)/count(),3) zero_share, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-10' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%chart_1s%' OR log_comment LIKE '%chart_1m%') GROUP BY d, s ORDER BY s, d;
+SELECT any(log_comment) FROM system.query_log WHERE event_date='2026-10-15' AND log_comment LIKE '%chart_1s%' LIMIT 1
+-- output:
+    ┌──────────d─┬─s────────┬──────q─┬────TB─┬─Krows_call─┬─zero_share─┬─exc─┐
+ 1. │ 2026-10-10 │ chart_1m │  32408 │ 0.797 │      370.7 │      0.377 │   0 │
+ 2. │ 2026-10-11 │ chart_1m │  15138 │ 0.468 │      440.6 │      0.309 │   0 │
+ 3. │ 2026-10-12 │ chart_1m │  36295 │ 1.066 │      451.1 │      0.339 │   0 │
+ 4. │ 2026-10-13 │ chart_1m │  18310 │ 0.361 │      255.1 │      0.242 │   0 │
+ 5. │ 2026-10-14 │ chart_1m │  24238 │ 0.614 │      377.2 │      0.365 │   0 │
+ 6. │ 2026-10-15 │ chart_1m │  30026 │ 0.342 │      150.1 │      0.323 │   0 │
+ 7. │ 2026-10-16 │ chart_1m │  34851 │ 0.337 │      123.1 │      0.418 │  28 │
+ 8. │ 2026-10-10 │ chart_1s │ 300861 │  0.72 │       10.6 │      0.228 │   1 │
+ 9. │ 2026-10-11 │ chart_1s │ 134581 │ 0.338 │       10.7 │      0.222 │   0 │
+10. │ 2026-10-12 │ chart_1s │ 326027 │  0.86 │       11.4 │      0.226 │  26 │
+11. │ 2026-10-13 │ chart_1s │ 142367 │ 0.532 │       14.9 │       0.19 │  14 │
+12. │ 2026-10-14 │ chart_1s │ 183460 │ 0.609 │       12.9 │      0.147 │   0 │
+13. │ 2026-10-15 │ chart_1s │ 556326 │ 2.788 │       16.6 │      0.064 │   0 │
+14. │ 2026-10-16 │ chart_1s │ 522674 │ 2.287 │       15.3 │      0.126 │ 225 │
+    └────────────┴──────────┴────────┴───────┴────────────┴────────────┴─────┘
+   ┌─any(log_comment)────────────────┐
+1. │ shape=chart_1s lane=interactive │
+   └─────────────────────────────────┘
+

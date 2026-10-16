@@ -1,0 +1,19 @@
+-- run 2026-10-16T19:52:18Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, toString(initial_address) addr, count() q, round(sum(read_bytes)/1e9,1) GB FROM system.query_log WHERE event_date='2026-10-15' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%chart_1s%' AND normalized_query_hash IN (1257712733717235287,12749628551328552072) GROUP BY h, addr ORDER BY q DESC LIMIT 12
+-- output:
+   ┌────────────────────h─┬─addr────────────────┬──────q─┬─────GB─┐
+1. │  1257712733717235287 │ ::ffff:10.224.0.124 │ 215970 │ 1520.2 │
+2. │ 12749628551328552072 │ ::ffff:10.224.0.124 │ 192829 │  554.6 │
+3. │ 12749628551328552072 │ ::ffff:10.224.0.11  │  48249 │  139.1 │
+4. │  1257712733717235287 │ ::ffff:10.224.0.11  │  38326 │  301.5 │
+5. │ 12749628551328552072 │ ::ffff:10.224.0.109 │  37536 │  109.7 │
+6. │  1257712733717235287 │ ::ffff:10.224.0.109 │  21900 │  155.5 │
+   └──────────────────────┴─────────────────────┴────────┴────────┘
+
+-- run 2026-10-16T19:52:29Z prod clickhouse-0 --readonly 1
+SELECT toString(initial_address) addr, min(event_time), max(event_time), count() q, round(sum(read_bytes)/1e9,1) GB FROM system.query_log WHERE event_time > now() - 1800 AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%chart_1s%' GROUP BY addr ORDER BY q DESC
+-- output:
+   ┌─addr────────────────┬─────min(event_time)─┬─────max(event_time)─┬───q─┬──GB─┐
+1. │ ::ffff:10.224.0.104 │ 2026-10-16 19:30:02 │ 2026-10-16 19:45:06 │ 122 │ 0.6 │
+   └─────────────────────┴─────────────────────┴─────────────────────┴─────┴─────┘
+
