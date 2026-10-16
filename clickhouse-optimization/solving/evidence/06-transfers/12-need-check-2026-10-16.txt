@@ -1,0 +1,73 @@
+# 2026-10-16: does the landed check actually hurt? (CPU, disk, blob, share of server)
+-- run 2026-10-16T14:32:32Z prod clickhouse-0 --readonly 1
+SELECT event, value FROM system.events WHERE event ILIKE '%Azure%' OR event ILIKE 'CachedReadBuffer%' OR event ILIKE '%RemoteFS%' OR event ILIKE 'DiskAzure%' ORDER BY value DESC LIMIT 25
+-- output:
+    ┌─event──────────────────────────────────────┬───────────value─┐
+ 1. │ CachedReadBufferReadFromCacheBytes         │ 374307638538536 │
+ 2. │ RemoteFSPrefetchedBytes                    │ 322444193421788 │
+ 3. │ RemoteFSUnprefetchedBytes                  │ 147782125184543 │
+ 4. │ ReadBufferFromAzureBytes                   │ 102978547990759 │
+ 5. │ CachedReadBufferReadFromSourceBytes        │ 102978547990753 │
+ 6. │ CachedReadBufferReadFromSourceMicroseconds │   2458521424719 │
+ 7. │ ReadBufferFromAzureInitMicroseconds        │   2072839824743 │
+ 8. │ CachedReadBufferCacheWriteBytes            │    531069961304 │
+ 9. │ CachedReadBufferReadFromCacheMicroseconds  │    486303256404 │
+10. │ ReadBufferFromAzureMicroseconds            │    384913007791 │
+11. │ CachedReadBufferCreateBufferMicroseconds   │     68720812328 │
+12. │ CachedReadBufferReadFromCacheHits          │      6467817860 │
+13. │ RemoteFSSeeks                              │      5771543454 │
+14. │ RemoteFSUnprefetchedReads                  │      4394454731 │
+15. │ RemoteFSBuffers                            │      4019433085 │
+16. │ RemoteFSPrefetches                         │      2230456913 │
+17. │ RemoteFSPrefetchedReads                    │      2221030538 │
+18. │ CachedReadBufferCacheWriteMicroseconds     │       742324358 │
+19. │ RemoteFSCancelledPrefetches                │       280554950 │
+20. │ CachedReadBufferReadFromCacheMisses        │       165064622 │
+21. │ AzureGetObject                             │        88434714 │
+22. │ DiskAzureGetObject                         │        88434714 │
+23. │ RemoteFSLazySeeks                          │        11554317 │
+24. │ RemoteFSUnusedPrefetches                   │         3837904 │
+25. │ RemoteFSSeeksWithReset                     │          544060 │
+    └────────────────────────────────────────────┴─────────────────┘
+
+-- run 2026-10-16T14:32:40Z prod clickhouse-0 --readonly 1
+SELECT if(log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%','landed_check','everything_else') who, count() q, round(sum(read_bytes)/1e12,2) read_TB, round(sum(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/3.6e9,1) cpu_hours, round(sum(query_duration_ms)/3.6e6,1) wall_hours, round(sum(ProfileEvents['ReadBufferFromAzureBytes'])/1e9,1) azure_GB, sum(ProfileEvents['AzureGetObject']) azure_gets, round(sum(ProfileEvents['CachedReadBufferReadFromCacheBytes'])/1e12,2) cache_TB, round(sum(ProfileEvents['OSReadBytes'])/1e9,1) os_disk_GB FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query GROUP BY who ORDER BY who
+-- output:
+   ┌─who─────────────┬───────q─┬─read_TB─┬─cpu_hours─┬─wall_hours─┬─azure_GB─┬─azure_gets─┬─cache_TB─┬─os_disk_GB─┐
+1. │ everything_else │ 2449037 │   38.73 │      20.5 │       33.8 │    418.8 │    1454848 │      0.9 │     3508.2 │
+2. │ landed_check    │    1312 │    4.16 │       0.8 │          1 │      2.6 │       4865 │     0.48 │       22.9 │
+   └─────────────────┴─────────┴─────────┴───────────┴────────────┴──────────┴────────────┴──────────┴────────────┘
+
+-- run 2026-10-16T14:32:58Z prod clickhouse-0 --readonly 1
+SELECT metric, round(value,2) v FROM system.asynchronous_metrics WHERE metric IN ('NumberOfCPUCores','NumberOfPhysicalCPUCores','LoadAverage15','OSMemoryTotal','MemoryResident','FilesystemCacheBytes','OSMemoryCached') ORDER BY metric
+-- output:
+   ┌─metric───────────────┬───────────v─┐
+1. │ FilesystemCacheBytes │ 48300860542 │
+2. │ LoadAverage15        │        2.52 │
+3. │ MemoryResident       │  8670109696 │
+4. │ OSMemoryCached       │ 20692086784 │
+5. │ OSMemoryTotal        │ 33587027968 │
+   └──────────────────────┴─────────────┘
+
+-- run 2026-10-16T14:33:00Z prod clickhouse-0 --readonly 1
+SELECT round(quantile(0.5)(query_duration_ms)) p50_ms, round(quantile(0.95)(query_duration_ms)) p95_ms, max(query_duration_ms) max_ms, round(avg(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/1e6,2) cpu_s_per_call, round(avg(peak_memory_usage)/1e6) peak_MB FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%'
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression or function identifier 'peak_memory_usage' in scope SELECT round(quantile(0.5)(query_duration_ms)) AS p50_ms, round(quantile(0.95)(query_duration_ms)) AS p95_ms, max(query_duration_ms) AS max_ms, round(avg(ProfileEvents['OSCPUVirtualTimeMicroseconds']) / 1000000., 2) AS cpu_s_per_call, round(avg(peak_memory_usage) / 1000000.) AS peak_MB FROM system.query_log WHERE (event_date >= (today() - 1)) AND (event_time >= (now() - toIntervalHour(24))) AND (type = 'QueryFinish') AND is_initial_query AND (log_comment LIKE '%transfers_backfill%') AND (query ILIKE '%FROM pulse.transfers WHERE mint IN%'). Maybe you meant: ['memory_usage']. (UNKNOWN_IDENTIFIER)
+(query: SELECT round(quantile(0.5)(query_duration_ms)) p50_ms, round(quantile(0.95)(query_duration_ms)) p95_ms, max(query_duration_ms) max_ms, round(avg(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/1e6,2) cpu_s_per_call, round(avg(peak_memory_usage)/1e6) peak_MB FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%')
+command terminated with exit code 47
+-- run 2026-10-16T14:33:07Z prod clickhouse-0 --readonly 1
+SELECT round(quantile(0.5)(query_duration_ms)) p50_ms, round(quantile(0.95)(query_duration_ms)) p95_ms, max(query_duration_ms) max_ms, round(avg(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/1e6,2) cpu_s_per_call, round(avg(memory_usage)/1e6) mem_MB FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%transfers_backfill%' AND query ILIKE '%FROM pulse.transfers WHERE mint IN%'
+-- output:
+   ┌─p50_ms─┬─p95_ms─┬─max_ms─┬─cpu_s_per_call─┬─mem_MB─┐
+1. │   2634 │   4476 │  34083 │           2.25 │     84 │
+   └────────┴────────┴────────┴────────────────┴────────┘
+
+-- run 2026-10-16T14:33:10Z prod clickhouse-0 --readonly 1
+SELECT value FROM system.asynchronous_metrics WHERE metric ILIKE 'CGroupMaxCPU' OR metric ILIKE 'OSProcessorFrequency0' LIMIT 3
+-- output:
+   ┌─value─┐
+1. │     4 │
+   └───────┘
+
+{"limits":{"cpu":"4","memory":"24Gi"},"requests":{"cpu":"2","memory":"24Gi"}}

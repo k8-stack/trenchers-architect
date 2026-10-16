@@ -1,7 +1,7 @@
 # Issue 6 · The transfers backfill re-reads the whole `pulse.transfers` table to prove its own rows landed
 **Linear:** [TRE-6770](https://linear.app/trenchersai/issue/TRE-6770) (related: TRE-6288 issue 5, TRE-6190 issue 4)
 
-**Status:** RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
+**Status:** 2026-10-16 NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
 **Owner:** Anand · **Opened:** 2026-10-12
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
@@ -121,6 +121,25 @@ Per day, landed check: 10-12 2,518 GB, 10-13 2,804, 10-14 2,820, 10-15 2,687, **
 - The capped read (`capped_open_sql`) now runs ~2,750 times a day for 6.5 GB: small, no change proposed.
 
 **Revised ETA (INFERRED):** 13,578 untouched open rows + 48 re-capped at ~91 closed/h ≈ 150 h ≈ 6-7 days → `done` ≈ **10-22 to 10-24**. 48 of 867 resumed rows (5.5 %) needed another round.
+
+### 2.7 Do we need the fix? Real resource cost, last 24 h to 2026-10-16 ~14:20Z (`12-need-check-2026-10-16.txt`, MEASURED)
+
+`read_bytes` (the "TB/day" above) counts uncompressed column bytes the query processed, mostly served from the page cache and ClickHouse's file cache. The physical cost is much smaller:
+
+| | Landed check | Everything else | Landed share |
+|---|---:|---:|---:|
+| Calls | 1,312 | 2,449,037 | 0.05 % |
+| `read_bytes` | 4.16 TB | 38.73 TB | 9.7 % |
+| CPU (OSCPUVirtualTime) | **0.8 CPU-hours** | 20.5 CPU-hours | 3.8 % of use; **0.8 % of the 4-core limit (96 CPU-hours/day)** |
+| Query wall time | 1.0 h | 33.8 h | |
+| Read from Azure blob | **2.6 GB** (4,865 GETs) | 418.8 GB | 0.6 % |
+| Real disk reads (OSReadBytes) | **22.9 GB** | 3,508 GB | 0.7 % |
+
+Per call: p50 2.6 s, p95 4.5 s, max 34 s, 2.25 CPU-s, 84 MB memory. ClickHouse pod: limit 4 CPU / 24 GiB; load average (15 min) 2.52.
+
+**Verdict (INFERRED from the above):** the check does not hurt production in any way that matters: under 1 % of CPU capacity, negligible disk and blob, no money cost (fixed VM). It ends by itself at `done` in ~6-7 days. A change to the indexer's proof path, plus review and a promotion, would save ~0.8 CPU-hours a day for ~5 days. **Not worth building. Recommend closing issue 6 as "no action, self-ending".** Nothing else waits on this fix: issue 5's T1 and `COHORT_RESETTLE` wait on `done`, which comes at the same time either way.
+
+Side note for the program (not acted on): the redesign's TB/day figures are `read_bytes`. For cache-resident reads like this one they overstate the physical cost a lot, so CPU and disk numbers belong next to them when ranking issues.
 
 ---
 
@@ -250,6 +269,8 @@ There is no implementation choice to make: 5.1 is decided by the measurement in 
 ---
 
 ## 11. History
+
+- 2026-10-16 ~14:25Z: need check (`12-need-check-…`): 0.8 CPU-hours/day (0.8 % of the 4-core limit), 22.9 GB disk, 2.6 GB blob; the TB figure is cache-served logical bytes. Recommendation changed to no build; let the job end.
 
 - 2026-10-16 14:13Z: re-check (`11-recheck-…`). Image `68b8d6966`, backfill code unchanged. Main walk done (cursor 451,057,743); capped resume since ~04:00Z, 13,626 open / 819 closed; landed check 4.1 TB in 24 h and ~5.7 TB/day pace (same batch re-read every minute while cold flushes land); `rewalk` 0. Day bound measured on the live batch (6.3x, cold days with 300-500 unmerged parts) and on the next batch (~150x); equivalence on the live batch (24,514 = 24,514, 0 outside). S1 now moot (proof-bound, not credit-bound). ETA `done` 10-22 to 10-24. Code change unchanged, awaiting go.
 
