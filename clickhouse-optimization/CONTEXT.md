@@ -95,7 +95,7 @@ Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/da
 | 3 | Phantom and forked-chain trades stored and counted | `solving/03-phantom-forked-trades.md` | TRE-6086 (urgent) | Planned, phases 0 to 6; not started. Its core (the confirmation gate) is issue 1 part A |
 | 4 | Coverage and completeness lookups (~9.4 TB/day, ~500 kills) | `solving/04-coverage-lookups.md` | TRE-6190 | Researched, phases 0 to 5; not started. Only product question: Decision 5 (skipped) |
 | 5 | Launch cohorts and dev ratio (~7.67 TB/day) | `solving/05-launch-cohorts-and-dev-ratio.md` | TRE-6288 | Researched, phases 0 to 5; not started. No new product decisions (Decisions 12 and 13 cover it) |
-| 6 | Transfers backfill landed check scans all 902 day parts (~2.5 TB/day) | `solving/06-transfers-backfill.md` | TRE-6770 | Researched 10-12. Fix = bound the check by the rows' own day (proven identical on a live statement, 1.5 GiB → 16 MiB). Trade filter already fixed by issue 4's re-layout. No product decision; optional spend S1 (credit cap) |
+| 6 | Transfers backfill landed check scans all 902 day parts (~2.5 TB/day) | `solving/06-transfers-backfill.md` | TRE-6770 | 10-16: Plan v2 BUILT (replaces the 10-12 day-bound plan). The writer sends commit receipts and the open capped rows are held in RAM, so the landed check reads ~5.7 TB/day → 0. st#3557 merged to dev 10-16 18:02Z; flags `TRANSFERS_BACKFILL_RECEIPTS` and `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY` default off; promotion + flags are hand steps. Writer defect found: `old_row_exists` ignores the mint for transfers (§13 of the file) |
 
 Headline numbers:
 - **Issue 1:** `counters_rebuild` 22.8 TB/day (32 % of reads), ~2,200 kills/day, 570 unrepaired disagreements/day.

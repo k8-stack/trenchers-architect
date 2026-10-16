@@ -1,7 +1,7 @@
 # Issue 6 · The transfers backfill re-reads the whole `pulse.transfers` table to prove its own rows landed
 **Linear:** [TRE-6770](https://linear.app/trenchersai/issue/TRE-6770) (related: TRE-6288 issue 5, TRE-6190 issue 4)
 
-**Status:** 2026-10-16 PR st#3557 OPEN to dev (CI + Greptile running), Plan v2 (§12, §13): branch `feat/transfers-backfill-receipts` (clone `~/TrenchersAI/st-wt-transfers-receipts`, from origin/dev `43933ea61`), local Greptile 5/5, flags default off. Earlier the same day: NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: keep the check (needed for restarts/OOM, §2.8), no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
+**Status:** 2026-10-16 PR st#3557 MERGED to dev 18:02Z (`718b277e9`; hosted Greptile 5/5, tests green); promotion to main and the two flags are Anand's hand steps, Plan v2 (§12, §13): branch `feat/transfers-backfill-receipts` (clone `~/TrenchersAI/st-wt-transfers-receipts`, from origin/dev `43933ea61`), local Greptile 5/5, flags default off. Earlier the same day: NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: keep the check (needed for restarts/OOM, §2.8), no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
 **Owner:** Anand · **Opened:** 2026-10-12
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
@@ -363,6 +363,7 @@ The writer already knows the exact moment each row is committed. The job pays a 
 
 ## 11. History
 
+- 2026-10-16 18:02Z: st#3557 merged to dev (`718b277e9`). Hosted Greptile 5/5; workspace tests green (51 min). The PR lint job was red only on issue 1's `exact_counters.rs` fmt carried from dev, fixed on dev by st#3558. Docs audit: CONTEXT.md issue 6 row and the evidence index row for `14-…` brought current.
 - 2026-10-16 ~15:45Z: Plan v2 built on `feat/transfers-backfill-receipts` (§13); local Greptile 5/5 after fixing two receipt holes; writer defect `old_row_exists` without mint recorded.
 
 - 2026-10-16 ~15:10Z: Plan v2 (§12): writer commit receipts replace the landed read (0 reads); kill safety from the durable cursor + re-walk; deploy drain instead of buffer transfer. Discussion only.
