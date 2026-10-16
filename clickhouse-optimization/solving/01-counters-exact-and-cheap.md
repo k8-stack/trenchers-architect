@@ -392,7 +392,8 @@ Open: remove `CH_COUNTERS_RECONCILE_SWEEP_FROM` / `_SWEEP_DAYS_PER_TICK` from th
 | CI fix | run 38902164862 failed 2 tests in `board_publisher.rs` (MEASURED): they assumed the exact store off. The 4 exact gfee fields are now base `BOARD_CARD_FIELDS`; `BOARD_GFEE_FIELDS`, `board_fields_for`, `gfee_card::active` deleted. No board change in prod (store was on there) |
 | Greptile round 1 (0/5, 4 findings) | fixed in `0563fd8b0`: (1) P1 read-only indexer: the store's on/off and all its guards restored from dev, `enabled()` = process writes ClickHouse (`CLICKHOUSE_URL` set, `CH_READ_ONLY` unset) instead of the flag; prod/staging st-indexerd unchanged, testing read-only indexer stays off; (2) P0 scope: normal days never become new mass days, `MASS_CHUNK=0` hands all cells over (dev behaviour); invalid `CH_MINT_DAILY_FP_SINCE` compares nothing (fail closed); (3) P2 observability doc row; (4) P1 description: staging moves from forced post-write to sampled check |
 | Greptile round 2 (3/5, 2 findings) | fixed in `e1fc40ea3`: chunk-repair e2e test starts from a recorded mass day; `ExactStore::forget` always clears (store-off mode keeps dust replay identities) |
-| Next | task CI `counters-clean9`, Greptile re-review, merge, promote, deploy, final prod check |
+| Merged | st#3548 merged to dev 2026-10-16 (`4d7f4e161`, head `447c40e94`, re-merged with dev after #3547). Tests job PASSED on that head (run 38922907642, MEASURED); lint FAILED on rustfmt (one long `assert!` in `should_run_only_where_the_process_writes_clickhouse`) -> follow-up st#3558 |
+| Next | merge st#3558, promote dev -> main, deploy-frankfurt, final prod check (flags gone from pod env, reconcile/repair/cards/gate healthy, `counters_rebuild` read volume flat) |
 
 ## 12. History of this issue
 
