@@ -694,3 +694,13 @@ Promotion #3411 (11:52Z) deployed image `cdf46151d` (pod 12:18:24Z, ready, 0 res
 **Same-day checks 2026-10-12 ~14:30Z (MEASURED, `evidence/04-coverage/46-day-check-2026-10-12.txt`):**
 - Spot check on the flat layout: 200 mints created 10-12 that the indexer asked about 12:30-13:30Z; raw `pulse.trades` rows = `mint_daily` trades for all 200 (184 with trades); 0 rollup-below-raw, 0 above.
 - Issue 4 read arms (coverage_lookup, terminal_completeness, the coverage rollup read, cohort first-trade scans; the cohort lane's launch-buyer reads `3657164587707792212` / `11012939590871382548` excluded, they are issue 5): 24 h before the switch deploy 160,499 calls, **8.04 TB, 1,012 failed**; 1.74 h after: 17,527 calls, 24.6 GB, 1 failed, i.e. **~0.34 TB/day and ~14 failed/day** (ESTIMATE by rate). Against the 2026-10-07 baseline of ~9.4 TB/day and ~500 killed/day.
+
+## 20. End-to-end check 2026-10-16 ~11:00Z (MEASURED, `evidence/04-coverage/47-end-to-end-2026-10-16.txt`)
+
+- Prod image `68b8d6966` (pod 10-15 20:40Z, ready, 0 restarts) contains every issue 4 PR (#3245, #3250, #3251, #3254, #3256, #3289, #3334, #3336, #3337, #3412). Flags: `CH_ZERO_EXACT=on`, `CH_ZERO_EXACT_VERIFY=1`, `ST_STATUS_ONE_VERDICT=1`, `ST_STATUS_VIEWED_ONLY=1`, `CH_MINT_DAILY_RELAYOUT=1`, MV_SINCE seed; `CH_ZERO_AUTHORITATIVE=1` (set by another session since). Pool flags gone.
+- Layout: `pulse.mint_daily` flat / 1024; backup `mint_daily_prev_month8192` still present. Coverage-start record 20260813 seed; no `~zero_trip` record.
+- **Self-check (#3336):** `zero_exact_verify_total` 4 days: ok 800, wrong 0, unverified 0; last verified day 20261015, run 9 h ago, sample 200. Reconcile undercount 0, last reconciled day 20261015, trip not latched; no ZeroExact / relayout alerts firing.
+- Exact cards: 419,710 ready, 3 parked (`zero_unproven`).
+- R2 verdicts 24 h: coverage zero 8,957, pending 39,131, rows 199, card_conflict 81; cohort zero 10, pending 1,787, rows 38.
+- **Reads, 24 h, issue 4 arms (launch-buyer reads excluded):** 175,991 calls, **0.317 TB, 1 failed** (coverage_lookup 216 GB, mint_daily coverage read 48 GB, terminal_completeness 44 GB, cohort first-trade 9 GB). Pool probe 0; unfloored probe 31; first-trade scan 9; one-token coverage read avg 8,048 rows. Baseline 2026-10-07: ~9.4 TB/day, ~500 killed/day.
+- Cleanup (I4-T-CLEAN): 3 commits local in `st-wt-cov-cleanup`, never pushed; agent resumed to merge dev and open the PR.

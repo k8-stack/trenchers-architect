@@ -66,3 +66,18 @@ state=ready 419710
 
 -- promql 2026-10-16T10:59:36Z: ALERTS{alertstate="firing",alertname=~"ZeroExact.*|ClickHouseMintDailyRelayout.*"}
 
+-- run 2026-10-16T10:59:47Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\\w+)') sh, count() calls, round(sum(read_bytes)/1e9,1) gb, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) AND normalized_query_hash NOT IN (3657164587707792212, 11012939590871382548) GROUP BY sh WITH TOTALS ORDER BY gb DESC FORMAT TSV
+-- output:
+coverage_lookup	55988	215.8	1
+mint_daily_counters	107886	48.4	0
+terminal_completeness	12108	43.8	0
+cohort_birth	9	9.4	0
+
+	175991	317.3	1
+
+-- run 2026-10-16T10:59:49Z prod clickhouse-0 --readonly 1
+SELECT countIf(normalized_query_hash=609493496697812899) pool_probe, countIf(normalized_query_hash IN (6421796252461947740,16740267880460655851)) unfloored, countIf(normalized_query_hash IN (2047730818414740887,2969544477135712438)) first_trade_scan, round(avgIf(read_rows, normalized_query_hash=16343612425245415784)) cov_read_avg_rows, countIf(normalized_query_hash=9357563112033748167) completeness FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing')
+-- output:
+0	31	9	8048	12108
+
