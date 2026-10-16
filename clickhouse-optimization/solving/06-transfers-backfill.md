@@ -275,6 +275,63 @@ The writer already knows each insert's outcome. An acknowledgement path exists f
 
 There is no implementation choice to make: 5.1 is decided by the measurement in §2.2.
 
+## 12. Plan v2 (2026-10-16, PROPOSED, discussion only): zero landed-check reads, no transfer lost
+
+Goal (Anand 10-16): the landed-check I/O goes to 0 and no transaction is ever lost, including when the indexer is killed. Evidence: `14-whole-flow-2026-10-16.txt` plus §2.6-2.8.
+
+### 12.1 What the flow is today (MEASURED, code `68b8d6966`)
+1. The job walks a launch, derives rows, and hands them to the writer channel (`send_writer_batch`).
+2. Rows older than the live window go to the writer's old-partition lane and wait in memory up to 2 h or 25,000 rows per day partition. The writer then probes ClickHouse for rows already present, inserts, and on success marks the chunk COMMITTED (`fold_committed_chunk`, `note_mints_committed_now`). If the insert cannot succeed, it sheds and records the range in `pulse.shed_ranges`.
+3. The job does not know the outcome, so every minute it reads `pulse.transfers` to find out (4.1 TB / 24 h logical, 0.8 CPU-h).
+4. The durable cursor moves only over proven launches. On a restart the job resumes there, so rows lost in memory are walked again.
+5. Deploys: 1 replica, RollingUpdate maxSurge 1 / maxUnavailable 0, leader lock (the new pod waits until the old one lets go), grace 60 s, old lane gets 20 s to flush at shutdown. `shed_historical` 0 in 14 days, so deploys flush in time (INFERRED). The one real loss path seen is a hard kill: 1 OOM on 10-12.
+
+The writer already knows the exact moment each row is committed. The job pays a read only to learn what the writer already knows.
+
+### 12.2 The change: a commit receipt from the writer instead of a read
+- **Writer side (`persistence/clickhouse.rs`, both transfer arms):** for rows with `source = Backfill` only, the writer reports each row's key back to the job on a receipt channel. It reports the key at one of three outcomes:
+  - **committed**: the old-lane commit arms, including an ambiguous attempt the existing read-back proved, plus the live transfers inserter's commit, because rows from 09-20 onward may be under the old-partition age.
+  - **already present**: dropped by the pre-existence probe; the row is in the table, so this counts as committed.
+  - **lost**: shed, or refused past retention.
+- **Job side (`transfers_backfill.rs`):** each unproven launch keeps its set of outstanding keys.
+  - A committed receipt removes a key.
+  - A launch with an empty set is proven, and the cursor moves exactly as today (`landed_prefix` rule unchanged).
+  - A lost receipt re-walks that launch right away, instead of after 6 h.
+  - `landed_sql` and its read are removed. **Landed-check reads: 0.**
+- **Kill safety (the case Anand raised):** the receipts live in the same process as the buffer. If the indexer is killed, both are gone together, and the durable cursor was only moved over receipted launches. The new process resumes from the durable cursor and walks those launches again from Helius, the chain being the source of truth. **No row is lost.** The cost of a crash is re-walk credits: in the resume phase, up to ~2 h of work, ~8 K pages ≈ 80 K credits ≈ $0.40 (ESTIMATE).
+- **Commit strength:** `insert.end()` OK means ClickHouse wrote the part. The landed check reads that same state today, so this is no weaker (INFERRED). `fsync_after_insert` stays off; a ClickHouse node power loss is out of scope for both designs.
+
+### 12.3 Deploy handover (Anand's idea)
+- Moving the in-memory buffer to the new pod during a deploy is possible, but it adds a cross-pod transfer path, and it cannot help on an OOM or node loss, which is the only loss seen.
+- With receipts it is not needed for correctness: anything not committed is walked again.
+- To make deploys cost no re-walk, use the drain the code already has. On SIGTERM the old pod flushes its old lane before the new pod takes the leader lock. Measure the shutdown flush time on the next deploys. If it ever nears 20 s, raise the old-lane shutdown budget within the 60 s grace, or raise the grace. No buffer transfer.
+- So: deploys lose nothing and cost nothing; a hard kill loses nothing and costs one short re-walk.
+
+### 12.4 Tests (pin the rules)
+- A launch is proven only when every key has a committed or already-present receipt; one missing key holds it and every launch after it.
+- A lost receipt makes the launch re-walk and never moves the cursor past it.
+- A simulated kill (receipts dropped, durable cursor kept) re-walks exactly the unproven launches.
+- Receipts are sent only for `source = Backfill`; live transfers get no receipts and keep their cost.
+- The production half of `transfers_backfill.rs` contains no `FROM pulse.transfers` read.
+- Writer tests: each commit, ambiguous-landed, pre-existence-drop and shed arm sends its receipt once.
+
+### 12.5 Rollout
+- Behind a flag (`TRANSFERS_BACKFILL_RECEIPTS`, default off). With it off, today's check runs unchanged as the fallback.
+- PR to dev; Anand merges and promotes; then the flag on in prod.
+- Staging cannot run the job, because staging never connects to Helius.
+- After-numbers (24 h): the landed shape is gone from `query_log`; receipts committed/lost counts; `rewalk` and `unproven`; the cursor and capped closes keep moving.
+
+### 12.6 What stays (MEASURED, 24 h)
+- The writer's own probes for transfers (`persist_probe`): 21.9 GB.
+- The capped-list poll: ~2,750 reads, 6.5 GB. Could be held in memory (the job is that table's only writer); optional.
+- Trade filter ~12 GB and worklist ~2 GB.
+- None is part of the proof.
+
+### 12.7 Timing (INFERRED)
+- The job ends ~10-22 to 10-24. Build, review and promotion take ~2-3 days, so in this run receipts save a few days.
+- The same receipt fits the per-mint trade walk, which today uses the `TradeFlush` barrier plus a key read-back. That is the lasting value, for any future backfill.
+- Writer changes touch every ingest path, so the flag stays off until reviewed.
+
 ---
 
 ## 10. Rules for working on this issue
@@ -288,6 +345,8 @@ There is no implementation choice to make: 5.1 is decided by the measurement in 
 ---
 
 ## 11. History
+
+- 2026-10-16 ~15:10Z: Plan v2 (§12): writer commit receipts replace the landed read (0 reads); kill safety from the durable cursor + re-walk; deploy drain instead of buffer transfer. Discussion only.
 
 - 2026-10-16 ~14:50Z: is the check needed (`13-…`): yes. Rows wait up to 2 h in writer memory; 1 OOM kill (10-12 ~07:40Z) and 11 rollouts in 6 days; ~1,550 in-flight transfer rows at 07:14:54 never marked recovered. The check holds the durable cursor behind them so a restart re-walks. Keep as is.
 

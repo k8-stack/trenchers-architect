@@ -1,0 +1,48 @@
+# 2026-10-16: whole backfill flow, every ClickHouse read it causes (job + writer old lane)
+-- run 2026-10-16T15:02:52Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\w+)') shape, extract(log_comment,'lane=(\w+)') lane, count() q, round(sum(read_bytes)/1e9,1) GB, round(sum(read_rows)/1e6,1) Mrows, round(sum(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/3.6e9,2) cpu_h, any(substring(query,1,140)) sample FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND query_kind='Select' AND (query ILIKE '%pulse.transfers %' OR query ILIKE '%FROM transfers %' OR query ILIKE '%transfers_backfill%' OR query ILIKE '%table = ''transfers''%' OR query ILIKE '%FROM pulse.transfers\n%') GROUP BY shape, lane ORDER BY GB DESC LIMIT 20
+-- output:
+Code: 62. DB::Exception: Syntax error: failed at position 277 ('FROM'): FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND query_kind='Selec. Expected end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+-- run 2026-10-16T15:03:00Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\w+)') shp, extract(log_comment,'lane=(\w+)') ln, count() q, round(sum(read_bytes)/1e9,1) GB, round(sum(read_rows)/1e6,1) Mrows, round(sum(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/3.6e9,2) cpu_h, any(substring(replaceAll(query,'\n',' '),1,120)) q_sample FROM system.query_log WHERE event_date >= today()-1 AND event_time >= now() - INTERVAL 24 HOUR AND type='QueryFinish' AND is_initial_query AND query_kind='Select' AND (query ILIKE '%pulse.transfers %' OR query ILIKE '%FROM transfers %' OR query ILIKE '%transfers_backfill%' OR query ILIKE '%''transfers''%') GROUP BY shp, ln ORDER BY GB DESC LIMIT 20
+-- output:
+   ┌─shp────────────────────┬─ln──────────┬────q─┬─────GB─┬───Mrows─┬─cpu_h─┬─q_sample─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ transfers_backfill     │ background  │ 4346 │ 4242.4 │ 76611.3 │  0.84 │ SELECT lane, mint, create_slot, span_from, span_to, resume_token, done, toUnixTimestamp64Milli(updated_at) AS updated_at │
+2. │ cohort_backfill        │ background  │  792 │  389.7 │  7265.9 │  0.16 │ SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = 'BY34snGATwNGkdPv13Aetk8j4D2NWtJxyuVtzth2wVAs' AND kind =  │
+3. │ terminal_holder_flows  │ interactive │  676 │  337.7 │  6219.2 │  0.14 │ SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS │
+4. │ terminal_holder_fanout │ interactive │  235 │  116.4 │    2156 │  0.06 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfer │
+5. │                        │             │   26 │   36.8 │    64.9 │  0.01 │ SELECT min(partition), max(partition), count(DISTINCT partition), sum(rows) FROM system.parts WHERE database='pulse' AND │
+6. │ persist_probe          │ writer      │  683 │   21.9 │   294.2 │  0.01 │ SELECT count() FROM system.parts WHERE database = 'pulse' AND table = 'transfers' AND partition = '20261011' AND active  │
+7. │ consistency_jobs       │ background  │ 1610 │    9.8 │    87.4 │  0.01 │ SELECT toUInt64(uniqExact(mint, slot, signature, event_index)) AS n, toUInt64(0) AS other_leg FROM pulse.transfers WHERE │
+   └────────────────────────┴─────────────┴──────┴────────┴─────────┴───────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+{
+  "replicas": 1,
+  "strategy": {
+    "rollingUpdate": {
+      "maxSurge": 1,
+      "maxUnavailable": 0
+    },
+    "type": "RollingUpdate"
+  },
+  "grace": 60,
+  "preStop": null,
+  "mem": {
+    "limits": {
+      "cpu": "7",
+      "memory": "20Gi"
+    },
+    "requests": {
+      "cpu": "3",
+      "memory": "13824Mi"
+    }
+  }
+}
+CH_COLD_COMPACT=1
+CH_OLD_LANE_DEDUP=1
+TRANSFERS_BACKFILL_FROM=2026-08-25 16:00:00
+TRANSFERS_BACKFILL_TO=2026-09-27 17:00:00
+TRANSFERS_BACKFILL_SCOPE=traded
+TRANSFERS_BACKFILL_CREDITS_PER_HOUR=60000
