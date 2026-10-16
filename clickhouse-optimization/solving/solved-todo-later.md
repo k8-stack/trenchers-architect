@@ -385,14 +385,14 @@ Deferred:
 | ID | What | Trigger | Status |
 |---|---|---|---|
 | I4-T01 | On R2 `Pending`, skip the cohort RPC oldest-walk for that mint and retry next round (today it may spend Helius credits, same as a racing `None` today) | after M03 shows how often `Pending` happens | DEFERRED |
-| I4-T02 | Decision 5 (quote-asset deep history): live-only → delete the pool walk and probe (pool reads to 0); deep → own slot and credit budget | Anand | DEFERRED |
-| I4-T03 | R5 `mint_daily` layout (no month partitions, small granules), shared with issue 1 §5.4: rollup coverage arm 0.99 TB → ~0.05 TB | schema step 5 | DEFERRED |
+| I4-T02 | Decision 5 (quote-asset deep history): live-only → delete the pool walk and probe (pool reads to 0); deep → own slot and credit budget | Anand | DONE: live-only, st#3334 live 2026-10-12; dormant viewer leftover closed in PR #3534 |
+| I4-T03 | R5 `mint_daily` layout (no month partitions, small granules), shared with issue 1 §5.4: rollup coverage arm 0.99 TB → ~0.05 TB | schema step 5 | DONE: st#3337 switched prod 2026-10-12, staging flat by 2026-10-16; switch code removed and kept table dropped in PR #3534 |
 | I4-T04 | R6 card carries min/max slot so deploys do not re-probe every token | issue 1 part C healthy in prod | DEFERRED |
 | I4-T05 | `scripts/ci/task-ci.sh clean cov-zero`, `clean cov-status`, `clean cov-pool` (+ `cov-seed`, `cov-seed-log`) | each PR merged | DONE 2026-10-09, all five deleted |
 | I4-T06 | Remove unused clone `/home/anand/TrenchersAI/st-wt-coverage` (rm refused by the safety check; Anand) | any time | DEFERRED |
 | I4-T07 | R2 card guard: use real fills (card buys + sells, or a live-fill flag), not `tx_count > 0`, which counts the create sentinel; then re-run shadow 7 days | before `CH_ZERO_EXACT=on` | DONE: merged and live 2026-10-10 10:59Z (prod `637e92744`) |
 | I4-T08 | R4: pool reads mostly time out (63 %), so the gate never learns its facts; options: remember a timed-out pair in the back-off (already) plus learn facts from `prior_coverage` + registry without the heavy read, or Decision 5 live-only | now | DONE: merged and live 2026-10-10 10:59Z (prod `637e92744`) |
-| I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | WAITING |
+| I4-T-CLEAN | Remove flags `CH_ZERO_EXACT`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `TRADE_BACKFILL_POOL_PROBE_GATE`, `TRADE_BACKFILL_POOL_PROBE_BACKOFF`; delete the anchor/age zero stand-ins, the unfloored coverage and cohort scans where R2 decides, the floored zero-confirm if redundant, and the old push verdict | M03, M04, M06, M08 DONE | PR open: #3534 (st, `chore/coverage-cleanup` into dev, head `d4b8b8377`, 2026-10-16). Removed `CH_ZERO_EXACT`, `CH_ZERO_EXACT_VERIFY`, `ST_STATUS_ONE_VERDICT`, `ST_STATUS_VIEWED_ONLY`, `CH_MINT_DAILY_RELAYOUT` + switch code (guard kept), legacy push verdict, disagreement metric; drops `pulse.mint_daily_prev_month8192` at the next takeover (prod + staging); dormant quote-asset shell never walks. Kept (still reachable): `CH_ZERO_AUTHORITATIVE`, anchor/age zero, floored zero-confirm, raw fallback after `Blocked`. Pool gate flags were already removed by #3334. After merge: `task-ci.sh clean cov-cleanup` |
 
 ## Issue 5 · Launch cohorts and dev ratio (TRE-6288)
 
