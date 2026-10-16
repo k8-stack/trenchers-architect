@@ -134,6 +134,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-16 end-to-end re-check (prod image 68b8d6966, Prometheus, namespace="trenchers", last 3 d, MEASURED):** all gate flags still on; fake rows in skipped slots 0; wrong drops unrepaired 0; early verdict 70 agree / 0 disagree; dropped_abandoned 19,062; released_unknown 15,573 (was 1.41 M over the prior 4 d); released_rpc 1.20 M, released_rpc_failed 1; unhealthy / age_cap / cap 0; live-retract missed 0; freshness p50 3.91 s; slot feed connected min 1; indexer restarts 0, peak memory 18.5 GiB of 20. Cleanup PRs NOT merged yet: backend PR 1 (metric labels) failed clippy and was never pushed, PR 2 (flag cleanup) half done; agent resumed. fe#8554 open.
 
+**2026-10-16 evening status:** st#3542 MERGED and in main (f5239925a) but NOT deployed (prod still 68b8d6966; deploy-frankfurt is manual dispatch). st#3547 MERGED to dev, waits on promotion st#3555. fe#8554 MERGED to dev, not in main (no FE promotion open). Remaining: promote + deploy backend (#3555, then deploy-frankfurt), promote FE, then remove Vercel Production `VITE_LIVE_RETRACT`, then final prod check (old flag env lines gone from the st-indexerd pod, gate metrics unchanged, new `passthrough_unslotted` and `rpc_backup_asks_total` series present).
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
