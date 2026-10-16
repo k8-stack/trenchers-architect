@@ -1,7 +1,7 @@
 # Issue 6 · The transfers backfill re-reads the whole `pulse.transfers` table to prove its own rows landed
 **Linear:** [TRE-6770](https://linear.app/trenchersai/issue/TRE-6770) (related: TRE-6288 issue 5, TRE-6190 issue 4)
 
-**Status:** 2026-10-16 NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
+**Status:** 2026-10-16 NEED CHECK (§2.7): the real cost is small (0.8 CPU-hours/day, under 1 % of ClickHouse's 4-core limit; 23 GB real disk reads; 2.6 GB from blob). RECOMMENDATION: keep the check (needed for restarts/OOM, §2.8), no build; let the job end (~10-22 to 10-24). Awaiting Anand. RESEARCH DONE 2026-10-12; RE-CHECKED 2026-10-16 14:13Z (§2.6: main walk finished, capped-tail resume running, landed check now ~5.7 TB/day). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go.
 **Owner:** Anand · **Opened:** 2026-10-12
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
@@ -141,6 +141,25 @@ Per call: p50 2.6 s, p95 4.5 s, max 34 s, 2.25 CPU-s, 84 MB memory. ClickHouse p
 
 Side note for the program (not acted on): the redesign's TB/day figures are `read_bytes`. For cache-resident reads like this one they overstate the physical cost a lot, so CPU and disk numbers belong next to them when ranking issues.
 
+### 2.8 Is the landed check needed at all? (`13-is-check-needed-2026-10-16.txt`)
+
+**Yes (INFERRED from code and measurements below).** What it protects against:
+- Rows the job sends go to the writer's old-partition lane and wait in memory **up to 2 h** (`OLD_COLD_FLUSH_MAX_AGE`, `persistence/clickhouse.rs:1616`) before they are written. A graceful shutdown gets 20 s to flush (`OLD_SHUTDOWN_BUDGET` :1671). A hard kill (OOM, node loss) loses the rows with no counter.
+- The durable cursor only moves past launches whose rows the check has seen. After a restart the job resumes from that cursor, so lost rows are walked again. Without the check, the cursor would be saved on hand-off and a crash would leave silent holes. `done` would then be false, and issue 5 trusts `done`.
+
+**Does it happen? (MEASURED, 14 days):**
+- 11 st-indexerd rollouts in 6 days (10-10 → 10-16).
+- **1 OOMKilled restart** (`kube_pod_container_status_last_terminated_reason`, around 2026-10-12 07:40Z).
+- `pulse.shed_ranges`: at 07:14:54 on 10-12, `in_flight` markers for ~1,550 transfer rows in the backfill's slot range (partitions 20260922, 20260825, 20260909, 20260911) were never marked `recovered`. INFERRED: these rows were in memory when the old pod ended. Not verified row by row, because that would need a `pulse.transfers` read without a mint list.
+- Real loss counters: `shed_historical` 0 and `dropped` 0 (14 d); `rewalk` 0 (14 d); `worklist_reread` 13.
+- So `rewalk` = 0 does not mean the check is idle. Restarts are where it does its job: they rewind to the cursor it held back.
+
+**Steady state:** every "missing" answer it gives is a row not flushed yet (delay), never a loss.
+
+**Cheaper replacement?** The writer's `shed_ranges` ledger records sheds and in-flight markers. But a hard kill leaves only a stale marker (partition + slot range), not row keys. Trusting it instead of reading would need new plumbing (5.2), for a job that ends in ~7 days. Not worth it.
+
+**Conclusion:** keep the check as it is. It costs under 1 % of CPU (§2.7) and ends at `done`. No code change.
+
 ---
 
 ## 3. How it works today (MEASURED, `crates/st-indexer/src/transfers_backfill.rs` at `a398274d4`)
@@ -269,6 +288,8 @@ There is no implementation choice to make: 5.1 is decided by the measurement in 
 ---
 
 ## 11. History
+
+- 2026-10-16 ~14:50Z: is the check needed (`13-…`): yes. Rows wait up to 2 h in writer memory; 1 OOM kill (10-12 ~07:40Z) and 11 rollouts in 6 days; ~1,550 in-flight transfer rows at 07:14:54 never marked recovered. The check holds the durable cursor behind them so a restart re-walks. Keep as is.
 
 - 2026-10-16 ~14:25Z: need check (`12-need-check-…`): 0.8 CPU-hours/day (0.8 % of the 4-core limit), 22.9 GB disk, 2.6 GB blob; the TB figure is cache-served logical bytes. Recommendation changed to no build; let the job end.
 

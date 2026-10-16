@@ -1,0 +1,125 @@
+# 2026-10-16: does the landed check ever catch anything? restarts, sheds, shed ledger
+CREATED                IMG
+2026-10-10T21:43:45Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:ecc000e7f96553b6b3338beb8706777d1f01fd6b
+2026-10-11T06:00:50Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:87faad2257ca6e9cd4629a3a8b9a04d910ac398a
+2026-10-11T14:21:57Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:241ec2a2aa86ba80a65665146d0ace75bd01cf24
+2026-10-12T07:12:44Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:a398274d46f9f5def8db6c8bd6d186b1aef11019
+2026-10-12T12:18:24Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:cdf46151db236b9499aefa7f92b80d0048822540
+2026-10-12T13:49:23Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:a61c7c6602258c3da9a2297a28ec884f739bb028
+2026-10-13T09:03:55Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:91716d7a6d8311ff5c889f5e9d94f9b03290c9f1
+2026-10-14T18:24:40Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:b8248813f21aa34ebea0cbdce445c6f41113fb41
+2026-10-15T19:01:06Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:5f3c5049abca7c41999249b3cbf4b3ab6145d23f
+2026-10-15T20:40:24Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:68b8d69669baca8269749539ac9711b57db07c7f
+2026-10-16T11:41:41Z   ghcr.io/trenchersai/solana-terminal/st-indexerd:68b8d69669baca8269749539ac9711b57db07c7f
+NAME                          START                  RESTARTS   LAST
+st-indexerd-89f7c5cd6-zp5hp   2026-10-16T11:41:41Z   0          <none>
+-- run 2026-10-16T14:39:40Z prod clickhouse-0 --readonly 1
+SELECT name FROM system.tables WHERE database='pulse' AND name ILIKE '%shed%'
+-- output:
+   ┌─name────────┐
+1. │ shed_ranges │
+   └─────────────┘
+
+-- run 2026-10-16T14:39:47Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='shed_ranges'
+-- output:
+   ┌─name──────┬─type───────────────────┐
+1. │ table     │ LowCardinality(String) │
+2. │ partition │ UInt32                 │
+3. │ min_slot  │ UInt64                 │
+4. │ max_slot  │ UInt64                 │
+5. │ rows      │ UInt64                 │
+6. │ reason    │ LowCardinality(String) │
+7. │ recovered │ UInt8                  │
+8. │ shed_at   │ DateTime64(3, 'UTC')   │
+   └───────────┴────────────────────────┘
+
+-- run 2026-10-16T14:39:49Z prod clickhouse-0 --readonly 1
+SELECT count(), formatReadableSize(sum(data_compressed_bytes)) FROM system.parts WHERE database='pulse' AND table='shed_ranges' AND active
+-- output:
+   ┌─count()─┬─formatReadableSize(sum(data_compressed_bytes))─┐
+1. │      10 │ 695.88 KiB                                     │
+   └─────────┴────────────────────────────────────────────────┘
+
+-- run 2026-10-16T14:39:57Z prod clickhouse-0 --readonly 1
+SELECT table, reason, count() n, sum(rows) shed_rows, min(shed_at), max(shed_at) FROM pulse.shed_ranges WHERE shed_at >= '2026-09-25' GROUP BY table, reason ORDER BY table, reason
+-- output:
+   ┌─table─────┬─reason────┬────n─┬─shed_rows─┬────────────min(shed_at)─┬────────────max(shed_at)─┐
+1. │ trades    │ in_flight │ 4326 │   7370389 │ 2026-09-25 06:23:45.000 │ 2026-10-16 14:39:58.000 │
+2. │ transfers │ in_flight │ 7586 │  31078711 │ 2026-09-25 02:51:06.000 │ 2026-10-16 14:39:58.000 │
+   └───────────┴───────────┴──────┴───────────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-16T14:39:59Z prod clickhouse-0 --readonly 1
+SELECT toDate(shed_at) d, reason, count() n, sum(rows) shed_rows, min(partition), max(partition) FROM pulse.shed_ranges WHERE table='transfers' AND shed_at >= '2026-09-25' GROUP BY d, reason ORDER BY d
+-- output:
+    ┌──────────d─┬─reason────┬───n─┬─shed_rows─┬─min(partition)─┬─max(partition)─┐
+ 1. │ 2026-09-25 │ in_flight │  11 │     81747 │       20260417 │       20260921 │
+ 2. │ 2026-09-26 │ in_flight │ 673 │   6058145 │       20241120 │       20260923 │
+ 3. │ 2026-09-27 │ in_flight │ 466 │   4888517 │       20260521 │       20260925 │
+ 4. │ 2026-09-28 │ in_flight │ 409 │   4447347 │       20260705 │       20260926 │
+ 5. │ 2026-09-29 │ in_flight │ 781 │   8912267 │       20260404 │       20260927 │
+ 6. │ 2026-09-30 │ in_flight │  58 │     92839 │       20250827 │       20260928 │
+ 7. │ 2026-10-01 │ in_flight │  52 │    111246 │       20250814 │       20260929 │
+ 8. │ 2026-10-02 │ in_flight │  73 │    206590 │       20260820 │       20260930 │
+ 9. │ 2026-10-03 │ in_flight │ 157 │    287882 │       20260616 │       20261001 │
+10. │ 2026-10-04 │ in_flight │ 408 │    554104 │       20260716 │       20261002 │
+11. │ 2026-10-05 │ in_flight │ 441 │    489389 │       20260710 │       20261003 │
+12. │ 2026-10-06 │ in_flight │ 389 │    719947 │       20240516 │       20261004 │
+13. │ 2026-10-07 │ in_flight │ 425 │    559095 │       20260421 │       20261005 │
+14. │ 2026-10-08 │ in_flight │ 420 │    561408 │       20241009 │       20261006 │
+15. │ 2026-10-09 │ in_flight │ 379 │    539437 │       20260530 │       20261007 │
+16. │ 2026-10-10 │ in_flight │ 211 │    207296 │       20260618 │       20261008 │
+17. │ 2026-10-11 │ in_flight │ 395 │    453878 │       20260604 │       20261009 │
+18. │ 2026-10-12 │ in_flight │ 384 │    414017 │       20250217 │       20261010 │
+19. │ 2026-10-13 │ in_flight │ 424 │    510198 │       20230816 │       20261011 │
+20. │ 2026-10-14 │ in_flight │ 420 │    351490 │       20250919 │       20261012 │
+21. │ 2026-10-15 │ in_flight │ 466 │    489918 │       20260725 │       20261013 │
+22. │ 2026-10-16 │ in_flight │ 144 │    141954 │       20250124 │       20261014 │
+    └────────────┴───────────┴─────┴───────────┴────────────────┴────────────────┘
+
+-- promql 2026-10-16T14:40:01Z: sum by (outcome) (increase(st_indexer_ch_rows_total{namespace="trenchers",table="transfers"}[14d]))
+outcome=dropped 0
+outcome=inserted 78952633.06883335
+outcome=shed_historical 0
+
+-- promql 2026-10-16T14:40:02Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[14d]))
+event=cursor_write_failed 0
+event=late_create 0
+event=rewalk 0
+event=worklist_read 50.02655242692361
+event=worklist_reread 13.002762497356226
+
+-- promql 2026-10-16T14:40:19Z: sum(increase(kube_pod_container_status_restarts_total{namespace="trenchers",container="st-indexerd"}[14d]))
+ 1.0002466699555994
+
+-- promql 2026-10-16T14:40:20Z: max_over_time(kube_pod_container_status_last_terminated_reason{namespace="trenchers",pod=~"st-indexerd.*"}[14d])
+reason=OOMKilled,uid=351d39ac-40d7-4181-a6a1-5fce4e023d50 1
+
+-- promql range 14d step 1h: changes(kube_pod_container_status_restarts_total{namespace="trenchers",container="st-indexerd"}[1h]) > 0
+st-indexerd-75d78677df-7lpk7 2026-10-12T07:40:32Z
+-- run 2026-10-16T14:40:39Z prod clickhouse-0 --readonly 1
+SELECT table, partition, min_slot, max_slot, rows, reason, recovered, shed_at FROM pulse.shed_ranges FINAL WHERE table='transfers' AND shed_at BETWEEN '2026-10-12 06:30:00' AND '2026-10-12 07:45:00' ORDER BY shed_at DESC, partition LIMIT 40
+-- output:
+    ┌─table─────┬─partition─┬──min_slot─┬──max_slot─┬─rows─┬─reason────┬─recovered─┬─────────────────shed_at─┐
+ 1. │ transfers │  20260921 │ 449194641 │ 449195071 │    2 │ in_flight │         0 │ 2026-10-12 07:42:24.000 │
+ 2. │ transfers │  20260921 │ 449191808 │ 449209650 │ 1758 │ in_flight │         1 │ 2026-10-12 07:42:04.000 │
+ 3. │ transfers │  20260921 │ 449189851 │ 449210356 │ 2053 │ in_flight │         1 │ 2026-10-12 07:37:04.000 │
+ 4. │ transfers │  20260825 │ 441741587 │ 441741635 │  889 │ in_flight │         0 │ 2026-10-12 07:14:54.000 │
+ 5. │ transfers │  20260909 │ 445708447 │ 445715504 │    3 │ in_flight │         0 │ 2026-10-12 07:14:54.000 │
+ 6. │ transfers │  20260911 │ 446274457 │ 446275536 │    8 │ in_flight │         0 │ 2026-10-12 07:14:54.000 │
+ 7. │ transfers │  20260922 │ 449403375 │ 449424172 │  654 │ in_flight │         0 │ 2026-10-12 07:14:54.000 │
+ 8. │ transfers │  20260922 │ 449401395 │ 449428217 │ 1466 │ in_flight │         1 │ 2026-10-12 07:13:14.000 │
+ 9. │ transfers │  20260922 │ 449399100 │ 449426421 │ 1717 │ in_flight │         1 │ 2026-10-12 07:08:09.000 │
+10. │ transfers │  20260922 │ 449403445 │ 449403611 │    2 │ in_flight │         0 │ 2026-10-12 07:08:09.000 │
+11. │ transfers │  20260922 │ 449397060 │ 449424658 │ 1704 │ in_flight │         1 │ 2026-10-12 07:02:44.000 │
+12. │ transfers │  20260916 │ 447582931 │ 447582931 │    1 │ in_flight │         1 │ 2026-10-12 07:01:23.000 │
+13. │ transfers │  20260922 │ 449395054 │ 449421796 │ 2573 │ in_flight │         1 │ 2026-10-12 06:57:23.000 │
+14. │ transfers │  20260922 │ 449392808 │ 449419458 │ 2429 │ in_flight │         1 │ 2026-10-12 06:52:23.000 │
+15. │ transfers │  20260922 │ 449390519 │ 449417592 │ 1233 │ in_flight │         1 │ 2026-10-12 06:47:03.000 │
+16. │ transfers │  20260922 │ 449388085 │ 449413665 │ 2186 │ in_flight │         1 │ 2026-10-12 06:41:58.000 │
+17. │ transfers │  20260922 │ 449385710 │ 449413484 │ 1654 │ in_flight │         1 │ 2026-10-12 06:36:33.000 │
+18. │ transfers │  20260825 │ 441741611 │ 441741635 │  185 │ in_flight │         0 │ 2026-10-12 06:35:33.000 │
+19. │ transfers │  20260825 │ 441741636 │ 441741692 │  435 │ in_flight │         1 │ 2026-10-12 06:35:12.000 │
+20. │ transfers │  20260922 │ 449383084 │ 449410207 │  846 │ in_flight │         1 │ 2026-10-12 06:31:24.000 │
+    └───────────┴───────────┴───────────┴───────────┴──────┴───────────┴───────────┴─────────────────────────┘
+
