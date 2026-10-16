@@ -52,7 +52,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Say when to start U1 (gate outcome metric) and U2 (build check), `redesign/BACKLOG.md`.
 
 ### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16)
-- [ ] Review and merge the PR `feat/transfers-backfill-receipts` into `dev`. The agent's background task opens it once scratch CI is green; it needs a code-owner review. Greptile local 5/5.
+- [ ] Review and merge **st#3557** (`feat/transfers-backfill-receipts`) into `dev` once CI is green and Greptile is 5/5; it needs a code-owner review. Greptile local 5/5.
 - [ ] Promote `dev` → `main` with the next promotion.
 - [ ] Turn both flags on for prod st-indexerd, in `k8s/frankfurt/apps/st-indexerd.yaml` env, or via your usual env path: `TRANSFERS_BACKFILL_RECEIPTS=1`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1`. Staging never runs this job. Rollback: remove either flag.
 - [ ] Decide whether the writer defect in `06-transfers-backfill.md` §13 gets its own issue: `old_row_exists` matches transfers without the mint, so an ambiguous insert can be accepted on another mint's row.
