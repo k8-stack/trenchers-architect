@@ -426,7 +426,7 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
 
-PR **st#3557** `feat/transfers-backfill-receipts` → dev, MERGED 2026-10-16 18:02Z as `718b277e9` (clone `~/TrenchersAI/st-wt-transfers-receipts`, head `0df1dbe5f`). Flags `TRANSFERS_BACKFILL_RECEIPTS`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY`, both default off. Issue file `06-transfers-backfill.md` §12-13; evidence `evidence/06-transfers/` 11-14.
+PR **st#3557** `feat/transfers-backfill-receipts` → dev, MERGED 2026-10-16 18:02Z as `718b277e9`; flags PR **st#3565** into dev (prod + staging manifests) (clone `~/TrenchersAI/st-wt-transfers-receipts`, head `0df1dbe5f`). Flags `TRANSFERS_BACKFILL_RECEIPTS`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY`, both default off. Issue file `06-transfers-backfill.md` §12-13; evidence `evidence/06-transfers/` 11-14.
 
 Baselines (MEASURED 10-16, `11-…`):
 - Landed check: 1,312 calls and 4,104 GB in 24 h, ~5.7 TB/day pace since the resume began.

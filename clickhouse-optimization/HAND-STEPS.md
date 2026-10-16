@@ -54,7 +54,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 ### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16)
 - [x] Review and merge **st#3557** (`feat/transfers-backfill-receipts`) into `dev`. DONE 2026-10-16 18:02Z (merge `718b277e9`). Hosted Greptile 5/5, tests green; PR lint was red only from issue 1's `exact_counters.rs` fmt on dev, fixed by st#3558 (merged 17:21Z).
 - [ ] Promote `dev` → `main` with the next promotion.
-- [ ] Turn both flags on for prod st-indexerd, in `k8s/frankfurt/apps/st-indexerd.yaml` env, or via your usual env path: `TRANSFERS_BACKFILL_RECEIPTS=1`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1`. Staging never runs this job. Rollback: remove either flag.
+- [ ] Merge **st#3565** (flags PR, prod + staging manifests) into `dev`, then promote with st#3557. It turns both flags on for prod st-indexerd in `k8s/frankfurt/apps/st-indexerd.yaml` (staging: inert): `TRANSFERS_BACKFILL_RECEIPTS=1`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1`. Staging never runs this job. Rollback: remove either flag.
 - [ ] Decide whether the writer defect in `06-transfers-backfill.md` §13 gets its own issue: `old_row_exists` matches transfers without the mint, so an ambiguous insert can be accepted on another mint's row.
 - [ ] Optional: re-post the scope update on TRE-6770 (the Linear connector was down; the text is in the PR description).
 
