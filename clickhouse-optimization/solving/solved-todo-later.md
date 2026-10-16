@@ -136,6 +136,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-16 evening status:** st#3542 MERGED and in main (f5239925a) but NOT deployed (prod still 68b8d6966; deploy-frankfurt is manual dispatch). st#3547 MERGED to dev, waits on promotion st#3555. fe#8554 MERGED to dev, not in main (no FE promotion open). Remaining: promote + deploy backend (#3555, then deploy-frankfurt), promote FE, then remove Vercel Production `VITE_LIVE_RETRACT`, then final prod check (old flag env lines gone from the st-indexerd pod, gate metrics unchanged, new `passthrough_unslotted` and `rpc_backup_asks_total` series present).
 
+**2026-10-16 ~16:20 UTC: backend cleanup DEPLOYED.** #3555 merged; prod image ebd949373 contains #3542 + #3547; st-indexerd env has only `ST_SLOT_STATUS=1` of the issue 3 flags (all others gone). New pod, first 10 min (MEASURED): feed connected 1; wrong drops 0; released_unknown 0; passthrough_unslotted 2 (new label works); released_rpc 102 k (boot catch-up) with 0 failed; rpc_backup_asks by reason: transfer/out_of_window 816, trade/coverage_gap 69, trade/out_of_window 64, holder_state/coverage_gap 89 (answers M34: mostly old transfers out of the 55-min window); freshness p50 4.43 s in the boot window (recheck at 24 h); live-retract series present. FRONTEND: fe#8554 merged to dev, NOT in main (FE prod 0aa4bf680) -> needs FE promotion, then remove Vercel Production `VITE_LIVE_RETRACT`.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
