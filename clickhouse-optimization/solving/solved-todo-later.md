@@ -138,6 +138,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-16 ~16:20 UTC: backend cleanup DEPLOYED.** #3555 merged; prod image ebd949373 contains #3542 + #3547; st-indexerd env has only `ST_SLOT_STATUS=1` of the issue 3 flags (all others gone). New pod, first 10 min (MEASURED): feed connected 1; wrong drops 0; released_unknown 0; passthrough_unslotted 2 (new label works); released_rpc 102 k (boot catch-up) with 0 failed; rpc_backup_asks by reason: transfer/out_of_window 816, trade/coverage_gap 69, trade/out_of_window 64, holder_state/coverage_gap 89 (answers M34: mostly old transfers out of the 55-min window); freshness p50 4.43 s in the boot window (recheck at 24 h); live-retract series present. FRONTEND: fe#8554 merged to dev, NOT in main (FE prod 0aa4bf680) -> needs FE promotion, then remove Vercel Production `VITE_LIVE_RETRACT`.
 
+**2026-10-17 zero-Helius (owner decision):** issue 3 spent ~8,500 Helius calls/day (confirmed_gate_backup 8,236, confirmed_gate_audit 10; phantom_audit 254 is shri-prakhar's T7 job, not issue 3). PR st#3568: `CH_CONFIRMED_GATE_RPC_URL` = free public RPC in prod for the backup + audit; paid override obeys ST_PAID_RPC=off; metering only for billed Helius urls; a failed RPC call now retries until the 20 s bound instead of failing open at once. Greptile 5/5 pre-push. After deploy check: helius_rpc_calls_total{lane=~"confirmed_gate_backup|confirmed_gate_audit"} = 0; released_rpc_failed ~0; wrong_drops_unrepaired 0; rpc_backup_asks_total still counting.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
