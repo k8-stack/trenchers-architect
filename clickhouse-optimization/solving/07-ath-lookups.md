@@ -2,7 +2,7 @@
 **Linear:** [TRE-7079](https://linear.app/trenchersai/issue/TRE-7079) (related: TRE-6074 issue 1, TRE-6086 issue 3, TRE-6770 issue 6; product question = Decision 14)
 
 **Status:** RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
-**§13 corrects three things below:** (1) the 1a bound source is `pulse.mint_daily` first day, NOT `creates.block_time` or the card's anchored `created_at` (both measured unsafe); (2) C's tokens are mostly old, so C falls to ~50 %, not ~10 %; (3) phase 2 cannot use `mint_price_summary` (U6), it needs a durable stamp with a `mint_daily` fingerprint. Where §5-§9 disagree with §13, §13 wins.
+**§14 (10-16 ~19:30Z) is the recommended method: ATH as a per-day `high` column in `pulse.mint_daily` (issue 1/2 pattern); A and B fall to GBs; it replaces §13.7's phase 2.** **§13 corrects three things below:** (1) the 1a bound source is `pulse.mint_daily` first day, NOT `creates.block_time` or the card's anchored `created_at` (both measured unsafe); (2) C's tokens are mostly old, so C falls to ~50 %, not ~10 %; (3) phase 2 cannot use `mint_price_summary` (U6), it needs a durable stamp with a `mint_daily` fingerprint. Where §5-§9 disagree with §13, §13 wins.
 **Owner:** Anand · **Opened:** 2026-10-16
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/07-ath/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -419,6 +419,48 @@ The 7 newer tokens alone cost 0.85 M rows; the three tokens born 08-31 to 09-26 
 
 ---
 
+## 14. The best method: the ATH as a per-day column in `pulse.mint_daily` (2026-10-16 ~19:30Z, PROPOSED; supersedes §13.7's phase 2 and changes the order)
+
+Anand (10-16): "we have a daily rollup table; with it we can get GBs instead of TBs; check how issues 1-6 were solved." Evidence `evidence/07-ath/20-daily-rollup-option.txt`.
+
+**The pattern of issues 1-6 (MEASURED from the issue files):**
+- Issue 1: the card's counters = `mint_daily` lifetime sum read once, plus writer deltas; corrected per (token, day) cell with a fingerprint, not by lifetime re-reads.
+- Issue 2: a new column in `mint_daily` (`gfee_lamports`) filled by a separate view in the same trade insert (`mint_daily_gfee_mv`, no `MODIFY QUERY`, issue 4's D1 lesson); the cell rewrite made column-complete (`rollup_repair.rs` `with_gfee`).
+- Issues 4, 5: compute once, keep durably, recompute only on change. Issue 6: bound by the rows' own day, then replace reads with writer receipts.
+
+**ATH fits the same pattern exactly (MEASURED):**
+- `candles_1s_mv`: `high = max(if(ohlc_eligible, greatest(open_price, price_sol), 0.))` over `pulse.trades WHERE is_wash_dust = 0 AND ohlc_side_pool = 0`, then `isFinite(price_sol) AND price_sol > 0`. B (`B-sample.sql`): `maxIf(greatest(open_price, price_sol), ohlc_eligible AND not sentinel)` over the same filters. Same expressions, same filters.
+- Live check, 6 (token, day) pairs incl. the pool-native `DJTu7vi8…` and the 133 SOL spike day of `6Hy5Ab…`: **per-day `candles_1m` max(high) = per-day raw-trades max with B's expression, to the last digit, 6 of 6.** The raw read of those 6 days cost 5.4 M rows / 318 MiB.
+- Max is idempotent: duplicate folds (the inflated candle days) do not change it.
+
+**Design (PROPOSED):**
+1. **Column** `mint_daily.high SimpleAggregateFunction(max, Float64)`, filled by a new separate view `mint_daily_high_mv` from `pulse.trades` with the candle builder's expression (the same builder the live 1s view is pinned to). It also outputs real `min_slot`/`max_slot`, as the gfee view does, because an omitted `min` column defaults to 0.
+2. **Cell repair** gains `with_high` (the per-cell rewrite recomputes it from the deduplicated rows), so a phantom or wrong day is fixed by rewriting one cell: Decision 14 point 4 without a new table.
+3. **One-time fill:** view first, then fill (max is idempotent, overlap is harmless):
+   - cells from 2025-10-17 on: from `candles_1m` per day part (`mint`, `ts`, `high` = ~1.2 GB compressed read once);
+   - the 1,981 cells before 2025-10-17 (1,426 tokens): from `pulse.trades`, each read bounded by `mint =` and its day.
+   - Fill rows carry neutral `min_slot`/`max_slot` (or real ones from the cell) so no other column moves. Verify on a sample of (token, day) against trades, as above, before any reader switches.
+4. **Readers:**
+   - **B:** `max(high)` over the token's `mint_daily` days in [floor, now], one point read (~0.3 MB). Same answer as the raw read (per-day proof) and no 50 M-row cap, so the 1,930 `over_cap` seeds a day finally complete. B 4.10 TB → ~1-2 GB/day. The durable-stamp phase 2 (§13.7) is no longer needed.
+   - **A:** `max(high)` and first day from `mint_daily` UNION the summary, instead of `candles_1m`. Same high for every token under 365 days (per-day proof); for older ones it adds history the candles dropped (more complete, never less). Coverage input moves from "first candle" to "first stored trade" (`mint_daily` first day / `min_slot` / `first_time`), which is what "we hold its history from birth" means; the `ath_out_of_range` rate is the after-check. A 5.63 TB → ~25-30 GB/day (measured lookup 23 MiB per 100 tokens). If the issue-1 card base read carries `max(high)`, A needs no read of its own (INFERRED, check at build).
+   - **D / floor lane:** its summary read can read the same column; small either way.
+   - **C (clean peak):** needs single bars (±15-bar windows), so a daily max alone cannot answer it. Interim: 1a bound (§13.7), 2.4+1.8 → ~2.2 TB. Final: a per-day `clean_high` computed once when a day's bars are final (one day part ~1.5 M rows/day read once), with the token's last ~15 bars and a supply change re-read live (forward windows make the tail provisional). Design detail still to write; ESTIMATE ~GBs/day.
+
+**Expected (ESTIMATE, trailing 24 h base 14.3 TB/day):**
+
+| | Now | Rollup column (A, B) + 1a for C | + per-day clean high for C |
+|---|---:|---:|---:|
+| A | 5.63 | ~0.03 | ~0.03 |
+| B | 4.10 | ~0.002 | ~0.002 |
+| C | 4.20 | ~2.2 | ~0.01-0.05 |
+| D | 0.39 | ~0.39 (or ~0.03 moved to the column) | ~0.03 |
+| **Total** | **14.3 TB** | **~2.6 TB** | **~0.1 TB (GBs)** |
+| One-time | | ~1.2 GB candles + ~1-2 GB trades for 1,981 old cells | ~0.2 GB/day day-close pass |
+
+**Order (PROPOSED):** P1 column + view + repair + fill (data only, no reader change, verified by sample); P2 B on the column; P3 A on the column; P4 C via 1a now, per-day clean high next; 1b (floor backoff) independent. Decision 14's product parts (coverage label on the wire, bots wait on unknown) stay Anand's decision; they no longer gate the cost.
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
@@ -435,5 +477,6 @@ The 7 newer tokens alone cost 0.85 M rows; the three tokens born 08-31 to 09-26 
 
 ## 12. History
 
+- 2026-10-16 ~19:30Z: Anand pointed at the daily rollup. §14: per-day candle high = per-day raw-trades max with B's expression (6/6); design = `mint_daily.high` column via its own view, cell repair, one-time fill from candles (~1.2 GB); A and B to GBs, C via 1a then per-day clean high.
 - 2026-10-16 ~18:30-19:00Z: phase 0 (trailing 24 h; only 2 h on `ebd949373` exist) and U1-U6 settled read-only (§13). U1: `creates` and the anchored card time are unsafe bounds; `mint_daily` first day is safe (0 of ~399 k token-days). 1a re-proven exact with it (A, C). C's tokens are old (C falls ~50 %). U6: phase 2 cannot use the summary; durable stamp + `mint_daily` fingerprint. U2: B grows as tokens age past the 29-day horizon. K6 found (A timeouts).
 - 2026-10-16: research (read-only). The ~14 TB/day family was traced to three statements. The bounded A read was proven identical on a live subset. The floor lane's endless requeue was found in code and in counters. The repeat seeds were measured. The code map was written by a sub-agent and checked against the code.

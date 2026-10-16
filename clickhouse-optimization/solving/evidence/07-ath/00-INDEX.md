@@ -33,3 +33,4 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `19-u6-phase2.txt` | `mint_daily` and summary columns; B repeats of finished reads over 4.8 days (39.7 %, ~2.0 TB/day) |
 
 Raw intermediate token lists stayed in the session scratchpad (not needed to re-run: each file holds its query).
+| `20-daily-rollup-option.txt` | **§14:** daily tables in ClickHouse; `candles_1s_mv` and `mint_daily_gfee_mv` full SQL; per-day candle high vs raw-trades max with B's expression (6/6 equal); column sizes for the one-time fill; cells before the candle TTL (1,981) |
