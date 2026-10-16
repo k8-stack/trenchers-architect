@@ -251,7 +251,7 @@ These go to step 5 as inputs, together with the other surviving reads. Until the
 
 **P4 DECIDED by Anand 2026-10-06: GROSS.** The card's lifetime `total_volume_sol` is the gross sum of every fill, wash legs included, exactly as `mint_daily.vol_lamports`; part C switches the live PumpSwap increment to gross. `CountedTally` (wash detection) is unchanged. Original question: displayed lifetime volume, gross or wash-netted? See section 11. Today the card shows net volume between rebuilds and gross after each rebuild. Gross is exact and cheap now; net needs a new stored column and is exact only from the day it starts. Blocks part C only.
 
-**P2. Lifetime counters of tokens not seen from birth.** For a token the indexer adopted mid-life, the durable sum covers only the trades we hold. A coverage flag exists on the card (`history_complete`) and no screen reads it. Show a marker, show nothing different, or hide the counter until history is complete? This does not block any experiment above.
+**P2. Lifetime counters of tokens not seen from birth.** For a token the indexer adopted mid-life, the durable sum covers only the trades we hold. A coverage flag exists on the card (`history_complete`) and no screen reads it. Show a marker, show nothing different, or hide the counter until history is complete? This does not block any experiment above. **Decided 2026-10-16 (Anand): show a marker.** Keep the number and mark it as counted since a date, the same pattern as Global Fees Paid's `global_fees_since`.
 
 ---
 
