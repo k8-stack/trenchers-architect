@@ -382,6 +382,16 @@ Total SELECT across all work: 78.2 TB (10-05) → 37.1 TB (10-15); the rest of t
 
 Open: remove `CH_COUNTERS_RECONCILE_SWEEP_FROM` / `_SWEEP_DAYS_PER_TICK` from the prod manifest (sweep done); 10-15 was re-reconciled 6 times in 30 min with 1 to 4 changing cells (late rows landing after the 2 h seal; settled since 05:39); I1-T-CLEAN later.
 
+### 11.x I1-T-CLEAN cleanup PR (2026-10-16)
+
+| Item | State |
+|---|---|
+| PR | st#3548 into dev, branch `chore/counters-exact-cleanup` @ `f9217fd15` (merged with dev after #3534; one conflict in the staging manifest, comments only) |
+| Removed flags | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CARD_COUNTERS_EXACT`, `CH_SHADOW_VERIFY_POST_WRITE`, sweep settings (st#3536) |
+| Kept | `ST_SLOT_STATUS` (staging never Helius), gate switches (issue 3), budgets and tuning knobs, 1 % sampled shadow, `ch_bounds` stamps |
+| CI fix | run 38902164862 failed 2 tests in `board_publisher.rs` (MEASURED): they assumed the exact store off. The 4 exact gfee fields are now base `BOARD_CARD_FIELDS`; `BOARD_GFEE_FIELDS`, `board_fields_for`, `gfee_card::active` deleted. No board change in prod (store was on there) |
+| Next | task CI `counters-clean5`, Greptile 5/5, merge, promote, deploy, final prod check |
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
