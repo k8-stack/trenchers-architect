@@ -445,11 +445,20 @@ Baselines (MEASURED 10-16, `11-…`):
 **Deferred:**
 - I6-T01: the writer defect (`old_row_exists` without the mint for transfers), which needs its own issue (Anand's call).
 - I6-T02: the same receipt fits the per-mint trade walk (today a `TradeFlush` barrier plus a key read-back).
-- I6-T-CLEAN, after `done`:
-  - disarm the lane: unset `TRANSFERS_BACKFILL_FROM`/`TO` and both flags;
-  - clean the task CI (`task-ci.sh clean tre6770-receipts`);
-  - decide whether the receipt inbox stays as a general writer feature or goes with the job;
-  - checks that must pass first: I6-M01 to I6-M06.
+- **I6-T-CLEAN: make it the default and delete the old code** (rule at the top of this file). Two stages, like I1-T-CLEAN.
+  - **Stage 1, code cleanup PR** (due when I6-M01, M02, M03 and M05 pass, and M04 has run 7 days; this does NOT wait for `done`):
+    - Remove the flags `TRANSFERS_BACKFILL_RECEIPTS` and `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY`: delete the `receipts` and `capped_in_memory` config fields, their parsing, and `flag_opt_in` if nothing else uses it; arm the receipt inbox at every lane start.
+    - Delete the old paths those flags replaced (`transfers_backfill.rs` at `718b277e9`): the flags-off branch of `prove_and_persist` (the every-minute probe of the oldest unproven mints via `prove_by_probe`), and the flags-off branch of `refill_capped` (the every-minute `LIMIT 200` read of the capped table).
+    - Delete their tests: `should_keep_receipts_and_the_capped_copy_off_unless_opted_in`, and the `cfg.receipts = true` / `cfg.capped_in_memory = true` setup lines in the lane tests.
+    - Remove both env lines from `k8s/frankfurt/apps/st-indexerd.yaml` and `k8s/staging/apps/st-indexerd.yaml` (added by st#3565), plus the flag bullets in `docs/architecture/st-indexerd.md`.
+    - **KEEP (fail-safe paths, not dead code):** `probe_landed` as the 3 h fallback probe for keys with no receipt; `refill_capped_from_table` as the one-time load at boot and rewind, and as the confirm before the `done` marker; the 6 h rewind. Without these, a lost receipt could never be proven or re-walked.
+    - Pass when: Greptile 5/5, CI green; after deploy the pod env has neither flag; I6-M01 and I6-M02 still hold for 24 h.
+  - **Stage 2, after `done` (I6-M06 passes):**
+    - Disarm the window with `scripts/transfers-backfill-arm.sh` (it removes the `BEGIN/END transfers-backfill` block: `FROM`, `TO`, `SCOPE`, `CREDITS_PER_HOUR`).
+    - Run `task-ci.sh clean tre6770-receipts`, and delete the branches `feat/transfers-backfill-receipts` and `chore/transfers-backfill-receipts-flags` and the clone `~/TrenchersAI/st-wt-transfers-receipts`.
+    - The lane code and the receipt inbox stay: they are the only way to run a future window, and I6-T02 reuses the inbox.
+    - Pass when: the pod env has no `TRANSFERS_BACKFILL_*` var; `query_log` shows no `transfers_backfill` shape for 24 h.
+  - Status: WAITING (flags PR st#3565 not merged yet).
 
 ## Other issues
 

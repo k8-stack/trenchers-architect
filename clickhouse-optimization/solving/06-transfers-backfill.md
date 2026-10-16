@@ -363,6 +363,7 @@ The writer already knows the exact moment each row is committed. The job pays a 
 
 ## 11. History
 
+- 2026-10-16: I6-T-CLEAN rewritten to the program rule (`solved-todo-later.md` top): stage 1 removes both flags and deletes the old every-minute probe and capped read once the checks pass, keeping the 3 h fallback probe, the one-time capped load and the 6 h rewind as fail-safes; stage 2 after `done` disarms the window and removes the branches, clone and task CI. The earlier text only said "unset the flags", which would have switched the old read back on.
 - 2026-10-16: flags PR **st#3565** into dev (Anand asked): `TRANSFERS_BACKFILL_RECEIPTS=1` and `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1` on st-indexerd in prod (after the `transfers-backfill-arm.sh` block, so the script keeps them) and staging (inert: no `TRANSFERS_BACKFILL_FROM`, no Helius).
 - 2026-10-16 18:02Z: st#3557 merged to dev (`718b277e9`). Hosted Greptile 5/5; workspace tests green (51 min). The PR lint job was red only on issue 1's `exact_counters.rs` fmt carried from dev, fixed on dev by st#3558. Docs audit: CONTEXT.md issue 6 row and the evidence index row for `14-…` brought current.
 - 2026-10-16 ~15:45Z: Plan v2 built on `feat/transfers-backfill-receipts` (§13); local Greptile 5/5 after fixing two receipt holes; writer defect `old_row_exists` without mint recorded.
