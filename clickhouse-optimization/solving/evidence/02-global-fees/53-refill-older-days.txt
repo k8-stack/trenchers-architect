@@ -1,0 +1,65 @@
+53 · TRUNCATION REFILL, WRITE MODE ON OLDER DAYS: why yield collapses, the fix, the pass bound
+Issue 2 (TRE-6078). Refill PAUSED 2026-10-16 (TRUNCATION_REFILL=0, #3535). Read-only: prod ClickHouse via ops ch_query (partition + slot bound,
+max_bytes_to_read 2e9), Loki (ops logs_query), 2 public-RPC getTransaction calls (of 20 allowed), code at origin/main 68b8d6966.
+Labels: MEASURED / INFERRED / ESTIMATE / UNKNOWN. No code pushed.
+
+=====================================================================================================================
+1. THE REPORTED NUMBERS ARE THE LAST PASS, NOT THE YIELD
+=====================================================================================================================
+1.1 Every day was passed several times (MEASURED, Loki "truncation refill: day pass", day=20261007): 10-15 02:18, 10-15 04:20 (pod
+    6665fdc565), 10-16 02:11, 04:40, 06:42 (pod 7bc7b7775), each re-fetching the day's ~235k candidates (fetched=234,843 per full pass).
+    The ledger shows only the two newest records per day; 10-07's earlier one: `gfeerefill_partial:264979:18618014306:12017:...`
+    = the FIRST pass wrote 264,979 rows, 12,017 txs unresolved. Later passes: events_new=0 (the tails are stored now) and
+    stored_unmatched 144k-206k. The ~5.19 M getTransaction calls are these repeated full passes.
+1.2 What was actually written (MEASURED: pulse.trades venue pump.fun, ingest_time >= 2026-10-12, per partition):
+      day    rows written  of which PumpSwap   Prometheus PumpSwap lost (51 §1)   PumpSwap share recovered
+      10-09     108,590        94,836            108,972                            87 %
+      10-08     222,649       187,039            234,238                            80 %
+      10-07     265,051       231,576            273,379                            85 %
+      10-06     139,695       122,467            243,767                            50 %
+      10-05      33,355        14,412            177,869                             8 %
+      10-04      25,231         7,676            229,004                             3 %
+      10-03      28,035         4,579            212,475                             2 %
+    Correctness held: no (signature, content) group under two keys in 10-07 454,300,000..454,310,000 (MEASURED, 0 groups).
+
+=====================================================================================================================
+2. THE SYSTEMATIC REASON: THE DECODE NEEDS THE IN-RAM REGISTRY FOR EVERY PUMPSWAP FILL
+=====================================================================================================================
+2.1 Curve fills decode from the transaction alone and match exactly (MEASURED, public RPC, 10-07 uAqhLPKv..., 372oK1pP...: log and CPI
+    TradeEvents equal the stored rows in mint, user, side, sol, token; users sign, so the trader rule agrees). Those keep matching on
+    every pass (re-pass 10-16: matched 175,508 events).
+2.2 PumpSwap fills go through gap heal's `resolve_pool` (gap_heal.rs 3938): `registry.mint_for_pool(pool)` (RAM `pumpswap_pools`),
+    then `registry.snapshot_state(&mint)` (the CARD must be in RAM), plus the RAM-only pool denomination/orientation. A pool whose card
+    is not in RAM resolves to None and the fill is DROPPED, so the stored live row (and the refill's own earlier tail) has no
+    decoded partner -> `stored_unmatched` -> the whole transaction is skipped. (INFERRED from code, consistent with every measurement:)
+    - first pass on 10-13 for 10-07/10-08 (cards still in RAM a week later): 80-85 % of the PumpSwap loss recovered;
+    - 10-03..10-05 (older, cards evicted): 2-8 %;
+    - the same days re-passed 10-15/10-16 after pod restarts (registry rebuilt from the snapshot, cards of dead tokens gone):
+      PumpSwap transactions ~all unmatched, events_new 0.
+    Not the cause (checked): event_index numbering (matching is content-only), zero-leg tails (0 on these days), content duplicates (0),
+    trader rule (signers), curve SOL leg (native SOL quote).
+2.3 Remaining after the fix: foreign-quoted/multi-hop fills (#3434 placeholders, not yet deployed: no skip samples in Loki) and
+    pump.fun-curve recall (52 §1.2).
+
+=====================================================================================================================
+3. MINIMAL FIX (no duplicate possible)
+=====================================================================================================================
+3a Resolve PumpSwap fills from the TRANSACTION, not RAM: the swap instruction's own accounts already prove the pool's pair
+   (`TxPoolQuotes` / `pool_pair_from_accounts` / `multi_hop_pool_pairs`: pool, token mint, quote mint, orientation). In the refill,
+   when `resolve_pool` returns None (or the denomination is unproven), take mint, denomination and orientation from that proof; the
+   prior-price band is then not needed (orientation proven). A fill the transaction does not prove stays a never-written placeholder
+   (unresolved). Matching is unchanged (all stored rows must match by content; keys collision-checked), so a fill can only be written
+   when every stored row of its transaction is explained; the content (sol = WSOL quote leg, token = base) is the same function live
+   used (10-09: 181,473 matched). Plus #3434 (foreign placeholders).
+3b Pass bound, durable: the partial record carries `passes` and `last_pass_ms` (reason `gfeerefill_partial:<rows>:<lamports>:
+   <unresolved>:<passes>:<unix_ms>`); a day is pending only if `passes < 3` and `now - last_pass_ms >= 7 d` (read from the ledger,
+   not per process), and a running record younger than 2 h also blocks it (another process). A restart never re-passes a day.
+3c Day progress, durable (optional, saves the restart redo): the running record names the finished chunks.
+
+=====================================================================================================================
+4. ESTIMATE AFTER THE FIX (ESTIMATE)
+=====================================================================================================================
+   Yield: older days reach the 10-07/10-08 rate (80-87 % of the PumpSwap loss): +~150-200 k events/day for 10-03..10-05,
+   +~100 k for 10-06, smaller before 10-02 (PumpSwap loss 2.5-115 k/day). Remaining: PumpSwap lost 09-29T18..10-09 = 1,652,294 (51 §1), recovered so far 662,576 -> ~0.85 M more at 85 %, plus 09-18..09-29 (51: 0.15-0.4 M events, all venues).
+   Helius: one pass per day = its candidates, ~90-235 k getTransaction/day (~3-3.5 M for 09-18..10-08); a partial day at most one more
+   pass per 7 days.
