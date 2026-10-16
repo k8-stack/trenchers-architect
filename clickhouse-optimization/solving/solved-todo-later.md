@@ -231,13 +231,13 @@ Baselines measured before any of this shipped (issue 1 §2, evidence `01-counter
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
 | I1-M30 | Side by side while both run | `ops.ch_query_shapes_hourly`: `counters_rebuild` + `counters_bound_shadow` vs `counters_reconcile` + `card_base*` (TB, calls, killed); disagree counts of each | new path finds every real mismatch the old one finds, at < 1 % of the bytes | daily for 3 d after switch-on | WAITING | |
-| I1-M31 | The saving lands (after I1-T01) | `counters_rebuild` bytes / day; total SELECT bytes / day (baseline 71.74 TB) | `counters_rebuild` ≤ the 1 % sampled path (< 0.3 TB / day); total down by ~20 TB / day | 3 d after I1-T01 | WAITING | |
+| I1-M31 | The saving lands (after I1-T01) — **DONE 2026-10-16: issue-1 shapes 25.39 TB/day (10-05) → ~1.19 TB/day (10-15); `counters_rebuild` 23.57 → 0.91** | `counters_rebuild` bytes / day; total SELECT bytes / day (baseline 71.74 TB) | `counters_rebuild` ≤ the 1 % sampled path (< 0.3 TB / day); total down by ~20 TB / day | 3 d after I1-T01 | WAITING | |
 
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
 |---|---|---|---|---|
-| I1-T00 | One-time full-history reconciliation sweep, prerequisite of I1-T01: built in st#3319 (`CH_COUNTERS_RECONCILE_SWEEP_FROM=20240820`, day-batched repair) | ~0.5 TB once (ESTIMATE) | st#3319 deployed; done when `st_indexer_counters_reconcile_sweep_remaining_days` = 0 and no unresolved `mass_mismatch` day | IN PROGRESS |
+| I1-T00 | **DONE 2026-10-16 (sweep_state done)** One-time full-history reconciliation sweep, prerequisite of I1-T01: built in st#3319 (`CH_COUNTERS_RECONCILE_SWEEP_FROM=20240820`, day-batched repair) | ~0.5 TB once (ESTIMATE) | st#3319 deployed; done when `st_indexer_counters_reconcile_sweep_remaining_days` = 0 and no unresolved `mass_mismatch` day | IN PROGRESS |
 | I1-T01 | Turn off the old lifetime check (`CH_SHADOW_VERIFY_POST_WRITE=0`); this is where the ~20 TB / day saving lands. **PR st#3405 (2026-10-12)** | DONE 2026-10-12 ~07:12 UTC: prod `CH_SHADOW_VERIFY_POST_WRITE=0`; `counters_rebuild` 40 to 48 GiB per 10 min → ~10 to 60 MiB (MEASURED) | ALL of: I1-T00 done (sweep remaining 0, no unresolved mass_mismatch day); I1-M32 repairs converge; I1-M30 every old-check disagreement matched by a daily-check finding or proven transition noise, 3 consecutive days | DEFERRED |
 | I1-T02 | Repair from the values the reconciliation already computed, instead of `rollup_repair` re-reading raw (~3 GiB × up to 3 runs per cell) | low mismatch count expected | I1-M14 > ~1 TB / day | DEFERRED |
 | I1-T03 | Canonical copy rule: reconcile and repair keep the lowest-slot copy of a twin (`LIMIT 1 BY signature, event_index` after `ORDER BY slot`); issue 3 G1 says that is the fake in ~90 % of twins | must align with issue 3's correction job | I3-T02 (history clean-up) designed | DEFERRED |

@@ -1,0 +1,68 @@
+Issue 4 end-to-end check 2026-10-16T10:59:24Z, prod image 68b8d6966
+-- promql 2026-10-16T10:59:27Z: sum by (outcome) (increase(st_indexer_zero_exact_verify_total{namespace="trenchers"}[4d]))
+outcome=error 0
+outcome=ok 800.2094688998336
+outcome=unverified 0
+outcome=wrong 0
+
+-- promql 2026-10-16T10:59:28Z: max(st_indexer_zero_exact_verify_last_day{namespace="trenchers"})
+ 20261015
+
+-- promql 2026-10-16T10:59:29Z: max(time() - st_indexer_zero_exact_verify_last_run_timestamp_seconds{namespace="trenchers"})
+ 32201.69099998474
+
+-- promql 2026-10-16T10:59:29Z: max(st_indexer_zero_exact_verify_sample_size{namespace="trenchers"})
+ 200
+
+-- promql 2026-10-16T10:59:30Z: sum by (kind) (increase(st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"}[4d]))
+kind=partial 0
+kind=zero 0
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-16T10:59:31Z: max(st_indexer_zero_exact_reconcile_last_day{namespace="trenchers"})
+ 20261015
+
+-- promql 2026-10-16T10:59:31Z: max(st_indexer_zero_exact_reconcile_last_result{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-16T10:59:32Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-16T10:59:33Z: sum by (site,verdict) (increase(st_indexer_zero_exact_verdict_total{namespace="trenchers"}[24h]))
+site=cohort_birth,verdict=blocked_cutover 0
+site=cohort_birth,verdict=blocked_day 0
+site=cohort_birth,verdict=blocked_insert 0
+site=cohort_birth,verdict=blocked_reread 0
+site=cohort_birth,verdict=blocked_writer 2.00507614213198
+site=cohort_birth,verdict=card_conflict 0
+site=cohort_birth,verdict=pending 1786.886716181328
+site=cohort_birth,verdict=rows 38.04310345499234
+site=cohort_birth,verdict=zero 10.009139414141373
+site=coverage,verdict=blocked_cutover 0
+site=coverage,verdict=blocked_day 0
+site=coverage,verdict=blocked_insert 2.000116510903427
+site=coverage,verdict=blocked_reread 0
+site=coverage,verdict=blocked_writer 2.000116510903427
+site=coverage,verdict=card_conflict 81.05601085132392
+site=coverage,verdict=pending 39130.675129624964
+site=coverage,verdict=rows 199.1924138412367
+site=coverage,verdict=zero 8956.643302938768
+
+-- promql 2026-10-16T10:59:33Z: sum(increase(st_indexer_zero_exact_card_conflict_total{namespace="trenchers"}[24h]))
+ 81.05584233418351
+
+-- promql 2026-10-16T10:59:34Z: sum by (reason) (st_indexer_card_counters_parked{namespace="trenchers"})
+reason=backoff 0
+reason=disabled 0
+reason=distrusted 0
+reason=gate_closed 0
+reason=uncovered_history 0
+reason=zero_unproven 3
+
+-- promql 2026-10-16T10:59:35Z: sum by (state) (st_indexer_card_counters_cards{namespace="trenchers"})
+state=parked 3
+state=pending 0
+state=ready 419710
+
+-- promql 2026-10-16T10:59:36Z: ALERTS{alertstate="firing",alertname=~"ZeroExact.*|ClickHouseMintDailyRelayout.*"}
+

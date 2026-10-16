@@ -364,6 +364,24 @@ The useful part of the same run: 351 duplicate live fills suppressed in 4.4 h (~
 
 **I1-T01 DONE: old lifetime check OFF in production (2026-10-12 ~07:12 UTC).** #3405 merged into `dev` 06:54 UTC, promoted, `deploy-frankfurt` run 38215547124 (image `a398274d4`; st-indexerd rolled and runs `CH_SHADOW_VERIFY_POST_WRITE=0`). MEASURED `system.query_log`, shape `counters_rebuild` per 10 min: 40 to 48 GiB before the deploy (06:50 to 07:10), then 6.48 MiB, 61 MiB, 7.7 MiB (07:30 to 07:50), effectively zero apart from the 1 % sampled safety net. The deploy run is marked failed: the workflow's rollout wait for `st-ws-server` timed out (it is now 2/2 on `a398274d4`), so later pin checks did not run (`alt-fleetd`, `st-mcpd` still on `241ec2a2a`). Total-read saving to be confirmed over 24 h (I1-M31). #3404 (mass day 2026-07-06, fees-only) still open.
 
+**End-to-end check 2026-10-16 ~11:00 UTC (MEASURED, prod image `68b8d6966`, pod up 14 h):** all switches on (old check `CH_SHADOW_VERIFY_POST_WRITE=0`); sweep state **`done`** (2026-07-06 repaired by the mass lane); reconciliation this pod run: 28 days (22 clean, 6 mismatch passes on 10-15 while late rows arrived), 2,454,525 cells agree / 14 disagree, fingerprint compared on 16 days (`fp="tracked"`); repairs 13 repaired, 3 still_disagree, 5 deferred, 3 budget-refused, ledger pending 0, distrusted 0; exact cards 419,677 ready / 4 parked (`zero_unproven`), 321 duplicate live fills suppressed in 14 h; gate healthy, 10.55 M live trade rows released, 446 dropped as abandoned, 23 drops audited `confirmed_abandoned`, 0 wrong drops; slot feed connected; 1 % sampled old check 148 agree / 2 disagree / 3 error.
+
+**Cost, TB/day (`ops.ch_query_shapes_hourly`):**
+
+| Shape | 10-05 (before) | 10-15 (after) |
+|---|---:|---:|
+| `counters_rebuild` (old lifetime check) | 23.57 | 0.91 |
+| `counters_bound_shadow` | 0.25 | 0.01 |
+| `mint_daily_counters` (old rollup reads) | 1.57 | 0.07 |
+| `counters_reconcile` (new daily check) | 0 | 0.18 |
+| `rollup_repair` | 0 | 0.00 |
+| `card_base*` (exact card) | 0 | 0.02 |
+| **Issue 1 total** | **25.39** | **~1.19** |
+
+Total SELECT across all work: 78.2 TB (10-05) → 37.1 TB (10-15); the rest of that drop is other issues (e.g. `coverage_lookup` 17.8 → 0.2, issue 4 plus the #3245 coverage seed).
+
+Open: remove `CH_COUNTERS_RECONCILE_SWEEP_FROM` / `_SWEEP_DAYS_PER_TICK` from the prod manifest (sweep done); 10-15 was re-reconciled 6 times in 30 min with 1 to 4 changing cells (late rows landing after the 2 h seal; settled since 05:39); I1-T-CLEAN later.
+
 ## 12. History of this issue
 
 - 2026-10-01 to 10-05: identified in the workload map as the largest family (26.4 TB/day); first proposal in `redesign/R1-R2-counters-and-fees.md` §2.
