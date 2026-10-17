@@ -1,0 +1,84 @@
+# 10-17 after deploy f16360f82 (st-indexerd RS 09:02:34Z, lane start 09:05:30Z)
+-- promql 2026-10-17T09:36:03Z: sum by (outcome) (st_indexer_transfers_backfill_receipts_total{namespace="trenchers"})
+outcome=landed 51
+outcome=lost 0
+outcome=overflow 0
+
+-- promql 2026-10-17T09:36:03Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[30m]))
+event=capped_load 0
+event=cursor_write_failed 0
+event=late_create 0
+event=receipt_fallback_probe 0
+event=rewalk 0
+event=worklist_read 0
+event=worklist_reread 0
+
+-- promql 2026-10-17T09:36:04Z: sum(increase(st_indexer_transfers_backfill_credits_total{namespace="trenchers"}[30m]))
+ 22993.22033898305
+
+-- promql 2026-10-17T09:36:05Z: {__name__=~"st_indexer_transfers_backfill_.*",namespace="trenchers"}
+ 0
+ 0
+ 1
+ 200
+ 451057743
+ 451057743
+event=capped_load 1
+event=cursor_write_failed 0
+event=late_create 0
+event=receipt_fallback_probe 0
+event=rewalk 0
+event=worklist_read 1
+event=worklist_reread 0
+kind=pages 23610
+kind=refetch 0
+outcome=capped 62
+outcome=complete 0
+outcome=deferred 0
+outcome=failed 0
+outcome=held 0
+outcome=landed 51
+outcome=lost 0
+outcome=no_block_time 0
+outcome=ok 2361
+outcome=other 213678
+outcome=overflow 0
+outcome=plain 14917
+outcome=resumed 140
+outcome=sent 14927
+
+-- run 2026-10-17T09:36:22Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h,
+  multiIf(query LIKE '%FROM pulse.transfers WHERE mint IN%', 'landed_check', query LIKE '%transfers_backfill_capped%', 'capped_read', 'other') arm,
+  count() calls, round(sum(read_bytes)/1e9,2) gb, sum(read_rows) rows
+FROM system.query_log
+WHERE event_date >= '2026-10-17' AND event_time >= '2026-10-17 07:00:00' AND type='QueryFinish'
+  AND log_comment LIKE '%transfers_backfill%'
+GROUP BY h, arm ORDER BY h, arm
+FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌───────────────────h─┬─arm──────────┬─calls─┬─────gb─┬───────rows─┐
+1. │ 2026-10-17 07:00:00 │ capped_read  │   233 │   0.53 │    3321377 │
+2. │ 2026-10-17 07:00:00 │ landed_check │    55 │ 257.52 │ 4372454292 │
+3. │ 2026-10-17 07:00:00 │ other        │     6 │      0 │          6 │
+4. │ 2026-10-17 08:00:00 │ capped_read  │   360 │   0.84 │    5265720 │
+5. │ 2026-10-17 08:00:00 │ landed_check │    55 │ 255.46 │ 4318231548 │
+6. │ 2026-10-17 09:00:00 │ capped_read  │    34 │   0.08 │     482693 │
+7. │ 2026-10-17 09:00:00 │ landed_check │     5 │  23.24 │  392842640 │
+8. │ 2026-10-17 09:00:00 │ other        │     3 │   0.36 │    5081950 │
+   └─────────────────────┴──────────────┴───────┴────────┴────────────┘
+
+-- run 2026-10-17T09:36:28Z prod clickhouse-0 --readonly 1
+SELECT multiIf(query LIKE '%FROM pulse.transfers WHERE mint IN%', 'landed_check', query LIKE '%transfers_backfill_capped%', 'capped_read', 'other') arm,
+  min(event_time) first, max(event_time) last, count() calls, round(sum(read_bytes)/1e9,2) gb
+FROM system.query_log
+WHERE event_date = '2026-10-17' AND event_time >= '2026-10-17 09:05:30' AND type='QueryFinish'
+  AND log_comment LIKE '%transfers_backfill%'
+GROUP BY arm ORDER BY arm
+FORMAT PrettyCompactMonoBlock
+-- output:
+   ┌─arm─────────┬───────────────first─┬────────────────last─┬─calls─┬───gb─┐
+1. │ capped_read │ 2026-10-17 09:05:37 │ 2026-10-17 09:06:46 │     2 │    0 │
+2. │ other       │ 2026-10-17 09:05:30 │ 2026-10-17 09:06:46 │     3 │ 0.36 │
+   └─────────────┴─────────────────────┴─────────────────────┴───────┴──────┘
+

@@ -441,7 +441,7 @@ Baselines (MEASURED 10-16, `11-…`):
 
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
-| I6-M01 | the landed read is gone | `system.query_log`, log_comment `%transfers_backfill%`, query `%FROM pulse.transfers WHERE mint IN%`, 24 h | 0 calls, except fallback probes (each one is counted in `events_total{event="receipt_fallback_probe"}`) | 24 h after flags on | WAITING | |
+| I6-M01 | the landed read is gone (10-17 09:36Z early: 0 calls in 31 min since lane start; full 24 h due 10-18 09:05Z) | `system.query_log`, log_comment `%transfers_backfill%`, query `%FROM pulse.transfers WHERE mint IN%`, 24 h | 0 calls, except fallback probes (each one is counted in `events_total{event="receipt_fallback_probe"}`) | 24 h after flags on | WAITING | |
 | I6-M02 | receipts arrive, nothing overflows | `st_indexer_transfers_backfill_receipts_total{outcome}` | `landed` rising; `overflow` 0; `lost` ~0 (each `lost` must match a `shed_historical` or past-retention count) | 24 h | WAITING | |
 | I6-M03 | proofs still move the cursor | `unproven_mints`, capped `done = 1` rows per hour, `durable_slot` | capped closes continue at ≥ the 10-16 rate (~91/h); `unproven` does not grow without bound | 24 h | WAITING | |
 | I6-M04 | no lost row passes the cursor | `events_total{event="rewalk"}`; `receipt_fallback_probe` | rewalk 0 or explained; fallback ~0 (a steady rate means a writer path sends no receipt: find it) | 7 days | WAITING | |
