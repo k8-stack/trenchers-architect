@@ -1,0 +1,16 @@
+2026-10-17T12:35:12Z T0 baseline start
+2026-10-17T12:37:12Z T1 ClickHouse STOP (sts clickhouse -> 0)
+statefulset.apps/clickhouse scaled
+pod/clickhouse-0 condition met
+2026-10-17T12:37:19Z clickhouse-0 gone
+2026-10-17T12:40:20Z T2 restart st-indexerd during the outage (delete st-indexerd-56595d44c-x6nj5)
+pod "st-indexerd-56595d44c-x6nj5" deleted from ft-1 namespace
+pod/st-indexerd-56595d44c-x6nj5 condition met
+2026-10-17T12:40:36Z old indexer pod gone
+2026-10-17T12:43:36Z T3 ClickHouse START (sts clickhouse -> 1)
+statefulset.apps/clickhouse scaled
+pod/clickhouse-0 condition met
+2026-10-17T12:44:09Z clickhouse-0 Ready
+pod/st-indexerd-56595d44c-xp4n6 condition met
+2026-10-17T12:44:42Z st-indexerd Ready
+2026-10-17T12:54:42Z T4 end of observation
