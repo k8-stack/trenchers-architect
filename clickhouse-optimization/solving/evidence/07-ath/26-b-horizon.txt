@@ -1,0 +1,139 @@
+# Why B grows: the seed's summary horizon (trade_backfill.rs:2800 at f16360f82) and the view/backfill facts
+-- run 2026-10-17T10:33:33Z prod clickhouse-0 --readonly 1
+SELECT name, metadata_modification_time, engine FROM system.tables WHERE database='pulse' AND name IN ('mint_price_summary','mint_price_summary_mv','candles_1s','candles_1s_mv','candles_1m_mv','mint_daily_mv')
+-- output:
+   ┌─name──────────────────┬─metadata_modification_time─┬─engine───────────────┐
+1. │ candles_1m_mv         │        2026-10-17 09:05:26 │ MaterializedView     │
+2. │ candles_1s            │        2026-10-17 09:05:28 │ AggregatingMergeTree │
+3. │ candles_1s_mv         │        2026-10-17 09:05:27 │ MaterializedView     │
+4. │ mint_daily_mv         │        2026-10-17 09:05:27 │ MaterializedView     │
+5. │ mint_price_summary    │        2026-08-20 21:16:13 │ AggregatingMergeTree │
+6. │ mint_price_summary_mv │        2026-08-20 21:16:13 │ MaterializedView     │
+   └───────────────────────┴────────────────────────────┴──────────────────────┘
+
+-- run 2026-10-17T10:33:56Z prod clickhouse-0 --readonly 1
+SELECT event_time, query_kind, type, user, substring(replaceRegexpAll(query,'\\s+',' '),1,220) q, exception_code FROM system.query_log WHERE event_date = '2026-10-17' AND event_time BETWEEN '2026-10-17 09:00:00' AND '2026-10-17 09:10:00' AND query_kind NOT IN ('Select','Insert') AND type != 'QueryStart' AND (query ILIKE '%candles_1s%' OR query ILIKE '%mint_daily_mv%' OR query ILIKE '%candles_1m_mv%') ORDER BY event_time LIMIT 40
+-- output:
+    ┌──────────event_time─┬─query_kind─┬─type────────┬─user──────┬─q────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─exception_code─┐
+ 1. │ 2026-10-17 09:05:25 │ Create     │ QueryFinish │ trenchers │ CREATE TABLE IF NOT EXISTS pulse.candles_1s ( mint String, ts DateTime CODEC(DoubleDelta, ZSTD), open AggregateFunction(argMin, Float64, Tuple(UInt64, Int32)), high SimpleAggregateFunction(max, Float64), low SimpleAggreg │              0 │
+ 2. │ 2026-10-17 09:05:25 │ Create     │ QueryFinish │ trenchers │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.candles_1s_mv TO pulse.candles_1s AS SELECT mint, toStartOfInterval(block_time, INTERVAL 1 SECOND) AS ts, argMinState(price_sol, ord) AS open, max(price_sol) AS high, min(pric │              0 │
+ 3. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, argMinState(price_sol, ord) AS open, max(price_sol) AS high, min(price_sol) AS low, argMaxState(price_sol, ord) AS close, sum(v │              0 │
+ 4. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, argMinState(price_sol, ord) AS open, max(price_sol) AS high, min(price_sol) AS low, argMaxState(price_sol, ord) AS close, sum(v │              0 │
+ 5. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, argMinState(price_sol, ord) AS open, max(price_sol) AS high, min(price_sol) AS low, argMaxState(price_sol, ord) AS close, sum(v │              0 │
+ 6. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, argMinState(price_sol, ord) AS open, max(price_sol) AS high, min(price_sol) AS low, argMaxState(price_sol, ord) AS close, sum(v │              0 │
+ 7. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(price_sol, ord, NOT is_dust) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(is │              0 │
+ 8. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+ 9. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+10. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+11. │ 2026-10-17 09:05:25 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+12. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+13. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS vol_sol_off SimpleAggregateFunction(sum, Float64)                                                                                                                      │              0 │
+14. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS vol_token_off SimpleAggregateFunction(sum, Float64)                                                                                                                    │              0 │
+15. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS trades_off SimpleAggregateFunction(sum, UInt64)                                                                                                                        │              0 │
+16. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS buys_off SimpleAggregateFunction(sum, UInt64)                                                                                                                          │              0 │
+17. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS sells_off SimpleAggregateFunction(sum, UInt64)                                                                                                                         │              0 │
+18. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s ADD COLUMN IF NOT EXISTS split_trades SimpleAggregateFunction(sum, UInt64)                                                                                                                      │              0 │
+19. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+20. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if │              0 │
+21. │ 2026-10-17 09:05:26 │ Create     │ QueryFinish │ trenchers │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.candles_1m_mv TO pulse.candles_1m AS SELECT mint, bucket AS ts, argMinMergeState(open) AS open, max(high) AS high, min(low) AS low, argMaxMergeState(close) AS close, sum(vol_s │              0 │
+22. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1m_mv MODIFY QUERY SELECT mint, bucket AS ts, argMinMergeState(open) AS open, max(high) AS high, min(low) AS low, argMaxMergeState(close) AS close, sum(vol_sol) AS vol_sol, sum(vol_token) AS vol │              0 │
+23. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s MODIFY SETTING ttl_only_drop_parts = 1                                                                                                                                                          │              0 │
+24. │ 2026-10-17 09:05:26 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s MODIFY TTL ts + INTERVAL 30 DAY DELETE SETTINGS materialize_ttl_after_modify = 0                                                                                                                │              0 │
+25. │ 2026-10-17 09:05:27 │ Create     │ QueryFinish │ trenchers │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.mint_price_summary_mv TO pulse.mint_price_summary AS SELECT mint, max(high) AS ath_high, min(ts) AS first_ts, max(ts) AS last_ts FROM pulse.candles_1s GROUP BY mint            │              0 │
+26. │ 2026-10-17 09:05:27 │ Create     │ QueryFinish │ trenchers │ CREATE MATERIALIZED VIEW IF NOT EXISTS pulse.mint_daily_mv TO pulse.mint_daily AS SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime6 │              0 │
+27. │ 2026-10-17 09:05:27 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.mint_daily_mv MODIFY QUERY SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), s │              0 │
+28. │ 2026-10-17 09:05:27 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s_mv MODIFY QUERY SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible), 'AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))') AS open, max(if │              0 │
+29. │ 2026-10-17 09:05:27 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.mint_daily_mv MODIFY QUERY SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), ( │              0 │
+30. │ 2026-10-17 09:05:28 │ Alter      │ QueryFinish │ trenchers │ ALTER TABLE pulse.candles_1s MODIFY SETTING non_replicated_deduplication_window = 1000                                                                                                                                       │              0 │
+    └─────────────────────┴────────────┴─────────────┴───────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴────────────────┘
+
+-- run 2026-10-17T10:33:57Z prod clickhouse-0 --readonly 1
+SELECT uptime() up_s, now() - uptime() started
+-- output:
+   ┌──up_s─┬─────────────started─┐
+1. │ 49463 │ 2026-10-16 20:49:36 │
+   └───────┴─────────────────────┘
+
+{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0},"type":"RollingUpdate"}
+-- run 2026-10-17T10:34:14Z prod clickhouse-0 --readonly 1
+SELECT toStartOfSecond(event_time) s, count() inserts, sum(written_rows) rows, groupUniqArray(3)(substring(query, 1, 40)) q FROM system.query_log WHERE event_date='2026-10-17' AND event_time BETWEEN '2026-10-17 09:05:20' AND '2026-10-17 09:05:30' AND query_kind='Insert' AND type='QueryFinish' AND has(tables, 'pulse.trades') GROUP BY s ORDER BY s
+-- output:
+Received exception from server (version 24.8.14):
+Code: 43. DB::Exception: Received from localhost:9000. DB::Exception: Illegal type DateTime of argument for function toStartOfSecond: while executing 'FUNCTION toStartOfSecond(__table1.event_time :: 0) -> toStartOfSecond(__table1.event_time) DateTime64(3) : 5'. (ILLEGAL_TYPE_OF_ARGUMENT)
+(query: SELECT toStartOfSecond(event_time) s, count() inserts, sum(written_rows) rows, groupUniqArray(3)(substring(query, 1, 40)) q FROM system.query_log WHERE event_date='2026-10-17' AND event_time BETWEEN '2026-10-17 09:05:20' AND '2026-10-17 09:05:30' AND query_kind='Insert' AND type='QueryFinish' AND has(tables, 'pulse.trades') GROUP BY s ORDER BY s)
+command terminated with exit code 43
+-- run 2026-10-17T10:34:21Z prod clickhouse-0 --readonly 1
+SELECT event_time_microseconds t, written_rows rows, substring(query, 1, 50) q FROM system.query_log WHERE event_date='2026-10-17' AND event_time BETWEEN '2026-10-17 09:05:22' AND '2026-10-17 09:05:30' AND query_kind='Insert' AND type='QueryFinish' AND has(tables, 'pulse.trades') ORDER BY t
+-- output:
+   ┌──────────────────────────t─┬─rows─┬─q──────────────────────────────────────────────────┐
+1. │ 2026-10-17 09:05:22.436321 │   10 │ INSERT INTO trades(`block_time`,`slot`,`signature` │
+   └────────────────────────────┴──────┴────────────────────────────────────────────────────┘
+
+-- run 2026-10-17T10:34:23Z prod clickhouse-0 --readonly 1
+SELECT min(event_time_microseconds) first_alter, max(event_time_microseconds) last_alter FROM system.query_log WHERE event_date='2026-10-17' AND event_time BETWEEN '2026-10-17 09:05:00' AND '2026-10-17 09:06:00' AND type='QueryFinish' AND query LIKE 'ALTER TABLE pulse.candles_1s_mv MODIFY QUERY%'
+-- output:
+   ┌────────────────first_alter─┬─────────────────last_alter─┐
+1. │ 1970-01-01 00:00:00.000000 │ 1970-01-01 00:00:00.000000 │
+   └────────────────────────────┴────────────────────────────┘
+
+-- run 2026-10-17T10:34:32Z prod clickhouse-0 --readonly 1
+SELECT toStartOfInterval(event_time, INTERVAL 5 SECOND) w, count() inserts, sum(written_rows) rows FROM system.query_log WHERE event_date='2026-10-17' AND event_time BETWEEN '2026-10-17 09:04:30' AND '2026-10-17 09:06:30' AND query_kind='Insert' AND type='QueryFinish' AND has(tables, 'pulse.trades') GROUP BY w ORDER BY w
+-- output:
+    ┌───────────────────w─┬─inserts─┬──rows─┐
+ 1. │ 2026-10-17 09:04:30 │       1 │  3643 │
+ 2. │ 2026-10-17 09:04:35 │       1 │  3538 │
+ 3. │ 2026-10-17 09:04:40 │       1 │  4435 │
+ 4. │ 2026-10-17 09:04:45 │       1 │  6403 │
+ 5. │ 2026-10-17 09:04:50 │       1 │  3553 │
+ 6. │ 2026-10-17 09:04:55 │       1 │  3339 │
+ 7. │ 2026-10-17 09:05:00 │       1 │  3443 │
+ 8. │ 2026-10-17 09:05:05 │       1 │  3332 │
+ 9. │ 2026-10-17 09:05:10 │       1 │  2996 │
+10. │ 2026-10-17 09:05:15 │       1 │  2254 │
+11. │ 2026-10-17 09:05:20 │       1 │    10 │
+12. │ 2026-10-17 09:05:35 │       1 │ 11565 │
+13. │ 2026-10-17 09:05:40 │       1 │  3423 │
+14. │ 2026-10-17 09:05:45 │       1 │  3656 │
+15. │ 2026-10-17 09:05:50 │       2 │  3523 │
+16. │ 2026-10-17 09:05:55 │       1 │  3149 │
+17. │ 2026-10-17 09:06:00 │       2 │  3949 │
+18. │ 2026-10-17 09:06:05 │       1 │  2828 │
+19. │ 2026-10-17 09:06:10 │       1 │  4067 │
+20. │ 2026-10-17 09:06:15 │       2 │  4298 │
+21. │ 2026-10-17 09:06:20 │       1 │  3485 │
+22. │ 2026-10-17 09:06:25 │       1 │  3174 │
+    └─────────────────────┴─────────┴───────┘
+
+-- run 2026-10-17T10:50:35Z prod clickhouse-0 --readonly 1
+WITH w AS (SELECT toStartOfMinute(event_time) m, min(event_time_microseconds) a, max(event_time_microseconds) b, count() alters FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Alter' AND (positionCaseInsensitive(query, 'candles_1s_mv MODIFY QUERY') > 0 OR positionCaseInsensitive(query, 'mint_daily_mv MODIFY QUERY') > 0) GROUP BY m)
+SELECT w.m boot_minute, w.alters, w.a replay_start, w.b replay_end, (SELECT count() FROM system.query_log q WHERE q.event_date >= '2026-10-10' AND q.type = 'QueryFinish' AND q.query_kind = 'Insert' AND has(q.tables, 'pulse.trades') AND q.event_time_microseconds BETWEEN w.a AND w.b) AS trade_inserts_inside FROM w ORDER BY w.m SETTINGS allow_experimental_correlated_subqueries = 1
+-- output:
+Received exception from server (version 24.8.14):
+Code: 115. DB::Exception: Received from localhost:9000. DB::Exception: Setting allow_experimental_correlated_subqueries is neither a builtin setting nor started with the prefix 'SQL_' registered for user-defined settings. (UNKNOWN_SETTING)
+(query: WITH w AS (SELECT toStartOfMinute(event_time) m, min(event_time_microseconds) a, max(event_time_microseconds) b, count() alters FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Alter' AND (positionCaseInsensitive(query, 'candles_1s_mv MODIFY QUERY') > 0 OR positionCaseInsensitive(query, 'mint_daily_mv MODIFY QUERY') > 0) GROUP BY m)
+SELECT w.m boot_minute, w.alters, w.a replay_start, w.b replay_end, (SELECT count() FROM system.query_log q WHERE q.event_date >= '2026-10-10' AND q.type = 'QueryFinish' AND q.query_kind = 'Insert' AND has(q.tables, 'pulse.trades') AND q.event_time_microseconds BETWEEN w.a AND w.b) AS trade_inserts_inside FROM w ORDER BY w.m SETTINGS allow_experimental_correlated_subqueries = 1)
+command terminated with exit code 115
+-- run 2026-10-17T10:50:44Z prod clickhouse-0 --readonly 1
+SELECT w.m boot_minute, any(w.alters) alters, any(w.a) replay_start, any(w.b) replay_end, countIf(i.t BETWEEN w.a AND w.b) trade_inserts_inside, sumIf(i.r, i.t BETWEEN w.a AND w.b) rows_inside FROM (SELECT toStartOfMinute(event_time) m, min(event_time_microseconds) a, max(event_time_microseconds) b, count() alters FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Alter' AND (positionCaseInsensitive(query, 'candles_1s_mv MODIFY QUERY') > 0 OR positionCaseInsensitive(query, 'mint_daily_mv MODIFY QUERY') > 0) GROUP BY m) w LEFT JOIN (SELECT toStartOfMinute(event_time) m, event_time_microseconds t, written_rows r FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Insert' AND has(tables, 'pulse.trades')) i ON i.m = w.m GROUP BY w.m ORDER BY w.m
+-- output:
+
+-- run 2026-10-17T10:51:02Z prod clickhouse-0 --readonly 1
+SELECT w.m boot_minute, any(w.alters) alters, any(w.a) replay_start, any(w.b) replay_end, countIf(i.t BETWEEN w.a AND w.b) trade_inserts_inside, sumIf(i.r, i.t BETWEEN w.a AND w.b) rows_inside FROM (SELECT toStartOfMinute(event_time) m, min(event_time_microseconds) a, max(event_time_microseconds) b, count() alters FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Alter' AND (positionCaseInsensitive(query, 'candles_1s_mv') > 0 OR positionCaseInsensitive(query, 'mint_daily_mv') > 0) AND positionCaseInsensitive(query, 'MODIFY QUERY') > 0 GROUP BY m) w LEFT JOIN (SELECT toStartOfMinute(event_time) m, event_time_microseconds t, written_rows r FROM system.query_log WHERE event_date >= '2026-10-10' AND type = 'QueryFinish' AND query_kind = 'Insert' AND has(tables, 'pulse.trades')) i ON i.m = w.m GROUP BY w.m ORDER BY w.m
+-- output:
+    ┌─────────boot_minute─┬─alters─┬───────────────replay_start─┬─────────────────replay_end─┬─trade_inserts_inside─┬─rows_inside─┐
+ 1. │ 2026-10-12 07:15:00 │     15 │ 2026-10-12 07:15:41.179354 │ 2026-10-12 07:15:43.176243 │                    0 │           0 │
+ 2. │ 2026-10-12 12:21:00 │     15 │ 2026-10-12 12:21:03.139112 │ 2026-10-12 12:21:05.391750 │                    0 │           0 │
+ 3. │ 2026-10-12 13:52:00 │     15 │ 2026-10-12 13:52:23.216125 │ 2026-10-12 13:52:25.663609 │                    1 │          17 │
+ 4. │ 2026-10-13 09:06:00 │     15 │ 2026-10-13 09:06:25.019778 │ 2026-10-13 09:06:27.681097 │                    0 │           0 │
+ 5. │ 2026-10-14 18:27:00 │     15 │ 2026-10-14 18:27:21.356349 │ 2026-10-14 18:27:23.514902 │                    0 │           0 │
+ 6. │ 2026-10-15 19:03:00 │     15 │ 2026-10-15 19:03:56.844838 │ 2026-10-15 19:03:59.288529 │                    0 │           0 │
+ 7. │ 2026-10-15 20:43:00 │     15 │ 2026-10-15 20:43:12.450825 │ 2026-10-15 20:43:14.547107 │                    0 │           0 │
+ 8. │ 2026-10-16 11:44:00 │     15 │ 2026-10-16 11:44:22.103785 │ 2026-10-16 11:44:24.282976 │                    0 │           0 │
+ 9. │ 2026-10-16 16:27:00 │     15 │ 2026-10-16 16:27:39.988021 │ 2026-10-16 16:27:42.047811 │                    0 │           0 │
+10. │ 2026-10-16 18:54:00 │     15 │ 2026-10-16 18:54:10.985784 │ 2026-10-16 18:54:12.766997 │                    0 │           0 │
+11. │ 2026-10-16 19:00:00 │     15 │ 2026-10-16 19:00:55.988776 │ 2026-10-16 19:00:59.646035 │                    0 │           0 │
+12. │ 2026-10-16 20:57:00 │     15 │ 2026-10-16 20:57:47.044585 │ 2026-10-16 20:57:49.439807 │                    0 │           0 │
+13. │ 2026-10-16 21:08:00 │     15 │ 2026-10-16 21:08:16.630419 │ 2026-10-16 21:08:18.971076 │                    1 │           7 │
+14. │ 2026-10-17 09:05:00 │     15 │ 2026-10-17 09:05:25.826114 │ 2026-10-17 09:05:27.913587 │                    0 │           0 │
+    └─────────────────────┴────────┴────────────────────────────┴────────────────────────────┴──────────────────────┴─────────────┘
+

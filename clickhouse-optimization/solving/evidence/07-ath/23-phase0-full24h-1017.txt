@@ -1,0 +1,95 @@
+# Phase 0 re-measure, last full 24 h 2026-10-16 10:00Z -> 2026-10-17 10:00Z (images: 68b8d6966 to 16:24:47; ebd949373 16:24:47-20:54:31; 68b8d6966 rollback 20:54:31-09:02:34; f16360f82 from 09:02:34). ATH code identical across all three (git diff, see issue file §18).
+-- run 2026-10-17T10:29:47Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_call, round(avg(length(extractAll(query, '\'[1-9A-HJ-NP-Za-km-z]{32,44}\''))),1) lits, countIf(type='ExceptionWhileProcessing') exc, round(quantile(0.99)(query_duration_ms)) p99, substring(replaceRegexpAll(any(query),'\\s+',' '),1,50) head FROM system.query_log WHERE event_date >= '2026-10-16' AND event_time >= '2026-10-16 10:00:00' AND event_time < '2026-10-17 10:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY s, h ORDER BY GB DESC SETTINGS log_comment='shape=adhoc_issue7_p0b'
+-- output:
+    ┌─s────────────────┬────────────────────h─┬─────q─┬─────GB─┬─Mrows_call─┬──lits─┬─exc─┬───p99─┬─head───────────────────────────────────────────────┐
+ 1. │ ath_candle_floor │ 13633684539976725562 │  1468 │ 5491.1 │      69.91 │ 177.4 │ 137 │  5032 │ SELECT mint, max(h) AS max_high, min(t) AS first_t │
+ 2. │ ath_seed         │  9480174148571272535 │  3584 │ 2822.8 │      14.22 │     1 │  38 │ 16841 │ SELECT maxIf(greatest(open_price, price_sol) AS p, │
+ 3. │ ath_candle_floor │  9948451215691862526 │  2063 │  918.3 │       8.33 │   9.4 │  32 │ 10004 │ SELECT mint, max(if((supply <= 0 OR high * supply  │
+ 4. │ ath_candle_floor │ 10069850113691833875 │  4817 │  899.7 │       3.49 │     3 │   8 │   989 │ SELECT mint, max(if((supply <= 0 OR high * supply  │
+ 5. │ ath_seed         │ 10069850113691833875 │  3145 │  596.2 │       3.49 │     3 │   3 │  1933 │ SELECT mint, max(if((supply <= 0 OR high * supply  │
+ 6. │ ath_candle_floor │ 14698016714055130443 │ 15105 │  217.2 │       0.27 │   5.9 │  13 │   576 │ SELECT mint, max(ath_high) AS max_high, toInt64(to │
+ 7. │ ath_seed         │  4294519044218804057 │ 33706 │  107.7 │       0.06 │     1 │   5 │    61 │ SELECT max(ath_high) AS max_high, toUnixTimestamp( │
+ 8. │ ath_seed         │ 10370276793281573003 │   395 │   27.2 │       1.27 │     1 │   4 │  3902 │ SELECT maxIf(greatest(open_price, price_sol) AS p, │
+ 9. │ ath_seed         │ 13571959721480733786 │     2 │    3.2 │         28 │     1 │   1 │  4090 │ SELECT maxIf(greatest(open_price, price_sol) AS p, │
+10. │ ath_candle_floor │  7387069720823548152 │  1016 │      3 │       0.05 │     1 │   0 │   102 │ SELECT mint, max(ath_high) AS max_high, toInt64(to │
+    └──────────────────┴──────────────────────┴───────┴────────┴────────────┴───────┴─────┴───────┴────────────────────────────────────────────────────┘
+
+-- run 2026-10-17T10:30:02Z prod clickhouse-0 --readonly 1
+SELECT multiIf(event_time < '2026-10-16 16:24:47', '1_68b_a', event_time < '2026-10-16 20:54:31', '2_ebd', event_time < '2026-10-17 09:02:34', '3_68b_b', '4_f163') img, round(dateDiff('second', min(event_time), max(event_time))/3600,2) hrs, multiIf(normalized_query_hash=13633684539976725562,'A', normalized_query_hash IN (9480174148571272535,10370276793281573003,13571959721480733786),'B', normalized_query_hash=9948451215691862526,'C_batch', normalized_query_hash=10069850113691833875,'C_single','D') fam, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows_call, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-16' AND event_time >= '2026-10-16 10:00:00' AND event_time < '2026-10-17 10:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY img, fam ORDER BY img, fam SETTINGS log_comment='shape=adhoc_issue7_p0b'
+-- output:
+    ┌─img─────┬───hrs─┬─fam──────┬─────q─┬─────GB─┬─Mrows_call─┬─exc─┐
+ 1. │ 1_68b_a │  6.39 │ A        │   387 │ 1528.7 │      73.75 │  25 │
+ 2. │ 1_68b_a │   6.4 │ B        │  1555 │ 1213.6 │       14.2 │  13 │
+ 3. │ 1_68b_a │  6.39 │ C_batch  │   830 │  362.9 │       8.17 │   2 │
+ 4. │ 1_68b_a │   6.4 │ C_single │  2514 │  472.7 │        3.5 │   1 │
+ 5. │ 1_68b_a │  6.41 │ D        │ 12025 │   93.3 │       0.14 │   0 │
+ 6. │ 2_ebd   │  4.48 │ A        │   291 │ 1086.2 │      69.74 │  58 │
+ 7. │ 2_ebd   │  4.49 │ B        │   684 │  493.5 │      12.92 │  18 │
+ 8. │ 2_ebd   │  4.49 │ C_batch  │   457 │  234.4 │        9.6 │  18 │
+ 9. │ 2_ebd   │  4.49 │ C_single │  1549 │  290.5 │       3.48 │   9 │
+10. │ 2_ebd   │   4.5 │ D        │ 11014 │     81 │       0.14 │  18 │
+11. │ 3_68b_b │ 12.12 │ A        │   730 │ 2670.4 │      68.41 │  48 │
+12. │ 3_68b_b │ 12.12 │ B        │  1624 │ 1077.5 │      11.94 │  11 │
+13. │ 3_68b_b │ 12.09 │ C_batch  │   731 │  304.5 │        7.8 │  12 │
+14. │ 3_68b_b │ 12.12 │ C_single │  3578 │  672.5 │       3.49 │   1 │
+15. │ 3_68b_b │ 12.13 │ D        │ 23843 │  142.6 │       0.11 │   0 │
+16. │ 4_f163  │  0.95 │ A        │    60 │  205.9 │      64.21 │   6 │
+17. │ 4_f163  │  0.94 │ B        │   118 │   68.5 │      10.42 │   1 │
+18. │ 4_f163  │  0.92 │ C_batch  │    45 │   16.6 │        6.9 │   0 │
+19. │ 4_f163  │  0.95 │ C_single │   321 │   60.2 │       3.49 │   0 │
+20. │ 4_f163  │  0.96 │ D        │  2945 │   10.9 │       0.07 │   0 │
+    └─────────┴───────┴──────────┴───────┴────────┴────────────┴─────┘
+
+-- run 2026-10-17T10:30:04Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, countIf(normalized_query_hash IN (9480174148571272535,10370276793281573003,13571959721480733786)) B_calls, round(sumIf(read_bytes, normalized_query_hash IN (9480174148571272535,10370276793281573003,13571959721480733786))/1e9) B_GB, countIf(normalized_query_hash=13633684539976725562) A_calls, round(sumIf(read_bytes, normalized_query_hash=13633684539976725562)/1e9) A_GB, round(sumIf(read_bytes, normalized_query_hash IN (9948451215691862526,10069850113691833875))/1e9) C_GB FROM system.query_log PREWHERE normalized_query_hash IN (9480174148571272535,10370276793281573003,13571959721480733786,13633684539976725562,9948451215691862526,10069850113691833875) WHERE event_date >= '2026-10-16' AND event_time >= '2026-10-16 10:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query GROUP BY h ORDER BY h SETTINGS log_comment='shape=adhoc_issue7_p0b'
+-- output:
+    ┌───────────────────h─┬─B_calls─┬─B_GB─┬─A_calls─┬─A_GB─┬─C_GB─┐
+ 1. │ 2026-10-16 10:00:00 │     263 │  208 │      60 │  216 │  148 │
+ 2. │ 2026-10-16 11:00:00 │     203 │  153 │      63 │  233 │  123 │
+ 3. │ 2026-10-16 12:00:00 │     121 │  102 │      60 │  237 │   89 │
+ 4. │ 2026-10-16 13:00:00 │     239 │  190 │      57 │  231 │  119 │
+ 5. │ 2026-10-16 14:00:00 │     296 │  222 │      63 │  258 │  142 │
+ 6. │ 2026-10-16 15:00:00 │     360 │  280 │      59 │  250 │  161 │
+ 7. │ 2026-10-16 16:00:00 │     172 │  137 │      64 │  244 │  134 │
+ 8. │ 2026-10-16 17:00:00 │     176 │  130 │      59 │  242 │  108 │
+ 9. │ 2026-10-16 18:00:00 │     189 │  134 │      68 │  241 │  102 │
+10. │ 2026-10-16 19:00:00 │      89 │   58 │      66 │  245 │  108 │
+11. │ 2026-10-16 20:00:00 │     137 │   97 │      68 │  233 │  140 │
+12. │ 2026-10-16 21:00:00 │     188 │  134 │      79 │  251 │  145 │
+13. │ 2026-10-16 22:00:00 │     146 │  100 │      58 │  218 │  106 │
+14. │ 2026-10-16 23:00:00 │     133 │  104 │      58 │  233 │  103 │
+15. │ 2026-10-17 00:00:00 │     119 │   87 │      58 │  215 │   77 │
+16. │ 2026-10-17 01:00:00 │     139 │  106 │      58 │  229 │   88 │
+17. │ 2026-10-17 02:00:00 │     140 │   80 │      58 │  230 │   64 │
+18. │ 2026-10-17 03:00:00 │     137 │   83 │      58 │  219 │   75 │
+19. │ 2026-10-17 04:00:00 │     124 │   82 │      58 │  209 │   60 │
+20. │ 2026-10-17 05:00:00 │     126 │   73 │      60 │  217 │   60 │
+21. │ 2026-10-17 06:00:00 │     130 │   95 │      58 │  209 │   65 │
+22. │ 2026-10-17 07:00:00 │     141 │   72 │      57 │  203 │   62 │
+23. │ 2026-10-17 08:00:00 │      91 │   53 │      59 │  214 │   56 │
+24. │ 2026-10-17 09:00:00 │     122 │   71 │      62 │  213 │   80 │
+25. │ 2026-10-17 10:00:00 │      53 │   32 │      35 │  113 │   28 │
+    └─────────────────────┴─────────┴──────┴─────────┴──────┴──────┘
+
+-- run 2026-10-17T10:30:12Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, exception_code code, count() n, round(avg(length(extractAll(query, '\'[1-9A-HJ-NP-Za-km-z]{32,44}\''))),1) avg_lits, round(avg(read_rows)/1e6,1) Mrows, round(sum(read_bytes)/1e9,1) GB, any(substring(exception,1,70)) ex FROM system.query_log WHERE event_date >= '2026-10-16' AND event_time >= '2026-10-16 10:00:00' AND event_time < '2026-10-17 10:00:00' AND type = 'ExceptionWhileProcessing' AND is_initial_query AND log_comment LIKE '%ath_%' GROUP BY h, code ORDER BY n DESC SETTINGS log_comment='shape=adhoc_issue7_p0b'
+-- output:
+    ┌────────────────────h─┬─code─┬───n─┬─avg_lits─┬─Mrows─┬────GB─┬─ex─────────────────────────────────────────────────────────────────────┐
+ 1. │ 13633684539976725562 │  159 │ 126 │    359.3 │  43.4 │ 294.3 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 8.556062506 second │
+ 2. │  9480174148571272535 │  307 │  35 │        1 │  31.4 │  75.2 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, ma │
+ 3. │  9948451215691862526 │  159 │  28 │     95.4 │  25.3 │  37.7 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.108343583 secon │
+ 4. │ 14698016714055130443 │  241 │  11 │     47.2 │   0.3 │   0.2 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+ 5. │ 13633684539976725562 │  241 │  10 │    180.2 │  22.9 │  12.2 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+ 6. │ 10069850113691833875 │  241 │   7 │        3 │   1.3 │   0.5 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+ 7. │  4294519044218804057 │  241 │   5 │        1 │   0.1 │     0 │ Code: 241. DB::Exception: Memory limit (total) exceeded: would use 23. │
+ 8. │ 10069850113691833875 │  159 │   4 │        3 │   1.1 │   0.2 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.055915498 secon │
+ 9. │  9948451215691862526 │  241 │   4 │      7.5 │   1.3 │   0.3 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+10. │  9480174148571272535 │  241 │   3 │        1 │  13.1 │   2.3 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+11. │ 10370276793281573003 │  241 │   3 │        1 │   0.2 │   0.1 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use  │
+12. │ 14698016714055130443 │  159 │   2 │      174 │   1.5 │   0.2 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.989001335 secon │
+13. │ 10370276793281573003 │  307 │   1 │        1 │  32.6 │   2.1 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, ma │
+14. │ 13571959721480733786 │  307 │   1 │        1 │  36.3 │   2.1 │ Code: 307. DB::Exception: Limit for rows or bytes to read exceeded, ma │
+15. │ 13633684539976725562 │  394 │   1 │      150 │    16 │   0.8 │ Code: 394. DB::Exception: Query was cancelled. (QUERY_WAS_CANCELLED) ( │
+    └──────────────────────┴──────┴─────┴──────────┴───────┴───────┴────────────────────────────────────────────────────────────────────────┘
+

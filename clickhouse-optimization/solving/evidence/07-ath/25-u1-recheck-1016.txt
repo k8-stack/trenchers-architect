@@ -1,0 +1,121 @@
+# U1 re-check on a new full day (2026-10-16), one source per probe, guarded 20 M rows / 2 GB
+-- run 2026-10-17T10:31:10Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'mint_daily' src, '2026-10-16' d, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND fd > toDate(mts)) cand_day_before_fd, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toDateTime(fd, 'UTC')) - 86400) before_fd_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(day) fd, 1 has FROM pulse.mint_daily WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │     9 │ 8025221 │  7843 │
+2. │ pulse    │ candles_1m │     6 │ 1357042 │   170 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:11Z prod clickhouse-0 --readonly 1
+SELECT 'mint_daily' src, '2026-10-16' d, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND fd > toDate(mts)) cand_day_before_fd, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toDateTime(fd, 'UTC')) - 86400) before_fd_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(day) fd, 1 has FROM pulse.mint_daily WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src────────┬─d──────────┬─mints─┬─no_row─┬─cand_day_before_fd─┬─before_fd_minus_1d─┐
+1. │ mint_daily │ 2026-10-16 │ 83440 │      0 │                  0 │                  0 │
+   └────────────┴────────────┴───────┴────────┴────────────────────┴────────────────────┘
+
+-- run 2026-10-17T10:31:24Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'creates' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) before_minus_1d, countIf(has = 1 AND mts < cbt) before_any FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(block_time) cbt, 1 has FROM pulse.creates WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates    │    14 │ 5083858 │   630 │
+2. │ pulse    │ candles_1m │     6 │ 1357042 │   170 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:25Z prod clickhouse-0 --readonly 1
+SELECT 'creates' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) before_minus_1d, countIf(has = 1 AND mts < cbt) before_any FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(block_time) cbt, 1 has FROM pulse.creates WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src─────┬─mints─┬─no_row─┬─before_minus_1d─┬─before_any─┐
+1. │ creates │ 83440 │   9115 │               0 │      42900 │
+   └─────────┴───────┴────────┴─────────────────┴────────────┘
+
+-- run 2026-10-17T10:31:28Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'card_anchored' src, count() mints, countIf(has = 1 AND anch = 1) anchored, countIf(has = 1 AND anch = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(created) - 86400) before_minus_1d, countIf(has = 1 AND anch = 1 AND mts < created) before_any FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, argMax(created_at, ver) created, argMax(creation_anchored, ver) anch, 1 has FROM pulse.token_card WHERE chain = 'solana' AND mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ token_card │     9 │ 3223989 │  3169 │
+2. │ pulse    │ candles_1m │     6 │ 1357042 │   170 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:29Z prod clickhouse-0 --readonly 1
+SELECT 'card_anchored' src, count() mints, countIf(has = 1 AND anch = 1) anchored, countIf(has = 1 AND anch = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(created) - 86400) before_minus_1d, countIf(has = 1 AND anch = 1 AND mts < created) before_any FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, argMax(created_at, ver) created, argMax(creation_anchored, ver) anch, 1 has FROM pulse.token_card WHERE chain = 'solana' AND mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src───────────┬─mints─┬─anchored─┬─before_minus_1d─┬─before_any─┐
+1. │ card_anchored │ 83440 │    82627 │               0 │      42982 │
+   └───────────────┴───────┴──────────┴─────────────────┴────────────┘
+
+-- run 2026-10-17T10:31:31Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'summary_first_ts' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toDate(fts) > toDate(mts)) cand_day_before_fts_day, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toStartOfDay(fts)) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(first_ts) fts, 1 has FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_price_summary │     9 │ 3302906 │   409 │
+2. │ pulse    │ candles_1m         │     6 │ 1357042 │   170 │
+   └──────────┴────────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:33Z prod clickhouse-0 --readonly 1
+SELECT 'summary_first_ts' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toDate(fts) > toDate(mts)) cand_day_before_fts_day, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toStartOfDay(fts)) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(first_ts) fts, 1 has FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-16', 'UTC') AND ts < toDateTime('2026-10-17', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src──────────────┬─mints─┬─no_row─┬─cand_day_before_fts_day─┬─before_minus_1d─┐
+1. │ summary_first_ts │ 83440 │      0 │                       0 │               0 │
+   └──────────────────┴───────┴────────┴─────────────────────────┴─────────────────┘
+
+-- run 2026-10-17T10:31:49Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'mint_daily 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND fd > toDate(mts)) cand_day_before_fd, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toDateTime(fd, 'UTC')) - 86400) before_fd_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(day) fd, 1 has FROM pulse.mint_daily WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │     7 │ 8022993 │  7839 │
+2. │ pulse    │ candles_1m │     7 │  894743 │   111 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:51Z prod clickhouse-0 --readonly 1
+SELECT 'mint_daily 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND fd > toDate(mts)) cand_day_before_fd, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toDateTime(fd, 'UTC')) - 86400) before_fd_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(day) fd, 1 has FROM pulse.mint_daily WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src───────────────────┬─mints─┬─no_row─┬─cand_day_before_fd─┬─before_fd_minus_1d─┐
+1. │ mint_daily 2026-09-01 │ 69232 │      0 │                  0 │                  0 │
+   └───────────────────────┴───────┴────────┴────────────────────┴────────────────────┘
+
+-- run 2026-10-17T10:31:53Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'summary_first_ts 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toStartOfDay(fts)) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(first_ts) fts, 1 has FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_price_summary │     9 │ 3303162 │   409 │
+2. │ pulse    │ candles_1m         │     7 │  894743 │   111 │
+   └──────────┴────────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:54Z prod clickhouse-0 --readonly 1
+SELECT 'summary_first_ts 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(toStartOfDay(fts)) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(first_ts) fts, 1 has FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src─────────────────────────┬─mints─┬─no_row─┬─before_minus_1d─┐
+1. │ summary_first_ts 2026-09-01 │ 69232 │      0 │               0 │
+   └─────────────────────────────┴───────┴────────┴─────────────────┘
+
+-- run 2026-10-17T10:31:56Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'creates 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) before_minus_1d, groupArrayIf(3)(c.mint, has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) ex FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(block_time) cbt, 1 has FROM pulse.creates WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates    │    15 │ 5083874 │   631 │
+2. │ pulse    │ candles_1m │     7 │  894743 │   111 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:31:58Z prod clickhouse-0 --readonly 1
+SELECT 'creates 2026-09-01' src, count() mints, countIf(has = 0) no_row, countIf(has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) before_minus_1d, groupArrayIf(3)(c.mint, has = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(cbt) - 86400) ex FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, min(block_time) cbt, 1 has FROM pulse.creates WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src────────────────┬─mints─┬─no_row─┬─before_minus_1d─┬─ex─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ creates 2026-09-01 │ 69232 │  12603 │               7 │ ['AtNfXEt9vSZtHovxVYKXrfFwATfddmeMvApugZzcdWiQ','3qvfFEa3mA7WWARTrkt5Y1GJYu7kK2ksD21QKRwomquw','GtDZKAqvMZMnti46ZewMiXCa4oXF4bZxwQPoKzXPFxZn'] │
+   └────────────────────┴───────┴────────┴─────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-17T10:32:00Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 'card_anchored 2026-09-01' src, count() mints, countIf(has = 1 AND anch = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(created) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, argMax(created_at, ver) created, argMax(creation_anchored, ver) anch, 1 has FROM pulse.token_card WHERE chain = 'solana' AND mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ token_card │     8 │ 3224022 │  3168 │
+2. │ pulse    │ candles_1m │     7 │  894743 │   111 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T10:32:02Z prod clickhouse-0 --readonly 1
+SELECT 'card_anchored 2026-09-01' src, count() mints, countIf(has = 1 AND anch = 1 AND toUnixTimestamp(mts) < toUnixTimestamp(created) - 86400) before_minus_1d FROM (SELECT mint, min(ts) mts FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC') GROUP BY mint) c LEFT JOIN (SELECT mint, argMax(created_at, ver) created, argMax(creation_anchored, ver) anch, 1 has FROM pulse.token_card WHERE chain = 'solana' AND mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01', 'UTC') AND ts < toDateTime('2026-09-02', 'UTC')) GROUP BY mint) s ON s.mint = c.mint SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_u1b'
+-- output:
+   ┌─src──────────────────────┬─mints─┬─before_minus_1d─┐
+1. │ card_anchored 2026-09-01 │ 69232 │               9 │
+   └──────────────────────────┴───────┴─────────────────┘
+

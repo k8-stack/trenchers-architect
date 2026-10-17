@@ -1,0 +1,86 @@
+# Prometheus outcomes, 24 h ending 2026-10-17T10:00:00Z (namespace=trenchers)
+-- promql 2026-10-17T10:30:25Z at 2026-10-17T10:00:00Z: sum by (path,reason) (increase(st_indexer_ath_peak_refused_total{namespace="trenchers"}[24h]))
+path=candle_floor,reason=no_clean_bars 0
+path=candle_floor,reason=read_failed 998.6143631517982
+path=candle_floor,reason=unsupported 31.03150201742428
+path=history_seed,reason=no_clean_bars 7.050717720047883
+path=history_seed,reason=read_failed 11.107706895031638
+path=history_seed,reason=unsupported 645.6089410786741
+
+-- promql 2026-10-17T10:30:25Z at 2026-10-17T10:00:00Z: sum by (outcome) (increase(st_indexer_ath_seed_total{namespace="trenchers"}[24h]))
+outcome=budget_skipped 0
+outcome=covered 22707.293300271922
+outcome=deferred 5587.308002137624
+outcome=error 14.201598531369434
+outcome=miss 368.3100928302346
+outcome=over_cap 1371.255070251351
+outcome=skipped_reset 0
+outcome=skipped_seeded 962.6899709434648
+outcome=uncovered 3675.2317486934066
+
+-- promql 2026-10-17T10:30:26Z at 2026-10-17T10:00:00Z: sum by (result) (increase(st_indexer_ath_raw_read_total{namespace="trenchers"}[24h]))
+result=error 18.12184910035642
+result=ok 3942.3861909151424
+result=over_cap 97.23540003951175
+
+-- promql 2026-10-17T10:30:27Z at 2026-10-17T10:00:00Z: sum by (outcome) (increase(st_indexer_data_quality_ath_lane_total{namespace="trenchers"}[24h]))
+outcome=error 38.270038503071994
+outcome=no_client 0
+outcome=ok 1330.2437296291312
+outcome=skipped_empty 16.13066677003168
+outcome=timeout 0
+
+-- promql 2026-10-17T10:30:27Z at 2026-10-17T10:00:00Z: sum by (lane,outcome) (increase(st_indexer_history_rebuild_total{namespace="trenchers"}[24h]))
+lane=trade_backfill,outcome=deadline 96.16151460735126
+lane=trade_backfill,outcome=done 34844.09113970675
+lane=trade_backfill,outcome=failed 305.1174465062957
+
+-- promql 2026-10-17T10:30:28Z at 2026-10-17T10:00:00Z: sum by (gap,source) (increase(st_indexer_ath_provisional_peak_ignored_total{namespace="trenchers"}[24h]))
+gap=over_10x,source=history_seed 0
+gap=over_10x,source=live_fill 428.77371742493807
+gap=unpriced,source=history_seed 0
+gap=unpriced,source=live_fill 0
+gap=within_10x,source=history_seed 85.12686394237237
+gap=within_10x,source=live_fill 55676.561932601086
+
+-- promql 2026-10-17T10:30:28Z at 2026-10-17T10:00:00Z: sum (increase(st_indexer_live_retract_ath_lowered_total{namespace="trenchers"}[24h]))
+ 55.03735761453713
+
+-- promql 2026-10-17T10:30:29Z at 2026-10-17T10:00:00Z: sum by (outcome) (increase(ath_auto_repair_total{namespace="trenchers"}[24h]))
+outcome=disabled 5.068708214050007
+outcome=no_hydrate 0
+outcome=no_rpc 0
+outcome=preflight_failed 0
+outcome=refused_ceiling 0
+outcome=sweep_failed 0
+outcome=swept 0
+outcome=task_died 0
+
+-- st-indexerd pod start times seen in 8d window (one line per pod)
+st-indexerd-66cc676fc9-9x8zk 2026-10-09T08:00:16Z
+st-indexerd-b7b544946-m4zwp 2026-10-09T15:06:52Z
+st-indexerd-c95dff66b-m26zr 2026-10-10T04:11:16Z
+st-indexerd-66bcccd86-kdsqn 2026-10-10T07:15:37Z
+st-indexerd-5f97bdb44-vdhns 2026-10-10T10:59:11Z
+st-indexerd-5dccc5b485-p8g9c 2026-10-10T13:43:39Z
+st-indexerd-5654677f5-2mndg 2026-10-10T21:43:45Z
+st-indexerd-596c6b447f-vpr84 2026-10-11T06:00:50Z
+st-indexerd-75d78677df-7lpk7 2026-10-11T14:21:57Z
+st-indexerd-d4bb6cccc-xr9r4 2026-10-12T07:12:44Z
+st-indexerd-648c97d55d-wtnw7 2026-10-12T12:18:24Z
+st-indexerd-6bf8fc8d4f-kzq6l 2026-10-12T13:49:23Z
+st-indexerd-56f7d4495-7nszm 2026-10-13T09:03:55Z
+st-indexerd-6665fdc565-zpszd 2026-10-14T18:24:40Z
+st-indexerd-766c9f86c9-4dss8 2026-10-15T19:01:06Z
+st-indexerd-7bc7b7775-jc4ks 2026-10-15T20:40:24Z
+st-indexerd-89f7c5cd6-zp5hp 2026-10-16T11:41:41Z
+st-indexerd-75b8466cd8-pgw4q 2026-10-16T16:24:47Z
+st-indexerd-55b5dd9cdd-jfh6n 2026-10-16T18:51:29Z
+st-indexerd-75b8466cd8-72fj4 2026-10-16T18:55:21Z
+st-indexerd-6b446bfdb8-4bgn2 2026-10-16T20:54:32Z
+st-indexerd-5597b44488-74nqg 2026-10-16T21:04:49Z
+st-indexerd-54fdff895b-l5rkb 2026-10-17T09:02:34Z
+-- container restarts per pod (max over 8d, nonzero only)
+st-indexerd-75b8466cd8-72fj4 restarts=2
+st-indexerd-75d78677df-7lpk7 restarts=1
+(port-forward stopped)

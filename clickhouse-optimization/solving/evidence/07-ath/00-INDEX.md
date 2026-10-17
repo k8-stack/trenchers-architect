@@ -35,3 +35,14 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 Raw intermediate token lists stayed in the session scratchpad (not needed to re-run: each file holds its query).
 | `20-daily-rollup-option.txt` | **§14:** daily tables in ClickHouse; `candles_1s_mv` and `mint_daily_gfee_mv` full SQL; per-day candle high vs raw-trades max with B's expression (6/6 equal); column sizes for the one-time fill; cells before the candle TTL (1,981) |
 | `22-c-prune-property.txt` | §17: per (token, day) candle max vs column-rule max, six days, 89 token-days: 86 equal, 2 below, 1 above (stale dust-rule candle) |
+
+**Full 24 h phase 0, U1 re-check, 1a on real batches, 2026-10-17 ~10:30-10:55Z** (issue file §18):
+
+| File | What it shows |
+|---|---|
+| `23-phase0-full24h-1017.txt` | cost per statement 10-16 10:00Z → 10-17 10:00Z; split by image window; hourly; exceptions per code |
+| `24-phase0-prom-1017.txt` | outcome counters 24 h; every st-indexerd pod start since 10-09 and container restarts |
+| `25-u1-recheck-1016.txt` | U1 on 10-16 and 09-01, one source per probe: mint_daily / summary 0; creates 7; anchored card 9 |
+| `26-b-horizon.txt` | view metadata times; the boot DDL replay at 09:05Z; trade inserts inside each boot's replay since 10-12 (2 of 14) |
+| `27-1a-index-estimate.txt` | 1a on real A / C batches by index estimate, calibrated by real reads on one 90-token A batch (hashes equal) |
+| `est1a.py`, `est1a24.py`, `real1a.py`, `real1a2.py` | the scripts behind 27 (run with `python3 -I`) |
