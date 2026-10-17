@@ -1,0 +1,16 @@
+2026-10-17T13:20:41Z T0 baseline start
+2026-10-17T13:22:41Z T1 ClickHouse STOP (sts clickhouse -> 0)
+statefulset.apps/clickhouse scaled
+pod/clickhouse-0 condition met
+2026-10-17T13:22:48Z clickhouse-0 gone
+2026-10-17T13:25:49Z T2 CRASH st-indexerd during the outage (SIGKILL, no grace) (delete st-indexerd-7f4576744-hxqsp)
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "st-indexerd-7f4576744-hxqsp" force deleted from ft-1 namespace
+2026-10-17T13:25:51Z old indexer pod gone
+2026-10-17T13:28:51Z T3 ClickHouse START (sts clickhouse -> 1)
+statefulset.apps/clickhouse scaled
+pod/clickhouse-0 condition met
+2026-10-17T13:29:23Z clickhouse-0 Ready
+pod/st-indexerd-7f4576744-w4gdb condition met
+2026-10-17T13:29:41Z st-indexerd Ready
+2026-10-17T13:39:41Z T4 end of observation
