@@ -1,7 +1,7 @@
 # Issue 7 · All-time-high (ATH) lookups re-read a token's whole year of candles and trades
 **Linear:** [TRE-7079](https://linear.app/trenchersai/issue/TRE-7079) (related: TRE-6074 issue 1, TRE-6086 issue 3, TRE-6770 issue 6; product question = Decision 14)
 
-**Status:** BUILDING since 2026-10-16 ~20:00Z (§15, Anand's go end to end). RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** 2026-10-17: ALL ATH PRs CLOSED by Anand (st#3571, #3572, #3573, #3574, #3581; branches kept). Next step undecided; proposal: measure rows per token (today / first-day bound / mint_daily column / candle re-layout) on real tokens before any new build. Earlier: BUILDING from 2026-10-16 ~20:00Z (§15). RESEARCH DONE 2026-10-16 (read-only); **phase 0 run and U1-U6 settled 2026-10-16 ~18:30-19:00Z (§13, read-only)**. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
 **§14 (10-16 ~19:30Z) is the recommended method: ATH as a per-day `high` column in `pulse.mint_daily` (issue 1/2 pattern); A and B fall to GBs; it replaces §13.7's phase 2.** **§13 corrects three things below:** (1) the 1a bound source is `pulse.mint_daily` first day, NOT `creates.block_time` or the card's anchored `created_at` (both measured unsafe); (2) C's tokens are mostly old, so C falls to ~50 %, not ~10 %; (3) phase 2 cannot use `mint_price_summary` (U6), it needs a durable stamp with a `mint_daily` fingerprint. Where §5-§9 disagree with §13, §13 wins.
 **Owner:** Anand · **Opened:** 2026-10-16
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/07-ath/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
@@ -541,6 +541,7 @@ The ABOVE case: `F2gQ74kYLGRWUM6gWpkah3u98NECyW4zeFN16HNspump`, 10-05 03:31, one
 
 ## 12. History
 
+- 2026-10-17: Anand closed every ATH PR (#3571-#3574, #3581); branches kept. Savings figures in §13-§16 are ESTIMATES (proxy model), not measurements; the candle re-layout idea for C is untested.
 - 2026-10-16 ~20:00Z: build started (§15): agents DATA (column, fold, readers) and FLOOR (1a, 1b).
 - 2026-10-16 ~19:30Z: Anand pointed at the daily rollup. §14: per-day candle high = per-day raw-trades max with B's expression (6/6); design = `mint_daily.high` column via its own view, cell repair, one-time fill from candles (~1.2 GB); A and B to GBs, C via 1a then per-day clean high.
 - 2026-10-16 ~18:30-19:00Z: phase 0 (trailing 24 h; only 2 h on `ebd949373` exist) and U1-U6 settled read-only (§13). U1: `creates` and the anchored card time are unsafe bounds; `mint_daily` first day is safe (0 of ~399 k token-days). 1a re-proven exact with it (A, C). C's tokens are old (C falls ~50 %). U6: phase 2 cannot use the summary; durable stamp + `mint_daily` fingerprint. U2: B grows as tokens age past the 29-day horizon. K6 found (A timeouts).
