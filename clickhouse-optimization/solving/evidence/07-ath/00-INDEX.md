@@ -34,3 +34,4 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 
 Raw intermediate token lists stayed in the session scratchpad (not needed to re-run: each file holds its query).
 | `20-daily-rollup-option.txt` | **§14:** daily tables in ClickHouse; `candles_1s_mv` and `mint_daily_gfee_mv` full SQL; per-day candle high vs raw-trades max with B's expression (6/6 equal); column sizes for the one-time fill; cells before the candle TTL (1,981) |
+| `22-c-prune-property.txt` | §17: per (token, day) candle max vs column-rule max, six days, 89 token-days: 86 equal, 2 below, 1 above (stale dust-rule candle) |

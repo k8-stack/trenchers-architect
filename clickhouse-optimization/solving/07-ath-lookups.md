@@ -502,6 +502,29 @@ What C must return (MEASURED, `ath_clean_peak.rs:106-186` at `ebd949373`): per t
 
 ---
 
+## 17. Live check of the day-pruning property (2026-10-17, MEASURED, `evidence/07-ath/22-c-prune-property.txt`)
+
+Pruning (#3581) and A's switch (#3574) assume every candle bar of a day is ≤ that day's `mint_daily.high` (the current raw-seed rule). Test: per (token, day), the max kept 1m bar vs the raw-trades max with the column's expression, 15 hash-chosen tokens a day, six days:
+
+| Day | Token-days | Equal | Candle BELOW column | Candle ABOVE column |
+|---|---:|---:|---:|---:|
+| 09-20 | 14 | 14 | 0 | 0 |
+| 09-28 | 15 | 13 | 2 (relative diff ~1e-5, price-formula drift) | 0 |
+| 10-02 | 15 | 15 | 0 | 0 |
+| 10-05 | 15 | 14 | 0 | **1** |
+| 10-10 | 15 | 15 | 0 | 0 |
+| 10-14 | 15 | 15 | 0 | 0 |
+
+The ABOVE case: `F2gQ74kYLGRWUM6gWpkah3u98NECyW4zeFN16HNspump`, 10-05 03:31, one `pumpswap_sell`; its candle (high 1.94e-11, 1 trade) was folded when the row counted as eligible; today's rule calls it dust. The candle day was never rebuilt under the newer formula.
+
+**What it means:**
+- **B (#3574): unaffected.** The column IS B's rule, so B's answer is identical by construction.
+- **C pruning (#3581): not provably equal to today's C** on days whose candles were folded under an older formula: an unread day can hold a bar above its `high` (~1 in 89 token-days in this sample, usually tiny prices; a dust print can also be a spike). #3581's guard only catches it on days it reads.
+- **A on the column (#3574):** where a card's ATH came from such a stale bar, the column (current rule) is lower, so the check can newly flag `ath_out_of_range` (the card shows a peak the current rule rejects). That is the check working, but it is a change in verdicts and must be measured before `ATH_DAILY_HIGH_READ`.
+- Below-column drift (2/89) is harmless for pruning and only raises A's verified high (fewer flags).
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
