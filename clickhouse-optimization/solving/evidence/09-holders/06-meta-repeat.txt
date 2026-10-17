@@ -1,0 +1,8 @@
+-- run 2026-10-17T11:07:58Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT extract(query, 'mint IN \\(\'([^\']+)\'\\)') m, event_time t, result_rows r FROM system.query_log WHERE event_date='2026-10-16' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%holder_book_meta_lookup%' AND normalized_query_hash = (SELECT normalized_query_hash FROM system.query_log WHERE event_date='2026-10-16' AND log_comment LIKE '%holder_book_meta_lookup%' AND type='QueryFinish' GROUP BY normalized_query_hash ORDER BY count() DESC LIMIT 1))
+SELECT count() calls, uniqExact(m) mints, round(count()/uniqExact(m),2) per_mint, countIf(r=0) zero, uniqExactIf(m, r=0) zero_mints, quantiles(0.5,0.9,0.99)(cnt) per_mint_q FROM c, (SELECT m mm, count() cnt FROM c GROUP BY m) x WHERE x.mm = c.m
+-- output:
+   ┌──calls─┬─mints─┬─per_mint─┬──zero─┬─zero_mints─┬─per_mint_q─┐
+1. │ 114935 │ 61987 │     1.85 │ 47901 │      47836 │ [2,2,9]    │
+   └────────┴───────┴──────────┴───────┴────────────┴────────────┘
+

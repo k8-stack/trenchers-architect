@@ -1,0 +1,588 @@
+-- run 2026-10-17T11:06:32Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, toString(any(initial_address)) addr, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, quantile(0.5)(query_duration_ms) p50, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, any(substring(replaceRegexpAll(query,'\\s+',' '),1,700)) sql_sample FROM system.query_log WHERE event_date = '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%holder%' GROUP BY s, h HAVING GB > 5 ORDER BY GB DESC FORMAT Vertical
+-- output:
+Row 1:
+──────
+s:          terminal_holder_flows
+h:          11126847189677113956
+addr:       ::ffff:10.224.0.122
+q:          1260
+GB:         611.1
+Mrows:      9.02
+res:        13.2
+zero:       0.543
+p50:        369
+exc:        35
+mints:      155
+sql_sample: SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, count() AS legs, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, argMax(slot, amount_raw) AS top_slot FROM ( SELECT slot, block_time, from_owner, to_owner, amount_raw, kind FROM pulse.transfers WHERE mint = '4JbVYXS3hr6JwQwNVQur3BsbzKZerBKDxYGg9xuppump' AND (to_owner IN ('6Dpa4tgcV5Z1GSyw77dQjBmMistdBP9PHr9bemB9Uucy','8Zt9EeL6tZP26zEFTFD4t1mX38RHJgMTpT3dxQrwZxdd','AdsXpfs9KbTTYMXrpFYrzFvyi5Me6jHGpNEipdCH8ZGn','EFGg2RRRH3bjtzNfUifN9KRh7mybDJYnuojC1W2SEdTa','EgrnUXsAWHay5TjPVrUdmFKsiTn9hih1GLVLynicA9ab','Grozoe2Lk9yu7k
+
+Row 2:
+──────
+s:          holder_state_owners
+h:          5490166259359471156
+addr:       ::ffff:10.224.0.122
+q:          2828
+GB:         318.2
+Mrows:      1.8
+res:        90.1
+zero:       0.001
+p50:        117
+exc:        3
+mints:      2095
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, toUInt32(countIf(tupleElement(w, 2) > 0)) AS owners FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE mint IN ('4cp35kQi7A8z8rJgxrbti5ZKSQxoR4DouuUeypYTvwjC','F4cf9LoB2txyNR27XGBVVD3n1Pf1hRkKYs91B1Tupump','SWR2tNv6Djf2PB8XuTbSxEbDXbScmQkN64w62GHpump','76rE3WhXZUToGEYji1AupmVDLo7YEsKcxmi48CMrpump','4f5DmeStCNbG5A68u7UrPYA6QYVVwap2S6Xb5JcVsSFw','FZ9jKav6BAEEaBZtq6RPpMnVupQdopvvMiocZMEVpump','FZE1zcUY7n4ms61u8w58uRoUjW4oQnGf9gatr1gHTsSY','3DoGJPgeXDK8U6x73h9XzPBcsEEj7orLznHtFrdrpump','H3b7aDD7Gzm9XAN2xcn5GTv75TR3NSVGTfYnkeEwpump','5nEC8MxeZzBvsanv3HWY17AobHj25rRYDWmp86b7pump','F197hJRvW81kbMpg
+
+Row 3:
+──────
+s:          holder_book_meta_lookup
+h:          13144923561936856657
+addr:       ::ffff:10.224.0.122
+q:          114943
+GB:         303.9
+Mrows:      0.05
+res:        0.6
+zero:       0.417
+p50:        7
+exc:        8
+mints:      61989
+sql_sample: SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.holder_book_meta WHERE mint IN ('62HzBJqbf6Epenw8KkT5Gaf3M8fEC61b443hF9Lhpump') ORDER BY mint ASC, ver DESC LIMIT 1 BY mint FORMAT RowBinary 
+
+Row 4:
+──────
+s:          holder_book_meta_lookup
+h:          6861338784830780276
+addr:       ::ffff:10.224.0.122
+q:          2854
+GB:         138.4
+Mrows:      0.87
+res:        31.8
+zero:       0.001
+p50:        61
+exc:        3
+mints:      2402
+sql_sample: SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.holder_book_meta WHERE mint IN ('3h4poyYGABrfoRBMzD11sF5fuLq1hvGZpNdtoeQfpump','4cp35kQi7A8z8rJgxrbti5ZKSQxoR4DouuUeypYTvwjC','B6xgzz9cCqBe2TECkp3SvxHKvnNoaoQ2A1vEptuDNs5B','TRGNtERnbRtVkaMJ1MqU4DzSEkHrtd2qFesh6Rgravi','F4cf9LoB2txyNR27XGBVVD3n1Pf1hRkKYs91B1Tupump','G2azXqT559imNiCZ33sYPNr458R2Ji6nuscQD3mdo9tZ','SWR2tNv6Djf2PB8XuTbSxEbDXbScmQkN64w62GHpump','8gHrMw6GpsmLvffYtyZfAgqmeVhotAzx2hW7or3Wpump','7MuVwqQxyG5aYJepfuzWYPrhWc2CeYPdDkU32wwnpump','76rE3WhXZUToGEYji1AupmVDLo7YEsKcxmi48CMrpump','4f5DmeStCNbG5A68u7UrPYA6QYVVwap2S6Xb5JcVs
+
+Row 5:
+──────
+s:          terminal_holder_flows
+h:          6027267249936502602
+addr:       ::ffff:10.224.0.122
+q:          197
+GB:         94.3
+Mrows:      8.97
+res:        0.1
+zero:       0.954
+p50:        364
+exc:        6
+mints:      57
+sql_sample: SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, count() AS legs, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, argMax(slot, amount_raw) AS top_slot FROM ( SELECT slot, block_time, from_owner, to_owner, amount_raw, kind FROM pulse.transfers WHERE mint = 'xKoWa2fino9YvUMNkD4JpDSf8BXQRc9PhLKVUzUpump' AND (to_owner IN ('Br67nRmoaUKXPhFDo36PpZC8Pcp3GZWnYFysFoRV8i2Z') OR from_owner IN ('Br67nRmoaUKXPhFDo36PpZC8Pcp3GZWnYFysFoRV8i2Z')) LIMIT 1 BY signature, event_index ) ARRAY JOIN [(to_owner, 'in', from_owner), (from_owner, 'out', to_owner)] AS leg WHERE tupleElement(l
+
+Row 6:
+──────
+s:          terminal_holder_fanout
+h:          1851192226441566715
+addr:       ::ffff:10.224.0.122
+q:          146
+GB:         71.5
+Mrows:      9.2
+res:        1
+zero:       0.007
+p50:        354
+exc:        1
+mints:      43
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'ADkd6izPxJtKueHAzKsDEnGRNEq5ERu1g3ses1wKpump' AND kind = 'transfer' AND from_owner IN ('5HSBaFkqutYaSjf8ELwsbFp6VoQH9arg7jFc8MreugHD') AND (slot BETWEEN 457686300 AND 457686899) GROUP BY sender, bucket FORMAT RowBinary 
+
+Row 7:
+──────
+s:          holder_meta
+h:          6548562085056628663
+addr:       ::ffff:10.224.0.122
+q:          9848
+GB:         59.2
+Mrows:      0.11
+res:        0.1
+zero:       0.92
+p50:        6
+exc:        0
+mints:      9827
+sql_sample: SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('2kUWcTuZDa5yDn4RccxiW12reidE3gQszS6xnGPwpump','4reANJYehMFXieSK3CYd3H562G7Ah76WGQySgEQmpump') AND supply_resolved = 1 AND supply_raw > 0 GROUP BY mint FORMAT RowBinary 
+
+Row 8:
+──────
+s:          holder_meta
+h:          7518957546531772271
+addr:       ::ffff:10.224.0.122
+q:          28291
+GB:         54.2
+Mrows:      0.04
+res:        0.3
+zero:       0.749
+p50:        4
+exc:        0
+mints:      25891
+sql_sample: SELECT holders, top10_pct, dev_pct FROM pulse.holder_snapshots WHERE mint = '88mMvTG6jLZGpEyNAnGcSwRVEy4y4UuVJqoTarwzDzq5' ORDER BY ts DESC LIMIT 1 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary 
+
+Row 9:
+───────
+s:          terminal_holder_fanout
+h:          439501652213316568
+addr:       ::ffff:10.224.0.122
+q:          112
+GB:         53
+Mrows:      8.92
+res:        3.6
+zero:       0.045
+p50:        352.5
+exc:        5
+mints:      24
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '8htMqTsyAPrDnDAExaP3pfPfrPeUad1Va1G41w59pump' AND kind = 'transfer' AND from_owner IN ('5qMp9p2oFJx1Y2rLZ1X5kUbmXnpMvn5THtDP5NLsxaHK','6aXFYXbFob1ZKAEDCcqZnX2vooA3TgEqDoy5dAQbeWoV') AND (slot BETWEEN 457699200 AND 457699799) GROUP BY sender, bucket FORMAT RowBinary 
+
+Row 10:
+───────
+s:          terminal_holder_fanout
+h:          11926270581183349596
+addr:       ::ffff:10.224.0.105
+q:          84
+GB:         42.1
+Mrows:      9.26
+res:        3
+zero:       0
+p50:        360
+exc:        0
+mints:      20
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '8jdHSCJRer9j6LWsYpBeo3BgmZz3cfAqYn8rqiZcpump' AND kind = 'transfer' AND from_owner IN ('91fDBeusND2tHjrCDqh2masEdrCjeXQrs4FZi8DFr9ty','BEDpazx5XSbU3yK9PJp6UkC46f1kifosRfK8ZnCwaBF2') AND (slot BETWEEN 457698900 AND 457699499 OR slot BETWEEN 457701900 AND 457702499) GROUP BY sender, bucket FORMAT RowBinary 
+
+Row 11:
+───────
+s:          holder_meta
+h:          3210727734544270959
+addr:       ::ffff:10.224.0.122
+q:          13397
+GB:         34.4
+Mrows:      0.05
+res:        0
+zero:       0.954
+p50:        5
+exc:        0
+mints:      13376
+sql_sample: SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('4hc3NR7N5tJpquSYGCMoh28VPQZ1RcvhfuQ2yxoApump') AND supply_resolved = 1 AND supply_raw > 0 GROUP BY mint FORMAT RowBinary 
+
+Row 12:
+───────
+s:          holder_state_owners
+h:          6364280166548841456
+addr:       ::ffff:10.224.0.122
+q:          155
+GB:         31.2
+Mrows:      1.88
+res:        21.7
+zero:       0.006
+p50:        389
+exc:        1
+mints:      153
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('2HYqVR2kKP6mRGT22wfHaxKUwUKk44H76VEfRkaZGVAh','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('2nspxGbHv3hWftWWUHFWuzbCV92cxkoRNX5JWpG1pump','Fs7VJHfzhYP9XBfBHQKhKveEUaU3mGesHfVTX5nhaQ2'),('GThpMLKrw668DLETEn8r6bHKvAcb4LYEkznK15GgpFZW','DAHgxqEorhz2uXbemc5KEDDe5st9RgiCbzerW66yenMm'),('Gf9Uni4wn3cA2hS4N91K36yi58cry1AJ4FM1MMHmpump','DGdAKTVXQS1xESMkUkK1DwzUfwEYwvFckw6At4jbbaQr'),('agxPBrcb6MAdgxTgzvp6wLFw3nehAubAx7vQFGedwW1','HgzeyuDtzrssR9L5VZVCTqzVqYtuTKvr61HuH7Unwky7'),('DXBsZAvXdrFJqs4
+
+Row 13:
+───────
+s:          holder_state_owners
+h:          10143678170598414959
+addr:       ::ffff:10.224.0.122
+q:          134
+GB:         29.4
+Mrows:      2.05
+res:        24.9
+zero:       0
+p50:        408.5
+exc:        0
+mints:      132
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('13iKJhrxkdZsnypk8PP6osmxW6qRPLJ2YmGjdPSEppFi','7m4PwG527TbvPtWN64c3LXVqTc7MDffHfmiLfXK6KqUL'),('NjJn6KE6q3pVT8f1T2gayNkqki7KFVemLtgNa2Qpump','CWQv8N95mbHkxZtqMdzCPw1WLyAfvQrP7AHKeMhC2exX'),('NnYVYzjmHU9jUbUXTBtdym93WKekMiVLZF5dZDppump','JBuzPMEoXgPQTzcavYzMKxcuJKmGpeToBuGYTiJ6vY3y'),('Fcn17p5e4LEPMhGx8NgPF5mJqxRyiEybunuDgLUUrat9','HFVkvZPCJy7nH2uAuF5GdW5Pob5SEpeaBg7tiGUag6GJ'),('FhrisAAJcWwDdQQsAKVfk8DMB65Thexj7JUn53H2pump','E4FPggw9yDp9PNJDuRoLYDr6a5HKCsAterw3fygLpZEA'),('BEm6xEaKsj888eK
+
+Row 14:
+───────
+s:          holder_state_owners
+h:          9891440305918404045
+addr:       ::ffff:10.224.0.122
+q:          127
+GB:         27
+Mrows:      1.98
+res:        24
+zero:       0
+p50:        392
+exc:        0
+mints:      123
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('9AjZu7oNcj3kDq6deqgbx7VgJLpqrDCL3Jv1bn4Cpump','29yFzeBZgxf5zqrAkKXwgZtQehRf4pL8WbV2nRJikbw8'),('EMoXxUwnsWQ2XJ2cWdY9YHVJr6aYeaY11JoqvLHMqjSU','8zkHTVMJN8cufBESc1VRmPQr6qeZ8RAcqeBc8mcuHRBy'),('GMYGn6uwA57ND7AhKCAepkaYpqAzZBeWQiKazHdQpump','9zCpjqx4LcLAAogktPP41sWo4RmzqgWLfYiqTogwrChd'),('7PzYTXug429BumEd3LHkmRtFf5BMDrzsuCY3vHSPJs3d','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('F9stsk83SJDmx2riKzL4thfbPQ8cDj4aYK7wkr4D16pz','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('A6hQkL18xLW2A
+
+Row 15:
+───────
+s:          holder_state_owners
+h:          17518729194370549908
+addr:       ::ffff:10.224.0.122
+q:          173
+GB:         25.4
+Mrows:      1.37
+res:        15.4
+zero:       0
+p50:        295
+exc:        0
+mints:      164
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('3sybEo3TpjY9KupNwUYnZ8R4AKjV4qRQxawKXJZdpump','4n9Ut6Jp1YH3uevoSLuzHMWpVzar6XYuhwGcgeXDE85D'),('PdtREY9H6Fp9jVMpG36aywtCgxTtsQZetmehKqgyern','BGTJQEfpoz9mEyPLLUvGBnMXpwGJsNpyQksGYC17aD7d'),('4f5DmeStCNbG5A68u7UrPYA6QYVVwap2S6Xb5JcVsSFw','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('7PHvmjaiyLZWV43tzQ8huB4TfaJ2aEXBftjKUAsMNJzK','9jwfZT1V4rvG8ZRdfR8gQfu9yYKSmZeejBEhmpPgYtPv'),('5vmJ9Pt1GuRNyRc7fZzpgE1nGpiL4dLA4kTzqNAr3RiY','AK5zJjA4ffMTkGteA6sn3jztvK1GdgdtURWXA4Apomei'),('FZE1zcUY7n4ms6
+
+Row 16:
+───────
+s:          holder_state_owners
+h:          3238451094733191599
+addr:       ::ffff:10.224.0.122
+q:          119
+GB:         24.9
+Mrows:      1.95
+res:        23
+zero:       0
+p50:        399
+exc:        0
+mints:      117
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('FnbpJrcnWLaE9gr6Qu5fV4VivYF5yq6L7fhwEzXVpump','BUWFh5ANKPxhnPsFo51wX1PyJxWixgJMLmLi6WP5wAXb'),('2kUWcTuZDa5yDn4RccxiW12reidE3gQszS6xnGPwpump','Fs7VJHfzhYP9XBfBHQKhKveEUaU3mGesHfVTX5nhaQ2'),('7yRiaX58nfj4mUkMnpqQwWHvGqAeQgSoFHdijGWSpump','ArLugmai8XHkZY4cvz3hM3jPeEwz7FA7CgZUSXQtZq1X'),('EL8E7MzeQaeoJDWhH2eioe1skEGbhHp39HPjHMz6pump','6MEpQY7VxRE3n1jaMn8MZ58rhXonCxyeNBjJjoUkusTB'),('6QMD1yVNKFjkRMtHrthSbfeKvGoHxvveDBhj4bkepump','59WoHskUfXNVDRACHHLqznF1A1QnBJkaUtcPR1XQvCNs'),('8S7pkraD181Dcc
+
+Row 17:
+───────
+s:          holder_state_owners
+h:          6372703522057912391
+addr:       ::ffff:10.224.0.122
+q:          142
+GB:         24.6
+Mrows:      1.61
+res:        18.1
+zero:       0
+p50:        335.5
+exc:        0
+mints:      138
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('Fcn17p5e4LEPMhGx8NgPF5mJqxRyiEybunuDgLUUrat9','HFVkvZPCJy7nH2uAuF5GdW5Pob5SEpeaBg7tiGUag6GJ'),('79fXp1HFPZyu7hqn4XXMDJXhsPQzuEx2UQtvseTDpump','4EDHp9BaAUptCjUtTxgLWUKSShnLzLCHw9nVdmHKTgpy'),('2R9REyrNkutngEuSiWDFfqWjmbEX3rfVzf1mHwhrpump','7eUWvtM25abXZyPyfNFvUrZRCS9Wp6rK1JBETXCjw748'),('FXr5GHFtaiw3S9JyKYcU1XgtgDkmKF79ZpYiAPgs3gan','6n1PLN1JHcVWVH1bny9EJQfeAYvv5XHiZUbDdgk2hYFH'),('4xve8vAAuNcjk1vriZLtETv6zVZvseHFt1wsTmfAXjVe','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('PdtREY9H6Fp9j
+
+Row 18:
+───────
+s:          holder_state_owners
+h:          11853539446704530539
+addr:       ::ffff:10.224.0.122
+q:          182
+GB:         24.4
+Mrows:      1.25
+res:        13.5
+zero:       0
+p50:        268
+exc:        0
+mints:      176
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('FPzNLNhEMfH7Hqp8Yha62jsz3ERGwaY4iNnuQB5Z9GH1','EQgDaCAwufCGTva4dFnJZUia78o7LUoFsR6SoHfGUecs'),('GYcVbpYxX8FgEx48w4k7LUyftRLMys1x1s6SEf5Hpump','CWQv8N95mbHkxZtqMdzCPw1WLyAfvQrP7AHKeMhC2exX'),('EhBckwtZQZn72e1ko2o121aLeAiQqTWYPHGcp3YGcoDC','EgXEFStcmDFSJeQW5n8k13o9m1Zt9sstH2mVU7xG41Vi'),('5vmJ9Pt1GuRNyRc7fZzpgE1nGpiL4dLA4kTzqNAr3RiY','AK5zJjA4ffMTkGteA6sn3jztvK1GdgdtURWXA4Apomei'),('8gKR6hc9PSYpdE7ke22wft3kP3gFaFxR8X3vWV5spump','HedPhc4MUQpqotZYmQJLbv6BrJLJ6jCrfCM1jTj6Cp2T'),('9CJoSuJTcGCSb
+
+Row 19:
+───────
+s:          holder_state_owners
+h:          13435801285843706002
+addr:       ::ffff:10.224.0.122
+q:          126
+GB:         23.8
+Mrows:      1.76
+res:        20.2
+zero:       0
+p50:        387
+exc:        0
+mints:      123
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('8HCpWfAcWGo7rXUBr85z1WPbbGHWF6oaEhSpNXxSniM2','Ewyeq1cW2XuSGxrhZvZVJFsp8euQeafEMsh6Ks3UDedB'),('EerxgTnkL6KCNjn8uKMby7ZR8zh91xftS3WFethopump','862jJFncoL8gaKCTY6pe5E96NpPSNwBrfJnoBx1M8WWW'),('EPQTQTjoA8RWUqKxhJMLFaReVw3tJFGX9ynvLHztpump','D1XukUfGMS65PtPegQQcwdqbDvjPTDsNnaQM3hckMsKK'),('5xri1bAx8YEYe5JZ25tehxcxehfJD76NJq5YbGFepump','A22fz56noST8yeYoDvQcfJSR9JjHhQJ4tBCUC7JPSbVR'),('H7ZSX2oGXpur5BWVETHA6C1298aAnvAvXPU5h1WSxqqC','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('FfaDk4CH84Jtm
+
+Row 20:
+───────
+s:          holder_state_owners
+h:          8831535658827518849
+addr:       ::ffff:10.224.0.122
+q:          113
+GB:         22
+Mrows:      1.81
+res:        21.3
+zero:       0
+p50:        368
+exc:        0
+mints:      110
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('Dc8UtFFXDmni9zYXQrs4UQicqS1FDkY6tL5WNcTFpump','GoNcUZ77J2ev2g9RaHQrPNbjJDu7E9EEtAtrZw2YVBqS'),('XmBJf12obucCEEYyzr4pN7Qm4QEAz7LbXjVTKpRKhBt','X4Wt66NtpSFLeSqHoeGU6NEwUuP28wJshRX2aYxkSmD'),('EKo6XGi3gnLHhDiDWFhZrD6X39SqgCYS11kgo8H6Fu4J','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('2D8oQ9qKiNcp41U8mumh3WKPB1eQG3xsfcnzKuQ64MjE','9PZkTjEnqeo83SfviNEjbXxAiiqB1DDucqqNWr555DPU'),('8MRm8GNDMfjFmmC6ZRzb8g82JqxD33ebTVh45knApump','3xadbgDTBWU5SLKrZ1HWSVMop4ugmA4mzVNP57NEwqhn'),('8uUCny8E7rdWn49
+
+Row 21:
+───────
+s:          holder_state_owners
+h:          17157285225154037404
+addr:       ::ffff:10.224.0.122
+q:          96
+GB:         21.9
+Mrows:      2.13
+res:        25.7
+zero:       0
+p50:        412.5
+exc:        0
+mints:      93
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('4J8LLHHXoxHLY8yUTt33iihBTazg2JSfxrJDrudzpump','oztoR5Q9cgWQo57uaZ8Dx5yssQmjtUCXJAXS2MGVZSm'),('7PzYTXug429BumEd3LHkmRtFf5BMDrzsuCY3vHSPJs3d','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('GwM4Q8qCyAV9wptg2rKQkwjK6hs4twazz5jeX4BBpump','9iuwWYH1wdmf4gthgbptZuyumo1tMPNmA4UmHHZaaowp'),('F9stsk83SJDmx2riKzL4thfbPQ8cDj4aYK7wkr4D16pz','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('Cjq2d3dAghtYoykYfsFVw4rALjwrDuE25UXg7sS5pump','7pNQ3v9mhEqqF4PS1rtfsYdkXTjf3U1HYXxYJARNK3hg'),('2QWfRgdFVKfLHr
+
+Row 22:
+───────
+s:          holder_state_owners
+h:          6401502255037029592
+addr:       ::ffff:10.224.0.122
+q:          137
+GB:         21.2
+Mrows:      1.44
+res:        16.1
+zero:       0
+p50:        315
+exc:        0
+mints:      132
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('HBuFowjhhGAt13zdeoPxxjohXoNTyA5YqxKKFw69pump','F1uLeUVZMT2t5X26rVd8efDvdh3KgtEFFzq79cfRTgoP'),('HA74rCgfJLcV5w4n28WXawSThs1HdiRHvwKKSrs1pump','247S5Wx8tz1Vf5GqKTB7ECjC1E8cZ3eu44Ktgxm9PPWF'),('FW78FTQUyNeEY5sfD7PzK44S8tb4ojQ8drUEQzJBVYpF','2bPGr4sHrPVuc4jQquNEMmb4GYcALGysp2DPZuGUhvoE'),('CWvi3WiHT4NMYWkHttDhoCEKCG8Tjw2oT3bbTdA19par','AxBMGiCKM4T7VRa2RzKjnejTqDJ5t52bm87zToogEiVD'),('Euf7fXH747zytFeT6VSb484M9Dfx5wFDkh2zkWe1pump','9u14uhX3fwYDo6mXcdwXEwVq7o79KtRqzeEQnr3L3vVa'),('HRsSTrnpd1ipX
+
+Row 23:
+───────
+s:          holder_state_owners
+h:          1795464148771818396
+addr:       ::ffff:10.224.0.122
+q:          151
+GB:         21.1
+Mrows:      1.3
+res:        14.6
+zero:       0
+p50:        281
+exc:        0
+mints:      149
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('2ZZFYPDypQcah5tcYhLnpdNmcxLCiec7oA6X6uFnpump','Dgm7G3KVJZw4AvwjTk5HXQfWrWw5awYszpD7qyRiWB5E'),('8S7pkraD181DccNCYMDK58mapbSppNLTYNgaBpv9jxrT','Gf3ohVYSe9JZefE7xXcaMMuLpibExvnTMQkvCKUJx5KW'),('HTJ77mVFN8UoGMatmGECiRefjL9Mh2qXFr1Ja7oBpump','9SgHGB3JSbFyC7EiN4kDPFM73prfiJhF4jZGSci4Xu9g'),('HswdVhkrQewudESiiQBZaPkPQDpnLoBjyoJnPXbipump','FaPWKVMipHRYXAioUc979LypvTuwUan9UiQ7ytsc9rD8'),('FfaDk4CH84JtmYvMvVtDx2qLTg2ySBpkXr4fv2fat7dh','GkvJgVpBZAmFWb2GqnsXXoKXZqjLRtHc5uTBoJmjEoqn'),('5vmJ9Pt1GuRNy
+
+Row 24:
+───────
+s:          terminal_holder_fanout
+h:          3025671507407564469
+addr:       ::ffff:10.224.0.105
+q:          45
+GB:         21
+Mrows:      8.8
+res:        4.5
+zero:       0.067
+p50:        389
+exc:        3
+mints:      11
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '8jdHSCJRer9j6LWsYpBeo3BgmZz3cfAqYn8rqiZcpump' AND kind = 'transfer' AND from_owner IN ('EYDjJhT8tEQ2cgzNsLRp37EuMbr3iN9GUVn7475ZbCvw','JAunzNqs3bVBcWDjDxfq9rgLzJMCadNXoaCgfzLGMtYs','pdadvzh8P227LHG1zuP4ZvaN7GKQa9zoA1ekt2YobFu') AND (slot BETWEEN 457699500 AND 457700099 OR slot BETWEEN 457703400 AND 457703999 OR slot BETWEEN 457707300 AND 457707899) GROUP BY sender, bucket FORMAT RowBinary 
+
+Row 25:
+───────
+s:          holder_state_owners
+h:          13358154340605931831
+addr:       ::ffff:10.224.0.122
+q:          129
+GB:         20.9
+Mrows:      1.51
+res:        17.2
+zero:       0
+p50:        334
+exc:        0
+mints:      124
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('FSzsNZhDKbtkbSN7C9CqRi6zYSidNkGJN6BdbnyWpump','BoxPVN2dSurcerKgDKd42PKzFYEHHCnbCCB8RQdxYDjt'),('mrEAY9QDr6mSjqvHGWuCes1q2Xj2bPcxoXV6T2Zpump','8RYY3qVJ9k69XhUQh2arKzW7uP9iTJBYxEV6SgtNWHBQ'),('8uUCny8E7rdWn49diLCRm3Vxo9jgzse8W1WFeLm5imQS','8McjTtWeYUaYg2HSdHEncvXeJs8sF6TpzKsJycY8zoiw'),('8pfww7ufMC5Mjhx6eemi6r3NoxEFzjfgW2rcKCW6pump','576VjYq7hQMqsM9qzvKa5WuDkX33QLF154y5cK8mEAzC'),('5436RHYCRnxDVLh9s5p1A7qsh6J8ArTW2isQWiAnpump','4HXb7ivgvjbHC3TBesmmD9LovH8tmTv9DZsq12GMvEpU'),('58yw6ncmdBf7Ah
+
+Row 26:
+───────
+s:          holder_state_owners
+h:          11552681252907805413
+addr:       ::ffff:10.224.0.122
+q:          109
+GB:         19.9
+Mrows:      1.7
+res:        19.1
+zero:       0
+p50:        339
+exc:        0
+mints:      109
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('6PABpNiS46C9HWoguEZ8JfkFBqeh1gPek8QxQvvnpump','GMemhV1EBnyUiNT3GJKKULs74SZzEaCTidL7JZHKUbAZ'),('nPD9vif19C2oY1jhHRrAJSSpMu9tJQtibfxoZ4qcxph','9TWmdjDUpSfAp64zixVY1KEZgwk45CPgMrrGReeHzvMD'),('57ngcmLYtiiqxni5Df4pq1kpsK5Ha288cCA7LAY3K8zU','9kmWdK7nKNz2AYsTJYYcoZeDqGfDiFMK1V7kNLmkSshh'),('9L9HAU58merjxecWMKU9KqhBk3kZ3CKStgereYRucwF8','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('FD7iQJApsifj2TwzmsByZKkr254PzVNtfEwpD9HFrgan','J4ceCP1ZgAiT5iAmKM6eGvF2Jj2xWy1Ea4GNc2PznmY2'),('2wcbTwJMdjwPKs
+
+Row 27:
+───────
+s:          holder_state_owners
+h:          17553404277807979344
+addr:       ::ffff:10.224.0.11
+q:          79
+GB:         18.8
+Mrows:      2.23
+res:        26.3
+zero:       0
+p50:        434
+exc:        0
+mints:      79
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('AG8Xei1SyxR1mWPG5D5MJxoMAwsQ26jQuAUnPdNTpump','8ZN71XTdVo8yRovnGLmNgW3Tgniw6A4J3JGLvPD686FP'),('7UdBu7YNSJxejGt4XYz8Tcv7n96NQvNaNsLaHPzZpump','3kk5KY3KwC2hJuyMyMP1JmNk4Ev9UZWru5YzG6dP1kLR'),('4f9HYH7CnM4JCVSGGJkXd4W2U1uNfHgLhVgDaCXspump','XC7JcrLy8evRYXBUEjNAxAjfA9V9vdFXcnHF64fpuM6'),('4ZgdavGD7G3XSKWuifuPSXQbZ5WEoGvFUtSr9eKwpump','AuJqC6gv8dicU6PRuynugtYzhMyBSvRLGX2emKR13cGC'),('2zbfy244C5cpgNxPAyvYKKNLJNny21pkVqQpThxMpump','2Gmjjs76djix2Qv7YU7qE6LNeRftC7WFbXi2BUL4Pd12'),('9ARAYrhuuShZpe
+
+Row 28:
+───────
+s:          holder_state_owners
+h:          13706435300102225117
+addr:       ::ffff:10.224.0.122
+q:          145
+GB:         18.5
+Mrows:      1.19
+res:        12.5
+zero:       0
+p50:        261
+exc:        0
+mints:      143
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('AWN4DKKU12QKEqEuncZ7Pknh6zMF8PChZTLgYNuB3huh','BVzy8SfW5Zc93PXjiUomAbPUXBsyPiJmw4gCXRV6FmxY'),('2ZXs9k7xt8pF7MuhvBxKZQd2cQeVERxiRfz7e2YCpump','CwehuF3c15aHPFWdf4satBUhkpgbHEPmCNa1EZRrruYJ'),('AvLZzXyZMwFqmGamMEDZcYucM8woSDWuwe8hvEjTAPtd','Ewyeq1cW2XuSGxrhZvZVJFsp8euQeafEMsh6Ks3UDedB'),('FBGMrSSGZKxrfcK4zynVVrUknKqjw9VdicER3xDu46N','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('CQpDATU3UoKzHJvYd84ZRbSFKqUos5SoEKYTCB6qGHDL','85cwcQ9QyMHqda99nKbhhJjU6izLrbkHxBUWQzzDDbqR'),('9MP3sHYQY6gjUJ
+
+Row 29:
+───────
+s:          holder_state_owners
+h:          5168334503142039501
+addr:       ::ffff:10.224.0.122
+q:          139
+GB:         17
+Mrows:      1.14
+res:        11.5
+zero:       0
+p50:        264
+exc:        0
+mints:      136
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('GTWq3WCVkMwter5aUw49zchzx25yfGGjr7GxYYPjpump','56b73QJPMHQo9YTthKzLDKyT42Dr8LJ1ciCg8dFhDUqZ'),('8DQzWohFEMWruKUC5G2hEgBcs4bhJ1y7oJuyxZHpump','CKytYEGnx4jGZZcYdBfhN62fhT5FMNdP9ar7envMnjNR'),('6AY1nqMd7iz4aDjAgnwMnTR1dYwJYn9tVDRLsR87EWQ9','85cwcQ9QyMHqda99nKbhhJjU6izLrbkHxBUWQzzDDbqR'),('DoJzhsvc14Nk8zwpWZr8BsBG6HE5ds6okMYtqsWjTAxK','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('823dZuxmdRWfcBKzqwiRLdiMUY5ZAym2oET85tyjpump','7vAy8TjmM5hbiyq1CRj1YFi4x9nWFc2qjAfvAxjj3HXm'),('3jfqyfogrEGve1
+
+Row 30:
+───────
+s:          holder_state_owners
+h:          484762677536954288
+addr:       ::ffff:10.224.0.122
+q:          142
+GB:         16.1
+Mrows:      1.06
+res:        10.7
+zero:       0
+p50:        236
+exc:        0
+mints:      138
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('eSFjBAigxMYnJxbmi6xWq9PRzo1Qk8h3uhyYYm1STNK','9PwMQak8LFpPq1pM9udpjZgJAGZe2GuztjVpmhngXg27'),('DqCuFRoYgU6aCazhK7BaQRqawKrg6HpqBihnm273LcmD','BTeko64vMCkQjQC1vXe6dstdyZdYcpN5HZtyMTxfT77B'),('82DBe3pXPxd2NnpuPMcNX58abgvNeUeYLPDkPGrQ5gy1','DQ2yghNLGwjh7R6JRcbFf5txVSzbsLUACZ4DbWusBYWf'),('9yJSMga8Y6yKwEh6qCuqQLLjBLJzr8wMGYBBdiJkiKCp','AihzRkSTv3nwY6YsPPEMK8Z76atd4HXUqJ41Bx7uTGSi'),('FZcqn2LZgttgiM35SxXJ4EGeWiHKHkUoYi2YAAS1xtk','DyMN7a6XNQJ3DkAnooPeNdKUHYc7t59n79BanykQAL9P'),('DpGXhvV4rfisRHz
+
+Row 31:
+───────
+s:          terminal_holder_fanout
+h:          10130033594871087630
+addr:       ::ffff:10.224.0.11
+q:          26
+GB:         12.3
+Mrows:      8.93
+res:        6.1
+zero:       0.038
+p50:        460.5
+exc:        1
+mints:      5
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'DFMt2FyLpB6ekPNAzVErLXgpSnJ9CRf1VnxBAkTLpump' AND kind = 'transfer' AND from_owner IN ('2snHHreXbpJ7UwZxPe37gnUNf7Wx7wv6UKDSR2JckKuS','65ZquaB79PTrLysY8Ws7kFQ5491HhESHoe5pfZnPSfaj','C44kDvjz8YPBd8h2ePTXn7THBafVGuzrfNXsvJfaGBYx','CyT2UQZET4JrXSKLNbnGbyPMm1pb1gr5qKHc6XeRjUjD','EGjSwzpqFGWrzZyGxK5DgesXickAnJ2XUFRo5aRkq1yA') AND (slot BETWEEN 457465800 AND 457466399 OR slot BETWEEN 457472700 AND 457473299 OR slot BETWEEN 457519200 AND 457519799 OR slot BETWEEN 457526700 AND 457527299 OR slot BETWEEN 457552500 AND 457553099) GROUP BY sender, bucket FORMAT RowBina
+
+Row 32:
+───────
+s:          holder_state_owners
+h:          15825071223622615487
+addr:       ::ffff:10.224.0.122
+q:          114
+GB:         12
+Mrows:      0.98
+res:        9.8
+zero:       0
+p50:        216.5
+exc:        0
+mints:      114
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('4cp35kQi7A8z8rJgxrbti5ZKSQxoR4DouuUeypYTvwjC','KHzkyTPwjT4PKenjnwfz9uJUuYEZcZ9rC7bnVYhKY5S'),('F4cf9LoB2txyNR27XGBVVD3n1Pf1hRkKYs91B1Tupump','46n5P4ytXecoJwvbdWu6PaQ8r4QDhzMUbksLEktu48Pg'),('SWR2tNv6Djf2PB8XuTbSxEbDXbScmQkN64w62GHpump','At4iqzv7LzgErfBiDbEyTkxYB5GgJT6C7jugiaHHpR35'),('4f5DmeStCNbG5A68u7UrPYA6QYVVwap2S6Xb5JcVsSFw','3fKDydogA7hzAGAnKJQSCSVAAdWHFvEKRojrXamPRFCR'),('FZE1zcUY7n4ms61u8w58uRoUjW4oQnGf9gatr1gHTsSY','G3h5YQA4iE7ozj3MvasAxdkpzx7G7sS8zg7yLR44vZJu'),('3DoGJPgeXDK8U6x
+
+Row 33:
+───────
+s:          terminal_holder_fanout
+h:          10081871713280438883
+addr:       ::ffff:10.224.0.105
+q:          24
+GB:         11.8
+Mrows:      9.26
+res:        5
+zero:       0
+p50:        405.5
+exc:        0
+mints:      7
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '8jdHSCJRer9j6LWsYpBeo3BgmZz3cfAqYn8rqiZcpump' AND kind = 'transfer' AND from_owner IN ('5tBfox2vM6Yaa2dz7S8Xrno31guWpGk2QXW1XgQnYoRC','91fDBeusND2tHjrCDqh2masEdrCjeXQrs4FZi8DFr9ty','BEDpazx5XSbU3yK9PJp6UkC46f1kifosRfK8ZnCwaBF2','HXvfSewmwb9xCCiF8Ha4qtJvDcsAJntEKvWnPAUrVKJu') AND (slot BETWEEN 457698900 AND 457699499 OR slot BETWEEN 457701900 AND 457702499 OR slot BETWEEN 457707300 AND 457707899 OR slot BETWEEN 457708200 AND 457708799) GROUP BY sender, bucket FORMAT RowBinary 
+
+Row 34:
+───────
+s:          terminal_holder_fanout
+h:          17186412155006313079
+addr:       ::ffff:10.224.0.11
+q:          23
+GB:         11.4
+Mrows:      9.25
+res:        8.9
+zero:       0
+p50:        459
+exc:        0
+mints:      3
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '2nP9yKQNSGQy851iyawDvBkzkK2R2aqKArQCKc2gpump' AND kind = 'transfer' AND from_owner IN ('6ADzGjve9LrRG9xhEX2NteUeMoFUiS3beDmWV1Nxzx5q','91Ebq687dURrfeNimoEz9qhV3Tir7EFfQqW1DjW6RMa7','DFTWxStGVbANivE4PYGdzcFEy7bRRgLWczabcLMFqCig','EsrVjqFqwHxZn9N4RxZXb4ZvTCebtNKyhQDDC37unt5A','Eyi3C9jpfBvwjqfntpMY1YgwGatj4kV1rPc3pH9yMHBm','FxSuDZSxfouRxKH8LqGUHaecvQTrUNUvh9hk3HRAXiGa','HeNtZyUtBpGKBvmz5Lm5uRCb3EWgEavdnTVV5oT3QL2N','R46rD9LJ9sZ1sDvY2Vg5Fuci1wBNgTCwuiae8nxXqDw') AND (slot BETWEEN 439095600 AND 439096199 OR slot BETWEEN 440063400 AND 440063999 OR slot BETWEEN 440
+
+Row 35:
+───────
+s:          holder_state_owners
+h:          16531753286866924535
+addr:       ::ffff:10.224.0.11
+q:          45
+GB:         10.8
+Mrows:      2.23
+res:        27.7
+zero:       0
+p50:        441
+exc:        0
+mints:      44
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('8yAxYc1tTQjKfCLrtaN2Jeo9Kn8secE2ZW9eYsLcpump','CtUppVZrxmwc496WnhuyeRRNdptpecMhRyYovwS9AxLA'),('XSw9F9qywN76zNuRWtKEqpm3JBWUkwdWyxoBgE9wQZd','95tNGUSzUA51dTyU9ZQWe4W9ng6Z2imNrZ5udXEUpq6Y'),('8CALRRYRuZ3RGCypYddnxQgiJU4r5pDB1wvtQEpupump','8tAdHePCZVm4ioqouAd8XyWBG2jGh5Bc28KU64L3N7YE'),('H4u6RGU93pDTWreeGg1TV8sMWiMWjGYf5pWtKWrppump','L45UkbJrnK3Gqn42P5RqkLGkAxTevoV9cb4Ka82U2YS'),('GfjzQpz5Nwu8gj23MgM7q5PDFYwG3fyM4gwtwLJjpump','5mbo1CogP1VEyHExZCkaegSwXwdrbdomQJSZTEHSnJdJ'),('FwYsq8SCbCT8D9b
+
+Row 36:
+───────
+s:          terminal_holder_fanout
+h:          17373619034684769135
+addr:       ::ffff:10.224.0.122
+q:          22
+GB:         10.7
+Mrows:      9.1
+res:        7.6
+zero:       0
+p50:        357
+exc:        0
+mints:      1
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '2bCCHQadi4QeHWPKG3w13siCyWWQPgkFtniouTqVpump' AND kind = 'transfer' AND from_owner IN ('3P6etC8pn8ofp9uVE12kEqwd79KaWBNwHCYNTn4cn4Hp','7wFbC3zwPcNDH8DY1AoUtft7ZRuoDeP2v5ZGG87yp8US','BH74DZL2EzWnHy2BghqGYkeNSgPPekgdV1KEDGeYx62c','CAPn1yH4oSywsxGU456jfgTrSSUidf9jgeAnHceNUJdw','Ce6471UX6uTDJWwWNJzKqBy9Z3w2gooucPLqqkBof1JT','FdWM3wofrQpRMuvDZqbP4zfXddYWw2CjNdwBcqboC8KD','GJLFJjqoixrpdQNhYEPqyv7LNMLT345uxa4BHGUgZFST','H9vBMnvVuhi5FkKbxb99x9PfmYW4NV9LaAV8rFyEQbNf') AND (slot BETWEEN 457368600 AND 457369199 OR slot BETWEEN 457371300 AND 457371899 OR slot BETWEEN 45
+
+Row 37:
+───────
+s:          holder_state_owners
+h:          14169084591665394040
+addr:       ::ffff:10.224.0.122
+q:          61
+GB:         5.6
+Mrows:      0.86
+res:        8.8
+zero:       0.016
+p50:        190
+exc:        1
+mints:      59
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('2TLKQuTwHSHomoKKma6pEft7ghvp1gPX7piL1MJQqMu5','BxSVKzjnM3RrJccAN6qHHZ2tkHEYduRNWTxQFxuYNEt1'),('C2czaSe5iAFTsskHPZB2jWmfgYRMc3REaA7FTcLCa8Rj','4QnCcNcEK3g3HTGDPJDDnsuG14SKnTEmS33mzVVcCYCh'),('eSFjBAigxMYnJxbmi6xWq9PRzo1Qk8h3uhyYYm1STNK','9PwMQak8LFpPq1pM9udpjZgJAGZe2GuztjVpmhngXg27'),('DqCuFRoYgU6aCazhK7BaQRqawKrg6HpqBihnm273LcmD','BTeko64vMCkQjQC1vXe6dstdyZdYcpN5HZtyMTxfT77B'),('8UuQEftnzQqMnS9Yp5tfrrZsaoGUw2UxySNWffxC9Ls3','HYm7PepHVrF8RHXXTtA3Lsv9Mku66AmjraNq4qZWubjE'),('7meRNG46F6u2ko
+
+Row 38:
+───────
+s:          terminal_holder_fanout
+h:          15531433643518076941
+addr:       ::ffff:10.224.0.11
+q:          11
+GB:         5.4
+Mrows:      9.26
+res:        10.6
+zero:       0
+p50:        474
+exc:        0
+mints:      1
+sql_sample: SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'DFMt2FyLpB6ekPNAzVErLXgpSnJ9CRf1VnxBAkTLpump' AND kind = 'transfer' AND from_owner IN ('2snHHreXbpJ7UwZxPe37gnUNf7Wx7wv6UKDSR2JckKuS','53VEYoXcKRypb25JoscKfnJKppHGc7F8terorEARTedY','5dzH7gh5FjtrxUwtfBufJyTBA4fyCUGheZsdYQsE9vag','65ZquaB79PTrLysY8Ws7kFQ5491HhESHoe5pfZnPSfaj','6sXXTPij88bBYqJfx7FkgBwUtAqbxbC18wzmV5WXHfbg','C44kDvjz8YPBd8h2ePTXn7THBafVGuzrfNXsvJfaGBYx','CyT2UQZET4JrXSKLNbnGbyPMm1pb1gr5qKHc6XeRjUjD','EGjSwzpqFGWrzZyGxK5DgesXickAnJ2XUFRo5aRkq1yA','FpKnR8uayCm87Uu23SSvjKk28idq43tBbwfzgvEdCCx5') AND (slot BETWEEN 457068600 AND 457069199 OR slot BET
+
+Row 39:
+───────
+s:          holder_state_owners
+h:          14617242607654187321
+addr:       ::ffff:10.224.0.105
+q:          61
+GB:         5.1
+Mrows:      0.78
+res:        7.8
+zero:       0
+p50:        180
+exc:        0
+mints:      60
+sql_sample: SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FROM pulse.holder_state WHERE (mint, owner) IN (('Cdz7ojpz52CXjeh8Fuh6SjusNBMbk2etYvGwQaJApump','FeScffHivvRD4oug3t8AGJVrJrUWAirrZiQrfi3J5SsG'),('2zxembFj27zdiydTtFSeZguvptBMp9sEXGePJZUp22o4','EuSB1QaKWGrHTu7h3JWKmT1ovdyrRPRS565vb6GyFsjG'),('xpobox1HU5SKAr2RFxnT4t5SrF8WowmWnbWauCrpump','GKyjptzmSTJBRFC2iAvawTHGp9YykqRv3GLunyWR2pKq'),('GXe8n8HwrjPyXhsgEjw4k6xepUkLnfrK3SHnvkbcpump','HFSJaD3zzDXGq9No8nKq3pLCEQfTw21kDdoN79y9apjK'),('14L8jMXSm6SgND22y7VN7E6crqgdnnTppjqdWXsUpump','28U7RcqyuF7oHzQhhF7x7NwHD1ySgMALHhKpedHnyx28'),('TUiDz85QJaUvhR
+

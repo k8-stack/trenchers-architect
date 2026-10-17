@@ -1,0 +1,87 @@
+== st_indexer_holder_hydrations_total by (outcome)
+-- promql 2026-10-17T11:08:15Z at 2026-10-17T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[1d]))
+outcome=bad_mint 0
+outcome=bad_owner 0
+outcome=clock_skew 0
+outcome=empty_at_epoch 0
+outcome=empty_book 0
+outcome=epoch_mismatch 0
+outcome=hydrated 0
+outcome=no_arming 326.4008620689655
+outcome=no_epoch 0
+outcome=no_meta 47959.34915757578
+outcome=no_rows 0
+outcome=not_complete 67048.29802145073
+outcome=partial_book 0
+outcome=ram_not_complete 80.72627895954649
+outcome=read_failed 671.1579294904403
+outcome=row_cap 0
+outcome=stale_heartbeat 6.0043969189835105
+outcome=uncovered_arming 9.159824050780623
+outcome=uncovered_gap 0
+
+== st_indexer_holder_hydration_parity_total by (bucket)
+-- promql 2026-10-17T11:08:16Z at 2026-10-17T00:00:00Z: sum by (bucket) (increase(st_indexer_holder_hydration_parity_total{namespace="trenchers"}[1d]))
+bucket=agree 0
+bucket=diverged 0
+bucket=within_10pct 0
+
+== st_indexer_holder_durable_verdicts_total by (reason)
+-- promql 2026-10-17T11:08:17Z at 2026-10-17T00:00:00Z: sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[1d]))
+reason=clock_skew 0
+reason=empty_at_epoch 0
+reason=epoch_mismatch 5210.73286238071
+reason=no_epoch 0
+reason=no_meta 704.1928509884156
+reason=no_rows 0
+reason=not_complete 27498.06215817335
+reason=partial_book 631.5572776335453
+reason=ram_not_complete 184.46735395786337
+reason=read_failed 964.5311074349596
+reason=stale_heartbeat 0
+reason=trusted 57067.815116664
+reason=uncovered_gap 0
+
+== st_indexer_holder_durable_dev_filled_total by ()
+-- promql 2026-10-17T11:08:18Z at 2026-10-17T00:00:00Z: sum by () (increase(st_indexer_holder_durable_dev_filled_total{namespace="trenchers"}[1d]))
+ 0
+
+== st_indexer_holder_durable_count_divergence_total by (bucket)
+-- promql 2026-10-17T11:08:19Z at 2026-10-17T00:00:00Z: sum by (bucket) (increase(st_indexer_holder_durable_count_divergence_total{namespace="trenchers"}[1d]))
+bucket=agree 2085.7035210495987
+bucket=diverged 27796.021135159594
+bucket=within_10pct 27737.807383887342
+
+== st_indexer_holder_book_read_outcomes_total by (outcome)
+-- promql 2026-10-17T11:08:21Z at 2026-10-17T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_book_read_outcomes_total{namespace="trenchers"}[1d]))
+outcome=budget_empty 0
+outcome=complete 4.029066419774506
+outcome=no_snapshot 38.08790599317035
+outcome=partial 0
+outcome=read_failed 6.012045347189419
+
+== st_indexer_holder_bootstrap_outcome_total by (outcome)
+-- promql 2026-10-17T11:08:22Z at 2026-10-17T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1d]))
+outcome=all_vault_complete 37766.23944560814
+outcome=complete 92800.32287358164
+outcome=empty_complete 0
+outcome=implausible 280.76208777395993
+outcome=incomplete 6348.089810384744
+outcome=no_accounts 49471.19548847142
+
+== st_indexer_holder_snapshot_hydrates_total by (outcome)
+-- promql 2026-10-17T11:08:23Z at 2026-10-17T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[1d]))
+outcome=filled_count 5069.383336431412
+outcome=filled_dev_only 0
+outcome=filled_top10_only 1737.2281665484952
+outcome=no_row 21186.420738578152
+outcome=nothing_usable 292.12424121833095
+outcome=query_error 156.48017670803452
+
+== st_indexer_holders_book_source_total by (source)
+-- promql 2026-10-17T11:08:24Z at 2026-10-17T00:00:00Z: sum by (source) (increase(st_indexer_holders_book_source_total{namespace="trenchers"}[1d]))
+source=durable_snapshot 3.002750630300822
+source=ram_complete 744.8749795167062
+source=ram_partial 31.31804291325348
+
+breaker_open=0

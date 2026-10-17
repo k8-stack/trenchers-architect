@@ -1,0 +1,55 @@
+-- run 2026-10-17T11:06:19Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e6,2) Mrows, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-10' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%holder%' GROUP BY d, s ORDER BY s, d
+-- output:
+    ┌──────────d─┬─s───────────────────────┬──────q─┬────TB─┬─Mrows─┬─exc─┐
+ 1. │ 2026-10-11 │ holder_book             │    245 │     0 │     0 │   0 │
+ 2. │ 2026-10-12 │ holder_book             │    269 │     0 │     0 │   0 │
+ 3. │ 2026-10-13 │ holder_book             │    244 │     0 │  0.01 │   0 │
+ 4. │ 2026-10-14 │ holder_book             │    525 │     0 │     0 │   0 │
+ 5. │ 2026-10-15 │ holder_book             │    263 │     0 │     0 │   0 │
+ 6. │ 2026-10-16 │ holder_book             │    377 │     0 │     0 │   0 │
+ 7. │ 2026-10-17 │ holder_book             │     81 │     0 │     0 │   0 │
+ 8. │ 2026-10-11 │ holder_book_meta_lookup │ 110358 │ 0.452 │  0.07 │  11 │
+ 9. │ 2026-10-12 │ holder_book_meta_lookup │ 128542 │ 0.508 │  0.07 │  10 │
+10. │ 2026-10-13 │ holder_book_meta_lookup │ 111029 │ 0.494 │  0.08 │  11 │
+11. │ 2026-10-14 │ holder_book_meta_lookup │ 107350 │ 0.514 │  0.09 │   1 │
+12. │ 2026-10-15 │ holder_book_meta_lookup │ 113031 │ 0.524 │  0.08 │   9 │
+13. │ 2026-10-16 │ holder_book_meta_lookup │ 117797 │ 0.442 │  0.07 │  11 │
+14. │ 2026-10-17 │ holder_book_meta_lookup │  41581 │ 0.102 │  0.04 │   5 │
+15. │ 2026-10-11 │ holder_book_read        │    166 │     0 │  0.03 │   0 │
+16. │ 2026-10-12 │ holder_book_read        │     87 │     0 │  0.01 │   0 │
+17. │ 2026-10-13 │ holder_book_read        │     32 │     0 │  0.02 │   0 │
+18. │ 2026-10-14 │ holder_book_read        │     38 │     0 │  0.01 │   0 │
+19. │ 2026-10-15 │ holder_book_read        │     59 │     0 │  0.01 │   0 │
+20. │ 2026-10-16 │ holder_book_read        │     42 │     0 │  0.02 │   0 │
+21. │ 2026-10-17 │ holder_book_read        │     14 │     0 │  0.02 │   0 │
+22. │ 2026-10-11 │ holder_meta             │  51657 │ 0.172 │  0.06 │   0 │
+23. │ 2026-10-12 │ holder_meta             │  81476 │  0.29 │  0.07 │   0 │
+24. │ 2026-10-13 │ holder_meta             │  91311 │ 0.305 │  0.06 │   0 │
+25. │ 2026-10-14 │ holder_meta             │ 111399 │ 0.362 │  0.06 │   0 │
+26. │ 2026-10-15 │ holder_meta             │  61609 │ 0.179 │  0.05 │   0 │
+27. │ 2026-10-16 │ holder_meta             │  51536 │ 0.148 │  0.05 │   0 │
+28. │ 2026-10-17 │ holder_meta             │  19439 │ 0.039 │  0.04 │   0 │
+29. │ 2026-10-11 │ holder_state_owners     │   5739 │ 0.724 │  1.52 │   0 │
+30. │ 2026-10-12 │ holder_state_owners     │   5699 │ 0.792 │  1.67 │   6 │
+31. │ 2026-10-13 │ holder_state_owners     │   5737 │ 0.702 │  1.47 │   2 │
+32. │ 2026-10-14 │ holder_state_owners     │   5747 │ 0.852 │  1.77 │   5 │
+33. │ 2026-10-15 │ holder_state_owners     │   5708 │ 0.907 │  1.91 │   3 │
+34. │ 2026-10-16 │ holder_state_owners     │   5662 │ 0.769 │  1.64 │   5 │
+35. │ 2026-10-17 │ holder_state_owners     │   2659 │ 0.402 │  1.85 │   2 │
+36. │ 2026-10-11 │ terminal_holder_fanout  │    759 │ 0.393 │  8.97 │   4 │
+37. │ 2026-10-12 │ terminal_holder_fanout  │   1133 │  0.54 │  8.95 │   1 │
+38. │ 2026-10-13 │ terminal_holder_fanout  │    508 │ 0.247 │  9.07 │   5 │
+39. │ 2026-10-14 │ terminal_holder_fanout  │    604 │ 0.292 │   9.1 │   7 │
+40. │ 2026-10-15 │ terminal_holder_fanout  │    352 │  0.18 │  9.17 │   0 │
+41. │ 2026-10-16 │ terminal_holder_fanout  │    524 │ 0.255 │   9.1 │  11 │
+42. │ 2026-10-17 │ terminal_holder_fanout  │    113 │ 0.055 │  9.08 │   2 │
+43. │ 2026-10-11 │ terminal_holder_flows   │   1489 │ 0.845 │  9.01 │  12 │
+44. │ 2026-10-12 │ terminal_holder_flows   │   2533 │ 1.217 │  8.96 │  21 │
+45. │ 2026-10-13 │ terminal_holder_flows   │   1579 │  0.77 │  9.05 │  21 │
+46. │ 2026-10-14 │ terminal_holder_flows   │   1725 │ 0.835 │  9.11 │  10 │
+47. │ 2026-10-15 │ terminal_holder_flows   │   1292 │ 0.659 │  9.11 │  19 │
+48. │ 2026-10-16 │ terminal_holder_flows   │   1457 │ 0.705 │  9.01 │  41 │
+49. │ 2026-10-17 │ terminal_holder_flows   │    361 │  0.18 │  9.27 │   3 │
+    └────────────┴─────────────────────────┴────────┴───────┴───────┴─────┘
+

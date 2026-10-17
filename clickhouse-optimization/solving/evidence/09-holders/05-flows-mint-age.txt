@@ -1,0 +1,10 @@
+-- run 2026-10-17T11:07:46Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, extract(query, 'mint = \'([^\']+)\'') m, event_time t, read_rows FROM system.query_log WHERE event_date='2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%terminal_holder_flows%' OR log_comment LIKE '%terminal_holder_fanout%')),
+cr AS (SELECT mint, min(block_time) created FROM pulse.creates WHERE mint IN (SELECT m FROM c) GROUP BY mint)
+SELECT s, count() calls, uniqExact(m) mints, countIf(cr.created > toDateTime64('1971-01-01',3)) with_create, countIf(dateDiff('hour', cr.created, t) <= 48 AND cr.created > toDateTime64('1971-01-01',3)) calls_on_tokens_under_48h, countIf(dateDiff('day', cr.created, t) > 30 AND cr.created > toDateTime64('1971-01-01',3)) calls_on_tokens_over_30d, round(sum(read_rows)/1e9,2) Brows FROM c LEFT JOIN cr ON cr.mint = c.m GROUP BY s
+-- output:
+   ┌─s──────────────────────┬─calls─┬─mints─┬─with_create─┬─calls_on_tokens_under_48h─┬─calls_on_tokens_over_30d─┬─Brows─┐
+1. │ terminal_holder_flows  │  1457 │   158 │        1410 │                      1349 │                       47 │ 13.13 │
+2. │ terminal_holder_fanout │   524 │    73 │         505 │                       478 │                       18 │  4.77 │
+   └────────────────────────┴───────┴───────┴─────────────┴───────────────────────────┴──────────────────────────┴───────┘
+
