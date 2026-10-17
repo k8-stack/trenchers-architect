@@ -1,0 +1,58 @@
+t	inserts	w_rows	w_bytes	ins_s	p50_rows	max_rows	ins_select	shapes	q
+pulse.token_completeness	27365	105296	7.22 MiB	0.3167	4	4	27365	1	INSERT INTO pulse.token_completeness
+pulse.candles_1m	20392	214109465	49.05 GiB	0.236	3563	21578759	20392	2	INSERT INTO trades
+pulse.pools	17322	5183325	884.36 MiB	0.2005	292	500	17322	1	INSERT INTO pulse.pools 
+pulse.transfers	17091	4411762	1.10 GiB	0.1978	93	25000	17091	2	INSERT INTO transfers
+pulse.trades_unpriced	17007	1010525	373.11 MiB	0.1968	52	1014	17007	1	INSERT INTO trades_unpriced
+pulse.quote_price_log	17001	635839	66.07 MiB	0.1968	15	1800	17001	1	INSERT INTO quote_price_log
+pulse.holder_book_meta	16972	517604	54.76 MiB	0.1964	18	695	16972	1	INSERT INTO holder_book_meta
+pulse.token_card	16751	270022	123.55 MiB	0.1939	10	740	16751	1	INSERT INTO token_card
+pulse.slot_expected	16733	398032	10.63 MiB	0.1937	23	346	16733	1	INSERT INTO slot_expected
+pulse.holder_state	16253	34065731	4.28 GiB	0.1881	147	96330	16253	1	INSERT INTO holder_state
+pulse.creates	15454	53287	16.75 MiB	0.1789	3	114	15454	1	INSERT INTO creates
+pulse.cohorts	11553	147561	2.31 GiB	0.1337	6	502	11553	1	INSERT INTO cohorts
+pulse.coverage	10934	34110	2.83 MiB	0.1266	2	139	10934	1	INSERT INTO coverage
+pulse.watermark	10710	10746	524.71 KiB	0.124	1	2	10710	3	INSERT INTO watermark
+pulse.fee_claims	9689	41954	10.27 MiB	0.1121	4	173	9689	1	INSERT INTO fee_claims
+pulse.dex_checked	6482	26429	1.59 MiB	0.075	4	19	6482	1	INSERT INTO dex_checked
+wt.token_identity	5757	19322	5.16 MiB	0.0666	1	5965	5757	1	INSERT INTO wt.token_identity 
+pulse.wallet_links	5598	68586	8.43 MiB	0.0648	9	93	5598	1	INSERT INTO wallet_links
+pulse.shed_ranges	4285	37836	1.41 MiB	0.0496	9	13	4285	1	INSERT INTO shed_ranges
+pulse.graduations	3065	4992	822.55 KiB	0.0355	2	9	3065	1	INSERT INTO graduations
+pulse.axiom_users	1991	15855	835.15 KiB	0.023	2	1095	1991	1	INSERT INTO pulse.axiom_users
+pulse.holder_snapshots	1789	3495	3.50 MiB	0.0207	1	100	1789	1	INSERT INTO holder_snapshots
+pulse.programs_undecoded	1429	364970	104.13 MiB	0.0165	256	512	1429	1	INSERT INTO programs_undecoded
+pulse.mint_daily	1177	136844	10.39 MiB	0.0136	1	38065	1177	2	INSERT INTO pulse.mint_daily 
+pulse.dex_orders	1147	1856	144.85 KiB	0.0133	1	21	1147	1	INSERT INTO dex_orders
+pulse.venue_reconciler_price_events	485	485	51.34 KiB	0.0056	1	1	485	1	INSERT INTO pulse.venue_reconciler_price_events
+pulse.token_boosts	424	1489	161.30 KiB	0.0049	2	32	424	1	INSERT INTO token_boosts
+pulse.holder_book	361	960365	111.68 MiB	0.0042	213	8192	361	1	INSERT INTO holder_book
+pulse.ingest_breaks	357	1684	360.81 KiB	0.0041	1	332	357	5	INSERT INTO pulse.ingest_breaks
+wt.fills	356	222254	64.66 MiB	0.0041	665	1034	356	1	INSERT INTO wt.fills 
+pulse.wallet_transfers	247	260	58.72 KiB	0.0029	1	2	247	1	INSERT INTO wallet_transfers
+pulse.transfers_backfill_capped	112	2270	336.84 KiB	0.0013	11	100	112	1	INSERT INTO transfers_backfill_capped
+pulse.transfers_backfill_cursor	112	112	16.19 KiB	0.0013	1	1	112	1	INSERT INTO transfers_backfill_cursor
+pulse.mint_daily_repair_pending	102	3752	243.29 KiB	0.0012	1	1125	102	5	INSERT INTO pulse.mint_daily_repair_pending
+pulse.creator_launch_history	87	211	20.18 KiB	0.001	1	15	87	1	INSERT INTO pulse.creator_launch_history
+pulse.txs_undecodable	53	53	12.65 KiB	0.0006	1	1	53	1	INSERT INTO txs_undecodable
+pulse.candle_repair_owner	52	5136291	832.71 MiB	0.0006	77390	310663	52	1	INSERT INTO pulse.candles_1s 
+ops.ch_scoreboard_events_hourly	48	168	2.13 KiB	0.0006	4	4	48	1	INSERT INTO ops.ch_scoreboard_events_hourly 
+wt.wallet_coverage	42	42	8.54 KiB	0.0005	1	1	42	1	INSERT INTO wt.wallet_coverage FORMAT JSONEachRow\n
+pulse.candle_repair_queue	30	1592	163.84 KiB	0.0003	64	64	30	1	INSERT INTO pulse.candle_repair_queue
+ops.ch_query_shapes_hourly	24	11011	1.16 MiB	0.0003	358	862	24	1	INSERT INTO ops.ch_query_shapes_hourly 
+ops.ch_server_snapshot	24	860	10.92 KiB	0.0003	36	36	24	1	INSERT INTO ops.ch_server_snapshot\nSELECT ts, metric, value\nFROM\n
+ops.query_burn_hourly	24	10813	7.32 MiB	0.0003	351	844	24	1	INSERT INTO ops.query_burn_hourly 
+ops.ch_scoreboard_reads_hourly	24	582	52.47 KiB	0.0003	22	42	24	1	INSERT INTO ops.ch_scoreboard_reads_hourly 
+ops.ch_query_shapes	24	819	486.77 KiB	0.0003	19	151	24	1	INSERT INTO ops.ch_query_shapes SELECT normalized_query_hash AS shape_hash, if
+ops.ch_parts_hourly	24	3239	170.81 KiB	0.0003	137	148	24	1	INSERT INTO ops.ch_parts_hourly SELECT toStartOfHour
+ops.resource_pressure_hourly	24	4056	110.91 KiB	0.0003	164	248	24	1	INSERT INTO ops.resource_pressure_hourly
+ops.ch_storage_snapshot	24	1493	125.68 KiB	0.0003	62	63	24	1	INSERT INTO ops.ch_storage_snapshot\nSELECT\n    toStartOfHour
+ops.ch_partition_age_reads_hourly	24	288	6.19 KiB	0.0003	12	12	24	1	INSERT INTO ops.ch_partition_age_reads_hourly SELECT hour, tbl, multiIf
+pulse.candles_1m_backfill_ledger	20	20	580.00 B	0.0002	1	1	20	1	INSERT INTO pulse.candles_1m_backfill_ledger 
+pulse.trade_key_breaks	18	1359	241.79 KiB	0.0002	53	279	18	2	INSERT INTO trade_key_breaks
+pulse.candle_day_trust	18	18	2.99 KiB	0.0002	1	1	18	1	INSERT INTO pulse.candle_day_trust
+pulse.trades	6	12038	6.12 MiB	0.0001	1720	5000	6	1	INSERT INTO trades
+pulse.sol_usd_minute	6	8640	101.25 KiB	0.0001	1440	1440	6	1	INSERT INTO pulse.sol_usd_minute 
+pulse.creates_provisional	5	5	1.20 KiB	0.0001	1	1	5	1	INSERT INTO creates_provisional
+ops.ch_scoreboard_daily	2	4	44.00 B	0	2	2	2	1	INSERT INTO ops.ch_scoreboard_daily 
+pulse.mint_daily_confirmed	2	2	48.00 B	0	1	1	2	1	INSERT INTO pulse.mint_daily_confirmed 

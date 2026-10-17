@@ -1,0 +1,81 @@
+t	engine	win	ver	mv_deps
+pulse.candles_1m	AggregatingMergeTree	1000		
+pulse.candles_1s	AggregatingMergeTree	1000		candles_1m_mv,mint_price_summary_mv
+pulse.candles_q_1m	AggregatingMergeTree			
+pulse.candles_q_1s	AggregatingMergeTree			candles_q_1m_mv
+pulse.candles_usd_1m	AggregatingMergeTree			
+pulse.candles_usd_1s	AggregatingMergeTree			candles_usd_1m_mv
+pulse.mint_daily	AggregatingMergeTree	1000		
+pulse.mint_price_summary	AggregatingMergeTree			
+pulse.trader_pnl_daily	AggregatingMergeTree	1000		
+wt.user_daily	AggregatingMergeTree	1000		
+wt.user_wallet_position	AggregatingMergeTree	1000		
+pulse.dex_orders	MergeTree	1000		
+pulse.fee_claims	MergeTree	1000		
+pulse.holder_book	MergeTree			
+pulse.ingest_pins	MergeTree			
+pulse.quote_price_log	MergeTree			
+pulse.token_boosts	MergeTree	1000		
+pulse.trade_key_breaks	MergeTree			
+pulse.venue_reconciler_price_events	MergeTree			
+pulse.axiom_users	ReplacingMergeTree			
+pulse.candle_day_trust	ReplacingMergeTree		version	
+pulse.candle_repair_owner	ReplacingMergeTree		at	
+pulse.candle_repair_queue	ReplacingMergeTree		ver	
+pulse.candle_unsafe_days	ReplacingMergeTree		version	
+pulse.candle_unsafe_mints	ReplacingMergeTree		version	
+pulse.candles_1m_backfill_ledger	ReplacingMergeTree		done_at	
+pulse.candles_q_days	ReplacingMergeTree		written_at	
+pulse.cohorts	ReplacingMergeTree		updated_at	
+pulse.coverage	ReplacingMergeTree		updated_at	
+pulse.creates	ReplacingMergeTree		block_time	
+pulse.creates_provisional	ReplacingMergeTree			
+pulse.creator_launch_history	ReplacingMergeTree		read_at	
+pulse.dex_checked	ReplacingMergeTree		checked_at	
+pulse.exec_fee_inflated	ReplacingMergeTree		observed_at	
+pulse.exports	ReplacingMergeTree		exported_at	
+pulse.graduations	ReplacingMergeTree		block_time	
+pulse.holder_book_meta	ReplacingMergeTree		ver	
+pulse.holder_snapshots	ReplacingMergeTree		ts	
+pulse.holder_state	ReplacingMergeTree	1000	ver	
+pulse.holder_walk_cursor	ReplacingMergeTree		seq	
+pulse.ingest_breaks	ReplacingMergeTree		updated_at	
+pulse.mint_daily_backfill_ledger	ReplacingMergeTree		done_at	
+pulse.mint_daily_confirmed	ReplacingMergeTree		confirmed_at	
+pulse.mint_daily_repair_pending	ReplacingMergeTree		ver	
+pulse.mint_decimals	ReplacingMergeTree		version	
+pulse.mint_decimals_conflicts	ReplacingMergeTree		version	
+pulse.pools	ReplacingMergeTree		ver	
+pulse.programs_undecoded	ReplacingMergeTree			
+pulse.schema_fingerprint	ReplacingMergeTree		written_at	
+pulse.shed_ranges	ReplacingMergeTree		shed_at	
+pulse.slot_expected	ReplacingMergeTree		flushed_at	
+pulse.slot_shortfall	ReplacingMergeTree		version	
+pulse.slot_shortfall_judged	ReplacingMergeTree		judged_at	
+pulse.sol_usd_minute	ReplacingMergeTree		written_at	
+pulse.token_card	ReplacingMergeTree	1000	ver	
+pulse.token_card_backfill_ledger	ReplacingMergeTree		done_at	
+pulse.token_completeness	ReplacingMergeTree		ver	
+pulse.trade_fee_legs_backfill	ReplacingMergeTree		written_at	
+pulse.trade_fee_legs_backfill_coverage	ReplacingMergeTree		completed_at	
+pulse.trader_pnl_backfill_ledger	ReplacingMergeTree		done_at	
+pulse.trades	ReplacingMergeTree	1000	block_time	trader_pnl_daily_mv,mint_daily_gfee_mv,mint_daily_mv,candles_1s_mv,candles_usd_1s_mv,candles_q_1s_mv
+pulse.trades_unpriced	ReplacingMergeTree			
+pulse.transfers	ReplacingMergeTree	1000	block_time	
+pulse.transfers_backfill_capped	ReplacingMergeTree		updated_at	
+pulse.transfers_backfill_cursor	ReplacingMergeTree		updated_at	
+pulse.txs_undecodable	ReplacingMergeTree			
+pulse.wallet_links	ReplacingMergeTree		first_seen	
+pulse.wallet_transfers	ReplacingMergeTree		block_time	
+pulse.watermark	ReplacingMergeTree		updated_at	
+wt.fills	ReplacingMergeTree	1000	ver	
+wt.flows	ReplacingMergeTree	1000	ver	
+wt.holdings	ReplacingMergeTree	1000	observed_slot	
+wt.mint_mark	ReplacingMergeTree	1000	observed_at	
+wt.shed	ReplacingMergeTree	1000	rev	
+wt.subs	ReplacingMergeTree	1000	rev	
+wt.token_dim	ReplacingMergeTree	1000	ver	
+wt.token_identity	ReplacingMergeTree		ver	
+wt.user_feed	ReplacingMergeTree	1000	ver	user_wallet_position_mv,user_daily_mv
+wt.wallet_coverage	ReplacingMergeTree		rev	
+wt.watch	ReplacingMergeTree	1000	rev	

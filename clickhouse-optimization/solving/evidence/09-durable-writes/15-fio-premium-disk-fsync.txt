@@ -1,0 +1,37 @@
+# fio on ft-1 (testing cluster), PVC 64Gi storageClass managed-csi-premium (Premium SSD P6), alpine fio, 2026-10-17. Pod dw-fio, node aks-apptest. 4k/64k/256k/1m sequential writes with fdatasync after EVERY write (ioengine=sync, buffered), then 64k json sync latency, then 1m direct libaio iodepth 8 sequential bandwidth.
+== bs=4k fdatasync each write
+write_bw_KiBs=917 iops=229 lat_mean_us=16.619097 sync_lat_p50/p99_ns: see json
+== bs=64k fdatasync each write
+write_bw_KiBs=11455 iops=178 lat_mean_us=47.519837 sync_lat_p50/p99_ns: see json
+== bs=256k fdatasync each write
+write_bw_KiBs=35315 iops=137 lat_mean_us=131.890958 sync_lat_p50/p99_ns: see json
+== bs=1m fdatasync each write
+write_bw_KiBs=91466 iops=89 lat_mean_us=645.605980 sync_lat_p50/p99_ns: see json
+        "ioengine" : "sync"
+      },
+      "read" : {
+        "io_bytes" : 0,
+        "io_kbytes" : 0,
+        "bw_bytes" : 0,
+        "bw" : 0,
+        "iops" : 0.000000,
+        "runtime" : 0,
+        "total_ios" : 0,
+        "short_ios" : 2047,
+        "drop_ios" : 0,
+        "slat_ns" : {
+--
+      "sync" : {
+        "total_ios" : 0,
+        "lat_ns" : {
+          "min" : 4298985,
+          "max" : 17560194,
+          "mean" : 5279156.291646,
+          "stddev" : 1370317.965506,
+          "N" : 2047,
+          "percentile" : {
+            "1.000000" : 4423680,
+            "5.000000" : 4489216,
+            "10.000000" : 4554752,
+            "20.000000" : 4620288,
+seq_direct_bw_KiBs=167090
