@@ -428,6 +428,17 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 | I5-U03 | a back-filled create releases the hold | `retry_create` > 0 when creates are back-filled; those tokens settle anchored (newer row wins) | first back-fill |
 | I5-U04 | transfers scan bounded to the era (T1) | per-call read bytes of the transfers scan (shape `cohort_backfill`) fall from ~495 MB (636 calls, 315 GB on 2026-10-15) to a few MB; `transfers_skipped` counts unanchored DBC tokens; `race_released` stays small | day 1 |
 
+**Production deploy check 2026-10-17 (image f16360f82, pods up 09:02Z, checked ~09:40Z):**
+- Live flags MEASURED: COHORT_TRUST_STORED, COHORT_UNANCHORED_VERDICT, COHORT_TRANSFERS_ERA_BOUND, DEV_RATIO_STATE, COHORT_CARD_UNKNOWN, CREATES_POOL_NATIVE_PROVISIONAL = on; COHORT_REDERIVE = off (#3578); DEV_LIFETIME_ENABLED = off; st-botd BOT_COHORT_UNKNOWN_BLOCKS = off (#3583, owner decision: unknown skips the cap again in prod). clickhouse-0 restarts still 17 (last 10-16 20:49Z): no new OOM. Pods 0 restarts.
+- I5-P01 PASS: both proof columns present; durable cohort writes 5.2k / 30 min.
+- I5-P02 started: 1,408 rows since deploy, 826 with a proof, all rule_epoch 2. 575 have proof < create_slot: expected (proof = head - 300, row written in the token's first 300 slots); decide() returns era_open for them, so never trusted. Re-check the share at 24 h.
+- I5-P04: rewrites read_failed / send_refused = 0, shed = 0; era_touched moving.
+- I5-P05 WAITING: proven = 0 so far (needs rows with proofs past the era); re-check 24 h.
+- I5-U01 moving: verdict_written 11, verdict_refused 0, hold_overflow 0 (30 min).
+- I5-U04 PASS (first 35 min): cohort_backfill airdrop-arm scan (hash 12608547156153410092) 96 calls, avg 11 MiB (was ~495 MB), max 471 MiB, max memory 76 MiB.
+- Helius 30 min vs same time yesterday: cohort_backfill 2,953 vs 3,231; insider_graph 6,815 vs 3,768 (doubled, probably post-restart warm-up: re-check at 24 h); dev_lifetime 0 (off).
+- Not issue 5: a 4.33 GiB transfers read (transfers_backfill / shed_redrive, hash 5913323443115246823).
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
