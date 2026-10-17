@@ -469,11 +469,13 @@ Brief files (session scratchpad `ath-brief/`: COMMON.md, STREAM-DATA.md, STREAM-
 |---|---|---|---|---|
 | DATA, PR 1 | `st-wt-ath-data` | `feat/ath-daily-high-data` | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD` | migration 0174 `mint_daily.high` + separate view `mint_daily_high_mv` + activation record + backfill-side view + column-complete cell rewrite + one-time fold from `pulse.trades` (~90 GiB once, per day, paced) + completion marker |
 | DATA, PR 2 | `st-wt-ath-data` | `feat/ath-daily-high-read` (stacked) | `ATH_DAILY_HIGH_READ` (+ fold complete) | B's raw rung value and A's candle branch read `mint_daily.high` |
-| FLOOR, PR 1 | `st-wt-ath-floor` | `feat/ath-candle-bound` | `ATH_CANDLE_BOUND` | 1a: A and C candle reads bounded per token (mint_daily / summary first day − 1 day), UNION ALL per bound group |
-| FLOOR, PR 2 | `st-wt-ath-floor` | `feat/ath-floor-backoff` | `ATH_FLOOR_BACKOFF` | 1b: failure backoff, only the unanswered requeued, C chunks ≤ 32, counter |
+| FLOOR, PR 1 | `st-wt-ath-floor` | `feat/ath-candle-bound` → **st#3571, Greptile 5/5, CI green (head `9767a8a6a`), awaiting code-owner review + merge** | `ATH_CANDLE_BOUND` | 1a: A and C candle reads bounded per token (mint_daily / summary first day − 1 day), UNION ALL per bound group |
+| FLOOR, PR 2 | `st-wt-ath-floor` | `feat/ath-floor-backoff` → **st#3572, Greptile 5/5 (head `3b68bd5b4`); one unrelated flaky st-engine test re-run** | `ATH_FLOOR_BACKOFF` | 1b: failure backoff, only the unanswered requeued, C chunks ≤ 32, counter |
 | C final | after DATA PR 1 | `feat/ath-clean-day-pruned` | `ATH_CLEAN_DAY_PRUNED` | §16: exact day-pruned clean peak using `mint_daily.high` (replaces the earlier per-day stored clean-high idea: no new state needed) |
 
 Fold source decision (MEASURED, `evidence/07-ath/21-fold-source-cost.txt`): raw trades for every day, 89.9 GiB compressed once (the 20 columns the expression reads). Not candles (1.2 GB) because exactness would rest on trust reasoning: `candle_day_trust` covers 2025-09-27 → 2026-09-24 only, 13 days are at older formula versions (101/127/132), and the wash-dust filter came after many candle days were built.
+
+**Review fixes (orchestrator, 10-17):** #3571: bound read again after every bounded read (a moved bound = failed read, retried; Greptile P1), clippy, docs count two lookups. #3572: at most 4 clean reads per drain (`MAX_CLEAN_READS_PER_DRAIN`, the rest `deferred`, back unchanged), `answered` counted before the clean read, `drain_batch` returns `FloorEvents`.
 
 **Production order (Anand's hand steps, PROPOSED):** merge FLOOR PR 1 → deploy → `ATH_CANDLE_BOUND=1` (A, C save ~7 TB/day at once) → merge DATA PR 1 → deploy → `ATH_DAILY_HIGH=1` (column + view + activation) → `ATH_DAILY_HIGH_FOLD=1` (fold runs ~1-2 days) → merge DATA PR 2 → deploy → `ATH_DAILY_HIGH_READ=1` once the completion marker exists → FLOOR PR 2 any time → `ATH_FLOOR_BACKOFF=1`.
 
