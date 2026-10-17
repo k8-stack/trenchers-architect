@@ -1,0 +1,145 @@
+-- run 2026-10-17T11:05:18Z prod clickhouse-0 --readonly 1
+SELECT event_date d, normalized_query_hash h, any(extract(query,'FROM (pulse\\.\\w+)')) tbl, count() calls, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e3,1) Krows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, uniqExact(extract(query, 'mint = \'([^\']+)\'')) tokens, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date IN ('2026-10-15','2026-10-16') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%shape=chart_1s%' GROUP BY d, h HAVING calls > 300 ORDER BY d, TB DESC
+-- output:
+   ┌──────────d─┬────────────────────h─┬─tbl──────────────────┬──calls─┬────TB─┬─Krows─┬───res─┬──zero─┬─tokens─┬─exc─┐
+1. │ 2026-10-15 │  1257712733717235287 │ pulse.candles_usd_1s │ 276196 │ 1.977 │  23.2 │ 793.6 │ 0.013 │   4265 │   0 │
+2. │ 2026-10-15 │ 12749628551328552072 │ pulse.candles_1s     │ 278614 │ 0.803 │   9.8 │  31.5 │ 0.113 │   5139 │   0 │
+3. │ 2026-10-15 │ 16047191825165107093 │ pulse.candles_1s     │   1160 │ 0.004 │  22.2 │  68.2 │ 0.422 │   1088 │   0 │
+4. │ 2026-10-15 │   484351438559077300 │ pulse.candles_1s     │    356 │ 0.004 │ 119.4 │  62.1 │ 0.573 │    104 │   0 │
+5. │ 2026-10-16 │  1257712733717235287 │ pulse.candles_usd_1s │ 217627 │ 1.479 │  23.2 │ 743.6 │ 0.044 │   4619 │ 130 │
+6. │ 2026-10-16 │ 12749628551328552072 │ pulse.candles_1s     │ 397463 │  1.08 │  10.7 │  28.5 │ 0.182 │   5974 │ 259 │
+7. │ 2026-10-16 │ 16047191825165107093 │ pulse.candles_1s     │   3489 │ 0.011 │  22.8 │  74.5 │ 0.434 │   2686 │   1 │
+8. │ 2026-10-16 │   484351438559077300 │ pulse.candles_1s     │    705 │ 0.007 │ 110.8 │ 103.8 │ 0.556 │    161 │   0 │
+   └────────────┴──────────────────────┴──────────────────────┴────────┴───────┴───────┴───────┴───────┴────────┴─────┘
+
+-- run 2026-10-17T11:05:29Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) hr, countIf(normalized_query_hash=1257712733717235287) s1, countIf(normalized_query_hash=12749628551328552072) s2, round(sum(read_bytes)/1e9) GB, uniqExact(extract(query, 'mint = \'([^\']+)\'')) tokens, uniqExact(address) callers FROM system.query_log WHERE event_time >= '2026-10-16 00:00:00' AND event_time < '2026-10-17 11:00:00' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1s%' GROUP BY hr ORDER BY hr
+-- output:
+    ┌──────────────────hr─┬────s1─┬────s2─┬──GB─┬─tokens─┬─callers─┐
+ 1. │ 2026-10-16 00:00:00 │ 11933 │ 37560 │ 210 │    657 │       1 │
+ 2. │ 2026-10-16 01:00:00 │ 10402 │ 42788 │ 184 │    671 │       1 │
+ 3. │ 2026-10-16 02:00:00 │ 11461 │  6300 │ 109 │     61 │       1 │
+ 4. │ 2026-10-16 03:00:00 │ 12456 │  8224 │ 119 │     53 │       1 │
+ 5. │ 2026-10-16 04:00:00 │ 15176 │  7153 │ 133 │    206 │       1 │
+ 6. │ 2026-10-16 05:00:00 │ 14078 │  9070 │ 140 │    123 │       1 │
+ 7. │ 2026-10-16 06:00:00 │ 12194 │  8149 │ 117 │    120 │       1 │
+ 8. │ 2026-10-16 07:00:00 │ 21083 │ 19072 │ 165 │    277 │       1 │
+ 9. │ 2026-10-16 08:00:00 │ 12886 │ 10721 │ 130 │    175 │       1 │
+10. │ 2026-10-16 09:00:00 │ 11106 │  6458 │ 107 │     34 │       1 │
+11. │ 2026-10-16 10:00:00 │ 12328 │ 10070 │ 128 │    105 │       1 │
+12. │ 2026-10-16 11:00:00 │ 12724 │ 18934 │ 156 │    724 │       2 │
+13. │ 2026-10-16 12:00:00 │ 11243 │ 16943 │ 132 │    269 │       1 │
+14. │ 2026-10-16 13:00:00 │ 11261 │ 16797 │  98 │    468 │       1 │
+15. │ 2026-10-16 14:00:00 │ 15812 │ 36013 │ 141 │    726 │       1 │
+16. │ 2026-10-16 15:00:00 │  2112 │ 14609 │  45 │    436 │       1 │
+17. │ 2026-10-16 16:00:00 │  2407 │ 16276 │  64 │    913 │       2 │
+18. │ 2026-10-16 17:00:00 │  2172 │  6578 │  27 │    254 │       1 │
+19. │ 2026-10-16 18:00:00 │  3802 │  9877 │  49 │    815 │       2 │
+20. │ 2026-10-16 19:00:00 │  1782 │ 14459 │  43 │    739 │       2 │
+21. │ 2026-10-16 20:00:00 │  6048 │ 28473 │  97 │   1031 │       2 │
+22. │ 2026-10-16 21:00:00 │  2950 │ 52522 │ 181 │    928 │       2 │
+23. │ 2026-10-16 22:00:00 │    65 │   129 │   1 │     29 │       1 │
+24. │ 2026-10-16 23:00:00 │    16 │    29 │   0 │     10 │       1 │
+25. │ 2026-10-17 00:00:00 │   515 │  2217 │   9 │     95 │       1 │
+26. │ 2026-10-17 01:00:00 │   898 │  4254 │  12 │    167 │       1 │
+27. │ 2026-10-17 02:00:00 │    75 │   195 │   1 │     28 │       1 │
+28. │ 2026-10-17 03:00:00 │   137 │  1826 │   5 │     77 │       1 │
+29. │ 2026-10-17 04:00:00 │   310 │  1728 │   5 │     62 │       1 │
+30. │ 2026-10-17 05:00:00 │  2854 │  3276 │  22 │    140 │       1 │
+31. │ 2026-10-17 06:00:00 │    75 │   203 │   1 │     20 │       1 │
+32. │ 2026-10-17 07:00:00 │  1137 │  1866 │  14 │     89 │       1 │
+33. │ 2026-10-17 08:00:00 │  2356 │  7177 │  28 │    195 │       1 │
+34. │ 2026-10-17 09:00:00 │   554 │  2278 │  12 │    656 │       1 │
+35. │ 2026-10-17 10:00:00 │  1084 │  1973 │  13 │    110 │       1 │
+    └─────────────────────┴───────┴───────┴─────┴────────┴─────────┘
+
+-- run 2026-10-17T11:05:44Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) hr, count() all_initial, countIf(log_comment LIKE '%shape=chart_1m%') chart_1m, countIf(log_comment LIKE '%chart_1s%') chart_1s, min(event_time), max(event_time) FROM system.query_log WHERE event_time >= '2026-10-16 12:00:00' AND event_time < '2026-10-17 11:00:00' AND type='QueryFinish' AND is_initial_query GROUP BY hr ORDER BY hr
+-- output:
+    ┌──────────────────hr─┬─all_initial─┬─chart_1m─┬─chart_1s─┬─────min(event_time)─┬─────max(event_time)─┐
+ 1. │ 2026-10-16 12:00:00 │       82696 │     1263 │    28228 │ 2026-10-16 12:00:00 │ 2026-10-16 12:59:59 │
+ 2. │ 2026-10-16 13:00:00 │       98188 │     1162 │    28085 │ 2026-10-16 13:00:00 │ 2026-10-16 13:59:59 │
+ 3. │ 2026-10-16 14:00:00 │      115290 │     1672 │    51852 │ 2026-10-16 14:00:00 │ 2026-10-16 14:59:59 │
+ 4. │ 2026-10-16 15:00:00 │       80599 │     1200 │    16785 │ 2026-10-16 15:00:00 │ 2026-10-16 15:59:59 │
+ 5. │ 2026-10-16 16:00:00 │       86278 │     2351 │    19309 │ 2026-10-16 16:00:00 │ 2026-10-16 16:59:59 │
+ 6. │ 2026-10-16 17:00:00 │       71426 │     1157 │     8809 │ 2026-10-16 17:00:00 │ 2026-10-16 17:59:59 │
+ 7. │ 2026-10-16 18:00:00 │       80086 │     1898 │    14316 │ 2026-10-16 18:00:00 │ 2026-10-16 18:59:59 │
+ 8. │ 2026-10-16 19:00:00 │      148061 │     3276 │    16806 │ 2026-10-16 19:00:00 │ 2026-10-16 19:59:59 │
+ 9. │ 2026-10-16 20:00:00 │      165221 │     5308 │    35245 │ 2026-10-16 20:00:00 │ 2026-10-16 20:59:59 │
+10. │ 2026-10-16 21:00:00 │      147788 │     3498 │    56157 │ 2026-10-16 21:00:00 │ 2026-10-16 21:59:59 │
+11. │ 2026-10-16 22:00:00 │       53891 │      248 │      196 │ 2026-10-16 22:00:00 │ 2026-10-16 22:59:59 │
+12. │ 2026-10-16 23:00:00 │       74697 │      156 │       46 │ 2026-10-16 23:00:00 │ 2026-10-16 23:59:59 │
+13. │ 2026-10-17 00:00:00 │       50466 │      314 │     2743 │ 2026-10-17 00:00:00 │ 2026-10-17 00:59:59 │
+14. │ 2026-10-17 01:00:00 │       55668 │      535 │     5173 │ 2026-10-17 01:00:00 │ 2026-10-17 01:59:59 │
+15. │ 2026-10-17 02:00:00 │      102019 │      193 │      272 │ 2026-10-17 02:00:00 │ 2026-10-17 02:59:59 │
+16. │ 2026-10-17 03:00:00 │       50438 │      226 │     1965 │ 2026-10-17 03:00:00 │ 2026-10-17 03:59:59 │
+17. │ 2026-10-17 04:00:00 │       46959 │      243 │     2048 │ 2026-10-17 04:00:00 │ 2026-10-17 04:59:59 │
+18. │ 2026-10-17 05:00:00 │       53345 │      257 │     6133 │ 2026-10-17 05:00:00 │ 2026-10-17 05:59:59 │
+19. │ 2026-10-17 06:00:00 │       45872 │       81 │      288 │ 2026-10-17 06:00:00 │ 2026-10-17 06:59:59 │
+20. │ 2026-10-17 07:00:00 │       48411 │      437 │     3024 │ 2026-10-17 07:00:00 │ 2026-10-17 07:59:59 │
+21. │ 2026-10-17 08:00:00 │       56243 │     1017 │     9571 │ 2026-10-17 08:00:00 │ 2026-10-17 08:59:59 │
+22. │ 2026-10-17 09:00:00 │       64022 │     1238 │     3418 │ 2026-10-17 09:00:00 │ 2026-10-17 09:59:59 │
+23. │ 2026-10-17 10:00:00 │       53571 │      664 │     3075 │ 2026-10-17 10:00:00 │ 2026-10-17 10:59:59 │
+    └─────────────────────┴─────────────┴──────────┴──────────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-17T11:06:59Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, toUInt32(event_time) t, extractAll(query, '\\b(1[78]\\d{8})\\b') nums, read_rows, read_bytes, result_rows FROM system.query_log WHERE event_time >= '2026-10-16 21:00:00' AND event_time < '2026-10-16 22:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 12749628551328552072),
+w AS (SELECT m, nums[1] lo, nums[2] hi, count() n, sum(read_bytes) b, any(toInt64(nums[2])-toInt64(nums[1])) span, min(t) - toInt64(nums[2]) first_lag, max(t)-min(t) dur FROM c GROUP BY m, lo, hi)
+SELECT n > 1 AS repeated, (toInt64(lo) % 60 = 0) lo60, count() windows, sum(n) calls, round(sum(b)/1e9,1) GB, quantiles(0.5,0.9)(span) span, quantiles(0.5,0.9)(n) per_window, quantiles(0.5,0.9)(dur) dur_s, quantiles(0.1,0.5,0.9)(first_lag) first_t_minus_hi FROM w GROUP BY repeated, lo60 ORDER BY calls DESC
+-- output:
+   ┌─repeated─┬─lo60─┬─windows─┬─calls─┬────GB─┬─span──────────────────────┬─per_window─┬─dur_s────────────────────┬─first_t_minus_hi─────────┐
+1. │        1 │    1 │     583 │ 50651 │ 155.9 │ [180,540]                 │ [92,153]   │ [325,554.8000000000001]  │ [-48,-5,246]             │
+2. │        0 │    0 │    1410 │  1410 │     5 │ [542,1500]                │ [1,1]      │ [0,0]                    │ [0,0,1]                  │
+3. │        0 │    1 │     444 │   444 │   2.1 │ [60,610]                  │ [1,1]      │ [0,0]                    │ [1,243,478]              │
+4. │        1 │    0 │       8 │    17 │     0 │ [1500,1649.6999999999998] │ [2,2.3]    │ [0.5,505.19999999999993] │ [0,0,232.69999999999996] │
+   └──────────┴──────┴─────────┴───────┴───────┴───────────────────────────┴────────────┴──────────────────────────┴──────────────────────────┘
+
+-- run 2026-10-17T11:07:12Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT event_date d, extract(query, 'mint = \'([^\']+)\'') m, extractAll(query, '\\b(1[78]\\d{8})\\b') nums, read_bytes FROM system.query_log WHERE event_date IN ('2026-10-15','2026-10-16') AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 12749628551328552072),
+w AS (SELECT d, m, nums[1] lo, nums[2] hi, count() n, sum(read_bytes) b FROM c GROUP BY d, m, lo, hi)
+SELECT d, (n > 1 AND toInt64(lo) % 60 = 0) seed_like, count() windows, sum(n) calls, round(sum(b)/1e12,3) TB, round(avg(n),1) avg_per_window FROM w GROUP BY d, seed_like ORDER BY d, seed_like
+-- output:
+   ┌──────────d─┬─seed_like─┬─windows─┬──calls─┬────TB─┬─avg_per_window─┐
+1. │ 2026-10-15 │         0 │   97929 │  99466 │ 0.372 │              1 │
+2. │ 2026-10-15 │         1 │    5034 │ 179148 │ 0.432 │           35.6 │
+3. │ 2026-10-16 │         0 │  104699 │ 106762 │ 0.375 │              1 │
+4. │ 2026-10-16 │         1 │    7086 │ 290442 │ 0.705 │             41 │
+   └────────────┴───────────┴─────────┴────────┴───────┴────────────────┘
+
+-- run 2026-10-17T11:11:48Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT extract(query, 'mint = \'([^\']+)\'') m, toInt64(toUInt32(event_time)) t, extractAll(query, '\\b(1[78]\\d{8})\\b') nums FROM system.query_log WHERE event_time >= '2026-10-17 08:00:00' AND event_time < '2026-10-17 09:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 1257712733717235287)
+SELECT count() calls, uniqExact(m) mints, quantiles(0.1,0.5,0.9)(toInt64(nums[2])-toInt64(nums[1])) win, quantiles(0.1,0.5,0.9)(t - toInt64(nums[2])) now_minus_to, uniqExact((m,nums[1],nums[2])) distinct_windows, max(cnt) top_mint_calls FROM c, (SELECT max(n) cnt FROM (SELECT count() n FROM c GROUP BY m)) x
+-- output:
+   ┌─calls─┬─mints─┬─win──────────────┬─now_minus_to─┬─distinct_windows─┬─top_mint_calls─┐
+1. │  2356 │   173 │ [1498,1500,1500] │ [0,0,0]      │             2352 │            112 │
+   └───────┴───────┴──────────────────┴──────────────┴──────────────────┴────────────────┘
+
+-- run 2026-10-17T11:17:05Z prod clickhouse-0 --readonly 1
+SELECT arrayJoin(tables) t, toString(initial_address) addr, any(user) u, count() inserts FROM system.query_log WHERE event_time >= '2026-10-17 09:10:00' AND event_time < '2026-10-17 10:10:00' AND type='QueryFinish' AND query_kind='Insert' AND is_initial_query AND hasAny(tables, ['pulse.trades','pulse.candles_1s','pulse.candles_usd_1s','pulse.candles_usd_1m','pulse.candles_1m']) GROUP BY t, addr ORDER BY t, inserts DESC
+-- output:
+    ┌─t──────────────────────────────┬─addr────────────────┬─u─────────┬─inserts─┐
+ 1. │ pulse.candle_repair_owner      │ ::ffff:10.224.0.104 │ trenchers │       3 │
+ 2. │ pulse.candles_1m               │ ::ffff:10.224.0.104 │ trenchers │     983 │
+ 3. │ pulse.candles_1m_backfill_null │ ::ffff:10.224.0.104 │ trenchers │       1 │
+ 4. │ pulse.candles_1s               │ ::ffff:10.224.0.104 │ trenchers │     982 │
+ 5. │ pulse.candles_q_1m             │ ::ffff:10.224.0.104 │ trenchers │     982 │
+ 6. │ pulse.candles_q_1s             │ ::ffff:10.224.0.104 │ trenchers │     982 │
+ 7. │ pulse.candles_usd_1m           │ ::ffff:10.224.0.104 │ trenchers │     982 │
+ 8. │ pulse.candles_usd_1s           │ ::ffff:10.224.0.104 │ trenchers │     982 │
+ 9. │ pulse.mint_daily               │ ::ffff:10.224.0.104 │ trenchers │     981 │
+10. │ pulse.mint_price_summary       │ ::ffff:10.224.0.104 │ trenchers │     982 │
+11. │ pulse.sol_usd_minute           │ ::ffff:10.224.0.104 │ trenchers │       1 │
+12. │ pulse.trader_pnl_daily         │ ::ffff:10.224.0.104 │ trenchers │     981 │
+13. │ pulse.trades                   │ ::ffff:10.224.0.104 │ trenchers │     985 │
+    └────────────────────────────────┴─────────────────────┴───────────┴─────────┘
+
+-- run 2026-10-17T11:18:06Z prod clickhouse-0 --readonly 1
+SELECT event_date d, normalized_query_hash = 1257712733717235287 s1, count() calls, round(sum(read_bytes)/1e12,3) TB, round(sum(read_bytes)/count()/1e6,2) MB_per_call, quantiles(0.5,0.99,0.999)(query_duration_ms) ms FROM system.query_log WHERE event_date IN ('2026-10-16','2026-10-17') AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (1257712733717235287,12749628551328552072) GROUP BY d, s1 ORDER BY d, s1
+-- output:
+   ┌──────────d─┬─s1─┬──calls─┬────TB─┬─MB_per_call─┬─ms────────────────────────────────────────┐
+1. │ 2026-10-16 │  0 │ 397204 │  1.08 │        2.72 │ [22,136.09000000000015,247.2360000000008] │
+2. │ 2026-10-16 │  1 │ 217497 │ 1.479 │         6.8 │ [29,80.09000000000015,146.2360000000008]  │
+3. │ 2026-10-17 │  0 │  28582 │ 0.065 │        2.28 │ [13,95,199.89900000000216]                │
+4. │ 2026-10-17 │  1 │  10258 │  0.06 │        5.86 │ [16,113.27000000000044,645.0340000000051] │
+   └────────────┴────┴────────┴───────┴─────────────┴───────────────────────────────────────────┘
+

@@ -1,0 +1,121 @@
+-- promql 2026-10-17T11:05:59Z at 2026-10-17T00:00:00Z: sum by (unit)(increase(st_http_candles_total{namespace="trenchers"}[1d]))
+unit=quote 5.010775862068966
+unit=sol 113501.89886281593
+unit=usd 226754.91683794724
+
+-- promql 2026-10-17T11:05:59Z at 2026-10-17T00:00:00Z: sum by (source)(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers",resolution="1S"}[1d]))
+source=error 410.80299091842727
+source=mixed 89498.85953981
+source=mv 13540.121967452762
+source=none 0
+source=page 404.98902401411647
+source=quote 0
+source=raw 294.4497306465798
+source=ring 12.027149321266968
+source=usd 215275.973540146
+
+-- promql 2026-10-17T11:06:00Z at 2026-10-17T00:00:00Z: sum(increase(st_indexer_candle_ring_hits_total{namespace="trenchers"}[1d]))
+ 91196.41131635307
+
+-- promql 2026-10-17T11:06:00Z at 2026-10-17T00:00:00Z: sum(increase(st_indexer_candle_ring_misses_total{namespace="trenchers"}[1d]))
+ 21963.90206386874
+
+-- promql 2026-10-17T11:06:01Z at 2026-10-17T00:00:00Z: sum(increase(st_indexer_candle_ring_cold_total{namespace="trenchers"}[1d]))
+ 694.068371360209
+
+-- promql 2026-10-17T11:06:01Z at 2026-10-17T00:00:00Z: sum(increase(st_indexer_candle_coalesce_flights_total{namespace="trenchers"}[1d]))
+ 427309.27999532537
+
+-- promql 2026-10-17T11:06:02Z at 2026-10-17T00:00:00Z: sum(increase(st_indexer_candle_coalesce_joins_total{namespace="trenchers"}[1d]))
+ 26.02138797960164
+
+-- promql 2026-10-17T11:06:03Z at 2026-10-17T00:00:00Z: sum by (path,outcome)(increase(st_indexer_candle_reads_total{namespace="trenchers"}[1d]))
+outcome=error,path=mv_1m 207.88680776626427
+outcome=error,path=mv_1s 1273.245262306537
+outcome=error,path=trades 429.92854989272166
+outcome=ok,path=mv_1m 25193.528798188985
+outcome=ok,path=mv_1s 394411.4412496608
+outcome=ok,path=mv-degraded 246.40240821048002
+outcome=ok,path=ring_full 12.027149321266968
+outcome=ok,path=ring_partial 91003.59380953545
+outcome=ok,path=trades 4278.624310263355
+outcome=shed,path=query-time 0
+
+-- promql 2026-10-17T11:06:13Z at 2026-10-17T00:00:00Z: sum by (outcome)(increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[1d]))
+outcome=error 666.7538187161981
+outcome=no_client 0
+outcome=ok 289680.9563396079
+outcome=timeout 235.66885305821134
+
+-- promql 2026-10-17T11:06:14Z at 2026-10-17T00:00:00Z: sum by (outcome)(increase(st_indexer_room_bar_reload_reads_total{namespace="trenchers"}[1d]))
+outcome=error 2.0041322314049586
+outcome=no_client 0
+outcome=ok 1661.5093200212204
+outcome=timeout 0
+
+-- promql 2026-10-17T11:06:14Z at 2026-10-17T00:00:00Z: sum by (kind,outcome)(increase(st_ws_rpc_requests_total{namespace="trenchers",kind="candles"}[1d]))
+kind=candles,outcome=ok 270.1923105890621
+kind=candles,outcome=upstream_error 2.0017086666666666
+
+-- promql 2026-10-17T11:06:15Z at 2026-10-17T00:00:00Z: sum by (outcome)(increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape="chart_1s"}[1d]))
+outcome=cancelled 133.49849300987745
+outcome=client_error 246.1716436776161
+outcome=ok 614682.5846606663
+outcome=server_error 1427.08795197786
+
+quote 10-16T01=0 10-16T02=0 10-16T03=0 10-16T04=0 10-16T05=0 10-16T06=0 10-16T07=0 10-16T08=0 10-16T09=0 10-16T10=0 10-16T11=0 10-16T12=0 10-16T13=0 10-16T14=0 10-16T15=0 10-16T16=0 10-16T17=0 10-16T18=0 10-16T19=0 10-16T20=0 10-16T21=5 10-16T22=0 10-16T23=0 10-17T00=0 10-17T01=0 10-17T02=0 10-17T03=0 10-17T04=0 10-17T05=0 10-17T06=0 10-17T07=0 10-17T08=0 10-17T09=0 10-17T10=0 10-17T11=0
+sol 10-16T01=8290 10-16T02=6581 10-16T03=5268 10-16T04=7393 10-16T05=6873 10-16T06=7354 10-16T07=6774 10-16T08=7814 10-16T09=6483 10-16T10=6474 10-16T11=7700 10-16T12=8536 10-16T13=7893 10-16T14=4682 10-16T15=4178 10-16T16=1357 10-16T17=1339 10-16T18=1268 10-16T19=1058 10-16T20=390 10-16T21=3504 10-16T22=1817 10-16T23=123 10-17T00=77 10-17T01=249 10-17T02=720 10-17T03=109 10-17T04=167 10-17T05=221 10-17T06=894 10-17T07=49 10-17T08=618 10-17T09=1064 10-17T10=336 10-17T11=701
+usd 10-16T01=14817 10-16T02=12833 10-16T03=11692 10-16T04=12437 10-16T05=15276 10-16T06=14208 10-16T07=12224 10-16T08=21393 10-16T09=12970 10-16T10=11128 10-16T11=12366 10-16T12=12863 10-16T13=11556 10-16T14=11090 10-16T15=16070 10-16T16=2418 10-16T17=2774 10-16T18=2530 10-16T19=3650 10-16T20=1166 10-16T21=6905 10-16T22=3258 10-16T23=159 10-17T00=84 10-17T01=617 10-17T02=1017 10-17T03=118 10-17T04=184 10-17T05=369 10-17T06=2917 10-17T07=86 10-17T08=1271 10-17T09=2731 10-17T10=694 10-17T11=1313
+-- promql 2026-10-17T11:06:32Z at 2026-10-16T00:00:00Z: sum by (outcome)(increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[1d]))
+outcome=error 6.014778325123153
+outcome=no_client 0
+outcome=ok 179713.3417236926
+outcome=timeout 17.041871921182267
+
+-- promql 2026-10-17T11:06:33Z at 2026-10-15T00:00:00Z: sum by (outcome)(increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[1d]))
+outcome=error 0
+outcome=no_client 0
+outcome=ok 131238.49565423513
+outcome=timeout 0
+
+-- promql 2026-10-17T11:06:33Z at 2026-10-15T00:00:00Z: sum by (source)(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers",resolution="1S"}[1d]))
+source=error 0
+source=mixed 3595.517737216078
+source=mv 5795.736040100236
+source=none 0
+source=page 216.16443572675345
+source=quote 0
+source=raw 177.12637279011497
+source=ring 1.0006348847533235
+source=usd 40789.838884818906
+
+== sum(increase(st_indexer_room_seed_reads_total{namespace="trenchers",outcome="ok"}[1h]))
+10-16T01=31059 10-16T02=38715 10-16T03=1306 10-16T04=854 10-16T05=549 10-16T06=1889 10-16T07=1513 10-16T08=11600 10-16T09=4420 10-16T10=15 10-16T11=2467 10-16T12=10801 10-16T13=9518 10-16T14=11940 10-16T15=32289 10-16T16=13342 10-16T17=15538 10-16T18=5917 10-16T19=7476 10-16T20=9376 10-16T21=25304 10-16T22=50519 10-16T23=124 10-17T00=33 10-17T01=2101 10-17T02=3770 10-17T03=148 10-17T04=1763 10-17T05=1603 10-17T06=2509 10-17T07=129 10-17T08=1464 10-17T09=6592 10-17T10=2150 10-17T11=1598
+== sum(increase(st_indexer_candle_ring_hits_total{namespace="trenchers"}[1h]))
+10-16T01=6075 10-16T02=4791 10-16T03=4987 10-16T04=7308 10-16T05=6499 10-16T06=7101 10-16T07=6475 10-16T08=5634 10-16T09=6133 10-16T10=6434 10-16T11=7538 10-16T12=8066 10-16T13=7236 10-16T14=2938 10-16T15=1142 10-16T16=316 10-16T17=281 10-16T18=264 10-16T19=397 10-16T20=73 10-16T21=896 10-16T22=443 10-16T23=6 10-17T00=3 10-17T01=28 10-17T02=155 10-17T03=21 10-17T04=12 10-17T05=17 10-17T06=504 10-17T07=12 10-17T08=291 10-17T09=338 10-17T10=88 10-17T11=257
+== sum(increase(st_indexer_candle_coalesce_joins_total{namespace="trenchers"}[1h]))
+10-16T01=0 10-16T02=0 10-16T03=1 10-16T04=0 10-16T05=1 10-16T06=0 10-16T07=0 10-16T08=0 10-16T09=0 10-16T10=1 10-16T11=10 10-16T12=5 10-16T13=2 10-16T14=0 10-16T15=0 10-16T16=0 10-16T17=0 10-16T18=0 10-16T19=0 10-16T20=1 10-16T21=5 10-16T22=0 10-16T23=0 10-17T00=0 10-17T01=0 10-17T02=0 10-17T03=0 10-17T04=0 10-17T05=0 10-17T06=0 10-17T07=0 10-17T08=0 10-17T09=0 10-17T10=0 10-17T11=0
+== max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+10-16T01=37 10-16T02=40 10-16T03=38 10-16T04=43 10-16T05=40 10-16T06=39 10-16T07=9 10-16T08=40 10-16T09=36 10-16T10=44 10-16T11=34 10-16T12=48 10-16T13=39 10-16T14=7 10-16T15=40 10-16T16=39 10-16T17=40 10-16T18=44 10-16T19=187 10-16T20=13 10-16T21=159 10-16T22=22 10-16T23=27 10-17T00=43 10-17T01=44 10-17T02=25 10-17T03=43 10-17T04=38 10-17T05=40 10-17T06=43 10-17T07=43 10-17T08=6 10-17T09=46 10-17T10=42 10-17T11=44
+== max(max_over_time(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[1h]))
+10-16T01=53 10-16T02=60 10-16T03=51 10-16T04=54 10-16T05=55 10-16T06=43 10-16T07=56 10-16T08=46 10-16T09=53 10-16T10=44 10-16T11=59 10-16T12=604 10-16T13=55 10-16T14=55 10-16T15=54 10-16T16=52 10-16T17=646 10-16T18=65 10-16T19=187 10-16T20=354 10-16T21=159 10-16T22=639 10-16T23=51 10-17T00=353 10-17T01=50 10-17T02=48 10-17T03=48 10-17T04=46 10-17T05=46 10-17T06=48 10-17T07=51 10-17T08=53 10-17T09=49 10-17T10=81 10-17T11=44
+== min(min_over_time(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[1h]))
+10-16T01=6 10-16T02=7 10-16T03=3 10-16T04=7 10-16T05=5 10-16T06=13 10-16T07=7 10-16T08=16 10-16T09=6 10-16T10=4 10-16T11=7 10-16T12=-1 10-16T13=7 10-16T14=7 10-16T15=4 10-16T16=7 10-16T17=-1 10-16T18=8 10-16T19=-1 10-16T20=-1 10-16T21=-1 10-16T22=-1 10-16T23=5 10-17T00=3 10-17T01=6 10-17T02=8 10-17T03=9 10-17T04=5 10-17T05=13 10-17T06=7 10-17T07=17 10-17T08=6 10-17T09=11 10-17T10=-1 10-17T11=10
+-- promql 2026-10-17T11:07:58Z at 2026-10-17T00:00:00Z: quantile_over_time(0.5, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 40
+
+-- promql 2026-10-17T11:07:58Z at 2026-10-17T11:00:00Z: quantile_over_time(0.5, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 41
+
+-- promql 2026-10-17T11:07:59Z at 2026-10-17T00:00:00Z: quantile_over_time(0.9, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 46
+
+-- promql 2026-10-17T11:07:59Z at 2026-10-17T11:00:00Z: quantile_over_time(0.9, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 47
+
+-- promql 2026-10-17T11:08:00Z at 2026-10-17T00:00:00Z: quantile_over_time(0.1, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 12
+
+-- promql 2026-10-17T11:08:01Z at 2026-10-17T11:00:00Z: quantile_over_time(0.1, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1d:30s])
+ 14
+

@@ -14,3 +14,7 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `06-prom-series.txt`, `06-prom.txt` | indexer chart counters: HTTP candles by unit, requests by resolution/source, ring hits/misses, coalescer flights/joins, hourly USD/SOL on 10-15 |
 | `07-schemas.txt` | `candles_usd_1s` and `candles_1s` engines, keys, partitions, parts |
 | `30-code-references.md` | **code map** (backend and frontend) of both statements, their triggers, caches, history 10-05 → 10-16, metrics, and the room-seed correction (written by a sub-agent; the USD-request count was cross-checked against Prometheus) |
+| `40-recheck-2026-10-17.txt` | 2026-10-17 re-check: per statement 10-15 vs 10-16, hourly S1/S2 to 10-17 11Z, query_log completeness, S2 split seed-like vs one-off windows, writers of trades/candle tables, S1 shape, per-call MB and latency |
+| `41-prom-2026-10-17.txt` | counters for the day to 10-17 00Z: candles by unit, 1S by source, ring, coalescer, candle reads by path, room seed/reload reads, hourly unit/seed/ring series, complete_to lag quantiles |
+| `31-phase1-backend-code.md` | phase-1 code map at f16360f82: ring key/settle/invalidation (F3), USD writers and owned_from, USD route, coalescer key, room seed re-read (sub-agent) |
+| `32-phase2-frontend-code.md` | FE code map (f9308dd92 + prod 4bdab71a3 via gh api): U3, USD memo re-ask (H6), cadence per leg, /ai-agent readers, phase 2 spec (sub-agent) |
