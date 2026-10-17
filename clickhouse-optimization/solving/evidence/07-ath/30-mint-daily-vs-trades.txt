@@ -1,0 +1,188 @@
+# mint_daily vs pulse.trades, column by column (2026-10-17)
+-- run 2026-10-17T12:36:07Z prod clickhouse-0 --readonly 1
+SELECT name, type, default_kind, default_expression FROM system.columns WHERE database='pulse' AND table='mint_daily' ORDER BY position
+-- output:
+    ┌─name────────────────┬─type──────────────────────────────────────────────────────────────────┬─default_kind─┬─default_expression─┐
+ 1. │ mint                │ String                                                                │              │                    │
+ 2. │ day                 │ Date                                                                  │              │                    │
+ 3. │ min_slot            │ SimpleAggregateFunction(min, UInt64)                                  │              │                    │
+ 4. │ max_slot            │ SimpleAggregateFunction(max, UInt64)                                  │              │                    │
+ 5. │ first_sig           │ AggregateFunction(argMin, String, Tuple(UInt64, Int32))               │              │                    │
+ 6. │ first_time          │ AggregateFunction(argMin, DateTime64(3, 'UTC'), Tuple(UInt64, Int32)) │              │                    │
+ 7. │ last_sig            │ AggregateFunction(argMax, String, Tuple(UInt64, Int32))               │              │                    │
+ 8. │ trades              │ SimpleAggregateFunction(sum, UInt64)                                  │              │                    │
+ 9. │ buys                │ SimpleAggregateFunction(sum, UInt64)                                  │              │                    │
+10. │ sells               │ SimpleAggregateFunction(sum, UInt64)                                  │              │                    │
+11. │ vol_lamports        │ SimpleAggregateFunction(sum, UInt64)                                  │              │                    │
+12. │ fees_lamports       │ SimpleAggregateFunction(sum, UInt64)                                  │              │                    │
+13. │ fp                  │ SimpleAggregateFunction(sum, UInt64)                                  │ DEFAULT      │ 0                  │
+14. │ gfee_lamports       │ SimpleAggregateFunction(sum, UInt64)                                  │ DEFAULT      │ 0                  │
+15. │ gfee_unstamped_rows │ SimpleAggregateFunction(sum, UInt64)                                  │ DEFAULT      │ 0                  │
+16. │ gfee_dust_rows      │ SimpleAggregateFunction(sum, UInt64)                                  │ DEFAULT      │ 0                  │
+    └─────────────────────┴───────────────────────────────────────────────────────────────────────┴──────────────┴────────────────────┘
+
+-- run 2026-10-17T12:36:08Z prod clickhouse-0 --readonly 1
+SELECT name, as_select FROM system.tables WHERE database='pulse' AND engine='MaterializedView' AND create_table_query ILIKE '%TO pulse.mint_daily %' FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:      mint_daily_backfill_mv
+as_select: SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_sig, argMinState(block_time, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_time, argMaxState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS last_sig, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side = 'sell')) AS sells, toUInt64(sum(sol_amount_lamports)) AS vol_lamports, toUInt64(sum(multiIf(fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), fee_lamports) + multiIf(creator_fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), creator_fee_lamports))) AS fees_lamports, toUInt64(sum(cityHash64(signature, event_index))) AS fp FROM pulse.mint_daily_backfill_null GROUP BY mint, day
+
+Row 2:
+──────
+name:      mint_daily_gfee_backfill_mv
+as_select: SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, toUInt64(sum(if(fee_rule_version > 0, fee_counted_lamports, toUInt64((toUInt128(network_fee_lamports) + toUInt128(counted_tip_lamports)) + intDiv((toUInt128(if(((toUInt128(router_fee_gross_lamports) * 10) > (toUInt128(sol_amount_lamports) * 9)) AND (sol_amount_lamports > 10000000), 0, router_fee_gross_lamports)) * 5000) + 5000, 10000))))) AS gfee_lamports, toUInt64(countIf(network_fee_lamports = 0)) AS gfee_unstamped_rows, toUInt64(countIf((network_fee_lamports = 0) AND (is_wash_dust = 1))) AS gfee_dust_rows FROM pulse.mint_daily_backfill_null GROUP BY mint, day
+
+Row 3:
+──────
+name:      mint_daily_gfee_mv
+as_select: SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, toUInt64(sum(if(fee_rule_version > 0, fee_counted_lamports, toUInt64((toUInt128(network_fee_lamports) + toUInt128(counted_tip_lamports)) + intDiv((toUInt128(if(((toUInt128(router_fee_gross_lamports) * 10) > (toUInt128(sol_amount_lamports) * 9)) AND (sol_amount_lamports > 10000000), 0, router_fee_gross_lamports)) * 5000) + 5000, 10000))))) AS gfee_lamports, toUInt64(countIf(network_fee_lamports = 0)) AS gfee_unstamped_rows, toUInt64(countIf((network_fee_lamports = 0) AND (is_wash_dust = 1))) AS gfee_dust_rows FROM (SELECT * FROM pulse.trades WHERE ohlc_side_pool = 0) WHERE block_time >= toDateTime64('2026-08-07 00:00:00', 3, 'UTC') GROUP BY mint, day
+
+Row 4:
+──────
+name:      mint_daily_mv
+as_select: SELECT mint, toDate(block_time) AS day, min(slot) AS min_slot, max(slot) AS max_slot, argMinState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_sig, argMinState(block_time, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS first_time, argMaxState(signature, (if(block_time >= toDateTime64('2026-08-25 00:00:00', 3, 'UTC'), (slot * 1073741824) + bitAnd(cityHash64(signature), 1073741823), slot), event_index)) AS last_sig, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt64(countIf(side = 'sell')) AS sells, toUInt64(sum(sol_amount_lamports)) AS vol_lamports, toUInt64(sum(multiIf(fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), fee_lamports) + multiIf(creator_fee_lamports > toUInt64(sol_amount_lamports * if(venue = 'meteora_damm_v2', 0.55, 0.1)), toUInt64(sol_amount_lamports * 0.003), creator_fee_lamports))) AS fees_lamports, toUInt64(sum(cityHash64(signature, event_index))) AS fp FROM (SELECT * FROM pulse.trades WHERE ohlc_side_pool = 0) WHERE block_time >= toDateTime64('2026-08-07 00:00:00', 3, 'UTC') GROUP BY mint, day
+
+-- run 2026-10-17T12:36:28Z prod clickhouse-0 --readonly 1
+SELECT sorting_key, primary_key, engine_full FROM system.tables WHERE database='pulse' AND name='trades' FORMAT Vertical
+-- output:
+Row 1:
+──────
+sorting_key: slot, signature, event_index
+primary_key: slot, signature, event_index
+engine_full: ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1
+
+-- run 2026-10-17T12:37:02Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.trades FINAL WHERE mint = '6G6V2T1NDB9miGZAbT9oVmyH88E6pnxMaExbn82Fpump' AND block_time >= toDateTime64('2026-10-16 00:00:00', 3, 'UTC') AND block_time < toDateTime64('2026-10-17 00:00:00', 3, 'UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     8 │ 19104404 │  2473 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+## run 1: day 2026-10-16 (script mdsync.py)
+## run 2 (no FINAL; dedup by (slot, signature, event_index) inside the query; PREWHERE mint =): day 2026-10-16
+day 2026-10-16: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=0, gfee_lamports=0, gfee_unstamped_rows=0, gfee_dust_rows=0
+TOTAL 25 token-days | min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=0, gfee_lamports=0, gfee_unstamped_rows=0, gfee_dust_rows=0
+
+## run 3: more days around the rule cutoffs (view from 08-07, ord change 08-25, older days from the backfill job)
+day 2026-10-10: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=0, gfee_lamports=0, gfee_unstamped_rows=0, gfee_dust_rows=0
+day 2026-10-01: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=0, gfee_dust_rows=0
+   e.g. DJCVdoqevpiF8qhrGxDDhCvdMGmwJXM58f5XYwdVpump fp: mint_daily=0 trades_dedup=15678210233699619487 | trade count md=31 dedup=31 raw_with_dupes=31
+   e.g. 68okpnTAmn8YNQjnAWz1ZexNCmHXLJ9tNZgKeWWfpump fp: mint_daily=0 trades_dedup=14032011417641707757 | trade count md=252 dedup=252 raw_with_dupes=252
+   e.g. FnARdKZiww8k9mLTHU1GqnuHmMRRm6SUrBGTzR9Epump fp: mint_daily=0 trades_dedup=8491049120004512092 | trade count md=4 dedup=4 raw_with_dupes=4
+day 2026-09-15: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. 68G7C91c9inbbkowM3QvHtg3FPWasqujrTBQwbXKpump fp: mint_daily=0 trades_dedup=3168645386708193423 | trade count md=63 dedup=63 raw_with_dupes=63
+   e.g. 6DRePaHnsPdE1u2bBvwUZTRCPywpCPmFtRvovC8hpump fp: mint_daily=0 trades_dedup=1782483925684498443 | trade count md=8 dedup=8 raw_with_dupes=8
+   e.g. Hc1VJBwXqi6Qe5QZF2C21V5gndPVn8KAzYoP6jJrpump fp: mint_daily=0 trades_dedup=9333507714855034543 | trade count md=10 dedup=10 raw_with_dupes=10
+day 2026-08-26: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=0, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. 6sUgyQG1tjnhNPbmpNwufZ1pMH358X4nquXxK78L7qPD fp: mint_daily=0 trades_dedup=1644489329534686262 | trade count md=2066 dedup=2066 raw_with_dupes=2066
+   e.g. Ggy3kw8sbEj8Ue4NUnaq48EZmXf67xftoUiGugkgpump fp: mint_daily=0 trades_dedup=11582637040993540150 | trade count md=3 dedup=3 raw_with_dupes=3
+   e.g. AQBqkZD4cVXpTVmsU6rzgjp7TmiYRmrgF1bZW4EQpump fp: mint_daily=0 trades_dedup=4451483826378000948 | trade count md=4 dedup=4 raw_with_dupes=4
+day 2026-08-20: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=9, first_time=0, last_sig=1, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. E2JwEt6JmpPq1ag1ELmYpvNhjFDzXo21oAypiVtupump first_sig: mint_daily=4DvzHmgMqWGKehF4LgaRRNXDaDNJWWYWavrDktrmfDGcQcXtYbXRjqJNz5zLCijSxYJshda1XMeLj5eyMeZcRSiC trades_dedup=1251NDH4pisHbW86gWNm4bdvpFEvm5wDubLBgzC7UGWUeecDMsTeBf2SU6SrxBADEoFMuDPgxpLkWp9fhhSCmBoC | trade count md=54 dedup=54 raw_with_dupes=54
+   e.g. GUwNSeAVEu89W1QW2SPiCKXhswiNUyPbTBahdqq2pump fp: mint_daily=0 trades_dedup=9538120152714055373 | trade count md=457 dedup=457 raw_with_dupes=457
+   e.g. 8ewKf9BzjcLMCsEmDFTgWRPyp8KhrYi3eiLL4Jjppump fp: mint_daily=0 trades_dedup=9075553452968724882 | trade count md=30 dedup=30 raw_with_dupes=30
+-- run 2026-10-17T12:48:42Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT toStartOfWeek(day, 1) wk, count() cells, countIf(f = 0) fp_zero, countIf(gl = 0) gfee_zero, countIf(gu = 0) gfee_unstamped_zero, countIf(gd = 0) gfee_dust_zero FROM (SELECT mint, day, sum(fp) f, sum(gfee_lamports) gl, sum(gfee_unstamped_rows) gu, sum(gfee_dust_rows) gd, sum(trades) t FROM pulse.mint_daily WHERE day >= '2026-06-01' GROUP BY mint, day HAVING t > 0) GROUP BY wk ORDER BY wk
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │     8 │ 8035405 │  7852 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T12:48:44Z prod clickhouse-0 --readonly 1
+SELECT toStartOfWeek(day, 1) wk, count() cells, countIf(f = 0) fp_zero, countIf(gl = 0) gfee_zero, countIf(gu = 0) gfee_unstamped_zero, countIf(gd = 0) gfee_dust_zero FROM (SELECT mint, day, sum(fp) f, sum(gfee_lamports) gl, sum(gfee_unstamped_rows) gu, sum(gfee_dust_rows) gd, sum(trades) t FROM pulse.mint_daily WHERE day >= '2026-06-01' GROUP BY mint, day HAVING t > 0) GROUP BY wk ORDER BY wk SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_mdsync'
+-- output:
+    ┌─────────wk─┬──cells─┬─fp_zero─┬─gfee_zero─┬─gfee_unstamped_zero─┬─gfee_dust_zero─┐
+ 1. │ 2026-06-01 │    716 │     716 │       716 │                 716 │            716 │
+ 2. │ 2026-06-08 │  80392 │   78905 │     80392 │               78905 │          80392 │
+ 3. │ 2026-06-15 │ 252424 │  249535 │    252424 │              249535 │         252424 │
+ 4. │ 2026-06-22 │ 247373 │  243840 │    247373 │              243840 │         247373 │
+ 5. │ 2026-06-29 │ 341962 │  336996 │    341962 │              336996 │         341962 │
+ 6. │ 2026-07-06 │ 302465 │  291322 │    302465 │              291322 │         302465 │
+ 7. │ 2026-07-13 │ 279413 │  268389 │    279413 │              268389 │         279413 │
+ 8. │ 2026-07-20 │ 217535 │  208821 │    217535 │              208821 │         217535 │
+ 9. │ 2026-07-27 │ 341001 │  330203 │    341001 │              330203 │         341001 │
+10. │ 2026-08-03 │ 423527 │  421226 │    423527 │              421226 │         423527 │
+11. │ 2026-08-10 │ 468345 │  462387 │    468345 │              462387 │         468345 │
+12. │ 2026-08-17 │ 532991 │  531158 │    532991 │              531158 │         532991 │
+13. │ 2026-08-24 │ 551652 │  549198 │    551418 │              549403 │         551652 │
+14. │ 2026-08-31 │ 439304 │  437930 │    439304 │              437930 │         439304 │
+15. │ 2026-09-07 │ 445497 │  442360 │    445496 │              442361 │         445497 │
+16. │ 2026-09-14 │ 495204 │  491365 │    271110 │              480459 │         495204 │
+17. │ 2026-09-21 │ 586854 │  585780 │      5351 │              570856 │         586854 │
+18. │ 2026-09-28 │ 631526 │  627214 │       191 │              627811 │         631526 │
+19. │ 2026-10-05 │ 646246 │  325579 │        14 │              645649 │         646246 │
+20. │ 2026-10-12 │ 565171 │       0 │     53198 │              416883 │         426172 │
+    └────────────┴────────┴─────────┴───────────┴─────────────────────┴────────────────┘
+
+-- run 2026-10-17T12:49:02Z prod clickhouse-0 --readonly 1
+SELECT day, count() cells, countIf(f = 0) fp_zero, countIf(gl = 0) gfee_zero FROM (SELECT mint, day, sum(fp) f, sum(gfee_lamports) gl, sum(trades) t FROM pulse.mint_daily WHERE day BETWEEN '2026-09-14' AND '2026-10-12' GROUP BY mint, day HAVING t > 0) GROUP BY day ORDER BY day SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_mdsync'
+-- output:
+    ┌────────day─┬──cells─┬─fp_zero─┬─gfee_zero─┐
+ 1. │ 2026-09-14 │  61398 │   61045 │     61397 │
+ 2. │ 2026-09-15 │  66998 │   66595 │     66998 │
+ 3. │ 2026-09-16 │  64796 │   64480 │     64605 │
+ 4. │ 2026-09-17 │  72509 │   72052 │     72053 │
+ 5. │ 2026-09-18 │  78329 │   77763 │      2140 │
+ 6. │ 2026-09-19 │  71668 │   70862 │      2209 │
+ 7. │ 2026-09-20 │  79506 │   78568 │      1708 │
+ 8. │ 2026-09-21 │  85494 │   84549 │      1157 │
+ 9. │ 2026-09-22 │  84223 │   84223 │      1565 │
+10. │ 2026-09-23 │  82480 │   82480 │       951 │
+11. │ 2026-09-24 │  78006 │   78005 │      1053 │
+12. │ 2026-09-25 │  80191 │   80171 │       609 │
+13. │ 2026-09-26 │  89490 │   89410 │         9 │
+14. │ 2026-09-27 │  86970 │   86942 │         7 │
+15. │ 2026-09-28 │  85564 │   85512 │       154 │
+16. │ 2026-09-29 │  86856 │   86605 │        11 │
+17. │ 2026-09-30 │  93345 │   92992 │         8 │
+18. │ 2026-10-01 │  95779 │   94200 │         1 │
+19. │ 2026-10-02 │  90400 │   89435 │         8 │
+20. │ 2026-10-03 │  88540 │   87977 │         5 │
+21. │ 2026-10-04 │  91042 │   90493 │         4 │
+22. │ 2026-10-05 │  90644 │   89889 │         5 │
+23. │ 2026-10-06 │ 109529 │  108581 │         1 │
+24. │ 2026-10-07 │  99636 │   98627 │         8 │
+25. │ 2026-10-08 │  92461 │   28482 │         0 │
+26. │ 2026-10-09 │  83489 │       0 │         0 │
+27. │ 2026-10-10 │  84050 │       0 │         0 │
+28. │ 2026-10-11 │  86437 │       0 │         0 │
+29. │ 2026-10-12 │ 108572 │       0 │     10398 │
+    └────────────┴────────┴─────────┴───────────┘
+
+## run 4: backfill-era days, tokens with 3-300 trades that day, guarded reads skipped
+day 2026-08-01: 25 token-days (with unmerged duplicate rows in trades: 23; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=8, first_time=3, last_sig=3, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. 61vqyBAd6VLuXMgDv5uXFrrgPgJ87iiAvfR9eFiXpump first_sig: mint_daily=2facMgfH2CR5KNUHRXPRqYH3yV8AimHLW77K3oRe5Z1CQ25vLqqCrMfK587munHxLiaLmDxUkthEKNzobuvca6po trades_dedup=wiwNPd8qnZRymfT3cfwvihUpVF3EWAgncXTMMBiDdzcENkgacAzcqk8pY3LezhHmxKqF3yu2V6NDGZh8AyWJc52 | trade count md=13 dedup=13 raw_with_dupes=26
+   e.g. AzRxUwZUuSoMpnttVBbxzfKvFPoDRaz43No4CkJApump fp: mint_daily=0 trades_dedup=307156502566054629 | trade count md=29 dedup=29 raw_with_dupes=58
+   e.g. 3ar8AHwj5LSfQd8pMiJjZTtzaUJstS1mZbDqYgAppump fp: mint_daily=0 trades_dedup=13928637026471169840 | trade count md=16 dedup=16 raw_with_dupes=32
+day 2026-07-10: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=9, first_time=0, last_sig=1, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. AfnX4jgMfwyfRabDTRzCJKrSySixr2dWdVjgc7ahpump fp: mint_daily=0 trades_dedup=8235598245835224059 | trade count md=33 dedup=33 raw_with_dupes=33
+   e.g. DwezQGm4kwpfXpTYA1sSmQaBZi4ewgtELpje2w15pump first_sig: mint_daily=2Ez25QbCDhMvFop3nxMEqXMdfEJQ6zJs8gnvZJrEGhbLzVW1YKK1zi4RH4pb4PJa9dBYn8KUTpjTh8cS9CGRLNGS trades_dedup=5fHkxw1QoAERH9TZHFjgXdx9x26LtUZdUPkJ8qt1QPQFg7DYeLmWggJF5pYo5MGzamFWN9mCrGEU3JwQM1GKHcAR | trade count md=23 dedup=23 raw_with_dupes=23
+   e.g. 4yQSAuzjz9hWSicgXNyXBEk2q6foTMkCndTmrDXCpump fp: mint_daily=0 trades_dedup=13645480869139268969 | trade count md=46 dedup=46 raw_with_dupes=46
+day 2026-06-20: 25 token-days (with unmerged duplicate rows in trades: 0; mint_daily count = raw-with-dupes there: 0) | mismatched per column: min_slot=0, max_slot=0, first_sig=1, first_time=0, last_sig=0, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=25, gfee_lamports=0, gfee_unstamped_rows=25, gfee_dust_rows=0
+   e.g. 9CexyeHSKpZTSmCCPWKKWeXYwS8tgjPth6F5CbJVpump fp: mint_daily=0 trades_dedup=169184080161051594 | trade count md=52 dedup=52 raw_with_dupes=52
+   e.g. 2dmFJ87nFVrZfCgomDhBhfmaL4GXvY33maBHN8jupump fp: mint_daily=0 trades_dedup=6558417185826959458 | trade count md=7 dedup=7 raw_with_dupes=7
+   e.g. KgkjLNjMymZpxPmm59Fqw7VVeGZSfSqTeRgy49Tpump fp: mint_daily=0 trades_dedup=18385465481436750504 | trade count md=36 dedup=36 raw_with_dupes=36
+TOTAL 75 token-days | min_slot=0, max_slot=0, first_sig=18, first_time=3, last_sig=4, trades=0, buys=0, sells=0, vol_lamports=0, fees_lamports=0, fp=75, gfee_lamports=0, gfee_unstamped_rows=75, gfee_dust_rows=0
+
+-- tie check: the two 'first' signatures for E2Jw... on 2026-08-20 (pre-08-25 order key = (slot, event_index))
+-- run 2026-10-17T12:54:04Z prod clickhouse-0 --readonly 1
+SELECT signature, slot, event_index, block_time FROM pulse.trades PREWHERE mint = 'E2JwEt6JmpPq1ag1ELmYpvNhjFDzXo21oAypiVtupump' WHERE mint = 'E2JwEt6JmpPq1ag1ELmYpvNhjFDzXo21oAypiVtupump' AND block_time >= toDateTime64('2026-08-20 00:00:00', 3, 'UTC') AND block_time < toDateTime64('2026-08-21 00:00:00', 3, 'UTC') AND signature IN ('4DvzHmgMqWGKehF4LgaRRNXDaDNJWWYWavrDktrmfDGcQcXtYbXRjqJNz5zLCijSxYJshda1XMeLj5eyMeZcRSiC','1251NDH4pisHbW86gWNm4bdvpFEvm5wDubLBgzC7UGWUeecDMsTeBf2SU6SrxBADEoFMuDPgxpLkWp9fhhSCmBoC') SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_mdsync'
+-- output:
+   ┌─signature────────────────────────────────────────────────────────────────────────────────┬──────slot─┬─event_index─┬──────────────block_time─┐
+1. │ 1251NDH4pisHbW86gWNm4bdvpFEvm5wDubLBgzC7UGWUeecDMsTeBf2SU6SrxBADEoFMuDPgxpLkWp9fhhSCmBoC │ 440475921 │           0 │ 2026-08-20 12:48:28.000 │
+2. │ 4DvzHmgMqWGKehF4LgaRRNXDaDNJWWYWavrDktrmfDGcQcXtYbXRjqJNz5zLCijSxYJshda1XMeLj5eyMeZcRSiC │ 440475921 │           0 │ 2026-08-20 12:48:28.000 │
+   └──────────────────────────────────────────────────────────────────────────────────────────┴───────────┴─────────────┴─────────────────────────┘
+
+-- 08-01 first_time differences: duplicate copies of one trade with different block_time?
+-- run 2026-10-17T12:54:06Z prod clickhouse-0 --readonly 1
+SELECT slot, signature, event_index, groupArray(toString(block_time)) times, count() copies FROM pulse.trades PREWHERE mint = '61vqyBAd6VLuXMgDv5uXFrrgPgJ87iiAvfR9eFiXpump' WHERE mint = '61vqyBAd6VLuXMgDv5uXFrrgPgJ87iiAvfR9eFiXpump' AND block_time >= toDateTime64('2026-08-01 00:00:00', 3, 'UTC') AND block_time < toDateTime64('2026-08-02 00:00:00', 3, 'UTC') GROUP BY slot, signature, event_index ORDER BY slot LIMIT 4 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_mdsync'
+-- output:
+   ┌──────slot─┬─signature────────────────────────────────────────────────────────────────────────────────┬─event_index─┬─times─────────────────────────────────────────────────┬─copies─┐
+1. │ 436490993 │ wiwNPd8qnZRymfT3cfwvihUpVF3EWAgncXTMMBiDdzcENkgacAzcqk8pY3LezhHmxKqF3yu2V6NDGZh8AyWJc52  │           0 │ ['2026-08-01 04:13:31.000','2026-08-01 04:13:30.000'] │      2 │
+2. │ 436490993 │ 2facMgfH2CR5KNUHRXPRqYH3yV8AimHLW77K3oRe5Z1CQ25vLqqCrMfK587munHxLiaLmDxUkthEKNzobuvca6po │           0 │ ['2026-08-01 04:13:31.000','2026-08-01 04:13:30.000'] │      2 │
+3. │ 436490997 │ 2AeEzBUfKzr1CSJKJJxYG9xXoxzZYhHzo5w4qppcFMEWFNhYLVkUZ7eYiWq9QD9ZJ9tCEkJMn67K6tQuhEYfbbuh │           0 │ ['2026-08-01 04:13:32.000','2026-08-01 04:13:32.000'] │      2 │
+4. │ 436491000 │ 5wvSckdWfxwY7MDPjUpkZdtifBp9Jo56duEfnwP6zsgtSSoyCmx8RiawZY4DfCoqbpSHaETKjmC3kMUfQn9Yidys │           0 │ ['2026-08-01 04:13:34.000','2026-08-01 04:13:33.000'] │      2 │
+   └───────────┴──────────────────────────────────────────────────────────────────────────────────────────┴─────────────┴───────────────────────────────────────────────────────┴────────┘
+

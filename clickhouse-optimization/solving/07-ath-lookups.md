@@ -732,6 +732,22 @@ To measure before building: what the ~118 A flags are; where the floor's ~6,600 
 
 ---
 
+## 21. Is `mint_daily` in sync with `pulse.trades`, column by column? (2026-10-17 ~12:30Z, MEASURED, `30-mint-daily-vs-trades.txt`, script `mdsync.py`)
+
+Method: 25 hash-chosen tokens per day on 11 days (275 token-days); each column recomputed from `pulse.trades` with the views' own expressions (`mint_daily_mv`, `mint_daily_gfee_mv`; side pools excluded), duplicates removed by the table key `(slot, signature, event_index)` (`FINAL` costs ~1.9 GiB per read, so dedup in-query instead; reads by `mint =` + one day, PREWHERE, ~0.8 M rows each).
+
+| Column | Result |
+|---|---|
+| `min_slot`, `max_slot`, `trades`, `buys`, `sells`, `vol_lamports`, `fees_lamports`, `gfee_lamports`, `gfee_dust_rows` | **In sync on all 275** |
+| `fp` (trade fingerprint) | **Not filled before 2026-10-08**: 0 on every sampled row 06-20 → 10-01; filled from 10-08 (part day), complete from 10-09 (whole-table count: 0 zero cells from 10-09) |
+| `gfee_lamports` family | Filled from **2026-09-18** (`gfee` zero on ~all cells before; by design, R2: no fee history backfill). `gfee_unstamped_rows` differs on 09-15 and earlier (counts unstamped rows only since the view) |
+| `first_sig` / `last_sig` | Differ on some days before 08-25 (08-20: 9 / 1 of 25): **ties**, two trades in the same slot with the same `event_index` (checked: `E2Jw…` 08-20 slot 440475921, both index 0); the pre-08-25 order key cannot break them. From 08-25 the hash tie-break makes them deterministic (0 diffs on 08-26 and later) |
+| `first_time` | 3 diffs on 08-01 only: `pulse.trades` holds every sampled trade of that day **twice**, copies 1 s apart in `block_time`, unmerged (23 of 25 tokens); `mint_daily` counted each once (correct); the 1 s is which copy is read |
+
+**For issue 7 (P3 column):** this is the same behaviour the new `high` column would have. Adding a column fills nothing in the past (`fp` and the gfee family are the live examples), so the one-time fill is required and must be verified the same way. The counting columns themselves are exact against deduplicated trades. Side finding: `pulse.trades` partitions with unmerged duplicates (08-01) double any non-deduplicating reader; a max (B, the `high` column) is unaffected.
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
