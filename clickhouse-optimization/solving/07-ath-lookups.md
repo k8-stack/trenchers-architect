@@ -699,6 +699,39 @@ The 29 days is only B's trust edge for the summary (`trade_backfill.rs:2800`). D
 
 ---
 
+## 20. Do we need A, B, C at all? (2026-10-17 ~12:00Z, Anand's question; read-only; evidence `29-need-check.txt`)
+
+### 20.1 What each lane changes (MEASURED)
+
+| Lane | TB/day | What it changes |
+|---|---:|---|
+| A | 5.49 | `ath_out_of_range` entered for **~118 tokens/24 h** (403 / 7 d; `st_indexer_data_quality_flag_total` counts entries per token, `st-common/src/metrics.rs:8250`) out of ~52 k read: ~47 GB per flag |
+| B (seed) | 2.85 | Pod log 10:01-12:01Z: **92 cards raised**, 82 via the raw path (`uncovered` 81, `miss` 1); the log fires only on `AthHistorySeed::Raised` (`trade_backfill.rs:4058-4068`). ≈ 1 in 4 B reads raises a card |
+| Floor (D + C batch) | ~1.2 | Same 2 h: 4,459 checked, **551 raised** (12 %) |
+| C | 2.42 | Refused 5,193 raises in 7 d (~740/day); in the 2 h log, 71 of 89 refusals were 10×-10,000× above the clean high (e.g. 360.9 vs 0.0345 SOL) |
+
+### 20.2 Why (code at `f16360f82`, traced by a sub-agent, key lines re-checked by hand)
+
+- **The live raise already uses the candle rule exactly** (`candle_verdict`, pinned to `candles_1s_mv` by golden tests, `terminal/mod.rs:1170-1238`). For fills that go through it, the card cannot exceed its candles.
+- **Gap 2 (history writers don't raise the peak):** replay, gap heal and backfill-walk fills go through `bump_ath_from_trade`, which returns once `ath_price_sol` is set (`registry/mod.rs:35820-35826`, checked). Their highs reach the card only via B or the floor. INFERRED: the main source of the floor's 12 % and B's raises.
+- **Gap 1 (ATH not durable):** the ATH lives in RAM plus Redis `registry:snapshot`; `pulse.token_card` has no ATH column; eviction writes the card back to `token_card` and drops the snapshot field (`mod.rs:33791`, checked). But evictions are now **~172/day** (`st_indexer_card_evictions_total` 24 h: cold 104, emergency 68, budget 0), not the 72-95 k of the 09-26 comment. A small cause today.
+- **Gap 4:** the seed's "done" stamp is RAM only (`mod.rs:4553-4564`); 24 restarts since 10-10.
+- **Gap 3 (junk in stored peaks):** pre-rule rows in candles and the never-lowered summary `max`. C exists for them, but C itself can leave an ATH too low: by design it refuses a real pump > 100× its neighbourhood (`ath_clean_peak.rs:52-56`, checked).
+- **Floor's original job is finished:** the module docs describe the one-time fix for legacy USD peaks (`ath_candle_floor.rs:1-20`); it now runs for every newborn because every birth peak is provisional (`needs_floor`, `mod.rs:20347`).
+- **A** compares the card with candles; its targets are only the history-written raises (B, floor), legacy conversions and candle rebuilds. Without A an inflated ATH would reach bots unblocked (`ath_out_of_range` is a Block reason, `st-common data_quality.rs:248, :269-273`).
+
+### 20.3 Verdict (INFERRED from 20.1-20.2)
+
+None of A, B, C, floor is a rule check the product needs for its own sake; each compensates for an upstream gap. Removing them without fixing the gaps would make ATHs wrong (too low on history-written and revived cards, junk on cards, inflated ATHs unblocked). Fixing the gaps makes them unnecessary:
+1. History writers raise the peak through the same `raise_ath_on_candle_basis` (raise-only, slot-fenced) → floor and most of B have nothing to add.
+2. The ATH is stored durably per (token, day) (`mint_daily.high`, §14) and planted back on revive/adopt → B becomes one point read, then goes; no 29-day horizon.
+3. Junk is removed at the source (cell repair under current rules + the boot replay fix, §19 P3/P5) → C has nothing to refuse, and C's own "too low" limit goes with it.
+4. A then checks a store that is right by construction; keep it until 1-3 ship, then measure and retire or shrink it.
+
+To measure before building: what the ~118 A flags are; where the floor's ~6,600 raises/day come from (replay, gap heal, walk, newborn first fills).
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.

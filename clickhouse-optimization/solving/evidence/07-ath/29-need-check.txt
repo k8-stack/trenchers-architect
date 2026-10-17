@@ -1,0 +1,130 @@
+# Do we need A, B, C? What each one changes, 2026-10-17
+-- promql 2026-10-17T12:00:16Z at 2026-10-17T10:00:00Z: sum by (reason,surface,status) (increase(st_indexer_data_quality_flag_total{namespace="trenchers",reason="ath_out_of_range"}[24h]))
+reason=ath_out_of_range 117.71173275620487
+
+-- promql 2026-10-17T12:00:16Z at 2026-10-17T10:00:00Z: sum by (reason) (increase(st_indexer_data_quality_flag_total{namespace="trenchers"}[24h]))
+reason=ath_out_of_range 117.71173275620487
+reason=card_frozen 159.35150412616645
+reason=fork_retraction_pending 0
+reason=holder_book_untrusted 73631.5628694941
+reason=market_cap_mismatch 334.38588286183693
+reason=mint_freezable 1086.8793896777709
+reason=mint_permanent_delegate 0
+reason=mint_transfer_fee 14531.01821628407
+reason=mint_transfer_hook 0
+reason=price_invalid 557.8542425584964
+reason=quality_unavailable 1302.7414335062906
+reason=quarantined_fills 2956.7366778204155
+reason=quote_trust_unknown 71771.2674167288
+reason=quote_unpriced 58369.534653485964
+reason=quote_untrusted 0
+reason=registry_rebuilding 0
+reason=supply_drift 298.3322652652369
+reason=value_out_of_range 51.266550228137824
+reason=venue_program_upgraded 0
+reason=venue_unparsed_spike 0
+
+ClickHouseAsyncMetrics_FilesystemLogsPathAvailableBytes
+ClickHouseAsyncMetrics_FilesystemLogsPathAvailableINodes
+ClickHouseAsyncMetrics_FilesystemLogsPathTotalBytes
+ClickHouseAsyncMetrics_FilesystemLogsPathTotalINodes
+ClickHouseAsyncMetrics_FilesystemLogsPathUsedBytes
+ClickHouseAsyncMetrics_FilesystemLogsPathUsedINodes
+ClickHouseAsyncMetrics_FilesystemMainPathAvailableBytes
+ClickHouseAsyncMetrics_FilesystemMainPathAvailableINodes
+ClickHouseAsyncMetrics_FilesystemMainPathTotalBytes
+ClickHouseAsyncMetrics_FilesystemMainPathTotalINodes
+ClickHouseAsyncMetrics_FilesystemMainPathUsedBytes
+ClickHouseAsyncMetrics_FilesystemMainPathUsedINodes
+ClickHouseErrorMetric_INSECURE_PATH
+ClickHouseErrorMetric_PATH_ACCESS_DENIED
+ClickHouseMetrics_KafkaLibrdkafkaThreads
+ClickHouseMetrics_RestartReplicaThreads
+ClickHouseMetrics_RestartReplicaThreadsActive
+ClickHouseMetrics_RestartReplicaThreadsScheduled
+ClickHouseProfileEvents_GatheredColumns
+ClickHouseProfileEvents_GatheringColumnMilliseconds
+ath_auto_repair_candidates
+ath_auto_repair_surveyed_unixtime
+ath_auto_repair_total
+ath_reset_room_deferred_total
+ath_reset_room_unheld_total
+ath_reset_total
+bot_data_quality_buy_refusals_total
+bot_data_quality_exit_crosscheck_total
+bot_data_quality_frames_total
+bot_pnl_limit_seed_total
+go_godebug_non_default_behavior_multipathtcp_events_total
+go_godebug_non_default_behavior_randautoseed_events_total
+go_godebug_non_default_behavior_randseednop_events_total
+go_godebug_non_default_behavior_tarinsecurepath_events_total
+go_godebug_non_default_behavior_zipinsecurepath_events_total
+quote_seed_total
+rt_room_seed_rows_bucket
+rt_room_seed_rows_count
+rt_room_seed_rows_sum
+st_indexer_ath_floor_backfill_noted_total
+st_indexer_ath_ledger_failures_total
+st_indexer_ath_peak_refused_total
+st_indexer_ath_provisional_peak_ignored_total
+st_indexer_ath_raw_read_total
+st_indexer_ath_seed_total
+st_indexer_boot_seed_total
+st_indexer_candle_ring_hydrate_seeded
+st_indexer_data_quality_ath_lane_total
+st_indexer_data_quality_book_mints
+st_indexer_data_quality_evaluations_total
+st_indexer_data_quality_flag_total
+st_indexer_data_quality_lane_restarts_total
+st_indexer_data_quality_venue_state
+st_indexer_dev_ratio_state_seed_rows
+st_indexer_dev_ratio_state_seed_seconds
+st_indexer_dev_ratio_state_seeded
+st_indexer_dev_ratio_state_seeds_total
+st_indexer_last_primary_seed_cards
+st_indexer_live_retract_ath_lowered_total
+st_indexer_live_retract_ath_recomputed_total
+st_indexer_mint_daily_mv_since_seed_refused_total
+st_indexer_room_seed_reads_total
+st_indexer_watermark_loss_floor_total
+wt_ui_hot_seeds_total
+-- promql 2026-10-17T12:00:26Z at 2026-10-17T10:00:00Z: sum by (reason,field,gate) (increase(bot_data_quality_buy_refusals_total[24h]))
+ 65033.26732754983
+
+-- promql 2026-10-17T12:00:26Z at 2026-10-17T10:00:00Z: sum by (reason,field,gate) (increase(bot_data_quality_buy_refusals_total[7d]))
+ 314784.38363705203
+
+-- promql 2026-10-17T12:00:27Z at 2026-10-17T10:00:00Z: sum by (reason,surface) (increase(st_indexer_data_quality_flag_total{namespace="trenchers",reason="ath_out_of_range"}[7d]))
+reason=ath_out_of_range 402.8740593136026
+
+{"__name__":"bot_data_quality_buy_refusals_total","container":"st-botd","endpoint":"metrics","instance":"10.224.0.188:8083","job":"st-botd-metrics","mode":"live","namespace":"staging","pod":"st-botd-dc8fb44fd-rnq5z","service":"st-botd-metrics","status":"blocked","support":"present"}
+-- promql 2026-10-17T12:03:29Z at 2026-10-17T12:00:00Z: sum by (path,reason) (increase(st_indexer_ath_peak_refused_total{namespace="trenchers"}[7d]))
+path=candle_floor,reason=no_clean_bars 1.0027932960893855
+path=candle_floor,reason=read_failed 27750.883488845706
+path=candle_floor,reason=unsupported 1567.6061459845134
+path=history_seed,reason=no_clean_bars 14.056962819125674
+path=history_seed,reason=read_failed 15.116000934970167
+path=history_seed,reason=unsupported 3624.6135722812564
+
+-- promql 2026-10-17T12:03:29Z at 2026-10-17T12:00:00Z: sum (increase(st_indexer_live_retract_ath_lowered_total{namespace="trenchers"}[7d]))
+ 401.13314770028995
+
+-- pod log st-indexerd-54fdff895b-l5rkb (f16360f82), 2026-10-17 10:01:27Z -> 12:01:28Z (2 h)
+floor drains: 1314
+floor tokens checked: 4459
+floor cards raised: 551
+seed raises (log fires only on AthHistorySeed::Raised, trade_backfill.rs:4058-4068) by outcome:
+      6 outcome="covered"
+      3 outcome="deferred"
+      1 outcome="miss"
+      1 outcome="over_cap"
+     81 outcome="uncovered"
+C refusals by path:
+     89 path="history_seed" reason="unsupported"
+C refusal size candidate/clean:
+under 2x: 9  2-10x: 9  10-1000x: 31  over 1000x: 40
+-- promql 2026-10-17T12:08:47Z at 2026-10-17T12:00:00Z: sum by (reason) (increase(st_indexer_card_evictions_total{namespace="trenchers"}[24h]))
+reason=budget 0
+reason=cold 104.15170421972064
+reason=emergency 68.02292528248589
+
