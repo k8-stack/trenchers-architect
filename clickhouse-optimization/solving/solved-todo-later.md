@@ -140,6 +140,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-17 zero-Helius (owner decision):** issue 3 spent ~8,500 Helius calls/day (confirmed_gate_backup 8,236, confirmed_gate_audit 10; phantom_audit 254 is shri-prakhar's T7 job, not issue 3). PR st#3568: `CH_CONFIRMED_GATE_RPC_URL` = free public RPC in prod for the backup + audit; paid override obeys ST_PAID_RPC=off; metering only for billed Helius urls; a failed RPC call now retries until the 20 s bound instead of failing open at once. Greptile 5/5 pre-push. After deploy check: helius_rpc_calls_total{lane=~"confirmed_gate_backup|confirmed_gate_audit"} = 0; released_rpc_failed ~0; wrong_drops_unrepaired 0; rpc_backup_asks_total still counting.
 
+**2026-10-17 promotion st#3563 finding (mine):** public-RPC exception used a substring match, so a paid url with the public host in its query passed under ST_PAID_RPC=off. Fix st#3580 (exact parsed https host), Greptile 5/5 pre-push, replied on thread r4298586388. The other two #3563 findings (botd BOT_COHORT_UNKNOWN_BLOCKS, exact_counters dust recheck) are not issue 3.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
