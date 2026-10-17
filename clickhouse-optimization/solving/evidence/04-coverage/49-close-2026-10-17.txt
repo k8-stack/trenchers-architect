@@ -1,0 +1,365 @@
+Issue 4 closing check 2026-10-17T09:35:44Z, prod image f16360f82 (pod 2026-10-17 09:02:34Z)
+-- promql 2026-10-17T09:35:48Z: sum by (outcome) (increase(st_indexer_zero_exact_verify_total{namespace="trenchers"}[5d]))
+outcome=error 0
+outcome=ok 1000.2275300551042
+outcome=unverified 0
+outcome=wrong 0
+
+-- promql 2026-10-17T09:35:49Z: max(st_indexer_zero_exact_verify_last_day{namespace="trenchers"})
+ 20261016
+
+-- promql 2026-10-17T09:35:49Z: sum by (kind) (increase(st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"}[5d]))
+kind=partial 1101.384159106769
+kind=zero 23.008025122121424
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-17T09:35:50Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 1
+
+-- promql 2026-10-17T09:35:51Z: max(st_indexer_ch_schema_ok{namespace="trenchers",migration="mint_daily_relayout"})
+ 1
+
+-- promql 2026-10-17T09:35:51Z: sum by (state) (st_indexer_card_counters_cards{namespace="trenchers"})
+state=parked 54629
+state=pending 0
+state=ready 429408
+
+-- promql 2026-10-17T09:35:52Z: ALERTS{alertstate="firing",alertname=~"ZeroExact.*|ClickHouseMintDailyRelayout.*"}
+alertname=ZeroExactAuthorityTripped,alertstate=firing,severity=warning,tier=app 1
+
+-- run 2026-10-17T09:36:03Z prod clickhouse-0 --readonly 1
+SELECT mint, day, reason, ver, fromUnixTimestamp64Milli(toInt64(ver)) at FROM pulse.mint_daily_repair_pending WHERE mint IN ('~zero_trip','~reconcile') ORDER BY ver DESC LIMIT 12 FORMAT TSV
+-- output:
+~reconcile	20261016	reconcile:clean:22768911	1792229595343	2026-10-17 09:33:15.343
+~reconcile	20261015	reconcile:clean:22750812	1792229315035	2026-10-17 09:28:35.035
+~reconcile	20261014	reconcile:clean:22736709	1792229048196	2026-10-17 09:24:08.196
+~reconcile	20261013	reconcile:clean:22709066	1792228779133	2026-10-17 09:19:39.133
+~reconcile	20261012	reconcile:clean:22766441	1792228513749	2026-10-17 09:15:13.749
+~reconcile	20260825	reconcile:clean:22768662	1792228221050	2026-10-17 09:10:21.050
+~zero_trip	20261017	trip:reconcile_undercount:20261016:23	1792202486708	2026-10-17 02:01:26.708
+~reconcile	20261003	reconcile:clean:22749592	1792146988049	2026-10-16 10:36:28.049
+~reconcile	20261004	reconcile:clean:22748173	1792140516993	2026-10-16 08:48:36.993
+~reconcile	20261005	reconcile:clean:22746172	1792131335126	2026-10-16 06:15:35.126
+~reconcile	20261006	reconcile:clean:22744018	1792124041385	2026-10-16 04:14:01.385
+~reconcile	20261001	reconcile:clean:22732394	1792073228775	2026-10-15 14:07:08.775
+
+-- promql 2026-10-17T09:36:07Z at 2026-10-16T12:00:00Z: sum by (kind) (st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"})
+kind=partial 0
+kind=zero 0
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-17T09:36:08Z at 2026-10-16T12:00:00Z: max(st_indexer_zero_exact_reconcile_last_day{namespace="trenchers"})
+ 20261015
+
+-- promql 2026-10-17T09:36:08Z at 2026-10-16T12:00:00Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-17T09:36:09Z at 2026-10-16T20:00:00Z: sum by (kind) (st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"})
+kind=partial 0
+kind=zero 0
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-17T09:36:09Z at 2026-10-16T20:00:00Z: max(st_indexer_zero_exact_reconcile_last_day{namespace="trenchers"})
+ 20261015
+
+-- promql 2026-10-17T09:36:10Z at 2026-10-16T20:00:00Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-17T09:36:10Z at 2026-10-17T02:00:00Z: sum by (kind) (st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"})
+kind=partial 0
+kind=zero 0
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-17T09:36:11Z at 2026-10-17T02:00:00Z: max(st_indexer_zero_exact_reconcile_last_day{namespace="trenchers"})
+ 20261015
+
+-- promql 2026-10-17T09:36:11Z at 2026-10-17T02:00:00Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-17T09:36:12Z at 2026-10-17T04:00:00Z: sum by (kind) (st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"})
+kind=partial 1101
+kind=zero 23
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-17T09:36:12Z at 2026-10-17T04:00:00Z: max(st_indexer_zero_exact_reconcile_last_day{namespace="trenchers"})
+ 20261016
+
+-- promql 2026-10-17T09:36:13Z at 2026-10-17T04:00:00Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 1
+
+-- promql 2026-10-17T09:36:13Z at 2026-10-17T06:00:00Z: sum by (kind) (st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"})
+
+-- run 2026-10-17T09:36:26Z prod clickhouse-0 --readonly 1
+SELECT reason, count() cells, uniqExact(mint) mints, min(fromUnixTimestamp64Milli(toInt64(ver))) first_at, max(fromUnixTimestamp64Milli(toInt64(ver))) last_at FROM pulse.mint_daily_repair_pending WHERE day = 20261016 AND mint NOT LIKE '~%' GROUP BY reason ORDER BY cells DESC LIMIT 10 FORMAT TSV
+-- output:
+reconcile	1127	1127	2026-10-17 02:01:45.665	2026-10-17 05:20:27.555
+recovered	69	69	2026-10-16 19:01:05.432	2026-10-17 00:11:29.824
+fail_open	69	69	2026-10-16 16:37:40.518	2026-10-16 20:25:34.436
+
+-- run 2026-10-17T09:36:28Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='mint_daily_repair_pending' FORMAT TSV
+-- output:
+mint	String
+day	UInt32
+reason	LowCardinality(String)
+state	UInt8
+ver	UInt64
+
+-- affected 1127 mints (reconcile 10-16): rows by ingest hour, side_pool, lag
+-- output:
+2026-10-16 00:00:00	0	live<60s	125053	473
+2026-10-16 00:00:00	1	live<60s	206	7
+2026-10-16 01:00:00	0	live<60s	127782	468
+2026-10-16 01:00:00	1	live<60s	221	6
+2026-10-16 02:00:00	0	live<60s	128017	481
+2026-10-16 02:00:00	1	live<60s	146	6
+2026-10-16 03:00:00	0	live<60s	121177	477
+2026-10-16 03:00:00	1	live<60s	96	6
+2026-10-16 04:00:00	0	live<60s	100009	461
+2026-10-16 04:00:00	1	live<60s	130	6
+2026-10-16 05:00:00	0	live<60s	98985	483
+2026-10-16 05:00:00	1	live<60s	93	6
+2026-10-16 06:00:00	0	live<60s	102327	500
+2026-10-16 06:00:00	1	live<60s	85	7
+2026-10-16 07:00:00	0	live<60s	94549	484
+2026-10-16 07:00:00	1	live<60s	67	5
+2026-10-16 08:00:00	0	late<1h	1	1
+2026-10-16 08:00:00	0	live<60s	89473	469
+2026-10-16 08:00:00	1	live<60s	165	5
+2026-10-16 09:00:00	0	live<60s	81221	477
+2026-10-16 09:00:00	1	live<60s	88	6
+2026-10-16 10:00:00	0	live<60s	76599	499
+2026-10-16 10:00:00	1	live<60s	64	3
+2026-10-16 11:00:00	0	late<1h	6	5
+2026-10-16 11:00:00	0	live<60s	100267	515
+2026-10-16 11:00:00	1	live<60s	161	4
+2026-10-16 12:00:00	0	late<1h	2	1
+2026-10-16 12:00:00	0	live<60s	125645	525
+2026-10-16 12:00:00	1	live<60s	161	3
+2026-10-16 13:00:00	0	live<60s	185066	540
+2026-10-16 13:00:00	1	live<60s	123	5
+2026-10-16 14:00:00	0	live<60s	161784	565
+2026-10-16 14:00:00	1	live<60s	131	6
+2026-10-16 15:00:00	0	live<60s	160571	579
+2026-10-16 15:00:00	1	live<60s	206	6
+2026-10-16 16:00:00	0	late<1h	445	16
+2026-10-16 16:00:00	0	late>=1h	29	12
+2026-10-16 16:00:00	0	live<60s	368618	720
+2026-10-16 16:00:00	1	live<60s	179	7
+2026-10-16 17:00:00	0	late<1h	2621	223
+2026-10-16 17:00:00	0	live<60s	504373	939
+2026-10-16 17:00:00	1	live<60s	185	6
+2026-10-16 18:00:00	0	late<1h	1798	252
+2026-10-16 18:00:00	0	late>=1h	163	15
+2026-10-16 18:00:00	0	live<60s	319696	804
+2026-10-16 18:00:00	1	live<60s	117	5
+2026-10-16 19:00:00	0	late<1h	2902	297
+2026-10-16 19:00:00	0	late>=1h	508	5
+2026-10-16 19:00:00	0	live<60s	273835	802
+2026-10-16 19:00:00	1	live<60s	128	8
+2026-10-16 20:00:00	0	late<1h	878	207
+2026-10-16 20:00:00	0	late>=1h	3	3
+2026-10-16 20:00:00	0	live<60s	177162	799
+2026-10-16 20:00:00	1	live<60s	115	5
+2026-10-16 21:00:00	0	late<1h	491	39
+2026-10-16 21:00:00	0	late>=1h	1	1
+2026-10-16 21:00:00	0	live<60s	101397	700
+2026-10-16 21:00:00	1	live<60s	154	6
+2026-10-16 22:00:00	0	live<60s	91999	666
+2026-10-16 22:00:00	1	live<60s	76	6
+2026-10-16 23:00:00	0	live<60s	85604	665
+2026-10-16 23:00:00	1	live<60s	111	6
+2026-10-17 00:00:00	0	live<60s	31	23
+2026-10-17 05:00:00	0	late>=1h	444	7
+2026-10-17 09:00:00	0	late>=1h	51	17
+-- run 2026-10-17T09:37:46Z prod clickhouse-0 --readonly 1
+SELECT mint, count() raw_all, countIf(dateDiff('second', block_time, ingest_time) >= 60) late, countIf(dateDiff('second', block_time, ingest_time) >= 60 AND ingest_time >= '2026-10-16 16:24:00') late_after_deploy, min(if(dateDiff('second', block_time, ingest_time) >= 60, ingest_time, NULL)) first_late_ingest, max(if(dateDiff('second', block_time, ingest_time) >= 60, ingest_time, NULL)) last_late_ingest FROM pulse.trades WHERE block_time >= '2026-10-16 00:00:00' AND block_time < '2026-10-17 00:00:00' AND mint IN ('213nTKnNNTHY7Q7phNrwwT3ia4iY4mibStsYmY9Zpump','1344TUdPFnR4c6hgVH24avcBUrWobiXduWbCJB63xo7P','2H72A7FW3HD3sukuTe3F4ZJKNSCSw58xN3BwHAApFaeu','13yPS28tsG9T7qptJQEq17ePFJiAvwE1xtuGtXhqpump','1htv5Nzfdy44FJWAdTXZoACJW4BWbB2XwZC6SVopurp') GROUP BY mint ORDER BY mint FORMAT TSV SETTINGS max_execution_time=60
+-- output:
+1344TUdPFnR4c6hgVH24avcBUrWobiXduWbCJB63xo7P	3400	0	0	\N	\N
+13yPS28tsG9T7qptJQEq17ePFJiAvwE1xtuGtXhqpump	6019	1	1	2026-10-16 17:34:25.516	2026-10-16 17:34:25.516
+1htv5Nzfdy44FJWAdTXZoACJW4BWbB2XwZC6SVopurp	13177	0	0	\N	\N
+213nTKnNNTHY7Q7phNrwwT3ia4iY4mibStsYmY9Zpump	4707	1	1	2026-10-16 19:05:41.647	2026-10-16 19:05:41.647
+2H72A7FW3HD3sukuTe3F4ZJKNSCSw58xN3BwHAApFaeu	1042	1	1	2026-10-16 18:26:19.349	2026-10-16 18:26:19.349
+
+-- run 2026-10-17T09:38:07Z prod clickhouse-0 --readonly 1
+SELECT toStartOfFifteenMinutes(event_time) t, exception_code, count() n, any(substring(exception,1,220)) ex FROM system.query_log WHERE event_date='2026-10-16' AND type='ExceptionWhileProcessing' AND query_kind='Insert' AND (query ILIKE '%pulse.trades%' OR query ILIKE '%mint_daily%') GROUP BY t, exception_code ORDER BY t LIMIT 40 FORMAT TSV
+-- output:
+
+-- run 2026-10-17T09:38:09Z prod clickhouse-0 --readonly 1
+SELECT count() FROM system.tables WHERE database='system' AND name='query_views_log'
+-- output:
+1
+
+-- run 2026-10-17T09:38:16Z prod clickhouse-0 --readonly 1
+SELECT view_name, status, count() runs, sum(read_rows) rows_in, sum(written_rows) rows_out, min(event_time) first, max(event_time) last FROM system.query_views_log WHERE event_date='2026-10-16' AND view_name LIKE 'pulse.mint_daily%' GROUP BY view_name, status ORDER BY view_name, status FORMAT TSV
+-- output:
+pulse.mint_daily_gfee_mv	QueryFinish	20241	19122881	3560163	2026-10-16 00:00:02	2026-10-16 23:59:59
+pulse.mint_daily_gfee_mv	ExceptionWhileProcessing	9	13210	0	2026-10-16 17:56:20	2026-10-16 20:48:29
+pulse.mint_daily_mv	QueryFinish	20239	19119818	3559471	2026-10-16 00:00:02	2026-10-16 23:59:59
+pulse.mint_daily_mv	ExceptionWhileProcessing	9	12940	0	2026-10-16 17:32:08	2026-10-16 20:49:24
+
+-- run 2026-10-17T09:38:23Z prod clickhouse-0 --readonly 1
+SELECT event_time, view_name, read_rows, exception_code, substring(exception, 1, 400) ex, initial_query_id FROM system.query_views_log WHERE event_date='2026-10-16' AND view_name LIKE 'pulse.mint_daily%' AND status='ExceptionWhileProcessing' ORDER BY event_time FORMAT Vertical
+-- output:
+Row 1:
+──────
+event_time:       2026-10-16 17:32:08
+view_name:        pulse.mint_daily_mv
+read_rows:        1640
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.02 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:6394e2e9c5c16a4a939d73ccb5ff46aa84fa85541908aa313e3fb45da9a2fb3c:1640
+
+Row 2:
+──────
+event_time:       2026-10-16 17:56:20
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        932
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 15.02 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:f0b937bb255ca0ea4f4bde89c23c79b3bce27a8d09cfd2fb60f3ee2a5e931d91:932
+
+Row 3:
+──────
+event_time:       2026-10-16 17:56:25
+view_name:        pulse.mint_daily_mv
+read_rows:        932
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 16.88 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:f0b937bb255ca0ea4f4bde89c23c79b3bce27a8d09cfd2fb60f3ee2a5e931d91:932
+
+Row 4:
+──────
+event_time:       2026-10-16 18:12:33
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1417
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.20 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:cf0784d555b490eab56ddd24dead8d7db8c36b27348e5c18f53da3e2c22169b6:1417
+
+Row 5:
+──────
+event_time:       2026-10-16 18:12:45
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        634
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.94 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:724a53ae23a26583bf9fcc4cf1f4441f64b266ba57803d4741501375c62350a1:634
+
+Row 6:
+──────
+event_time:       2026-10-16 18:55:44
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1506
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.84 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:8f850b38b15d95814a920b45e8de175c7bc52580232db71c36f9d3a3becf95f9:1506
+
+Row 7:
+──────
+event_time:       2026-10-16 18:56:32
+view_name:        pulse.mint_daily_mv
+read_rows:        1249
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 11.59 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:b55635c86fb39a0df3e935a56072aca0bd32701228f3e0049901694589797674:1249
+
+Row 8:
+──────
+event_time:       2026-10-16 18:56:34
+view_name:        pulse.mint_daily_mv
+read_rows:        1249
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.17 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:b55635c86fb39a0df3e935a56072aca0bd32701228f3e0049901694589797674:1249
+
+Row 9:
+───────
+event_time:       2026-10-16 19:02:34
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1409
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 11.19 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:3b4d9167276fe44836b4c0a2878e0566f46886bce7825325ce5a1b308c94b992:1409
+
+Row 10:
+───────
+event_time:       2026-10-16 19:02:34
+view_name:        pulse.mint_daily_mv
+read_rows:        1409
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 11.21 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:3b4d9167276fe44836b4c0a2878e0566f46886bce7825325ce5a1b308c94b992:1409
+
+Row 11:
+───────
+event_time:       2026-10-16 19:02:36
+view_name:        pulse.mint_daily_mv
+read_rows:        1409
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.42 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:3b4d9167276fe44836b4c0a2878e0566f46886bce7825325ce5a1b308c94b992:1409
+
+Row 12:
+───────
+event_time:       2026-10-16 19:43:59
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        2053
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.38 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:5bb6b34193ea6421f91e1509a0dde6f2584425feb0b262e252889f19bb07a991:2053
+
+Row 13:
+───────
+event_time:       2026-10-16 20:48:12
+view_name:        pulse.mint_daily_mv
+read_rows:        1753
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.36 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:e9a2c705398f6cb9f499e7c370fc90f187b734cfa670ddd3d2fb4720a0142efd:1753
+
+Row 14:
+───────
+event_time:       2026-10-16 20:48:12
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1753
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.34 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:e9a2c705398f6cb9f499e7c370fc90f187b734cfa670ddd3d2fb4720a0142efd:1753
+
+Row 15:
+───────
+event_time:       2026-10-16 20:48:15
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1753
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 14.22 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:e9a2c705398f6cb9f499e7c370fc90f187b734cfa670ddd3d2fb4720a0142efd:1753
+
+Row 16:
+───────
+event_time:       2026-10-16 20:48:29
+view_name:        pulse.mint_daily_mv
+read_rows:        1753
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.56 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:e9a2c705398f6cb9f499e7c370fc90f187b734cfa670ddd3d2fb4720a0142efd:1753
+
+Row 17:
+───────
+event_time:       2026-10-16 20:48:29
+view_name:        pulse.mint_daily_gfee_mv
+read_rows:        1753
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.42 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_gfee_mv (41ffb402-953d-49f4-8de8-0be36ec90db8). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build
+initial_query_id: st-indexer:trades:tb2:e9a2c705398f6cb9f499e7c370fc90f187b734cfa670ddd3d2fb4720a0142efd:1753
+
+Row 18:
+───────
+event_time:       2026-10-16 20:49:24
+view_name:        pulse.mint_daily_mv
+read_rows:        1546
+exception_code:   241
+ex:               Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 20.16 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker decision: Memory overcommit has freed not enough memory.: While executing AggregatingTransform: while pushing to view pulse.mint_daily_mv (137c0b37-f606-4a61-a6ad-5ea42071e769). (MEMORY_LIMIT_EXCEEDED) (version 24.8.14.39 (official build))
+initial_query_id: st-indexer:trades:tb2:ae8d739b87e935f60a02c37eb03450973e107ce1c818c2eba64472d941517a95:1546
+
