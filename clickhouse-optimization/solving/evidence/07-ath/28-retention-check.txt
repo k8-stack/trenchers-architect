@@ -1,0 +1,65 @@
+# Retention check 2026-10-17: does anything delete mint_daily (or the ATH sources) after 29 days? system tables only, no data read
+-- run 2026-10-17T11:53:30Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, extract(create_table_query, 'TTL [^S]*') ttl FROM system.tables WHERE database = 'pulse' AND name IN ('mint_daily', 'candles_1s', 'candles_1m', 'mint_price_summary', 'trades') ORDER BY name
+-- output:
+   ┌─name───────────────┬─engine───────────────┬─partition_key──────────┬─ttl──────────────────────────────────────────────────────────────┐
+1. │ candles_1m         │ AggregatingMergeTree │ toYYYYMMDD(ts)         │ TTL ts + toIntervalDay(365)                                      │
+2. │ candles_1s         │ AggregatingMergeTree │ toYYYYMMDD(ts)         │ TTL ts + toIntervalDay(30)                                       │
+3. │ mint_daily         │ AggregatingMergeTree │                        │                                                                  │
+4. │ mint_price_summary │ AggregatingMergeTree │ tuple()                │                                                                  │
+5. │ trades             │ ReplacingMergeTree   │ toYYYYMMDD(block_time) │ TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold'  │
+   └────────────────────┴──────────────────────┴────────────────────────┴──────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-17T11:53:32Z prod clickhouse-0 --readonly 1
+SELECT table, count() active_parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) disk, toString(min(min_date)) oldest_part_min_date, toString(max(max_date)) newest, toString(min(min_time)) oldest_part_min_time FROM system.parts WHERE database = 'pulse' AND active AND table IN ('mint_daily', 'candles_1s', 'candles_1m', 'mint_price_summary', 'trades') GROUP BY table ORDER BY table
+-- output:
+   ┌─table──────────────┬─active_parts─┬───────rows─┬─disk───────┬─oldest_part_min_date─┬─newest─────┬─oldest_part_min_time─┐
+1. │ candles_1m         │          707 │   97175579 │ 6.73 GiB   │ 1970-01-01           │ 1970-01-01 │ 2025-10-17 01:03:00  │
+2. │ candles_1s         │          223 │  260882441 │ 17.08 GiB  │ 1970-01-01           │ 1970-01-01 │ 2026-08-25 23:45:45  │
+3. │ mint_daily         │            7 │    8031589 │ 2.04 GiB   │ 1970-01-01           │ 1970-01-01 │ 1970-01-01 00:00:00  │
+4. │ mint_price_summary │           10 │    3308028 │ 182.33 MiB │ 1970-01-01           │ 1970-01-01 │ 1970-01-01 00:00:00  │
+5. │ trades             │         1426 │ 2103094790 │ 353.80 GiB │ 1970-01-01           │ 1970-01-01 │ 2024-08-20 20:27:17  │
+   └────────────────────┴──────────────┴────────────┴────────────┴──────────────────────┴────────────┴──────────────────────┘
+
+-- run 2026-10-17T11:53:42Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT toStartOfMonth(day) month, count() token_days, uniqExact(mint) tokens FROM pulse.mint_daily GROUP BY month ORDER BY month
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_daily │     5 │ 8031488 │  7846 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-17T11:53:44Z prod clickhouse-0 --readonly 1
+SELECT toStartOfMonth(day) month, count() token_days, uniqExact(mint) tokens FROM pulse.mint_daily GROUP BY month ORDER BY month SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_retention'
+-- output:
+    ┌──────month─┬─token_days─┬──tokens─┐
+ 1. │ 2024-08-01 │          1 │       1 │
+ 2. │ 2025-02-01 │          1 │       1 │
+ 3. │ 2025-05-01 │        125 │     115 │
+ 4. │ 2025-06-01 │        572 │     561 │
+ 5. │ 2025-07-01 │        465 │     375 │
+ 6. │ 2025-08-01 │        343 │     184 │
+ 7. │ 2025-09-01 │        366 │     220 │
+ 8. │ 2025-10-01 │        235 │     110 │
+ 9. │ 2025-11-01 │        637 │     452 │
+10. │ 2025-12-01 │        786 │     607 │
+11. │ 2026-01-01 │        439 │     256 │
+12. │ 2026-02-01 │        916 │     724 │
+13. │ 2026-03-01 │       1021 │     747 │
+14. │ 2026-04-01 │       1287 │     915 │
+15. │ 2026-05-01 │       2680 │    1750 │
+16. │ 2026-06-01 │     659893 │  525783 │
+17. │ 2026-07-01 │    1302709 │  936916 │
+18. │ 2026-08-01 │    2146215 │ 1360875 │
+19. │ 2026-09-01 │    2163779 │ 1370168 │
+20. │ 2026-10-01 │    1742878 │ 1095702 │
+    └────────────┴────────────┴─────────┘
+
+-- run 2026-10-17T11:53:47Z prod clickhouse-0 --readonly 1
+SELECT database, table, toString(min_time) min_t, rows FROM system.parts WHERE database='pulse' AND table='candles_1s' AND active ORDER BY min_time LIMIT 3
+-- output:
+   ┌─database─┬─table──────┬─min_t───────────────┬───rows─┐
+1. │ pulse    │ candles_1s │ 2026-08-25 23:45:45 │      1 │
+2. │ pulse    │ candles_1s │ 2026-08-25 23:48:42 │      8 │
+3. │ pulse    │ candles_1s │ 2026-09-17 00:00:00 │ 398903 │
+   └──────────┴────────────┴─────────────────────┴────────┘
+

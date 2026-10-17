@@ -602,6 +602,20 @@ The 5.8 % in §13.5 was a proxy; this replaces it. What remains after the bound 
 
 At every boot the indexer re-runs the migration chain: `CREATE ... IF NOT EXISTS` then **15 `ALTER ... MODIFY QUERY` statements** that walk `candles_1s_mv` and `mint_daily_mv` through their historical formulas (e.g. `max(price_sol)` with no dust filter) to the current one, over ~2-3.6 s. Since 10-12, **2 of 14 boots had a `pulse.trades` insert land inside that window** (10-12 13:52:23, 17 rows; 10-16 21:08:16, 7 rows). Those rows were folded into candles and `mint_daily` by an older rule, and a stored max can never come back down. This is one source of the §17 "candle above the current rule" class (INFERRED; the 10-05 example predates `query_log`). It is small, but it breaks "per-day candle high = current rule" that the column readers and C pruning rely on.
 
+### 18.9 Retention: the 29-day rule deletes nothing (MEASURED, `28-retention-check.txt`, system tables + one 8 M-row `day` count)
+
+The 29 days is only B's trust edge for the summary (`trade_backfill.rs:2800`). Deletion is per-table TTL:
+
+| Table | TTL | Oldest data | Size |
+|---|---|---|---:|
+| `mint_daily` | **none** | 2024-08-20 (1 row); dense from 2026-06 | 8.03 M token-days, 2.04 GiB |
+| `mint_price_summary` | none | (one row per token) | 3.31 M rows |
+| `pulse.trades` | **no delete**; moved to the cold volume after 60 days | 2024-08-20 | 2.10 B rows, 354 GiB |
+| `candles_1m` | 365 days delete | 2025-10-17 | 97 M rows |
+| `candles_1s` | 30 days delete (`ttl_only_drop_parts`, so 2 tiny parts from 08-25 linger) | 2026-09-17 (bulk) | 261 M rows |
+
+`mint_daily` by month: 2024-08 → 2026-05 hold only 9,874 token-days in total (sparse early trades of a few tokens); 2026-06 659,893; 07 1,302,709; 08 2,146,215; 09 2,163,779; 10 (to the 17th) 1,742,878. So the planned per-day `high` column (P3) can hold every stored day for good, and B's answer can come from it for the token's whole stored life.
+
 ### 18.8 Open unknowns after today
 
 | # | Unknown | Settled by |
