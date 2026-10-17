@@ -1,0 +1,19 @@
+Zero guard self-heal research (TRE-6190), agent feat/zero-guard-selfheal, 2026-10-17T10:00:51Z
+-- run 2026-10-17T10:00:51Z prod clickhouse-0 --readonly 1
+SELECT event_date, exception_code, count() n, uniqExact(query_id) q FROM system.query_log WHERE event_date >= today()-7 AND type IN ('ExceptionBeforeStart','ExceptionWhileProcessing') AND query_kind='Insert' AND startsWith(query_id,'st-indexer:trades:') GROUP BY event_date, exception_code ORDER BY event_date, exception_code FORMAT TSV SETTINGS max_execution_time=60
+-- output:
+2026-10-15	202	1	1
+2026-10-16	241	15	10
+
+-- run 2026-10-17T10:00:59Z prod clickhouse-0 --readonly 1
+SELECT event_date, exception_code, splitByChar(':', query_id)[3] lane, count() n FROM system.query_log WHERE event_date >= today()-14 AND type IN ('ExceptionBeforeStart','ExceptionWhileProcessing') AND query_kind='Insert' AND has(tables,'pulse.trades') GROUP BY event_date, exception_code, lane ORDER BY event_date, exception_code FORMAT TSV SETTINGS max_execution_time=60
+-- output:
+2026-10-11	241		15
+2026-10-16	241	tb2	15
+
+-- run 2026-10-17T10:01:01Z prod clickhouse-0 --readonly 1
+SELECT splitByChar(':', query_id)[3] lane, count() n FROM system.query_log WHERE event_date = today()-1 AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.trades') GROUP BY lane ORDER BY n DESC LIMIT 10 FORMAT TSV SETTINGS max_execution_time=60
+-- output:
+tb2	20217
+	54
+
