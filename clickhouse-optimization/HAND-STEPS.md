@@ -6,6 +6,12 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ## Open
 
+### Issue 9 · Durable ClickHouse write log (PR st#3597 into dev, flag `CH_DURABLE_LOG` default OFF)
+- [ ] Review and merge st#3597 into `dev` (code-owner review; agent never merges). Staging turns the log ON at the next staging deploy (manifest `CH_DURABLE_LOG=1`, 16 Gi PVC).
+- [ ] Promote to `main` as usual: production gets the 64 Gi PVC `st-indexerd-chlog` (managed-csi-premium) mounted at `/var/lib/st-indexerd/chlog` with the flag OFF (nothing written).
+- [ ] Your go for production: manifest PR `CH_DURABLE_LOG: "1"` in `k8s/frankfurt/apps/st-indexerd.yaml`. Runbook and checks: `docs/architecture/st-chlog.md` "Production enable" (appended == acked, oldest unacked < 10 s, bytes flat, memory unchanged; next deploy shows the adoption line). Rollback: `CH_DURABLE_LOG=0`.
+- [ ] Decide phase 3 (spool the writer channel to disk during long outages; ft-1 measured 25,034 rows in an 8-min outage at a 25% sample never reaching a sealed batch) and phase 2b (inserts outside the writer task).
+
 ### P1 · Backups (blocks every unit that changes a table)
 - [ ] Set the two sidecar secrets in SOPS (`scripts/sops/set-prod.sh CH_BACKUP_API_USER chbackup`, `scripts/sops/set-prod.sh CH_BACKUP_API_PASSWORD "$(openssl rand -base64 32)"`) and add the same values as Secret `ch-backup-api-auth` in `k8s/frankfurt/secrets/monitoring-secrets.enc.yaml`; merge to `dev`, promote to `main`. Details: `ops/P1-backups.md` §4b.1.
 - [ ] Roll out the backup sidecar at a quiet hour (one 30-60 s ClickHouse blip):
