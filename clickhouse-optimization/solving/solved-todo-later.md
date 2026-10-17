@@ -475,7 +475,7 @@ Baselines (MEASURED 10-16, `11-…`):
     - Run `task-ci.sh clean tre6770-receipts`, and delete the branches `feat/transfers-backfill-receipts` and `chore/transfers-backfill-receipts-flags` and the clone `~/TrenchersAI/st-wt-transfers-receipts`.
     - The lane code and the receipt inbox stay: they are the only way to run a future window, and I6-T02 reuses the inbox.
     - Pass when: the pod env has no `TRANSFERS_BACKFILL_*` var; `query_log` shows no `transfers_backfill` shape for 24 h.
-  - Status: WAITING (flags PR st#3565 not merged yet).
+  - Status: stage 1 PR **st#3590** into dev (`chore/transfers-backfill-receipts-cleanup` @ `a5ce62079`, local Greptile 5/5), opened 2026-10-17; merge after I6-M01/M02 pass at 10-18 09:05Z. Stage 2 WAITING on `done`.
 
 ## Other issues
 

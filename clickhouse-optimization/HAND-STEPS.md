@@ -52,6 +52,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Say when to start U1 (gate outcome metric) and U2 (build check), `redesign/BACKLOG.md`.
 
 ### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16)
+- [ ] Merge **st#3590** (cleanup stage 1: flags removed, old read paths deleted) into `dev` after the 24 h check passes (10-18 09:05Z; I post the numbers first), then promote. Needs a code-owner review.
 - [x] Review and merge **st#3557** (`feat/transfers-backfill-receipts`) into `dev`. DONE 2026-10-16 18:02Z (merge `718b277e9`). Hosted Greptile 5/5, tests green; PR lint was red only from issue 1's `exact_counters.rs` fmt on dev, fixed by st#3558 (merged 17:21Z).
 - [x] DONE: promoted and deployed, prod `f16360f82` 2026-10-17 09:02Z.
 - [x] DONE 2026-10-16 19:16Z: merged **st#3565** (flags PR, prod + staging manifests) into `dev`, then promote with st#3557. It turns both flags on for prod st-indexerd in `k8s/frankfurt/apps/st-indexerd.yaml` (staging: inert): `TRANSFERS_BACKFILL_RECEIPTS=1`, `TRANSFERS_BACKFILL_CAPPED_IN_MEMORY=1`. Staging never runs this job. Rollback: remove either flag.
