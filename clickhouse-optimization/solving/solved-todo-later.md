@@ -453,6 +453,8 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 - Part 2 stays off: its manifest note requires every job query measured on a real day first (only the transfers query was).
 - After deploy check I5-F01: memo `hit` rises; bundle-scan calls/day (hash 267998656869026731) fall from 26,782 toward ~11k; `proven`+`bundlers_added` stays 0.
 
+**Re-derivation crash-proofing 2026-10-19 (branch fix/cohort-rederive-safe, worktree st-wt-i5-botoff):** MEASURED on prod day 20261001: buys_sql had the same per-row transform (grows with rows; JOIN flat 356 MiB); trades_unpriced chunks read all 41 M rows (bound -> 5.1 M); no hard stop. Fix: 20k-token batches (derive all, day-wide skipped-slot check, then write), 1.5 GB per-statement cap, stop on first 241/158/307/159 incl. self-checks, JOIN, day-partition bound on refused-fill arms + skew pre-check (0 skewed rows for 20261001). Largest statement now 375 MiB. Rule hash 0xb45772ee2ff6be41, epoch kept. COHORT_REDERIVE stays off; owner decides. Check I5-R03 if turned on: `days_total{result="resource_stopped"}` 0, clickhouse-0 restarts flat, per-statement memory in query_log (shape cohort_rederive) under 1.5 GB.
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)

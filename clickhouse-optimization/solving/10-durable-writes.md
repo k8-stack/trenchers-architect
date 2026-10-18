@@ -1,9 +1,9 @@
-# Issue 9 · No ClickHouse write is ever lost: a durable write log in front of every insert
+# Issue 10 · No ClickHouse write is ever lost: a durable write log in front of every insert
 **Linear:** issue 9 (Linear pending; Linear disconnected 2026-10-17). Related: TRE-6190 (fold proof / zero guard), TRE-6074.
 
 **Status:** DESIGN DONE, PHASE 2a BUILT 2026-10-17 (branch `feat/durable-write-log`, crate `st-chlog` + `st-indexer/src/ch_wal.rs`); ft-1 end to end in progress (Anand approved 2026-10-17: "option A (local durable disk log) for each and every insert into ClickHouse; make it really really reliable and memory-optimized; no memory leak anywhere, in ClickHouse or on disk; very optimized and reliable; let's do this"). Branch `feat/durable-write-log` (clone `~/TrenchersAI/st-wt-durable-writes`), flag `CH_DURABLE_LOG` default OFF. Production stays OFF until Anand's go (§13).
 **Owner:** Anand · **Opened:** 2026-10-17
-**This file is self-contained.** Evidence: `evidence/09-durable-writes/` (start at `00-INDEX.md`).
+**This file is self-contained.** Evidence: `evidence/10-durable-writes/` (start at `00-INDEX.md`).
 
 **Labels:**
 - **MEASURED:** a production number with its query (evidence file named), or code at `origin/dev` `b8b7c54d9` with file:line (`ch.rs` = `crates/st-indexer/src/persistence/clickhouse.rs`).
@@ -89,7 +89,7 @@ The gap healer only repairs trades and transfers, from the chain, minutes to hou
   - **old-partition lane** (trades and transfers for old day partitions): per-partition sealed chunks in RAM with their own token (`insert_old_batch`, `ch.rs:3478`), then a `mint_daily` fold through the Null staging table (`mint_daily_fold::insert_fold`, `mint_daily_fold.rs:347`).
   - **small tables (~15):** the `clickhouse` crate's streaming `Inserter` (`ch.rs:21778-21789`): rows stream into an open HTTP request; `force_commit` ends it every 5 s. No token, no retry; failure drops the rows (`ch.rs:21847-21870`).
   - **retained buffers:** fee_claims (`FEE_CLAIMS_RETAIN_MAX = 4096`), token_boosts; failed pool withdrawals keep up to `MAX_TRADE_BATCH_ROWS = 100,000` trade rows (`ch.rs:20601-20617`).
-- About 30 insert paths run outside the writer task in st-indexerd (pool_topology, wt_lane, holder_book, identity, reconcilers, repairs, ledgers) plus other binaries (reprice tool, st-api wallet ledger). Full list: `evidence/09-durable-writes/01-insert-inventory.md`.
+- About 30 insert paths run outside the writer task in st-indexerd (pool_topology, wt_lane, holder_book, identity, reconcilers, repairs, ledgers) plus other binaries (reprice tool, st-api wallet ledger). Full list: `evidence/10-durable-writes/01-insert-inventory.md`.
 
 ### 3.2 Leadership and handover (MEASURED, code and docs)
 
@@ -268,7 +268,7 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 
 ---
 
-## 8. Per-table replay proof (from `evidence/09-durable-writes/01-insert-inventory.md`, writer task = phase 2a)
+## 8. Per-table replay proof (from `evidence/10-durable-writes/01-insert-inventory.md`, writer task = phase 2a)
 
 | Inventory rows | Table(s) | Engine / window (prod) | Class | Why a replay is exact |
 |---|---|---|---|---|
@@ -304,7 +304,7 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 
 - E1 (DONE): fsync latency on Premium SSD (§2.3).
 - E2 (unit, DONE): torn tail at every byte offset, every single bit flip of a record, truncation at every offset, rotation and prefix deletion, replay order, ack-after-crash, byte-budget refusal, flock exclusion, quarantine copy, RowBinary parity with the `clickhouse` crate, adoption against a mock server, a boot pass interrupted by its budget. **Finding:** the bit-flip test caught prefix bytes (flags, seq, kind) outside every CRC in the first draft: a flipped seq could have turned an acknowledged record into an unacknowledged one (or the reverse). The header CRC now covers the prefix.
-- E3 (ft-1 end to end, DONE 2026-10-17, `evidence/09-durable-writes/20-ft1-e2e.md`): production tee at 25% per-mint sample, RPC off (no healer, so only the log acts). Run 1: ClickHouse down 7 min, st-indexerd deleted during the outage (graceful), ClickHouse back. Run 2: same with st-indexerd SIGKILLed during the outage. MEASURED: the held record and the parked final flush survived both, were adopted and replayed at the next boot (9 records in 2 s; 1 record in 43 ms), directories deleted; `appended == acked` afterwards, 0 bytes held. Exactly once: pulse.trades rows = distinct keys over the window and the whole day (197,120); candles_1s, candles_usd_1s, candles_q_1s, pool_candles_1s, mint_daily and trader_pnl_daily recomputed from deduplicated raw with each view's own SELECT match the stored values with ZERO mismatched keys (largest: trader_pnl_daily 44,612 keys, mint_daily 181,456 trades). Memory: 1.3-1.6 GiB, flat through the outage; page cache from the log under 2 MiB; log directory under 300 KiB. Completeness vs production: equal to the normal ft-1 baseline outside the outage; during the outage nothing reached a sealed batch (phase-3 limit below).
+- E3 (ft-1 end to end, DONE 2026-10-17, `evidence/10-durable-writes/20-ft1-e2e.md`): production tee at 25% per-mint sample, RPC off (no healer, so only the log acts). Run 1: ClickHouse down 7 min, st-indexerd deleted during the outage (graceful), ClickHouse back. Run 2: same with st-indexerd SIGKILLed during the outage. MEASURED: the held record and the parked final flush survived both, were adopted and replayed at the next boot (9 records in 2 s; 1 record in 43 ms), directories deleted; `appended == acked` afterwards, 0 bytes held. Exactly once: pulse.trades rows = distinct keys over the window and the whole day (197,120); candles_1s, candles_usd_1s, candles_q_1s, pool_candles_1s, mint_daily and trader_pnl_daily recomputed from deduplicated raw with each view's own SELECT match the stored values with ZERO mismatched keys (largest: trader_pnl_daily 44,612 keys, mint_daily 181,456 trades). Memory: 1.3-1.6 GiB, flat through the outage; page cache from the log under 2 MiB; log directory under 300 KiB. Completeness vs production: equal to the normal ft-1 baseline outside the outage; during the outage nothing reached a sealed batch (phase-3 limit below).
 
 ---
 
