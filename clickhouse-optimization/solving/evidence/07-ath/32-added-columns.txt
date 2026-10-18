@@ -1,0 +1,164 @@
+# Columns added by issues 1-6: activation records and old-day handling (2026-10-18)
+-- run 2026-10-18T08:26:27Z prod clickhouse-0 --readonly 1
+SELECT mint, day, state, reason, count() FROM pulse.mint_daily_repair_pending WHERE startsWith(mint, '~') GROUP BY mint, day, state, reason ORDER BY mint, day DESC LIMIT 30
+-- output:
+    ┌─mint──────────┬──────day─┬─state─┬─reason────────────────────────────────────────────────────┬─count()─┐
+ 1. │ ~gfee_dust_mv │ 20261017 │     2 │ gfee_dust_mv_live_since:1792227927478                     │       1 │
+ 2. │ ~gfee_mv      │ 20261008 │     2 │ gfee_mv_live_since:1791454385656                          │       1 │
+ 3. │ ~gfee_refill  │ 20261009 │     2 │ gfeerefill_running:1792150040005                          │       1 │
+ 4. │ ~gfee_refill  │ 20261009 │     2 │ gfeerefill_partial:1:68300:7341:1791939629692             │       1 │
+ 5. │ ~gfee_refill  │ 20261008 │     2 │ gfeerefill_partial:1:55000:9828:1791946979232             │       1 │
+ 6. │ ~gfee_refill  │ 20261008 │     2 │ gfeerefill_partial:0:0:102322:1792108522293               │       1 │
+ 7. │ ~gfee_refill  │ 20261007 │     2 │ gfeerefill_partial:0:0:144339:1792132975663               │       1 │
+ 8. │ ~gfee_refill  │ 20261007 │     2 │ gfeerefill_partial:264979:18618014306:12017:1791920685875 │       1 │
+ 9. │ ~gfee_refill  │ 20261006 │     2 │ gfeerefill_partial:5680:388194000:115456:1792123801152    │       1 │
+10. │ ~gfee_refill  │ 20261006 │     2 │ gfeerefill_partial:134013:9405111775:57226:1791910644009  │       1 │
+11. │ ~gfee_refill  │ 20261005 │     2 │ gfeerefill_partial:20366:2047435776:83698:1791918406467   │       1 │
+12. │ ~gfee_refill  │ 20261005 │     2 │ gfeerefill_partial:6456:444159900:79660:1792131124338     │       1 │
+13. │ ~gfee_refill  │ 20261004 │     2 │ gfeerefill_partial:18646:1640703528:119057:1791928031727  │       1 │
+14. │ ~gfee_refill  │ 20261004 │     2 │ gfeerefill_partial:3317:227622800:117655:1792140294964    │       1 │
+15. │ ~gfee_refill  │ 20261003 │     2 │ gfeerefill_partial:23456:1840525003:110314:1791934617653  │       1 │
+16. │ ~gfee_refill  │ 20261003 │     2 │ gfeerefill_partial:3634:248202200:106364:1792146848609    │       1 │
+17. │ ~gfee_refill  │ 20261002 │     2 │ gfeerefill_running:1791952309796                          │       1 │
+18. │ ~gfee_refill  │ 20261002 │     2 │ gfeerefill_running:1792069141273                          │       1 │
+19. │ ~gfee_refill  │ 20261001 │     2 │ gfeerefill_partial:1:1140000:27321:1792073151852          │       1 │
+20. │ ~gfee_refill  │ 20261001 │     2 │ gfeerefill_running:1791953326803                          │       1 │
+21. │ ~gfeedustfold │ 20261017 │     2 │ gfeedustfold:22780973:9854:387230                         │       1 │
+22. │ ~gfeedustfold │ 20261016 │     2 │ gfeedustfold:22768712:38065:854857                        │       1 │
+23. │ ~gfeedustfold │ 20261015 │     2 │ gfeedustfold:22750812:22024:894457                        │       1 │
+24. │ ~gfeedustfold │ 20261014 │     2 │ gfeedustfold:22736709:23110:920829                        │       1 │
+25. │ ~gfeedustfold │ 20261013 │     2 │ gfeedustfold:22709066:27926:1087955                       │       1 │
+26. │ ~gfeedustfold │ 20261012 │     2 │ gfeedustfold:22766441:24547:742567                        │       1 │
+27. │ ~gfeefold     │ 20261008 │     2 │ gfeefold:22605487:37290:5067073705012                     │       1 │
+28. │ ~gfeefold     │ 20261007 │     2 │ gfeefold:22586312:99636:18158177878327                    │       1 │
+29. │ ~gfeefold     │ 20261006 │     2 │ gfeefold:22571991:109529:20072187438637                   │       1 │
+30. │ ~gfeefold     │ 20261005 │     2 │ gfeefold:22554176:90644:19023875296278                    │       1 │
+    └───────────────┴──────────┴───────┴───────────────────────────────────────────────────────────┴─────────┘
+
+-- run 2026-10-18T08:26:35Z prod clickhouse-0 --readonly 1
+SELECT mint, count() records, min(day) first_day, max(day) last_day, any(reason) sample_reason FROM pulse.mint_daily_repair_pending WHERE startsWith(mint, '~') GROUP BY mint ORDER BY mint
+-- output:
+    ┌─mint─────────────────┬─records─┬─first_day─┬─last_day─┬─sample_reason───────────────────────────────────────────────┐
+ 1. │ ~gfee_dust_mv        │       1 │  20261017 │ 20261017 │ gfee_dust_mv_live_since:1792227927478                       │
+ 2. │ ~gfee_mv             │       1 │  20261008 │ 20261008 │ gfee_mv_live_since:1791454385656                            │
+ 3. │ ~gfee_refill         │      18 │  20261001 │ 20261009 │ gfeerefill_partial:1:1140000:27321:1792073151852            │
+ 4. │ ~gfeedustfold        │       6 │  20261012 │ 20261017 │ gfeedustfold:22766441:24547:742567                          │
+ 5. │ ~gfeefold            │      21 │  20260918 │ 20261008 │ gfeefold:21917859:78329:12626163298724                      │
+ 6. │ ~mint_daily_fp       │       1 │  20261008 │ 20261008 │ fp_live_since                                               │
+ 7. │ ~mint_daily_mv_since │       1 │  20260813 │ 20260813 │ mv_since:20260807:137c0b37-f606-4a61-a6ad-5ea42071e769:seed │
+ 8. │ ~reconcile           │     538 │         0 │ 20261017 │ reconcile:clean:22787356                                    │
+ 9. │ ~reconcile_dust      │       6 │  20261012 │ 20261017 │ reconcile_dust:22766441                                     │
+10. │ ~zero_trip           │       1 │  20261017 │ 20261017 │ trip:reconcile_undercount:20261016:23                       │
+11. │ ~zero_verify         │       5 │  20261012 │ 20261016 │ verify:ok:200:0:0:29204                                     │
+    └──────────────────────┴─────────┴───────────┴──────────┴─────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-18T08:26:48Z prod clickhouse-0 --readonly 1
+SELECT splitByChar(':', reason)[2] outcome, count() records, uniqExact(day) days, min(day) first_day, max(day) last_day FROM pulse.mint_daily_repair_pending WHERE mint = '~reconcile' GROUP BY outcome ORDER BY records DESC
+-- output:
+   ┌─outcome──┬─records─┬─days─┬─first_day─┬─last_day─┐
+1. │ clean    │     420 │  412 │  20240820 │ 20261017 │
+2. │ mismatch │     116 │  112 │  20260612 │ 20261007 │
+3. │ baseline │       1 │    1 │         0 │        0 │
+4. │ mass     │       1 │    1 │  20260706 │ 20260706 │
+   └──────────┴─────────┴──────┴───────────┴──────────┘
+
+-- run 2026-10-18T08:26:50Z prod clickhouse-0 --readonly 1
+SELECT d, argMax(splitByChar(':', reason)[2], length(reason)) any_outcome, groupUniqArray(splitByChar(':', reason)[2]) outcomes FROM (SELECT day d, reason FROM pulse.mint_daily_repair_pending WHERE mint = '~reconcile' AND day > 0) GROUP BY d HAVING NOT has(outcomes, 'clean') ORDER BY d LIMIT 40
+-- output:
+    ┌────────d─┬─any_outcome─┬─outcomes─────┐
+ 1. │ 20260612 │ mismatch    │ ['mismatch'] │
+ 2. │ 20260613 │ mismatch    │ ['mismatch'] │
+ 3. │ 20260614 │ mismatch    │ ['mismatch'] │
+ 4. │ 20260615 │ mismatch    │ ['mismatch'] │
+ 5. │ 20260616 │ mismatch    │ ['mismatch'] │
+ 6. │ 20260617 │ mismatch    │ ['mismatch'] │
+ 7. │ 20260618 │ mismatch    │ ['mismatch'] │
+ 8. │ 20260619 │ mismatch    │ ['mismatch'] │
+ 9. │ 20260621 │ mismatch    │ ['mismatch'] │
+10. │ 20260622 │ mismatch    │ ['mismatch'] │
+11. │ 20260623 │ mismatch    │ ['mismatch'] │
+12. │ 20260624 │ mismatch    │ ['mismatch'] │
+13. │ 20260625 │ mismatch    │ ['mismatch'] │
+14. │ 20260626 │ mismatch    │ ['mismatch'] │
+15. │ 20260627 │ mismatch    │ ['mismatch'] │
+16. │ 20260628 │ mismatch    │ ['mismatch'] │
+17. │ 20260629 │ mismatch    │ ['mismatch'] │
+18. │ 20260630 │ mismatch    │ ['mismatch'] │
+19. │ 20260701 │ mismatch    │ ['mismatch'] │
+20. │ 20260702 │ mismatch    │ ['mismatch'] │
+21. │ 20260703 │ mismatch    │ ['mismatch'] │
+22. │ 20260704 │ mismatch    │ ['mismatch'] │
+23. │ 20260705 │ mismatch    │ ['mismatch'] │
+24. │ 20260707 │ mismatch    │ ['mismatch'] │
+25. │ 20260708 │ mismatch    │ ['mismatch'] │
+26. │ 20260709 │ mismatch    │ ['mismatch'] │
+27. │ 20260710 │ mismatch    │ ['mismatch'] │
+28. │ 20260711 │ mismatch    │ ['mismatch'] │
+29. │ 20260712 │ mismatch    │ ['mismatch'] │
+30. │ 20260713 │ mismatch    │ ['mismatch'] │
+31. │ 20260714 │ mismatch    │ ['mismatch'] │
+32. │ 20260715 │ mismatch    │ ['mismatch'] │
+33. │ 20260716 │ mismatch    │ ['mismatch'] │
+34. │ 20260717 │ mismatch    │ ['mismatch'] │
+35. │ 20260718 │ mismatch    │ ['mismatch'] │
+36. │ 20260719 │ mismatch    │ ['mismatch'] │
+37. │ 20260720 │ mismatch    │ ['mismatch'] │
+38. │ 20260721 │ mismatch    │ ['mismatch'] │
+39. │ 20260722 │ mismatch    │ ['mismatch'] │
+40. │ 20260723 │ mismatch    │ ['mismatch'] │
+    └──────────┴─────────────┴──────────────┘
+
+-- run 2026-10-18T08:26:51Z prod clickhouse-0 --readonly 1
+SELECT countIf(has(o,'clean')) days_clean, count() days_with_records FROM (SELECT day, groupUniqArray(splitByChar(':', reason)[2]) o FROM pulse.mint_daily_repair_pending WHERE mint = '~reconcile' AND day >= 20240820 GROUP BY day)
+-- output:
+   ┌─days_clean─┬─days_with_records─┐
+1. │        412 │               513 │
+   └────────────┴───────────────────┘
+
+-- run 2026-10-18T08:26:53Z prod clickhouse-0 --readonly 1
+SELECT count() days_in_mint_daily FROM (SELECT DISTINCT day FROM pulse.mint_daily WHERE day >= '2024-08-20' AND day <= '2026-10-16') SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw'
+-- output:
+   ┌─days_in_mint_daily─┐
+1. │                512 │
+   └────────────────────┘
+
+-- run 2026-10-18T08:27:03Z prod clickhouse-0 --readonly 1
+SELECT day, reason FROM pulse.mint_daily_repair_pending WHERE mint = '~reconcile' AND reason LIKE 'reconcile:mismatch%' ORDER BY day LIMIT 3
+-- output:
+   ┌──────day─┬─reason──────────────────────┐
+1. │ 20260612 │ reconcile:mismatch:18019749 │
+2. │ 20260613 │ reconcile:mismatch:18019751 │
+3. │ 20260614 │ reconcile:mismatch:18019222 │
+   └──────────┴─────────────────────────────┘
+
+-- run 2026-10-18T08:27:05Z prod clickhouse-0 --readonly 1
+SELECT state, count() cells, uniqExact(day) days, min(day), max(day) FROM pulse.mint_daily_repair_pending WHERE NOT startsWith(mint, '~') GROUP BY state ORDER BY state
+-- output:
+   ┌─state─┬─cells─┬─days─┬─min(day)─┬─max(day)─┐
+1. │     0 │ 80558 │  124 │ 20260612 │ 20261017 │
+2. │     1 │ 53973 │  103 │ 20260613 │ 20260930 │
+   └───────┴───────┴──────┴──────────┴──────────┘
+
+-- run 2026-10-18T08:27:25Z prod clickhouse-0 --readonly 1
+SELECT s newest_state, count() cells, uniqExact(day) days, min(day), max(day), toString(fromUnixTimestamp64Milli(toInt64(min(v)))) oldest_ver, toString(fromUnixTimestamp64Milli(toInt64(max(v)))) newest_ver FROM (SELECT mint, day, argMax(state, ver) s, max(ver) v FROM pulse.mint_daily_repair_pending WHERE NOT startsWith(mint, '~') GROUP BY mint, day) GROUP BY s ORDER BY s
+-- output:
+   ┌─newest_state─┬─cells─┬─days─┬─min(day)─┬─max(day)─┬─oldest_ver──────────────┬─newest_ver──────────────┐
+1. │            0 │ 80556 │  124 │ 20260612 │ 20261017 │ 2026-10-08 10:14:31.623 │ 2026-10-18 08:00:17.312 │
+   └──────────────┴───────┴──────┴──────────┴──────────┴─────────────────────────┴─────────────────────────┘
+
+-- run 2026-10-18T08:27:26Z prod clickhouse-0 --readonly 1
+SELECT toDate(fromUnixTimestamp64Milli(toInt64(v))) d, countIf(s=0) repaired, countIf(s=1) queued FROM (SELECT mint, day, argMax(state, ver) s, max(ver) v FROM pulse.mint_daily_repair_pending WHERE NOT startsWith(mint, '~') GROUP BY mint, day) GROUP BY d ORDER BY d DESC LIMIT 10
+-- output:
+    ┌──────────d─┬─repaired─┬─queued─┐
+ 1. │ 2026-10-18 │       14 │      0 │
+ 2. │ 2026-10-17 │     1128 │      0 │
+ 3. │ 2026-10-16 │      149 │      0 │
+ 4. │ 2026-10-15 │        1 │      0 │
+ 5. │ 2026-10-14 │       93 │      0 │
+ 6. │ 2026-10-13 │      225 │      0 │
+ 7. │ 2026-10-12 │     6206 │      0 │
+ 8. │ 2026-10-11 │    28527 │      0 │
+ 9. │ 2026-10-10 │    42762 │      0 │
+10. │ 2026-10-09 │      129 │      0 │
+    └────────────┴──────────┴────────┘
+

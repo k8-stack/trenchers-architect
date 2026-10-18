@@ -748,6 +748,23 @@ Method: 25 hash-chosen tokens per day on 11 days (275 token-days); each column r
 
 ---
 
+## 22. Columns added by issues 1-6, and is `mint_daily` in sync with `pulse.trades` for old days? (2026-10-18, MEASURED, `32-added-columns.txt`)
+
+| Issue | Column | Filled from | Old days | Needs a fill? |
+|---|---|---|---|---|
+| 1 | `mint_daily.fp` | **2026-10-08** (record `~mint_daily_fp`, `fp_live_since`) | 0 | No: by design compared only from its since-day (`mint_daily_fp.rs` docs); older days report `fp="not_tracked"` and are checked on the five count legs. A fill would only strengthen old-day checks (optional) |
+| 2 | `mint_daily.gfee_lamports`, `gfee_unstamped_rows` | **2026-09-18** (`GLOBAL_FEES_START_DAY=2026-09-18`; fold records `~gfeefold` 09-18 → 10-08, live view `~gfee_mv` 10-08) | 0 | No: R2 (no historical fee backfill); readers show "tracked since" |
+| 2 | `mint_daily.gfee_dust_rows` | dust view 10-17 (`~gfee_dust_mv`); dust fold 10-12 → 10-17 (`~gfeedustfold`) | 0 | No (same rule) |
+| 2 | `pulse.trades.fee_counted_lamports`, `fee_rule_version` | stamped rows only; `fee_rule_version = 0` rows fall back to the formula in the views | n/a | No |
+| 5 | `pulse.cohorts.complete_through_slot` | not the daily table | | |
+| 3, 4, 6 | none (4 changed the layout only) | | | |
+
+**The count columns, old days (the system's own proof):** issue 1's daily reconciliation sweep (`CH_COUNTERS_RECONCILE_SWEEP_FROM=20240820`) compared every one of the **512 days** in `mint_daily` with deduplicated `pulse.trades` (`~reconcile`: 412 days `clean`, 112 days `mismatch` 2026-06-12 → 10-07, 1 `mass` day 07-06). Every mismatching cell went to the repair ledger: **80,556 cells, all repaired, 0 pending** (latest state per cell = 0; repairs 10-08 → 10-18, mostly 10-10 → 10-12). The mismatch days were not re-swept after repair, so they carry no `clean` stamp; the 275-sample (§21, taken after the repairs) matched on every count column. INFERRED: the count columns are in sync for all days; a re-sweep of the 101 mismatch-only days would prove it.
+
+**For the ATH column (P3):** same pattern as `fp`/gfee: an activation record, a one-time fill for old days, and the reconciliation extended to compare `high` per cell.
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
