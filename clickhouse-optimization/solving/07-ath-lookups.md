@@ -789,6 +789,19 @@ Issues 1-6 do not validate prices except issue 3 (no phantom trades from abandon
 
 ---
 
+## 24. Build 2026-10-18 (steps 1-4 in parallel)
+
+| Step | PR | Head | State |
+|---|---|---|---|
+| 1 data path | **st#3609** → dev | `886e31a16` | open; hosted CI 15 pass / 6 skipped / 0 fail; Greptile 5/5 at head (verified by orchestrator) |
+| 2 readers | (building) | | stacked on step 1 |
+| 3 day-pruned C | (building) | | stacked on step 1 |
+| 4 boot replay fix | (building) | | → dev |
+
+Step 1 vs #3573: cumulative diff applied with no conflicts (#3573's last commit had already merged dev's `GfeeCols`); NEW: `high` in the daily reconciliation (tracked days only: column + view with this rule hash + `~highfold` record or after activation; untracked days labelled `high="not_tracked"`; bit-exact; mismatch → repair ledger; metric `mismatch_fields_total{field="high"}`; flag off = SQL unchanged, pinned); fold fixes: inserts with `insert_deduplicate=0` (a dirty-day retry could otherwise be deduplicated away and leave highs at 0), completion no longer waits when the activation day has no trades partition, fold sets the completeness gauge each tick. Technical choice (orchestrator agrees): the reconciliation's high is compared over every stored copy of a fill, as every writer of the column folds every copy; comparing the lowest-slot copy only would flag cells the rewrite writes back unchanged (endless loop). Known limit: a day reconciled before it became tracked is compared on `high` only when its partition next changes (the fold's own post-check covers folded days).
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
