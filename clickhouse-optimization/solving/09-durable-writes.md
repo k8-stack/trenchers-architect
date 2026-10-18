@@ -235,6 +235,11 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 | boot adoption scans and walks ignored the 120 s budget | the boot deadline bounds every scan and walk (`scan_until` / `walk_until`) |
 | holder version seed could trail an orphan's `ver` at boot | a pre-pass raises the holder counter from orphan records before the writer starts |
 | adopted trades replay could race a pool-day candle rebuild | the replay runs under `candle_pool::with_replay_withdrawal` for every day in the record; a withdrawal that cannot be taken stops the pass (record kept) |
+| a filtered replay reused one `:adopt` token across passes with different row sets (rows could dedup away) | token `<orig>:adopt:<sha256(filtered body)>` |
+| replay left cached charts and seeded ATHs stale | `HistoryWriteGuard` held across the replay; on commit `ch_bounds::note_mints_committed_now` and a `write_log_replay` candle revision per mint |
+| an unsynced tail in a sealed (non-newest) segment, or a torn adoption-ACK tail, would read as corruption after a crash | sealed segment fsynced before the next opens (poisons on failure); torn ACK tail cut once per process before appending |
+| per-process byte budget blind to quarantine and exited writers' directories | `ClickHouseWriteLogVolumeFilling` on kubelet volume stats (>70%) |
+| test mock hand-rolled HTTP | `testkit` on `wiremock` |
 
 ---
 
