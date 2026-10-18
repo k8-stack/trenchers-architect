@@ -441,6 +441,12 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 - Helius 30 min vs same time yesterday: cohort_backfill 2,953 vs 3,231; insider_graph 6,815 vs 3,768 (doubled, probably post-restart warm-up: re-check at 24 h); dev_lifetime 0 (off).
 - Not issue 5: a 4.33 GiB transfers read (transfers_backfill / shed_redrive, hash 5913323443115246823).
 
+**24 h check 2026-10-18 ~09:00Z: issue 5 NOT closable yet.**
+- FAILED TRUST (MEASURED, Loki): 2 rows judged `proven` changed on rescan, both `bundlers_added`: 5odTxQXm...pump (43 -> 47; later rows 55, 70) at 10-17 21:15Z, and EJjqCJRY...pump (0 -> 4; later 13) at 18:25Z. Both are old pump.fun launches (09-23, 10-03). ClickHouse holds only 73 and 5 trades in their eras, all ingested on launch day, so the extra bundlers come from a source outside the era scan (INFERRED: RPC walk). The proof came from a ClickHouse block scan that `covers_era`, so the proof trusts era data that is incomplete. Root cause open.
+- READS NOT DOWN (MEASURED, query_log 24 h): bundle scan hash 267998656869026731 26,782 calls / 2.75 TiB; sniper scan hash 9751746825117046976 26,783 / 1.71 TiB; read-back hash 521173360386256259 48,534 / 757 GiB (issue 5 about 5.3 TiB/day). 11,034 mints scanned once; 2,160 mints rescanned 15,761 times (59%), worst Dx68jydZ...pump 41/day (created 07-07, every row complete_through_slot 0). Proven skips only 6,540. Root cause open (old tokens never get a proof, so every restore rescans).
+- Helius 23 h: cohort_backfill 294k vs 422k two days earlier; insider_graph 174k vs 254k (-34% in total).
+- Bot caps 23 h: unknown 298,859 vs pass 21.9 M (BOT_COHORT_UNKNOWN_BLOCKS off, so unknown skips the cap).
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
