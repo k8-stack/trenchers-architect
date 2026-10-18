@@ -447,6 +447,12 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 - Helius 23 h: cohort_backfill 294k vs 422k two days earlier; insider_graph 174k vs 254k (-34% in total).
 - Bot caps 23 h: unknown 298,859 vs pass 21.9 M (BOT_COHORT_UNKNOWN_BLOCKS off, so unknown skips the cap).
 
+**Root causes 2026-10-18 (MEASURED) and final fix PR st#3614 (fix/cohort-trust-final, db915e1f8):**
+- Failed trust = FALSE ALARM. Era bundlers in ClickHouse: 5odT 20 (row 43), EJjq 0 (row 0). The live block-count rule and the transfer follower tag bundlers at any slot after the create; the check compared the ledger after the rescan await. Fix: compare the scan's own bundlers (`trust_after_sets`).
+- Repeat rescans: rows saved before 0171 (`rule_epoch` 0) are never proven, so every book reload rescanned them (2,160 mints, 15,761 scans/24 h, 59%). Fix: per-process memo of the rescan answer, skip the identical scan, settle the debt without a proof; any era repair forgets it. New metric `st_indexer_cohort_rescan_memo_total{result}`.
+- Part 2 stays off: its manifest note requires every job query measured on a real day first (only the transfers query was).
+- After deploy check I5-F01: memo `hit` rises; bundle-scan calls/day (hash 267998656869026731) fall from 26,782 toward ~11k; `proven`+`bundlers_added` stays 0.
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
