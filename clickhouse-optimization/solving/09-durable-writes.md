@@ -181,7 +181,7 @@ kind 1 = INSERT, kind 2 = ACK (seq list)
 |---|---|---|---|
 | T trades family, own process | trades, mint_daily fold staging | original token | I4 head-of-line keeps the window |
 | T trades, adopted | trades | `INSERT INTO trades (cols) SELECT cols FROM input('<structure>') WHERE (slot, signature, event_index) NOT IN (SELECT … FROM trades WHERE toYYYYMMDD(block_time) IN (<partitions>) AND slot IN (<record slots>))`, token `<orig>:adopt` | rows already stored (landed earlier, or re-delivered by the successor) are dropped server-side; absent rows never landed anywhere, so they fold once (R12 polarity) |
-| F fold, adopted | mint_daily fold staging | original token if the record is younger than `CH_DURABLE_LOG_FOLD_HORIZON` (default 600 s, far inside the window at the measured ~0.5 blocks/s into mint_daily); older: not replayed, its (mint, day) cells are derived server-side from the body into `pulse.mint_daily_repair_pending` and counted `fold_to_repair` | a stale window could double-fold; repair recomputes the cell from raw |
+| F fold, adopted | mint_daily fold staging | NEVER re-sent (changed in review): its (mint, day) cells go to the rollup repair durably (`rollup_repair::persist_unfolded_cells`) | whether the dead writer's attempt landed, and whether the day backfill or the repair touched the cells since, cannot be known; a rewrite from raw is exact in any order |
 | R latest-wins state | holder_state, token_card, coverage, creates, graduations, cohorts, pools, wallet_transfers, transfers, … (ReplacingMergeTree with a version) | original token | a duplicate collapses on the key; an older version never beats a newer one |
 | O insert-order RMT (no version) | trades_unpriced, axiom_users, creates_provisional, programs_undecoded, txs_undecodable | original token | duplicates are byte-identical rows on the same key; replay precedes newer writes by I4/I5 |
 | A append-only MergeTree | dex_orders (window 1000 today), quote_price_log (no window) logged in 2a; fee_claims, token_boosts, trade_key_breaks, holder_book, ingest_pins, venue_reconciler_price_events not logged until 2b | original token; with the log on the boot ALTER adds `non_replicated_deduplication_window` to quote_price_log (`ch_wal::window_tables`) | token + window = exact; I4 keeps the window |
@@ -215,6 +215,24 @@ Alerts (promtool-tested): `ClickHouseWriteLogStuck` (oldest unacked > 10 min, wa
 - Node loss: the Azure disk (LRS, non-zonal) detaches and attaches to the replacement node; the pod reschedules and adopts its predecessor's directory.
 - Production manifest: PVC (64 GiB) + mount + `CH_DURABLE_LOG=0`. Staging: PVC (16 GiB) + mount + `CH_DURABLE_LOG=1`: staging ingests the production tee (`ST_INGEST_SOURCE=tee`), so it exercises the log with real write traffic and zero Helius spend.
 
+### 6.9 What the review rounds changed (2026-10-17/18, MEASURED in code)
+
+The local Greptile loop and the hosted review found 30+ real defects before the PR settled; each is fixed with a test where testable. The ones that change behaviour:
+
+| Finding | Fix |
+|---|---|
+| prefix bytes (flags, seq) outside every CRC (caught by the every-bit-flip test) | header CRC covers prefix bytes 0..20 |
+| acks lost on sweep / unordered directory removal could replay finished inserts | oldest-first sweep that stops at a failed delete and keeps pending ACKs; finished directory renamed out of discovery (fsynced) before deletion; adopter ACK file `adopted-acks.log` |
+| a failed fold could replay on top of a repair rewrite; folds near the horizon could replay late | adopted folds are never re-sent (repair only); a failed fold is retired durably (copy, ack, fsync) |
+| old-lane chunk acked before its fold step / repair intent only in RAM | `AckOnDrop` in `fold_committed_chunk`; repair cells persisted durably before the ack, else the record stays |
+| replay bypassed the rollup insert fence; adoption ran after the batch's existence checks | adopted trades replays hold the keyed fence (taint on ambiguity); adoption runs at the top of the trades flush |
+| holder versions: a dead writer's counter ran ahead of the boot seed | the holder version counter is raised above an adopted holder record's `ver` before it lands |
+| exact card counters missed adopted trades | every adopted trades record re-reads its mints' counters |
+| process-wide stop flag could park another writer's inserts | per-writer task-local stop flag |
+| leadership-fenced cohort re-derivation would retry past its fence | that inserter stays unlogged |
+| quarantine copy failure deleted the original; failed segment sync blocked every later append | copies via temp + rename; originals kept on failure; failed sync removes or skips the file |
+| transient schema reads, stalled connections, code-free 4xx | retried, client-side bounded by the remaining budget, classified with the HTTP status |
+
 ---
 
 ## 7. The design against every failure case
@@ -233,7 +251,7 @@ Alerts (promtool-tested): `ClickHouseWriteLogStuck` (oldest unacked > 10 min, wa
 | 10 | Disk full / ENOSPC / EIO | append refused, counted, alert; caller uses today's path (bounded retries, healer) | as today, counted | as today | log stops growing |
 | 11 | Corrupt segment (bad CRC mid-file) | record skipped, counted (`corrupt_skipped`) with table / rows / slot range from the intact header, error log, alert `ClickHouseWriteLogCorrupt`. Its rows sit above the dead writer's durable watermark, so the successor's resume boot band (or the gap healer) re-fetches them from the chain | 0 for trades/transfers within the resume window; small-table rows of that one record are lost, counted | none | |
 | 12 | Poison record (always rejected) | as row 2 | | | |
-| 13 | Old binary without the flag starts after a log-on binary (rollback) | the old binary ignores the directory; the next log-on start adopts it: filtered trades replay, token replay for the rest | 0 | trades none; fold records older than the horizon go to repair | disk kept until a log-on binary runs (alert on bytes) |
+| 13 | Old binary without the flag starts after a log-on binary (rollback) | the old binary ignores the directory; the next log-on start adopts it: filtered trades replay, token replay for the rest, folds to the repair | 0 | none | disk kept until a log-on binary runs (alert on bytes) |
 | 14 | Fold proof says "not folded" (TRE-6190 merged) | record stays unacked while it re-drives; handed to repair = done, acked | 0 | none | |
 
 ---
