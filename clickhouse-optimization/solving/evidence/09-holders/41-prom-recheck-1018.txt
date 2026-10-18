@@ -1,0 +1,143 @@
+== sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:00Z at 2026-10-18T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[1d]))
+outcome=bad_mint 0
+outcome=bad_owner 0
+outcome=clock_skew 0
+outcome=empty_at_epoch 0
+outcome=empty_book 0
+outcome=epoch_mismatch 0
+outcome=hydrated 0
+outcome=no_arming 0
+outcome=no_epoch 0
+outcome=no_meta 45999.64108936595
+outcome=no_rows 0
+outcome=not_complete 62250.35990880792
+outcome=partial_book 0
+outcome=ram_not_complete 28.012719134809554
+outcome=read_failed 5.001403236349667
+outcome=row_cap 0
+outcome=stale_heartbeat 2.0000986950037283
+outcome=uncovered_arming 0
+outcome=uncovered_gap 0
+
+== sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:01Z at 2026-10-18T00:00:00Z: sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[1d]))
+reason=clock_skew 0
+reason=empty_at_epoch 0
+reason=epoch_mismatch 4984.72043462323
+reason=no_epoch 0
+reason=no_meta 582.2415160327085
+reason=no_rows 0
+reason=not_complete 28958.551541268032
+reason=partial_book 596.3393528003237
+reason=ram_not_complete 189.0990070116972
+reason=read_failed 168.03451689685136
+reason=stale_heartbeat 0
+reason=trusted 56753.40013967193
+reason=uncovered_gap 0
+
+== sum by (bucket) (increase(st_indexer_holder_durable_count_divergence_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:02Z at 2026-10-18T00:00:00Z: sum by (bucket) (increase(st_indexer_holder_durable_count_divergence_total{namespace="trenchers"}[1d]))
+bucket=agree 1836.998453603094
+bucket=diverged 26210.79566546931
+bucket=within_10pct 29461.07927802624
+
+== sum (increase(st_indexer_holder_durable_dev_filled_total{namespace="trenchers"}[7d]))
+-- promql 2026-10-18T15:14:02Z at 2026-10-18T00:00:00Z: sum (increase(st_indexer_holder_durable_dev_filled_total{namespace="trenchers"}[7d]))
+ 0
+
+== sum (increase(st_indexer_holder_hydrations_total{namespace="trenchers",outcome="hydrated"}[7d]))
+-- promql 2026-10-18T15:14:03Z at 2026-10-18T00:00:00Z: sum (increase(st_indexer_holder_hydrations_total{namespace="trenchers",outcome="hydrated"}[7d]))
+ 0
+
+== sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:04Z at 2026-10-18T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_snapshot_hydrates_total{namespace="trenchers"}[1d]))
+outcome=filled_count 12916.769535351275
+outcome=filled_dev_only 0
+outcome=filled_top10_only 4931.694367079427
+outcome=no_row 30026.133892201913
+outcome=nothing_usable 66.02176091656857
+outcome=query_error 0
+
+== sum by (source) (increase(st_indexer_holders_book_source_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:04Z at 2026-10-18T00:00:00Z: sum by (source) (increase(st_indexer_holders_book_source_total{namespace="trenchers"}[1d]))
+source=durable_snapshot 1.00120584634221
+source=ram_complete 585.2959279929147
+source=ram_partial 61.02848266511063
+
+== sum by (lane) (st_indexer_lane_enabled{namespace="trenchers",lane=~"holder.*"})
+-- promql 2026-10-18T15:14:05Z at 2026-10-18T00:00:00Z: sum by (lane) (st_indexer_lane_enabled{namespace="trenchers",lane=~"holder.*"})
+lane=holder_durable_observe 1
+lane=holder_durable_trust 0
+lane=holder_hydrate 1
+
+== sum by (outcome) (increase(st_indexer_holder_book_downgrades_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:25Z at 2026-10-18T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_book_downgrades_total{namespace="trenchers"}[1d]))
+outcome=dropped 0
+outcome=queued 230197.90383430326
+
+== sum by (outcome) (increase(st_indexer_holder_book_downgrades_total{namespace="trenchers"}[7d]))
+-- promql 2026-10-18T15:14:26Z at 2026-10-18T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_book_downgrades_total{namespace="trenchers"}[7d]))
+outcome=dropped 0
+outcome=queued 1679038.8923126564
+
+== sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1d]))
+-- promql 2026-10-18T15:14:26Z at 2026-10-18T00:00:00Z: sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1d]))
+outcome=all_vault_complete 31275.848361464603
+outcome=complete 90354.44739452313
+outcome=empty_complete 0
+outcome=implausible 288.08128901327694
+outcome=incomplete 3948.483703173385
+outcome=no_accounts 47440.67866064976
+
+== sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[3h]))
+-- promql 2026-10-18T15:16:28Z: sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[3h]))
+outcome=bad_mint 0
+outcome=bad_owner 0
+outcome=clock_skew 0
+outcome=empty_at_epoch 0
+outcome=empty_book 0
+outcome=epoch_mismatch 0
+outcome=hydrated 0
+outcome=no_arming 0
+outcome=no_epoch 0
+outcome=no_meta 6207.995817819749
+outcome=no_rows 0
+outcome=not_complete 8668.997051874176
+outcome=partial_book 0
+outcome=ram_not_complete 9.068313298952962
+outcome=read_failed 0
+outcome=row_cap 0
+outcome=stale_heartbeat 0
+outcome=uncovered_arming 1.0160395061728396
+outcome=uncovered_gap 0
+
+== sum (increase(st_indexer_holder_hydrations_total{namespace="trenchers",outcome="hydrated"}[30d]))
+-- promql 2026-10-18T15:16:28Z: sum (increase(st_indexer_holder_hydrations_total{namespace="trenchers",outcome="hydrated"}[30d]))
+ 0
+
+== sum by (read, reason, outcome) (increase(st_indexer_rollup_answer_total{namespace="trenchers",read=~".*floor.*|earliest.*"}[1d]))
+-- promql 2026-10-18T15:23:57Z at 2026-10-18T00:00:00Z: sum by (read, reason, outcome) (increase(st_indexer_rollup_answer_total{namespace="trenchers",read=~".*floor.*|earliest.*"}[1d]))
+read=earliest_floor,reason=authoritative 0
+read=earliest_floor,reason=disabled 0
+read=earliest_floor,reason=gate_closed 0
+read=earliest_floor,reason=ok 2463.3018889515965
+read=earliest_floor,reason=query_error 0
+read=earliest_floor,reason=zero_coverage_unknown 0
+read=earliest_floor,reason=zero_flag_off 0
+read=earliest_floor,reason=zero_tripped 0
+read=earliest_floor,reason=zero_unanchored 48.00441762669403
+read=earliest_floor,reason=zero_uncovered_day 0
+read=earliest_floor,reason=zero_young 0
+read=earliest_slot,reason=authoritative 25.03014615855525
+read=earliest_slot,reason=disabled 0
+read=earliest_slot,reason=gate_closed 0
+read=earliest_slot,reason=ok 4967.900491215799
+read=earliest_slot,reason=query_error 0
+read=earliest_slot,reason=zero_coverage_unknown 0
+read=earliest_slot,reason=zero_flag_off 0
+read=earliest_slot,reason=zero_tripped 1861.7244365117003
+read=earliest_slot,reason=zero_unanchored 282.34004866850324
+read=earliest_slot,reason=zero_uncovered_day 0
+read=earliest_slot,reason=zero_young 5.00602923171105
+

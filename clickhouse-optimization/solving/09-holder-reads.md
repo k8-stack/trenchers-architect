@@ -1,7 +1,7 @@
 # Issue 9 · Holder reads: undated transfer scans, a shadow pass nobody reads, and a hydration that never succeeds
 **Linear:** [TRE-7174](https://linear.app/trenchersai/issue/TRE-7174) (related: TRE-6770 issue 6, TRE-7079 issue 7)
 
-**Status:** RESEARCH DONE 2026-10-17 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** RESEARCH DONE 2026-10-17; RE-CHECKED and U1/U2/U4 SETTLED 2026-10-18 (§13, read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **§13 supersedes §5.1's floor rule:** the create row alone is NOT a safe floor for transfers; phase 1 uses the lower of the create row and the rollup.
 **Owner:** Anand · **Opened:** 2026-10-17
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/09-holders/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -131,7 +131,7 @@ The token has 0 transfers before the bound.
 
 ### 5.1 Phase 1: bound F1 and F2 at the token's creation (PROPOSED, code)
 
-- Add `block_time >= floor` to both, where `floor` = the existing `ch_bounds::creates_floor` (create time) minus one day, falling back to the rollup floor. Where neither exists, the read stays unbounded as today.
+- Add `block_time >= floor` to both. **Superseded 2026-10-18 by §13.5:** `floor` = the LOWER of `ch_bounds::creates_floor` and the rollup floor, minus one day, and only when both exist; otherwise unbounded as today. The create row alone dropped real transfers for 2 of 107 tokens (§13.2).
 - **Exact:** a token has no transfer before it exists. On a live statement the result was identical (§2.3).
 - **Cost (ESTIMATE):** 93 % of calls are on tokens < 48 h old and read ~2-21 parts. **0.96 → ~0.05-0.1 TB/day.**
 - This is the same pattern as issue 6 (`landed_sql`) and issue 7 (`candles_1m`). A shared helper for "a token's first possible day" serves all three.
@@ -192,7 +192,7 @@ The token has 0 transfers before the bound.
 - **P1.** F1/F2 read every day partition of `pulse.transfers` for a token, including tokens created hours earlier (§2.3, §2.4).
 - **P2.** The shadow trust pass has run without a consumer or an end condition, ~0.9 TB/day.
 - **P3.** Boot hydration has 0 successes in 7 days and still runs ~116 K times a day.
-- **P4.** Holder books are downgraded ~1.69 M times in 7 days (U2), which is why `complete` never holds long enough to hydrate or be trusted.
+- **P4.** Hydration is attempted where it cannot succeed: in steady state it reads the exit downgrade of an earlier subscription (§13.3). (Reworded 2026-10-18: the ~1.69 M downgrades in 7 days are by design, one per bootstrap drain plus one per exit, not the defect.)
 - **P5.** The snapshot "no row" result is not memoized.
 
 ---
@@ -201,10 +201,10 @@ The token has 0 transfers before the bound.
 
 | # | Unknown | Settled by |
 |---|---|---|
-| U1 | Whether any F1/F2 call is for a token with transfers before its create row (address reuse, a create row written late) | One bounded check over a day of F1 tokens: `min(block_time)` in `pulse.transfers` vs `creates.block_time`; expected none earlier |
-| U2 | Why holder books are downgraded so often (and so never stay `complete`) | Code of `clear_holder_complete` callers plus `holder_book_downgrades_total` by reason; for the holder-book owner |
+| U1 | Whether any F1/F2 call is for a token with transfers before its create row (address reuse, a create row written late) | **SETTLED 2026-10-18 (§13.2): YES, 2 of 107.** The create row alone is unsafe; the lower of create and rollup had 0 of 107 |
+| U2 | Why holder books are downgraded so often (and so never stay `complete`) | **SETTLED 2026-10-18 (§13.3):** by design, one per bootstrap drain plus one per exit; hydration reads the exit downgrade. Residual: why 0 hydrated even across rolling deploys (UNKNOWN, not needed for phase 3) |
 | U3 | The cost of F1 for the 7 % of calls on older tokens after phase 1 | After-numbers |
-| U4 | Whether anyone plans to read the shadow trust counters before phase 2 | Ask the holder-book owner; nothing in code or dashboards reads them (code map) |
+| U4 | Whether anyone plans to read the shadow trust counters before phase 2 | **SETTLED 2026-10-18 (§13.4):** no dashboard, no recording rule; one alert reads only the breaker gauge |
 
 ---
 
@@ -235,3 +235,164 @@ None. Phases 2 and 3 switch off lanes with no consumer and 0 successes. They are
   - F1 bounded read proven identical on a live statement; token ages measured.
   - Trust-pass shadow status and hydration's 0 successes confirmed in counters and code (the workload map's REMOVE and FIX UPSTREAM verdicts still hold; correction: trust verdicts are now mostly `trusted`, but half of those disagree with the live count).
   - The code map was written by a sub-agent and checked against the deployment env.
+- 2026-10-18: live re-check on the full day 10-17; U1, U2, U4 settled; phases 1-4 specified exactly (§13). U1 changed the phase 1 floor rule.
+
+---
+
+## 13. Re-check and settled unknowns (2026-10-18 ~14:30-15:20Z, read-only)
+
+**Deployed now:** st-indexerd and st-api `a015b61d0` (rollouts 10-18 13:00Z and 14:59Z; 1 replica, RollingUpdate maxSurge 1). Since `f16360f82` only two holder files changed, both removing unused functions (`holder_meta_sticky::restored_rows`, `holder_stream::holder_suspicion_epoch`). The code map's lines still hold. `a015b61d0` is not in the shared `solana-terminal` clone; it was read with `git show` from `st-wt-counters-exact` (read-only). Plain env unchanged: `HOLDER_DURABLE_TRUST=shadow`, `HOLDER_GPA_PAGINATED=1`, `HOLDER_HYDRATE` unset (default on). (MEASURED, `kubectl get deploy`.)
+
+### 13.1 Live state, full day 10-17 (MEASURED, `40-recheck-1017.txt`, `41-prom-recheck-1018.txt`)
+
+| | Statement | 10-16 calls | 10-17 calls | 10-16 GB | 10-17 GB | 10-17 rows/call |
+|---|---|---:|---:|---:|---:|---:|
+| F1 | flows, main form | 1,260 | 1,254 | 611 | 629 | 9.31 M |
+| F1 | flows, second form | 197 | 193 | 94 | 98 | 9.36 M |
+| F2 | fan-out (6 hashes > 5 GB) | 524 | 397 | 255 | 197 | 9.2-9.4 M |
+| O1 | trust: owners per mint | 2,828 | 2,875 | 318 | 372 | 2.1 M |
+| O2 | trust: (mint, owner) balances, many hashes | ~2,800 | ~2,870 | ~450 | ~525 | 1-2.7 M |
+| M2 | trust: meta batch | 2,854 | 2,880 | 138 | 91 | 0.54 M |
+| M1 | meta, one mint (hydration) | 114,943 | 108,416 | 304 | 187 | 0.03 M |
+| M3 | snapshot newest row | | 47,943 | | 88 | 0.03 M |
+| M3 | sticky supply (2 hashes) | | 22,629 | | 55 | 0.03-0.07 M |
+| | **All holder shapes** | | | **2,320** | **2,241** | |
+
+- All reads: 40.8 TB on 10-16, **70.7 TB on 10-17**, 42.3 TB on 10-18 to 15:12Z. Holder share 10-17: 3.2 %.
+- **10-18 is running higher:** 1.82 TB in 15.2 h, ~2.9 TB/day pace. F1 0.80 TB and F2 0.28 TB so far (~1.27 and ~0.43 TB/day pace).
+- A new `holder_book` shape on 10-18: 8,105 calls, 6 GB. Negligible.
+
+| Counter, 24 h to 10-18 00:00Z | 10-16 (24 h to 10-17) | 10-17 (24 h to 10-18) |
+|---|---|---|
+| hydrations `hydrated` | 0 (7 d: 0) | **0 (7 d: 0)**; also 0 in the 3 h covering today's two rolling deploys |
+| hydrations `not_complete` / `no_meta` | 67,048 / 47,959 | 62,250 / 46,000 |
+| trust verdicts `trusted` / `not_complete` / `epoch_mismatch` | 57,068 / 27,498 / 5,211 | 56,753 / 28,959 / 4,985 |
+| count divergence `agree` / `within_10pct` / `diverged` | 2,086 / 27,738 / 27,796 | 1,837 / 29,461 / 26,211 |
+| `dev_filled` | 0 (7 d: 0) | **0 (7 d: 0)** |
+| snapshot hydrates `no_row` / `filled_count` / `filled_top10_only` | 21,186 / 5,069 / 1,737 | 30,026 / 12,917 / 4,932 |
+| book downgrades `queued` / `dropped` | | 230,198 / 0 (7 d: 1,679,039 / 0) |
+| lane gauges | observe 1, trust 0, hydrate 1 | same |
+
+Nothing in §2 changed direction. M1 bytes fell 304 → 187 GB at the same call count (rows per call 0.05 → 0.03 M; INFERRED: merges of `holder_book_meta`).
+
+### 13.2 U1 settled: the create row alone is NOT a safe floor for transfers (MEASURED, `43-u1-floors.txt`)
+
+Every distinct token in F1/F2 calls on 10-17 (135). Per token: `min(block_time)` and `count()` from `pulse.transfers WHERE mint = ?` (one read each, EXPLAIN ESTIMATE 1,179 parts / 8.85 M rows, measured 447 MiB; USDT refused by the 20 M-row guard, not probed). Floors: `pulse.creates` `min(block_time)` and `pulse.mint_daily` `min(day)`.
+
+| Floor (minus 1 day) | Tokens it applies to | Tokens with a transfer below it |
+|---|---:|---:|
+| `creates` alone | 107 | **2** |
+| `creates`, else rollup (the chain as first proposed) | 110 | **2** |
+| `mint_daily` first day | 110 | 0 |
+| **lower of `creates` and `mint_daily`, both required** | 107 | **0** |
+
+- The two: `A7bdiYdS…` (create rows `meteora_damm_v2_native` + `orca_native`; first transfer 782 h before the create) and `DezXAZ8z…` (BONK, `meteora_damm_v2_native`; 1,579 h before). Both are pool-native creates that date a later pool, the same class issue 7 found for candles (07 §13.4).
+- Why the create row moves: `pulse.creates` is `ReplacingMergeTree(block_time) ORDER BY mint` (MEASURED, `system.tables`), so a merge keeps the row with the HIGHEST `block_time`, the latest pool-opening create. `min(block_time)` sees the birth only until the merge.
+- 24 of the 134 tokens had **no transfers at all**; their reads return nothing and cost 9 M rows each.
+- `trader_agg_floor` (`terminal/traders.rs:1159-1199`) already uses exactly the safe rule for the same reason ("lower of two independent sources, none unless BOTH answer"; Greptile on #2811).
+- The rollup floor answers in production: `st_indexer_rollup_answer_total{read="earliest_floor"}` 24 h: `ok` 2,463, `zero_unanchored` 48, `gate_closed` 0 (MEASURED).
+
+**Consequence:** the rule in §5.1 and in the brief ("creates_floor, falling back to the rollup floor") would have dropped real transfers for 2 of 107 tokens. Phase 1 uses the lower of both, and stays unbounded unless both exist (§13.5).
+
+### 13.3 U2 settled: why books are downgraded, and why hydration cannot succeed (MEASURED code at `a015b61d0`; `42-u2-self-downgrade.txt`)
+
+- `st_indexer_holder_book_downgrades_total` has **no reason label**, only `outcome` (`queued` 230 K/day, `dropped` 0). "By reason" has to come from the code.
+- `Registry::clear_holder_complete` (`registry/mod.rs:12271`) has two production callers, both in `holder_stream.rs`:
+  1. `:4024` a mint **leaves** the subscription after its exit grace (900 s, `:423`): its book would be complete but stale.
+  2. `:4199` **every** mint drained into the bootstrap queue (set entry, reconnect, failed retry) is cleared **before** its bootstrap ("bootstrap-then-complete").
+- Each writes `{complete 0, boot_epoch 0}` to `holder_book_meta`. Bootstraps were 173 K on 10-17 (`holder_bootstrap_outcome_total`), so 230 K downgrades ≈ one per bootstrap + ~57 K exits (INFERRED). **This is correct by design, not a defect.** P4 is reworded: downgrades are not the cause.
+- Hydration runs only for the first book per process (`first_book`, `holder_stream.rs:4889`). Of 79 hydration reads whose earlier meta row survived merges (sample, last 2 h): **72 read `{complete 0, boot_epoch 0}`, 7 read `complete 1`, none was written in the 60 s before the read, median age 59 h.** So in steady state hydration reads the exit downgrade of an earlier subscription. It must decline there, and it does.
+- The module says hydration is meant to fire on a rolling deploy (`holder_hydrate.rs:114-118`). Two rolling deploys today still gave 0 hydrated. Why: **UNKNOWN**; INFERRED candidate: the new pod's own drain (`:4199`) writes `complete 0` for each entering mint before the bootstrap worker reads. Phase 3 does not depend on it: whatever the cause, 0 successes in 7 days including 6 rollouts.
+
+### 13.4 U4 settled: nothing reads the trust counters (MEASURED, `45-u4-consumers.txt`)
+
+- PrometheusRules: one alert, `HolderDurableBreakerOpen` (`st_indexer_holder_durable_breaker_open == 1` for 10 m). No recording rule.
+- Grafana (cluster pod DB and dashboard configmaps): no panel uses any `st_indexer_holder_durable_*` or hydration series. Ops box: no Grafana; `trenchers-ops`: no reference.
+- Code: `trust_mode()` is read only at `holder_reconciler.rs:424`. With `off`, no client is built, the breaker stays 0 and the alert cannot fire, which is expected for a lane that does not run.
+
+### 13.5 Phase 1, exactly (PROPOSED; one PR to dev on go)
+
+**Files and functions.**
+- `crates/st-indexer/src/ch_bounds.rs`: move `trader_agg_floor` and `lower_floor` out of `terminal/traders.rs` (`:1159-1214`) as the shared helper:
+  - `pub(crate) async fn first_possible_floor(ch, mint) -> Option<LifecycleFloor>`: `creates_floor` and `mint_daily::earliest_floor_with_deadline` read **concurrently**; `None` unless both answer; the lower of the two, edge by edge. Body unchanged from `trader_agg_floor`.
+  - `pub(crate) fn first_possible_day_predicate(floor: Option<LifecycleFloor>) -> String`: `" AND block_time >= toDateTime64('<UTC day start of floor.block_time_unix − 1 day>', 3, 'UTC')"`, or `""` for `None`.
+  - `traders.rs` calls the moved function; its SQL and behaviour do not change (its tests stay as pins).
+- `crates/st-indexer/src/terminal/holder_flows.rs`:
+  - `build_holder_flows_sql(in_list, floor_pred)` and `build_fanout_sql(senders, ranges, floor_pred)` append the predicate after `mint = ?`.
+  - `read_flows` (`:871`) resolves the floor once per read and passes it to both. A failed or missing floor is `None`: the read runs exactly as today (unbounded is today's behaviour, so it is never wrong).
+  - Flag `HOLDER_FLOWS_FLOOR` (default **off**, `ch_bounds::parse_flag`): off renders today's SQL byte for byte.
+  - Shadow check: reuse `ch_bounds::ShadowSampler` (permille + daily cap, e.g. 50/day ≈ 22 GB): the sampled read also runs unbounded and compares the folded result; a disagreement counts and trips the floor off for the process (the existing guard pattern). Metric `st_indexer_holder_flows_floor_total{outcome=bounded|unbounded_no_floor|shadow_agree|shadow_diverged}`.
+  - The module doc's "No time floor" paragraph (`:63-65`) is replaced: the card age is still never used; the floor comes from two chain sources and needs both.
+- **Why per read and not cached:** the flows answer itself lives only 20 s and is never stored, so a floor that moves earlier (a history walk adds older trades) is picked up by the next read. Cost: ~4.5 MB per read (`creates_lookup` 4.1 MB, `mint_daily` 0.4 MB, MEASURED 10-17), ~7 GB/day.
+
+**Tests (pins).**
+1. Off: both SQL strings equal today's text exactly.
+2. On with a floor: both contain the predicate once, at the day start one day before the lower floor; a create at 00:00:00.000 and at 23:59:59.999 both land a full day inside.
+3. The lower floor wins: fixture of the `DezXAZ8z…` shape (create row 66 days after the first trade day) bounds at the rollup day, not the create.
+4. One source missing, or a lookup error: no predicate (mutation test: a chain fallback to either source alone fails this test).
+5. F2's slot ranges always lie above the floor (ranges come from F1 receipts, which are inside the floor; the neighbour bucket is 300 slots).
+6. `traders.rs` floor tests unchanged and green after the move.
+
+**Why it keeps the invariants.**
+- Invariant 1: a transfer of a token cannot precede its birth. The floor is below the birth unless BOTH sources are late at once (a replaced create AND no trade within a day of the first transfer). Measured 0 of 107 (§13.2); the shadow sampler watches it live.
+- No user-visible change other than speed: same rows, same columns, same 20 s cache, same shed path.
+
+**Effect (ESTIMATE, `44-calls-per-mint-1017.tsv`, bytes scaled by the share of the 909 day partitions at or after each token's floor):** F1 726 → ~22 GB, F2 197 → ~11 GB on 10-17 (1,418 of 1,447 F1 calls and 377 of 397 F2 calls get a floor; 1,356 / 351 span ≤ 3 days). **~0.92 → ~0.04 TB/day** plus ~7 GB of floor lookups; at the 10-18 pace ~1.7 → ~0.07 TB/day. The measured single-token case was 1/81 (§2.3).
+
+**Reuse by issues 6 and 7 (MEASURED status, so the claim is honest):**
+- Issue 6 no longer needs it: the landed check was replaced by writer commit receipts (live 10-17, 0 landed reads).
+- Issue 7 closed its candle-bound PR (st#3571, unmerged) in favour of the `mint_daily.high` column. Its bound was `mint_daily` ∪ summary first day, never `creates` (candles come only from trades). If a bounded candle read returns, it should call the rollup half of the helper, not the create half.
+- So the helper's real second user today is Top Traders (`trader_agg_floor`, moved, not duplicated). Any later "named the token, not the day" read on `pulse.transfers` takes `first_possible_floor`; any on a trade-derived table takes the rollup floor.
+
+**Before building, one more read (recommended):** repeat §13.2 for 7 days of F1/F2 tokens but only those at risk (a native-venue create row, more than one create row, or no create row): a few dozen tokens, ~20 GB. Launchpad-born tokens (110 of 135 were `pump.fun`) create and first trade in the same transaction (INFERRED).
+
+### 13.6 Phases 2 and 3, exactly (PROPOSED; Anand's manifest hand steps)
+
+`k8s/frankfurt/apps/st-indexerd.yaml`, the env block at `:465-488` (the comment above `HOLDER_DURABLE_TRUST` should say why it is off: 0 dev % filled in 7 days, half the trusted books disagree by > 10 %, no consumer; see this file):
+
+```yaml
+            - name: HOLDER_DURABLE_TRUST
+              value: "off"
+            - name: HOLDER_HYDRATE
+              value: "0"
+```
+
+Both lines can ship in one rollout (one indexer restart); each has its own after-check.
+
+| After | Watch (24 h) | Expected |
+|---|---|---|
+| Phase 2 | `st_indexer_lane_enabled{lane="holder_durable_observe"}` | 0 |
+| | `holder_state_owners` calls; M2 hash `6861338784830780276` | 0 (from ~5,750 and 2,880/day) |
+| | `holder_durable_verdicts_total` | flat |
+| | dev % lane: Helius `getTokenAccountsByOwner` on `holder_reconciler`, cards with `dev_pct` | unchanged (the pass never served) |
+| Phase 3 | `st_indexer_lane_enabled{lane="holder_hydrate"}` | 0 |
+| | M1 hash `13144923561936856657` | ~108 K → < 1 K/day (the Holders-tab durable read stays) |
+| | `holder_bootstrap_outcome_total` mix; `getProgramAccountsV2` on `holder_book` | unchanged (every bootstrap already walks) |
+| | `holders_book_source_total` | unchanged |
+
+Saves (10-17): phase 2 ~0.99 TB/day (O1 372 + O2 ~525 + M2 91 GB); phase 3 ~0.19 TB/day.
+
+### 13.7 Phase 4, exactly (PROPOSED; small PR on go)
+
+- `cohort_backfill.rs`: a process-local "no snapshot row" memo, `mint → expires_at`, TTL 600 s (the snapshot writer's per-(mint, source) 10-minute gate), capped (clear on full, like the sticky memo). `hydrate_holder_snapshot` (`:234`) returns `NoRow` from the memo without a read, and counts it (`outcome="no_row_memo"`).
+- **Invalidation:** both production writers of `holder_snapshots` clear the mint first: `holder_reconciler.rs` `maybe_send_holder_snapshot` (`:2379-2399`) and `registry/mod.rs` `write_recompute_holder_snapshot` (`~:27909`). One helper used by both, so a third writer cannot forget it.
+- **Exact because:** inside one process every snapshot write passes through those two sites, and the writer has already put the same values on the card, so the sweep's `top10_pct.is_none()` gate stops asking anyway. Across processes (a deploy overlap) the TTL bounds a missed row to 10 minutes, during which the card shows what it shows today before its RPC reconcile.
+- Saves ~30 K of ~48 K reads/day, ~0.05 TB/day (ESTIMATE).
+
+### 13.8 Open risks and what settles each
+
+| # | Risk / unknown | Settled by |
+|---|---|---|
+| R1 | A token whose create row was replaced AND whose first trade is > 1 day after its first transfer (both floors late) | The 7-day at-risk probe (§13.5) before the PR; the shadow sampler after; `shadow_diverged` must stay 0 |
+| R2 | Older tokens (no floor, or a floor far back) keep most of their cost (U3) | After-numbers: F1 calls with `unbounded_no_floor`; 29 F1 + 20 F2 calls on 10-17 |
+| R3 | Rollup floor `Unavailable` for newborns before their first trade fold | `rollup_answer_total{read="earliest_floor"}` (48/day today); those reads stay unbounded, never wrong |
+| R4 | Why hydration fails even across rolling deploys | Not needed for phase 3; for the holder-book owner: outcome mix in the 10 min after a deploy with the drain clear moved after the hydration read in a test build |
+| R5 | The breaker alert becomes inert with phase 2 | Expected; remove or keep, no signal is lost |
+
+### 13.9 Recommendation and cost of delay
+
+1. **Phases 2 and 3 first**, in one manifest change: no code, already proven to have no consumer and 0 successes, ~1.2 TB/day. Each day of delay costs **~1.2 TB**.
+2. **Phase 1 next** (one PR, flag off, then flip): ~0.9 TB/day at the 10-17 rate, ~1.6 TB/day at the 10-18 pace. Each day of delay costs **~0.9-1.6 TB**. It needs the 7-day at-risk probe (one read session) and the review cycle, so it cannot ship as fast as a manifest line.
+3. **Phase 4** last: ~0.05 TB/day.
+
+After all four: ~2.24 → ~0.15-0.2 TB/day (ESTIMATE, 10-17 rates).

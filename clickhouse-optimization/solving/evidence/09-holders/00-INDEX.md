@@ -15,3 +15,14 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `06-meta-repeat.txt` | single-mint meta lookups: calls, tokens, repeats, zero share |
 | `07-prom-series.txt`, `08-prom-outcomes.txt` | holder metrics: hydration outcomes (0 hydrated), trust verdicts and divergence, dev filled (0), snapshot hydrates, book sources, breaker |
 | `30-code-references.md` | **code map** of every holder read: trigger, guard, consumer, time bound, flags, history, metrics; trust-pass and hydration status (written by a sub-agent; flags re-checked in the deployment spec) |
+
+**2026-10-18 re-check (issue file §13):**
+
+| File | What it shows |
+|---|---|
+| `40-recheck-1017.txt` | per statement, full day 10-17, and holder totals 10-16 → 10-18 |
+| `41-prom-recheck-1018.txt` | counters 24 h to 10-18 00:00Z (0 hydrated, 0 dev filled), downgrades (no reason label), rollup floor answers, hydrations across today's deploys |
+| `42-u2-self-downgrade.txt` | U2: meta row each hydration read saw (72/79 the downgrade shape, median 59 h old) and the code summary of the two `clear_holder_complete` callers |
+| `43-u1-floors.txt` | U1: per-token earliest transfer vs create row and rollup floor (135 tokens of 10-17): create alone 2 violations, lower of both 0; floor lookup costs |
+| `44-calls-per-mint-1017.tsv` | F1/F2 calls and bytes per token on 10-17 (input to the phase 1 estimate) |
+| `45-u4-consumers.txt` | U4: alerts, rules, dashboards, code that read the trust counters |

@@ -1,0 +1,8 @@
+-- 2026-10-18 ~15:18Z U4: who reads the shadow trust counters (st_indexer_holder_durable_*, holder_hydration*, holder_book_downgrades_total)
+kubectl get prometheusrules -A -o yaml | grep: one alert, HolderDurableBreakerOpen, expr min_over_time(st_indexer_holder_durable_breaker_open[10m]) == 1 (severity warning). Its description mentions holder_durable_verdicts_total as a manual check. No recording rule.
+kubectl get cm -A: the only configmap with these names is monitoring/prometheus-monitoring-kube-prometheus-prometheus-rulefiles-1 (that alert). No dashboard configmap.
+monitoring-grafana pod: grep of /var/lib/grafana/grafana.db for "holder_durable": 0; for st_indexer_holder_*: none.
+ops box (Azure VM): no Grafana container; trenchers-ops repo: no reference.
+repo at a015b61d0 outside crates/: docs/architecture/st-indexerd.md (docs), k8s/frankfurt/apps/st-indexerd.yaml:465-488 (the flag and its comment), k8s/frankfurt/monitoring/monitoring-alerts.yaml (the alert).
+Code: trust_mode() is read only in holder_reconciler.rs:424; observes() gates the client (:426), serves() gates dev% (:917) and the lane gauge (:459). Nothing else reads the verdict.
+With HOLDER_DURABLE_TRUST=off: no client, breaker stays 0 (set false at :467), the alert cannot fire. That is expected, not a lost signal: the alert guards a lane that will not run.

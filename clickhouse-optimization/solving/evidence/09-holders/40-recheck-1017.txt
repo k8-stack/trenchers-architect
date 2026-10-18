@@ -1,0 +1,73 @@
+-- run 2026-10-18T15:13:30Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows, round(countIf(result_rows=0)/count(),3) zero, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, any(substring(replaceRegexpAll(query,'\\s+',' '),1,160)) sql FROM system.query_log WHERE event_date = '2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%holder%') GROUP BY s, h HAVING GB > 5 ORDER BY s, GB DESC
+-- output:
+    ┌─s───────────────────────┬────────────────────h─┬──────q─┬────GB─┬─Mrows─┬──zero─┬─exc─┬─mints─┬─sql──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ holder_book_meta_lookup │ 13144923561936856657 │ 108416 │ 187.2 │  0.03 │ 0.424 │   7 │ 56395 │ SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.ho │
+ 2. │ holder_book_meta_lookup │  6861338784830780276 │   2880 │  91.1 │  0.54 │ 0.001 │   4 │  2414 │ SELECT mint, complete, boot_epoch, toUnixTimestamp64Milli(as_of) AS as_of_ms, holders_est, last_walk_slot, armed_slot, supply_raw, supply_resolved FROM pulse.ho │
+ 3. │ holder_meta             │  7518957546531772271 │  47943 │  87.6 │  0.03 │ 0.626 │   0 │ 27346 │ SELECT holders, top10_pct, dev_pct FROM pulse.holder_snapshots WHERE mint = '62YRTZqv8Y6a3yFDb6oSVgT2k4VLRUP7FpmKB37Vpump' ORDER BY ts DESC LIMIT 1 SETTINGS max │
+ 4. │ holder_meta             │  6548562085056628663 │   9474 │  34.5 │  0.07 │ 0.912 │   0 │  9465 │ SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('7EVz6ZCdCnvKG4i8k4XqdJDi92Vrf8Mxb7QgM4NoE9HQ','Hiu8aXSCU5hgD59XzaQqsv │
+ 5. │ holder_meta             │  3210727734544270959 │  13155 │  20.3 │  0.03 │ 0.955 │   0 │ 13138 │ SELECT mint, toString(argMax(supply_raw, ver)) FROM pulse.holder_book_meta WHERE mint IN ('52idcKaSanDRidTjgwLSnLG7Bhg1fWSFFWM1JL6epump') AND supply_resolved =  │
+ 6. │ holder_state_owners     │  5490166259359471156 │   2875 │ 371.8 │   2.1 │ 0.001 │   2 │  2170 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, toUInt32(countIf(tupleElement(w, 2) > 0)) AS owners FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_r │
+ 7. │ holder_state_owners     │ 11853539446704530539 │    226 │  37.2 │  1.53 │     0 │   0 │   220 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+ 8. │ holder_state_owners     │  1795464148771818396 │    190 │  32.8 │  1.61 │     0 │   0 │   185 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+ 9. │ holder_state_owners     │ 13706435300102225117 │    207 │  31.6 │  1.43 │     0 │   0 │   199 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+10. │ holder_state_owners     │ 17518729194370549908 │    172 │  31.5 │  1.71 │ 0.006 │   1 │   166 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+11. │ holder_state_owners     │ 13358154340605931831 │    154 │  31.1 │  1.89 │     0 │   0 │   146 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+12. │ holder_state_owners     │  6401502255037029592 │    151 │  29.1 │   1.8 │     0 │   0 │   146 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+13. │ holder_state_owners     │  6364280166548841456 │    122 │    29 │  2.23 │     0 │   0 │   118 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+14. │ holder_state_owners     │  3238451094733191599 │    116 │  28.4 │  2.28 │     0 │   0 │   112 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+15. │ holder_state_owners     │  6372703522057912391 │    135 │  27.8 │  1.92 │     0 │   0 │   130 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+16. │ holder_state_owners     │ 10143678170598414959 │     96 │  25.8 │  2.51 │  0.01 │   1 │    92 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+17. │ holder_state_owners     │ 11552681252907805413 │    116 │  25.1 │  2.02 │     0 │   0 │   112 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+18. │ holder_state_owners     │  9891440305918404045 │    100 │  24.9 │  2.32 │     0 │   0 │    95 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+19. │ holder_state_owners     │  8831535658827518849 │    105 │  24.2 │  2.15 │     0 │   0 │   101 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+20. │ holder_state_owners     │  5168334503142039501 │    162 │  23.3 │  1.34 │     0 │   0 │   153 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+21. │ holder_state_owners     │ 13435801285843706002 │    104 │  22.7 │  2.04 │  0.01 │   1 │   102 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+22. │ holder_state_owners     │   484762677536954288 │    163 │  21.2 │  1.21 │     0 │   0 │   156 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+23. │ holder_state_owners     │ 17553404277807979344 │     54 │    15 │   2.6 │     0 │   0 │    54 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+24. │ holder_state_owners     │ 17157285225154037404 │     54 │  14.7 │  2.55 │     0 │   0 │    54 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+25. │ holder_state_owners     │ 15825071223622615487 │    118 │  14.2 │  1.13 │     0 │   0 │   117 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+26. │ holder_state_owners     │ 14169084591665394040 │     83 │     9 │  1.02 │     0 │   0 │    75 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+27. │ holder_state_owners     │ 16531753286866924535 │     26 │   7.4 │  2.65 │     0 │   0 │    25 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+28. │ holder_state_owners     │ 14617242607654187321 │     60 │   6.1 │  0.95 │     0 │   0 │    56 │ SELECT mint, tupleElement(w, 1) AS boot_epoch, tupleElement(w, 2) AS balance_raw FROM ( SELECT mint, owner, argMax(tuple(boot_epoch, balance_raw), ver) AS w FRO │
+29. │ terminal_holder_fanout  │  1851192226441566715 │    180 │    88 │  9.17 │ 0.017 │   3 │    52 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '93RFugk8jVwxBjAL3WY1uiGg │
+30. │ terminal_holder_fanout  │   439501652213316568 │     91 │  45.1 │  9.35 │ 0.011 │   1 │    26 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '7VzWURCfosjxvT7KKM9gib5C │
+31. │ terminal_holder_fanout  │ 11926270581183349596 │     61 │  30.8 │  9.39 │     0 │   0 │    21 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '7VzWURCfosjxvT7KKM9gib5C │
+32. │ terminal_holder_fanout  │  3025671507407564469 │     20 │    10 │   9.4 │     0 │   0 │     7 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '93RFugk8jVwxBjAL3WY1uiGg │
+33. │ terminal_holder_fanout  │ 10081871713280438883 │     12 │   5.7 │  9.03 │     0 │   0 │     5 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'rVWG97Yj6ZbuF9zeQo8TosQG │
+34. │ terminal_holder_fanout  │ 10130033594871087630 │     11 │   5.5 │  9.31 │     0 │   0 │     6 │ SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '3XEqNHe3jHTRWAZCTHbb1Uwp │
+35. │ terminal_holder_flows   │ 11126847189677113956 │   1254 │ 628.5 │  9.31 │ 0.659 │  11 │   133 │ SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, c │
+36. │ terminal_holder_flows   │  6027267249936502602 │    193 │  97.9 │  9.36 │ 0.964 │   0 │    58 │ SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, c │
+    └─────────────────────────┴──────────────────────┴────────┴───────┴───────┴───────┴─────┴───────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-18T15:13:39Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e6,2) Mrows, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%holder%' GROUP BY d, s HAVING TB > 0.001 ORDER BY s, d
+-- output:
+    ┌──────────d─┬─s───────────────────────┬──────q─┬────TB─┬─Mrows─┬─exc─┐
+ 1. │ 2026-10-18 │ holder_book             │   8105 │ 0.006 │  0.01 │   0 │
+ 2. │ 2026-10-16 │ holder_book_meta_lookup │ 117797 │ 0.442 │  0.07 │  11 │
+ 3. │ 2026-10-17 │ holder_book_meta_lookup │ 111296 │ 0.278 │  0.04 │  11 │
+ 4. │ 2026-10-18 │ holder_book_meta_lookup │  59783 │ 0.169 │  0.05 │   9 │
+ 5. │ 2026-10-16 │ holder_meta             │  51536 │ 0.148 │  0.05 │   0 │
+ 6. │ 2026-10-17 │ holder_meta             │  70572 │ 0.142 │  0.04 │   0 │
+ 7. │ 2026-10-18 │ holder_meta             │  43242 │ 0.089 │  0.04 │   0 │
+ 8. │ 2026-10-16 │ holder_state_owners     │   5662 │ 0.769 │  1.64 │   5 │
+ 9. │ 2026-10-17 │ holder_state_owners     │   5747 │ 0.897 │   1.9 │   5 │
+10. │ 2026-10-18 │ holder_state_owners     │   3641 │ 0.473 │  1.57 │   2 │
+11. │ 2026-10-16 │ terminal_holder_fanout  │    524 │ 0.255 │   9.1 │  11 │
+12. │ 2026-10-17 │ terminal_holder_fanout  │    397 │ 0.197 │  9.25 │   5 │
+13. │ 2026-10-18 │ terminal_holder_fanout  │    553 │ 0.275 │  9.32 │   2 │
+14. │ 2026-10-16 │ terminal_holder_flows   │   1457 │ 0.705 │  9.01 │  41 │
+15. │ 2026-10-17 │ terminal_holder_flows   │   1447 │ 0.726 │  9.31 │  11 │
+16. │ 2026-10-18 │ terminal_holder_flows   │   1608 │ 0.802 │  9.33 │   1 │
+    └────────────┴─────────────────────────┴────────┴───────┴───────┴─────┘
+
+-- run 2026-10-18T15:13:41Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, round(sum(read_bytes)/1e12,2) all_TB, round(sumIf(read_bytes, log_comment LIKE '%holder%')/1e12,3) holder_TB FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─all_TB─┬─holder_TB─┐
+1. │ 2026-10-16 │  40.83 │      2.32 │
+2. │ 2026-10-17 │  70.68 │     2.241 │
+3. │ 2026-10-18 │  42.32 │     1.815 │
+   └────────────┴────────┴───────────┘
+

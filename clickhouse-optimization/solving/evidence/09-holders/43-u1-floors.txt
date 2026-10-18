@@ -1,0 +1,183 @@
+-- run 2026-10-18T15:17:11Z prod clickhouse-0 --readonly 1
+SELECT count(), uniqExact(m) FROM (SELECT extract(query, 'mint = \'([^\']+)\'') m FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%terminal_holder_flows%' OR log_comment LIKE '%terminal_holder_fanout%'))
+-- output:
+   ┌─count()─┬─uniqExact(m)─┐
+1. │    1844 │          135 │
+   └─────────┴──────────────┘
+
+-- run 2026-10-18T15:17:26Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(day) FROM pulse.mint_daily WHERE mint IN (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') m FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%terminal_holder_flows%' OR log_comment LIKE '%terminal_holder_fanout%')) GROUP BY mint
+-- output:
+   ┌─database─┬─table──────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ mint_daily │    10 │ 446139 │   439 │
+   └──────────┴────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-18T15:17:28Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(block_time) FROM pulse.creates WHERE mint IN (SELECT DISTINCT extract(query, 'mint = \'([^\']+)\'') m FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND (log_comment LIKE '%terminal_holder_flows%' OR log_comment LIKE '%terminal_holder_fanout%')) GROUP BY mint
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    14 │ 3366420 │   416 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-18T15:18:00Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT min(block_time), count() FROM pulse.transfers WHERE mint = '24N8Fg6DFFGpoUcUmCD3VLeqdKjJ3sEvgWr12kLDpump'
+-- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ transfers │  1179 │ 8848902 │  1179 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+
+   ┌─s─────────────────────┬──────q─┬────rows─┬─────MB─┬────GB─┬─p50─┐
+1. │ creates_lookup        │ 111787 │   75946 │   4.09 │ 456.9 │   8 │
+2. │ mint_daily_counters   │ 101329 │    6858 │    0.4 │  40.2 │   4 │
+3. │ rollup_repair         │   2264 │   11022 │   1.37 │   3.1 │  11 │
+4. │ ai_token_summary      │    500 │   94333 │   5.32 │   2.7 │ 9.5 │
+5. │ global_fees_fold      │     10 │ 7944612 │ 178.41 │   1.8 │ 224 │
+6. │ dev_tokens            │     60 │   90351 │   4.83 │   0.3 │   7 │
+7. │ adhoc_issue7_mdsync   │    250 │    6198 │   0.82 │   0.2 │  11 │
+8. │ adhoc_issue7_livesync │      1 │ 8034651 │  84.08 │   0.1 │ 245 │
+   └───────────────────────┴────────┴─────────┴────────┴───────┴─────┘
+
+-- 2026-10-18 ~15:20Z U1 per-token probe. Token set = every distinct mint in F1/F2 calls on 10-17 (135; USDT Es9vMF... refused by the 20 M-row guard, not probed).
+-- floors: creates = toUnixTimestamp(min(block_time)) FROM pulse.creates WHERE mint IN set; daily = toUnixTimestamp(toDateTime(min(day))) FROM pulse.mint_daily WHERE mint IN set
+-- transfers: per mint, SELECT toInt64(toUnixTimestamp(min(block_time))), count() FROM pulse.transfers WHERE mint = '<m>' (EXPLAIN ESTIMATE 1,179 parts / 8.85 M rows; measured 447 MiB, 246 ms each; guard max_rows_to_read=20M, max_bytes_to_read=2GB)
+-- columns: mint, creates_min_bt, creates_rows, creates_venues, daily_first_day, xfer_min_bt, xfer_count
+24N8Fg6DFFGpoUcUmCD3VLeqdKjJ3sEvgWr12kLDpump	1792241301	1	[\'pump.fun\']	1792195200	1792241307	1736
+2e3zQiA8JWeDjjVeuqzv9X1Q3aqRRaPqL8UYEbxVpump	1792182807	1	[\'pump.fun\']	1792108800	1792186612	28
+2rBWRoDJ9BcCSdHhG2G1qcnjpkoXVEuNYFhzof9GMpdw	1792275572	1	[\'meteora_damm_v2_native\']	1792195200	1792275624	81
+2ToDyk3tzSc3x8BECvrEq33ZdEHutc3iXUzvsgJVnJo9	1792252311	1	[\'pump.fun\']	1792195200	1792252619	19
+3A35ncRx1cnJyJg9z6oEh4GfzcQGs9YvN33b4wbNpump	1792275296	1	[\'pump.fun\']	1792195200	0	0
+3jGv6E189S8AwxyLVK9odSEQyh2rhJ1Jnrhggh7jpump	1792254031	1	[\'pump.fun\']	1792195200	1792275535	2
+3mKCcwxRksvduRHiez8Acg7voGLRp5J6PQPEHXbEpump	1792256866	1	[\'pump.fun\']	1792195200	1792256873	10
+3PxtsTURs5mYUVuqFh2DK3wvSGLMabtr3714BP2vpump	1792241479	1	[\'pump.fun\']	1792195200	0	0
+3qTWnJYrCCaQrWjXsdWzQNyGfhgTBvpTmBEnLrVQpump	1792248963	1	[\'pump.fun\']	1792195200	1792248967	89
+3w5cKpkfz2TAS22oXhMSZGjpsK6URL5d5db2thvwMtVx	1786712895	1	[\'meteora_damm_v2_native\']	1786665600	1786712897	1702
+3XEqNHe3jHTRWAZCTHbb1UwpSfNbJL9oU1ErsM86pump	1792206238	1	[\'pump.fun\']	1792195200	1792206616	4262
+48YEeDMG6uRrD69aAiUvMVMLh31GaawCat1wCoU1pump	1792207789	1	[\'pump.fun\']	1792195200	1792207850	50
+4dLT6sKcSYS1H3kmYSmoXxxYpFqiucNC4sqQAkhMThgB	1792220385	1	[\'meteora_dbc\']	1792195200	1792220396	403
+4dZPJtxkSaucwgQzSYgpP5jBtufiDAwzWUipge58pump	1792255432	1	[\'pump.fun\']	1792195200	1792255447	20
+4egapru4zMUtjNuNqr66gn9CukWqPoeyeWbxH1Jxpump	1792216228	1	[\'pump.fun\']	1792195200	1792216236	23
+4NxZnPoq3dbWPSztF6sYeWoMrvALXAjGSXHsLZ9xofeZ	1792240683	1	[\'meteora_damm_v2_native\']	1792195200	1792240748	2084
+4Rz58fAvnkZymfxMhxPi9oUWX9L6jyLM3vvxBcM2pump	1792224945	1	[\'pump.fun\']	1792195200	1792225282	2
+4tUAouuNuHiBevDMLP3YSsw9dhhYuFAG2i7J4vFfpump	1792251647	1	[\'pump.fun\']	1792195200	0	0
+4X3aWt1r8x6a7Dcyw5HVY5QDyF9m3nDAtBvsi316pump	1792246354	1	[\'pump.fun\']	1792195200	1792246389	9
+53m2Gqjupxv1BmxkUoyyRhnbaT2SkdDigqRsA7Wipump	1792256407	1	[\'pump.fun\']	1792195200	1792256423	2
+5aUNqU9SH54cG2PqGNwjLARzDpUj2JDnkhWhZ6yfpump	1792199760	1	[\'pump.fun\']	1792195200	1792199790	15
+5BgmzQT3nBF1tPoP69aqygaNYzAVRUkYSHDz4q1Gpump	1792247393	1	[\'pump.fun\']	1792195200	1792247502	16
+5jk1nL3yXLC7JAi6ZS5iXKJazDVCDGFZKb38pYfkpump	1792260039	1	[\'pump.fun\']	1792195200	1792260065	64
+5pA7micXgknYakGvPpJih6v2kK4hBC85XTWDH6eipump	1792255354	1	[\'pump.fun\']	1792195200	1792255486	29
+5QXV9XxCxmfhhsfJGDfYmAYPTA2RAAbRR1aDmXPTpump	1792260442	1	[\'pump.fun\']	1792195200	0	0
+5rd2Bob97Yk59PN2JRdpdewSf4EYVPueGLe5613dFqfD	1792220703	1	[\'pump.fun\']	1792195200	1792224829	2
+5tuSNCPhZDXEEu9UFa6RZbkmHS659MBNwtVb922Cpump	1792256574	1	[\'pump.fun\']	1792195200	1792256574	45
+5x1PeNNXMHF7obBzdzQUXYW7M7qqmda47paL876aZv9N	1792275812	1	[\'meteora_dbc\']	1792195200	1792275821	315
+5ZSmJCqHjkUzRmekWkgeMuNdG3g4er6Tgqy4ThH1N3NX	1792220685	1	[\'meteora_dbc\']	1792195200	1792220698	102
+623vsScWJS4C4GBvzNxotZivGRiw3pCQttyusRsspump	1792255618	1	[\'pump.fun\']	1792195200	1792255632	3
+67kbbQS7g89sU8Anz1pdAyBDN8dEHAtT6VFf9ub5pump	1792233637	1	[\'pump.fun\']	1792195200	1792234323	15
+6CopqKwrXWMtKDsAtDqPhkxBdVxGo5Q4qv2XeC53pump	1792257132	1	[\'pump.fun\']	1792195200	1792257283	4
+6Fw77xngrWLBaP4UrCvS8YyP1m1ziovTAhCRqVnwThTv	1792275245	1	[\'meteora_dbc\']	1792195200	1792275252	292
+6GwdHZ1rfa3rgAiW7ViwSrtCoJRsjNW7QDkRrCEipump	1792256615	1	[\'pump.fun\']	1792195200	1792256819	1
+6LEE8VtuiKBNkFmZ4SdcvgQWmiyGwwG4UAcZXwgXpump	1792238761	1	[\'pump.fun\']	1792195200	1792238892	8
+6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN	\N	\N	[]	1782000000	1782078984	1641164
+6S2yCR1ABxkAXDrhXq4r1nn38w5EJfHEx5CyqLkGpump	1792247785	1	[\'pump.fun\']	1792195200	1792247817	20
+6tsykNmR3WDqouj9uVUFZRgR2Kpai4F1Qm1gAcirpump	1792229842	1	[\'pump.fun\']	1792195200	1792230977	104
+7iYM9cjpKKNyLvJfq4pYyjubk83dnqxtPDrRdf77pump	1792270310	1	[\'pump.fun\']	1792195200	1792270349	134
+7j8btevNo2ytjwCpPCjoJL2tY3yGDvjMjhpaVuZ8pump	1792234038	1	[\'pump.fun\']	1792195200	1792234042	6
+7qJGrFQ37FwdHZxRjtisiuK6f2RZQYJeNCcuWArxpump	1792225549	1	[\'pump.fun\']	1792195200	0	0
+7qvrZaCszGKB5smprnVdGVFkQkTNQYGBV9m2r4DgciV6	1792230561	1	[\'pump.fun\']	1792195200	1792232158	6
+7VLEHjfm9J1XpaJFZ1uDxsTPbqFX799twAkMQwv9pump	1792249216	1	[\'pump.fun\']	1792195200	1792249938	6
+7VzWURCfosjxvT7KKM9gib5CzqnCg4vKU2UobGp3pump	1792239085	1	[\'pump.fun\']	1792195200	1792239104	146
+81a4zMdXnAPCkH3NkE5nYXms56E2qWcrRmxuB9TTpump	1792256149	1	[\'pump.fun\']	1792195200	1792256947	132
+8hnMfF4XL717GVwzDmvqjJvULozKW6w7BhHFABjvHje4	\N	\N	[]	1783123200	1785831620	1251
+8Jef1ow6Ei4ZdHiiP8iyuUmXxbnYaTL9qP9Js4aDpump	1792239055	1	[\'pump.fun\']	1792195200	1792239069	28
+8ReFfJbBe4jjL15uSLiAbK57jeSbv6rxJY1AoWMWpump	1792256770	1	[\'pump.fun\']	1792195200	1792256794	12
+8STVZdSpiPVicCdZZYkZFxZHowjEsfa1T3kjCNEgpump	1792229527	1	[\'pump.fun\']	1792195200	1792230481	1
+8uB7cqv26jXLBeWvygGEmTpAaQG4z3fn266c36xwpump	1792244970	1	[\'pump.fun\']	1792195200	1792245328	29
+922KDRkKFY5Q3MURzDYBZRxdqVcVhEKopVRXRePtpump	1792256589	1	[\'pump.fun\']	1792195200	0	0
+93RFugk8jVwxBjAL3WY1uiGgA2UNqE9oRuHNrGMipump	1792157907	1	[\'pump.fun\']	1792108800	1792159237	45
+94kMWuFGYSjiANKXw4GFbz8ubwRV6PejpRRLmsL6pump	1792262003	1	[\'pump.fun\']	1792195200	0	0
+9B1bj5bvecSTMbxLFekpcs4v5m5HSiMm4BqkRgx3pump	1792257884	1	[\'pump.fun\']	1792195200	1792257892	148
+9dENikdw7fMvuvk5ExKcpK6xht6HGLE25qb423EBpump	1792223383	1	[\'pump.fun\']	1792195200	1792223404	3097
+9NJqi6hr1ERh6RwGktiT3UHmydVUKygtUheS4pdBLcxy	1792275547	1	[\'meteora_damm_v2_native\']	1792195200	1792275581	139
+9npHFKCL1ZVPq8dDpPWUaHhij8VMiVZ9Z5GKTR5Npump	1792250235	1	[\'pump.fun\']	1792195200	1792250242	14
+9WyYbR7fGT4LGxo2uWxKFfpykY7tGdNR8uPBPL33pump	1792252516	1	[\'pump.fun\']	1792195200	1792254829	2
+9Xai3yYqP3bzDB7M6rReQS58A6emWCWyUrDeLhWapump	1792251636	1	[\'pump.fun\']	1792195200	1792252183	7
+A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS	1784867757	2	[\'meteora_damm_v2_native\',\'orca_native\']	1782000000	1782051307	1874358
+AC8QgfPgQYWcx9Ms5SBuQ6D5tkfJr4sNfTGh9DZnpump	1792256804	1	[\'pump.fun\']	1792195200	0	0
+Aict7Nf5fJsJnpdfNbEYykfGbSYzZ1n2G6BoJXgkMB7S	1792256722	1	[\'pump.fun\']	1792195200	1792257205	1
+AnfKdf4s8euM9sinC1s9M1iWyoD89sKwWnN141aRpump	1792244747	1	[\'pump.fun\']	1792195200	0	0
+Atvvy7bkaZLx1ErMrppqv2bHENi6sJrRRkXwhjDupump	1792197008	1	[\'pump.fun\']	1792195200	1792197019	23
+AvHocx9sdtbv26PTUTKw63DdKXwyWj8J6qLJxLkDpump	1792246339	1	[\'pump.fun\']	1792195200	1792247427	6
+AwxaSLff7eFgcA6GzzqD8F9oNHGAfZ5mARe2eT8Zpump	1792243117	1	[\'pump.fun\']	1792195200	1792243144	80
+B2GESkSErPjuCq6n4LcaJP5v2z1kJnw3xHVZnop2sZx	1792171837	1	[\'stonkfun\']	1792108800	1792171837	3610
+BAYh92XApxnViAn5HYSzVTLSxtfonYNswLBKCZR3pump	1792275303	1	[\'pump.fun\']	1792195200	0	0
+BkZ85Uwg28pCUyTALLhSvMjh1T3ePcdCnAibSrCopump	1792199884	1	[\'pump.fun\']	1792195200	1792199891	331
+BrPdwbweDXWUQcFFC34JLncES1haHtVj5ahAcdQcpump	1792246161	1	[\'pump.fun\']	1792195200	1792246167	57
+BTFdajxkFJk5aNy4TJcBki1rQjhBiG1hiWgN1Gjopump	1792225028	1	[\'pump.fun\']	1792195200	0	0
+BVJb6zsh3siqDenoCRsp5N3fCEA2c4Qp8XjGj4Y7pump	1792255697	1	[\'pump.fun\']	1792195200	1792255941	4
+CcWNe8MmYXn2J5rtCcqGuyi7g7g2F4QufeaiRQHrN7mH	1792275761	1	[\'meteora_damm_v2_native\']	1792195200	1792276627	397
+CfYrME5hQdNYC9UgRzCCdYKKvRCxWp1JS7uLjHHBpump	1792247193	1	[\'pump.fun\']	1792195200	1792247273	7
+CHUEdyrBhEo93HCRJc1U9Bq5mg4ex6XHWUGHZym8pump	1792260401	1	[\'pump.fun\']	1792195200	0	0
+CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF	1792184230	1	[\'meteora_dbc\']	1792108800	1792186057	66
+CoT33Da5knLB4iCWW6mLsjzTL3m9sgpz3ay9tUj4pump	1792264478	1	[\'pump.fun\']	1792195200	1792264490	62
+Csh4EcsD86rPGN3eFykB431ethVX5dQgAD2ftAtfpump	1792182951	1	[\'pump.fun\']	1792108800	1792183322	12
+CTcEDT7Dp3DzNHeyJNCJsN5ZHwoe4HRgiYxjadd6pump	1792266597	1	[\'pump.fun\']	1792195200	1792266618	11
+Cxx9hXRoXLQhcJWg16QpzueHxJESByZftehDDRDjpump	1792218495	1	[\'pump.fun\']	1792195200	1792218508	29
+CY27QvCQBCmLBuz3V7c8snEeD4z67iyoSTkwo35Ypump	1792205217	1	[\'pump.fun\']	1792195200	1792208668	105
+D3epCBE3UZfQwM2PqmoPWXm5fVutZ6aqgr4DpsFKpump	1792265089	1	[\'pump.fun\']	1792195200	1792265597	2
+D48Esq4Kh53iTNHgv8CstoE27TXaubA5kyixHjhiuvrS	1792275236	1	[\'meteora_damm_v2_native\']	1792195200	1792275951	274
+DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263	1787647517	2	[\'meteora_damm_v2_native\']	1767571200	1781962637	631139
+DhPxf37F5fH5CiBEagy7gNKaTG27yHaPc1ikQ67Mpump	1792278953	1	[\'pump.fun\']	1792195200	1792288394	2
+Dj4QVtDAGLahokxsghSXJfMoFkESA7ivB95nGatWpump	1792187494	1	[\'pump.fun\']	1792108800	1792188200	17
+DmQGvYPNM8xbuC2o63aViEiXcVJSqJm3mrqW6WCvpump	1792253485	1	[\'pump.fun\']	1792195200	0	0
+DoJnVChKY6JPa1krjGtnRWfa8UkYCg8z768VA7Nbpump	1792182914	1	[\'pump.fun\']	1792108800	1792198394	2
+DPLpK6biJy492G81SeskfW6VeYEH5V5YZY8uWsgEpump	1792198456	1	[\'pump.fun\']	1792195200	1792207172	5
+DWDuh5CL2X2UnupVrWejKd3uJ2aqLfqLwWtuTeNa2FUx	1792275542	1	[\'meteora_dbc\']	1792195200	1792275861	165
+DWJYwAk2y6eSHkXENcEebrtXgznHQTtCraCuA5LJpump	1792234483	1	[\'pump.fun\']	1792195200	1792234855	34
+Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk	\N	\N	[]	1762646400	1782079440	653865
+DZjL9UwU9vHnD5rftSavwNCjx1QgFz5eNFjQDmtUpump	1792275531	1	[\'pump.fun\']	1792195200	1792277372	1
+E9sLqPAg9SR1vB3AoEks6ihGuXxRXb93RSEo5wBKpump	1792225053	1	[\'pump.fun\']	1792195200	0	0
+EDGXQBW2mUThMsfaLgvP5yQ6iDeYsBbEUWcFKqsopump	1792220654	1	[\'pump.fun\']	1792195200	1792221629	3
+eRL5z1LmGvJxXj8MxFZSNXsukVgF23egb6ZxXnRsend	\N	\N	[]	1786406400	0	0
+Erv9j2YqDbgNDR1EMNHiAP5tKyNotjmRStvKR5cLpump	1792259065	1	[\'pump.fun\']	1792195200	0	0
+ErvkxE8gc7EwmaQfvoGfVfcDJbVG4EcHQr3yweTkpump	1792230597	1	[\'pump.fun\']	1792195200	1792233851	63
+EyD7ScKBR3y6YG3HGRXpqdoHqnh5ffREGM6tYCz3pump	1792255859	1	[\'pump.fun\']	1792195200	1792255893	8
+FbBGeDKws2aaarDpoDNqs2yPvHrN1YfpMcNUWG8cpump	1792260217	1	[\'pump.fun\']	1792195200	0	0
+FeSqDFg1vMsB7dsWXE3UWURwUVksJArWWWynnhgiaaQ6	1792240801	1	[\'pump.fun\']	1792195200	1792240842	137
+FFiMpykrkt2bsNXWNwkGn39ZTL8zJYQEYrN9qCGspump	1792252345	1	[\'pump.fun\']	1792195200	1792252353	1
+FM1ViNj78EkrBQVixxUV3G8t7rJnnbhviijsrUbi2aqS	1792275383	1	[\'meteora_damm_v2_native\']	1792195200	1792275654	163
+FoYP1taPGFXENX6rN5DjBF9LrFor8dL254ryZFM7pump	1792174802	1	[\'pump.fun\']	1792108800	0	0
+FSkyjfqB26u6c2GSgpACrjbxp9yQAR8rutxprVNppump	1792258434	1	[\'pump.fun\']	1792195200	1792258545	43
+FTrFuTxntjPQkzgWQJ7PtNxVFtYyhR6dL1KqWSjapump	1792233517	1	[\'pump.fun\']	1792195200	1792233573	35
+FwDofVqgKyd8LmhCeCVB2EGzvxe3NPiwzjnmMcGaQMKe	1792256888	1	[\'pump.fun\']	1792195200	1792256902	4
+FzDhhXqG2hHDR5dW9FBuLARZj387QsYyxTX7GYgmpump	1792265675	1	[\'pump.fun\']	1792195200	0	0
+G2nEyrQRLXdieHxRRRWq3gS9ngmjiiQpC2mcCMB1pump	1792256665	1	[\'pump.fun\']	1792195200	1792256669	4
+G6NnKQTgN7Dmo9yrJXwoqiDm35FznQmQ1qXVFAXPpump	1792139156	1	[\'pump.fun\']	1792108800	1792139190	39
+GEykrxsSKNtSaCzKEk9tfQLVzqQS4xmCdBGYFAEzpump	1792255680	1	[\'pump.fun\']	1792195200	1792255696	27
+GLX4XzV2E8iuaf2uX94HL5AGrmRKNUxCjtGWZMmZpump	1792239677	1	[\'pump.fun\']	1792195200	1792245189	18
+GZNP2mPybdCNcGMR5NrkmogdaGUBkmuiM7zV58jPpump	1792280453	1	[\'pump.fun\']	1792195200	1792280457	324
+h5QkswzgGp4KRhk38CgsTCdi6L8uJMzvbZEFBG3pump	1792233998	1	[\'pump.fun\']	1792195200	1792234062	2217
+H8N7LjFyLSdvDpQoS7hEkZaMdptuw4JEboGctoJkQEXD	1792221636	1	[\'meteora_dbc\']	1792195200	1792221655	101
+HCWpC1g6NcMeudArhQV5jXo5og8mahGTUBfN9uaQpump	1792260950	1	[\'pump.fun\']	1792195200	1792261075	19
+HFTeht7ZjgtnCxAPEJ1is7bmRNnTCSv56WdgZazkpump	1792280390	1	[\'pump.fun\']	1792195200	1792280836	46
+hJuZxPTJAPoYvg4wi3k9Lzasow2kqkmZec4BfuJpump	1792181852	1	[\'pump.fun\']	1792108800	1792183476	11
+HL97PPaT1BzdbF5nddnWYHbsonRuqR3PMBA3VTmapump	1792252036	1	[\'pump.fun\']	1792195200	1792252089	5
+Hos282xmdMJHwMjhni91fNqdjDsgWjgSckxuGc1Bpump	1786650203	1	[\'pump.fun\']	1786579200	1786651555	3304
+HrHk1YAFJAjdsJtg3VbBkYD44h7Xfh15LCYuD4Fspump	1792264770	1	[\'pump.fun\']	1792195200	0	0
+HrYuPLMC1hT6vBSg2Rddxo12JmQKD6FB6wH563rNpump	1792275385	1	[\'pump.fun\']	1792195200	1792281067	1
+HUqzbroUNVPgYqWg8PVtst2hxLERLhUSHYhLmJAxjzay	1792275174	1	[\'meteora_dbc\']	1792195200	1792275202	235
+HVC1bzmjiQkaMcyD3RcU2UwVgE6wz63bxXtyfoZ5pump	1792246312	1	[\'pump.fun\']	1792195200	1792246334	27
+Hxni7qSZnA51fhHamDPdLaVnhaKmqRxzjNj4jPnnpump	1792224925	1	[\'pump.fun\']	1792195200	0	0
+HZJ7sEWjH1hnCHBQGBuN2YxGFXpH5YUfqXTU3PsYpump	1792256562	1	[\'pump.fun\']	1792195200	1792256574	4
+kShD8DTYKCrMpvMBfcZM5LoJhMXQXwKdzEeHV9Jpump	1792257318	1	[\'pump.fun\']	1792195200	0	0
+mSuihENqaxAE4tHppc6UURFstg2XroF4HQCbXRhpump	1792200696	1	[\'pump.fun\']	1792195200	1792200775	9
+NKEda5nHhNGgjrE9nDdMvaEmkmJ96qqxzBVZEcKmjSg	1788877865	1	[\'raydium_cpmm_native\']	1788825600	1788877933	27342
+R7bu5M2hEQhVEj4XrEqjzby8Ws3to2fn43jgD2mpump	1792225025	1	[\'pump.fun\']	1792195200	0	0
+rVWG97Yj6ZbuF9zeQo8TosQG6mUcUeL8BocfHu3pump	1792214812	1	[\'pump.fun\']	1792195200	1792214855	302
+Sg18DfCS5Ne8JujHcCsidTctSacmAhRXKM6BCG4send	\N	\N	[]	1786406400	0	0
+sinT26fYdECpozoNCWxvsPmbBhUrG9V2WqsiFhqqaBd	1792251467	1	[\'pump.fun\']	1792195200	1792257195	2
+WRrLxbvvaVE5qEnD39X8NSx4TzCSfCiYZDVAL8xpump	1792256938	1	[\'pump.fun\']	1792195200	1792256964	7
+-- result:
+tokens with transfers 110, zero-transfer tokens 24
+creates floor (create - 1 day): 107 tokens, 2 VIOLATIONS: A7bdiYdS... (damm_v2_native+orca_native create, first transfer 782 h before create), DezXAZ8z... (BONK, damm_v2_native create, 1,579 h before)
+mint_daily floor (first day - 1 day): 110 tokens, 0 violations
+lower(creates, mint_daily) - 1 day: 107 tokens with both, 0 violations
+chain 'creates, else rollup' (as specified): 110 tokens, 2 violations (the same two)

@@ -1,0 +1,48 @@
+-- run 2026-10-18T15:15:21Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, complete, as_of, ver FROM pulse.holder_book_meta WHERE mint IN (SELECT extract(query, 'mint IN \\(\'([^\']+)\'\\)') FROM system.query_log WHERE event_date='2026-10-18' AND event_time > now() - 900 AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 13144923561936856657 AND result_rows > 0 LIMIT 100)
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ holder_book_meta │     8 │ 1392419 │   174 │
+   └──────────┴──────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-18T15:15:31Z prod clickhouse-0 --readonly 1
+WITH calls AS (SELECT extract(query, 'mint IN \\(\'([^\']+)\'\\)') m, event_time t FROM system.query_log WHERE event_date='2026-10-18' AND event_time > now() - 900 AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 13144923561936856657 AND result_rows > 0 LIMIT 100),
+meta AS (SELECT mint, complete, toDateTime(as_of) a, ver FROM pulse.holder_book_meta WHERE mint IN (SELECT m FROM calls)),
+j AS (SELECT c.m, c.t, argMax(tuple(meta.complete, meta.a), meta.ver) last_before, countIf(meta.complete = 0 AND dateDiff('second', meta.a, c.t) BETWEEN 0 AND 60) zero_rows_60s_before, countIf(meta.complete = 1 AND meta.a > c.t) complete_rows_after FROM calls c INNER JOIN meta ON meta.mint = c.m WHERE meta.a <= c.t + 1 GROUP BY c.m, c.t)
+SELECT count() calls, countIf(tupleElement(last_before,1)=0) last_row_before_call_is_complete0, countIf(tupleElement(last_before,1)=1) last_row_is_complete1, countIf(zero_rows_60s_before > 0) had_complete0_row_written_within_60s_before, quantiles(0.5,0.9)(dateDiff('second', tupleElement(last_before,2), t)) lag_s_q50_q90 FROM j
+-- output:
+   ┌─calls─┬─last_row_before_call_is_complete0─┬─last_row_is_complete1─┬─had_complete0_row_written_within_60s_before─┬─lag_s_q50_q90──────────────┐
+1. │     7 │                                 5 │                     2 │                                           0 │ [29271,173279.40000000008] │
+   └───────┴───────────────────────────────────┴───────────────────────┴─────────────────────────────────────────────┴────────────────────────────┘
+
+-- run 2026-10-18T15:15:57Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint FROM pulse.holder_book_meta WHERE mint IN (SELECT extract(query, 'mint IN \\(\'([^\']+)\'\\)') FROM system.query_log WHERE event_date='2026-10-18' AND event_time > now() - 7200 AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 13144923561936856657 AND result_rows > 0 LIMIT 1000)
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ holder_book_meta │     8 │ 3162971 │   392 │
+   └──────────┴──────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-18T15:16:06Z prod clickhouse-0 --readonly 1
+WITH calls AS (SELECT extract(query, 'mint IN \\(\'([^\']+)\'\\)') m, event_time t FROM system.query_log WHERE event_date='2026-10-18' AND event_time > now() - 7200 AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 13144923561936856657 AND result_rows > 0 LIMIT 1000),
+meta AS (SELECT mint, complete, boot_epoch, toDateTime(as_of) a, ver FROM pulse.holder_book_meta WHERE mint IN (SELECT m FROM calls)),
+j AS (SELECT c.m, c.t, argMaxIf(tuple(meta.complete, meta.a, meta.boot_epoch), meta.ver, meta.a <= c.t) lb, countIf(meta.a <= c.t) n_before, countIf(meta.a > c.t) n_after FROM calls c INNER JOIN meta ON meta.mint = c.m GROUP BY c.m, c.t)
+SELECT count() calls, countIf(n_before>0) with_row_before, countIf(n_before>0 AND tupleElement(lb,1)=0) lb_complete0, countIf(n_before>0 AND tupleElement(lb,1)=0 AND tupleElement(lb,3)=0) lb_downgrade_shape_epoch0, countIf(n_before>0 AND tupleElement(lb,1)=1) lb_complete1, countIf(n_before>0 AND dateDiff('second', tupleElement(lb,2), t) < 60) lb_within_60s, quantilesIf(0.1,0.5,0.9)(dateDiff('second', tupleElement(lb,2), t), n_before>0) lag_s FROM j
+-- output:
+   ┌─calls─┬─with_row_before─┬─lb_complete0─┬─lb_downgrade_shape_epoch0─┬─lb_complete1─┬─lb_within_60s─┬─lag_s──────────────────────┐
+1. │   601 │              79 │           72 │                        71 │            7 │             0 │ [22074.6,213638,2944590.2] │
+   └───────┴─────────────────┴──────────────┴───────────────────────────┴──────────────┴───────────────┴────────────────────────────┘
+
+
+-- 2026-10-18 ~15:15Z summary (code at a015b61d0, read with git show in st-wt-counters-exact; prom 24 h to 10-18 00:00Z)
+-- st_indexer_holder_book_downgrades_total has NO reason label, only outcome: queued 230,198 / 1 d, 1,679,039 / 7 d, dropped 0.
+-- clear_holder_complete (registry/mod.rs:12271) has exactly two production callers, both in holder_stream.rs:
+--   :4024 a mint LEAVES the subscription set after its exit grace (900 s default, :423) -> book complete-but-stale -> downgrade
+--   :4199 every mint DRAINED into the bootstrap queue (set entry, reconnect-dirtied, failed retry) is cleared BEFORE its bootstrap
+-- Each writes holder_book_meta {complete 0, boot_epoch 0, ...} via holder_meta_sticky::send_holder_meta.
+-- So downgrades ~= bootstraps (bootstrap_outcome 1 d: complete 90,354 + no_accounts 47,441 + all_vault 31,276 + incomplete 3,948 + implausible 288 = 173,307) + exits. 230 K = 173 K + ~57 K (INFERRED). By design, not a bug.
+-- Hydration is tried only for the first book per process (holder_stream.rs:4889 first_book). Sample above: of 79 hydration reads whose prior meta row survives merges,
+--   72 read {complete 0, boot_epoch 0} (the downgrade shape), 7 read complete 1; 0 rows written in the 60 s before the read; median age 59 h.
+--   => steady state: hydration reads the EXIT downgrade of an earlier subscription (or an earlier process). It cannot succeed there, correctly.
+-- Design (holder_hydrate.rs:114-118): hydration is meant to fire only on a rolling deploy (old pod still writing). Two rolling deploys today (13:00Z, 14:59Z; maxSurge 1, 1 replica):
+--   hydrations 3 h to 15:12Z: not_complete 8,669, no_meta 6,208, ram_not_complete 9, uncovered_arming 1, hydrated 0.
+--   Why 0 even across deploys: UNKNOWN. INFERRED candidate: the new pod's drain (:4199) writes its own complete 0 row for every entering mint before the bootstrap worker reads.
