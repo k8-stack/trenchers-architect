@@ -1,0 +1,75 @@
+ClickHouse reads on 2026-10-17 by shape, 2026-10-18T07:46:23Z
+-- run 2026-10-18T07:46:23Z prod clickhouse-0 --readonly 1
+SELECT round(sum(read_bytes)/1e12,2) total_tb, count() queries, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing')
+-- output:
+70.68	1650196	457
+
+-- run 2026-10-18T07:46:25Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\\w+)') sh, extract(log_comment,'lane=(\\w+)') lane, count() calls, round(sum(read_bytes)/1e12,2) tb, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') GROUP BY sh, lane ORDER BY tb DESC LIMIT 20 FORMAT TSV
+-- output:
+coverage_lookup	background	78435	34.97	54
+ath_candle_floor	background	26588	9.47	42
+ath_seed	background	58500	6.72	166
+cohort_backfill	background	65333	3.16	0
+transfers_backfill	background	3382	2.35	0
+cohort_birth	background	23765	2.15	0
+tape_page	interactive	1015	1.42	22
+counters_rebuild	background	461	1.18	52
+holder_state_owners	background	5747	0.9	5
+dev_ratio	background	9829	0.77	2
+terminal_holder_flows	interactive	1447	0.73	11
+creates_lookup	background	111787	0.46	0
+candle_repair	background	4614	0.46	0
+candle_repair	writer	171	0.44	0
+chart_1s	interactive	119546	0.39	7
+token_card_lookup	background	139278	0.36	0
+chart_1m	interactive	15190	0.33	0
+top_traders	interactive	700	0.3	23
+terminal_marks	interactive	6875	0.29	23
+holder_book_meta_lookup	background	111296	0.28	11
+
+-- run 2026-10-18T07:46:34Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() calls, round(sum(read_bytes)/1e12,2) tb, round(avg(read_rows)/1e6,1) mrows, any(substring(replaceRegexpAll(query,'\\s+',' '),1,110)) q FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND log_comment LIKE '%shape=coverage_lookup%' GROUP BY h ORDER BY tb DESC LIMIT 6 FORMAT TSV
+-- output:
+16740267880460655851	33228	34.82	19.8	SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHER
+18155510452545523578	33260	0.1	0.1	SELECT slot FROM ( SELECT have_from AS slot FROM pulse.coverage WHERE mint = \'HutEEtQj1hCkU5ykbDiXfbHvf1r1GkHX
+12984914113831991533	11942	0.04	0.1	SELECT argMaxIf(birth_slot, updated_at, birth_slot > 0) AS known_birth, groupUniqArrayIf(birth_slot, reached_b
+8616258846203114000	5	0	0	SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.trades WHER
+
+-- run 2026-10-18T07:46:36Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, round(sum(read_bytes)/1e12,2) tb_all, round(sumIf(read_bytes, log_comment LIKE '%shape=coverage_lookup%')/1e12,2) tb_coverage FROM system.query_log WHERE event_date='2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') GROUP BY h ORDER BY h FORMAT TSV
+-- output:
+2026-10-17 00:00:00	1.08	0.01
+2026-10-17 01:00:00	1.16	0.01
+2026-10-17 02:00:00	3.05	1.93
+2026-10-17 03:00:00	2.98	1.74
+2026-10-17 04:00:00	2.79	1.73
+2026-10-17 05:00:00	3.09	1.64
+2026-10-17 06:00:00	2.97	1.65
+2026-10-17 07:00:00	2.87	1.57
+2026-10-17 08:00:00	2.61	1.43
+2026-10-17 09:00:00	2.81	1.53
+2026-10-17 10:00:00	3.47	1.29
+2026-10-17 11:00:00	2.5	1.64
+2026-10-17 12:00:00	2.81	1.91
+2026-10-17 13:00:00	3.28	1.93
+2026-10-17 14:00:00	3.37	1.64
+2026-10-17 15:00:00	3.56	1.54
+2026-10-17 16:00:00	3.4	1.42
+2026-10-17 17:00:00	3.56	1.6
+2026-10-17 18:00:00	3.5	1.56
+2026-10-17 19:00:00	3.09	1.41
+2026-10-17 20:00:00	3.05	1.38
+2026-10-17 21:00:00	3.09	1.25
+2026-10-17 22:00:00	3.4	1.8
+2026-10-17 23:00:00	3.18	1.36
+
+-- run 2026-10-18T07:46:38Z prod clickhouse-0 --readonly 1
+SELECT event_date d, round(sum(read_bytes)/1e12,2) tb_all, round(sumIf(read_bytes, log_comment LIKE '%shape=coverage_lookup%')/1e12,2) tb_coverage, round(sumIf(read_bytes, log_comment LIKE '%shape=ath_%')/1e12,2) tb_ath FROM system.query_log WHERE event_date BETWEEN '2026-10-13' AND '2026-10-17' AND type IN ('QueryFinish','ExceptionWhileProcessing') GROUP BY d ORDER BY d FORMAT TSV
+-- output:
+2026-10-13	46.85	0.31	17.79
+2026-10-14	59.94	0.39	23.58
+2026-10-15	38	0.2	14.01
+2026-10-16	40.83	0.98	12.63
+2026-10-17	70.68	34.97	16.2
+
