@@ -1,5 +1,8 @@
 # Issue 2 · Global Fees Paid: exact, durable, correctable, safe for bots
 
+> **STATUS 2026-10-18: CLOSED.** All of issue 2 is live and verified in prod (prod f16360f82 and later); TRE-6078 Done. Post-ship check I2-T05 and the moved-out items (TRE-7167 text check; issue 5: cohort OOM / TRE-7075, restart checkpoint TRE-7119) are tracked in `solved-todo-later.md`.
+
+
 **Status:** BUILDING (2026-10-07, Anand: "complete this issue 2" end to end on top of issue 1). Nothing changed in production. See §11. 2026-10-06 (later): three more findings (§5, last three bullets) change the dependency on issue 1 (§7). X8 done (§5): no merge replacement; live rows lost before the writer are the main source of holes; X9 opened.
 **Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6078](https://linear.app/trenchersai/issue/TRE-6078/clickhouse-redesign-issue-2-global-fees-paid-exact-durable-correctable) (blocked in part by TRE-6074, issue 1)
 **This file is self-contained.** A new session needs only this file and `evidence/02-global-fees/` (start at `00-INDEX.md`: every query, code line and source). The rules for working on it are in §10. It depends on issue 1 (`01-counters-exact-and-cheap.md`) only where §7 says so.
