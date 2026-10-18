@@ -24,3 +24,4 @@ Helpers: `chq.sh <file> < sql` (production ClickHouse, readonly); `pq.sh <file> 
 | `15-helius-credits-2026-10-17.txt` | Helius credits, 24 h, all lanes (Anand: "anything still consuming Helius credit, related to all 6 issues"): `helius_credits_estimated_total` by lane and method, `helius_rpc_calls_total`, the per-lane credit counters, plan usage (53.3 M of 200 M used, cycle ends 11-14; billed +3.85 M in 24 h vs 7.34 M estimated by our meters) |
 | `16-stopped-2026-10-16.txt` | the 10-16 ~18:55Z stop (kill switch): backfill credits 0 over 3 m; reverted at ~19:00Z |
 | `17-after-deploy-2026-10-17.txt` | after deploy `f16360f82` (flags on): backfill metrics (receipts, events, credits) and `query_log` per arm per hour 07:00-09:36Z; 0 landed checks since the lane start 09:05:30Z |
+| `18-24h-check-2026-10-18.txt` | 24 h check after go-live: `query_log` per hour and per day (before/after 09:05:30Z), receipts, events, capped closes per 2 h, restarts |
