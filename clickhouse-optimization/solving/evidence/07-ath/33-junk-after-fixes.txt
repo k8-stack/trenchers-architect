@@ -1,0 +1,176 @@
+# Does junk still enter stored candles after issues 1-6? C's own rule on recent whole days of candles_1m (2026-10-18)
+-- run 2026-10-18T08:41:23Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint) SELECT count() bars, uniqExact(w.mint) tokens, countIf(w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 10 * nb) OR h > 100 * mh)) junk_bars, uniqExactIf(w.mint, w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 10 * nb) OR h > 100 * mh)) junk_tokens, countIf(w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 100 * nb) OR h > 1000 * mh)) junk_bars_over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY
+-- output:
+   ┌─database─┬─table──────────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ mint_price_summary │     9 │ 3361267 │   417 │
+2. │ pulse    │ candles_1m         │    11 │ 1930571 │   241 │
+   └──────────┴────────────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-18T08:41:25Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint) SELECT count() bars, uniqExact(w.mint) tokens, countIf(w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 10 * nb) OR h > 100 * mh)) junk_bars, uniqExactIf(w.mint, w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 10 * nb) OR h > 100 * mh)) junk_tokens, countIf(w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 100 * nb) OR h > 1000 * mh)) junk_bars_over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌───bars─┬─tokens─┬─junk_bars─┬─junk_tokens─┬─junk_bars_over_100x─┐
+1. │ 985395 │  73235 │       138 │          60 │                 122 │
+   └────────┴────────┴───────────┴─────────────┴─────────────────────┘
+
+-- run 2026-10-18T08:41:39Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint) SELECT w.mint, w.ts, h, nb, round(h / nb) x_neighbours FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 AND ((nb > 0 AND h > 10 * nb) OR h > 100 * mh) ORDER BY cityHash64(w.mint) LIMIT 6 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─mint─────────────────────────────────────────┬──────────────────ts─┬───────────────────────h─┬──────────────────────nb─┬─x_neighbours─┐
+1. │ BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump │ 2026-10-17 09:33:00 │   8.889549341255238e-10 │   1.0193328081991107e-9 │            1 │
+2. │ BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump │ 2026-10-17 01:37:00 │   1.0193328081991107e-9 │   8.945242957819469e-10 │            1 │
+3. │ BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump │ 2026-10-17 01:42:00 │   8.945242957819469e-10 │   1.0193328081991107e-9 │            1 │
+4. │ 5dtxax9KwBRFFi3ZJWGfggNSiNa5adhFeHHAJguJ1win │ 2026-10-17 12:09:00 │ 0.000006188249163975625 │ 0.000006188269212160368 │            1 │
+5. │ 5dtxax9KwBRFFi3ZJWGfggNSiNa5adhFeHHAJguJ1win │ 2026-10-17 08:04:00 │ 0.000006062875033143567 │ 0.000006188269212160368 │            1 │
+6. │ 5dtxax9KwBRFFi3ZJWGfggNSiNa5adhFeHHAJguJ1win │ 2026-10-17 11:29:00 │ 0.000006087342137937858 │ 0.000006188269212160368 │            1 │
+   └──────────────────────────────────────────────┴─────────────────────┴─────────────────────────┴─────────────────────────┴──────────────┘
+
+-- run 2026-10-18T08:41:57Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh, min(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) lo FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT countIf(nb > 0 AND h > 10 * nb) spike_vs_neighbours, uniqExactIf(w.mint, nb > 0 AND h > 10 * nb) spike_tokens, countIf(NOT (nb > 0 AND h > 10 * nb) AND h > 100 * mh) median_only, uniqExactIf(w.mint, NOT (nb > 0 AND h > 10 * nb) AND h > 100 * mh) median_only_tokens FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─spike_vs_neighbours─┬─spike_tokens─┬─median_only─┬─median_only_tokens─┐
+1. │                   5 │            5 │         133 │                 55 │
+   └─────────────────────┴──────────────┴─────────────┴────────────────────┘
+
+-- run 2026-10-18T08:41:59Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh, min(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) lo FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT w.mint, w.ts, h, nb, round(h / nb) x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 AND nb > 0 AND h > 10 * nb ORDER BY x DESC LIMIT 8 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─mint─────────────────────────────────────────┬──────────────────ts─┬──────────────────────h─┬─────────────────────nb─┬────x─┐
+1. │ Dg4B5evDcELreVypS9VCP8JYmw337VPPcxnP8ndH6gJ  │ 2026-10-17 07:49:00 │ 0.00009775952027915832 │  1.9494164051244628e-8 │ 5015 │
+2. │ JDLDqPcHjCgn7N2dbDqq7rcGyNXDSH1FitjhrnVtpump │ 2026-10-17 08:33:00 │  4.7134974246085756e-9 │ 1.2912690798235062e-10 │   37 │
+3. │ CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt │ 2026-10-17 19:14:00 │  0.0032415109184202413 │ 0.00010317693697882007 │   31 │
+4. │ 86kdpqF4KostWaGf2nMqQAq3TkES6VMQ8ZTpUwfGpump │ 2026-10-17 02:54:00 │  3.9037158164598215e-9 │  1.586312949926442e-10 │   25 │
+5. │ 8tFAnALyYwFHQpyM7oKEfCdXn6QAYDr7eabY6XjCpump │ 2026-10-17 03:05:00 │ 5.7244589608398786e-11 │  5.646067665702079e-12 │   10 │
+   └──────────────────────────────────────────────┴─────────────────────┴────────────────────────┴────────────────────────┴──────┘
+
+-- run 2026-10-18T08:42:02Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh, min(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) lo FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT w.mint, w.ts, h, mh, lo FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 AND w.mint = 'BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump' AND h > 100 * mh LIMIT 2 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─mint─────────────────────────────────────────┬──────────────────ts─┬─────────────────────h─┬─mh─┬─lo─┐
+1. │ BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump │ 2026-10-17 01:37:00 │ 1.0193328081991107e-9 │  0 │  0 │
+2. │ BJNjL9cCKLHm2AaaTVnUBfNF1NwRGjGCNUpXGy2Xpump │ 2026-10-17 01:42:00 │ 8.945242957819469e-10 │  0 │  0 │
+   └──────────────────────────────────────────────┴─────────────────────┴───────────────────────┴────┴────┘
+
+-- CORRECTION: earlier runs above kept bars with high = 0; C's SQL drops them before the windows (ath_clean_peak.rs:251, isFinite AND bar_high > 0). Rerun with that filter:
+-- day 2026-10-17
+-- run 2026-10-18T08:42:19Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-17','UTC') AND ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-10-17' d, count() bars, uniqExact(w.mint) tokens, countIf((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh) clean_bars, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-17','UTC') AND w.ts < toDateTime('2026-10-17','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─clean_bars─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-10-17 │ 754338 │  35951 │     754325 │            13 │               8 │         1 │
+   └────────────┴────────┴────────┴────────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-10-14
+-- run 2026-10-18T08:42:22Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-14','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-14','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-14','UTC') AND ts < toDateTime('2026-10-14','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-10-14' d, count() bars, uniqExact(w.mint) tokens, countIf((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh) clean_bars, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-14','UTC') AND w.ts < toDateTime('2026-10-14','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─clean_bars─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-10-14 │ 906750 │  62836 │     906740 │            10 │              10 │         1 │
+   └────────────┴────────┴────────┴────────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-10-10
+-- run 2026-10-18T08:42:24Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-10','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-10-10','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-10-10','UTC') AND ts < toDateTime('2026-10-10','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-10-10' d, count() bars, uniqExact(w.mint) tokens, countIf((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh) clean_bars, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-10-10','UTC') AND w.ts < toDateTime('2026-10-10','UTC') + INTERVAL 1 DAY AND w.ts >= f.fts + 3600 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─clean_bars─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-10-10 │ 426312 │  39856 │     426299 │            13 │              10 │         1 │
+   └────────────┴────────┴────────┴────────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-09-20
+-- run 2026-10-18T08:42:47Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-20','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-09-20','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-20','UTC') AND ts < toDateTime('2026-09-20','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-09-20' d, count() bars, uniqExact(w.mint) tokens, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-09-20','UTC') AND w.ts < toDateTime('2026-09-20','UTC') + INTERVAL 1 DAY AND (f.fts IS NULL OR w.ts >= f.fts + 3600) SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-09-20 │ 526589 │  39408 │           110 │              55 │        23 │
+   └────────────┴────────┴────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-09-01
+-- run 2026-10-18T08:42:49Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-09-01','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-09-01','UTC') AND ts < toDateTime('2026-09-01','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-09-01' d, count() bars, uniqExact(w.mint) tokens, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-09-01','UTC') AND w.ts < toDateTime('2026-09-01','UTC') + INTERVAL 1 DAY AND (f.fts IS NULL OR w.ts >= f.fts + 3600) SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-09-01 │ 677409 │  33962 │            33 │              22 │         5 │
+   └────────────┴────────┴────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-08-20
+-- run 2026-10-18T08:42:52Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-08-20','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-08-20','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-08-20','UTC') AND ts < toDateTime('2026-08-20','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-08-20' d, count() bars, uniqExact(w.mint) tokens, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-08-20','UTC') AND w.ts < toDateTime('2026-08-20','UTC') + INTERVAL 1 DAY AND (f.fts IS NULL OR w.ts >= f.fts + 3600) SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-08-20 │ 595866 │  50140 │           492 │             133 │        39 │
+   └────────────┴────────┴────────┴───────────────┴─────────────────┴───────────┘
+
+-- day 2026-07-15
+-- run 2026-10-18T08:42:54Z prod clickhouse-0 --readonly 1
+WITH b AS (SELECT mint, ts, max(high) h FROM pulse.candles_1m WHERE ts >= toDateTime('2026-07-15','UTC') - INTERVAL 1 HOUR AND ts < toDateTime('2026-07-15','UTC') + INTERVAL 1 DAY + INTERVAL 1 HOUR GROUP BY mint, ts HAVING isFinite(h) AND h > 0), w AS (SELECT mint, ts, h, greatest(max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 1 FOLLOWING AND 15 FOLLOWING)) nb, median(h) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 15 FOLLOWING) mh FROM b), f AS (SELECT mint, toDateTime(min(first_ts)) fts FROM pulse.mint_price_summary WHERE mint IN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE ts >= toDateTime('2026-07-15','UTC') AND ts < toDateTime('2026-07-15','UTC') + INTERVAL 1 DAY) GROUP BY mint)  SELECT '2026-07-15' d, count() bars, uniqExact(w.mint) tokens, countIf(NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_bars, uniqExactIf(w.mint, NOT ((nb = 0 OR h <= 10 * nb) AND h <= 100 * mh)) rejected_tokens, countIf(nb > 0 AND h > 100 * nb) over_100x FROM w LEFT JOIN f ON f.mint = w.mint WHERE w.ts >= toDateTime('2026-07-15','UTC') AND w.ts < toDateTime('2026-07-15','UTC') + INTERVAL 1 DAY AND (f.fts IS NULL OR w.ts >= f.fts + 3600) SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', max_threads = 4, log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+   ┌─d──────────┬───bars─┬─tokens─┬─rejected_bars─┬─rejected_tokens─┬─over_100x─┐
+1. │ 2026-07-15 │ 258003 │  33101 │           632 │             488 │        25 │
+   └────────────┴────────┴────────┴───────────────┴─────────────────┴───────────┘
+
+## Would a mint_daily.high filled from raw trades under TODAY's rule still hold the junk? (junkcheck.py)
+  Fs9H4JVJT2Bnamn31sPF9otX8i29JibVKRn4iPAxJwGd: candle_max=4.99228e-07 clean_max=2.81705e-09 today_rule_trades_max=4.99228e-07 -> column ABOVE clean (junk stays)
+  Cw8x1SP9iUTMqqpvzKeQfH1V5zKhTo1Lq4uXRym1pump: candle_max=2.80696e-08 clean_max=2.80953e-09 today_rule_trades_max=2.80696e-08 -> column ABOVE clean (junk stays)
+  Hj9NP52zLxE1exT581QKrTQDpH31WGMWBekjZqhdpump: candle_max=6.94689e-08 clean_max=5.08259e-09 today_rule_trades_max=6.94689e-08 -> column ABOVE clean (junk stays)
+  9FGQqaoHgu82XifqCFnjPcVuyTEbE8zqT5VcpiAdpump: candle_max=2.84269e-08 clean_max=2.50861e-09 today_rule_trades_max=2.84269e-08 -> column ABOVE clean (junk stays)
+  88CHZWnDdTw3mCY68RvoubtMSFQWdfB7j4TANyYozi45: candle_max=0.000940609 clean_max=4.64267e-06 today_rule_trades_max=0.000940609 -> column ABOVE clean (junk stays)
+  J6VW9GAfcRAP7YDkCEgiL5eQ2mMWRS2HERTTu1yanhaq: candle_max=2.8925e-05 clean_max=1.31624e-07 today_rule_trades_max=2.8925e-05 -> column ABOVE clean (junk stays)
+  D3TyKj9Gwb8W7zMaTdqrVXDjbv7SqYXmyoFY5ZJPpump: candle_max=3.96294e-08 clean_max=1.03393e-09 today_rule_trades_max=3.96294e-08 -> column ABOVE clean (junk stays)
+  H6XdZfUTWEzW813ZSv58GwRHk6sKSmMGgdoQb5DCpump: candle_max=5.91478e-08 clean_max=5.12222e-09 today_rule_trades_max=5.91478e-08 -> column ABOVE clean (junk stays)
+  HBBN5AmZDLSkPTp9i2GQTDiB7aiKFS9rEdapQH6vpump: candle_max=5.08623e-07 clean_max=2.21685e-08 today_rule_trades_max=5.08623e-07 -> column ABOVE clean (junk stays)
+  HX8AmPCmf1TAfuGcKvGBk8RxqF9eje8QPrgNcr1Mpump: candle_max=5.43564e-08 clean_max=3.29036e-09 today_rule_trades_max=5.43564e-08 -> column ABOVE clean (junk stays)
+  5sYR9TcheRhugEnKGdGYV7FMnuEnzG2XSkfiKNJUMztN: candle_max=7.70983e-08 clean_max=4.13689e-08 today_rule_trades_max=7.70983e-08 -> column ABOVE clean (junk stays)
+  4qDVEPLgViwvLyAw2p3d6aS22Zh4eWsjDGCeQxJTpump: candle_max=6.72562e-08 clean_max=4.8716e-08 today_rule_trades_max=6.72562e-08 -> column ABOVE clean (junk stays)
+day 2026-07-15: 12 token-days with a rejected top bar | column = clean: 0 | column above clean: 12 | column below clean: 0
+
+  GagDTJ5zZczh2My2pwTgHgwDnRZ8fG5PWHzDLvQCo9BU: candle_max=0.00103441 clean_max=7.44776e-05 today_rule_trades_max=0.00103441 -> column ABOVE clean (junk stays)
+  5wmoMPvbnQpySn3U8wUmqiKngQSbfFjaYrrziFqfpump: candle_max=2.11356e-09 clean_max=1.91974e-10 today_rule_trades_max=2.11356e-09 -> column ABOVE clean (junk stays)
+  3QgxFXKrApagK29vt3mARQqEMZxd5NFEwh9KT8KBpump: candle_max=2.26741e-05 clean_max=2.33359e-08 today_rule_trades_max=2.26741e-05 -> column ABOVE clean (junk stays)
+  8pJ9GmxZdddyRXpeUMWQ5qkCJJ4NRcsTs1mUHwVEdKn4: candle_max=2.82111e-05 clean_max=3.72429e-07 today_rule_trades_max=2.82111e-05 -> column ABOVE clean (junk stays)
+  CbdgEJxrSDj38mEuSUzpPkXhrss2oiwC3f6hC7GSpump: candle_max=5.28093e-08 clean_max=5.00227e-09 today_rule_trades_max=5.28093e-08 -> column ABOVE clean (junk stays)
+  mSS2F4ikyvBGGsQdZkdzJtX5ddrkRgAosygSkYmpump: candle_max=3.96833e-07 clean_max=1.79061e-08 today_rule_trades_max=3.96833e-07 -> column ABOVE clean (junk stays)
+  FeBNBWWySaVQ6AgQnvowTbMDoPKRvzqDPMq6xt5eM31h: candle_max=1.62601e-06 clean_max=1e-07 today_rule_trades_max=1.62601e-06 -> column ABOVE clean (junk stays)
+  4wTu1dMuRSDRFCiPa4BfBJWpoBVus4YF6e3boc4Npump: candle_max=8.47838e-05 clean_max=8.47828e-05 today_rule_trades_max=8.47838e-05 -> column ABOVE clean (junk stays)
+  9C31Ab63VetiBD8CDEACRotv8iAA3LjddcJH6i99pump: candle_max=4.06169e-08 clean_max=2.67351e-09 today_rule_trades_max=4.06169e-08 -> column ABOVE clean (junk stays)
+  9Pfync3ejPC9eHqVzq3nYQJAhyhjqpnB9UsaSfLxpump: candle_max=0.246892 clean_max=8.53633e-05 today_rule_trades_max=0.246892 -> column ABOVE clean (junk stays)
+  EsUZmjepDBB3uyH6CEgxpLvi7NX45MYAkCG6Nmgkpump: candle_max=1.19633e-07 clean_max=1.02809e-08 today_rule_trades_max=1.19633e-07 -> column ABOVE clean (junk stays)
+  24v1AaJFi3pYCjThyzK4iYqNpbE9DnUoFamFDJw6pump: candle_max=3.20156e-08 clean_max=2.479e-09 today_rule_trades_max=3.20156e-08 -> column ABOVE clean (junk stays)
+day 2026-08-20: 12 token-days with a rejected top bar | column = clean: 0 | column above clean: 12 | column below clean: 0
+
+  8tFAnALyYwFHQpyM7oKEfCdXn6QAYDr7eabY6XjCpump: candle_max=5.72446e-11 clean_max=5.64607e-12 today_rule_trades_max=5.72446e-11 -> column ABOVE clean (junk stays)
+  Dg4B5evDcELreVypS9VCP8JYmw337VPPcxnP8ndH6gJ: candle_max=9.77595e-05 clean_max=1.94942e-08 today_rule_trades_max=9.77595e-05 -> column ABOVE clean (junk stays)
+  Gdnouc7Phvo38WXBXoNHNkiiwmCm9mTySkxKB2Xipump: candle_max=4.03213e-07 clean_max=2.45547e-10 today_rule_trades_max=4.03213e-07 -> column ABOVE clean (junk stays)
+  86kdpqF4KostWaGf2nMqQAq3TkES6VMQ8ZTpUwfGpump: candle_max=3.90372e-09 clean_max=1.58631e-10 today_rule_trades_max=3.90372e-09 -> column ABOVE clean (junk stays)
+  WoSEBEVNvpfK5ZKFPyCmFfFLkhmEBERCUgDtrvVJJ4B: candle_max=2.07325e-05 clean_max=1.38701e-08 today_rule_trades_max=2.07325e-05 -> column ABOVE clean (junk stays)
+  JDLDqPcHjCgn7N2dbDqq7rcGyNXDSH1FitjhrnVtpump: candle_max=4.7135e-09 clean_max=1.29127e-10 today_rule_trades_max=4.7135e-09 -> column ABOVE clean (junk stays)
+  CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt: candle_max=0.00324151 clean_max=0.000103177 today_rule_trades_max=0.00324151 -> column ABOVE clean (junk stays)
+day 2026-10-17: 7 token-days with a rejected top bar | column = clean: 0 | column above clean: 7 | column below clean: 0
+
+-- the 5,015x bar on 10-17 07:49 and its neighbour minutes
+-- run 2026-10-18T08:45:01Z prod clickhouse-0 --readonly 1
+SELECT toStartOfMinute(block_time) m, venue, ix_name, side, round(sol_amount_lamports/1e9, 4) sol, token_amount_raw, post_price_sol, pre_price_sol, is_wash_dust, ohlc_side_pool FROM pulse.trades PREWHERE mint = 'Dg4B5evDcELreVypS9VCP8JYmw337VPPcxnP8ndH6gJ' WHERE mint = 'Dg4B5evDcELreVypS9VCP8JYmw337VPPcxnP8ndH6gJ' AND block_time >= toDateTime64('2026-10-17 07:40:00', 3, 'UTC') AND block_time < toDateTime64('2026-10-17 08:00:00', 3, 'UTC') ORDER BY block_time LIMIT 20 SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000, read_overflow_mode = 'throw', log_comment = 'shape=adhoc_issue7_junk'
+-- output:
+    ┌───────────────────m─┬─venue───────────┬─ix_name───────┬─side─┬────sol─┬─token_amount_raw─┬──────────post_price_sol─┬───────────pre_price_sol─┬─is_wash_dust─┬─ohlc_side_pool─┐
+ 1. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.5318 │      67843071143 │ 0.000006423829492172084 │ 0.000009588028137248162 │            0 │              0 │
+ 2. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0134 │     234394999517 │    5.412603882774601e-8 │    6.093851312763259e-8 │            0 │              0 │
+ 3. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │      0 │        220480825 │                       0 │                       0 │            1 │              0 │
+ 4. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │ 0.0001 │         15547710 │                       0 │                       0 │            1 │              0 │
+ 5. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.4696 │      42263133607 │ 0.000009588028146237914 │  0.00001290713958251112 │            0 │              0 │
+ 6. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_buy   │ buy  │  9.353 │   58000264118030 │  0.00009775952031167646 │  2.6536273318786833e-10 │            0 │              0 │
+ 7. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │ 0.0001 │         11753675 │                       0 │                       0 │            1 │              0 │
+ 8. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │      0 │          7772879 │                       0 │                       0 │            1 │              0 │
+ 9. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0029 │      46878999903 │    6.093851701052412e-8 │     6.24547450302866e-8 │            0 │              0 │
+10. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 5.9572 │     167906448125 │ 0.000012907139608734992 │  0.00009775952027915832 │            0 │              0 │
+11. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │      0 │        479831978 │                       0 │                       0 │            1 │              0 │
+12. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │  0.006 │      93757999806 │     6.24389475488546e-8 │    6.564504279063269e-8 │            0 │              0 │
+13. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │      0 │        761005560 │                       0 │                       0 │            1 │              0 │
+14. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 2.1564 │    3325340628943 │    6.561018257331969e-8 │ 0.000006425036479731294 │            0 │              0 │
+15. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ wash_dust_buy │ buy  │      0 │        553521435 │                       0 │                       0 │            1 │              0 │
+16. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0638 │    1662910230461 │   2.7295867328499344e-8 │   5.4140771232152757e-8 │            0 │              0 │
+17. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │  0.002 │      93122972905 │   2.0892133769858183e-8 │   2.1498587549428527e-8 │            0 │              0 │
+18. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0013 │      67886647248 │    1.954173835512803e-8 │   1.9939129862820446e-8 │            0 │              0 │
+19. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0015 │      75429608053 │    1.993020390961131e-8 │   2.0385824248488846e-8 │            0 │              0 │
+20. │ 2026-10-17 07:49:00 │ meteora_damm_v2 │ damm_v2_sell  │ sell │ 0.0017 │      83810675615 │   2.0376803400641768e-8 │   2.0901270442295343e-8 │            0 │              0 │
+    └─────────────────────┴─────────────────┴───────────────┴──────┴────────┴──────────────────┴─────────────────────────┴─────────────────────────┴──────────────┴────────────────┘
+

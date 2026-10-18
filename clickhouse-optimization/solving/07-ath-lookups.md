@@ -765,6 +765,30 @@ Method: 25 hash-chosen tokens per day on 11 days (275 token-days); each column r
 
 ---
 
+## 23. Do we still store bad prices? Is C still needed? (2026-10-18, MEASURED, `33-junk-after-fixes.txt`, `junkcheck.py`)
+
+Issues 1-6 do not validate prices except issue 3 (no phantom trades from abandoned blocks). Price sanity comes from the candle rules (dust 0159, side pool 0127, 10x exec guard, wash dust 0166).
+
+**C's rule run on whole days of `candles_1m`** (bars `high > 0`, as C's SQL; launch hour exempt; ±15-bar windows):
+
+| Day | Bars | Rejected bars | Tokens |
+|---|---:|---:|---:|
+| 07-15 | 258,003 | 632 | 488 |
+| 08-20 | 595,866 | 492 | 133 |
+| 09-01 | 677,409 | 33 | 22 |
+| 09-20 | 526,589 | 110 | 55 |
+| 10-10 / 10-14 / 10-17 | 426 k / 907 k / 754 k | 13 / 10 / 13 | 10 / 10 / 8 |
+
+(A first run kept `high = 0` bars and over-counted 138 on 10-17; corrected above.)
+
+**Would `mint_daily.high` from raw trades under today's rule drop them?** No: on 31 of 31 such token-days (12 on 07-15, 12 on 08-20, 7 on 10-17) the today-rule raw-trades day max equals the outlier exactly. The outliers are in `pulse.trades` and pass every current filter.
+
+**What they are (one case read):** `Dg4B5ev…` 10-17 07:49, 5,015x its neighbours: a real `damm_v2_buy` of 9.35 SOL that moved a thin Meteora DAMM v2 pool from 2.65e-10 to 9.78e-5 SOL for an instant, sold into right after. A real on-chain wick, not a parse error.
+
+**Meaning:** new data is far cleaner (~10 tokens/day vs hundreds on old days), but a daily max from trades still contains these wicks. Whether an instant wick counts as the ATH is a product definition (C says no). If it counts: C is not needed, A/B/C all read `mint_daily.high` only. If not: the outlier rule must stay (C on the 2-4 top days, or a once-per-day clean high).
+
+---
+
 ## 11. Rules for working on this issue
 
 - Correctness first (C1). Never drop a check to save reads. A bound must provably cover every candle. A failed read never counts as an answer. Never stamp an incomplete seed.
