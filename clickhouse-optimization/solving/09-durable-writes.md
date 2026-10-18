@@ -232,6 +232,9 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 | leadership-fenced cohort re-derivation would retry past its fence | that inserter stays unlogged |
 | quarantine copy failure deleted the original; failed segment sync blocked every later append | copies via temp + rename; originals kept on failure; failed sync removes or skips the file |
 | transient schema reads, stalled connections, code-free 4xx | retried, client-side bounded by the remaining budget, classified with the HTTP status |
+| boot adoption scans and walks ignored the 120 s budget | the boot deadline bounds every scan and walk (`scan_until` / `walk_until`) |
+| holder version seed could trail an orphan's `ver` at boot | a pre-pass raises the holder counter from orphan records before the writer starts |
+| adopted trades replay could race a pool-day candle rebuild | the replay runs under `candle_pool::with_replay_withdrawal` for every day in the record; a withdrawal that cannot be taken stops the pass (record kept) |
 
 ---
 
