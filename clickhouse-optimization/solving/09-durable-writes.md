@@ -240,6 +240,10 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 | an unsynced tail in a sealed (non-newest) segment, or a torn adoption-ACK tail, would read as corruption after a crash | sealed segment fsynced before the next opens (poisons on failure); torn ACK tail cut once per process before appending |
 | per-process byte budget blind to quarantine and exited writers' directories | `ClickHouseWriteLogVolumeFilling` on kubelet volume stats (>70%) |
 | test mock hand-rolled HTTP | `testkit` on `wiremock` |
+| pool-day lease released after an ambiguous replay | `send_with_policy` returns (step, ambiguous); only a clean first-attempt commit releases the lease (pure `withdrawal_outcome`, tested) |
+| replay commit skipped live commit-arm effects | `note_replayed_trades_committed` mirrors them (ATH stamp, candle revision, cohort proof drop) and lists the ones deliberately not applied; creates/graduations replays re-seed `dev_ratio_state`; creates replays release unanchored-cohort holds |
+| WAL "done" must be #3595's fold proof (merged into dev 10-18) | live ticket acked only after `settle_success` proves or the cells are handed off; adopted trades replays run the same proof (lane `write_log_replay`), and hand off when a pass stops after the block may have landed |
+| boot pass could wait unboundedly on fold proof / lease | the boot pass stops at the first trades record; the writer's first `adopt_due` replays it |
 
 ---
 
