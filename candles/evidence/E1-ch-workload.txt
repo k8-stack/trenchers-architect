@@ -1,0 +1,1020 @@
+-- run 2026-10-19T16:27:40Z prod clickhouse-0 --readonly 1
+SELECT name, engine, total_rows, round(total_bytes/1e9,1) GB FROM system.tables WHERE database='pulse' AND (name LIKE '%candle%' OR name LIKE '%ohlc%' OR name LIKE '%mini%') ORDER BY name SETTINGS max_execution_time=120
+-- output:
+    ┌─name───────────────────────┬─engine───────────────┬─total_rows─┬───GB─┐
+ 1. │ candle_day_trust           │ ReplacingMergeTree   │        367 │    0 │
+ 2. │ candle_repair_owner        │ ReplacingMergeTree   │          1 │    0 │
+ 3. │ candle_repair_queue        │ ReplacingMergeTree   │      32140 │    0 │
+ 4. │ candle_unsafe_days         │ ReplacingMergeTree   │          0 │    0 │
+ 5. │ candle_unsafe_mints        │ ReplacingMergeTree   │          0 │    0 │
+ 6. │ candles_1m                 │ AggregatingMergeTree │   99040451 │  7.4 │
+ 7. │ candles_1m_backfill_ledger │ ReplacingMergeTree   │        385 │    0 │
+ 8. │ candles_1m_backfill_mv     │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+ 9. │ candles_1m_backfill_null   │ Null                 │          0 │    0 │
+10. │ candles_1m_mv              │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+11. │ candles_1s                 │ AggregatingMergeTree │  263774933 │ 18.5 │
+12. │ candles_1s_mv              │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+13. │ candles_q_1m               │ AggregatingMergeTree │    3634909 │  0.3 │
+14. │ candles_q_1m_mv            │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+15. │ candles_q_1s               │ AggregatingMergeTree │   14300645 │  1.1 │
+16. │ candles_q_1s_mv            │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+17. │ candles_q_days             │ ReplacingMergeTree   │          0 │    0 │
+18. │ candles_usd_1m             │ AggregatingMergeTree │   19572872 │  1.6 │
+19. │ candles_usd_1m_mv          │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+20. │ candles_usd_1s             │ AggregatingMergeTree │  126375332 │  9.8 │
+21. │ candles_usd_1s_mv          │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+22. │ pool_candles_1m            │ AggregatingMergeTree │          0 │    0 │
+23. │ pool_candles_1m_mv         │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+24. │ pool_candles_1s            │ AggregatingMergeTree │          0 │    0 │
+25. │ pool_candles_1s_mv         │ MaterializedView     │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+26. │ pool_candles_days          │ ReplacingMergeTree   │          2 │    0 │
+27. │ trades_ohlc                │ View                 │       ᴺᵁᴸᴸ │ ᴺᵁᴸᴸ │
+    └────────────────────────────┴──────────────────────┴────────────┴──────┘
+
+-- run 2026-10-19T16:27:49Z prod clickhouse-0 --readonly 1
+SELECT event_date d, normalized_query_hash h, any(arrayStringConcat(arrayFilter(t -> t LIKE '%candle%' OR t LIKE '%ohlc%', tables), ',')) tbls, any(extract(log_comment,'shape=([a-z0-9_]+)')) shape, count() calls, round(sum(read_bytes)/1e12,3) TB, round(sum(read_bytes)/count()/1e6,2) MBc, round(avg(read_rows)) rows_c, quantileExact(0.5)(query_duration_ms) p50, quantileExact(0.95)(query_duration_ms) p95, quantileExact(0.99)(query_duration_ms) p99, max(query_duration_ms) mx, countIf(type!='QueryFinish') exc FROM system.query_log WHERE event_date IN ('2026-10-16','2026-10-18','2026-10-19') AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%' OR t LIKE '%ohlc%', tables) GROUP BY d, h HAVING calls >= 50 OR TB > 0.001 ORDER BY d, TB DESC SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬────────────────────h─┬─tbls─────────────────────────────┬─shape─────────────────────┬──calls─┬────TB─┬──────MBc─┬───rows_c─┬───p50─┬───p95─┬───p99─┬────mx─┬─exc─┐
+ 1. │ 2026-10-16 │ 13633684539976725562 │ pulse.candles_1m                 │ ath_candle_floor          │   1474 │ 5.568 │   3777.4 │ 70565402 │  2538 │  5003 │  5036 │  8556 │ 147 │
+ 2. │ 2026-10-16 │ 10069850113691833875 │ pulse.candles_1m                 │ ath_candle_floor          │   9004 │  1.69 │   187.72 │  3489905 │   228 │   498 │  1251 │ 15301 │  11 │
+ 3. │ 2026-10-16 │  9948451215691862526 │ pulse.candles_1m                 │ ath_candle_floor          │   3586 │ 1.603 │   447.02 │  8363967 │   386 │   924 │  8384 │ 10122 │  35 │
+ 4. │ 2026-10-16 │  1257712733717235287 │ pulse.candles_usd_1s             │ chart_1s                  │ 217627 │ 1.479 │      6.8 │    23208 │    29 │    59 │    78 │ 14734 │ 130 │
+ 5. │ 2026-10-16 │ 12749628551328552072 │ pulse.candles_1s                 │ chart_1s                  │ 397463 │  1.08 │     2.72 │    10661 │    22 │    79 │   136 │  8113 │ 259 │
+ 6. │ 2026-10-16 │  4314881246932619730 │ pulse.candles_1m                 │ chart_1m                  │   3305 │ 0.208 │    63.07 │   976907 │    60 │   282 │   677 │ 10633 │  24 │
+ 7. │ 2026-10-16 │ 11436040158255367386 │ pulse.candles_usd_1m             │ candle_repair             │     18 │ 0.194 │  10752.4 │ 43270097 │ 22579 │ 36174 │ 36174 │ 36174 │   0 │
+ 8. │ 2026-10-16 │  1125226038451476187 │ pulse.candles_1m                 │ chart_1m                  │  23168 │  0.12 │     5.19 │    46879 │    30 │   207 │   333 │ 11374 │  25 │
+ 9. │ 2026-10-16 │ 14198015302267284060 │ pulse.candles_usd_1m             │ chart_1m                  │   3214 │ 0.074 │    23.07 │   317526 │    29 │   119 │   257 │  4821 │   3 │
+10. │ 2026-10-16 │ 16839213028177619289 │ pulse.candles_usd_1m             │ chart_1m                  │   6030 │  0.04 │     6.66 │    62289 │    16 │   108 │   234 │   633 │   2 │
+11. │ 2026-10-16 │  1952806147928659920 │ pulse.candles_1m                 │ chart_1m                  │   3486 │ 0.021 │     6.09 │    63271 │   120 │   430 │   606 │  2916 │   0 │
+12. │ 2026-10-16 │ 16047191825165107093 │ pulse.candles_1s                 │ chart_1s                  │   3489 │ 0.011 │     3.13 │    22799 │    77 │   257 │   403 │  2249 │   1 │
+13. │ 2026-10-16 │   484351438559077300 │ pulse.candles_1s                 │ chart_1s                  │    705 │ 0.007 │     9.97 │   110839 │    23 │    92 │   184 │   614 │   0 │
+14. │ 2026-10-16 │  6682490147067873833 │ pulse.candle_repair_queue        │ candle_repair             │     96 │ 0.006 │    58.71 │  1103050 │   191 │  1482 │  2482 │  2482 │   0 │
+15. │ 2026-10-16 │  5089139053511081277 │ pulse.candles_1m                 │ consistency_jobs          │      5 │ 0.005 │  1072.58 │ 88173580 │  2674 │  6151 │  6151 │  6151 │   0 │
+16. │ 2026-10-16 │ 17980429995403460974 │ pulse.candles_1m                 │ adhoc_issue7_u1           │      7 │ 0.003 │   369.38 │  6396922 │   174 │   252 │   252 │   252 │   0 │
+17. │ 2026-10-16 │ 15051348168446509820 │ pulse.candle_repair_queue        │ candle_repair             │   1360 │ 0.003 │     1.95 │    29573 │    15 │    29 │   110 │  1040 │   1 │
+18. │ 2026-10-16 │ 12446968406196261528 │ pulse.candle_repair_queue        │ candle_repair             │   1323 │ 0.003 │     2.08 │    29572 │    23 │    38 │   201 │  1293 │   1 │
+19. │ 2026-10-16 │  9558460541991661426 │ pulse.candles_1m                 │ adhoc_issue7_u1           │      7 │ 0.003 │   466.47 │  8310247 │   220 │   338 │   338 │   338 │   0 │
+20. │ 2026-10-16 │  7922165410293007404 │ pulse.candles_1m                 │ adhoc_issue7_u1           │      7 │ 0.002 │    280.9 │  4314505 │   138 │   300 │   300 │   300 │   0 │
+21. │ 2026-10-16 │ 17410097776247397931 │ pulse.candles_1m                 │ adhoc_issue7_1a_a_current │      3 │ 0.002 │   596.58 │ 11159018 │   170 │   280 │   280 │   280 │   1 │
+22. │ 2026-10-16 │ 14911102122450862884 │ pulse.candle_repair_queue        │ candle_repair             │     95 │ 0.001 │     5.95 │    94116 │    25 │   136 │   431 │   431 │   0 │
+23. │ 2026-10-16 │ 17074473421313147822 │ pulse.candles_1s                 │ consistency_jobs          │    214 │     0 │     1.15 │    15132 │     8 │    40 │    68 │   147 │   0 │
+24. │ 2026-10-16 │  1441853311448385644 │ pulse.candle_repair_owner        │ candle_repair             │   1392 │     0 │        0 │        1 │     2 │    10 │   159 │  1373 │   0 │
+25. │ 2026-10-16 │  8222412954470334071 │ pulse.candles_q_days             │ candle_backfill           │   5191 │     0 │        0 │        0 │     2 │    13 │    25 │   111 │   0 │
+26. │ 2026-10-16 │ 14587565359426304410 │ pulse.candles_1m_backfill_ledger │ candle_trust              │   1558 │     0 │        0 │      380 │     1 │     8 │    71 │   497 │   0 │
+27. │ 2026-10-16 │   375488125771004920 │ pulse.candle_day_trust           │ candle_trust              │   1541 │     0 │     0.01 │      364 │     3 │    19 │   150 │  3372 │   3 │
+28. │ 2026-10-18 │ 13633684539976725562 │ pulse.candles_1m                 │ ath_candle_floor          │   1443 │ 5.493 │  3806.94 │ 71220580 │  2556 │  5000 │  5123 │  5779 │  78 │
+29. │ 2026-10-18 │ 10069850113691833875 │ pulse.candles_1m                 │ ath_seed                  │  14419 │ 2.782 │   192.97 │  3550702 │   252 │   480 │   885 │ 10214 │   2 │
+30. │ 2026-10-18 │  9948451215691862526 │ pulse.candles_1m                 │ ath_candle_floor          │   5783 │ 2.671 │   461.91 │  8531166 │   465 │  1026 │  1979 │ 10280 │   3 │
+31. │ 2026-10-18 │ 12749628551328552072 │ pulse.candles_1s                 │ chart_1s                  │ 239562 │ 0.579 │     2.42 │    10336 │    14 │    57 │    95 │   570 │   1 │
+32. │ 2026-10-18 │  1257712733717235287 │ pulse.candles_usd_1s             │ chart_1s                  │  73635 │ 0.347 │     4.71 │    22704 │    15 │    47 │    76 │   495 │  11 │
+33. │ 2026-10-18 │  4314881246932619730 │ pulse.candles_1m                 │ chart_1m                  │   3659 │ 0.223 │    60.98 │   976908 │    59 │   196 │   616 │  2409 │   0 │
+34. │ 2026-10-18 │ 11436040158255367386 │ pulse.candles_usd_1m             │ candle_repair             │     15 │ 0.158 │ 10517.68 │ 42353664 │ 21960 │ 25283 │ 25283 │ 25283 │   0 │
+35. │ 2026-10-18 │ 14198015302267284060 │ pulse.candles_usd_1m             │ chart_1m                  │   3589 │ 0.091 │    25.34 │   365321 │    32 │   107 │   254 │  1050 │   0 │
+36. │ 2026-10-18 │  1125226038451476187 │ pulse.candles_1m                 │ chart_1m                  │  13947 │ 0.089 │     6.42 │    74922 │    25 │   126 │   233 │  1240 │   0 │
+37. │ 2026-10-18 │ 16839213028177619289 │ pulse.candles_usd_1m             │ chart_1m                  │   4489 │ 0.085 │    18.84 │   243048 │    46 │   149 │   265 │   726 │   9 │
+38. │ 2026-10-18 │   484351438559077300 │ pulse.candles_1s                 │ chart_1s                  │    775 │ 0.007 │     8.83 │   117918 │    20 │    76 │   136 │   443 │   0 │
+39. │ 2026-10-18 │ 11579887936363141861 │ pulse.candles_1m                 │ chart_1m                  │    110 │ 0.007 │    64.84 │   651060 │   205 │  1582 │  1719 │  1720 │   0 │
+40. │ 2026-10-18 │  1952806147928659920 │ pulse.candles_1m                 │ chart_1m                  │   1137 │ 0.007 │      6.1 │    63488 │    83 │   433 │   624 │  1040 │   0 │
+41. │ 2026-10-18 │  6682490147067873833 │ pulse.candle_repair_queue        │ candle_repair             │     96 │ 0.005 │    56.52 │  1077456 │   172 │   344 │  3373 │  3373 │   0 │
+42. │ 2026-10-18 │ 12446968406196261528 │ pulse.candle_repair_queue        │ candle_repair             │   1378 │ 0.003 │      2.2 │    31123 │    26 │    42 │   108 │   716 │   0 │
+43. │ 2026-10-18 │ 12504486181703826245 │ pulse.candles_usd_1m             │ chart_1m                  │    108 │ 0.003 │    26.59 │   253019 │    96 │   763 │   889 │   907 │   0 │
+44. │ 2026-10-18 │ 15051348168446509820 │ pulse.candle_repair_queue        │ candle_repair             │   1392 │ 0.003 │     2.05 │    31123 │    16 │    31 │   113 │  1490 │   0 │
+45. │ 2026-10-18 │ 16047191825165107093 │ pulse.candles_1s                 │ chart_1s                  │   1137 │ 0.003 │     2.84 │    21894 │    57 │   226 │   331 │   558 │   0 │
+46. │ 2026-10-18 │  5089139053511081277 │ pulse.candles_1m                 │ consistency_jobs          │      3 │ 0.003 │  1093.05 │ 89839589 │  2753 │  2921 │  2921 │  2921 │   0 │
+47. │ 2026-10-18 │ 14911102122450862884 │ pulse.candle_repair_queue        │ candle_repair             │     96 │ 0.001 │     6.15 │    97817 │    26 │   330 │   430 │   430 │   0 │
+48. │ 2026-10-18 │ 17074473421313147822 │ pulse.candles_1s                 │ consistency_jobs          │    150 │     0 │     1.64 │    24736 │    10 │    20 │    33 │    42 │   0 │
+49. │ 2026-10-18 │  1441853311448385644 │ pulse.candle_repair_owner        │ candle_repair             │   1404 │     0 │        0 │        1 │     2 │    10 │   161 │   871 │   0 │
+50. │ 2026-10-18 │   375488125771004920 │ pulse.candle_day_trust           │ candle_trust              │   1551 │     0 │     0.01 │      366 │     3 │    14 │   334 │  2178 │   0 │
+51. │ 2026-10-18 │ 14587565359426304410 │ pulse.candles_1m_backfill_ledger │ candle_trust              │   1566 │     0 │        0 │      382 │     1 │     3 │    62 │  2004 │   0 │
+52. │ 2026-10-18 │  8222412954470334071 │ pulse.candles_q_days             │ candle_backfill           │   1655 │     0 │        0 │        0 │     2 │    16 │    31 │   115 │   0 │
+53. │ 2026-10-19 │ 13633684539976725562 │ pulse.candles_1m                 │ ath_candle_floor          │    968 │ 3.667 │  3787.96 │ 70963396 │  2333 │  3975 │  5006 │  5343 │  24 │
+54. │ 2026-10-19 │  9948451215691862526 │ pulse.candles_1m                 │ ath_candle_floor          │   5511 │ 2.776 │   503.69 │  9319860 │   458 │   996 │  1829 │ 10466 │   2 │
+55. │ 2026-10-19 │ 10069850113691833875 │ pulse.candles_1m                 │ ath_seed                  │  11131 │  2.16 │   194.08 │  3564537 │   249 │   448 │   731 │  9325 │   0 │
+56. │ 2026-10-19 │  1257712733717235287 │ pulse.candles_usd_1s             │ chart_1s                  │  35777 │ 0.204 │     5.69 │    24890 │    19 │    56 │    84 │   403 │   0 │
+57. │ 2026-10-19 │ 12749628551328552072 │ pulse.candles_1s                 │ chart_1s                  │  63318 │ 0.169 │     2.68 │    11561 │    14 │    54 │    88 │   503 │   0 │
+58. │ 2026-10-19 │ 11436040158255367386 │ pulse.candles_usd_1m             │ candle_repair             │     16 │ 0.155 │  9659.54 │ 38872551 │ 21714 │ 25982 │ 25982 │ 25982 │   0 │
+59. │ 2026-10-19 │  4314881246932619730 │ pulse.candles_1m                 │ chart_1m                  │   2144 │  0.14 │    65.14 │   981609 │    61 │   213 │   464 │  1192 │   0 │
+60. │ 2026-10-19 │ 14198015302267284060 │ pulse.candles_usd_1m             │ chart_1m                  │   2093 │ 0.056 │    26.96 │   369019 │    33 │   114 │   249 │   471 │   0 │
+61. │ 2026-10-19 │  1125226038451476187 │ pulse.candles_1m                 │ chart_1m                  │   5253 │ 0.032 │     6.12 │    47175 │    22 │   130 │   379 │   985 │   0 │
+62. │ 2026-10-19 │ 16839213028177619289 │ pulse.candles_usd_1m             │ chart_1m                  │   1962 │  0.02 │       10 │    74299 │    26 │   169 │   394 │   647 │   0 │
+63. │ 2026-10-19 │   484351438559077300 │ pulse.candles_1s                 │ chart_1s                  │    423 │ 0.004 │      9.1 │   135833 │    22 │    63 │   237 │   359 │   0 │
+64. │ 2026-10-19 │  6682490147067873833 │ pulse.candle_repair_queue        │ candle_repair             │     66 │ 0.004 │     55.1 │  1062723 │   184 │   404 │  1102 │  1102 │   0 │
+65. │ 2026-10-19 │  1952806147928659920 │ pulse.candles_1m                 │ chart_1m                  │    573 │ 0.003 │      5.3 │    39140 │    90 │   447 │   873 │  1449 │   0 │
+66. │ 2026-10-19 │ 15051348168446509820 │ pulse.candle_repair_queue        │ candle_repair             │    944 │ 0.002 │     2.09 │    31814 │    17 │    33 │   154 │  2067 │   0 │
+67. │ 2026-10-19 │ 12446968406196261528 │ pulse.candle_repair_queue        │ candle_repair             │    930 │ 0.002 │     2.25 │    31814 │    27 │    43 │   233 │   821 │   0 │
+68. │ 2026-10-19 │ 16047191825165107093 │ pulse.candles_1s                 │ chart_1s                  │    573 │ 0.002 │     3.15 │    19657 │    59 │   225 │   437 │   813 │   0 │
+69. │ 2026-10-19 │ 11579887936363141861 │ pulse.candles_1m                 │ chart_1m                  │     39 │ 0.002 │     63.9 │   484477 │    41 │   447 │   475 │   475 │   0 │
+70. │ 2026-10-19 │  1441853311448385644 │ pulse.candle_repair_owner        │ candle_repair             │    950 │     0 │        0 │        1 │     2 │     7 │   142 │   680 │   0 │
+71. │ 2026-10-19 │ 14911102122450862884 │ pulse.candle_repair_queue        │ candle_repair             │     66 │     0 │     6.22 │    98906 │    27 │    75 │   647 │   647 │   0 │
+72. │ 2026-10-19 │ 14587565359426304410 │ pulse.candles_1m_backfill_ledger │ candle_trust              │   1075 │     0 │        0 │      383 │     1 │     4 │    84 │   795 │   0 │
+73. │ 2026-10-19 │ 17074473421313147822 │ pulse.candles_1s                 │ consistency_jobs          │     50 │     0 │     1.65 │    24534 │     9 │    27 │    51 │    51 │   0 │
+74. │ 2026-10-19 │  8222412954470334071 │ pulse.candles_q_days             │ candle_backfill           │    937 │     0 │        0 │        0 │     2 │    15 │    29 │    75 │   0 │
+75. │ 2026-10-19 │   375488125771004920 │ pulse.candle_day_trust           │ candle_trust              │   1064 │     0 │     0.01 │      367 │     3 │     6 │   262 │   714 │   0 │
+    └──────────d─┴────────────────────h─┴─tbls─────────────────────────────┴─shape─────────────────────┴──calls─┴────TB─┴──────MBc─┴───rows_c─┴───p50─┴───p95─┴───p99─┴────mx─┴─exc─┘
+
+-- run 2026-10-19T16:28:01Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, groupUniqArray(10)(replaceRegexpAll(log_comment,'[0-9A-HJ-NP-Za-km-z]{32,44}','<b58>')) comments, any(client_name) cn, any(http_user_agent) ua, any(toString(initial_address)) addr, uniqExact(initial_address) addrs, any(substring(replaceRegexpAll(query,'\\s+',' '),1,700)) q FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND query_kind='Select' AND is_initial_query AND normalized_query_hash IN (13633684539976725562,10069850113691833875,9948451215691862526,4314881246932619730,11436040158255367386,14198015302267284060,1125226038451476187,16839213028177619289) GROUP BY h FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+h:        10069850113691833875
+comments: ['shape=ath_seed lane=background','shape=ath_candle_floor lane=background']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summary_first), card_created > toDateTime(86400) AND min(ts) OVER (PARTITION BY mint) > card_created + toIntervalDay(300), card_created, min(ts) OVER (PARTITION BY mint)) AS first_ts, greatest(max(high) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(high) OVER (PARTIT
+
+Row 2:
+──────
+h:        11436040158255367386
+comments: ['shape=candle_repair lane=background']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    1
+q:        SELECT e.mint AS mint, toUInt64(countIf(e.high > 0 AND u.priced = 0)) AS missing FROM (SELECT mint, ts, high FROM (SELECT mint, toStartOfInterval(block_time, INTERVAL 1 MINUTE) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_usd) AS vol_usd, sum(vol_token) AS vol_token, count() AS trades, countIf(is_buy) AS buys, countIf(NOT is_b
+
+Row 3:
+──────
+h:        14198015302267284060
+comments: ['shape=chart_1m lane=interactive']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = 'CWjjGnhvfRzu2qb8ocL6NxprzLv31VfiCjcvVYARpump' AND ts >= fromUnixTimestamp(1791244800) AND ts < fromUnixTimestamp(1792285127) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 
+
+Row 4:
+──────
+h:        1125226038451476187
+comments: ['shape=chart_1m lane=interactive']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(t
+
+Row 5:
+──────
+h:        4314881246932619730
+comments: ['shape=chart_1m lane=interactive']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(t
+
+Row 6:
+──────
+h:        13633684539976725562
+comments: ['shape=ath_candle_floor lane=background']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT mint, max(h) AS max_high, min(t) AS first_ts FROM (SELECT mint, maxIf(high, isFinite(high) AND high > 0 AND abs(high - 18.446744073709553) > 18.446744073709553 * 1e-12) AS h, toInt64(min(ts)) AS t FROM pulse.candles_1m WHERE mint IN ('G8sVVAbzCJoG4itb9jEu4EV63jmZUJbQS2DNcrMXpump','68yywen51ppvR2zWptcpvmc5H5a5SC6tsz8evAP2pump','CMxBpvSEDBrMyJJ5uBm86uUjxC4oDNSYDivuvFjw1dny','FrKE2FEbjLtNVZSsfNRtn6NdsoWqga38dPn1KGavpump','DzbNcr7sVoaV1AfAuTxwS27Rb75bQGfekxWJS56xpump','9fXPf8bosnkuq3zRiczsswRqX4LSL59aKmBAJe5Jpump','2huJ1cxDXpGrh2bPYxptaoLj89to8CnzdVC5aYTEpump','3EU3RhrGD9RsacCS1UbhPEXekF3oydh2gAUAkLH7pump','3VDWg5UChsc337kgEe5DJZ4HKYMgC6FnFgnD6YiospAG','47dPoi5Ca1hePCdKsptF8mDPkgt15sUFjwW
+
+Row 7:
+──────
+h:        9948451215691862526
+comments: ['shape=ath_candle_floor lane=background']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summary_first), card_created > toDateTime(86400) AND min(ts) OVER (PARTITION BY mint) > card_created + toIntervalDay(300), card_created, min(ts) OVER (PARTITION BY mint)) AS first_ts, greatest(max(high) OVER (PARTITION BY mint ORDER BY ts ROWS BETWEEN 15 PRECEDING AND 1 PRECEDING), max(high) OVER (PARTIT
+
+Row 8:
+──────
+h:        16839213028177619289
+comments: ['shape=chart_1m lane=interactive']
+cn:       
+ua:       clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+addr:     ::ffff:10.224.0.104
+addrs:    3
+q:        SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 15 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = '8hnMfF4XL717GVwzDmvqjJvULozKW6w7BhHFABjvHje4' AND ts >= fromUnixTimestamp(1791244800) AND ts < fromUnixTimestamp(1792285312) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort
+
+-- run 2026-10-19T16:28:12Z prod clickhouse-0 --readonly 1
+SELECT name, partition_key, sorting_key, primary_key, extract(engine_full,'index_granularity = (\\d+)') gran, extract(engine_full, 'TTL [^S]+') ttl FROM system.tables WHERE database='pulse' AND name IN ('candles_1s','candles_usd_1s','candles_1m','candles_usd_1m','candles_q_1s','candles_q_1m','trades') FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+name:          candles_1m
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, ts
+primary_key:   mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(365) 
+
+Row 2:
+──────
+name:          candles_1s
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, ts
+primary_key:   mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(30) 
+
+Row 3:
+──────
+name:          candles_q_1m
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, quote_mint, ts
+primary_key:   mint, quote_mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(365) 
+
+Row 4:
+──────
+name:          candles_q_1s
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, quote_mint, ts
+primary_key:   mint, quote_mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(30) 
+
+Row 5:
+──────
+name:          candles_usd_1m
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, ts
+primary_key:   mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(365) 
+
+Row 6:
+──────
+name:          candles_usd_1s
+partition_key: toYYYYMMDD(ts)
+sorting_key:   mint, ts
+primary_key:   mint, ts
+gran:          8192
+ttl:           TTL ts + toIntervalDay(30) 
+
+Row 7:
+──────
+name:          trades
+partition_key: toYYYYMMDD(block_time)
+sorting_key:   slot, signature, event_index
+primary_key:   slot, signature, event_index
+gran:          8192
+ttl:           TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' 
+
+-- run 2026-10-19T16:28:20Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, countIf(event_date='2026-10-16') c16, round(sumIf(read_bytes,event_date='2026-10-16')/1e12,3) tb16, countIf(event_date='2026-10-17') c17, round(sumIf(read_bytes,event_date='2026-10-17')/1e12,3) tb17, countIf(event_date='2026-10-18') c18, round(sumIf(read_bytes,event_date='2026-10-18')/1e12,3) tb18, countIf(event_date='2026-10-19') c19, round(sumIf(read_bytes,event_date='2026-10-19')/1e12,3) tb19, max(event_time) last FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%' OR t LIKE '%ohlc%', tables) GROUP BY shape WITH TOTALS ORDER BY tb18 DESC SETTINGS max_execution_time=120
+-- output:
+    ┌─shape─────────────────────┬────c16─┬──tb16─┬────c17─┬──tb17─┬────c18─┬──tb18─┬────c19─┬──tb19─┬────────────────last─┐
+ 1. │ ath_candle_floor          │  10329 │ 8.154 │  10701 │ 9.267 │  12600 │ 9.197 │   9692 │  7.06 │ 2026-10-19 16:28:11 │
+ 2. │ ath_seed                  │   3735 │ 0.707 │   8066 │ 1.554 │   9045 │ 1.751 │   7924 │ 1.544 │ 2026-10-19 16:28:10 │
+ 3. │ chart_1s                  │ 619287 │ 2.578 │ 119546 │ 0.394 │ 315109 │ 0.936 │ 100105 │ 0.379 │ 2026-10-19 16:28:14 │
+ 4. │ chart_1m                  │  39221 │ 0.466 │  13857 │ 0.329 │  27062 │ 0.505 │  12102 │ 0.254 │ 2026-10-19 16:27:59 │
+ 5. │ candle_repair             │   4367 │ 0.206 │   4490 │ 0.164 │   4454 │  0.17 │   3050 │ 0.163 │ 2026-10-19 16:27:45 │
+ 6. │ adhoc_issue7_junk         │      0 │     0 │      0 │     0 │     15 │ 0.005 │      0 │     0 │ 2026-10-18 08:44:35 │
+ 7. │ consistency_jobs          │    219 │ 0.006 │     42 │ 0.001 │    153 │ 0.004 │     51 │ 0.001 │ 2026-10-19 10:27:47 │
+ 8. │ tokens_batch_cold         │     60 │ 0.003 │     32 │     0 │     81 │ 0.002 │     29 │     0 │ 2026-10-19 16:22:15 │
+ 9. │ candle_trust              │   3139 │ 0.001 │   3147 │ 0.001 │   3147 │ 0.001 │   2161 │ 0.001 │ 2026-10-19 16:27:21 │
+10. │                           │      6 │ 0.001 │     27 │ 0.033 │      6 │     0 │      3 │     0 │ 2026-10-19 00:46:49 │
+11. │ adhoc_issue7_u1           │     23 │ 0.009 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:40:03 │
+12. │ candle_backfill           │   5218 │     0 │   1350 │     0 │   1677 │     0 │    960 │     0 │ 2026-10-19 16:28:14 │
+13. │ adhoc_issue7_u1b          │      0 │     0 │      8 │ 0.003 │      0 │     0 │      0 │     0 │ 2026-10-17 10:32:04 │
+14. │ adhoc_issue7_prop         │      0 │     0 │      7 │ 0.002 │      0 │     0 │      0 │     0 │ 2026-10-17 08:46:56 │
+15. │ adhoc_issue7_1a_a_union   │      1 │     0 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:45:02 │
+16. │ adhoc_issue7_rollup       │      1 │     0 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 19:11:01 │
+17. │ adhoc_issue7_real1a       │      0 │     0 │     24 │ 0.014 │      0 │     0 │      0 │     0 │ 2026-10-17 10:47:36 │
+18. │ chart_carry_close         │      9 │     0 │      2 │     0 │      2 │     0 │      0 │     0 │ 2026-10-18 19:56:31 │
+19. │ adhoc_issue7_1a_a_current │      3 │ 0.002 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:44:15 │
+20. │ adhoc_issue7_1a_c_current │      1 │ 0.001 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:44:28 │
+21. │ adhoc_issue7_1a_cost_new8 │      1 │     0 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:45:04 │
+22. │ adhoc_issue7_1a_c_bounded │      1 │     0 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:44:30 │
+23. │ adhoc_issue7_1a_a_bounded │      2 │ 0.001 │      0 │     0 │      0 │     0 │      0 │     0 │ 2026-10-16 18:44:16 │
+    └───────────────────────────┴────────┴───────┴────────┴───────┴────────┴───────┴────────┴───────┴─────────────────────┘
+
+Totals:
+   ┌─shape─┬────c16─┬───tb16─┬────c17─┬───tb17─┬────c18─┬───tb18─┬────c19─┬──tb19─┬────────────────last─┐
+1. │       │ 685623 │ 12.135 │ 161299 │ 11.763 │ 373351 │ 12.571 │ 136077 │ 9.403 │ 2026-10-19 16:28:14 │
+   └───────┴────────┴────────┴────────┴────────┴────────┴────────┴────────┴───────┴─────────────────────┘
+
+-- run 2026-10-19T16:29:01Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, exception_code code, type, count() n, min(event_time) first, max(event_time) last, round(max(memory_usage)/1e9,2) maxGB, any(substring(exception,1,160)) ex FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('ExceptionWhileProcessing','ExceptionBeforeStart') AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%' OR t LIKE '%ohlc%', tables) GROUP BY d, shape, h, code, type ORDER BY d, n DESC SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─shape─────────────────────┬────────────────────h─┬─code─┬─type─────────────────────┬───n─┬───────────────first─┬────────────────last─┬─maxGB─┬─ex───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-16 │ chart_1s                  │ 12749628551328552072 │  241 │ ExceptionWhileProcessing │ 247 │ 2026-10-16 17:04:44 │ 2026-10-16 20:49:16 │  0.02 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.23 GiB (attempt to allocate chunk of 4498784 bytes), maximum: 11.18 GiB. OvercommitTrac │
+ 2. │ 2026-10-16 │ ath_candle_floor          │ 13633684539976725562 │  159 │ ExceptionWhileProcessing │ 136 │ 2026-10-16 00:15:28 │ 2026-10-16 21:16:30 │   0.2 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.001432547 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                    │
+ 3. │ 2026-10-16 │ chart_1s                  │  1257712733717235287 │  396 │ ExceptionWhileProcessing │  57 │ 2026-10-16 04:55:51 │ 2026-10-16 21:23:29 │  0.03 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 7.86 thousand. (TOO_MANY_ROWS_OR_BYTES) (version 24.8.14.39 (officia │
+ 4. │ 2026-10-16 │ chart_1s                  │  1257712733717235287 │  241 │ ExceptionWhileProcessing │  46 │ 2026-10-16 18:12:32 │ 2026-10-16 20:48:08 │  0.02 │ Code: 241. DB::Exception: Memory limit (total) exceeded: would use 23.50 GiB (attempt to allocate chunk of 0 bytes), maximum: 18.63 GiB. OvercommitTracker decis │
+ 5. │ 2026-10-16 │ ath_candle_floor          │  9948451215691862526 │  159 │ ExceptionWhileProcessing │  31 │ 2026-10-16 01:31:31 │ 2026-10-16 21:09:46 │  0.06 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.009217306 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+ 6. │ 2026-10-16 │ chart_1s                  │  1257712733717235287 │  159 │ ExceptionWhileProcessing │  27 │ 2026-10-16 18:55:33 │ 2026-10-16 18:55:44 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.675921105 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                    │
+ 7. │ 2026-10-16 │ chart_1m                  │  1125226038451476187 │  159 │ ExceptionWhileProcessing │  23 │ 2026-10-16 16:49:25 │ 2026-10-16 20:49:49 │  0.04 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 6.44768457 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                     │
+ 8. │ 2026-10-16 │ chart_1m                  │  4314881246932619730 │  241 │ ExceptionWhileProcessing │  18 │ 2026-10-16 17:56:24 │ 2026-10-16 20:48:05 │  0.03 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.15 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+ 9. │ 2026-10-16 │ chart_1s                  │ 12749628551328552072 │  159 │ ExceptionWhileProcessing │  12 │ 2026-10-16 18:55:33 │ 2026-10-16 20:49:49 │  0.01 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.663670881 seconds, maximum: 5: While executing MergeTreeSelect(pool: ReadPool, algorithm: Thread). (TIMEOU │
+10. │ 2026-10-16 │ ath_candle_floor          │ 13633684539976725562 │  241 │ ExceptionWhileProcessing │  10 │ 2026-10-16 18:24:28 │ 2026-10-16 20:00:09 │  0.05 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.14 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+11. │ 2026-10-16 │ chart_1m                  │  4314881246932619730 │  159 │ ExceptionWhileProcessing │   6 │ 2026-10-16 16:29:31 │ 2026-10-16 18:52:23 │  0.01 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 6.766954044 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                    │
+12. │ 2026-10-16 │ ath_candle_floor          │ 10069850113691833875 │  241 │ ExceptionWhileProcessing │   6 │ 2026-10-16 17:04:45 │ 2026-10-16 20:48:07 │  0.02 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.10 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+13. │ 2026-10-16 │ ath_candle_floor          │  9948451215691862526 │  241 │ ExceptionWhileProcessing │   4 │ 2026-10-16 18:12:44 │ 2026-10-16 20:31:57 │  0.02 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.02 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+14. │ 2026-10-16 │ candle_trust              │   375488125771004920 │  241 │ ExceptionWhileProcessing │   3 │ 2026-10-16 18:23:59 │ 2026-10-16 19:02:50 │     0 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 17.91 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+15. │ 2026-10-16 │ chart_1m                  │ 14198015302267284060 │  241 │ ExceptionWhileProcessing │   3 │ 2026-10-16 18:12:32 │ 2026-10-16 19:43:57 │  0.03 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 12.48 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+16. │ 2026-10-16 │ chart_1m                  │  1125226038451476187 │  241 │ ExceptionWhileProcessing │   2 │ 2026-10-16 18:51:23 │ 2026-10-16 18:55:41 │  0.04 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 18.05 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+17. │ 2026-10-16 │ ath_seed                  │ 10069850113691833875 │  159 │ ExceptionWhileProcessing │   2 │ 2026-10-16 11:45:01 │ 2026-10-16 16:29:35 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 15.300875755 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+18. │ 2026-10-16 │ chart_1m                  │ 16839213028177619289 │  241 │ ExceptionWhileProcessing │   2 │ 2026-10-16 20:48:07 │ 2026-10-16 20:48:08 │  0.01 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 13.73 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+19. │ 2026-10-16 │ ath_candle_floor          │ 10069850113691833875 │  159 │ ExceptionWhileProcessing │   2 │ 2026-10-16 20:51:00 │ 2026-10-16 20:55:55 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.055915498 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+20. │ 2026-10-16 │ candle_repair             │ 15051348168446509820 │  241 │ ExceptionWhileProcessing │   1 │ 2026-10-16 18:52:05 │ 2026-10-16 18:52:05 │  0.01 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 22.93 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+21. │ 2026-10-16 │ adhoc_issue7_u1           │ 18216561745203216652 │  158 │ ExceptionWhileProcessing │   1 │ 2026-10-16 18:38:04 │ 2026-10-16 18:38:04 │  0.11 │ Code: 158. DB::Exception: Limit for rows or bytes to read exceeded, max rows: 20.00 million, current rows: 20.46 million: While executing MergeTreeSelect(pool:  │
+22. │ 2026-10-16 │ ath_candle_floor          │ 13633684539976725562 │  394 │ ExceptionWhileProcessing │   1 │ 2026-10-16 20:57:47 │ 2026-10-16 20:57:47 │  0.02 │ Code: 394. DB::Exception: Query was cancelled. (QUERY_WAS_CANCELLED) (version 24.8.14.39 (official build))                                                       │
+23. │ 2026-10-16 │ adhoc_issue7_1a_a_current │ 17410097776247397931 │  158 │ ExceptionWhileProcessing │   1 │ 2026-10-16 18:43:53 │ 2026-10-16 18:43:53 │  0.01 │ Code: 158. DB::Exception: Limit for rows or bytes to read exceeded, max rows: 20.00 million, current rows: 20.06 million: While executing MergeTreeSelect(pool:  │
+24. │ 2026-10-16 │ candle_repair             │ 12446968406196261528 │  241 │ ExceptionWhileProcessing │   1 │ 2026-10-16 18:35:03 │ 2026-10-16 18:35:03 │  0.02 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 16.20 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+25. │ 2026-10-16 │ ath_seed                  │ 10069850113691833875 │  241 │ ExceptionWhileProcessing │   1 │ 2026-10-16 20:31:50 │ 2026-10-16 20:31:50 │  0.02 │ Code: 241. DB::Exception: Memory limit (for user) exceeded: would use 12.78 GiB (attempt to allocate chunk of 0 bytes), maximum: 11.18 GiB. OvercommitTracker de │
+26. │ 2026-10-16 │ chart_1s                  │ 16047191825165107093 │  241 │ ExceptionWhileProcessing │   1 │ 2026-10-16 19:02:50 │ 2026-10-16 19:02:50 │  0.01 │ Code: 241. DB::Exception: Memory limit (total) exceeded: would use 22.06 GiB (attempt to allocate chunk of 0 bytes), maximum: 18.63 GiB. OvercommitTracker decis │
+27. │ 2026-10-17 │ ath_candle_floor          │ 13633684539976725562 │  159 │ ExceptionWhileProcessing │  37 │ 2026-10-17 02:29:04 │ 2026-10-17 23:16:47 │  0.06 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.00044386 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                     │
+28. │ 2026-10-17 │ chart_1s                  │  1257712733717235287 │  396 │ ExceptionWhileProcessing │   7 │ 2026-10-17 08:30:24 │ 2026-10-17 17:35:35 │  0.02 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.53 thousand. (TOO_MANY_ROWS_OR_BYTES) (version 24.8.14.39 (officia │
+29. │ 2026-10-17 │ ath_candle_floor          │  9948451215691862526 │  159 │ ExceptionWhileProcessing │   5 │ 2026-10-17 18:04:14 │ 2026-10-17 18:08:27 │  0.03 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.025793101 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+30. │ 2026-10-18 │ ath_candle_floor          │ 13633684539976725562 │  159 │ ExceptionWhileProcessing │  78 │ 2026-10-18 00:20:46 │ 2026-10-18 23:48:21 │  0.08 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.00050588 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                     │
+31. │ 2026-10-18 │ chart_1s                  │  1257712733717235287 │  396 │ ExceptionWhileProcessing │  11 │ 2026-10-18 09:55:52 │ 2026-10-18 09:56:30 │  0.02 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.22 thousand. (TOO_MANY_ROWS_OR_BYTES) (version 24.8.14.39 (officia │
+32. │ 2026-10-18 │ chart_1m                  │ 16839213028177619289 │  396 │ ExceptionWhileProcessing │   9 │ 2026-10-18 00:35:55 │ 2026-10-18 00:36:52 │  0.03 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.13 thousand. (TOO_MANY_ROWS_OR_BYTES) (version 24.8.14.39 (officia │
+33. │ 2026-10-18 │ ath_candle_floor          │  9948451215691862526 │  159 │ ExceptionWhileProcessing │   3 │ 2026-10-18 04:39:00 │ 2026-10-18 17:09:38 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.280082508 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+34. │ 2026-10-18 │ chart_1s                  │ 12749628551328552072 │  396 │ ExceptionWhileProcessing │   1 │ 2026-10-18 15:02:57 │ 2026-10-18 15:02:57 │  0.01 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.82 thousand. (TOO_MANY_ROWS_OR_BYTES) (version 24.8.14.39 (officia │
+35. │ 2026-10-18 │ ath_candle_floor          │ 10069850113691833875 │  159 │ ExceptionWhileProcessing │   1 │ 2026-10-18 01:38:49 │ 2026-10-18 01:38:49 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.031557586 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+36. │ 2026-10-18 │ ath_seed                  │ 10069850113691833875 │  159 │ ExceptionWhileProcessing │   1 │ 2026-10-18 17:09:38 │ 2026-10-18 17:09:38 │  0.01 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.213840153 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+37. │ 2026-10-19 │ ath_candle_floor          │ 13633684539976725562 │  159 │ ExceptionWhileProcessing │  24 │ 2026-10-19 00:08:21 │ 2026-10-19 16:03:07 │  0.05 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.34331557 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                     │
+38. │ 2026-10-19 │ ath_candle_floor          │  9948451215691862526 │  159 │ ExceptionWhileProcessing │   2 │ 2026-10-19 05:08:35 │ 2026-10-19 10:19:46 │  0.02 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 10.144382283 seconds, maximum: 10. (TIMEOUT_EXCEEDED) (version 24.8.14.39 (official build))                  │
+    └────────────┴───────────────────────────┴──────────────────────┴──────┴──────────────────────────┴─────┴─────────────────────┴─────────────────────┴───────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-19T16:29:13Z prod clickhouse-0 --readonly 1
+SELECT event_time, normalized_query_hash h, extract(query,'mint = \'([^\']+)\'') mint, extract(query,'INTERVAL (\\d+ \\w+)') iv, toInt64OrZero(extract(query,'ts < fromUnixTimestamp\\((\\d+)\\)')) - toInt64OrZero(extract(query,'ts >= fromUnixTimestamp\\((\\d+)\\)')) span_s, read_rows, extract(query,'max_result_rows = (\\d+)') mrr, substring(exception,1,120) ex FROM system.query_log WHERE event_date >= '2026-10-17' AND type='ExceptionWhileProcessing' AND exception_code=396 AND is_initial_query ORDER BY event_time LIMIT 30 SETTINGS max_execution_time=120
+-- output:
+    ┌──────────event_time─┬────────────────────h─┬─mint─────────────────────────────────────────┬─iv───────┬──────span_s─┬─read_rows─┬─mrr──┬─ex───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-17 08:30:24 │  1257712733717235287 │ 48YEeDMG6uRrD69aAiUvMVMLh31GaawCat1wCoU1pump │ 1 SECOND │ -1792210795 │     24576 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.11 thousand. (TOO_MANY_ROW │
+ 2. │ 2026-10-17 08:30:24 │  1257712733717235287 │ 48YEeDMG6uRrD69aAiUvMVMLh31GaawCat1wCoU1pump │ 1 SECOND │ -1792210788 │     24576 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.12 thousand. (TOO_MANY_ROW │
+ 3. │ 2026-10-17 08:30:25 │  1257712733717235287 │ 48YEeDMG6uRrD69aAiUvMVMLh31GaawCat1wCoU1pump │ 1 SECOND │ -1792208303 │     16384 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.85 thousand. (TOO_MANY_ROW │
+ 4. │ 2026-10-17 08:30:27 │  1257712733717235287 │ 48YEeDMG6uRrD69aAiUvMVMLh31GaawCat1wCoU1pump │ 1 SECOND │ -1792203930 │     16384 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.34 thousand. (TOO_MANY_ROW │
+ 5. │ 2026-10-17 11:37:43 │  1257712733717235287 │ 2e3zQiA8JWeDjjVeuqzv9X1Q3aqRRaPqL8UYEbxVpump │ 1 SECOND │ -1792233151 │     40960 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.40 thousand. (TOO_MANY_ROW │
+ 6. │ 2026-10-17 11:37:43 │  1257712733717235287 │ 2e3zQiA8JWeDjjVeuqzv9X1Q3aqRRaPqL8UYEbxVpump │ 1 SECOND │ -1792226431 │     40960 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 8.62 thousand. (TOO_MANY_ROW │
+ 7. │ 2026-10-17 17:35:35 │  1257712733717235287 │ B2GESkSErPjuCq6n4LcaJP5v2z1kJnw3xHVZnop2sZx  │ 1 SECOND │ -1792245939 │     32768 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.53 thousand. (TOO_MANY_ROW │
+ 8. │ 2026-10-18 00:35:55 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 1 MINUTE │ -1792043700 │    115507 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.13 thousand. (TOO_MANY_ROW │
+ 9. │ 2026-10-18 00:35:55 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 5 MINUTE │ -1791244800 │    378297 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.12 thousand. (TOO_MANY_ROW │
+10. │ 2026-10-18 00:36:17 │ 16839213028177619289 │ 6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN │ 1 MINUTE │ -1792043760 │    115813 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.30 thousand. (TOO_MANY_ROW │
+11. │ 2026-10-18 00:36:48 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 1 MINUTE │ -1792043760 │    115879 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.13 thousand. (TOO_MANY_ROW │
+12. │ 2026-10-18 00:36:49 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 1 MINUTE │ -1792043760 │    116068 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.13 thousand. (TOO_MANY_ROW │
+13. │ 2026-10-18 00:36:49 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 1 MINUTE │ -1792043760 │    116068 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.13 thousand. (TOO_MANY_ROW │
+14. │ 2026-10-18 00:36:51 │ 16839213028177619289 │ A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS │ 1 MINUTE │ -1791803760 │    206271 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 6.49 thousand. (TOO_MANY_ROW │
+15. │ 2026-10-18 00:36:51 │ 16839213028177619289 │ 6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN │ 1 MINUTE │ -1792043760 │    116068 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.30 thousand. (TOO_MANY_ROW │
+16. │ 2026-10-18 00:36:52 │ 16839213028177619289 │ 6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN │ 1 MINUTE │ -1792043760 │    116068 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.30 thousand. (TOO_MANY_ROW │
+17. │ 2026-10-18 09:55:52 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792313441 │      8192 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.22 thousand. (TOO_MANY_ROW │
+18. │ 2026-10-18 09:56:23 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792313140 │      8192 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.18 thousand. (TOO_MANY_ROW │
+19. │ 2026-10-18 09:56:25 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792312835 │      8192 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.15 thousand. (TOO_MANY_ROW │
+20. │ 2026-10-18 09:56:25 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792312517 │      8192 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.12 thousand. (TOO_MANY_ROW │
+21. │ 2026-10-18 09:56:26 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792308782 │     32768 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 5.41 thousand. (TOO_MANY_ROW │
+22. │ 2026-10-18 09:56:26 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792305026 │     32768 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 8.37 thousand. (TOO_MANY_ROW │
+23. │ 2026-10-18 09:56:27 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792310114 │     32768 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.29 thousand. (TOO_MANY_ROW │
+24. │ 2026-10-18 09:56:28 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792308349 │     32768 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 3.72 thousand. (TOO_MANY_ROW │
+25. │ 2026-10-18 09:56:28 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792308704 │     24576 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.90 thousand. (TOO_MANY_ROW │
+26. │ 2026-10-18 09:56:29 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792298724 │     24576 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 12.31 thousand. (TOO_MANY_RO │
+27. │ 2026-10-18 09:56:30 │  1257712733717235287 │ 3zxtzoumrXqaqS2CDRjnbVEbf1tb12d5fWwMfa2Npump │ 1 SECOND │ -1792305513 │     16384 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 4.08 thousand. (TOO_MANY_ROW │
+28. │ 2026-10-18 15:02:57 │ 12749628551328552072 │ 3A3qjns31YZA6Ung91ZpoPD7J3p1bDFbTJ4ANFAPpump │ 1 SECOND │ -1792328580 │     19003 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.82 thousand. (TOO_MANY_ROW │
+29. │ 2026-10-18 15:02:57 │ 10291374092963655349 │ 3A3qjns31YZA6Ung91ZpoPD7J3p1bDFbTJ4ANFAPpump │ 1 SECOND │           0 │   1674540 │ 2000 │ Code: 396. DB::Exception: Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.82 thousand. (TOO_MANY_ROW │
+    └─────────────────────┴──────────────────────┴──────────────────────────────────────────────┴──────────┴─────────────┴───────────┴──────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-19T16:29:22Z prod clickhouse-0 --readonly 1
+SELECT event_time, normalized_query_hash h, extract(log_comment,'shape=([a-z0-9_]+)') shape, extract(query,'INTERVAL (\\d+ \\w+)') iv, extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') lits, toInt64(lits[2]) - toInt64(lits[1]) span_s, toUInt32(event_time) - toInt64(lits[2]) to_lag_s FROM system.query_log WHERE event_date >= '2026-10-17' AND type='ExceptionWhileProcessing' AND exception_code=396 AND is_initial_query ORDER BY event_time LIMIT 30 SETTINGS max_execution_time=120
+-- output:
+    ┌──────────event_time─┬────────────────────h─┬─shape─────────────┬─iv───────┬─lits────────────────────────┬──span_s─┬─to_lag_s─┐
+ 1. │ 2026-10-17 08:30:24 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792210795','1792224323'] │   13528 │     1501 │
+ 2. │ 2026-10-17 08:30:24 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792210788','1792224324'] │   13536 │     1500 │
+ 3. │ 2026-10-17 08:30:25 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792208303','1792215999'] │    7696 │     9826 │
+ 4. │ 2026-10-17 08:30:27 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792203930','1792211522'] │    7592 │    14305 │
+ 5. │ 2026-10-17 11:37:43 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792233151','1792235559'] │    2408 │     1504 │
+ 6. │ 2026-10-17 11:37:43 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792226431','1792235255'] │    8824 │     1808 │
+ 7. │ 2026-10-17 17:35:35 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792245939','1792253603'] │    7664 │     4932 │
+ 8. │ 2026-10-18 00:35:55 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043700','1792283755'] │  240055 │        0 │
+ 9. │ 2026-10-18 00:35:55 │ 16839213028177619289 │ chart_1m          │ 5 MINUTE │ ['1791244800','1792283755'] │ 1038955 │        0 │
+10. │ 2026-10-18 00:36:17 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283777'] │  240017 │        0 │
+11. │ 2026-10-18 00:36:48 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283808'] │  240048 │        0 │
+12. │ 2026-10-18 00:36:49 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283808'] │  240048 │        1 │
+13. │ 2026-10-18 00:36:49 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283809'] │  240049 │        0 │
+14. │ 2026-10-18 00:36:51 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1791803760','1792283811'] │  480051 │        0 │
+15. │ 2026-10-18 00:36:51 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283811'] │  240051 │        0 │
+16. │ 2026-10-18 00:36:52 │ 16839213028177619289 │ chart_1m          │ 1 MINUTE │ ['1792043760','1792283812'] │  240052 │        0 │
+17. │ 2026-10-18 09:55:52 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792313441','1792315849'] │    2408 │     1503 │
+18. │ 2026-10-18 09:56:23 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792313140','1792315548'] │    2408 │     1835 │
+19. │ 2026-10-18 09:56:25 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792312835','1792315243'] │    2408 │     2142 │
+20. │ 2026-10-18 09:56:25 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792312517','1792314925'] │    2408 │     2460 │
+21. │ 2026-10-18 09:56:26 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792308782','1792314582'] │    5800 │     2804 │
+22. │ 2026-10-18 09:56:26 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792305026','1792313770'] │    8744 │     3616 │
+23. │ 2026-10-18 09:56:27 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792310114','1792312522'] │    2408 │     4865 │
+24. │ 2026-10-18 09:56:28 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792308349','1792312173'] │    3824 │     5215 │
+25. │ 2026-10-18 09:56:28 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792308704','1792311672'] │    2968 │     5716 │
+26. │ 2026-10-18 09:56:29 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792298724','1792311292'] │   12568 │     6097 │
+27. │ 2026-10-18 09:56:30 │  1257712733717235287 │ chart_1s          │ 1 SECOND │ ['1792305513','1792309673'] │    4160 │     7717 │
+28. │ 2026-10-18 15:02:57 │ 12749628551328552072 │ chart_1s          │ 1 SECOND │ ['1792328580','1792332000'] │    3420 │     3777 │
+29. │ 2026-10-18 15:02:57 │ 10291374092963655349 │ chart_from_trades │ 1 SECOND │ ['1792328580','1792332000'] │    3420 │     3777 │
+    └─────────────────────┴──────────────────────┴───────────────────┴──────────┴─────────────────────────────┴─────────┴──────────┘
+
+-- run 2026-10-19T16:29:33Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, any(arrayStringConcat(tables, ',')) tbls, countIf(event_date='2026-10-16') c16, round(sumIf(read_bytes,event_date='2026-10-16')/1e9,1) gb16, countIf(event_date='2026-10-18') c18, round(sumIf(read_bytes,event_date='2026-10-18')/1e9,1) gb18, round(avgIf(read_rows,event_date='2026-10-18')) rows18, quantileExactIf(0.99)(query_duration_ms, event_date='2026-10-18') p99_18, countIf(type!='QueryFinish') exc FROM system.query_log WHERE event_date IN ('2026-10-16','2026-10-18') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND is_initial_query AND NOT arrayExists(t -> t LIKE '%candle%' OR t LIKE '%ohlc%', tables) AND (log_comment LIKE '%chart%' OR log_comment LIKE '%candle%' OR log_comment LIKE '%mini%' OR log_comment LIKE '%ohlc%' OR log_comment LIKE '%bar%') GROUP BY shape, h ORDER BY gb18 DESC LIMIT 30 SETTINGS max_execution_time=120
+-- output:
+    ┌─shape──────────────┬────────────────────h─┬─tbls──────────────────────────────┬───c16─┬──gb16─┬───c18─┬──gb18─┬───rows18─┬─p99_18─┬─exc─┐
+ 1. │ chart_trades_exist │  9708311877241746754 │ pulse.trades                      │ 32875 │   172 │ 26699 │ 200.6 │   141525 │    131 │  10 │
+ 2. │ ath_candle_floor   │ 14698016714055130443 │ pulse.mint_price_summary          │ 15344 │ 249.6 │ 15292 │ 196.4 │   233566 │    805 │  13 │
+ 3. │ candle_repair      │ 15649015976629203443 │ pulse.sol_usd_minute,pulse.trades │    15 │ 154.9 │    15 │ 151.4 │ 42199863 │  32864 │   0 │
+ 4. │ candle_repair      │  5199072520589070995 │ pulse.trades                      │    36 │   154 │    30 │   126 │ 18165674 │  11816 │   0 │
+ 5. │ candle_trust       │  4117067251671374369 │ pulse.trades                      │    20 │  93.6 │    15 │  70.1 │ 20180719 │  56515 │   0 │
+ 6. │ candle_repair      │ 15426269746267630908 │ pulse.trades                      │    36 │  40.2 │    30 │  32.9 │ 18001676 │    939 │   0 │
+ 7. │ chart_from_trades  │ 13822027547185394785 │ pulse.trades                      │    42 │    11 │    40 │  11.1 │  5246948 │    600 │   5 │
+ 8. │ chart_from_trades  │ 10291374092963655349 │ pulse.trades                      │  3952 │   4.6 │  4744 │   3.9 │    13987 │    145 │  28 │
+ 9. │ chart_from_trades  │ 10037790786561003105 │ pulse.trades                      │     0 │     0 │    13 │   2.5 │  3287274 │    102 │   0 │
+10. │ chart_from_trades  │  2535404160121046490 │ pulse.trades                      │   310 │   9.4 │   112 │   1.9 │   316625 │    230 │   3 │
+11. │ chart_from_trades  │  5093652106814430594 │ pulse.trades                      │     0 │     0 │     3 │   1.8 │  7609749 │    546 │   0 │
+12. │ ath_candle_floor   │  7387069720823548152 │ pulse.mint_price_summary          │   716 │   2.4 │   557 │   1.5 │    50553 │    275 │   0 │
+13. │ chart_from_trades  │  3686220782867570608 │ pulse.trades                      │     0 │     0 │     3 │   1.4 │  5901052 │    697 │   0 │
+14. │ chart_from_trades  │ 13911681662929360261 │ pulse.trades                      │     0 │     0 │     7 │   0.2 │   314594 │    100 │   0 │
+15. │ chart_from_trades  │  2691620892799497733 │ pulse.trades                      │     0 │     0 │     1 │   0.1 │  1136052 │    277 │   0 │
+16. │ chart_from_trades  │ 10796094526222929210 │ pulse.trades                      │     0 │     0 │     1 │   0.1 │  1199261 │    420 │   0 │
+17. │ chart_from_trades  │  2381989088884963257 │ pulse.trades                      │     0 │     0 │     1 │   0.1 │  1136052 │    111 │   0 │
+18. │ candle_trust       │  5697501169903864463 │ system.parts                      │  1540 │   0.1 │  1551 │   0.1 │     1427 │     37 │   2 │
+19. │ chart_from_trades  │  3344910504791428554 │ pulse.trades                      │     0 │     0 │     1 │   0.1 │  1199261 │     66 │   0 │
+20. │ candle_backfill    │  5697501169903864463 │ system.parts                      │  5191 │   0.4 │  1654 │   0.1 │     1426 │    121 │   0 │
+21. │ candle_trust       │  2570697058962705525 │ system.parts                      │   114 │     0 │   111 │     0 │      937 │     16 │   0 │
+22. │ candle_backfill    │  4447668265711415286 │ system.parts                      │    51 │     0 │    32 │     0 │     1427 │    150 │   0 │
+23. │ chart_from_trades  │ 16486460732560939154 │ pulse.trades                      │     2 │   0.7 │     0 │     0 │      nan │      0 │   0 │
+24. │ chart_from_trades  │  5116042224819409367 │ pulse.trades                      │     7 │   0.1 │     0 │     0 │      nan │      0 │   0 │
+25. │ candle_backfill    │  9240857052091645660 │ system.processes                  │     7 │     0 │     6 │     0 │        9 │     10 │   0 │
+26. │ chart_from_trades  │  7499968301999087735 │ pulse.trades                      │     2 │     0 │     0 │     0 │      nan │      0 │   0 │
+27. │ candle_backfill    │ 17342657992973795500 │ system.processes                  │    44 │     0 │    26 │     0 │        4 │    104 │   0 │
+28. │ candle_backfill    │ 18429899349192507628 │ system.parts                      │     7 │     0 │     5 │     0 │      709 │     50 │   0 │
+29. │ candle_backfill    │ 17403457202030586398 │ system.tables                     │    18 │     0 │    15 │     0 │        0 │      3 │   0 │
+30. │ candle_backfill    │ 16331391440100965764 │ pulse.ingest_pins                 │  5245 │     0 │  1673 │     0 │       13 │     30 │   0 │
+    └────────────────────┴──────────────────────┴───────────────────────────────────┴───────┴───────┴───────┴───────┴──────────┴────────┴─────┘
+
+-- run 2026-10-19T16:29:56Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(log_comment,'shape=([a-z0-9_]+)') shape, count() n, round(quantileExact(0.5)(memory_usage)/1e6,1) mem_p50_MB, round(quantileExact(0.99)(memory_usage)/1e6,1) mem_p99_MB, round(max(memory_usage)/1e6,1) mem_max_MB, round(sum(ProfileEvents['OSCPUWaitMicroseconds'])/1e6) cpu_wait_s, round(quantileExact(0.99)(ProfileEvents['OSCPUWaitMicroseconds'])/1e3,1) cpuwait_p99_ms, round(sum(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/1e6) cpu_s, round(sum(ProfileEvents['DiskReadElapsedMicroseconds'])/1e6) disk_s, round(sum(ProfileEvents['ReadBufferFromS3Microseconds'])/1e6) s3_s, round(sum(ProfileEvents['SelectedMarks'])/count()) marks_c, round(sum(ProfileEvents['SelectedParts'])/count(),1) parts_c, round(sum(ProfileEvents['SelectedRanges'])/count(),1) ranges_c FROM system.query_log WHERE event_date IN ('2026-10-16','2026-10-18','2026-10-19') AND type='QueryFinish' AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%', tables) AND extract(log_comment,'shape=([a-z0-9_]+)') IN ('chart_1s','chart_1m','ath_candle_floor','ath_seed','candle_repair') GROUP BY d, shape ORDER BY shape, d SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─shape────────────┬──────n─┬─mem_p50_MB─┬─mem_p99_MB─┬─mem_max_MB─┬─cpu_wait_s─┬─cpuwait_p99_ms─┬─cpu_s─┬─disk_s─┬─s3_s─┬─marks_c─┬─parts_c─┬─ranges_c─┐
+ 1. │ 2026-10-16 │ ath_candle_floor │  10139 │         19 │       29.3 │      155.6 │        354 │          520.2 │  5451 │    695 │    0 │    1971 │   639.2 │   1019.6 │
+ 2. │ 2026-10-18 │ ath_candle_floor │  12518 │         21 │       31.5 │       69.7 │        428 │          436.7 │  6849 │    965 │    0 │    1869 │   655.8 │   1074.3 │
+ 3. │ 2026-10-19 │ ath_candle_floor │   9681 │         21 │       32.4 │         91 │        310 │          415.2 │  5294 │    637 │    0 │    1890 │     664 │   1155.4 │
+ 4. │ 2026-10-16 │ ath_seed         │   3732 │       16.8 │       39.4 │         50 │         99 │          634.6 │   892 │     88 │    0 │     601 │   599.9 │    599.9 │
+ 5. │ 2026-10-18 │ ath_seed         │   9044 │       16.8 │       35.1 │       49.5 │        121 │          182.7 │  2283 │    246 │    0 │     616 │   615.7 │    615.7 │
+ 6. │ 2026-10-19 │ ath_seed         │   7928 │       16.8 │         35 │       53.3 │        117 │            206 │  2025 │    193 │    0 │     618 │   617.6 │    617.6 │
+ 7. │ 2026-10-16 │ candle_repair    │   4365 │         18 │       23.7 │      617.9 │         25 │           54.3 │   457 │     51 │    0 │      31 │     3.7 │      3.9 │
+ 8. │ 2026-10-18 │ candle_repair    │   4454 │       18.2 │       24.2 │      397.5 │         15 │           36.7 │   393 │     36 │    0 │      26 │     3.5 │      3.7 │
+ 9. │ 2026-10-19 │ candle_repair    │   3056 │       18.3 │       24.5 │      510.5 │         17 │           44.9 │   370 │     38 │    0 │      34 │       4 │      4.4 │
+10. │ 2026-10-16 │ chart_1m         │  39167 │        4.5 │         31 │       41.5 │       1943 │          444.2 │  1003 │    240 │    0 │      22 │    21.6 │     21.6 │
+11. │ 2026-10-18 │ chart_1m         │  27053 │          5 │       31.2 │       42.6 │       1594 │          512.5 │   984 │    286 │    0 │      39 │    39.2 │     39.2 │
+12. │ 2026-10-19 │ chart_1m         │  12122 │        8.6 │       32.1 │       42.3 │        670 │          578.2 │   498 │    178 │    0 │      41 │    40.5 │     40.5 │
+13. │ 2026-10-16 │ chart_1s         │ 618897 │        8.5 │       21.6 │       74.7 │      13976 │           99.8 │  8303 │    339 │    0 │       4 │     3.6 │      3.6 │
+14. │ 2026-10-18 │ chart_1s         │ 315097 │        4.7 │       17.4 │       39.8 │       3908 │           82.4 │  3785 │    154 │    0 │       3 │     3.2 │      3.2 │
+15. │ 2026-10-19 │ chart_1s         │ 100190 │        8.5 │       21.8 │       36.7 │       1429 │           91.4 │  1314 │     90 │    0 │       4 │     3.8 │      3.8 │
+    └────────────┴──────────────────┴────────┴────────────┴────────────┴────────────┴────────────┴────────────────┴───────┴────────┴──────┴─────────┴─────────┴──────────┘
+
+-- run 2026-10-19T16:30:14Z prod clickhouse-0 --readonly 1
+WITH extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') lits SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(toInt64(lits[1]) = 1791244800) from_floor, round(quantileExact(0.5)((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_p50, round(max((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_max, round(avg(result_rows)) res, round(avg(read_rows)) rd, round(avg(ProfileEvents['SelectedParts']),1) parts, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1m%' GROUP BY h, iv HAVING n > 100 ORDER BY GB DESC SETTINGS max_execution_time=120
+-- output:
+Code: 62. DB::Exception: Syntax error: failed at position 56 ('lits'): lits SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(toInt64(lits[1]) = 1791244800. Expected one of: token, OpeningRoundBracket, FILTER, RESPECT NULLS, IGNORE NULLS, OVER, OR, AND, IS NOT DISTINCT FROM, IS NULL, IS NOT NULL, BETWEEN, NOT BETWEEN, LIKE, ILIKE, NOT LIKE, NOT ILIKE, REGEXP, IN, NOT IN, GLOBAL IN, GLOBAL NOT IN, MOD, DIV, alias, AS, Comma, FROM, SELECT. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+-- run 2026-10-19T16:30:21Z prod clickhouse-0 --readonly 1
+WITH extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') AS lits SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(toInt64(lits[1]) = 1791244800) from_floor, round(quantileExact(0.5)((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_p50, round(max((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_max, round(avg(result_rows)) res, round(avg(read_rows)) rd, round(avg(ProfileEvents['SelectedParts']),1) parts, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1m%' GROUP BY h, iv HAVING n > 100 ORDER BY GB DESC SETTINGS max_execution_time=120
+-- output:
+Unable to connect to the server: net/http: TLS handshake timeout
+-- run 2026-10-19T16:31:20Z prod clickhouse-0 --readonly 1
+WITH extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') AS lits SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(toInt64(lits[1]) = 1791244800) from_floor, round(quantileExact(0.5)((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_p50, round(max((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_max, round(avg(result_rows)) res, round(avg(read_rows)) rd, round(avg(ProfileEvents['SelectedParts']),1) parts, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1m%' GROUP BY h, iv HAVING n > 100 ORDER BY GB DESC SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 32. DB::Exception: Received from localhost:9000. DB::Exception: Attempt to read after eof: Cannot parse Int64 from String, because value is too short: while executing 'FUNCTION toInt64(arrayElement(extractAll(__table1.query, 'fromUnixTimestamp\\((\\d+)\\)'_String), 1_UInt8) :: 13) -> toInt64(arrayElement(extractAll(__table1.query, 'fromUnixTimestamp\\((\\d+)\\)'_String), 1_UInt8)) Int64 : 10'. (ATTEMPT_TO_READ_AFTER_EOF)
+(query: WITH extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') AS lits SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(toInt64(lits[1]) = 1791244800) from_floor, round(quantileExact(0.5)((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_p50, round(max((toInt64(lits[2])-toInt64(lits[1]))/86400),2) span_d_max, round(avg(result_rows)) res, round(avg(read_rows)) rd, round(avg(ProfileEvents['SelectedParts']),1) parts, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1m%' GROUP BY h, iv HAVING n > 100 ORDER BY GB DESC SETTINGS max_execution_time=120)
+command terminated with exit code 32
+-- run 2026-10-19T16:31:27Z prod clickhouse-0 --readonly 1
+WITH extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') AS lits, toInt64OrZero(lits[1]) AS lo, toInt64OrZero(lits[2]) AS hi SELECT normalized_query_hash h, extract(query,'INTERVAL (\\d+ \\w+)') iv, count() n, round(sum(read_bytes)/1e9,1) GB, countIf(lo = 1791244800) from_floor, round(quantileExact(0.5)((hi-lo)/86400),2) span_d_p50, round(max((hi-lo)/86400),2) span_d_max, round(avg(result_rows)) res, round(avg(read_rows)) rd, round(avg(ProfileEvents['SelectedParts']),1) parts, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date = '2026-10-18' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%shape=chart_1m%' GROUP BY h, iv HAVING n > 100 ORDER BY GB DESC SETTINGS max_execution_time=120
+-- output:
+    ┌────────────────────h─┬─iv────────┬─────n─┬────GB─┬─from_floor─┬─span_d_p50─┬─span_d_max─┬─res─┬─────rd─┬─parts─┬─mints─┐
+ 1. │  4314881246932619730 │ 1 HOUR    │  3650 │ 222.9 │          0 │      31.98 │         32 │  26 │ 978740 │ 136.1 │  1325 │
+ 2. │ 14198015302267284060 │ 1 HOUR    │  3589 │    91 │       3564 │      12.68 │         13 │  15 │ 365321 │  57.2 │  1319 │
+ 3. │ 16839213028177619289 │ 15 MINUTE │  2419 │  56.7 │       2387 │      12.57 │      12.77 │   6 │ 369543 │  58.1 │   402 │
+ 4. │  1125226038451476187 │ 15 MINUTE │  2487 │  37.1 │          0 │      15.63 │      15.64 │   3 │ 225051 │  36.5 │   406 │
+ 5. │  1125226038451476187 │ 1 MINUTE  │ 10489 │  33.9 │          0 │       0.59 │       1.39 │  42 │  31705 │   4.4 │  4988 │
+ 6. │ 16839213028177619289 │ 5 MINUTE  │   713 │  13.2 │          8 │       5.21 │      12.03 │ 129 │ 139358 │  23.3 │   152 │
+ 7. │  1125226038451476187 │ 30 MINUTE │   154 │  11.7 │          0 │      31.26 │      31.27 │ 206 │ 677194 │  93.7 │    63 │
+ 8. │ 16839213028177619289 │ 1 MINUTE  │  1258 │  11.4 │          0 │       1.04 │       2.78 │ 238 │  49981 │     9 │   243 │
+ 9. │ 11579887936363141861 │ 1 DAY     │   110 │   7.1 │          0 │      31.43 │         32 │   6 │ 651060 │    91 │    46 │
+10. │  1952806147928659920 │ 1 MINUTE  │  1137 │   6.9 │          0 │       1.04 │       1.04 │  18 │  63488 │     8 │  1083 │
+11. │  1125226038451476187 │ 5 MINUTE  │   713 │   6.2 │          0 │       0.01 │       6.94 │  60 │  64750 │  11.8 │   155 │
+12. │ 12504486181703826245 │ 1 DAY     │   108 │   2.9 │         70 │      12.43 │      12.43 │   3 │ 253019 │    40 │    46 │
+13. │  1125226038451476187 │ 3 MINUTE  │   104 │   0.6 │          0 │       0.09 │       0.44 │  44 │  21421 │   5.6 │    26 │
+14. │  1023842104569130757 │           │  1655 │     0 │          0 │          0 │          0 │   1 │     13 │     1 │     1 │
+    └──────────────────────┴───────────┴───────┴───────┴────────────┴────────────┴────────────┴─────┴────────┴───────┴───────┘
+
+-- run 2026-10-19T16:31:43Z prod clickhouse-0 --readonly 1
+SELECT toDate(m) d, count() minutes, max(n) peak_q_per_min, round(quantileExact(0.5)(n)) p50_q_per_min, round(max(conc),2) peak_avg_conc, round(quantileExact(0.99)(conc),2) p99_avg_conc, argMax(m, conc) peak_minute, max(mx_s) peak_per_sec FROM (SELECT toStartOfMinute(event_time) m, count() n, sum(query_duration_ms)/60000 conc, max(c) mx_s FROM (SELECT event_time, query_duration_ms, count() OVER (PARTITION BY event_time) c FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%', tables)) GROUP BY m) GROUP BY d ORDER BY d SETTINGS max_execution_time=120
+-- output:
+   ┌──────────d─┬─minutes─┬─peak_q_per_min─┬─p50_q_per_min─┬─peak_avg_conc─┬─p99_avg_conc─┬─────────peak_minute─┬─peak_per_sec─┐
+1. │ 2026-10-16 │    1440 │           9559 │           290 │         10.94 │          3.7 │ 2026-10-16 20:58:00 │          220 │
+2. │ 2026-10-17 │    1440 │           4017 │            28 │          1.71 │         0.85 │ 2026-10-17 23:22:00 │          143 │
+3. │ 2026-10-18 │    1440 │           7171 │            50 │          5.89 │          1.6 │ 2026-10-18 17:23:00 │          163 │
+4. │ 2026-10-19 │     992 │           2257 │            31 │          3.27 │         0.69 │ 2026-10-19 10:19:00 │          108 │
+   └────────────┴─────────┴────────────────┴───────────────┴───────────────┴──────────────┴─────────────────────┴──────────────┘
+
+-- run 2026-10-19T16:31:51Z prod clickhouse-0 --readonly 1
+SELECT toStartOfMinute(event_time) m, count() n, countIf(normalized_query_hash=12749628551328552072) s2, countIf(normalized_query_hash=1257712733717235287) s1, countIf(log_comment LIKE '%chart_1m%') c1m, uniqExact(extract(query,'mint = \'([^\']+)\'')) mints, uniqExact(initial_address) addrs, round(sum(read_bytes)/1e9,1) GB, quantileExact(0.99)(query_duration_ms) p99 FROM system.query_log WHERE event_date >= '2026-10-17' AND type='QueryFinish' AND query_kind='Select' AND is_initial_query AND arrayExists(t -> t LIKE '%candle%', tables) GROUP BY m ORDER BY n DESC LIMIT 12 SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────m─┬────n─┬───s2─┬───s1─┬─c1m─┬─mints─┬─addrs─┬───GB─┬─p99─┐
+ 1. │ 2026-10-18 17:23:00 │ 7170 │ 5579 │ 1464 │ 106 │   183 │     1 │ 29.2 │ 164 │
+ 2. │ 2026-10-18 17:22:00 │ 6113 │ 3915 │ 2047 │ 117 │   142 │     1 │ 27.5 │ 102 │
+ 3. │ 2026-10-18 17:21:00 │ 4187 │ 2000 │ 2082 │  75 │   115 │     1 │ 18.5 │  78 │
+ 4. │ 2026-10-18 12:59:00 │ 4173 │ 2625 │ 1351 │ 174 │   119 │     1 │ 20.6 │ 114 │
+ 5. │ 2026-10-17 23:22:00 │ 4017 │ 2657 │ 1221 │ 105 │   120 │     1 │ 22.8 │  88 │
+ 6. │ 2026-10-18 17:24:00 │ 3981 │ 3949 │    3 │   8 │   151 │     1 │ 21.3 │ 104 │
+ 7. │ 2026-10-18 11:09:00 │ 3836 │ 2765 │  984 │  65 │   113 │     1 │ 17.8 │  75 │
+ 8. │ 2026-10-18 11:04:00 │ 3780 │ 2544 │ 1131 │  74 │   101 │     1 │ 14.6 │  57 │
+ 9. │ 2026-10-18 12:54:00 │ 3737 │ 2331 │ 1213 │ 165 │   112 │     1 │ 17.9 │ 171 │
+10. │ 2026-10-18 19:58:00 │ 3736 │ 2500 │ 1109 │  96 │   116 │     1 │ 11.8 │  91 │
+11. │ 2026-10-18 12:58:00 │ 3678 │ 2352 │ 1187 │ 112 │   102 │     1 │ 18.3 │  84 │
+12. │ 2026-10-18 11:06:00 │ 3635 │ 2486 │ 1041 │  80 │   101 │     1 │   16 │  65 │
+    └─────────────────────┴──────┴──────┴──────┴─────┴───────┴───────┴──────┴─────┘
+
+-- run 2026-10-19T16:32:06Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT normalized_query_hash h, extract(query,'mint = \'([^\']+)\'') mint, extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') lits, toInt64OrZero(lits[1]) lo, toInt64OrZero(lits[2]) hi, toUInt32(event_time) t, read_bytes FROM system.query_log WHERE event_time >= '2026-10-18 17:00:00' AND event_time < '2026-10-18 18:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (1257712733717235287,12749628551328552072,1125226038451476187,4314881246932619730,14198015302267284060,16839213028177619289)) SELECT h, count() calls, uniqExact(mint) mints, uniqExact(mint, lo, hi) uniq_windows, round(calls/uniq_windows,2) calls_per_window, uniqExact(mint, intDiv(t,10)) mint_10s_slots, round(calls/mint_10s_slots,2) calls_per_mint_10s, uniqExact(mint, intDiv(lo,60), intDiv(hi,60)) uniq_windows_min_rounded, round(sum(read_bytes)/1e9,2) GB, round(quantileExact(0.5)(hi-lo)) span_p50, countIf(hi - t BETWEEN -2 AND 2) to_is_now FROM c GROUP BY h ORDER BY calls DESC SETTINGS max_execution_time=120
+-- output:
+   ┌────────────────────h─┬─calls─┬─mints─┬─uniq_windows─┬─calls_per_window─┬─mint_10s_slots─┬─calls_per_mint_10s─┬─uniq_windows_min_rounded─┬────GB─┬─span_p50─┬─to_is_now─┐
+1. │ 12749628551328552072 │ 34037 │   418 │         2700 │            12.61 │          11060 │               3.08 │                     1535 │ 90.96 │      660 │      3325 │
+2. │  1257712733717235287 │  7626 │   401 │         5691 │             1.34 │           1991 │               3.83 │                      933 │  30.3 │     1500 │      7572 │
+3. │  1125226038451476187 │   958 │   414 │          805 │             1.19 │            825 │               1.16 │                      800 │  5.54 │    61860 │        87 │
+4. │  4314881246932619730 │   325 │   167 │          322 │             1.01 │            267 │               1.22 │                      221 │ 19.05 │  2762170 │       300 │
+5. │ 14198015302267284060 │   322 │   166 │          320 │             1.01 │            265 │               1.22 │                      219 │   7.3 │  1098822 │       300 │
+6. │ 16839213028177619289 │    75 │    38 │           75 │                1 │             67 │               1.12 │                       70 │  1.33 │    90050 │        73 │
+   └──────────────────────┴───────┴───────┴──────────────┴──────────────────┴────────────────┴────────────────────┴──────────────────────────┴───────┴──────────┴───────────┘
+
+-- run 2026-10-19T16:32:18Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT normalized_query_hash h, extract(query,'mint = \'([^\']+)\'') mint, extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') lits, toInt64OrZero(lits[1]) lo, toInt64OrZero(lits[2]) hi, toInt64(toUInt32(event_time)) t FROM system.query_log WHERE event_time >= '2026-10-18 17:00:00' AND event_time < '2026-10-18 18:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (1257712733717235287,12749628551328552072)), g AS (SELECT h, mint, lo, hi, arraySort(groupArray(t)) ts, arrayDifference(ts) d FROM c GROUP BY h, mint, lo, hi) SELECT h, sum(length(ts)) calls, sum(length(ts)-1) repeats, sum(arrayCount(x -> x = 0, d) - 1 + 1) - count() same_second, sum(arrayCount(x -> x >= 1 AND x <= 2, d)) gap_1_2s, sum(arrayCount(x -> x > 2 AND x <= 10, d)) gap_2_10s, sum(arrayCount(x -> x > 10 AND x <= 60, d)) gap_10_60s, sum(arrayCount(x -> x > 60, d)) gap_gt60, round(quantileExact(0.5)(hi - lo)) span_p50, round(max(ts[-1]-ts[1])) longest_poll_s FROM g GROUP BY h SETTINGS max_execution_time=120
+-- output:
+   ┌────────────────────h─┬─calls─┬─repeats─┬─same_second─┬─gap_1_2s─┬─gap_2_10s─┬─gap_10_60s─┬─gap_gt60─┬─span_p50─┬─longest_poll_s─┐
+1. │  1257712733717235287 │  7626 │    1935 │        1727 │      207 │         0 │          1 │        0 │     1500 │             58 │
+2. │ 12749628551328552072 │ 34037 │   31337 │         173 │    24493 │      5287 │       1383 │        1 │      649 │           2316 │
+   └──────────────────────┴───────┴─────────┴─────────────┴──────────┴───────────┴────────────┴──────────┴──────────┴────────────────┘
+
+-- run 2026-10-19T16:32:30Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT extract(query,'mint = \'([^\']+)\'') mint, extractAll(query,'fromUnixTimestamp\\((\\d+)\\)') lits, toInt64OrZero(lits[1]) lo, toInt64OrZero(lits[2]) hi, toInt64(toUInt32(event_time)) t, read_bytes FROM system.query_log WHERE event_date IN ('2026-10-16','2026-10-18','2026-10-19') AND type='QueryFinish' AND is_initial_query AND normalized_query_hash = 12749628551328552072), g AS (SELECT toDate(toDateTime(min(t))) d, mint, lo, hi, count() n, max(t)-min(t) dur, max(t) - hi after_hi, sum(read_bytes) b FROM c GROUP BY mint, lo, hi) SELECT d, countIf(n>1) repeated_windows, sumIf(n, n>1) calls_on_repeated, round(sumIf(b,n>1)/1e12,3) TB_repeated, round(sumIf(b,n=1)/1e12,3) TB_oneoff, round(quantileExactIf(0.5)(n, n>1)) reads_p50, quantileExactIf(0.9)(n, n>1) reads_p90, max(n) reads_max, quantileExactIf(0.5)(dur, n>1) dur_p50, quantileExactIf(0.9)(dur, n>1) dur_p90, max(dur) dur_max, quantileExactIf(0.5)(after_hi, n>1) after_hi_p50, quantileExactIf(0.9)(after_hi, n>1) after_hi_p90 FROM g GROUP BY d ORDER BY d SETTINGS max_execution_time=120
+-- output:
+   ┌──────────d─┬─repeated_windows─┬─calls_on_repeated─┬─TB_repeated─┬─TB_oneoff─┬─reads_p50─┬─reads_p90─┬─reads_max─┬─dur_p50─┬─dur_p90─┬─dur_max─┬─after_hi_p50─┬─after_hi_p90─┐
+1. │ 2026-10-16 │             9089 │            294508 │       0.716 │     0.364 │        26 │        61 │       179 │      35 │      85 │   13509 │           14 │           54 │
+2. │ 2026-10-18 │             6900 │            217393 │       0.516 │     0.063 │        26 │        51 │       232 │      33 │      65 │    3689 │           17 │           45 │
+3. │ 2026-10-19 │             2593 │             51368 │       0.128 │     0.042 │         6 │        49 │       189 │       6 │      62 │   30988 │            0 │           44 │
+   └────────────┴──────────────────┴───────────────────┴─────────────┴───────────┴───────────┴───────────┴───────────┴─────────┴─────────┴─────────┴──────────────┴──────────────┘
+
+-- run 2026-10-19T16:32:43Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(query,'INSERT INTO\\s+`?([a-z_]+\\.?`?[a-z_0-9]+)') target, any(extract(log_comment,'shape=([a-z0-9_]+)')) shape, countIf(type='QueryFinish') ok, countIf(type!='QueryFinish') failed, groupUniqArrayIf(exception_code, type!='QueryFinish') codes, sum(written_rows) rows, round(sum(written_bytes)/1e9,1) GB, quantileExactIf(0.5)(query_duration_ms, type='QueryFinish') p50, quantileExactIf(0.99)(query_duration_ms, type='QueryFinish') p99, max(query_duration_ms) mx, uniqExact(initial_address) addrs FROM system.query_log WHERE event_date >= '2026-10-16' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND query_kind='Insert' AND is_initial_query AND (arrayExists(t -> t LIKE '%candle%', tables) OR has(tables,'pulse.trades')) GROUP BY d, target ORDER BY target, d SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─target───────────────────────────┬─shape───────────┬────ok─┬─failed─┬─codes─┬──────rows─┬───GB─┬───p50─┬───p99─┬────mx─┬─addrs─┐
+ 1. │ 2026-10-16 │ ops.ch_scoreboard_daily          │                 │     2 │      0 │ []    │         4 │    0 │  8118 │  8118 │  8118 │     1 │
+ 2. │ 2026-10-17 │ ops.ch_scoreboard_daily          │                 │     2 │      0 │ []    │         4 │    0 │  7115 │  7115 │  7115 │     1 │
+ 3. │ 2026-10-18 │ ops.ch_scoreboard_daily          │                 │     2 │      0 │ []    │         4 │    0 │  7915 │  7915 │  7915 │     1 │
+ 4. │ 2026-10-19 │ ops.ch_scoreboard_daily          │                 │     2 │      0 │ []    │         4 │    0 │  7959 │  7959 │  7959 │     1 │
+ 5. │ 2026-10-16 │ pulse.candle_day_trust           │ candle_trust    │    17 │      0 │ []    │        17 │    0 │     2 │    24 │    24 │     6 │
+ 6. │ 2026-10-17 │ pulse.candle_day_trust           │ candle_trust    │    14 │      0 │ []    │        14 │    0 │     1 │     3 │     3 │     2 │
+ 7. │ 2026-10-18 │ pulse.candle_day_trust           │ candle_trust    │    13 │      0 │ []    │        13 │    0 │     1 │     2 │     2 │     3 │
+ 8. │ 2026-10-19 │ pulse.candle_day_trust           │ candle_trust    │    10 │      0 │ []    │        10 │    0 │     1 │     2 │     2 │     2 │
+ 9. │ 2026-10-16 │ pulse.candle_repair_owner        │ candle_repair   │     6 │      0 │ []    │         6 │    0 │     6 │    45 │    45 │     6 │
+10. │ 2026-10-17 │ pulse.candle_repair_owner        │ candle_repair   │     1 │      0 │ []    │         1 │    0 │     2 │     2 │     2 │     1 │
+11. │ 2026-10-18 │ pulse.candle_repair_owner        │ candle_repair   │     2 │      0 │ []    │         2 │    0 │    23 │    23 │    23 │     2 │
+12. │ 2026-10-19 │ pulse.candle_repair_owner        │ candle_repair   │     1 │      0 │ []    │         1 │    0 │     1 │     1 │     1 │     1 │
+13. │ 2026-10-16 │ pulse.candle_repair_queue        │ candle_repair   │    29 │      0 │ []    │      1783 │    0 │     2 │     3 │     3 │     2 │
+14. │ 2026-10-17 │ pulse.candle_repair_queue        │ candle_repair   │    29 │      0 │ []    │      1591 │    0 │     1 │     4 │     4 │     2 │
+15. │ 2026-10-18 │ pulse.candle_repair_queue        │ candle_repair   │    26 │      0 │ []    │      1554 │    0 │     2 │     2 │     2 │     1 │
+16. │ 2026-10-19 │ pulse.candle_repair_queue        │ candle_repair   │    28 │      0 │ []    │      1598 │    0 │     2 │   134 │   134 │     1 │
+17. │ 2026-10-16 │ pulse.candles_1m_backfill_ledger │ candle_backfill │    20 │      0 │ []    │        20 │    0 │     1 │     5 │     5 │     4 │
+18. │ 2026-10-17 │ pulse.candles_1m_backfill_ledger │ candle_backfill │    14 │      0 │ []    │        14 │    0 │     2 │     3 │     3 │     2 │
+19. │ 2026-10-18 │ pulse.candles_1m_backfill_ledger │ candle_backfill │    17 │      0 │ []    │        17 │    0 │     2 │     7 │     7 │     3 │
+20. │ 2026-10-19 │ pulse.candles_1m_backfill_ledger │ candle_backfill │    14 │      0 │ []    │        14 │    0 │     1 │     4 │     4 │     2 │
+21. │ 2026-10-16 │ pulse.candles_1m_backfill_null   │ candle_backfill │     7 │      0 │ []    │ 147586218 │ 35.7 │ 53630 │ 64018 │ 64018 │     4 │
+22. │ 2026-10-17 │ pulse.candles_1m_backfill_null   │ candle_backfill │     5 │      0 │ []    │ 102358898 │ 24.8 │ 52235 │ 58627 │ 58627 │     2 │
+23. │ 2026-10-18 │ pulse.candles_1m_backfill_null   │ candle_backfill │     6 │      0 │ []    │ 126711784 │ 30.6 │ 53742 │ 56409 │ 56409 │     3 │
+24. │ 2026-10-19 │ pulse.candles_1m_backfill_null   │ candle_backfill │     5 │      0 │ []    │ 105167585 │ 25.4 │ 52092 │ 52895 │ 52895 │     2 │
+25. │ 2026-10-16 │ pulse.candles_1s                 │ candle_repair   │    15 │      0 │ []    │   2549184 │  0.5 │ 20555 │ 26746 │ 26746 │     1 │
+26. │ 2026-10-17 │ pulse.candles_1s                 │ candle_repair   │    15 │      0 │ []    │   2318432 │  0.4 │ 23776 │ 26799 │ 26799 │     2 │
+27. │ 2026-10-18 │ pulse.candles_1s                 │ candle_repair   │    15 │      0 │ []    │   2756143 │  0.5 │ 22745 │ 36816 │ 36816 │     1 │
+28. │ 2026-10-19 │ pulse.candles_1s                 │ candle_repair   │    16 │      0 │ []    │   2822361 │  0.5 │ 21076 │ 28707 │ 28707 │     1 │
+29. │ 2026-10-16 │ pulse.candles_q_1s               │ candle_repair   │    15 │      0 │ []    │    420497 │  0.1 │ 31023 │ 49123 │ 49123 │     1 │
+30. │ 2026-10-17 │ pulse.candles_q_1s               │ candle_repair   │    15 │      0 │ []    │    500207 │  0.1 │ 28475 │ 30690 │ 30690 │     2 │
+31. │ 2026-10-18 │ pulse.candles_q_1s               │ candle_repair   │    15 │      0 │ []    │    478910 │  0.1 │ 32311 │ 39540 │ 39540 │     1 │
+32. │ 2026-10-19 │ pulse.candles_q_1s               │ candle_repair   │    16 │      0 │ []    │    513269 │  0.1 │ 25964 │ 30437 │ 30437 │     1 │
+33. │ 2026-10-16 │ pulse.candles_usd_1s             │ candle_repair   │    15 │      0 │ []    │   2548229 │  0.4 │ 24695 │ 37984 │ 37984 │     1 │
+34. │ 2026-10-17 │ pulse.candles_usd_1s             │ candle_repair   │    15 │      0 │ []    │   2317645 │  0.3 │ 22967 │ 31723 │ 31723 │     2 │
+35. │ 2026-10-18 │ pulse.candles_usd_1s             │ candle_repair   │    15 │      0 │ []    │   2755243 │  0.4 │ 24574 │ 31405 │ 31405 │     1 │
+36. │ 2026-10-19 │ pulse.candles_usd_1s             │ candle_repair   │    16 │      0 │ []    │   2821498 │  0.4 │ 22863 │ 27884 │ 27884 │     1 │
+37. │ 2026-10-19 │ pulse.pool_candles_days          │ candle_backfill │     2 │      0 │ []    │         2 │    0 │    13 │    13 │    13 │     1 │
+38. │ 2026-10-19 │ pulse.trades_marks               │                 │     7 │      0 │ []    │ 123224727 │   33 │ 32155 │ 34289 │ 34289 │     1 │
+39. │ 2026-10-16 │ trades                           │ trades_insert   │ 20217 │     15 │ [241] │  68790104 │ 17.6 │   531 │  1212 │ 19088 │     6 │
+40. │ 2026-10-17 │ trades                           │ trades_insert   │ 19396 │      0 │ []    │  65741153 │ 16.6 │   525 │   810 │  3384 │     2 │
+41. │ 2026-10-18 │ trades                           │ trades_insert   │ 19035 │      0 │ []    │  65708752 │ 16.8 │   528 │   900 │  6526 │     3 │
+42. │ 2026-10-19 │ trades                           │ trades_insert   │ 13479 │      0 │ []    │  51504981 │ 13.3 │   563 │   914 │  4654 │     2 │
+    └────────────┴──────────────────────────────────┴─────────────────┴───────┴────────┴───────┴───────────┴──────┴───────┴───────┴───────┴───────┘
+
+-- run 2026-10-19T16:32:56Z prod clickhouse-0 --readonly 1
+WITH m AS (SELECT toStartOfMinute(event_time) mi, count() n, sum(written_rows) r FROM system.query_log WHERE event_date >= '2026-10-17' AND event_time >= now() - INTERVAL 48 HOUR AND type='QueryFinish' AND query_kind='Insert' AND is_initial_query AND has(tables,'pulse.trades') AND log_comment LIKE '%trades_insert%' GROUP BY mi), allm AS (SELECT toStartOfMinute(now() - INTERVAL 48 HOUR) + INTERVAL number MINUTE mi FROM numbers(2879)) SELECT allm.mi, m.n FROM allm LEFT JOIN m USING mi WHERE m.n = 0 OR m.n IS NULL OR m.n < 3 ORDER BY allm.mi SETTINGS max_execution_time=120, join_use_nulls=1
+-- output:
+    ┌──────────────────mi─┬────n─┐
+ 1. │ 2026-10-17 16:32:00 │ ᴺᵁᴸᴸ │
+ 2. │ 2026-10-18 17:12:00 │ ᴺᵁᴸᴸ │
+ 3. │ 2026-10-18 17:13:00 │ ᴺᵁᴸᴸ │
+ 4. │ 2026-10-18 17:14:00 │ ᴺᵁᴸᴸ │
+ 5. │ 2026-10-18 17:15:00 │ ᴺᵁᴸᴸ │
+ 6. │ 2026-10-18 17:16:00 │ ᴺᵁᴸᴸ │
+ 7. │ 2026-10-18 17:17:00 │ ᴺᵁᴸᴸ │
+ 8. │ 2026-10-18 17:18:00 │ ᴺᵁᴸᴸ │
+ 9. │ 2026-10-18 17:19:00 │ ᴺᵁᴸᴸ │
+10. │ 2026-10-18 17:20:00 │ ᴺᵁᴸᴸ │
+    └─────────────────────┴──────┘
+
+-- run 2026-10-19T16:33:05Z prod clickhouse-0 --readonly 1
+SELECT toStartOfMinute(event_time) mi, countIf(query_kind='Insert' AND has(tables,'pulse.trades')) ins, sumIf(written_rows, query_kind='Insert' AND has(tables,'pulse.trades')) ins_rows, maxIf(query_duration_ms, query_kind='Insert' AND has(tables,'pulse.trades')) ins_max_ms, countIf(query_kind='Select') sel, countIf(type!='QueryFinish') exc, groupUniqArray(toString(initial_address)) addrs, groupUniqArrayIf(exception_code, exception_code!=0) codes FROM system.query_log WHERE event_date='2026-10-18' AND event_time >= '2026-10-18 17:05:00' AND event_time < '2026-10-18 17:30:00' AND type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND is_initial_query AND user='trenchers' GROUP BY mi ORDER BY mi SETTINGS max_execution_time=120
+-- output:
+    ┌──────────────────mi─┬─ins─┬─ins_rows─┬─ins_max_ms─┬──sel─┬─exc─┬─addrs───────────────────────────────────────────────────────────────────────────────────┬─codes─────┐
+ 1. │ 2026-10-18 17:05:00 │  14 │    52777 │        550 │  777 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+ 2. │ 2026-10-18 17:06:00 │  13 │    51141 │        650 │ 1317 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+ 3. │ 2026-10-18 17:07:00 │  14 │    52565 │        823 │ 1120 │   1 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [62]      │
+ 4. │ 2026-10-18 17:08:00 │  14 │    57930 │        597 │ 1048 │   1 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [159]     │
+ 5. │ 2026-10-18 17:09:00 │  13 │    51100 │        666 │ 1630 │   4 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [159,394] │
+ 6. │ 2026-10-18 17:10:00 │  13 │    53630 │        709 │ 2177 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+ 7. │ 2026-10-18 17:11:00 │   8 │    27575 │        577 │ 1244 │   0 │ ['::ffff:10.224.0.112','::ffff:10.224.1.23']                                            │ []        │
+ 8. │ 2026-10-18 17:12:00 │   0 │        0 │          0 │ 1055 │   1 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [62]      │
+ 9. │ 2026-10-18 17:13:00 │   0 │        0 │          0 │ 2068 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+10. │ 2026-10-18 17:14:00 │   0 │        0 │          0 │  948 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+11. │ 2026-10-18 17:15:00 │   0 │        0 │          0 │  857 │   0 │ ['::ffff:10.224.0.112']                                                                 │ []        │
+12. │ 2026-10-18 17:16:00 │   0 │        0 │          0 │ 1268 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+13. │ 2026-10-18 17:17:00 │   0 │        0 │          0 │  322 │   1 │ ['::ffff:10.224.0.112']                                                                 │ [62]      │
+14. │ 2026-10-18 17:18:00 │   0 │        0 │          0 │  371 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112']                                           │ []        │
+15. │ 2026-10-18 17:19:00 │   0 │        0 │          0 │  375 │   0 │ ['::ffff:10.224.0.112']                                                                 │ []        │
+16. │ 2026-10-18 17:20:00 │   0 │        0 │          0 │  817 │   0 │ ['::ffff:10.224.1.20','::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23'] │ []        │
+17. │ 2026-10-18 17:21:00 │  13 │    52927 │        714 │ 5951 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+18. │ 2026-10-18 17:22:00 │  22 │   172018 │        941 │ 7489 │   3 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [159,62]  │
+19. │ 2026-10-18 17:23:00 │  24 │   226629 │       1187 │ 8670 │   3 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [158,159] │
+20. │ 2026-10-18 17:24:00 │  14 │    45945 │        671 │ 5281 │   1 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [159]     │
+21. │ 2026-10-18 17:25:00 │  12 │    44752 │        665 │ 3360 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+22. │ 2026-10-18 17:26:00 │  16 │    56252 │        592 │ 1902 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+23. │ 2026-10-18 17:27:00 │  13 │    49002 │        572 │ 2142 │   1 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ [62]      │
+24. │ 2026-10-18 17:28:00 │  12 │    47794 │        604 │ 2174 │   0 │ ['::ffff:10.224.0.112','::ffff:10.224.1.23']                                            │ []        │
+25. │ 2026-10-18 17:29:00 │  13 │    47223 │        569 │ 2047 │   0 │ ['::ffff:10.224.0.170','::ffff:10.224.0.112','::ffff:10.224.1.23']                      │ []        │
+    └─────────────────────┴─────┴──────────┴────────────┴──────┴─────┴─────────────────────────────────────────────────────────────────────────────────────────┴───────────┘
+
+-- run 2026-10-19T16:33:13Z prod clickhouse-0 --readonly 1
+SELECT toString(initial_address) addr, min(event_time) first, max(event_time) last, count() ins FROM system.query_log WHERE event_date >= '2026-10-16' AND type='QueryFinish' AND query_kind='Insert' AND is_initial_query AND has(tables,'pulse.trades') AND log_comment LIKE '%trades_insert%' GROUP BY addr ORDER BY first SETTINGS max_execution_time=120
+-- output:
+   ┌─addr────────────────┬───────────────first─┬────────────────last─┬───ins─┐
+1. │ ::ffff:10.224.0.11  │ 2026-10-16 00:00:02 │ 2026-10-16 19:00:39 │  9430 │
+2. │ ::ffff:10.224.0.122 │ 2026-10-16 11:44:34 │ 2026-10-16 16:27:34 │  3942 │
+3. │ ::ffff:10.224.0.105 │ 2026-10-16 16:27:50 │ 2026-10-16 18:54:07 │  1905 │
+4. │ ::ffff:10.224.0.104 │ 2026-10-16 19:01:10 │ 2026-10-18 13:02:57 │ 24379 │
+5. │ ::ffff:10.224.0.106 │ 2026-10-16 20:57:55 │ 2026-10-18 15:02:18 │  1715 │
+6. │ ::ffff:10.224.0.115 │ 2026-10-16 21:08:23 │ 2026-10-17 09:05:22 │ 10352 │
+7. │ ::ffff:10.224.0.112 │ 2026-10-18 15:02:34 │ 2026-10-19 10:18:53 │ 15280 │
+8. │ ::ffff:10.224.0.100 │ 2026-10-19 10:19:13 │ 2026-10-19 16:33:07 │  5131 │
+   └─────────────────────┴─────────────────────┴─────────────────────┴───────┘
+
+-- run 2026-10-19T16:33:24Z prod clickhouse-0 --readonly 1
+SELECT table, count() parts, uniqExact(partition) partitions, max(pc) max_parts_per_partition, argMax(partition, pc) worst_partition, round(avg(pc),1) avg_parts_per_partition, sum(rows_) rows, countIf(partition >= toString(toYYYYMMDD(today()-1))) recent_partitions, maxIf(pc, partition = toString(toYYYYMMDD(today()))) today_parts, maxIf(pc, partition = toString(toYYYYMMDD(today()-1))) yday_parts FROM (SELECT table, partition, count() pc, sum(rows) rows_ FROM system.parts WHERE database='pulse' AND active AND (table LIKE 'candles%' OR table='trades' OR table LIKE 'candle_%') GROUP BY table, partition) GROUP BY table ORDER BY parts DESC SETTINGS max_execution_time=120
+-- output:
+    ┌─table──────────────────────┬─parts─┬─partitions─┬─max_parts_per_partition─┬─worst_partition─┬─avg_parts_per_partition─┬───────rows─┬─recent_partitions─┬─today_parts─┬─yday_parts─┐
+ 1. │ trades                     │   515 │        515 │                     107 │ 20260810        │                     2.8 │ 2144302413 │                 2 │           7 │         16 │
+ 2. │ candles_1m                 │   366 │        366 │                      10 │ 20261019        │                       2 │   99428402 │                 2 │          10 │          4 │
+ 3. │ candles_1s                 │    32 │         32 │                      12 │ 20261006        │                       7 │  263809147 │                 2 │          10 │          7 │
+ 4. │ candles_q_1s               │    16 │         16 │                      10 │ 20261019        │                     5.4 │   14306004 │                 2 │          10 │          2 │
+ 5. │ candles_usd_1s             │    16 │         16 │                      14 │ 20261013        │                     8.2 │  126409564 │                 2 │          10 │          9 │
+ 6. │ candles_q_1m               │    16 │         16 │                       7 │ 20261019        │                       4 │    3636058 │                 2 │           7 │          3 │
+ 7. │ candles_usd_1m             │    16 │         16 │                       9 │ 20261007        │                     5.2 │   19578142 │                 2 │           7 │          3 │
+ 8. │ candle_day_trust           │     1 │          1 │                       2 │ tuple()         │                       2 │        367 │                 1 │           0 │          0 │
+ 9. │ candle_repair_queue        │     1 │          1 │                       3 │ tuple()         │                       3 │      32140 │                 1 │           0 │          0 │
+10. │ candle_repair_owner        │     1 │          1 │                       1 │ tuple()         │                       1 │          1 │                 1 │           0 │          0 │
+11. │ candles_1m_backfill_ledger │     1 │          1 │                       4 │ tuple()         │                       4 │        386 │                 1 │           0 │          0 │
+    └────────────────────────────┴───────┴────────────┴─────────────────────────┴─────────────────┴─────────────────────────┴────────────┴───────────────────┴─────────────┴────────────┘
+
+-- run 2026-10-19T16:33:37Z prod clickhouse-0 --readonly 1
+SELECT event_date d, table, event_type, merge_reason, count() n, countIf(error != 0) errs, groupUniqArrayIf(error, error!=0) codes, round(sum(size_in_bytes)/1e9,1) GB, round(quantileExact(0.99)(duration_ms)/1e3,1) p99_s, uniqExact(partition_id) parts_ids, countIf(partition_id < toString(toYYYYMMDD(event_date - 1))) old_partition FROM system.part_log WHERE event_date >= '2026-10-16' AND database='pulse' AND (table LIKE 'candles%' OR table='trades') GROUP BY d, table, event_type, merge_reason HAVING n > 0 ORDER BY table, event_type, d SETTINGS max_execution_time=120
+-- output:
+     ┌──────────d─┬─table──────────────────────┬─event_type─┬─merge_reason───┬─────n─┬─errs─┬─codes─┬────GB─┬─p99_s─┬─parts_ids─┬─old_partition─┐
+  1. │ 2026-10-16 │ candles_1m                 │ NewPart    │ NotAMerge      │ 20563 │    0 │ []    │   1.1 │     0 │         8 │           222 │
+  2. │ 2026-10-17 │ candles_1m                 │ NewPart    │ NotAMerge      │ 19613 │    0 │ []    │   0.9 │     0 │         5 │           150 │
+  3. │ 2026-10-18 │ candles_1m                 │ NewPart    │ NotAMerge      │ 19485 │    0 │ []    │     1 │     0 │         5 │           182 │
+  4. │ 2026-10-19 │ candles_1m                 │ NewPart    │ NotAMerge      │ 13949 │    0 │ []    │   0.8 │     0 │         6 │           150 │
+  5. │ 2026-10-16 │ candles_1m                 │ MergeParts │ RegularMerge   │  4588 │   13 │ [241] │   5.7 │   0.2 │         8 │            26 │
+  6. │ 2026-10-16 │ candles_1m                 │ MergeParts │ TTLDeleteMerge │     1 │    0 │ []    │     0 │     0 │         1 │             1 │
+  7. │ 2026-10-17 │ candles_1m                 │ MergeParts │ RegularMerge   │  4441 │    0 │ []    │   5.6 │   0.1 │         5 │            20 │
+  8. │ 2026-10-17 │ candles_1m                 │ MergeParts │ TTLDeleteMerge │     1 │    0 │ []    │     0 │     0 │         1 │             1 │
+  9. │ 2026-10-18 │ candles_1m                 │ MergeParts │ TTLDeleteMerge │     1 │    0 │ []    │     0 │     0 │         1 │             1 │
+ 10. │ 2026-10-18 │ candles_1m                 │ MergeParts │ RegularMerge   │  4596 │    0 │ []    │     6 │   0.1 │         5 │            22 │
+ 11. │ 2026-10-19 │ candles_1m                 │ MergeParts │ RegularMerge   │  3040 │    0 │ []    │   3.8 │   0.1 │         5 │            18 │
+ 12. │ 2026-10-16 │ candles_1m                 │ RemovePart │ NotAMerge      │ 35700 │    0 │ []    │ 113.1 │     0 │       366 │         10667 │
+ 13. │ 2026-10-17 │ candles_1m                 │ RemovePart │ NotAMerge      │ 34646 │    0 │ []    │ 114.4 │     0 │       366 │         10608 │
+ 14. │ 2026-10-18 │ candles_1m                 │ RemovePart │ NotAMerge      │ 34741 │    0 │ []    │ 116.2 │     0 │       366 │         10667 │
+ 15. │ 2026-10-19 │ candles_1m                 │ RemovePart │ NotAMerge      │ 28373 │    0 │ []    │ 122.3 │     0 │       366 │         11363 │
+ 16. │ 2026-10-16 │ candles_1m                 │ MutatePart │ NotAMerge      │ 10589 │    0 │ []    │ 106.5 │   0.1 │       366 │         10415 │
+ 17. │ 2026-10-17 │ candles_1m                 │ MutatePart │ NotAMerge      │ 10591 │    0 │ []    │   108 │   0.1 │       366 │         10435 │
+ 18. │ 2026-10-18 │ candles_1m                 │ MutatePart │ NotAMerge      │ 10657 │    0 │ []    │ 109.4 │   0.1 │       366 │         10458 │
+ 19. │ 2026-10-19 │ candles_1m                 │ MutatePart │ NotAMerge      │ 11415 │    0 │ []    │ 117.8 │   0.1 │       366 │         11219 │
+ 20. │ 2026-10-16 │ candles_1m_backfill_ledger │ NewPart    │ NotAMerge      │    20 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 21. │ 2026-10-17 │ candles_1m_backfill_ledger │ NewPart    │ NotAMerge      │    14 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 22. │ 2026-10-18 │ candles_1m_backfill_ledger │ NewPart    │ NotAMerge      │    17 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 23. │ 2026-10-19 │ candles_1m_backfill_ledger │ NewPart    │ NotAMerge      │    14 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 24. │ 2026-10-16 │ candles_1m_backfill_ledger │ MergeParts │ RegularMerge   │     6 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 25. │ 2026-10-17 │ candles_1m_backfill_ledger │ MergeParts │ RegularMerge   │     4 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 26. │ 2026-10-18 │ candles_1m_backfill_ledger │ MergeParts │ RegularMerge   │     5 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 27. │ 2026-10-19 │ candles_1m_backfill_ledger │ MergeParts │ RegularMerge   │     3 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 28. │ 2026-10-16 │ candles_1m_backfill_ledger │ RemovePart │ NotAMerge      │    26 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 29. │ 2026-10-17 │ candles_1m_backfill_ledger │ RemovePart │ NotAMerge      │    18 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 30. │ 2026-10-18 │ candles_1m_backfill_ledger │ RemovePart │ NotAMerge      │    22 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 31. │ 2026-10-19 │ candles_1m_backfill_ledger │ RemovePart │ NotAMerge      │    14 │    0 │ []    │     0 │     0 │         1 │             0 │
+ 32. │ 2026-10-16 │ candles_1s                 │ NewPart    │ NotAMerge      │ 20365 │    0 │ []    │   0.8 │     0 │         7 │            25 │
+ 33. │ 2026-10-17 │ candles_1s                 │ NewPart    │ NotAMerge      │ 19477 │    0 │ []    │   0.8 │     0 │         4 │            14 │
+ 34. │ 2026-10-18 │ candles_1s                 │ NewPart    │ NotAMerge      │ 19316 │    0 │ []    │   0.8 │     0 │         4 │            13 │
+ 35. │ 2026-10-19 │ candles_1s                 │ NewPart    │ NotAMerge      │ 13810 │    0 │ []    │   0.6 │     0 │         5 │            11 │
+ 36. │ 2026-10-16 │ candles_1s                 │ MergeParts │ TTLDeleteMerge │    11 │    0 │ []    │     0 │   0.1 │         3 │            11 │
+ 37. │ 2026-10-16 │ candles_1s                 │ MergeParts │ RegularMerge   │  4401 │   15 │ [241] │   6.1 │   0.2 │         7 │             5 │
+ 38. │ 2026-10-17 │ candles_1s                 │ MergeParts │ TTLDeleteMerge │    10 │    0 │ []    │     0 │   0.1 │         3 │            10 │
+ 39. │ 2026-10-17 │ candles_1s                 │ MergeParts │ RegularMerge   │  4075 │    0 │ []    │   5.9 │   0.2 │         3 │             1 │
+ 40. │ 2026-10-18 │ candles_1s                 │ MergeParts │ RegularMerge   │  4048 │    0 │ []    │   5.3 │   0.2 │         3 │             1 │
+ 41. │ 2026-10-18 │ candles_1s                 │ MergeParts │ TTLDeleteMerge │     8 │    0 │ []    │     0 │   0.1 │         3 │             8 │
+ 42. │ 2026-10-19 │ candles_1s                 │ MergeParts │ TTLDeleteMerge │     6 │    0 │ []    │     0 │   0.2 │         3 │             6 │
+ 43. │ 2026-10-19 │ candles_1s                 │ MergeParts │ RegularMerge   │  2877 │    0 │ []    │   4.1 │   0.3 │         4 │             2 │
+ 44. │ 2026-10-16 │ candles_1s                 │ RemovePart │ NotAMerge      │ 28039 │    0 │ []    │ 278.7 │     0 │        33 │          3171 │
+ 45. │ 2026-10-17 │ candles_1s                 │ RemovePart │ NotAMerge      │ 26964 │    0 │ []    │ 279.4 │     0 │        33 │          3191 │
+ 46. │ 2026-10-18 │ candles_1s                 │ RemovePart │ NotAMerge      │ 26733 │    0 │ []    │ 280.3 │     0 │        33 │          3164 │
+ 47. │ 2026-10-19 │ candles_1s                 │ RemovePart │ NotAMerge      │ 20296 │    0 │ []    │ 299.6 │     0 │        33 │          3365 │
+ 48. │ 2026-10-16 │ candles_1s                 │ MutatePart │ NotAMerge      │  3318 │    0 │ []    │ 271.4 │   0.1 │        32 │          3124 │
+ 49. │ 2026-10-17 │ candles_1s                 │ MutatePart │ NotAMerge      │  3399 │    0 │ []    │ 272.9 │   0.1 │        33 │          3160 │
+ 50. │ 2026-10-18 │ candles_1s                 │ MutatePart │ NotAMerge      │  3374 │    0 │ []    │ 274.7 │   0.1 │        32 │          3138 │
+ 51. │ 2026-10-19 │ candles_1s                 │ MutatePart │ NotAMerge      │  3594 │    0 │ []    │ 294.7 │   0.1 │        32 │          3333 │
+ 52. │ 2026-10-16 │ candles_q_1m               │ NewPart    │ NotAMerge      │ 20288 │    0 │ []    │   0.1 │     0 │         2 │             0 │
+ 53. │ 2026-10-17 │ candles_q_1m               │ NewPart    │ NotAMerge      │ 19423 │    0 │ []    │   0.1 │     0 │         2 │             0 │
+ 54. │ 2026-10-18 │ candles_q_1m               │ NewPart    │ NotAMerge      │ 19130 │    0 │ []    │   0.1 │     0 │         3 │             1 │
+ 55. │ 2026-10-19 │ candles_q_1m               │ NewPart    │ NotAMerge      │ 13715 │    0 │ []    │   0.1 │     0 │         3 │             2 │
+ 56. │ 2026-10-16 │ candles_q_1m               │ MergeParts │ RegularMerge   │ 13342 │  115 │ [241] │  17.6 │   0.1 │         2 │             0 │
+ 57. │ 2026-10-17 │ candles_q_1m               │ MergeParts │ RegularMerge   │ 12700 │    0 │ []    │  16.3 │   0.1 │         2 │             0 │
+ 58. │ 2026-10-18 │ candles_q_1m               │ MergeParts │ RegularMerge   │ 12703 │    0 │ []    │  16.4 │   0.1 │         3 │             1 │
+ 59. │ 2026-10-19 │ candles_q_1m               │ MergeParts │ RegularMerge   │  8343 │    0 │ []    │  10.7 │   0.1 │         3 │             2 │
+ 60. │ 2026-10-16 │ candles_q_1m               │ RemovePart │ NotAMerge      │ 34246 │    0 │ []    │  21.2 │     0 │        13 │           600 │
+ 61. │ 2026-10-17 │ candles_q_1m               │ RemovePart │ NotAMerge      │ 32854 │    0 │ []    │    20 │     0 │        14 │           645 │
+ 62. │ 2026-10-18 │ candles_q_1m               │ RemovePart │ NotAMerge      │ 32722 │    0 │ []    │  20.7 │     0 │        15 │           722 │
+ 63. │ 2026-10-19 │ candles_q_1m               │ RemovePart │ NotAMerge      │ 23142 │    0 │ []    │  15.7 │     0 │        16 │           868 │
+ 64. │ 2026-10-16 │ candles_q_1m               │ MutatePart │ NotAMerge      │   771 │    0 │ []    │   3.5 │   0.1 │        13 │           600 │
+ 65. │ 2026-10-17 │ candles_q_1m               │ MutatePart │ NotAMerge      │   819 │    0 │ []    │   3.8 │   0.1 │        14 │           645 │
+ 66. │ 2026-10-18 │ candles_q_1m               │ MutatePart │ NotAMerge      │   895 │    0 │ []    │   4.2 │   0.1 │        15 │           720 │
+ 67. │ 2026-10-19 │ candles_q_1m               │ MutatePart │ NotAMerge      │  1066 │    0 │ []    │   4.8 │   0.1 │        16 │           864 │
+ 68. │ 2026-10-16 │ candles_q_1s               │ NewPart    │ NotAMerge      │ 20296 │    0 │ []    │   0.2 │     0 │         2 │             0 │
+ 69. │ 2026-10-17 │ candles_q_1s               │ NewPart    │ NotAMerge      │ 19423 │    0 │ []    │   0.2 │     0 │         2 │             0 │
+ 70. │ 2026-10-18 │ candles_q_1s               │ NewPart    │ NotAMerge      │ 19130 │    0 │ []    │   0.2 │     0 │         3 │             1 │
+ 71. │ 2026-10-19 │ candles_q_1s               │ NewPart    │ NotAMerge      │ 13715 │    0 │ []    │   0.1 │     0 │         3 │             2 │
+ 72. │ 2026-10-16 │ candles_q_1s               │ MergeParts │ RegularMerge   │ 11269 │  149 │ [241] │  15.5 │   0.1 │         2 │             0 │
+ 73. │ 2026-10-17 │ candles_q_1s               │ MergeParts │ RegularMerge   │ 11667 │    0 │ []    │  16.1 │   0.1 │         2 │             0 │
+ 74. │ 2026-10-18 │ candles_q_1s               │ MergeParts │ RegularMerge   │ 11409 │    0 │ []    │  15.2 │   0.1 │         2 │             0 │
+ 75. │ 2026-10-19 │ candles_q_1s               │ MergeParts │ RegularMerge   │  7918 │    0 │ []    │    11 │   0.1 │         2 │             0 │
+ 76. │ 2026-10-16 │ candles_q_1s               │ RemovePart │ NotAMerge      │ 32353 │    0 │ []    │  27.9 │     0 │        13 │           810 │
+ 77. │ 2026-10-17 │ candles_q_1s               │ RemovePart │ NotAMerge      │ 32211 │    0 │ []    │  30.3 │     0 │        14 │           930 │
+ 78. │ 2026-10-18 │ candles_q_1s               │ RemovePart │ NotAMerge      │ 31787 │    0 │ []    │  30.6 │     0 │        15 │          1005 │
+ 79. │ 2026-10-19 │ candles_q_1s               │ RemovePart │ NotAMerge      │ 22998 │    0 │ []    │  28.7 │     0 │        16 │          1184 │
+ 80. │ 2026-10-16 │ candles_q_1s               │ MutatePart │ NotAMerge      │  1033 │    0 │ []    │  12.5 │   0.1 │        13 │           810 │
+ 81. │ 2026-10-17 │ candles_q_1s               │ MutatePart │ NotAMerge      │  1134 │    0 │ []    │  14.1 │     0 │        14 │           930 │
+ 82. │ 2026-10-18 │ candles_q_1s               │ MutatePart │ NotAMerge      │  1213 │    0 │ []    │  15.2 │   0.2 │        15 │          1005 │
+ 83. │ 2026-10-19 │ candles_q_1s               │ MutatePart │ NotAMerge      │  1413 │    0 │ []    │  17.7 │   0.1 │        16 │          1184 │
+ 84. │ 2026-10-16 │ candles_usd_1m             │ NewPart    │ NotAMerge      │ 20356 │    0 │ []    │   0.5 │     0 │         3 │             2 │
+ 85. │ 2026-10-17 │ candles_usd_1m             │ NewPart    │ NotAMerge      │ 19465 │    0 │ []    │   0.5 │     0 │         3 │             2 │
+ 86. │ 2026-10-18 │ candles_usd_1m             │ NewPart    │ NotAMerge      │ 19304 │    0 │ []    │   0.5 │     0 │         3 │             1 │
+ 87. │ 2026-10-19 │ candles_usd_1m             │ NewPart    │ NotAMerge      │ 13802 │    0 │ []    │   0.3 │     0 │         4 │             3 │
+ 88. │ 2026-10-16 │ candles_usd_1m             │ MergeParts │ RegularMerge   │  4498 │   52 │ [241] │   5.1 │   0.1 │         3 │             1 │
+ 89. │ 2026-10-17 │ candles_usd_1m             │ MergeParts │ RegularMerge   │  4379 │    0 │ []    │   4.9 │   0.1 │         3 │             1 │
+ 90. │ 2026-10-18 │ candles_usd_1m             │ MergeParts │ RegularMerge   │  4390 │    0 │ []    │   5.2 │   0.1 │         3 │             1 │
+ 91. │ 2026-10-19 │ candles_usd_1m             │ MergeParts │ RegularMerge   │  2926 │    0 │ []    │   3.3 │   0.1 │         3 │             1 │
+ 92. │ 2026-10-16 │ candles_usd_1m             │ RemovePart │ NotAMerge      │ 25871 │    0 │ []    │  24.7 │     0 │        13 │           903 │
+ 93. │ 2026-10-17 │ candles_usd_1m             │ RemovePart │ NotAMerge      │ 25020 │    0 │ []    │  26.3 │     0 │        14 │           998 │
+ 94. │ 2026-10-18 │ candles_usd_1m             │ RemovePart │ NotAMerge      │ 24924 │    0 │ []    │    28 │     0 │        15 │          1038 │
+ 95. │ 2026-10-19 │ candles_usd_1m             │ RemovePart │ NotAMerge      │ 18102 │    0 │ []    │  29.2 │     0 │        16 │          1187 │
+ 96. │ 2026-10-16 │ candles_usd_1m             │ MutatePart │ NotAMerge      │  1082 │    0 │ []    │  19.2 │   0.1 │        13 │           900 │
+ 97. │ 2026-10-17 │ candles_usd_1m             │ MutatePart │ NotAMerge      │  1183 │    0 │ []    │    21 │   0.1 │        14 │           995 │
+ 98. │ 2026-10-18 │ candles_usd_1m             │ MutatePart │ NotAMerge      │  1229 │    0 │ []    │  22.4 │   0.1 │        15 │          1035 │
+ 99. │ 2026-10-19 │ candles_usd_1m             │ MutatePart │ NotAMerge      │  1374 │    0 │ []    │  25.6 │   0.1 │        16 │          1184 │
+100. │ 2026-10-16 │ candles_usd_1s             │ NewPart    │ NotAMerge      │ 20360 │    0 │ []    │   0.9 │     0 │         3 │             2 │
+101. │ 2026-10-17 │ candles_usd_1s             │ NewPart    │ NotAMerge      │ 19465 │    0 │ []    │   0.8 │     0 │         3 │             2 │
+102. │ 2026-10-18 │ candles_usd_1s             │ NewPart    │ NotAMerge      │ 19304 │    0 │ []    │   0.9 │     0 │         3 │             1 │
+103. │ 2026-10-19 │ candles_usd_1s             │ NewPart    │ NotAMerge      │ 13802 │    0 │ []    │   0.7 │     0 │         4 │             3 │
+104. │ 2026-10-16 │ candles_usd_1s             │ MergeParts │ RegularMerge   │  4487 │  120 │ [241] │   5.9 │   0.2 │         3 │             1 │
+105. │ 2026-10-17 │ candles_usd_1s             │ MergeParts │ RegularMerge   │  4057 │    0 │ []    │   5.8 │   0.2 │         3 │             1 │
+106. │ 2026-10-18 │ candles_usd_1s             │ MergeParts │ RegularMerge   │  4074 │    0 │ []    │   5.6 │   0.2 │         3 │             1 │
+107. │ 2026-10-19 │ candles_usd_1s             │ MergeParts │ RegularMerge   │  2908 │    0 │ []    │   4.4 │   0.2 │         4 │             2 │
+108. │ 2026-10-16 │ candles_usd_1s             │ RemovePart │ NotAMerge      │ 26331 │    0 │ []    │ 119.6 │     0 │        13 │          1398 │
+109. │ 2026-10-17 │ candles_usd_1s             │ RemovePart │ NotAMerge      │ 25286 │    0 │ []    │ 129.7 │     0 │        14 │          1523 │
+110. │ 2026-10-18 │ candles_usd_1s             │ RemovePart │ NotAMerge      │ 25269 │    0 │ []    │ 139.6 │     0 │        15 │          1607 │
+111. │ 2026-10-19 │ candles_usd_1s             │ RemovePart │ NotAMerge      │ 18814 │    0 │ []    │ 157.5 │     0 │        16 │          1830 │
+112. │ 2026-10-16 │ candles_usd_1s             │ MutatePart │ NotAMerge      │  1638 │    0 │ []    │ 113.6 │   0.1 │        13 │          1395 │
+113. │ 2026-10-17 │ candles_usd_1s             │ MutatePart │ NotAMerge      │  1769 │    0 │ []    │ 123.7 │   0.1 │        14 │          1519 │
+114. │ 2026-10-18 │ candles_usd_1s             │ MutatePart │ NotAMerge      │  1903 │    0 │ []    │ 133.8 │   0.2 │        15 │          1605 │
+115. │ 2026-10-19 │ candles_usd_1s             │ MutatePart │ NotAMerge      │  2107 │    0 │ []    │ 152.9 │   0.1 │        16 │          1824 │
+116. │ 2026-10-16 │ trades                     │ NewPart    │ NotAMerge      │ 20355 │    0 │ []    │   4.6 │     0 │         7 │            25 │
+117. │ 2026-10-17 │ trades                     │ NewPart    │ NotAMerge      │ 19462 │    0 │ []    │   4.3 │     0 │         4 │            14 │
+118. │ 2026-10-18 │ trades                     │ NewPart    │ NotAMerge      │ 19301 │    0 │ []    │   4.4 │     0 │         4 │            13 │
+119. │ 2026-10-19 │ trades                     │ NewPart    │ NotAMerge      │ 13800 │    0 │ []    │   3.1 │     0 │         5 │            12 │
+120. │ 2026-10-16 │ trades                     │ MergeParts │ RegularMerge   │  4414 │   41 │ [241] │  30.2 │   0.5 │         9 │            14 │
+121. │ 2026-10-17 │ trades                     │ MergeParts │ RegularMerge   │  4133 │    0 │ []    │  28.4 │   0.6 │        10 │            13 │
+122. │ 2026-10-18 │ trades                     │ MergeParts │ RegularMerge   │  4316 │    0 │ []    │  21.8 │   0.6 │         8 │            11 │
+123. │ 2026-10-19 │ trades                     │ MergeParts │ RegularMerge   │  3007 │    0 │ []    │  19.3 │   0.6 │         7 │             8 │
+124. │ 2026-10-16 │ trades                     │ RemovePart │ NotAMerge      │ 24688 │    0 │ []    │  30.7 │     0 │         9 │            45 │
+125. │ 2026-10-17 │ trades                     │ RemovePart │ NotAMerge      │ 23596 │    0 │ []    │  28.7 │     0 │        10 │            42 │
+126. │ 2026-10-18 │ trades                     │ RemovePart │ NotAMerge      │ 23612 │    0 │ []    │  22.1 │     0 │         8 │            36 │
+127. │ 2026-10-19 │ trades                     │ RemovePart │ NotAMerge      │ 16818 │    0 │ []    │  19.5 │     0 │         7 │            33 │
+128. │ 2026-10-16 │ trades                     │ MovePart   │ NotAMerge      │     5 │    0 │ []    │   2.8 │    16 │         2 │             5 │
+129. │ 2026-10-17 │ trades                     │ MovePart   │ NotAMerge      │     4 │    0 │ []    │   2.8 │  14.7 │         2 │             4 │
+130. │ 2026-10-18 │ trades                     │ MovePart   │ NotAMerge      │     3 │    0 │ []    │     3 │  18.8 │         2 │             3 │
+131. │ 2026-10-19 │ trades                     │ MovePart   │ NotAMerge      │     2 │    0 │ []    │   0.2 │   1.4 │         1 │             2 │
+     └──────────d─┴─table──────────────────────┴─event_type─┴─merge_reason───┴─────n─┴─errs─┴─codes─┴────GB─┴─p99_s─┴─parts_ids─┴─old_partition─┘
+
+-- run 2026-10-19T16:33:47Z prod clickhouse-0 --readonly 1
+SELECT table, toDate(create_time) d, count() mutations, countIf(is_done) done, countIf(NOT is_done) pending, countIf(latest_fail_reason != '') failed, any(substring(replaceRegexpAll(command,'[0-9A-HJ-NP-Za-km-z]{32,44}','<b58>'),1,200)) cmd_sample, round(avg(length(command))) cmd_len, max(create_time) last FROM system.mutations WHERE database='pulse' AND (table LIKE 'candles%' OR table='trades') AND create_time >= '2026-10-16' GROUP BY table, d ORDER BY table, d SETTINGS max_execution_time=120
+-- output:
+    ┌─table──────────┬──────────d─┬─mutations─┬─done─┬─pending─┬─failed─┬─cmd_sample───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─cmd_len─┬────────────────last─┐
+ 1. │ candles_1m     │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:33:44 │
+ 2. │ candles_1m     │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:13:38 │
+ 3. │ candles_1m     │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:20 │
+ 4. │ candles_1m     │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:19 │
+ 5. │ candles_1s     │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:33:54 │
+ 6. │ candles_1s     │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:13:53 │
+ 7. │ candles_1s     │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:35 │
+ 8. │ candles_1s     │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:35 │
+ 9. │ candles_q_1m   │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:33:49 │
+10. │ candles_q_1m   │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:13:49 │
+11. │ candles_q_1m   │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:31 │
+12. │ candles_q_1m   │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:30 │
+13. │ candles_q_1s   │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:34:04 │
+14. │ candles_q_1s   │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:14:01 │
+15. │ candles_q_1s   │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:41 │
+16. │ candles_q_1s   │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:42 │
+17. │ candles_usd_1m │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:33:51 │
+18. │ candles_usd_1m │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:13:51 │
+19. │ candles_usd_1m │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:32 │
+20. │ candles_usd_1m │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:33 │
+21. │ candles_usd_1s │ 2026-10-16 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3286 │ 2026-10-16 08:34:06 │
+22. │ candles_usd_1s │ 2026-10-17 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>')) AND (ts >= toDateTime(1792108800)) AND (ts < toDateTime(1792195200)) AND ((SELECT argMax(owner, at) FROM pulse.candle_repair_owner WHERE lane = 'candle │    2779 │ 2026-10-17 09:14:03 │
+23. │ candles_usd_1s │ 2026-10-18 │        15 │   15 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    3127 │ 2026-10-18 08:26:43 │
+24. │ candles_usd_1s │ 2026-10-19 │        16 │   16 │       0 │      0 │ UPDATE _row_exists = 0 WHERE (mint IN ('<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', '<b58>', │    2833 │ 2026-10-19 09:41:45 │
+    └────────────────┴────────────┴───────────┴──────┴─────────┴────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────┴─────────────────────┘
+
+-- run 2026-10-19T16:33:58Z prod clickhouse-0 --readonly 1
+SELECT table, count() n, countIf(read_rows > 0) actually_read, round(sum(read_bytes)/1e9,2) read_GB, round(sumIf(size_in_bytes, read_rows>0)/1e9,2) written_GB_est, round(sum(duration_ms)/1e3) dur_s, round(quantileExact(0.99)(duration_ms)) p99_ms, round(max(peak_memory_usage)/1e6) peak_MB FROM system.part_log WHERE event_date = '2026-10-18' AND database='pulse' AND event_type='MutatePart' AND (table LIKE 'candles%') GROUP BY table ORDER BY n DESC SETTINGS max_execution_time=120
+-- output:
+   ┌─table──────────┬─────n─┬─actually_read─┬─read_GB─┬─written_GB_est─┬─dur_s─┬─p99_ms─┬─peak_MB─┐
+1. │ candles_1m     │ 10657 │            76 │    0.92 │           1.11 │   206 │     54 │      21 │
+2. │ candles_1s     │  3374 │            53 │    5.49 │           6.73 │    69 │     61 │      14 │
+3. │ candles_usd_1s │  1903 │            97 │    5.48 │           7.33 │    47 │    165 │      21 │
+4. │ candles_usd_1m │  1229 │            59 │    0.86 │           1.14 │    25 │     74 │      21 │
+5. │ candles_q_1s   │  1213 │            51 │    0.73 │           0.96 │    29 │    164 │      22 │
+6. │ candles_q_1m   │   895 │            46 │    0.26 │           0.23 │    18 │     58 │      22 │
+   └────────────────┴───────┴───────────────┴─────────┴────────────────┴───────┴────────┴─────────┘
+
+-- run 2026-10-19T16:34:10Z prod clickhouse-0 --readonly 1
+SELECT name, code, value, last_error_time, substring(last_error_message,1,200) msg FROM system.errors WHERE last_error_time >= now() - INTERVAL 72 HOUR ORDER BY last_error_time DESC LIMIT 40 SETTINGS max_execution_time=120
+-- output:
+    ┌─name──────────────────────────┬─code─┬─value─┬─────last_error_time─┬─msg──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ UNKNOWN_USER                  │  192 │ 13902 │ 2026-10-19 16:34:06 │ There is no user `st_ai_ro` in local_directory                                                                                                                                                           │
+ 2. │ AUTHENTICATION_FAILED         │  516 │ 13902 │ 2026-10-19 16:34:06 │ st_ai_ro: Authentication failed: password is incorrect, or there is no user with such name.                                                                                                              │
+ 3. │ TIMEOUT_EXCEEDED              │  159 │   785 │ 2026-10-19 16:33:33 │ Timeout exceeded: elapsed 2.029877299 seconds, maximum: 2                                                                                                                                                │
+ 4. │ ATTEMPT_TO_READ_AFTER_EOF     │   32 │     1 │ 2026-10-19 16:31:21 │ Attempt to read after eof                                                                                                                                                                                │
+ 5. │ NOT_AN_AGGREGATE              │  215 │     2 │ 2026-10-19 16:30:18 │ Column pulse.candles_1s.ts is not under aggregate function and not in GROUP BY keys. In query SELECT mint, toStartOfMinute(ts) AS ts, argMinMerge(open) AS o, max(high) AS h, min(low) AS l, argMaxMerge │
+ 6. │ SYNTAX_ERROR                  │   62 │  5152 │ 2026-10-19 16:29:34 │ Syntax error: failed at position 348 ('max_threads'): max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, prio │
+ 7. │ QUERY_WAS_CANCELLED           │  394 │   148 │ 2026-10-19 16:28:50 │ Query was cancelled                                                                                                                                                                                      │
+ 8. │ NETWORK_ERROR                 │  210 │   151 │ 2026-10-19 16:23:18 │ I/O error: Broken pipe, while writing to socket ([::ffff:10.224.1.55]:8123 -> [::ffff:10.224.0.100]:50428)                                                                                               │
+ 9. │ TOO_MANY_ROWS                 │  158 │  3543 │ 2026-10-19 16:19:07 │ Limit for rows (controlled by 'max_rows_to_read' setting) exceeded, max rows: 50.00 million, current rows: 118.73 million                                                                                │
+10. │ TOO_MANY_BYTES                │  307 │   777 │ 2026-10-19 15:45:58 │ Limit for rows or bytes to read exceeded, max bytes: 2.00 GiB, current bytes: 2.00 GiB                                                                                                                   │
+11. │ SETTING_CONSTRAINT_VIOLATION  │  452 │     6 │ 2026-10-19 15:40:24 │ Setting max_execution_time shouldn't be greater than 10.                                                                                                                                                 │
+12. │ MEMORY_LIMIT_EXCEEDED         │  241 │    22 │ 2026-10-19 12:44:46 │ Memory limit (for query) exceeded: would use 648.80 MiB (attempt to allocate chunk of 270467072 bytes), maximum: 476.84 MiB.                                                                             │
+13. │ ACCESS_DENIED                 │  497 │    60 │ 2026-10-19 01:50:00 │ wt_api: Not enough privileges. To execute this query, it's necessary to have the grant SELECT(mint, ts, close) ON pulse.candles_1m                                                                       │
+14. │ UNKNOWN_IDENTIFIER            │   47 │    13 │ 2026-10-18 19:00:32 │ Unknown expression or function identifier 'buy_sol' in scope SELECT mint, sum(buys) AS b, sum(sells) AS s, round(sum(buy_sol), 2) AS bsol, round(sum(sell_sol), 2) AS ssol FROM pulse.trader_pnl_daily W │
+15. │ READONLY                      │  164 │     6 │ 2026-10-18 18:31:45 │ trenchers: Cannot execute query in readonly mode                                                                                                                                                         │
+16. │ ILLEGAL_AGGREGATION           │  184 │    10 │ 2026-10-18 15:14:10 │ Aggregate function any(log_comment) AS log_comment is found in WHERE in query                                                                                                                            │
+17. │ TOO_MANY_ROWS_OR_BYTES        │  396 │    40 │ 2026-10-18 15:02:57 │ Limit for result exceeded, max rows: 2.00 thousand, current rows: 2.82 thousand                                                                                                                          │
+18. │ UNKNOWN_TABLE                 │   60 │     2 │ 2026-10-18 05:23:03 │ Unknown table expression identifier 'system.projections' in scope SELECT `table`, name FROM system.projections WHERE (database = 'pulse') AND (`table` IN ('trades', 'fee_claims')) LIMIT 20             │
+19. │ UNKNOWN_SETTING               │  115 │     1 │ 2026-10-17 10:50:37 │ Setting allow_experimental_correlated_subqueries is neither a builtin setting nor started with the prefix 'SQL_' registered for user-defined settings                                                    │
+20. │ TOO_MANY_SIMULTANEOUS_QUERIES │  202 │   458 │ 2026-10-17 10:39:57 │ Too many simultaneous queries for user trenchers. Current: 56, maximum: 56                                                                                                                               │
+21. │ ILLEGAL_TYPE_OF_ARGUMENT      │   43 │     2 │ 2026-10-17 10:34:16 │ Illegal type DateTime of argument for function toStartOfSecond                                                                                                                                           │
+22. │ NO_ELEMENTS_IN_CONFIG         │  139 │     1 │ 2026-10-16 20:49:42 │ Certificate file is not set.                                                                                                                                                                             │
+    └───────────────────────────────┴──────┴───────┴─────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-19T16:34:19Z prod clickhouse-0 --readonly 1
+SELECT exception_code code, user, extract(log_comment,'shape=([a-z0-9_]+)') shape, toString(initial_address) addr, count() n, min(event_time) first, max(event_time) last, any(substring(replaceRegexpAll(query,'\\s+',' '),1,260)) q FROM system.query_log WHERE event_date >= '2026-10-17' AND type IN ('ExceptionBeforeStart','ExceptionWhileProcessing') AND exception_code IN (62, 202, 215, 497, 158, 307) GROUP BY code, user, shape, addr ORDER BY n DESC LIMIT 25 SETTINGS max_execution_time=120
+-- output:
+    ┌─code─┬─user──────┬─shape─────────────┬─addr────────────────┬────n─┬───────────────first─┬────────────────last─┬─q──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │   62 │ trenchers │ holder_book       │ ::ffff:10.224.0.104 │ 3354 │ 2026-10-17 09:05:30 │ 2026-10-18 13:02:29 │ SELECT `mint`,`walk_epoch`,`phase`,`walk_cursor`,`walk_started_slot`,`watermark_slot`,`walk_pages`,`owners`,`completed`,`credit_day`,`credits_on_day`,`updated_at`,`seq` FROM pulse.holder_walk_cursor FINALSETTINGS max_threads = 1, max_bytes_before_external_grou │
+ 2. │  158 │ trenchers │ terminal_marks    │ ::ffff:10.224.0.104 │ 2826 │ 2026-10-17 11:29:30 │ 2026-10-18 10:15:12 │ SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 1800) * 1800 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side =  │
+ 3. │   62 │ trenchers │ holder_book       │ ::ffff:10.224.0.115 │ 1090 │ 2026-10-17 00:00:22 │ 2026-10-17 09:05:02 │ SELECT `mint`,`walk_epoch`,`phase`,`walk_cursor`,`walk_started_slot`,`watermark_slot`,`walk_pages`,`owners`,`completed`,`credit_day`,`credits_on_day`,`updated_at`,`seq` FROM pulse.holder_walk_cursor FINALSETTINGS max_threads = 1, max_bytes_before_external_grou │
+ 4. │  158 │ trenchers │ ath_seed          │ ::ffff:10.224.0.104 │  282 │ 2026-10-17 09:06:20 │ 2026-10-18 12:48:14 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+ 5. │   62 │ trenchers │ holder_book       │ ::ffff:10.224.0.112 │  231 │ 2026-10-18 15:02:28 │ 2026-10-19 10:14:10 │ SELECT mint, tupleElement(w, 2) AS holders_est, tupleElement(w, 3) AS as_of_ms FROM ( SELECT mint, argMax(tuple(complete, holders_est, toUnixTimestamp64Milli(as_of)), ver) AS w FROM pulse.holder_book_meta WHERE as_of >= now() - INTERVAL 30 DAY GROUP BY mint )  │
+ 6. │  307 │ trenchers │ ath_seed          │ ::ffff:10.224.0.104 │  228 │ 2026-10-17 09:27:04 │ 2026-10-18 12:44:38 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+ 7. │  158 │ trenchers │ ath_seed          │ ::ffff:10.224.0.112 │  179 │ 2026-10-18 16:22:33 │ 2026-10-19 10:15:37 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+ 8. │  158 │ trenchers │ terminal_marks    │ ::ffff:10.224.0.100 │  145 │ 2026-10-19 13:55:48 │ 2026-10-19 13:57:53 │ SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy, groupArraySorted(3)(tuple(-sol_amount, -ts, sig, side_is_buy, trader, execution_provider, execution_route_program, execution_liquidity_dex, execution_attribution_statu │
+ 9. │  307 │ trenchers │ ath_seed          │ ::ffff:10.224.0.112 │   94 │ 2026-10-18 15:04:14 │ 2026-10-19 10:17:59 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+10. │  307 │ trenchers │ terminal_marks    │ ::ffff:10.224.0.104 │   93 │ 2026-10-17 09:40:57 │ 2026-10-18 12:27:22 │ SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 300) * 300 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'b │
+11. │   62 │ trenchers │ holder_book       │ ::ffff:10.224.0.100 │   75 │ 2026-10-19 10:19:05 │ 2026-10-19 16:29:34 │ SELECT mint, tupleElement(w, 2) AS holders_est, tupleElement(w, 3) AS as_of_ms FROM ( SELECT mint, argMax(tuple(complete, holders_est, toUnixTimestamp64Milli(as_of)), ver) AS w FROM pulse.holder_book_meta WHERE as_of >= now() - INTERVAL 30 DAY GROUP BY mint )  │
+12. │  158 │ trenchers │ ath_seed          │ ::ffff:10.224.0.100 │   37 │ 2026-10-19 10:23:30 │ 2026-10-19 16:19:07 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+13. │  497 │ wt_api    │                   │ ::ffff:10.224.0.171 │   27 │ 2026-10-18 20:40:34 │ 2026-10-19 01:50:00 │ SELECT mint, toString(argMax(c, ts)) AS close_sol, toInt64(toUnixTimestamp(max(ts))) * 1000 AS at_ms FROM (SELECT mint, ts, argMaxMerge(close) AS c FROM pulse.candles_1m WHERE (mint IN _CAST(['2qzetPah5rGx1NhMQSuXwKZuz66bgm7Ah8DAuEaCpump', '2reF5WpNtxdrVx8oexT │
+14. │  158 │ trenchers │ ath_seed          │ ::ffff:10.224.0.115 │   26 │ 2026-10-17 00:08:20 │ 2026-10-17 08:38:24 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+15. │   62 │ trenchers │ holder_book       │ ::ffff:10.224.0.106 │   24 │ 2026-10-18 13:03:07 │ 2026-10-18 14:58:22 │ SELECT mint, tupleElement(w, 2) AS holders_est, tupleElement(w, 3) AS as_of_ms FROM ( SELECT mint, argMax(tuple(complete, holders_est, toUnixTimestamp64Milli(as_of)), ver) AS w FROM pulse.holder_book_meta WHERE as_of >= now() - INTERVAL 30 DAY GROUP BY mint )  │
+16. │  307 │ trenchers │ terminal_marks    │ ::ffff:10.224.0.112 │   23 │ 2026-10-18 19:58:56 │ 2026-10-19 03:03:15 │ SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 60) * 60 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'buy │
+17. │  158 │ trenchers │ chart_from_trades │ ::ffff:10.224.0.104 │   16 │ 2026-10-18 00:44:41 │ 2026-10-18 00:45:14 │ SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells │
+18. │  497 │ wt_api    │                   │ ::ffff:10.224.1.32  │   15 │ 2026-10-18 20:42:58 │ 2026-10-19 00:13:33 │ SELECT mint, toString(argMax(c, ts)) AS close_sol, toInt64(toUnixTimestamp(max(ts))) * 1000 AS at_ms FROM (SELECT mint, ts, argMaxMerge(close) AS c FROM pulse.candles_1m WHERE (mint IN _CAST(['2tGfDhuWhcfDbZ6CnoEd5vr3F5eZhwgyU52VgAfnpump', '2tQ52sdFBeicTtY84Sp │
+19. │  307 │ trenchers │ ath_seed          │ ::ffff:10.224.0.100 │   13 │ 2026-10-19 10:33:04 │ 2026-10-19 15:45:58 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+20. │  202 │ trenchers │ chart_from_trades │ ::ffff:10.224.0.104 │   11 │ 2026-10-17 10:31:08 │ 2026-10-17 10:39:57 │ SELECT toInt64(toUnixTimestamp(toDateTime(bucket))) AS ts, argMinIf(open_price, ord, ohlc_eligible) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, argMaxIf(price_s │
+21. │  202 │ trenchers │ chart_1m          │ ::ffff:10.224.0.104 │   11 │ 2026-10-17 10:31:08 │ 2026-10-17 10:39:57 │ SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells │
+22. │  497 │ wt_api    │                   │ ::ffff:10.224.1.25  │   10 │ 2026-10-17 12:03:25 │ 2026-10-18 04:02:47 │ SELECT mint, toString(argMax(c, ts)) AS close_sol, toInt64(toUnixTimestamp(max(ts))) * 1000 AS at_ms FROM (SELECT mint, ts, argMaxMerge(close) AS c FROM pulse.candles_1m WHERE (mint IN _CAST(['3E4me2dUqZdhAAPhrkZEN5gyQ5EX82p5g5xwFUSY1jP2', '6PqxRjB1ZhM7GJeokpq │
+23. │  307 │ trenchers │ ath_seed          │ ::ffff:10.224.0.115 │   10 │ 2026-10-17 00:02:07 │ 2026-10-17 08:19:06 │ SELECT maxIf(greatest(open_price, price_sol) AS p, ohlc_eligible AND NOT (p >= 18.4467 AND abs(p / 18.446744073709553 - 1) < 1e-12)) AS max_price FROM (SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_ │
+24. │  202 │ trenchers │ chart_1s          │ ::ffff:10.224.0.104 │    6 │ 2026-10-17 10:31:08 │ 2026-10-17 10:31:08 │ SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells │
+25. │  158 │ trenchers │ terminal_marks    │ ::ffff:10.224.0.112 │    5 │ 2026-10-18 18:27:41 │ 2026-10-19 02:47:05 │ SELECT bucket_ts, kind, toUInt32(count()) AS n, toUInt32(countIf(side_is_buy = 1)) AS n_buy FROM (SELECT intDiv(toInt64(toUnixTimestamp(toDateTime(block_time))), 900) * 900 AS bucket_ts, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, toUInt8(side = 'b │
+    └──────┴───────────┴───────────────────┴─────────────────────┴──────┴─────────────────────┴─────────────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-19T16:34:37Z prod clickhouse-0 --readonly 1
+SELECT (SELECT count() FROM system.tables WHERE database='system' AND name='asynchronous_insert_log') has_async_log, (SELECT count() FROM system.query_log WHERE event_date >= '2026-10-16' AND query_kind='Insert' AND type='QueryFinish' AND Settings['async_insert']='1') async_inserts, (SELECT count() FROM system.processes) running_now, (SELECT value FROM system.settings WHERE name='max_concurrent_queries_for_user') mcq_user SETTINGS max_execution_time=120
+-- output:
+   ┌─has_async_log─┬─async_inserts─┬─running_now─┬─mcq_user─┐
+1. │             1 │             0 │           1 │ 56       │
+   └───────────────┴───────────────┴─────────────┴──────────┘
+
+-- run 2026-10-19T16:34:46Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) hr, count() all_initial, countIf(normalized_query_hash=1257712733717235287) s1, countIf(normalized_query_hash=12749628551328552072) s2, countIf(log_comment LIKE '%shape=chart_1m%') c1m, countIf(log_comment LIKE '%shape=ath_candle_floor%') athf, round(sumIf(read_bytes, arrayExists(t -> t LIKE '%candle%', tables))/1e9) candle_GB, uniqExactIf(extract(query, 'mint = \'([^\']+)\''), log_comment LIKE '%chart_1s%') s_tokens FROM system.query_log WHERE event_date >= '2026-10-18' AND type='QueryFinish' AND is_initial_query AND query_kind='Select' GROUP BY hr ORDER BY hr SETTINGS max_execution_time=120
+-- output:
+    ┌──────────────────hr─┬─all_initial─┬────s1─┬────s2─┬──c1m─┬─athf─┬─candle_GB─┬─s_tokens─┐
+ 1. │ 2026-10-18 00:00:00 │       61986 │   649 │  4081 │  520 │ 1272 │       615 │      108 │
+ 2. │ 2026-10-18 01:00:00 │       58998 │   770 │  2409 │  811 │ 1173 │       540 │       72 │
+ 3. │ 2026-10-18 02:00:00 │       50569 │    56 │  2104 │  630 │ 1192 │       506 │       50 │
+ 4. │ 2026-10-18 03:00:00 │       47554 │    46 │    47 │  112 │ 1219 │       493 │       20 │
+ 5. │ 2026-10-18 04:00:00 │       51742 │   840 │  4555 │ 2061 │ 1174 │       502 │      170 │
+ 6. │ 2026-10-18 05:00:00 │       53047 │   784 │  3032 │  706 │ 1222 │       543 │      101 │
+ 7. │ 2026-10-18 06:00:00 │       47756 │    48 │   827 │  579 │ 1189 │       501 │       36 │
+ 8. │ 2026-10-18 07:00:00 │       50829 │   483 │   561 │  251 │ 1194 │       539 │       52 │
+ 9. │ 2026-10-18 08:00:00 │       57527 │  1209 │  5652 │  538 │ 1200 │       522 │      205 │
+10. │ 2026-10-18 09:00:00 │       56218 │  2112 │  3514 │  289 │ 1198 │       476 │      124 │
+11. │ 2026-10-18 10:00:00 │       65901 │  4334 │ 11115 │  964 │ 1219 │       518 │      256 │
+12. │ 2026-10-18 11:00:00 │       82396 │  7625 │ 21712 │  860 │ 1197 │       549 │      370 │
+13. │ 2026-10-18 12:00:00 │       94411 │ 10035 │ 24162 │ 2044 │ 1221 │       629 │      495 │
+14. │ 2026-10-18 13:00:00 │       95453 │  3111 │ 21567 │ 3303 │ 1214 │       540 │      833 │
+15. │ 2026-10-18 14:00:00 │       83469 │  4712 │ 16605 │ 1688 │ 1198 │       508 │      434 │
+16. │ 2026-10-18 15:00:00 │       99847 │  6162 │ 21716 │ 3317 │ 1153 │       527 │      946 │
+17. │ 2026-10-18 16:00:00 │       80852 │  3401 │ 15137 │ 2152 │ 1182 │       505 │      359 │
+18. │ 2026-10-18 17:00:00 │       96813 │  7626 │ 34037 │ 1789 │ 1022 │       560 │      418 │
+19. │ 2026-10-18 18:00:00 │       55628 │  1580 │  4497 │  823 │ 1128 │       468 │      176 │
+20. │ 2026-10-18 19:00:00 │       77819 │  6300 │ 19427 │ 2479 │ 1185 │       551 │      571 │
+21. │ 2026-10-18 20:00:00 │       60141 │  1787 │ 10866 │ 1094 │ 1147 │       439 │      290 │
+22. │ 2026-10-18 21:00:00 │       47731 │  1262 │  3273 │  481 │ 1125 │       394 │      149 │
+23. │ 2026-10-18 22:00:00 │       45113 │  2867 │  3259 │  394 │ 1114 │       377 │      218 │
+24. │ 2026-10-18 23:00:00 │       67422 │  5825 │  5406 │  823 │ 1229 │       573 │      189 │
+25. │ 2026-10-19 00:00:00 │       79299 │  3283 │ 16158 │ 2658 │ 1271 │       678 │      501 │
+26. │ 2026-10-19 01:00:00 │       56188 │  2132 │  2622 │ 1056 │ 1243 │       597 │      126 │
+27. │ 2026-10-19 02:00:00 │       49801 │   187 │   258 │  236 │ 1245 │       531 │       28 │
+28. │ 2026-10-19 03:00:00 │       49104 │   115 │   447 │  220 │ 1256 │       532 │       27 │
+29. │ 2026-10-19 04:00:00 │       48222 │    21 │   148 │   32 │ 1265 │       519 │       12 │
+30. │ 2026-10-19 05:00:00 │       51628 │     4 │   154 │   33 │ 1286 │       581 │        3 │
+31. │ 2026-10-19 06:00:00 │       56312 │  2074 │   329 │  187 │ 1315 │       665 │       27 │
+32. │ 2026-10-19 07:00:00 │       64033 │  2738 │  2635 │  385 │ 1325 │       673 │      109 │
+33. │ 2026-10-19 08:00:00 │       65682 │    42 │  2866 │  621 │ 1335 │       692 │       57 │
+34. │ 2026-10-19 09:00:00 │       67020 │   114 │   474 │   93 │ 1315 │       732 │       38 │
+35. │ 2026-10-19 10:00:00 │       71896 │   367 │  4988 │ 1342 │ 1237 │       521 │      629 │
+36. │ 2026-10-19 11:00:00 │       66581 │  9074 │  9555 │ 1199 │ 1199 │       496 │      207 │
+37. │ 2026-10-19 12:00:00 │       77480 │  3799 │  9990 │ 1719 │ 1177 │       477 │      418 │
+38. │ 2026-10-19 13:00:00 │       59695 │  2043 │  2986 │ 1243 │ 1194 │       496 │      202 │
+39. │ 2026-10-19 14:00:00 │       48367 │   371 │   744 │  308 │ 1186 │       428 │       94 │
+40. │ 2026-10-19 15:00:00 │       58712 │  2777 │  4180 │ 1066 │ 1194 │       465 │      209 │
+41. │ 2026-10-19 16:00:00 │       45330 │  6743 │  4853 │  805 │  687 │       312 │      197 │
+    └─────────────────────┴─────────────┴───────┴───────┴──────┴──────┴───────────┴──────────┘
+
+-- run 2026-10-19T16:35:01Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT normalized_query_hash h, event_time, extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms FROM system.query_log WHERE event_time >= '2026-10-18 12:00:00' AND event_time < '2026-10-18 13:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (13633684539976725562, 9948451215691862526, 10069850113691833875)) SELECT h, count() calls, round(avg(length(arrayDistinct(ms)))) mints_per_call, sum(length(arrayDistinct(ms))) mint_reads, uniqExact(arrayJoin(arrayDistinct(ms))) distinct_mints FROM c GROUP BY h SETTINGS max_execution_time=120
+-- output:
+   ┌────────────────────h─┬─calls─┬─mints_per_call─┬─mint_reads─┬─distinct_mints─┐
+1. │ 10069850113691833875 │   761 │              1 │        761 │            680 │
+2. │ 13633684539976725562 │  4186 │             77 │     322764 │           2525 │
+3. │  9948451215691862526 │   847 │              4 │       3073 │            765 │
+   └──────────────────────┴───────┴────────────────┴────────────┴────────────────┘
+
+-- run 2026-10-19T16:35:10Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT normalized_query_hash h, query_id, arrayDistinct(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) ms FROM system.query_log WHERE event_time >= '2026-10-18 12:00:00' AND event_time < '2026-10-18 13:00:00' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (13633684539976725562, 9948451215691862526, 10069850113691833875)) SELECT h, (SELECT count() FROM c AS c2 WHERE c2.h = c.h) calls, count() mint_reads, uniqExact(m) distinct_mints, round(mint_reads / distinct_mints, 1) reads_per_mint_per_hour FROM c ARRAY JOIN ms AS m GROUP BY h SETTINGS max_execution_time=120
+-- output:
+   ┌────────────────────h─┬─calls─┬─mint_reads─┬─distinct_mints─┬─reads_per_mint_per_hour─┐
+1. │ 10069850113691833875 │  1110 │        761 │            680 │                     1.1 │
+2. │ 13633684539976725562 │  1110 │       4186 │           2525 │                     1.7 │
+3. │  9948451215691862526 │  1110 │        847 │            765 │                     1.1 │
+   └──────────────────────┴───────┴────────────┴────────────────┴─────────────────────────┘
+
+-- run 2026-10-19T16:35:21Z prod clickhouse-0 --readonly 1
+SELECT event_date d, normalized_query_hash h, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, round(avg(result_rows),1) res_rows, round(countIf(result_rows=0)/count(),3) zero_frac FROM system.query_log WHERE event_date IN ('2026-10-18','2026-10-19') AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (1257712733717235287,12749628551328552072,4314881246932619730,1125226038451476187,14198015302267284060,16839213028177619289,16047191825165107093,484351438559077300) GROUP BY d, h ORDER BY d, h SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬────────────────────h─┬─mints─┬─res_rows─┬─zero_frac─┐
+ 1. │ 2026-10-18 │   484351438559077300 │   178 │     90.7 │     0.619 │
+ 2. │ 2026-10-18 │  1125226038451476187 │  5011 │     37.8 │     0.474 │
+ 3. │ 2026-10-18 │  1257712733717235287 │  4317 │    203.9 │     0.132 │
+ 4. │ 2026-10-18 │  4314881246932619730 │  1327 │     26.1 │     0.133 │
+ 5. │ 2026-10-18 │ 12749628551328552072 │  4782 │     17.5 │      0.24 │
+ 6. │ 2026-10-18 │ 14198015302267284060 │  1319 │     14.6 │     0.136 │
+ 7. │ 2026-10-18 │ 16047191825165107093 │  1083 │     59.1 │     0.426 │
+ 8. │ 2026-10-18 │ 16839213028177619289 │   783 │       92 │     0.049 │
+ 9. │ 2026-10-19 │   484351438559077300 │   138 │     37.5 │     0.799 │
+10. │ 2026-10-19 │  1125226038451476187 │  2005 │       79 │     0.339 │
+11. │ 2026-10-19 │  1257712733717235287 │  1745 │    248.4 │     0.155 │
+12. │ 2026-10-19 │  4314881246932619730 │   660 │     38.8 │     0.086 │
+13. │ 2026-10-19 │ 12749628551328552072 │  1905 │     26.2 │     0.259 │
+14. │ 2026-10-19 │ 14198015302267284060 │   644 │     20.8 │     0.088 │
+15. │ 2026-10-19 │ 16047191825165107093 │   573 │     58.8 │     0.356 │
+16. │ 2026-10-19 │ 16839213028177619289 │   428 │    224.5 │     0.141 │
+    └────────────┴──────────────────────┴───────┴──────────┴───────────┘
+

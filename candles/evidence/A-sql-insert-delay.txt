@@ -1,0 +1,296 @@
+-- run 2026-10-19T16:31:35Z prod clickhouse-0 --readonly 1
+SELECT now() AS now_utc, count() parts, sum(rows) rows, min(modification_time), max(modification_time) FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261019' AND level=0
+-- output:
+   ┌─────────────now_utc─┬─parts─┬─rows─┬─min(modification_time)─┬─max(modification_time)─┐
+1. │ 2026-10-19 16:31:37 │     5 │ 8361 │    2026-10-19 16:31:17 │    2026-10-19 16:31:37 │
+   └─────────────────────┴───────┴──────┴────────────────────────┴────────────────────────┘
+
+-- run 2026-10-19T16:31:43Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT _part, count() FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= now() - INTERVAL 3 MINUTE AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261019' AND level=0) GROUP BY _part
+-- output:
+   ┌─database─┬─table──┬─parts─┬─rows─┬─marks─┐
+1. │ pulse    │ trades │     1 │ 2186 │     1 │
+   └──────────┴────────┴───────┴──────┴───────┘
+
+-- run 2026-10-19T16:31:50Z prod clickhouse-0 --readonly 1
+WITH p AS (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261019' AND level=0)
+SELECT _part, any(p.mt) AS part_time, count() rows, dateDiff('second', min(block_time), any(p.mt)) oldest_row_age_s, dateDiff('second', max(block_time), any(p.mt)) newest_row_age_s, quantileExact(0.5)(dateDiff('second', block_time, p.mt)) p50_s, quantileExact(0.99)(dateDiff('second', block_time, p.mt)) p99_s, max(slot)-min(slot) slot_span
+FROM pulse.trades t INNER JOIN p ON t._part = p.name
+WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= now() - INTERVAL 10 MINUTE
+GROUP BY _part ORDER BY part_time
+-- output:
+   ┌─_part────────────────────────┬───────────part_time─┬─rows─┬─oldest_row_age_s─┬─newest_row_age_s─┬─p50_s─┬─p99_s─┬─slot_span─┐
+1. │ 20261019_22814007_22814007_0 │ 2026-10-19 16:31:42 │ 2186 │                5 │                1 │     3 │     5 │        22 │
+2. │ 20261019_22814008_22814008_0 │ 2026-10-19 16:31:47 │ 1286 │                5 │                0 │     3 │     5 │        23 │
+   └──────────────────────────────┴─────────────────────┴──────┴──────────────────┴──────────────────┴───────┴───────┴───────────┘
+
+-- run 2026-10-19T16:32:17Z prod clickhouse-0 --readonly 1
+WITH p AS (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261019' AND level=0)
+SELECT _part, any(p.mt) AS part_time, count() rows, dateDiff('second', min(block_time), any(p.mt)) oldest_row_age_s, dateDiff('second', max(block_time), any(p.mt)) newest_row_age_s, quantileExact(0.5)(dateDiff('second', block_time, p.mt)) p50_s, quantileExact(0.99)(dateDiff('second', block_time, p.mt)) p99_s, max(slot)-min(slot) slot_span
+FROM pulse.trades t INNER JOIN p ON t._part = p.name
+WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= now() - INTERVAL 10 MINUTE
+GROUP BY _part ORDER BY part_time
+-- output:
+   ┌─_part────────────────────────┬───────────part_time─┬─rows─┬─oldest_row_age_s─┬─newest_row_age_s─┬─p50_s─┬─p99_s─┬─slot_span─┐
+1. │ 20261019_22814013_22814013_0 │ 2026-10-19 16:32:07 │  682 │                3 │                1 │     2 │     3 │        10 │
+2. │ 20261019_22814014_22814014_0 │ 2026-10-19 16:32:12 │ 1515 │                5 │                1 │     3 │     5 │        22 │
+3. │ 20261019_22814015_22814015_0 │ 2026-10-19 16:32:17 │ 1446 │                5 │                0 │     3 │     5 │        24 │
+   └──────────────────────────────┴─────────────────────┴──────┴──────────────────┴──────────────────┴───────┴───────┴───────────┘
+
+-- run 2026-10-19T16:32:44Z prod clickhouse-0 --readonly 1
+WITH p AS (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261019' AND level=0)
+SELECT _part, any(p.mt) AS part_time, count() rows, dateDiff('second', min(block_time), any(p.mt)) oldest_row_age_s, dateDiff('second', max(block_time), any(p.mt)) newest_row_age_s, quantileExact(0.5)(dateDiff('second', block_time, p.mt)) p50_s, quantileExact(0.99)(dateDiff('second', block_time, p.mt)) p99_s, max(slot)-min(slot) slot_span
+FROM pulse.trades t INNER JOIN p ON t._part = p.name
+WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= now() - INTERVAL 10 MINUTE
+GROUP BY _part ORDER BY part_time
+-- output:
+   ┌─_part────────────────────────┬───────────part_time─┬─rows─┬─oldest_row_age_s─┬─newest_row_age_s─┬─p50_s─┬─p99_s─┬─slot_span─┐
+1. │ 20261019_22814018_22814018_0 │ 2026-10-19 16:32:32 │ 1417 │                5 │                0 │     3 │     5 │        22 │
+2. │ 20261019_22814019_22814019_0 │ 2026-10-19 16:32:37 │ 1504 │                5 │                1 │     3 │     5 │        22 │
+3. │ 20261019_22814020_22814020_0 │ 2026-10-19 16:32:42 │ 1469 │                5 │                0 │     3 │     5 │        21 │
+   └──────────────────────────────┴─────────────────────┴──────┴──────────────────┴──────────────────┴───────┴───────┴───────────┘
+
+-- run 2026-10-19T16:35:55Z prod clickhouse-0 --readonly 1
+SELECT table, partition, count() parts, sum(rows) rows, min(modification_time), max(modification_time) FROM system.parts WHERE database='pulse' AND active AND level=0 AND modification_time > now() - INTERVAL 2 MINUTE AND table IN ('holder_state','transfers','wallet_transfers','fee_claims','trades_unpriced','creates','graduations','trades') GROUP BY table, partition ORDER BY table
+-- output:
+   ┌─table───────────┬─partition─┬─parts─┬─rows─┬─min(modification_time)─┬─max(modification_time)─┐
+1. │ creates         │ tuple()   │     4 │   17 │    2026-10-19 16:35:39 │    2026-10-19 16:35:54 │
+2. │ fee_claims      │ tuple()   │     5 │   29 │    2026-10-19 16:35:28 │    2026-10-19 16:35:53 │
+3. │ graduations     │ tuple()   │     3 │    3 │    2026-10-19 16:34:20 │    2026-10-19 16:35:15 │
+4. │ holder_state    │ tuple()   │     3 │  207 │    2026-10-19 16:35:44 │    2026-10-19 16:35:54 │
+5. │ trades          │ 20261019  │     3 │ 4097 │    2026-10-19 16:35:42 │    2026-10-19 16:35:52 │
+6. │ trades_unpriced │ 20261019  │     3 │  176 │    2026-10-19 16:35:44 │    2026-10-19 16:35:54 │
+7. │ transfers       │ 20261019  │     4 │  100 │    2026-10-19 16:35:39 │    2026-10-19 16:35:54 │
+   └─────────────────┴───────────┴───────┴──────┴────────────────────────┴────────────────────────┘
+
+-- run 2026-10-19T16:36:03Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT _part, min(slot) FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+-- output:
+   ┌─database─┬─table────────┬─parts─┬─rows─┬─marks─┐
+1. │ pulse    │ holder_state │     1 │   61 │     1 │
+   └──────────┴──────────────┴───────┴──────┴───────┘
+
+-- run 2026-10-19T16:36:13Z prod clickhouse-0 --readonly 1
+WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' t, _part, count() rows, tip - min(slot) oldest_slots_behind_tip, tip - max(slot) newest_slots_behind_tip, countIf(tip - slot > 50) rows_over_50_slots FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.trades_unpriced WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades_unpriced' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+ORDER BY t, _part
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression identifier 't' in scope WITH (SELECT max(slot) FROM pulse.trades WHERE (toYYYYMMDD(block_time) = 20261019) AND (_part IN (SELECT name FROM system.parts WHERE (database = 'pulse') AND (`table` = 'trades') AND active AND (level = 0)))) AS tip SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf((tip - slot) > 50) FROM pulse.trades_unpriced WHERE (toYYYYMMDD(block_time) = 20261019) AND (_part IN (SELECT name FROM system.parts WHERE (database = 'pulse') AND (`table` = 'trades_unpriced') AND active AND (level = 0) AND (modification_time > (now() - toIntervalMinute(1))))) GROUP BY _part ORDER BY t ASC, _part ASC. (UNKNOWN_IDENTIFIER)
+(query: WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' t, _part, count() rows, tip - min(slot) oldest_slots_behind_tip, tip - max(slot) newest_slots_behind_tip, countIf(tip - slot > 50) rows_over_50_slots FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.trades_unpriced WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades_unpriced' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+ORDER BY t, _part)
+command terminated with exit code 47
+-- run 2026-10-19T16:36:35Z prod clickhouse-0 --readonly 1
+WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' t, _part, count() rows, tip - min(slot) oldest_slots_behind_tip, tip - max(slot) newest_slots_behind_tip, countIf(tip - slot > 50) rows_over_50_slots FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.trades_unpriced WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades_unpriced' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+ORDER BY t, _part
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression identifier 't' in scope WITH (SELECT max(slot) FROM pulse.trades WHERE (toYYYYMMDD(block_time) = 20261019) AND (_part IN (SELECT name FROM system.parts WHERE (database = 'pulse') AND (`table` = 'trades') AND active AND (level = 0)))) AS tip SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf((tip - slot) > 50) FROM pulse.trades_unpriced WHERE (toYYYYMMDD(block_time) = 20261019) AND (_part IN (SELECT name FROM system.parts WHERE (database = 'pulse') AND (`table` = 'trades_unpriced') AND active AND (level = 0) AND (modification_time > (now() - toIntervalMinute(1))))) GROUP BY _part ORDER BY t ASC, _part ASC. (UNKNOWN_IDENTIFIER)
+(query: WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' t, _part, count() rows, tip - min(slot) oldest_slots_behind_tip, tip - max(slot) newest_slots_behind_tip, countIf(tip - slot > 50) rows_over_50_slots FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'trades_unpriced', _part, count(), tip - min(slot), tip - max(slot), countIf(tip - slot > 50) FROM pulse.trades_unpriced WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades_unpriced' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+ORDER BY t, _part)
+command terminated with exit code 47
+-- run 2026-10-19T16:37:06Z prod clickhouse-0 --readonly 1
+SELECT * FROM (
+WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+) ORDER BY t, p
+-- output:
+   ┌─t──────────┬─p──────────────────────────┬─rows─┬─oldest_behind─┬─newest_behind─┬─over50─┐
+1. │ fee_claims │ all_556997_556997_0        │    3 │    -458901992 │    -458902032 │      0 │
+2. │ fee_claims │ all_556998_556998_0        │    2 │    -458902054 │    -458902075 │      0 │
+3. │ fee_claims │ all_556999_556999_0        │    4 │    -458902098 │    -458902124 │      0 │
+4. │ fee_claims │ all_557000_557000_0        │    7 │    -458902125 │    -458902148 │      0 │
+5. │ fee_claims │ all_557001_557001_0        │    3 │    -458902150 │    -458902165 │      0 │
+6. │ transfers  │ 20261019_3351000_3351000_0 │   36 │    -458902129 │    -458902151 │      0 │
+7. │ transfers  │ 20261019_3351001_3351001_0 │   23 │    -458902154 │    -458902166 │      0 │
+   └────────────┴────────────────────────────┴──────┴───────────────┴───────────────┴────────┘
+
+-- run 2026-10-19T16:37:28Z prod clickhouse-0 --readonly 1
+SELECT * FROM (
+WITH (SELECT max(slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='trades' AND active AND level=0)) AS tip
+SELECT 'holder_state' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.holder_state WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'transfers' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.transfers WHERE toYYYYMMDD(block_time)=20261019 AND _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='transfers' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+UNION ALL
+SELECT 'fee_claims' AS t, _part AS p, count() AS rows, tip - min(slot) AS oldest_behind, tip - max(slot) AS newest_behind, countIf(tip - slot > 50) AS over50 FROM pulse.fee_claims WHERE _part IN (SELECT name FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) GROUP BY _part
+) ORDER BY t, p
+-- output:
+   ┌─t────────────┬─p──────────────────────────┬─rows─┬─oldest_behind─┬─newest_behind─┬─over50─┐
+1. │ fee_claims   │ all_557000_557000_0        │    7 │           161 │           138 │      7 │
+2. │ fee_claims   │ all_557001_557001_0        │    3 │           136 │           121 │      3 │
+3. │ fee_claims   │ all_557002_557002_0        │    3 │           110 │            83 │      3 │
+4. │ fee_claims   │ all_557003_557003_0        │    4 │            82 │            51 │      4 │
+5. │ fee_claims   │ all_557004_557004_0        │    6 │            49 │            24 │      0 │
+6. │ holder_state │ all_663956_663956_0        │   25 │           172 │           159 │     25 │
+7. │ transfers    │ 20261019_3351005_3351005_0 │  636 │            47 │            25 │      0 │
+8. │ transfers    │ 20261019_3351006_3351006_0 │  110 │            20 │             0 │      0 │
+   └──────────────┴────────────────────────────┴──────┴───────────────┴───────────────┴────────┘
+
+-- run 2026-10-19T16:38:07Z prod clickhouse-0 --readonly 1
+SELECT table, groupArray(name) FROM system.columns WHERE database='pulse' AND table IN ('fee_claims','holder_state','token_boosts') AND (name ILIKE '%time%' OR name ILIKE '%slot%' OR name ILIKE '%ts%') GROUP BY table
+-- output:
+   ┌─table────────┬─groupArray(name)────────────────────┐
+1. │ fee_claims   │ ['block_time','slot','ingest_time'] │
+2. │ holder_state │ ['slot','ingest_time']              │
+3. │ token_boosts │ ['ingest_time']                     │
+   └──────────────┴─────────────────────────────────────┘
+
+-- run 2026-10-19T16:38:21Z prod clickhouse-0 --readonly 1
+SELECT * FROM (
+SELECT 'fee_claims' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, dateDiff('second', min(block_time), any(pp.mt)) AS oldest_blocktime_age_s, dateDiff('second', max(block_time), any(pp.mt)) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.fee_claims f INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON f._part = pp.name GROUP BY _part
+UNION ALL
+SELECT 'holder_state' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, toInt64(-1) AS oldest_blocktime_age_s, toInt64(-1) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.holder_state h INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON h._part = pp.name GROUP BY _part
+) ORDER BY t, part_time
+-- output:
+   ┌─t────────────┬─p───────────────────┬───────────part_time─┬─rows─┬─oldest_blocktime_age_s─┬─newest_blocktime_age_s─┬─oldest_ingest_age_s─┐
+1. │ holder_state │ all_663966_663966_0 │ 2026-10-19 16:38:18 │ 1412 │                     -1 │                     -1 │                   0 │
+   └──────────────┴─────────────────────┴─────────────────────┴──────┴────────────────────────┴────────────────────────┴─────────────────────┘
+
+-- run 2026-10-19T16:38:49Z prod clickhouse-0 --readonly 1
+SELECT * FROM (
+SELECT 'fee_claims' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, dateDiff('second', min(block_time), any(pp.mt)) AS oldest_blocktime_age_s, dateDiff('second', max(block_time), any(pp.mt)) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.fee_claims f INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON f._part = pp.name GROUP BY _part
+UNION ALL
+SELECT 'holder_state' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, toInt64(-1) AS oldest_blocktime_age_s, toInt64(-1) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.holder_state h INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON h._part = pp.name GROUP BY _part
+) ORDER BY t, part_time
+-- output:
+   ┌─t────────────┬─p───────────────────┬───────────part_time─┬─rows─┬─oldest_blocktime_age_s─┬─newest_blocktime_age_s─┬─oldest_ingest_age_s─┐
+1. │ fee_claims   │ all_557011_557011_0 │ 2026-10-19 16:38:23 │    3 │                     10 │                      5 │                   0 │
+2. │ fee_claims   │ all_557012_557012_0 │ 2026-10-19 16:38:28 │    5 │                      6 │                      1 │                   0 │
+3. │ fee_claims   │ all_557013_557013_0 │ 2026-10-19 16:38:34 │    7 │                      7 │                      4 │                   0 │
+4. │ fee_claims   │ all_557014_557014_0 │ 2026-10-19 16:38:45 │    5 │                      6 │                      2 │                   0 │
+5. │ holder_state │ all_663971_663971_0 │ 2026-10-19 16:38:44 │  460 │                     -1 │                     -1 │                   0 │
+6. │ holder_state │ all_663972_663972_0 │ 2026-10-19 16:38:49 │  497 │                     -1 │                     -1 │                   0 │
+   └──────────────┴─────────────────────┴─────────────────────┴──────┴────────────────────────┴────────────────────────┴─────────────────────┘
+
+-- run 2026-10-19T16:39:17Z prod clickhouse-0 --readonly 1
+SELECT * FROM (
+SELECT 'fee_claims' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, dateDiff('second', min(block_time), any(pp.mt)) AS oldest_blocktime_age_s, dateDiff('second', max(block_time), any(pp.mt)) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.fee_claims f INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='fee_claims' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON f._part = pp.name GROUP BY _part
+UNION ALL
+SELECT 'holder_state' AS t, _part AS p, any(pp.mt) AS part_time, count() AS rows, toInt64(-1) AS oldest_blocktime_age_s, toInt64(-1) AS newest_blocktime_age_s, dateDiff('second', min(ingest_time), any(pp.mt)) AS oldest_ingest_age_s
+FROM pulse.holder_state h INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 1 MINUTE) pp ON h._part = pp.name GROUP BY _part
+) ORDER BY t, part_time
+-- output:
+   ┌─t────────────┬─p───────────────────┬───────────part_time─┬─rows─┬─oldest_blocktime_age_s─┬─newest_blocktime_age_s─┬─oldest_ingest_age_s─┐
+1. │ fee_claims   │ all_557015_557015_0 │ 2026-10-19 16:38:53 │    4 │                      6 │                      1 │                   0 │
+2. │ fee_claims   │ all_557016_557016_0 │ 2026-10-19 16:38:59 │    3 │                      6 │                      1 │                   0 │
+3. │ fee_claims   │ all_557017_557017_0 │ 2026-10-19 16:39:05 │    4 │                      5 │                      0 │                   0 │
+4. │ fee_claims   │ all_557018_557018_0 │ 2026-10-19 16:39:13 │    3 │                      6 │                      0 │                   0 │
+5. │ fee_claims   │ all_557019_557019_0 │ 2026-10-19 16:39:18 │    6 │                      5 │                      0 │                   0 │
+6. │ holder_state │ all_663977_663977_0 │ 2026-10-19 16:39:14 │  226 │                     -1 │                     -1 │                   0 │
+   └──────────────┴─────────────────────┴─────────────────────┴──────┴────────────────────────┴────────────────────────┴─────────────────────┘
+
+-- run 2026-10-19T16:39:54Z prod clickhouse-0 --readonly 1
+WITH hp AS (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 2 MINUTE),
+ m AS (SELECT toStartOfSecond(block_time) s, max(slot) ms, min(slot) mn FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time > now() - INTERVAL 10 MINUTE GROUP BY s)
+SELECT p, mt, rows, min_slot, max_slot, (SELECT max(s) FROM m WHERE mn <= min_slot) AS min_slot_time, (SELECT max(s) FROM m WHERE mn <= max_slot) AS max_slot_time, dateDiff('second', min_slot_time, mt) oldest_age_s, dateDiff('second', max_slot_time, mt) newest_age_s
+FROM (SELECT _part p, any(hp.mt) mt, count() rows, min(slot) min_slot, max(slot) max_slot FROM pulse.holder_state h INNER JOIN hp ON h._part = hp.name GROUP BY _part) ORDER BY mt
+-- output:
+Received exception from server (version 24.8.14):
+Code: 1. DB::Exception: Received from localhost:9000. DB::Exception: Resolve identifier 'min_slot' from parent scope only supported for constants and CTE. Actual min_slot node type COLUMN. In scope (SELECT max(s) FROM m WHERE mn <= min_slot) AS min_slot_time. (UNSUPPORTED_METHOD)
+(query: WITH hp AS (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 2 MINUTE),
+ m AS (SELECT toStartOfSecond(block_time) s, max(slot) ms, min(slot) mn FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time > now() - INTERVAL 10 MINUTE GROUP BY s)
+SELECT p, mt, rows, min_slot, max_slot, (SELECT max(s) FROM m WHERE mn <= min_slot) AS min_slot_time, (SELECT max(s) FROM m WHERE mn <= max_slot) AS max_slot_time, dateDiff('second', min_slot_time, mt) oldest_age_s, dateDiff('second', max_slot_time, mt) newest_age_s
+FROM (SELECT _part p, any(hp.mt) mt, count() rows, min(slot) min_slot, max(slot) max_slot FROM pulse.holder_state h INNER JOIN hp ON h._part = hp.name GROUP BY _part) ORDER BY mt)
+command terminated with exit code 1
+-- run 2026-10-19T16:40:04Z prod clickhouse-0 --readonly 1
+WITH (SELECT argMax(tuple(slot, toUnixTimestamp(block_time)), slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time > now() - INTERVAL 2 MINUTE) AS a
+SELECT _part p, any(pp.mt) mt, count() rows, round((toInt64(a.1) - toInt64(min(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2), 1) AS oldest_age_s_est, round((toInt64(a.1) - toInt64(max(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2), 1) AS newest_age_s_est, quantileExact(0.5)(slot) AS p50slot, round((toInt64(a.1) - toInt64(quantileExact(0.5)(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2),1) AS median_age_s_est
+FROM pulse.holder_state h INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 90 SECOND) pp ON h._part = pp.name GROUP BY _part ORDER BY mt
+-- output:
+
+-- run 2026-10-19T16:40:36Z prod clickhouse-0 --readonly 1
+WITH (SELECT argMax(tuple(slot, toUnixTimestamp(block_time)), slot) FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time > now() - INTERVAL 2 MINUTE) AS a
+SELECT _part p, any(pp.mt) mt, count() rows, round((toInt64(a.1) - toInt64(min(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2), 1) AS oldest_age_s_est, round((toInt64(a.1) - toInt64(max(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2), 1) AS newest_age_s_est, quantileExact(0.5)(slot) AS p50slot, round((toInt64(a.1) - toInt64(quantileExact(0.5)(slot)))*0.4 + (toUnixTimestamp(any(pp.mt)) - a.2),1) AS median_age_s_est
+FROM pulse.holder_state h INNER JOIN (SELECT name, modification_time mt FROM system.parts WHERE database='pulse' AND table='holder_state' AND active AND level=0 AND modification_time > now() - INTERVAL 90 SECOND) pp ON h._part = pp.name GROUP BY _part ORDER BY mt
+-- output:
+   ┌─p───────────────────┬──────────────────mt─┬─rows─┬─oldest_age_s_est─┬─newest_age_s_est─┬───p50slot─┬─median_age_s_est─┐
+1. │ all_663991_663991_0 │ 2026-10-19 16:40:23 │   32 │             75.8 │               71 │ 458902920 │             71.4 │
+2. │ all_663992_663992_0 │ 2026-10-19 16:40:28 │   35 │               72 │             64.4 │ 458902939 │             68.8 │
+3. │ all_663993_663993_0 │ 2026-10-19 16:40:33 │  165 │             67.4 │             59.4 │ 458902964 │             63.8 │
+   └─────────────────────┴─────────────────────┴──────┴──────────────────┴──────────────────┴───────────┴──────────────────┘
+
+-- run 2026-10-19T16:41:35Z prod clickhouse-0 --readonly 1
+SELECT table, count() new_parts, sum(rows) rows, round(count()/5,1) parts_per_min, quantileExact(0.5)(rows) p50_rows FROM system.part_log WHERE event_date=today() AND event_time > now() - INTERVAL 5 MINUTE AND event_type='NewPart' AND database='pulse' AND table IN ('holder_state','trades','transfers','fee_claims','trades_unpriced','wallet_transfers','creates','graduations','creates_provisional','token_boosts') GROUP BY table ORDER BY table
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(rows) AS rows is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT table, count() new_parts, sum(rows) rows, round(count()/5,1) parts_per_min, quantileExact(0.5)(rows) p50_rows FROM system.part_log WHERE event_date=today() AND event_time > now() - INTERVAL 5 MINUTE AND event_type='NewPart' AND database='pulse' AND table IN ('holder_state','trades','transfers','fee_claims','trades_unpriced','wallet_transfers','creates','graduations','creates_provisional','token_boosts') GROUP BY table ORDER BY table)
+command terminated with exit code 184
+-- run 2026-10-19T16:41:41Z prod clickhouse-0 --readonly 1
+SELECT table, count() new_parts, sum(rows) total_rows, round(count()/5,1) parts_per_min, quantileExact(0.5)(rows) p50_rows FROM system.part_log WHERE event_date=today() AND event_time > now() - INTERVAL 5 MINUTE AND event_type='NewPart' AND database='pulse' AND table IN ('holder_state','trades','transfers','fee_claims','trades_unpriced','wallet_transfers','creates','graduations','creates_provisional','token_boosts') GROUP BY table ORDER BY table
+-- output:
+   ┌─table───────────┬─new_parts─┬─total_rows─┬─parts_per_min─┬─p50_rows─┐
+1. │ creates         │        57 │        254 │          11.4 │        4 │
+2. │ fee_claims      │        41 │        205 │           8.2 │        4 │
+3. │ graduations     │        14 │         16 │           2.8 │        1 │
+4. │ holder_state    │        58 │     120837 │          11.6 │      164 │
+5. │ token_boosts    │         2 │          8 │           0.4 │        6 │
+6. │ trades          │        63 │      87979 │          12.6 │     1476 │
+7. │ trades_unpriced │        58 │       4237 │          11.6 │       74 │
+8. │ transfers       │        58 │      15143 │          11.6 │       81 │
+   └─────────────────┴───────────┴────────────┴───────────────┴──────────┘
+
+-- run 2026-10-19T16:41:43Z prod clickhouse-0 --readonly 1
+SELECT toStartOfInterval(event_time, INTERVAL 5 SECOND) t5, groupArray(rows) holder_rows FROM system.part_log WHERE event_date=today() AND event_time > now() - INTERVAL 2 MINUTE AND event_type='NewPart' AND database='pulse' AND table='holder_state' GROUP BY t5 ORDER BY t5
+-- output:
+    ┌──────────────────t5─┬─holder_rows─┐
+ 1. │ 2026-10-19 16:39:45 │ [16]        │
+ 2. │ 2026-10-19 16:39:50 │ [215]       │
+ 3. │ 2026-10-19 16:39:55 │ [136]       │
+ 4. │ 2026-10-19 16:40:00 │ [254]       │
+ 5. │ 2026-10-19 16:40:05 │ [7133]      │
+ 6. │ 2026-10-19 16:40:10 │ [365]       │
+ 7. │ 2026-10-19 16:40:15 │ [24115]     │
+ 8. │ 2026-10-19 16:40:20 │ [32]        │
+ 9. │ 2026-10-19 16:40:25 │ [35]        │
+10. │ 2026-10-19 16:40:30 │ [165]       │
+11. │ 2026-10-19 16:40:35 │ [8390]      │
+12. │ 2026-10-19 16:40:40 │ [124]       │
+13. │ 2026-10-19 16:40:45 │ [24087]     │
+14. │ 2026-10-19 16:40:50 │ [65]        │
+15. │ 2026-10-19 16:40:55 │ [65]        │
+16. │ 2026-10-19 16:41:00 │ [66]        │
+17. │ 2026-10-19 16:41:05 │ [9709]      │
+18. │ 2026-10-19 16:41:10 │ [18]        │
+19. │ 2026-10-19 16:41:15 │ [56]        │
+20. │ 2026-10-19 16:41:20 │ [66]        │
+21. │ 2026-10-19 16:41:25 │ [367]       │
+22. │ 2026-10-19 16:41:30 │ [81]        │
+    └─────────────────────┴─────────────┘
+

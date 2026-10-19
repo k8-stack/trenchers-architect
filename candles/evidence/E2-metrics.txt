@@ -1,0 +1,1458 @@
+-- promql 2026-10-19T16:28:37Z at 1792427317: /tmp/claude-1000/-home-anand-TrenchersAI/fb470376-2982-4629-9d7e-a950d2ba2252/scratchpad/a.sql
+{
+  "status": "error",
+  "errorType": "bad_data",
+  "error": "invalid parameter \"query\": 1:1: parse error: unexpected <op:/>"
+}
+
+### E2 run T=1792427315 (2026-10-19T16:28:35Z)
+-- promql 2026-10-19T16:28:42Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 829.461328943925
+
+-- promql 2026-10-19T16:28:43Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 2047.039451120348
+
+-- promql 2026-10-19T16:28:44Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 2454.994275932583
+
+-- promql 2026-10-19T16:28:44Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_publish_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 5.299995815862417
+
+-- promql 2026-10-19T16:28:45Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(st_indexer_publish_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 9.539992468552352
+
+-- promql 2026-10-19T16:28:46Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_publish_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 184.10464077829593
+
+-- promql 2026-10-19T16:28:46Z at 1792427315: histogram_quantile(0.5, sum by (le,kind)(increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers"}[24h])))
+kind=account 0.2602507326355684
+kind=block_meta 0.26043570884048545
+kind=other 0.263189331368742
+kind=tx 0.2635094557984354
+
+-- promql 2026-10-19T16:28:47Z at 1792427315: histogram_quantile(0.9, sum by (le,kind)(increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers"}[24h])))
+kind=account 0.4684513187440231
+kind=block_meta 0.46878427591287386
+kind=other 0.47374079646373574
+kind=tx 0.47431702043718377
+
+-- promql 2026-10-19T16:28:48Z at 1792427315: histogram_quantile(0.99, sum by (le,kind)(increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers"}[24h])))
+kind=account 32.72873389908939
+kind=block_meta 29.359089911202904
+kind=other 36.35725485031596
+kind=tx 34.667565013807284
+
+-- promql 2026-10-19T16:28:48Z at 1792427315: histogram_quantile(0.5, sum by (le,producer)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers"}[24h])))
+producer=catch_up 1408.9018106255476
+producer=gap_heal 548.9512270262085
+producer=live 3.930600567659152
+producer=seven_day_backfill NaN
+
+-- promql 2026-10-19T16:28:49Z at 1792427315: histogram_quantile(0.9, sum by (le,producer)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers"}[24h])))
+producer=catch_up 62117.28922300671
+producer=gap_heal 1618.3511025716919
+producer=live 8.255164124785026
+producer=seven_day_backfill NaN
+
+-- promql 2026-10-19T16:28:50Z at 1792427315: histogram_quantile(0.99, sum by (le,producer)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers"}[24h])))
+producer=catch_up 83971.72892230067
+producer=gap_heal 60570.01089114274
+producer=live 9.828877334819406
+producer=seven_day_backfill NaN
+
+-- promql 2026-10-19T16:28:50Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_blockmeta_delivery_lag_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.9124480918327723
+
+-- promql 2026-10-19T16:28:51Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(st_indexer_blockmeta_delivery_lag_seconds_bucket{namespace="trenchers"}[24h])))
+ 1.389677802677127
+
+-- promql 2026-10-19T16:28:51Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_blockmeta_delivery_lag_seconds_bucket{namespace="trenchers"}[24h])))
+ 1.5469002881428084
+
+-- promql 2026-10-19T16:28:52Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[24h])))
+ 200.82355426372442
+
+-- promql 2026-10-19T16:28:53Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[24h])))
+ 360.61427576791016
+
+-- promql 2026-10-19T16:28:53Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[24h])))
+ 398.9203490019163
+
+-- promql 2026-10-19T16:29:07Z at 1792427315: sum(increase(st_indexer_ingest_lag_ms_overflow{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:29:07Z at 1792427315: sum(increase(st_indexer_ingest_lag_ms_count{namespace="trenchers"}[24h]))
+ 45994913.42147393
+
+-- promql 2026-10-19T16:29:08Z at 1792427315: sum(increase(st_indexer_publish_lag_ms_overflow{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:29:09Z at 1792427315: sum(increase(st_indexer_publish_lag_ms_count{namespace="trenchers"}[24h]))
+ 41838405.70507759
+
+-- promql 2026-10-19T16:29:09Z at 1792427315: quantile_over_time(0.1, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[24h:30s])
+ 20
+
+-- promql 2026-10-19T16:29:10Z at 1792427315: quantile_over_time(0.5, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[24h:30s])
+ 41
+
+-- promql 2026-10-19T16:29:11Z at 1792427315: quantile_over_time(0.9, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[24h:30s])
+ 44
+
+-- promql 2026-10-19T16:29:11Z at 1792427315: quantile_over_time(0.99, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[24h:30s])
+ 535.6299999999999
+
+-- promql 2026-10-19T16:29:12Z at 1792427315: quantile_over_time(0.5, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[48h:30s])
+ 41
+
+-- promql 2026-10-19T16:29:13Z at 1792427315: quantile_over_time(0.9, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[48h:30s])
+ 44
+
+-- promql 2026-10-19T16:29:13Z at 1792427315: quantile_over_time(0.99, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[48h:30s])
+ 420.0499999999997
+
+-- promql 2026-10-19T16:29:14Z at 1792427315: max_over_time(max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[24h:30s])
+ 1159
+
+-- promql 2026-10-19T16:29:15Z at 1792427315: count_over_time((max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}) > 120)[24h:30s])
+ 75
+
+-- promql 2026-10-19T16:29:15Z at 1792427315: quantile_over_time(0.5, max(st_indexer_watermark_age_secs{namespace="trenchers"})[24h:30s])
+ 9
+
+-- promql 2026-10-19T16:29:16Z at 1792427315: quantile_over_time(0.9, max(st_indexer_watermark_age_secs{namespace="trenchers"})[24h:30s])
+ 19
+
+-- promql 2026-10-19T16:29:17Z at 1792427315: quantile_over_time(0.99, max(st_indexer_watermark_age_secs{namespace="trenchers"})[24h:30s])
+ 44
+
+-- promql 2026-10-19T16:29:17Z at 1792427315: max_over_time(max(st_indexer_watermark_age_secs{namespace="trenchers"})[24h:30s])
+ 589
+
+-- promql 2026-10-19T16:29:18Z at 1792427315: quantile_over_time(0.5, max(st_indexer_watermark_lag_slots{namespace="trenchers"})[24h:30s])
+ 207
+
+-- promql 2026-10-19T16:29:19Z at 1792427315: quantile_over_time(0.9, max(st_indexer_watermark_lag_slots{namespace="trenchers"})[24h:30s])
+ 218
+
+-- promql 2026-10-19T16:29:19Z at 1792427315: quantile_over_time(0.99, max(st_indexer_watermark_lag_slots{namespace="trenchers"})[24h:30s])
+ 233
+
+-- promql 2026-10-19T16:29:20Z at 1792427315: max_over_time(max(st_indexer_watermark_lag_slots{namespace="trenchers"})[24h:30s])
+ 2750
+
+-- promql 2026-10-19T16:29:21Z at 1792427315: quantile_over_time(0.5, max(st_indexer_watermark_slots_behind{namespace="trenchers"})[24h:30s])
+ 196
+
+-- promql 2026-10-19T16:29:21Z at 1792427315: quantile_over_time(0.9, max(st_indexer_watermark_slots_behind{namespace="trenchers"})[24h:30s])
+ 209
+
+-- promql 2026-10-19T16:29:22Z at 1792427315: quantile_over_time(0.99, max(st_indexer_watermark_slots_behind{namespace="trenchers"})[24h:30s])
+ 226
+
+-- promql 2026-10-19T16:29:23Z at 1792427315: max_over_time(max(st_indexer_watermark_slots_behind{namespace="trenchers"})[24h:30s])
+ 2739
+
+-- promql 2026-10-19T16:29:23Z at 1792427315: quantile_over_time(0.5, max(st_indexer_live_frontier_slots_behind{namespace="trenchers"})[24h:30s])
+ 161
+
+-- promql 2026-10-19T16:29:24Z at 1792427315: quantile_over_time(0.9, max(st_indexer_live_frontier_slots_behind{namespace="trenchers"})[24h:30s])
+ 171
+
+-- promql 2026-10-19T16:29:25Z at 1792427315: quantile_over_time(0.99, max(st_indexer_live_frontier_slots_behind{namespace="trenchers"})[24h:30s])
+ 190
+
+-- promql 2026-10-19T16:29:26Z at 1792427315: max_over_time(max(st_indexer_live_frontier_slots_behind{namespace="trenchers"})[24h:30s])
+ 398
+
+-- promql 2026-10-19T16:29:26Z at 1792427315: quantile_over_time(0.5, max(st_indexer_shadow_applied_lag_slots{namespace="trenchers"})[24h:30s])
+ 0
+
+-- promql 2026-10-19T16:29:27Z at 1792427315: quantile_over_time(0.9, max(st_indexer_shadow_applied_lag_slots{namespace="trenchers"})[24h:30s])
+ 0
+
+-- promql 2026-10-19T16:29:28Z at 1792427315: quantile_over_time(0.99, max(st_indexer_shadow_applied_lag_slots{namespace="trenchers"})[24h:30s])
+ 0
+
+-- promql 2026-10-19T16:29:29Z at 1792427315: max_over_time(max(st_indexer_shadow_applied_lag_slots{namespace="trenchers"})[24h:30s])
+ 0
+
+-- promql 2026-10-19T16:30:01Z at 1792427315: sum by (unit)(increase(st_http_candles_total{namespace="trenchers"}[24h]))
+unit=quote 0
+unit=sol 30826.275207662795
+unit=usd 70752.40142133551
+
+-- promql 2026-10-19T16:30:01Z at 1792427315: sum by (resolution)(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[24h]))
+resolution=1 2882.9426315486744
+resolution=15 122.08098490918711
+resolution=15S 1896.465447726608
+resolution=1D 45.12588196721312
+resolution=1S 80372.20005774384
+resolution=30 280.13689399308424
+resolution=30S 362.47283804739067
+resolution=3 455.59521994218005
+resolution=5 1140.7244616154212
+resolution=5S 6122.002799287468
+resolution=60 7410.552503753142
+resolution=720 98.19766808510639
+
+-- promql 2026-10-19T16:30:02Z at 1792427315: sum by (source)(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[24h]))
+source=mixed 10654.316518510606
+source=mv 18863.820545786897
+source=page 484.34156389167447
+source=raw 592.5434279666035
+source=ring 13.006280193236716
+source=usd 70580.4690522703
+
+-- promql 2026-10-19T16:30:03Z at 1792427315: histogram_quantile(0.5, sum by (le,source)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+source=mixed 0.0355240510205855
+source=mv 0.03297933259931787
+source=page 0.08108380291642202
+source=raw 0.08111538428110386
+source=ring 0.00025
+source=usd 0.024567535146509126
+
+-- promql 2026-10-19T16:30:03Z at 1792427315: histogram_quantile(0.9, sum by (le,source)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+source=mixed 0.08755046923752698
+source=mv 0.10764397015306068
+source=page 0.21335591756966854
+source=raw 0.20803430148960705
+source=ring 0.00045000000000000004
+source=usd 0.06850833942730894
+
+-- promql 2026-10-19T16:30:04Z at 1792427315: histogram_quantile(0.99, sum by (le,source)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+source=mixed 0.2146743578364606
+source=mv 0.4142151100713701
+source=page 0.40403626848299
+source=raw 0.8376151912942911
+source=ring 0.0004950000000000001
+source=usd 0.2004126142355783
+
+-- promql 2026-10-19T16:30:05Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.02709731276668937
+
+-- promql 2026-10-19T16:30:06Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.08242420108192677
+
+-- promql 2026-10-19T16:30:07Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.23310133834065358
+
+-- promql 2026-10-19T16:30:08Z at 1792427315: histogram_quantile(0.5, sum by (le,resolution)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+resolution=1 0.03377208528198552
+resolution=15 0.06667761313237407
+resolution=15S 0.04370575314423362
+resolution=1D 0.03365384615384616
+resolution=1S 0.02419240393251272
+resolution=30 0.17884702298584543
+resolution=3 0.021870055449213315
+resolution=30S 0.03899550467068583
+resolution=5 0.0836355595707901
+resolution=5S 0.030857376032307895
+resolution=60 0.056573897198225274
+resolution=720 0.21571428571428575
+
+-- promql 2026-10-19T16:30:08Z at 1792427315: histogram_quantile(0.9, sum by (le,resolution)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+resolution=1 0.09958353305525995
+resolution=15 0.2126902025210756
+resolution=15S 0.16217699666493093
+resolution=1D 0.1964285714285716
+resolution=1S 0.06668260246150202
+resolution=30 0.4521230295485765
+resolution=3 0.09768565178385502
+resolution=30S 0.16518613313110478
+resolution=5 0.2953831453645255
+resolution=5S 0.09220137762223882
+resolution=60 0.1674535109310092
+resolution=720 0.45526315789473687
+
+-- promql 2026-10-19T16:30:09Z at 1792427315: histogram_quantile(0.99, sum by (le,resolution)(increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+resolution=1 0.2406945005585429
+resolution=15 0.347459694696983
+resolution=15S 0.24801128169180775
+resolution=1D 0.44375000000000014
+resolution=1S 0.17169548827055955
+resolution=30 0.926312435780426
+resolution=3 0.23412803501701035
+resolution=30S 0.24151861331311048
+resolution=5 0.8459690846065195
+resolution=5S 0.22996064492697732
+resolution=60 0.4918040774294594
+resolution=720 0.8366666666666664
+
+-- promql 2026-10-19T16:30:10Z at 1792427315: histogram_quantile(0.5, sum by (le,path)(increase(st_indexer_candle_read_seconds_bucket{namespace="trenchers"}[24h])))
+path=mv_1m 0.044617560710513315
+path=mv_1s 0.0181296949287432
+path=ring_full 0.0025
+path=ring_partial 0.036734040052955934
+path=trades 0.037536546952977236
+
+-- promql 2026-10-19T16:30:11Z at 1792427315: histogram_quantile(0.9, sum by (le,path)(increase(st_indexer_candle_read_seconds_bucket{namespace="trenchers"}[24h])))
+path=mv_1m 0.14987746752088923
+path=mv_1s 0.057768157979271
+path=ring_full 0.0045000000000000005
+path=ring_partial 0.08765314784164807
+path=trades 0.07083293481362406
+
+-- promql 2026-10-19T16:30:11Z at 1792427315: histogram_quantile(0.99, sum by (le,path)(increase(st_indexer_candle_read_seconds_bucket{namespace="trenchers"}[24h])))
+path=mv_1m 0.44136809765547813
+path=mv_1s 0.17034075726886186
+path=ring_full 0.00495
+path=ring_partial 0.21525323838640945
+path=trades 0.22976928881561234
+
+-- promql 2026-10-19T16:30:12Z at 1792427315: sum by (path,outcome)(increase(st_indexer_candle_reads_total{namespace="trenchers"}[24h]))
+outcome=error,path=mv_1s 0
+outcome=error,path=trades 0
+outcome=ok,path=mv_1m 12683.166437833752
+outcome=ok,path=mv_1s 147720.2281673604
+outcome=ok,path=ring_full 13.006280193236716
+outcome=ok,path=ring_partial 10670.162689820176
+outcome=ok,path=trades 2801.615998638991
+
+-- promql 2026-10-19T16:31:22Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_hits_total{namespace="trenchers"}[24h]))
+ 10786.692912895938
+
+-- promql 2026-10-19T16:31:23Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_misses_total{namespace="trenchers"}[24h]))
+ 19550.335751841863
+
+-- promql 2026-10-19T16:31:25Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_cold_total{namespace="trenchers"}[24h]))
+ 475.2013410366327
+
+-- promql 2026-10-19T16:31:26Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_arm_misses_total{namespace="trenchers"}[24h]))
+ 4499.906226791361
+
+-- promql 2026-10-19T16:31:27Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_evictions_total{namespace="trenchers"}[24h]))
+ 3843.6800691520866
+
+-- promql 2026-10-19T16:31:29Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_invalidations_total{namespace="trenchers"}[24h]))
+ 52.020769221183805
+
+-- promql 2026-10-19T16:31:30Z at 1792427315: sum by ()(increase(st_indexer_candle_ring_refused_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:31:31Z at 1792427315: sum by ()(increase(st_indexer_candle_coalesce_flights_total{namespace="trenchers"}[24h]))
+ 163509.49323253828
+
+-- promql 2026-10-19T16:31:33Z at 1792427315: sum by ()(increase(st_indexer_candle_coalesce_joins_total{namespace="trenchers"}[24h]))
+ 65.02618941254408
+
+-- promql 2026-10-19T16:31:34Z at 1792427315: sum by (outcome)(increase(st_indexer_candle_complete_to_boot_total{namespace="trenchers"}[24h]))
+outcome=expired 1.0004753701211306
+outcome=healed 0
+outcome=not_recorded 0
+outcome=pending_expired 0
+outcome=zero_width 0
+
+-- promql 2026-10-19T16:31:35Z at 1792427315: sum by (outcome)(increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[24h]))
+outcome=error 0
+outcome=no_client 0
+outcome=ok 124416.77387764095
+outcome=timeout 0
+
+-- promql 2026-10-19T16:31:36Z at 1792427315: sum by (outcome)(increase(st_indexer_room_bar_reload_reads_total{namespace="trenchers"}[24h]))
+outcome=error 0
+outcome=no_client 0
+outcome=ok 708.3125580469848
+outcome=timeout 0
+
+-- promql 2026-10-19T16:31:38Z at 1792427315: sum by (reason)(increase(st_indexer_room_bar_withheld_total{namespace="trenchers"}[24h]))
+reason=before_coverage 57933516.61034146
+reason=revised_open 3674969.413685568
+reason=unpriced_head 182499.75085907744
+
+-- promql 2026-10-19T16:31:39Z at 1792427315: sum by (reason)(increase(st_indexer_room_bar_rejected_total{namespace="trenchers"}[24h]))
+reason=carry_discontinuity 0
+reason=close_outside_range 0
+reason=misaligned_ts 0
+reason=negative_volume 0
+reason=non_finite 0
+reason=non_positive_price 0
+reason=no_trades 0
+reason=older_bucket 0
+reason=open_outside_range 0
+reason=reopened_closed 4.001659755223205
+
+-- promql 2026-10-19T16:31:40Z at 1792427315: sum by (reason)(increase(st_indexer_room_bar_reset_total{namespace="trenchers"}[24h]))
+reason=finalize 1.000233644859813
+reason=late_trade 87.03700614583465
+reason=mailbox_drop 0
+reason=redelivered 0
+reason=rejected_closed 0
+reason=reload_failed 0
+reason=reload_removed 11.003536994503214
+reason=reload_too_wide 1.000233644859813
+reason=retraction 1280.516134705224
+reason=revision 8367.423447949166
+
+-- promql 2026-10-19T16:31:42Z at 1792427315: sum by (via)(increase(st_indexer_room_bar_finalized_total{namespace="trenchers"}[24h]))
+via=bars 1926837.1908911641
+via=finals 9829996.178580098
+via=reload_bars 921.4143995312351
+via=reload_finals 30342.91120112514
+
+-- promql 2026-10-19T16:31:43Z at 1792427315: sum by (reason)(increase(st_indexer_candle_api_bar_rejected_total{namespace="trenchers"}[24h]))
+reason=carry_discontinuity 0
+reason=close_outside_range 0
+reason=misaligned_ts 0
+reason=negative_volume 0
+reason=non_finite 0
+reason=non_positive_price 0
+reason=no_trades 0
+reason=older_bucket 0
+reason=open_outside_range 0
+reason=reopened_closed 0
+
+-- promql 2026-10-19T16:31:45Z at 1792427315: sum by (source)(increase(st_indexer_candle_api_provisional_total{namespace="trenchers"}[24h]))
+source=clickhouse 821981.8215213642
+source=memory 19889.392233087336
+source=room 185854.2646759895
+
+-- promql 2026-10-19T16:31:46Z at 1792427315: sum by (surface)(increase(st_indexer_candle_bridged_total{namespace="trenchers"}[24h]))
+surface=api 495269.2671185564
+surface=room 304491.5791322051
+
+-- promql 2026-10-19T16:31:47Z at 1792427315: sum by ()(increase(st_indexer_candle_repair_queued_total{namespace="trenchers"}[24h]))
+ 799.1866822429906
+
+-- promql 2026-10-19T16:31:48Z at 1792427315: sum by ()(increase(st_indexer_candle_repair_done_total{namespace="trenchers"}[24h]))
+ 799.1866822429906
+
+-- promql 2026-10-19T16:31:50Z at 1792427315: sum by (reason)(increase(st_indexer_candle_repair_failed_total{namespace="trenchers"}[24h]))
+reason=enqueue_failed 0
+reason=exhausted 0
+reason=invalid_key 0
+reason=no_partition 0
+reason=refused 0
+reason=statement 0
+reason=unverified 0
+
+-- promql 2026-10-19T16:31:51Z at 1792427315: sum by (lane,outcome)(increase(st_indexer_candle_revisions_total{namespace="trenchers"}[24h]))
+lane=boot_band_replay,outcome=mailbox_full 0
+lane=boot_band_replay,outcome=no_room 0
+lane=boot_band_replay,outcome=routed 0
+lane=candle_repair,outcome=mailbox_full 0
+lane=candle_repair,outcome=no_room 510.11915887850466
+lane=candle_repair,outcome=routed 289.06752336448596
+lane=catch_up,outcome=mailbox_full 0
+lane=catch_up,outcome=no_room 6.002610495465467
+lane=catch_up,outcome=routed 18.005897684305857
+lane=gap_heal,outcome=mailbox_full 0
+lane=gap_heal,outcome=no_room 4160.695473120297
+lane=gap_heal,outcome=routed 6819.753757520325
+lane=history_heal,outcome=mailbox_full 0
+lane=history_heal,outcome=no_room 0
+lane=history_heal,outcome=routed 0
+lane=history_walk,outcome=mailbox_full 0
+lane=history_walk,outcome=no_room 0
+lane=history_walk,outcome=routed 0
+lane=live_loss,outcome=mailbox_full 0
+lane=live_loss,outcome=no_room 0
+lane=live_loss,outcome=routed 0
+lane=redrive,outcome=mailbox_full 0
+lane=redrive,outcome=no_room 0
+lane=redrive,outcome=routed 0
+lane=seven_day_backfill,outcome=mailbox_full 0
+lane=seven_day_backfill,outcome=no_room 1.0004753701211306
+lane=seven_day_backfill,outcome=routed 0
+lane=write_log_replay,outcome=mailbox_full 0
+lane=write_log_replay,outcome=no_room 0
+lane=write_log_replay,outcome=routed 0
+
+-- promql 2026-10-19T16:31:53Z at 1792427315: sum by ()(increase(st_indexer_candle_backfill_lease_skips_total{namespace="trenchers"}[24h]))
+
+-- promql 2026-10-19T16:31:54Z at 1792427315: sum by (lane,outcome)(increase(st_indexer_room_recovered_trades_total{namespace="trenchers"}[24h]))
+lane=catch_up,outcome=duplicate 0
+lane=catch_up,outcome=fed 4.001418029961887
+lane=catch_up,outcome=no_card 0
+lane=catch_up,outcome=not_watched 0
+lane=catch_up,outcome=refresh 2.0009507402422613
+lane=catch_up,outcome=too_old 0
+lane=gap_heal,outcome=duplicate 160.06390529595018
+lane=gap_heal,outcome=fed 5210.102146369396
+lane=gap_heal,outcome=no_card 0
+lane=gap_heal,outcome=not_watched 0
+lane=gap_heal,outcome=refresh 38578.64773187754
+lane=gap_heal,outcome=too_old 155.036214953271
+lane=pool_poll,outcome=duplicate 0
+lane=pool_poll,outcome=fed 0
+lane=pool_poll,outcome=no_card 0
+lane=pool_poll,outcome=not_watched 0
+lane=pool_poll,outcome=refresh 0
+lane=pool_poll,outcome=too_old 0
+lane=redrive,outcome=duplicate 0
+lane=redrive,outcome=fed 0
+lane=redrive,outcome=no_card 0
+lane=redrive,outcome=not_watched 0
+lane=redrive,outcome=refresh 0
+lane=redrive,outcome=too_old 0
+
+-- promql 2026-10-19T16:31:56Z at 1792427315: sum by (event)(increase(st_indexer_live_retract_room_events_total{namespace="trenchers"}[24h]))
+event=late_row_dropped 0
+event=ledger_reset 0
+event=rows_evicted_pending 0
+
+-- promql 2026-10-19T16:31:56Z at 1792427315: max(st_indexer_candle_ring_bytes{namespace="trenchers"})
+ 5365244
+
+-- promql 2026-10-19T16:31:57Z at 1792427315: max(st_indexer_candle_ring_cap_bytes{namespace="trenchers"})
+ 67108864
+
+-- promql 2026-10-19T16:31:57Z at 1792427315: max(st_indexer_candle_ring_entries{namespace="trenchers"})
+ 136
+
+-- promql 2026-10-19T16:31:58Z at 1792427315: max(st_indexer_candle_repair_queue_depth{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-19T16:31:59Z at 1792427315: max(st_indexer_candle_coalesce_enabled{namespace="trenchers"})
+ 1
+
+-- promql 2026-10-19T16:31:59Z at 1792427315: max(st_indexer_candle_fold_mismatches{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-19T16:32:00Z at 1792427315: max(st_indexer_candle_fold_samples{namespace="trenchers"})
+ 50
+
+-- promql 2026-10-19T16:32:01Z at 1792427315: max(st_indexer_candle_trust_snapshot_age_seconds{namespace="trenchers"})
+ 0
+
+== range48h step=3600 complete_to_max1h: max(max_over_time(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[1h]))
+ 10-17T16=45 10-17T17=71 10-17T18=82 10-17T19=67 10-17T20=350 10-17T21=78 10-17T22=43 10-17T23=71 10-18T00=46 10-18T01=53 10-18T02=52 10-18T03=67 10-18T04=44 10-18T05=54 10-18T06=43 10-18T07=45 10-18T08=50 10-18T09=42 10-18T10=42 10-18T11=47 10-18T12=49 10-18T13=605 10-18T14=50 10-18T15=607 10-18T16=46 10-18T17=1009 10-18T18=1159 10-18T19=56 10-18T20=46 10-18T21=54 10-18T22=46 10-18T23=58 10-19T00=58 10-19T01=62 10-19T02=59 10-19T03=60 10-19T04=47 10-19T05=56 10-19T06=46 10-19T07=46 10-19T08=45 10-19T09=59 10-19T10=588 10-19T11=618 10-19T12=55 10-19T13=51 10-19T14=53 10-19T15=69 10-19T16=59
+
+== range48h step=3600 complete_to_p50_1h: quantile_over_time(0.5, max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[1h:30s])
+ 10-17T16=40 10-17T17=41 10-17T18=43 10-17T19=43 10-17T20=43 10-17T21=41 10-17T22=19 10-17T23=22 10-18T00=41 10-18T01=42 10-18T02=42 10-18T03=43 10-18T04=40 10-18T05=43 10-18T06=39 10-18T07=42 10-18T08=40 10-18T09=40 10-18T10=37 10-18T11=43 10-18T12=41 10-18T13=40 10-18T14=39 10-18T15=40 10-18T16=42 10-18T17=42 10-18T18=38 10-18T19=44 10-18T20=42 10-18T21=42 10-18T22=41 10-18T23=40 10-19T00=38.5 10-19T01=44 10-19T02=42 10-19T03=41 10-19T04=40 10-19T05=40 10-19T06=41 10-19T07=41 10-19T08=41 10-19T09=42 10-19T10=40 10-19T11=43 10-19T12=43 10-19T13=42.5 10-19T14=43 10-19T15=41 10-19T16=42
+
+== range48h step=3600 seeds_ok_1h: sum(increase(st_indexer_room_seed_reads_total{namespace="trenchers",outcome="ok"}[1h]))
+ 10-17T16=4724.4 10-17T17=7155.6 10-17T18=9633.3 10-17T19=2385.9 10-17T20=3579.8 10-17T21=1548.9 10-17T22=2175.1 10-17T23=9412.4 10-18T00=3825.9 10-18T01=3322.7 10-18T02=513.3 10-18T03=1785.9 10-18T04=1640.7 10-18T05=3944.9 10-18T06=1683 10-18T07=914.6 10-18T08=2086.4 10-18T09=3622.2 10-18T10=11564.4 10-18T11=19051.8 10-18T12=2108.6 10-18T13=38038.5 10-18T14=14720.7 10-18T15=12108.9 10-18T16=23956.6 10-18T17=27573.8 10-18T18=9555.6 10-18T19=2135.8 10-18T20=26256.8 10-18T21=2205.4 10-18T22=2591.6 10-18T23=2755 10-19T00=12873.3 10-19T01=4442 10-19T02=508.2 10-19T03=579.8 10-19T04=72.6 10-19T05=70.6 10-19T06=244 10-19T07=338.8 10-19T08=3918.7 10-19T09=7.1 10-19T10=4664.9 10-19T11=5262.9 10-19T12=2916.3 10-19T13=8383.9 10-19T14=1206.1 10-19T15=697.8 10-19T16=4942.2
+
+== range48h step=3600 http_candles_1h: sum(increase(st_http_candles_total{namespace="trenchers"}[1h]))
+ 10-17T16=2062.2 10-17T17=5691.4 10-17T18=4392.6 10-17T19=1035.6 10-17T20=1367.4 10-17T21=851.1 10-17T22=4603.4 10-17T23=4200 10-18T00=977.1 10-18T01=897.5 10-18T02=1493.4 10-18T03=582.9 10-18T04=958 10-18T05=2376.8 10-18T06=998.3 10-18T07=1191.9 10-18T08=1039.7 10-18T09=1469.2 10-18T10=8028.9 10-18T11=10935.1 10-18T12=310.6 10-18T13=17712.1 10-18T14=7565 10-18T15=5474 10-18T16=10390.6 10-18T17=11935.5 10-18T18=2444.4 10-18T19=1629.6 10-18T20=12401.3 10-18T21=1070.9 10-18T22=4337.1 10-18T23=7925 10-19T00=6399.3 10-19T01=5440.3 10-19T02=575.8 10-19T03=690.8 10-19T04=20.2 10-19T05=56.5 10-19T06=224.9 10-19T07=2342.5 10-19T08=4653.8 10-19T09=106.9 10-19T10=333.5 10-19T11=7855.5 10-19T12=8896.1 10-19T13=5337.5 10-19T14=2173.1 10-19T15=1860.5 10-19T16=13019.5
+
+== range48h step=3600 watermark_age_max1h: max(max_over_time(st_indexer_watermark_age_secs{namespace="trenchers"}[1h]))
+ 10-17T16=39 10-17T17=49 10-17T18=39 10-17T19=49 10-17T20=49 10-17T21=109 10-17T22=50 10-17T23=50 10-18T00=50 10-18T01=40 10-18T02=80 10-18T03=40 10-18T04=40 10-18T05=40 10-18T06=80 10-18T07=40 10-18T08=50 10-18T09=40 10-18T10=50 10-18T11=40 10-18T12=40 10-18T13=46 10-18T14=39 10-18T15=19 10-18T16=39 10-18T17=589 10-18T18=39 10-18T19=39 10-18T20=39 10-18T21=39 10-18T22=28 10-18T23=39 10-19T00=39 10-19T01=39 10-19T02=39 10-19T03=39 10-19T04=39 10-19T05=39 10-19T06=44 10-19T07=39 10-19T08=44 10-19T09=39 10-19T10=39 10-19T11=43 10-19T12=39 10-19T13=39 10-19T14=39 10-19T15=69 10-19T16=39
+
+== range48h step=3600 live_fresh_p99_1h: histogram_quantile(0.99, sum by (le)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live"}[1h])))
+ 10-17T16=9.8 10-17T17=9.8 10-17T18=9.8 10-17T19=9.8 10-17T20=9.8 10-17T21=9.8 10-17T22=9.8 10-17T23=9.8 10-18T00=9.8 10-18T01=9.8 10-18T02=9.8 10-18T03=9.8 10-18T04=9.8 10-18T05=9.8 10-18T06=9.8 10-18T07=9.8 10-18T08=9.8 10-18T09=9.8 10-18T10=9.8 10-18T11=9.8 10-18T12=9.8 10-18T13=9.8 10-18T14=9.8 10-18T15=9.8 10-18T16=9.8 10-18T17=9.9 10-18T18=9.8 10-18T19=9.8 10-18T20=9.8 10-18T21=9.8 10-18T22=9.8 10-18T23=9.8 10-19T00=9.8 10-19T01=9.8 10-19T02=9.8 10-19T03=9.8 10-19T04=9.8 10-19T05=9.8 10-19T06=9.8 10-19T07=9.8 10-19T08=9.8 10-19T09=9.8 10-19T10=9.8 10-19T11=9.9 10-19T12=9.9 10-19T13=9.8 10-19T14=9.8 10-19T15=9.8 10-19T16=9.8
+
+== range48h step=3600 ingest_lag_p99_1h: histogram_quantile(0.99, sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[1h])))
+ 10-17T16=2453.5 10-17T17=2454.4 10-17T18=2454.5 10-17T19=2454.6 10-17T20=2454.8 10-17T21=2454.2 10-17T22=2454.6 10-17T23=2454.9 10-18T00=2454.3 10-18T01=2454 10-18T02=2454.4 10-18T03=2454.4 10-18T04=2454 10-18T05=2454.8 10-18T06=2454.4 10-18T07=2454.5 10-18T08=2454.1 10-18T09=2454.4 10-18T10=2454.9 10-18T11=2454.4 10-18T12=2454.6 10-18T13=2454.3 10-18T14=2454.1 10-18T15=2454.1 10-18T16=2454.4 10-18T17=2454 10-18T18=2454.3 10-18T19=2454.5 10-18T20=2454.5 10-18T21=2453.9 10-18T22=2454.8 10-18T23=2460.4 10-19T00=2456.6 10-19T01=2454.3 10-19T02=2454.7 10-19T03=2454.4 10-19T04=2454.4 10-19T05=2453.9 10-19T06=2454.3 10-19T07=2454.4 10-19T08=2454.6 10-19T09=2454.2 10-19T10=2455.2 10-19T11=2454.7 10-19T12=2454.6 10-19T13=2454.7 10-19T14=2456.8 10-19T15=2455.1 10-19T16=2455.7
+
+-- promql 2026-10-19T16:32:27Z at 1792427315: sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers",le=~"1000.0|2500.0|5000.0|+Inf"}[24h]))
+{
+  "status": "error",
+  "errorType": "bad_data",
+  "error": "invalid parameter \"query\": 1:76: parse error: error parsing regexp: missing argument to repetition operator: `+`"
+}
+
+-- promql 2026-10-19T16:32:28Z at 1792427315: sum by (le)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live",le=~"5.0|10.0|30.0|60.0|+Inf"}[24h]))
+{
+  "status": "error",
+  "errorType": "bad_data",
+  "error": "invalid parameter \"query\": 1:106: parse error: error parsing regexp: missing argument to repetition operator: `+`"
+}
+
+-- promql 2026-10-19T16:32:29Z at 1792427315: sum by (le)(increase(st_indexer_publish_lag_ms_bucket{namespace="trenchers",le=~"100.0|250.0|1000.0|+Inf"}[24h]))
+{
+  "status": "error",
+  "errorType": "bad_data",
+  "error": "invalid parameter \"query\": 1:77: parse error: error parsing regexp: missing argument to repetition operator: `+`"
+}
+
+-- promql 2026-10-19T16:32:29Z at 1792427315: sum by (le)(increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[24h]))
+le=0.5 43644959.1062458
+le=1000.0 45990511.86624994
+le=100.0 45923732.588164456
+le=10.0 45051708.668926775
+le=1.0 43849526.731276475
+le=2000.0 45993060.853764005
+le=200.0 45975666.61453331
+le=20.0 45367450.20610371
+le=2.0 44156592.91212499
+le=5000.0 45996394.65657429
+le=500.0 45983181.79221928
+le=50.0 45727332.244930014
+le=5.0 44667516.43491455
+le=+Inf 46003437.689727195
+
+-- promql 2026-10-19T16:32:30Z at 1792427315: sum by (event_type)(increase(rt_hop_latency_seconds_count{namespace="trenchers"}[24h]))
+event_type=candle_lane 1193.6551127758587
+event_type=other 42264.395155891485
+event_type=pulse_evict 306293.3151742167
+event_type=pulse_final_stretch 95823.42574941744
+event_type=pulse_metadata 37942493.931471966
+event_type=pulse_migrated 10519147.235393932
+event_type=pulse_new 236441.4788170251
+event_type=room_bar 73316380.83956553
+event_type=room_cohorts 34630758.4518197
+event_type=room_refresh 18798.323230061163
+event_type=room_retract 1143.687999758707
+event_type=room_stats 69026799.25132369
+event_type=room_status 22768.733293876485
+event_type=room_trades 48314067.02769143
+event_type=terminal_trade 9478266.239623012
+
+-- promql 2026-10-19T16:32:40Z at 1792427315: sum by (le)(increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers",le=~"1000.0|2500.0|5000.0|[+]Inf"}[24h]))
+le=1000.0 30771049.630053014
+le=2500.0 45991640.08331428
+le=5000.0 45994511.23037514
+le=+Inf 45994913.42147393
+
+-- promql 2026-10-19T16:32:41Z at 1792427315: sum by (le)(increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live",le=~"5.0|10.0|30.0|60.0|[+]Inf"}[24h]))
+le=10.0 19248392.930317357
+le=30.0 19252336.55094214
+le=5.0 13743179.513490327
+le=60.0 19252384.570113733
+le=+Inf 19252504.618042704
+
+-- promql 2026-10-19T16:32:42Z at 1792427315: sum by (le)(increase(st_indexer_publish_lag_ms_bucket{namespace="trenchers",le=~"100.0|250.0|1000.0|[+]Inf"}[24h]))
+le=1000.0 41827528.57407502
+le=100.0 41248277.338329285
+le=250.0 41554582.03467224
+le=+Inf 41838405.70507759
+
+-- promql 2026-10-19T16:32:42Z at 1792427315: histogram_quantile(0.5, sum by (le,hop,event_type)(increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|room_stats|candle_lane|terminal_trade"}[24h])))
+event_type=candle_lane,hop=ws_received 0.019562917647607345
+event_type=candle_lane,hop=ws_sent 0.01958347139253084
+event_type=room_bar,hop=ws_received 0.007248112751273743
+event_type=room_bar,hop=ws_sent 0.007311318120113523
+event_type=room_stats,hop=ws_received 0.007404330914638153
+event_type=room_stats,hop=ws_sent 0.007450063162938062
+event_type=room_trades,hop=ws_received 0.007184978996063807
+event_type=room_trades,hop=ws_sent 0.007332985268429819
+event_type=terminal_trade,hop=ws_received 0.007376227273014853
+event_type=terminal_trade,hop=ws_sent 0.007415262516391599
+
+-- promql 2026-10-19T16:32:43Z at 1792427315: histogram_quantile(0.9, sum by (le,hop,event_type)(increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|room_stats|candle_lane|terminal_trade"}[24h])))
+event_type=candle_lane,hop=ws_received 0.03996981542265173
+event_type=candle_lane,hop=ws_sent 0.04005537598353562
+event_type=room_bar,hop=ws_received 0.00989399292438366
+event_type=room_bar,hop=ws_sent 0.009861257318335271
+event_type=room_stats,hop=ws_received 0.013273550571475268
+event_type=room_stats,hop=ws_sent 0.011596094348169326
+event_type=room_trades,hop=ws_received 0.009803799242208965
+event_type=room_trades,hop=ws_sent 0.009818068201990533
+event_type=terminal_trade,hop=ws_received 0.011319178621599497
+event_type=terminal_trade,hop=ws_sent 0.009976887292081545
+
+-- promql 2026-10-19T16:32:44Z at 1792427315: histogram_quantile(0.99, sum by (le,hop,event_type)(increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|room_stats|candle_lane|terminal_trade"}[24h])))
+event_type=candle_lane,hop=ws_received 0.07935015035164131
+event_type=candle_lane,hop=ws_sent 0.08201339954098227
+event_type=room_bar,hop=ws_received 0.023472905740826312
+event_type=room_bar,hop=ws_sent 0.023695500608340563
+event_type=room_stats,hop=ws_received 0.024224883744401574
+event_type=room_stats,hop=ws_sent 0.024694138740541337
+event_type=room_trades,hop=ws_received 0.022958594524040844
+event_type=room_trades,hop=ws_sent 0.02315210573857915
+event_type=terminal_trade,hop=ws_received 0.024061092396369114
+event_type=terminal_trade,hop=ws_sent 0.02436201663470942
+
+-- promql 2026-10-19T16:32:44Z at 1792427315: histogram_quantile(0.5, sum by (le,hop,event_type)(increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+event_type=room_bar,hop=redis 0.0069149160698394035
+event_type=room_bar,hop=ws 0.007381587911784154
+event_type=room_trades,hop=redis 0.006905530329783669
+event_type=room_trades,hop=ws 0.007405899624591655
+
+-- promql 2026-10-19T16:32:45Z at 1792427315: histogram_quantile(0.9, sum by (le,hop,event_type)(increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+event_type=room_bar,hop=redis 0.009565018706595239
+event_type=room_bar,hop=ws 0.009924268999390048
+event_type=room_trades,hop=redis 0.009534143098545835
+event_type=room_trades,hop=ws 0.00988264267934049
+
+-- promql 2026-10-19T16:32:46Z at 1792427315: histogram_quantile(0.99, sum by (le,hop,event_type)(increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+event_type=room_bar,hop=redis 0.02070962522230685
+event_type=room_bar,hop=ws 0.02398974191262321
+event_type=room_trades,hop=redis 0.01990565545263061
+event_type=room_trades,hop=ws 0.02347660996551657
+
+-- promql 2026-10-19T16:32:47Z at 1792427315: histogram_quantile(0.5, sum by (le,channel)(increase(rt_publish_roundtrip_seconds_bucket{namespace="trenchers"}[24h])))
+channel=pulse:events 0.0025189605857285895
+channel=room:events 0.002517828601542041
+
+-- promql 2026-10-19T16:32:48Z at 1792427315: histogram_quantile(0.9, sum by (le,channel)(increase(rt_publish_roundtrip_seconds_bucket{namespace="trenchers"}[24h])))
+channel=pulse:events 0.004534129054311461
+channel=room:events 0.004532091482775673
+
+-- promql 2026-10-19T16:32:48Z at 1792427315: histogram_quantile(0.99, sum by (le,channel)(increase(rt_publish_roundtrip_seconds_bucket{namespace="trenchers"}[24h])))
+channel=pulse:events 0.004987541959742607
+channel=room:events 0.004985300631053241
+
+-- promql 2026-10-19T16:33:05Z at 1792427315: histogram_quantile(0.5, sum by (le,hop,event_type)(increase(rt_client_latency_seconds_bucket{namespace="trenchers",env="production",surface="terminal",event_type=~"room_bar|room_trades|candle.*|terminal_trade"}[24h])))
+event_type=candle_lane,hop=client_applied 0.0025089583955627015
+event_type=candle_lane,hop=client_received 0.11328595245980169
+event_type=candle_lane,hop=client_rendered 0.004836366137503757
+event_type=room_bar,hop=client_applied 0.0025297841866996225
+event_type=room_bar,hop=client_received 0.04269445107810555
+event_type=room_bar,hop=client_rendered 0.01878264231179228
+event_type=room_trades,hop=client_applied 0.002502897730802614
+event_type=room_trades,hop=client_received 0.03895321927534157
+event_type=room_trades,hop=client_rendered 0.03888512490571507
+event_type=terminal_trade,hop=client_applied 0.002511251663095461
+event_type=terminal_trade,hop=client_received 0.044703730192876344
+event_type=terminal_trade,hop=client_rendered 0.02159127532620928
+
+-- promql 2026-10-19T16:33:06Z at 1792427315: histogram_quantile(0.9, sum by (le,hop,event_type)(increase(rt_client_latency_seconds_bucket{namespace="trenchers",env="production",surface="terminal",event_type=~"room_bar|room_trades|candle.*|terminal_trade"}[24h])))
+event_type=candle_lane,hop=client_applied 0.004516125112012863
+event_type=candle_lane,hop=client_received 0.48969057388443205
+event_type=candle_lane,hop=client_rendered 0.041485341308634335
+event_type=room_bar,hop=client_applied 0.00455361153605932
+event_type=room_bar,hop=client_received 0.6664912868473205
+event_type=room_bar,hop=client_rendered 0.08129037337827659
+event_type=room_trades,hop=client_applied 0.004505215915444705
+event_type=room_trades,hop=client_received 0.814528144821469
+event_type=room_trades,hop=client_rendered 0.11630879516367068
+event_type=terminal_trade,hop=client_applied 0.00452025299357183
+event_type=terminal_trade,hop=client_received 0.8815186868040897
+event_type=terminal_trade,hop=client_rendered 0.08926752960574993
+
+-- promql 2026-10-19T16:33:06Z at 1792427315: histogram_quantile(0.99, sum by (le,hop,event_type)(increase(rt_client_latency_seconds_bucket{namespace="trenchers",env="production",surface="terminal",event_type=~"room_bar|room_trades|candle.*|terminal_trade"}[24h])))
+event_type=candle_lane,hop=client_applied 0.0049677376232141485
+event_type=candle_lane,hop=client_received 2.0686483563890095
+event_type=candle_lane,hop=client_rendered 0.23445426588680218
+event_type=room_bar,hop=client_applied 0.0061243413873419495
+event_type=room_bar,hop=client_received 22.564680924694713
+event_type=room_bar,hop=client_rendered 0.23935129422839277
+event_type=room_trades,hop=client_applied 0.0049557375069891755
+event_type=room_trades,hop=client_received 24.37782801015601
+event_type=room_trades,hop=client_rendered 0.3851298424616638
+event_type=terminal_trade,hop=client_applied 0.004972278292929012
+event_type=terminal_trade,hop=client_received 24.452669972214828
+event_type=terminal_trade,hop=client_rendered 0.24425570047558384
+
+-- promql 2026-10-19T16:33:07Z at 1792427315: sum by (hop,event_type)(increase(rt_client_latency_seconds_count{namespace="trenchers",env="production",surface="terminal",event_type=~"room_bar|room_trades|candle.*|terminal_trade"}[24h]))
+event_type=candle_lane,hop=client_applied 560.4267915952464
+event_type=candle_lane,hop=client_received 560.4267915952464
+event_type=candle_lane,hop=client_rendered 559.4260323884475
+event_type=room_bar,hop=client_applied 72081.98292189774
+event_type=room_bar,hop=client_received 68907.08016107715
+event_type=room_bar,hop=client_rendered 50701.381010386714
+event_type=room_trades,hop=client_applied 51001.85834890077
+event_type=room_trades,hop=client_received 48898.787944001226
+event_type=room_trades,hop=client_rendered 39217.90224250482
+event_type=terminal_trade,hop=client_applied 53158.47399766784
+event_type=terminal_trade,hop=client_received 50366.88980650743
+event_type=terminal_trade,hop=client_rendered 38386.396081618404
+
+-- promql 2026-10-19T16:33:08Z at 1792427315: histogram_quantile(0.5, sum by (le,surface)(increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+surface=other 0.0393060945789684
+surface=terminal 0.042969732439476716
+
+-- promql 2026-10-19T16:33:08Z at 1792427315: histogram_quantile(0.9, sum by (le,surface)(increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+surface=other 1.8505011980601853
+surface=terminal 0.7200225149303789
+
+-- promql 2026-10-19T16:33:09Z at 1792427315: histogram_quantile(0.99, sum by (le,surface)(increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+surface=other 23.732652898936816
+surface=terminal 20.22274697887336
+
+-- promql 2026-10-19T16:33:10Z at 1792427315: sum by (surface)(increase(rt_client_ingest_to_applied_seconds_count{namespace="trenchers",env="production"}[24h]))
+surface=other 2950.353144864935
+surface=terminal 49257.16198380494
+
+-- promql 2026-10-19T16:33:10Z at 1792427315: histogram_quantile(0.5, sum by (le,kind)(increase(rt_client_room_first_frame_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+kind=bar 0.25393779442936293
+kind=stats 0.25519830925143855
+kind=trades 0.3061592188945818
+
+-- promql 2026-10-19T16:33:11Z at 1792427315: histogram_quantile(0.9, sum by (le,kind)(increase(rt_client_room_first_frame_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+kind=bar 0.8567315035943686
+kind=stats 2.054978381761267
+kind=trades 3.0850952725925995
+
+-- promql 2026-10-19T16:33:12Z at 1792427315: histogram_quantile(0.99, sum by (le,kind)(increase(rt_client_room_first_frame_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+kind=bar 2.7653401902055124
+kind=stats 26.37288596093294
+kind=trades 26.188896509796685
+
+-- promql 2026-10-19T16:33:13Z at 1792427315: sum by (kind)(increase(rt_client_room_first_frame_seconds_count{namespace="trenchers",env="production"}[24h]))
+kind=bar 498.2518969972996
+kind=stats 445.219442852049
+kind=trades 427.2130456607116
+
+-- promql 2026-10-19T16:33:13Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(rt_client_room_ack_latency_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 0.20773225140368629
+
+-- promql 2026-10-19T16:33:14Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(rt_client_room_ack_latency_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 1.4776237598410882
+
+-- promql 2026-10-19T16:33:15Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(rt_client_room_ack_latency_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 4.758085603141066
+
+-- promql 2026-10-19T16:33:15Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(rt_client_room_silence_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 731.5053572533378
+
+-- promql 2026-10-19T16:33:16Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(rt_client_room_silence_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 3600
+
+-- promql 2026-10-19T16:33:17Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(rt_client_room_silence_seconds_bucket{namespace="trenchers",env="production"}[24h])))
+ 3600
+
+-- promql 2026-10-19T16:33:17Z at 1792427315: sum(increase(rt_client_room_silence_seconds_count{namespace="trenchers",env="production"}[24h]))
+ 2220.8212913877205
+
+-- promql 2026-10-19T16:33:18Z at 1792427315: sum by (state)(increase(rt_client_room_state_seconds_total{namespace="trenchers",env="production"}[24h]))
+state=dead 12505.887020918923
+state=idle 202475.36717477822
+state=live 22373.52397131022
+
+-- promql 2026-10-19T16:33:19Z at 1792427315: sum by (outcome)(increase(rt_client_room_subscribe_total{namespace="trenchers",env="production"}[24h]))
+outcome=acked 639.3184199062149
+outcome=lost 2.0004686035613872
+outcome=rejected 0
+
+-- promql 2026-10-19T16:33:19Z at 1792427315: sum by (result)(increase(rt_client_terminal_open_total{namespace="trenchers",env="production"}[24h]))
+result=failed 1.0002343017806936
+result=none 1.0002343017806936
+result=ok 45.02216353715961
+result=skipped 462.2345409881559
+
+-- promql 2026-10-19T16:33:20Z at 1792427315: sum by (reason,surface)(increase(rt_client_stalls_total{namespace="trenchers",env="production"}[24h]))
+reason=silent_15s,surface=terminal 0
+reason=silent_300s,surface=other 170.12728357670412
+reason=silent_300s,surface=terminal 9.015118550927635
+reason=silent_60s,surface=other 232.1813749386304
+reason=silent_60s,surface=terminal 22.02250493793889
+
+-- promql 2026-10-19T16:33:21Z at 1792427315: sum by (event,reason)(increase(rt_client_connection_total{namespace="trenchers",env="production"}[24h]))
+event=auth_downgrade,reason=none 8.00565610186196
+event=close,reason=1001 5.048798719091306
+event=close,reason=1005 0
+event=close,reason=1006 1975.502449700264
+event=close,reason=4001 0
+event=close,reason=4009 22.026123254380536
+event=handshake_timeout,reason=none 25.02208356700225
+event=offline,reason=none 19.018934972684335
+event=online,reason=none 19.018934972684335
+event=open,reason=none 1699.3269042177274
+event=reconnect_scheduled,reason=none 2049.55051836399
+event=stale_close,reason=none 485.393408924331
+event=subscribe_error,reason=none 39.042093173532
+event=visibility_revive,reason=none 21.024976149100382
+
+-- promql 2026-10-19T16:33:21Z at 1792427315: sum by (reason)(increase(rt_client_rehydrate_total{namespace="trenchers",env="production"}[24h]))
+ 544.4523030649505
+
+-- promql 2026-10-19T16:33:22Z at 1792427315: sum(increase(rt_client_reports_total{namespace="trenchers",env="production"}[24h]))
+
+-- promql 2026-10-19T16:33:23Z at 1792427315: sum by (kind,reason)(increase(rt_client_anomalies_total{namespace="trenchers",env="production"}[24h]))
+reason=out_of_order 0
+reason=reset 0
+reason=seq_gap 118.06664986879252
+
+-- promql 2026-10-19T16:33:37Z at 1792427315: sum by (hop,reason)(increase(rt_events_dropped_total{namespace="trenchers"}[24h])) > 0
+hop=ingest,reason=no_card 9.007582139848356
+hop=ingest,reason=not_viewed 1368027.2653109934
+hop=ingest,reason=room_evicted 1981.8335109999243
+hop=ingest,reason=unknown_mint 174.07203085530483
+hop=produced,reason=lagged 326843.34938807593
+hop=published,reason=lagged 45322.55015510204
+hop=published,reason=quality_floor 1116211.3660587675
+hop=ws_sent,reason=conflated 686240.2657448682
+
+-- promql 2026-10-19T16:33:38Z at 1792427315: sum by (hop,reason)(increase(rt_events_dropped_total{namespace="trenchers",event_type=~"room_bar|room_trades|candle_lane"}[24h])) > 0
+hop=ingest,reason=no_card 9.007582139848356
+hop=ingest,reason=not_viewed 1368027.2653109934
+hop=ingest,reason=room_evicted 1981.8335109999243
+hop=ws_sent,reason=conflated 27.01961284841532
+
+-- promql 2026-10-19T16:33:38Z at 1792427315: sum by (event_type,hop,reason)(increase(rt_events_dropped_total{namespace="trenchers",reason="lagged"}[24h])) > 0
+event_type=other,hop=published,reason=lagged 45322.55015510204
+event_type=room_stats,hop=produced,reason=lagged 326843.34938807593
+
+-- promql 2026-10-19T16:33:39Z at 1792427315: sum by (path,class)(increase(ws_frames_dropped_total{namespace="trenchers"}[24h]))
+class=ordered,path=overflow_resync 0
+class=reliable,path=reliable_overflow 0
+class=structural,path=evict_latest 0
+class=volatile,path=evict_latest 0
+
+-- promql 2026-10-19T16:33:40Z at 1792427315: sum by (path)(increase(ws_frames_conflated_total{namespace="trenchers"}[24h]))
+path=event 509.4133088531616
+path=positions_stale 0
+path=pulse 685867.1584517239
+path=room 82.04845657605811
+
+-- promql 2026-10-19T16:33:40Z at 1792427315: sum by (reason)(increase(ws_room_resync_total{namespace="trenchers"}[24h]))
+reason=dropped_n 2.0004683841776973
+reason=seq_gap 0
+
+-- promql 2026-10-19T16:33:41Z at 1792427315: sum(increase(ws_room_seq_gap_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:33:42Z at 1792427315: sum by (kind)(increase(ws_hidden_suppressed_total{namespace="trenchers"}[24h]))
+kind=bot 43524100.92834447
+kind=control 1893529.8651919824
+kind=price 44210.39434891806
+kind=pulse 7791501.019202676
+kind=wallet 1212.0888608361122
+
+-- promql 2026-10-19T16:33:42Z at 1792427315: sum by (outcome)(increase(ws_room_frame_route_total{namespace="trenchers"}[24h]))
+outcome=delivered 8316957.025130856
+outcome=encode_skipped 0
+outcome=kicked 658154.0768895509
+outcome=no_session 877708.5861466374
+outcome=no_subscriber 207767253.20689902
+
+-- promql 2026-10-19T16:33:43Z at 1792427315: sum(increase(ws_redis_sub_reconnects_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:33:43Z at 1792427315: sum by (reason)(increase(ws_forced_disconnects_total{namespace="trenchers"}[24h]))
+reason=server_restarting 0
+reason=session_expired 415.21789754605254
+reason=session_revoked 0
+reason=slow_consumer 0
+
+-- promql 2026-10-19T16:33:44Z at 1792427315: sum by (reason)(increase(ws_session_end_total{namespace="trenchers"}[24h]))
+ 1834.2726359339022
+
+-- promql 2026-10-19T16:33:45Z at 1792427315: sum(increase(ws_connections_total{namespace="trenchers"}[24h]))
+ 1864.9057343269133
+
+-- promql 2026-10-19T16:33:45Z at 1792427315: sum(increase(ws_disconnects_total{namespace="trenchers"}[24h]))
+ 1828.8749368824465
+
+-- promql 2026-10-19T16:33:46Z at 1792427315: sum(ws_active_connections{namespace="trenchers"})
+ 29
+
+-- promql 2026-10-19T16:33:47Z at 1792427315: sum(ws_sessions_hidden{namespace="trenchers"})
+ 24
+
+-- promql 2026-10-19T16:33:47Z at 1792427315: sum by (outcome)(increase(ws_room_subscribe_total{namespace="trenchers"}[24h]))
+outcome=accepted 942.7444938302787
+outcome=duplicate 0
+outcome=rejected_cap 0
+
+-- promql 2026-10-19T16:33:48Z at 1792427315: sum by (outcome,activity)(increase(ws_subscribe_outcome_total{namespace="trenchers"}[24h]))
+activity=never,outcome=ended_hidden 0
+activity=never,outcome=ended_silent 2.000465932501289
+activity=never,outcome=first_frame 0
+activity=producing,outcome=ended_hidden 38.02463242913096
+activity=producing,outcome=ended_silent 0
+activity=producing,outcome=first_frame 866.6397582460585
+activity=quiet,outcome=ended_hidden 0
+activity=quiet,outcome=ended_silent 0
+activity=quiet,outcome=first_frame 0
+
+-- promql 2026-10-19T16:33:49Z at 1792427315: sum by (cap)(increase(ws_cap_truncations_total{namespace="trenchers"}[24h]))
+cap=default_viewport 130539.72191359544
+cap=discover_boards 0
+cap=pulse_viewport 94.3590540634417
+cap=rooms 0
+
+-- promql 2026-10-19T16:33:49Z at 1792427315: sum(increase(ws_event_loop_lagged_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:33:50Z at 1792427315: max(rt_rooms_active{namespace="trenchers"})
+ 2101
+
+-- promql 2026-10-19T16:33:51Z at 1792427315: max(rt_rooms_cap{namespace="trenchers"})
+ 2000
+
+-- promql 2026-10-19T16:33:52Z at 1792427315: max(rt_room_viewers{namespace="trenchers"})
+ 15
+
+-- promql 2026-10-19T16:33:53Z at 1792427315: sum by (reason)(increase(rt_rooms_evicted_total{namespace="trenchers"}[24h]))
+reason=explicit 0
+reason=lru 66872.08487364104
+reason=lru_viewed 0
+
+-- promql 2026-10-19T16:33:53Z at 1792427315: sum by (trigger)(increase(rt_rooms_created_total{namespace="trenchers"}[24h]))
+trigger=explicit 0
+trigger=interest 387.16095174438055
+trigger=prewarm 68413.85266537566
+trigger=route_activate 59.024248736074604
+
+-- promql 2026-10-19T16:33:54Z at 1792427315: sum by (outcome)(increase(rt_viewer_open_total{namespace="trenchers"}[24h]))
+outcome=created 75.0322344681199
+outcome=existing 58992.19017033078
+outcome=no_room 0
+outcome=unknown_mint 174.07192779403195
+
+-- promql 2026-10-19T16:33:55Z at 1792427315: sum(increase(rt_room_viewer_open_over_cap_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:33:55Z at 1792427315: sum(increase(rt_room_burst_dropped_rows_total{namespace="trenchers"}[24h]))
+ 86.02009345794391
+
+-- promql 2026-10-19T16:34:11Z at 1792427315: histogram_quantile(0.5, sum by (le,event_type,activity)(increase(ws_subscribe_to_first_frame_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+activity=never,event_type=room_bar 0.02777717930753887
+activity=never,event_type=room_trades 9.999993872243378
+activity=producing,event_type=room_bar 0.2841958327790777
+activity=producing,event_type=room_trades 0.3684868017544547
+activity=quiet,event_type=room_bar 0.12500006127756622
+activity=quiet,event_type=room_trades 120
+
+-- promql 2026-10-19T16:34:11Z at 1792427315: histogram_quantile(0.9, sum by (le,event_type,activity)(increase(ws_subscribe_to_first_frame_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+activity=never,event_type=room_bar 0.049998922753569965
+activity=never,event_type=room_trades 26.999996323337015
+activity=producing,event_type=room_bar 0.8926569647143305
+activity=producing,event_type=room_trades 3.0794881778437846
+activity=quiet,event_type=room_bar 0.22500001225551325
+activity=quiet,event_type=room_trades 120
+
+-- promql 2026-10-19T16:34:12Z at 1792427315: histogram_quantile(0.99, sum by (le,event_type,activity)(increase(ws_subscribe_to_first_frame_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h])))
+activity=never,event_type=room_bar 120
+activity=never,event_type=room_trades 29.6999996323337
+activity=producing,event_type=room_bar 6.050849476363723
+activity=producing,event_type=room_trades 16.607624853301953
+activity=quiet,event_type=room_bar 0.24750000122555132
+activity=quiet,event_type=room_trades 120
+
+-- promql 2026-10-19T16:34:13Z at 1792427315: sum by (event_type,activity)(increase(ws_subscribe_to_first_frame_seconds_count{namespace="trenchers",event_type=~"room_bar|room_trades"}[24h]))
+activity=never,event_type=room_bar 10.00428073939346
+activity=never,event_type=room_trades 2.000465713117599
+activity=producing,event_type=room_bar 858.6880872382925
+activity=producing,event_type=room_trades 757.6302645009866
+activity=quiet,event_type=room_bar 5.00116796030861
+activity=quiet,event_type=room_trades 16.004897214515545
+
+-- promql 2026-10-19T16:34:14Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(rt_canary_subscribe_to_first_trades_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.43750421395606176
+
+-- promql 2026-10-19T16:34:14Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(rt_canary_subscribe_to_first_trades_seconds_bucket{namespace="trenchers"}[24h])))
+ 4.949676977223668
+
+-- promql 2026-10-19T16:34:15Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(rt_canary_subscribe_to_first_trades_seconds_bucket{namespace="trenchers"}[24h])))
+ 120
+
+-- promql 2026-10-19T16:34:16Z at 1792427315: sum by (result)(increase(rt_canary_tape_rows_total{namespace="trenchers"}[24h]))
+result=checked 1034214.175295259
+result=missing 26.012130500045348
+
+-- promql 2026-10-19T16:34:16Z at 1792427315: sum by (result,phase)(increase(rt_canary_tape_rows_phase_total{namespace="trenchers"}[24h]))
+phase=post_rotation,result=checked 31355.305383907245
+phase=post_rotation,result=missing 26.012130500045348
+phase=steady,result=checked 1002858.8699113518
+phase=steady,result=missing 0
+
+-- promql 2026-10-19T16:34:17Z at 1792427315: sum by (event_type,hop,reason)(increase(rt_canary_anomalies_total{namespace="trenchers"}[24h])) > 0
+event_type=room_stats,hop=redis,reason=reset 1.0005706989247312
+event_type=room_stats,hop=ws,reason=reset 1.0005706989247312
+event_type=room_trades,hop=redis,reason=reset 9.00513629032258
+event_type=room_trades,hop=ws,reason=reset 9.00513629032258
+
+-- promql 2026-10-19T16:34:18Z at 1792427315: sum(increase(rt_canary_stalls_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-19T16:34:18Z at 1792427315: sum by (outcome)(increase(rt_canary_subscribe_total{namespace="trenchers"}[24h]))
+outcome=acked 265.1087572154871
+outcome=rejected 0
+outcome=timeout 0
+
+-- promql 2026-10-19T16:34:19Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(rt_canary_room_silence_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.5000289806780229
+
+-- promql 2026-10-19T16:34:20Z at 1792427315: histogram_quantile(0.9, sum by (le)(increase(rt_canary_room_silence_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.9000521652204413
+
+-- promql 2026-10-19T16:34:20Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(rt_canary_room_silence_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.9900573817424855
+
+-- promql 2026-10-19T16:34:21Z at 1792427315: min_over_time(min(rt_canary_connected{namespace="trenchers"})[24h:1m])
+ 1
+
+-- promql 2026-10-19T16:34:22Z at 1792427315: sum by (event,reason)(increase(rt_canary_connection_total{namespace="trenchers"}[24h])) > 0
+event=close,reason=4009 3.0006967197750702
+event=open,reason=none 53.021751443097415
+
+-- promql 2026-10-19T16:34:22Z at 1792427315: max(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"})
+ 4
+
+-- promql 2026-10-19T16:34:23Z at 1792427315: quantile_over_time(0.5, max(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"})[24h:1m])
+ 3
+
+-- promql 2026-10-19T16:34:24Z at 1792427315: quantile_over_time(0.9, max(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"})[24h:1m])
+ 6
+
+-- promql 2026-10-19T16:34:25Z at 1792427315: quantile_over_time(0.99, max(st_indexer_canary_mint_staleness_seconds{namespace="trenchers"})[24h:1m])
+ 6
+
+== range48h step=3600 canary_tape_missing_1h: sum(increase(rt_canary_tape_rows_total{namespace="trenchers",result="missing"}[1h]))
+ 10-17T16=0 10-17T17=0 10-17T18=0 10-17T19=0 10-17T20=0 10-17T21=0 10-17T22=0 10-17T23=0 10-18T00=0 10-18T01=0 10-18T02=0 10-18T03=6 10-18T04=0 10-18T05=0 10-18T06=0 10-18T07=0 10-18T08=0 10-18T09=0 10-18T10=0 10-18T11=0 10-18T12=0 10-18T13=6 10-18T14=0 10-18T15=15.1 10-18T16=0 10-18T17=0 10-18T18=0 10-18T19=0 10-18T20=0 10-18T21=0 10-18T22=0 10-18T23=0 10-19T00=8 10-19T01=0 10-19T02=0 10-19T03=0 10-19T04=0 10-19T05=0 10-19T06=0 10-19T07=0 10-19T08=0 10-19T09=0 10-19T10=18.3 10-19T11=0 10-19T12=0 10-19T13=0 10-19T14=0 10-19T15=0 10-19T16=0
+
+== range48h step=3600 client_dead_s_1h: sum(increase(rt_client_room_state_seconds_total{namespace="trenchers",env="production",state="dead"}[1h]))
+ 10-17T16=5.4 10-17T17=32.9 10-17T18=274.8 10-17T19=0.3 10-17T20=1.2 10-17T21=122.4 10-17T22=5.2 10-17T23=0.3 10-18T00=0.7 10-18T01=1.6 10-18T02=2.5 10-18T03=0.2 10-18T04=0.3 10-18T05=0.2 10-18T06=0.4 10-18T07=3.4 10-18T08=3 10-18T09=2.7 10-18T10=35.5 10-18T11=0.5 10-18T12=0.2 10-18T13=11.6 10-18T14=6.9 10-18T15=9.8 10-18T16=11.5 10-18T17=13.2 10-18T18=7 10-18T19=15.3 10-18T20=12 10-18T21=2.6 10-18T22=4.6 10-18T23=6 10-19T00=176.7 10-19T01=15.9 10-19T02=2.5 10-19T03=3.3 10-19T04=0 10-19T05=0.1 10-19T06=0 10-19T07=1.1 10-19T08=8.4 10-19T09=0.3 10-19T10=0 10-19T11=11.5 10-19T12=5.8 10-19T13=13.4 10-19T14=5.6 10-19T15=4603.2 10-19T16=7687.9
+
+== range48h step=3600 room_stats_lagged_1h: sum(increase(rt_events_dropped_total{namespace="trenchers",reason="lagged"}[1h]))
+ 10-17T16=0 10-17T17=0 10-17T18=0 10-17T19=0 10-17T20=0 10-17T21=0 10-17T22=0 10-17T23=0 10-18T00=0 10-18T01=0 10-18T02=0 10-18T03=0 10-18T04=0 10-18T05=0 10-18T06=0 10-18T07=0 10-18T08=0 10-18T09=0 10-18T10=0 10-18T11=0 10-18T12=0 10-18T13=40154.5 10-18T14=0 10-18T15=0 10-18T16=0 10-18T17=0 10-18T18=0 10-18T19=0 10-18T20=0 10-18T21=0 10-18T22=0 10-18T23=0 10-19T00=0 10-19T01=0 10-19T02=0 10-19T03=0 10-19T04=0 10-19T05=0 10-19T06=0 10-19T07=0 10-19T08=0 10-19T09=0 10-19T10=380942.3 10-19T11=0 10-19T12=0 10-19T13=0 10-19T14=0 10-19T15=0 10-19T16=0
+
+== range48h step=3600 rooms_evicted_lru_1h: sum(increase(rt_rooms_evicted_total{namespace="trenchers",reason="lru"}[1h]))
+ 10-17T16=3933.8 10-17T17=3635.3 10-17T18=3389.2 10-17T19=3296.5 10-17T20=2733.8 10-17T21=2873.9 10-17T22=3092.8 10-17T23=3161.3 10-18T00=3024.2 10-18T01=2719.7 10-18T02=2295.1 10-18T03=2378.8 10-18T04=1921 10-18T05=2127.7 10-18T06=1697.1 10-18T07=1776.8 10-18T08=1805 10-18T09=1734.4 10-18T10=1802 10-18T11=2148.9 10-18T12=2415.1 10-18T13=1225.4 10-18T14=2763.2 10-18T15=1680.2 10-18T16=2538.7 10-18T17=2935.5 10-18T18=3563.7 10-18T19=2996 10-18T20=3152.3 10-18T21=2836.6 10-18T22=2792.3 10-18T23=3028.2 10-19T00=2686.4 10-19T01=2988.9 10-19T02=2589.6 10-19T03=2778.2 10-19T04=2491.8 10-19T05=2329.4 10-19T06=2307.2 10-19T07=2070.3 10-19T08=2537.1 10-19T09=2517 10-19T10=2028.2 10-19T11=1691 10-19T12=3000 10-19T13=3049.4 10-19T14=2971.8 10-19T15=3655.5 10-19T16=3902.5
+
+== range 1792341600-1792350000 step 300 ct: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 16:40=42 16:45=43 16:50=9 16:55=42 17:00=42 17:05=12 17:10=43 17:15=205 17:20=505 17:25=799 17:30=1099 17:35=38 17:40=36 17:45=41 17:50=38 17:55=40 18:00=41 18:05=16 18:10=6 18:15=12 18:20=32 18:25=44 18:30=45 18:35=43 18:40=27 18:45=42 18:50=44 18:55=44 19:00=45
+
+== range 1792341600-1792350000 step 300 wm_age: max(st_indexer_watermark_age_secs{namespace="trenchers"})
+ 16:40=9 16:45=9 16:50=9 16:55=9 17:00=9 17:05=9 17:10=9 17:15=169 17:20=469 17:25=9 17:30=9 17:35=9 17:40=9 17:45=9 17:50=9 17:55=19 18:00=9 18:05=39 18:10=19 18:15=9 18:20=9 18:25=9 18:30=9 18:35=19 18:40=9 18:45=9 18:50=9 18:55=9 19:00=9
+
+== range 1792341600-1792350000 step 300 frontier: max(st_indexer_live_frontier_slots_behind{namespace="trenchers"})
+ 16:40=171 16:45=170 16:50=171 16:55=170 17:00=169 17:05=162 17:10=11 17:15=0 17:20=0 17:25=174 17:30=30 17:35=15 17:40=25 17:45=161 17:50=162 17:55=156 18:00=162 18:05=19 18:10=12 18:15=13 18:20=105 18:25=162 18:30=161 18:35=13 18:40=161 18:45=151 18:50=162 18:55=162 19:00=161
+
+== range 1792341600-1792350000 step 300 resub: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[5m]))
+ 16:40=0 16:45=0 16:50=0 16:55=0 17:00=0 17:05=0 17:10=0 17:15=6 17:20=6 17:25=1 17:30=0 17:35=0 17:40=0 17:45=0 17:50=0 17:55=0 18:00=0 18:05=0 18:10=0 18:15=0 18:20=0 18:25=0 18:30=0 18:35=0 18:40=0 18:45=0 18:50=0 18:55=0 19:00=0
+
+== range 1792341600-1792350000 step 300 ledger_stall: sum(increase(st_indexer_slot_ledger_frontier_stalls_total{namespace="trenchers"}[5m]))
+ 16:40=0 16:45=0 16:50=0 16:55=0 17:00=0 17:05=0 17:10=0 17:15=1 17:20=0 17:25=0 17:30=0 17:35=0 17:40=0 17:45=0 17:50=0 17:55=0 18:00=0 18:05=0 18:10=0 18:15=0 18:20=0 18:25=0 18:30=0 18:35=0 18:40=0 18:45=0 18:50=0 18:55=0 19:00=0
+
+== range 1792341600-1792350000 step 1800 procstart: max by (pod)(process_start_time_seconds{namespace="trenchers",pod=~"st-indexerd.*"})
+st-indexerd-9f6bdffb5-rr2m8 16:40=1792335581 17:10=1792335581 17:40=1792335581 18:10=1792335581 18:40=1792335581
+
+== range 1792341600-1792350000 step 300 ch_up: max(up{namespace="trenchers",pod=~"clickhouse.*"})
+ 16:40=1 16:45=1 16:50=1 16:55=1 17:00=1 17:05=1 17:10=1 17:15=1 17:20=1 17:25=1 17:30=1 17:35=1 17:40=1 17:45=1 17:50=1 17:55=1 18:00=1 18:05=1 18:10=1 18:15=1 18:20=1 18:25=1 18:30=1 18:35=1 18:40=1 18:45=1 18:50=1 18:55=1 19:00=1
+
+== range 1792266600-1792270800 step 300 ct_1017: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 19:50=44 19:55=43 20:00=320 20:05=43 20:10=43 20:15=43 20:20=42 20:25=16 20:30=42 20:35=43 20:40=41 20:45=42 20:50=25 20:55=41 21:00=42
+
+== range 1792266600-1792270800 step 300 resub_1017: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[5m]))
+ 19:50=0 19:55=0 20:00=0 20:05=0 20:10=0 20:15=0 20:20=0 20:25=0 20:30=0 20:35=0 20:40=0 20:45=0 20:50=0 20:55=0 21:00=0
+
+== range 1792403400-1792410000 step 300 ct_1019: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 09:50=37 09:55=39 10:00=39 10:05=38 10:10=38 10:15=38 10:20=78 10:25=378 10:30=43 10:35=31 10:40=43 10:45=46 10:50=42 10:55=43 11:00=45 11:05=43 11:10=213 11:15=513 11:20=43 11:25=26 11:30=44 11:35=42 11:40=37
+
+== range 1792327800-1792337400 step 300 ct_1018: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 12:50=38 12:55=40 13:00=38 13:05=125 13:10=425 13:15=18 13:20=3 13:25=37 13:30=36 13:35=39 13:40=37 13:45=40 13:50=39 13:55=37 14:00=39 14:05=39 14:10=40 14:15=38 14:20=39 14:25=39 14:30=39 14:35=39 14:40=39 14:45=39 14:50=49 14:55=39 15:00=39 15:05=157 15:10=457 15:15=46 15:20=46 15:25=43 15:30=44
+
+== range 1792418400-1792427315 step 900 dead_now: sum by (surface)(increase(rt_client_room_state_seconds_total{namespace="trenchers",env="production",state="dead"}[15m]))
+other 14:00=0 14:15=1 14:30=0 14:45=0 15:00=1 15:15=1 15:30=1 15:45=1 16:00=3 16:15=2
+terminal 14:00=1 14:15=0 14:30=0 14:45=0 15:00=928 15:15=1572 15:30=2104 15:45=2904 16:00=1845 16:15=1811
+
+== range 1792418400-1792427315 step 900 reports_now: sum(increase(rt_client_reports_total{namespace="trenchers",env="production"}[15m]))
+
+
+== range 1792418400-1792427315 step 900 stalls_now: sum(increase(rt_client_stalls_total{namespace="trenchers",env="production"}[15m]))
+ 14:00=0 14:15=13 14:30=6 14:45=6 15:00=2 15:15=2 15:30=5 15:45=9 16:00=11 16:15=7
+
+== range 1792418400-1792427315 step 900 ws_active: sum(ws_active_connections{namespace="trenchers"})
+ 14:00=24 14:15=24 14:30=24 14:45=25 15:00=28 15:15=30 15:30=27 15:45=32 16:00=32 16:15=32
+
+== range 1792418400-1792427315 step 900 ct_now: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 14:00=43 14:15=43 14:30=49 14:45=37 15:00=41 15:15=41 15:30=35 15:45=41 16:00=42 16:15=42
+
+== range 1792418400-1792427315 step 900 canary_miss_now: sum(increase(rt_canary_tape_rows_total{namespace="trenchers",result="missing"}[15m]))
+ 14:00=0 14:15=0 14:30=0 14:45=0 15:00=0 15:15=0 15:30=0 15:45=0 16:00=0 16:15=0
+
+== range 1792407300-1792409100 step 60 ct: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+ 10:55=43 10:56=40 10:57=44 10:58=47 10:59=44 11:00=45 11:01=44 11:02=26 11:03=16 11:04=43 11:05=43 11:06=17 11:07=44 11:08=93 11:09=153 11:10=213 11:11=273 11:12=333 11:13=393 11:14=453 11:15=513 11:16=573 11:17=448 11:18=508 11:19=568 11:20=43 11:21=44 11:22=44 11:23=44 11:24=42 11:25=26
+
+== range 1792407300-1792409100 step 120 resub: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[2m]))
+ 10:55=0 10:57=0 10:59=0 11:01=0 11:03=0 11:05=0 11:07=1 11:09=0 11:11=1 11:13=0 11:15=0 11:17=0 11:19=0 11:21=0 11:23=0 11:25=0
+
+== range 1792407300-1792409100 step 120 wm: max(st_indexer_watermark_age_secs{namespace="trenchers"})
+ 10:55=9 10:57=9 10:59=9 11:01=43 11:03=29 11:05=9 11:07=19 11:09=9 11:11=9 11:13=9 11:15=9 11:17=9 11:19=9 11:21=10 11:23=9 11:25=10
+
+== range 1792407300-1792409100 step 120 chq: sum(rate(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",outcome!="ok"}[2m]))
+ 10:55=0 10:57=0 10:59=0 11:01=0 11:03=0 11:05=0 11:07=0 11:09=0 11:11=0 11:13=0 11:15=0 11:17=0 11:19=0 11:21=0 11:23=0 11:25=0
+
+== range 1792407300-1792409100 step 120 fresh: histogram_quantile(0.5, sum by (le)(rate(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live"}[2m])))
+ 10:55=4 10:57=4 10:59=4 11:01=4 11:03=4 11:05=4 11:07=4 11:09=4 11:11=4 11:13=4 11:15=4 11:17=4 11:19=4 11:21=4 11:23=4 11:25=4
+
+-- promql 2026-10-19T16:35:57Z at 1792427315: count_over_time((max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}) > 120)[48h:30s])
+ 117
+
+-- promql 2026-10-19T16:35:58Z at 1792427315: count_over_time((max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}) < 0)[48h:30s])
+ 5
+
+-- promql 2026-10-19T16:35:59Z at 1792427315: count_over_time((max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}) > 60)[48h:30s])
+ 142
+
+-- promql 2026-10-19T16:35:59Z at 1792427315: count_over_time(max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})[48h:30s])
+ 5760
+
+-- promql 2026-10-19T16:36:00Z at 1792427315: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[48h]))
+ 15.003754881743555
+
+-- promql 2026-10-19T16:36:01Z at 1792427315: sum by (reason)(increase(st_indexer_stream_silence_stops_total{namespace="trenchers"}[48h]))
+ 0
+
+-- promql 2026-10-19T16:36:02Z at 1792427315: sum(increase(st_indexer_slot_ledger_frontier_stalls_total{namespace="trenchers"}[48h]))
+ 1.0002162629757785
+
+-- promql 2026-10-19T16:36:02Z at 1792427315: sum(increase(st_indexer_slot_status_reconnects_total{namespace="trenchers"}[48h]))
+ 35.0080938597725
+
+-- promql 2026-10-19T16:36:03Z at 1792427315: sum(increase(st_indexer_blockmeta_slot_gaps_total{namespace="trenchers"}[48h]))
+ 191.10500031196773
+
+-- promql 2026-10-19T16:36:04Z at 1792427315: sum(increase(st_indexer_stream_late_frames_total{namespace="trenchers"}[48h]))
+ 6975.643361143502
+
+-- promql 2026-10-19T16:36:04Z at 1792427315: max_over_time(max(st_indexer_event_loop_lag_seconds{namespace="trenchers"})[48h:1m])
+ 0.279621
+
+-- promql 2026-10-19T16:36:05Z at 1792427315: sum(increase(st_indexer_slot_audit_missing_slots_total{namespace="trenchers"}[48h]))
+ 0
+
+-- promql 2026-10-19T16:36:06Z at 1792427315: max(st_indexer_gap_queue_slots{namespace="trenchers"})
+ 1313
+
+-- promql 2026-10-19T16:36:06Z at 1792427315: sum by (outcome)(increase(st_ws_rpc_requests_total{namespace="trenchers",kind="candles"}[24h]))
+outcome=ok 596.8275563879293
+
+-- promql 2026-10-19T16:36:07Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(st_indexer_candles_rows_returned_bucket{namespace="trenchers"}[24h])))
+ 5.719931984458699
+
+-- promql 2026-10-19T16:36:08Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(st_indexer_candles_rows_returned_bucket{namespace="trenchers"}[24h])))
+ 1431.2487722518165
+
+-- promql 2026-10-19T16:36:09Z at 1792427315: sum by (outcome)(increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape="chart_1s"}[24h]))
+outcome=cancelled 19.007588753894083
+outcome=ok 212386.26201393435
+outcome=server_error 0
+
+-- promql 2026-10-19T16:36:09Z at 1792427315: sum by (shape)(increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",shape=~".*(candle|chart|seed|bar).*"}[24h]))
+shape=ath_candle_floor 29221.257529382703
+shape=ath_seed 51627.44381983647
+shape=candle_backfill 6468.266258211125
+shape=candle_repair 4756.759142023403
+shape=candle_trust 4831.873090161082
+shape=chart_1m 19402.715216124154
+shape=chart_1s 212405.26960268826
+shape=chart_carry_close 0
+shape=chart_from_trades 2801.615998638991
+shape=chart_trades_exist 16806.736906750455
+
+-- logql at 1792427315: sum by (level)(count_over_time({namespace="trenchers",app="st-indexerd"} |~ "(?i)candle|complete_to|seed" | regexp "(?P<level>WARN|ERROR)" [24h]))
+ 291202
+level=WARN 23
+
+-- logql at 1792427315: sum(count_over_time({namespace="trenchers",app="st-indexerd"} |~ "(?i)complete_to" [24h]))
+
+
+-- logql at 1792427315: sum by (app)(count_over_time({namespace="trenchers",app=~"st-ws-server|st-api"} |~ "(?i)candle" |~ "WARN|ERROR" [24h]))
+
+
+-- logql range 1792427315000000000-86400000000000-1792427315000000000: {namespace="trenchers",app="st-indexerd"} |~ "(?i)candle|complete_to|room seed" |~ "WARN|ERROR"
+
+
+      6 WARN SLOW terminal request method=GET path="/terminal/<id>/candles" status=N elapsed_ms=N
+      5 WARN candle backfill: rebuilding a day; dropping its partition first, because on an AggregatingMergeTree an insert on top of old rows adds to them day=N reason=SourceMoved
+      3 WARN clean candle read failed; batch requeued error=bad response: Code: N. DB::Exception: Timeout exceeded: elapsed N seconds, maximum: N. (TIMEOUT_EXCEEDED) (version N.N (official build)) n=N
+      2 WARN candle repair: rungs disagree with the trades after a rebuild (an insert straddled the window); rebuilding again day=N run=N mints=N
+      1 WARN lane did not stop in time; aborted lane="candle Nm backfill" budget_ms=N error=task N was cancelled panicked=false cancelled=true
+      1 WARN JN: rollup disagrees with mint_daily (see docs/runbooks/data-integrity-dedup-repair.md) rollup="candles_Nm" days=[N, N, N] worst_ppm=N
+      1 WARN fold proof: view targets without a dedup window; a same-token re-insert would fold them twice, so unproven blocks are handed to repair instead targets=["candles_q_Nm", "candles_q_Ns", "candles_usd_Nm", "candles_usd_
+      1 WARN candle backfill: rebuilding a day; dropping its partition first, because on an AggregatingMergeTree an insert on top of old rows adds to them day=N reason=Adopted
+-- loki 48h SLOW candles lines
+2026-10-17T18:06:28Z	status=200 elapsed_ms=1334
+2026-10-18T01:41:11Z	status=200 elapsed_ms=1116
+2026-10-18T01:41:12Z	status=200 elapsed_ms=1248
+2026-10-18T01:41:12Z	status=200 elapsed_ms=1250
+2026-10-18T01:41:12Z	status=200 elapsed_ms=1258
+2026-10-18T01:41:12Z	status=200 elapsed_ms=1266
+2026-10-18T04:29:49Z	status=200 elapsed_ms=1057
+2026-10-18T04:29:50Z	status=200 elapsed_ms=1875
+2026-10-18T04:29:50Z	status=200 elapsed_ms=2413
+2026-10-18T07:31:49Z	status=200 elapsed_ms=1410
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1056
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1080
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1274
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1640
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1652
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1665
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1724
+2026-10-18T10:14:13Z	status=200 elapsed_ms=1725
+2026-10-18T10:15:41Z	status=200 elapsed_ms=1411
+2026-10-18T10:15:41Z	status=200 elapsed_ms=1471
+2026-10-18T10:15:41Z	status=200 elapsed_ms=1489
+2026-10-18T10:15:41Z	status=200 elapsed_ms=1545
+2026-10-18T10:15:41Z	status=200 elapsed_ms=1593
+2026-10-18T12:59:28Z	status=200 elapsed_ms=1245
+2026-10-18T12:59:28Z	status=200 elapsed_ms=1466
+2026-10-18T15:22:20Z	status=200 elapsed_ms=1064
+2026-10-18T15:35:31Z	status=200 elapsed_ms=1036
+2026-10-18T15:49:14Z	status=200 elapsed_ms=1000
+2026-10-18T19:58:36Z	status=200 elapsed_ms=1149
+2026-10-18T19:59:24Z	status=200 elapsed_ms=1152
+2026-10-18T19:59:24Z	status=200 elapsed_ms=1235
+2026-10-18T19:59:25Z	status=200 elapsed_ms=1395
+2026-10-18T19:59:25Z	status=200 elapsed_ms=1506
+2026-10-19T10:42:48Z	status=200 elapsed_ms=1199
+{namespace="trenchers",app="st-ws-server"} |~ "(?i)lagged|lag drop": null
+{namespace="trenchers",app="st-indexerd"} |~ "(?i)resubscrib": 34709
+{namespace="trenchers",app="st-indexerd"} |~ "(?i)complete_to": null
+5591 $pageview
+1494 $set
+471 $pageleave
+140 bot:trade_close
+140 $identify
+139 bot:trade_open
+124 onboarding:step_complete
+113 ai:message_send
+90 user:login
+81 wallet:funded
+64 wallet:withdrawn
+49 bot:pause
+48 bot:fund
+45 trade:submit
+41 bot:create
+40 bot:start
+40 user:signup
+32 trading:enable
+31 bot:watch_token_reject
+30 onboarding:complete
+25 trade:fail
+24 bot:resume
+12 bot:defund
+7 deposit:copy_address
+6 bot:archive
+4 bot:error
+3 wallet:internal
+1 bot:wallet_funded
+1 trade:execute
+1 deposit:history
+1 withdraw:submit
+1 tracker:add
+1 bot:watch_token_allow
+-- hogql 2026-10-19T16:37:53Z: select event, count() from events where timestamp > now() - interval 90 day and (event ilike '%chart%' or event ilike '%candle%' or event ilike '%ws%' or event ilike '%realtime%' or event ilike '%socket%' or event ilike '%stall%' or event ilike '%dead%' or event ilike '%vital%' or event ilike '%perf%' or event ilike '%load%' or event ilike '%exception%') group by event
+[["$exception",11936],["ws:feed_recovered",11766],["$web_vitals",44984],["perf:terminal_first_paint",8754],["perf:route_transition",106691],["$conversations_loaded",8687],["perf:web_vital",55818],["ws:feed_stale",12326]]
+
+-- hogql 2026-10-19T16:37:55Z: select count(), uniq(distinct_id) from events where event='$pageview' and timestamp > now() - interval 1 day and properties.$pathname like '%/token/%'
+[[0,0]]
+
+-- hogql 2026-10-19T16:37:57Z: select substring(properties.$pathname,1,12) p, count() from events where event='$pageview' and timestamp > now() - interval 1 day group by p order by count() desc limit 10
+[["/ai-agent/bo",1109],["/",448],["/ai-agent",264],["/trenches",202],["/ai-agent/li",48],["/login",42],["/ai-agent/tr",37],["/portfolio",28],["/rewards",26],["/r/joebloke1",22]]
+
+-- hogql 2026-10-19T16:38:08Z: select event, min(timestamp), max(timestamp), count() from events where timestamp > now() - interval 90 day and event in ('ws:feed_stale','ws:feed_recovered','perf:terminal_first_paint','perf:route_transition','perf:web_vital') group by event
+[["ws:feed_recovered","2026-08-25T04:47:08.796000Z","2026-09-21T10:51:23.734000Z",11766],["perf:terminal_first_paint","2026-08-27T12:42:35.351000Z","2026-09-18T02:30:44.011000Z",8754],["perf:route_transition","2026-08-27T11:58:30.242000Z","2026-10-05T07:53:25.598000Z",106691],["perf:web_vital","2026-08-27T11:54:07.605000Z","2026-10-13T05:49:09.016000Z",55818],["ws:feed_stale","2026-08-25T04:47:01.581000Z","2026-09-21T10:55:36.861000Z",12326]]
+
+-- hogql 2026-10-19T16:38:11Z: select event, toDate(timestamp) d, count() from events where timestamp > now() - interval 30 day and event in ('ws:feed_stale','perf:terminal_first_paint') group by event, d order by d desc limit 30
+[["ws:feed_stale","2026-09-21",2]]
+
+-- hogql 2026-10-19T16:38:17Z: select properties from events where event='ws:feed_stale' order by timestamp desc limit 2
+[PII-scrubbed: 2-3 sample PostHog property blobs removed; keys seen: feed_type=trades|price on ws:feed_stale; ms, plan on perf:terminal_first_paint]
+
+-- hogql 2026-10-19T16:38:22Z: select properties from events where event='perf:terminal_first_paint' order by timestamp desc limit 1
+[PII-scrubbed: 2-3 sample PostHog property blobs removed; keys seen: feed_type=trades|price on ws:feed_stale; ms, plan on perf:terminal_first_paint]
+
+-- hogql 2026-10-19T16:38:35Z: select count() from events where event='$pageview' and timestamp > now() - interval 2 day and properties.$pathname like '/terminal/%'
+[[751]]
+
+-- hogql 2026-10-19T16:38:42Z: select max(timestamp) from events where event='$pageview' and properties.$pathname like '/terminal/%'
+[["2026-10-19T16:34:03.181000Z"]]
+
+-- hogql 2026-10-19T16:38:47Z: select properties.plan, count(), quantile(0.5)(toFloat(properties.ms)), quantile(0.9)(toFloat(properties.ms)), quantile(0.99)(toFloat(properties.ms)) from events where event='perf:terminal_first_paint' group by properties.plan
+[["mint",7947,127.0,618.0,2142.5599999999995],["denom",807,88.0,696.5999999999999,1894.079999999998]]
+
+-- hogql 2026-10-19T16:38:50Z: select properties.feed_type, count() from events where event='ws:feed_stale' group by properties.feed_type
+[["price",8021],["trades",4299],["positions",6]]
+
+-- promql 2026-10-19T16:39:28Z at 1792427315: sort_desc(count by (alertname)(count_over_time(ALERTS{alertstate="firing",namespace="trenchers",alertname=~"Realtime.*|Ws.*|RtCanary.*|.*Candle.*|Indexer.*|Ingest.*|Pulse.*|Helius.*|ClickHouseWriter.*"}[48h])))
+alertname=CandleFoldParityFailed 1
+alertname=ClickHouseWriterStalled 1
+alertname=HeliusCreditsProjectedExhaustion 1
+alertname=HeliusCreditsUsedMilestone 3
+alertname=HeliusStreamASilent 1
+alertname=HeliusStreamSilent 1
+alertname=IndexerCgroupUsageCritical 2
+alertname=IndexerCgroupUsageHigh 2
+alertname=IndexerGapQueueGrowing 1
+alertname=IndexerGapQueueRangeStale 1
+alertname=IndexerGapQueueWalkStarved 1
+alertname=IndexerOracleStale 1
+alertname=IndexerRestartGapUnhealed 1
+alertname=PulseLossForceRefreshStorm 1
+alertname=RealtimeBotPerUserIngestSilent 4
+alertname=RealtimeClientReconnectSpike 1
+alertname=RealtimeEventsDropped 2
+alertname=RealtimeIndexerMemoryGrowing 3
+alertname=RealtimeRoomFramesUndeliverable 1
+alertname=RealtimeRoomFramesUnsequenced 1
+alertname=RealtimeRoomsAtCapacity 4
+alertname=RealtimeRoomsEvictedUnderWatch 1
+alertname=RealtimeSubscribeFailures 1
+alertname=RealtimeUsersSlowerThanCanary 1
+alertname=RealtimeWsSessionsDyingAbnormally 1
+alertname=StIndexerdCandleRawScans 1
+alertname=WsColdOpenSlow 1
+
+-- promql 2026-10-19T16:39:29Z at 1792427315: sum by (alertname)(count_over_time(ALERTS{alertstate="firing",namespace="trenchers",alertname=~"Realtime.*|Ws.*|RtCanary.*|.*Candle.*|Indexer.*|Ingest.*|Pulse.*|Helius.*|ClickHouseWriter.*"}[48h:1m]))
+alertname=CandleFoldParityFailed 1005
+alertname=ClickHouseWriterStalled 8
+alertname=HeliusCreditsProjectedExhaustion 208
+alertname=HeliusCreditsUsedMilestone 120
+alertname=HeliusStreamSilent 7
+alertname=IndexerCgroupUsageCritical 1893
+alertname=IndexerCgroupUsageHigh 2132
+alertname=IndexerGapQueueGrowing 721
+alertname=IndexerGapQueueRangeStale 2879
+alertname=IndexerGapQueueWalkStarved 1127
+alertname=IndexerOracleStale 36
+alertname=IndexerRestartGapUnhealed 1562
+alertname=PulseLossForceRefreshStorm 19
+alertname=RealtimeBotPerUserIngestSilent 24
+alertname=RealtimeClientReconnectSpike 431
+alertname=RealtimeEventsDropped 45
+alertname=RealtimeIndexerMemoryGrowing 526
+alertname=RealtimeRoomFramesUndeliverable 2880
+alertname=RealtimeRoomFramesUnsequenced 2880
+alertname=RealtimeRoomsAtCapacity 2082
+alertname=RealtimeRoomsEvictedUnderWatch 2863
+alertname=RealtimeSubscribeFailures 46
+alertname=RealtimeUsersSlowerThanCanary 1092
+alertname=RealtimeWsSessionsDyingAbnormally 71
+alertname=StIndexerdCandleRawScans 105
+alertname=WsColdOpenSlow 34
+
+CandleFoldParityFailed: 10-17T16:28..09:12
+HeliusStreamSilent: 10-18T17:15..17:20
+HeliusStreamASilent: 10-18T17:21..17:21
+ClickHouseWriterStalled: 10-18T17:14..17:20
+PulseLossForceRefreshStorm: 10-18T05:09..05:18, 10-19T05:09..05:17
+WsColdOpenSlow: 10-18T17:51..18:24
+RealtimeEventsDropped: 10-18T13:06..13:19, 10-19T10:21..10:35
+RealtimeSubscribeFailures: 10-18T23:43..00:04, 10-19T13:17..13:29, 10-19T16:16..16:28
+StIndexerdCandleRawScans: 10-17T23:33..23:37, 10-18T11:20..11:23, 10-18T12:53..13:24, 10-18T15:58..16:02, 10-18T17:27..17:39, 10-18T20:02..20:15, 10-19T00:21..00:35, 10-19T08:24..08:24, 10-19T12:12..12:19, 10-19T12:55..13:02
+IndexerRestartGapUnhealed: 10-18T13:35..15:10, 10-18T15:34..10:21, 10-19T10:51..16:28
+-- promql 2026-10-19T16:39:53Z at 1792427315: sum by (kind,trigger)(increase(st_indexer_room_control_frames_total{namespace="trenchers"}[24h]))
+trigger=epoch 17278.247600000002
+trigger=gap_heal 7942.332354400629
+trigger=loss 50.01168224299065
+trigger=rollover 1.000478590785908
+trigger=room_created 0
+trigger=status 8484.27376479371
+
+-- promql 2026-10-19T16:39:53Z at 1792427315: sum by (reason)(increase(ws_room_resync_total{namespace="trenchers"}[48h]))
+reason=dropped_n 2.000392003136025
+reason=seq_gap 0
+
+-- promql 2026-10-19T16:39:54Z at 1792427315: sum by (verdict)(increase(ws_room_frames_total{namespace="trenchers"}[24h]))
+verdict=dropped_n 2.0004683841776973
+verdict=dup 305.2017695673889
+verdict=gap 0
+verdict=ok 146916498.44376943
+verdict=reset 5623.412731412988
+verdict=unsequenced 70732218.12118357
+
+-- promql 2026-10-19T16:39:55Z at 1792427315: sum by (class,reason)(increase(rt_room_teardowns_total{namespace="trenchers"}[24h]))
+class=prewarm,reason=explicit 0
+class=prewarm,reason=lru 66872.08487364104
+class=prewarm,reason=lru_viewed 0
+class=viewed,reason=explicit 0
+class=viewed,reason=lru 0
+class=viewed,reason=lru_viewed 0
+
+-- promql 2026-10-19T16:39:55Z at 1792427315: sum by (cause)(increase(ws_session_end_total{namespace="trenchers"}[24h]))
+cause=client_close_normal 919.6795789444838
+cause=client_close_other 61.04695461076362
+cause=io_error 387.2916942405694
+cause=lane_closed 0
+cause=protocol_error 0
+cause=server_kick 0
+cause=server_reaped 415.21789754605254
+cause=server_revoked 0
+cause=server_shutdown 0
+cause=stream_end 0
+cause=task_aborted 0
+cause=write_timeout 51.036510592032826
+
+-- promql 2026-10-19T16:39:56Z at 1792427315: sum(increase(ws_useq_reconnect_total{namespace="trenchers"}[24h]))
+ 1805.239348276272
+
+-- promql 2026-10-19T16:39:57Z at 1792427315: sum by (event_type,outcome)(increase(rt_canary_subscribe_total{namespace="trenchers"}[24h]))
+outcome=acked 265.1087572154871
+outcome=rejected 0
+outcome=timeout 0
+
+-- promql 2026-10-19T16:39:57Z at 1792427315: histogram_quantile(0.5, sum by (le)(increase(ws_session_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 93.29358163272403
+
+-- promql 2026-10-19T16:39:58Z at 1792427315: histogram_quantile(0.99, sum by (le)(increase(ws_session_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 13982.024673937465
+

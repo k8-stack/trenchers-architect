@@ -335,7 +335,16 @@ So turning a full window into a tail saves about half the bytes per call, not 90
 - At 10-17 traffic (0.06 TB of S1 in 11 h), the saving is ~0.1 TB/day.
 - The cost follows a few open tabs and can return to 2 TB/day on any busy day.
 
+## 14. Wider candle investigation 2026-10-19 (pointer)
+
+The full candle investigation is `architect/candles/REPORT.md` (evidence `architect/candles/evidence/`). What changes for this issue:
+- **H5 has a root cause (MEASURED timing, CODE mechanism).** `complete_to` lag was 2-6 s until 10-08 10:00Z and 40-48 s after `d40111e62` (commit `aa8b3df36`, `CH_CONFIRMED_GATE_ALL=1`: the candle frontier waits on every table's buffer). Fixing that (REPORT I3) cuts seed polling at the source; seeds were 89 % of S2 on 10-18.
+- **More FE USD sources than H6 (CODE, `eb0431013`):** USD is sent in SOL mode, a 28-day res=60 USD floor probe, uncached count pages, and USD on every catch-up read. 2a should cover all of them (REPORT I5).
+- **10-18 numbers (MEASURED):** S1 73,635 calls / 0.347 TB; S2 239,562 / 0.579 TB. Chart reads 1.44 TB of 12.57 TB on candle tables; ATH lanes 10.95 TB (issue 7).
+
 ## 12. History
+
+- 2026-10-19: wider candle investigation (`architect/candles/REPORT.md`). H5 root cause found (`complete_to` regression from 10-08), more FE USD sources found, 10-18 numbers recorded in §14.
 
 - 2026-10-17: re-check. Image `f16360f82` (candle path unchanged). `chart_1s` 2.58 TB on 10-16, falling ~20× from 10-16 22:00Z (real, `query_log` complete). New: H5 (room seeds = ~2/3 of S2, 0.71 TB, `complete_to` lag ~40 s), H6 (FE USD memo re-asks on every hit), H7. U1 (not users), U3 (rows draw nothing), U4 (prod FE `4bdab71a3` since 10:42Z), U5 (S2 = HTTP + seeds) settled. §7 estimate corrected (bytes per call are part-bound). Order changed: 2a first. Code maps `31-…`, `32-…` by sub-agents, key lines re-checked.
 

@@ -1,0 +1,277 @@
+-- promql 2026-10-19T16:42:26Z at 1792428146: sum by (source) (increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[24h]))
+source=mixed 10678.907877340012
+source=mv 18928.714386298034
+source=page 488.31540954944813
+source=raw 593.4237266571633
+source=ring 13.006280193236716
+source=usd 69886.48260196103
+
+-- promql 2026-10-19T16:42:27Z at 1792428146: sum by (path,outcome) (increase(st_indexer_candle_reads_total{namespace="trenchers",outcome!="ok"}[24h]))
+outcome=error,path=mv_1s 0
+outcome=error,path=trades 0
+
+-- promql 2026-10-19T16:42:27Z at 1792428146: count_over_time((st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} == -1)[48h:30s])
+ 6
+ 6
+ 7
+
+-- promql 2026-10-19T16:42:28Z at 1792428146: sum by (hop,event_type,reason) (increase(rt_events_dropped_total{namespace="trenchers",event_type=~"room_bar|room_trades"}[48h]))
+event_type=room_bar,hop=produced,reason=egress_full 0
+event_type=room_bar,hop=produced,reason=encode_failed 0
+event_type=room_bar,hop=produced,reason=fenced 0
+event_type=room_bar,hop=produced,reason=lagged 0
+event_type=room_bar,hop=produced,reason=lock_vacant 0
+event_type=room_bar,hop=produced,reason=mailbox_full 0
+event_type=room_bar,hop=produced,reason=not_viewed 0
+event_type=room_bar,hop=produced,reason=publish_failed 0
+event_type=room_bar,hop=produced,reason=quality_floor 0
+event_type=room_bar,hop=produced,reason=room_evicted 0
+event_type=room_bar,hop=ws_sent,reason=conflated 50.03987428205692
+event_type=room_trades,hop=ingest,reason=no_card 68.02076283656967
+event_type=room_trades,hop=ingest,reason=not_viewed 2585854.542537906
+event_type=room_trades,hop=ingest,reason=room_evicted 3575.803139300226
+event_type=room_trades,hop=produced,reason=egress_full 0
+event_type=room_trades,hop=produced,reason=encode_failed 0
+event_type=room_trades,hop=produced,reason=fenced 0
+event_type=room_trades,hop=produced,reason=lagged 0
+event_type=room_trades,hop=produced,reason=lock_vacant 0
+event_type=room_trades,hop=produced,reason=mailbox_full 0
+event_type=room_trades,hop=produced,reason=not_viewed 0
+event_type=room_trades,hop=produced,reason=publish_failed 0
+event_type=room_trades,hop=produced,reason=quality_floor 0
+event_type=room_trades,hop=produced,reason=room_evicted 0
+
+-- promql 2026-10-19T16:42:28Z at 1792428146: sum by (reason) (increase(st_indexer_room_bar_reset_total{namespace="trenchers"}[24h]))
+reason=finalize 1.0002367424242424
+reason=late_trade 87.00902245313053
+reason=mailbox_drop 0
+reason=redelivered 0
+reason=rejected_closed 0
+reason=reload_failed 0
+reason=reload_removed 11.001933202157765
+reason=reload_too_wide 1.0002367424242424
+reason=retraction 1280.1523987707817
+reason=revision 8368.052261729405
+
+-- promql 2026-10-19T16:42:29Z at 1792428146: sum by (outcome) (increase(st_indexer_room_seed_reads_total{namespace="trenchers"}[24h]))
+outcome=error 0
+outcome=no_client 0
+outcome=ok 124017.55686430895
+outcome=timeout 0
+
+-- promql 2026-10-19T16:42:30Z at 1792428146: sum by (lane,outcome) (increase(st_indexer_candle_revisions_total{namespace="trenchers"}[24h]))
+lane=boot_band_replay,outcome=mailbox_full 0
+lane=boot_band_replay,outcome=no_room 0
+lane=boot_band_replay,outcome=routed 0
+lane=candle_repair,outcome=mailbox_full 0
+lane=candle_repair,outcome=no_room 510.1207386363636
+lane=candle_repair,outcome=routed 289.06841856060606
+lane=catch_up,outcome=mailbox_full 0
+lane=catch_up,outcome=no_room 6.000581748909326
+lane=catch_up,outcome=routed 18.003087175745783
+lane=gap_heal,outcome=mailbox_full 0
+lane=gap_heal,outcome=no_room 4161.057986155696
+lane=gap_heal,outcome=routed 6820.532265187012
+lane=history_heal,outcome=mailbox_full 0
+lane=history_heal,outcome=no_room 0
+lane=history_heal,outcome=routed 0
+lane=history_walk,outcome=mailbox_full 0
+lane=history_walk,outcome=no_room 0
+lane=history_walk,outcome=routed 0
+lane=live_loss,outcome=mailbox_full 0
+lane=live_loss,outcome=no_room 0
+lane=live_loss,outcome=routed 0
+lane=redrive,outcome=mailbox_full 0
+lane=redrive,outcome=no_room 0
+lane=redrive,outcome=routed 0
+lane=seven_day_backfill,outcome=mailbox_full 0
+lane=seven_day_backfill,outcome=no_room 1.0000690012970168
+lane=seven_day_backfill,outcome=routed 0
+lane=write_log_replay,outcome=mailbox_full 0
+lane=write_log_replay,outcome=no_room 0
+lane=write_log_replay,outcome=routed 0
+
+-- promql 2026-10-19T16:42:30Z at 1792428146: sum by (path) (increase(ws_frames_conflated_total{namespace="trenchers"}[24h]))
+path=event 502.6144526457022
+path=positions_stale 0
+path=pulse 684076.470487444
+path=room 82.06098457713216
+
+-- promql 2026-10-19T16:42:31Z at 1792428146: sum by (kind) (increase(ws_hidden_suppressed_total{namespace="trenchers"}[24h]))
+kind=bot 44202333.90239102
+kind=control 1897757.8710770472
+kind=price 44314.9379230532
+kind=pulse 7765146.835911677
+kind=wallet 1229.0854522410805
+
+-- promql 2026-10-19T16:42:31Z at 1792428146: sum by (reason) (increase(st_indexer_candle_api_bar_rejected_total{namespace="trenchers"}[24h]))
+reason=carry_discontinuity 0
+reason=close_outside_range 0
+reason=misaligned_ts 0
+reason=negative_volume 0
+reason=non_finite 0
+reason=non_positive_price 0
+reason=no_trades 0
+reason=older_bucket 0
+reason=open_outside_range 0
+reason=reopened_closed 0
+
+-- complete_to lag daily median/p90 (A1 settle)
+10-05 4,2 6,6 
+10-07 5 7 
+10-09 47,44 53,51 
+10-10 37,38,31,27 43,257.00000000000006,43,42 
+10-11 37,40 47,52 
+10-12 38,40 44,52 
+10-13 34.5,30 45,45 
+10-14 39 44 
+10-15 38 44 
+10-16 40,74.5 43,499.00000000000006 
+10-17 40,42 43,47 
+10-18 41 44 
+10-19 43,41 399.00000000000006,44 
+clickhouse:data_slots_behind_frontier
+st_indexer_confirmed_gate_audit_boot_rebuilt
+st_indexer_confirmed_gate_audit_oldest_pending_age_seconds
+st_indexer_confirmed_gate_audit_pending_slots
+st_indexer_confirmed_gate_audit_reingest_total
+st_indexer_confirmed_gate_audit_slots_total
+st_indexer_confirmed_gate_awaiting_finality_rows
+st_indexer_confirmed_gate_early_reinjected_rows_total
+st_indexer_confirmed_gate_early_rows_total
+st_indexer_confirmed_gate_flush_grace_missed_rows_total
+st_indexer_confirmed_gate_flush_grace_ms_bucket
+st_indexer_confirmed_gate_flush_grace_ms_count
+st_indexer_confirmed_gate_flush_grace_ms_sum
+st_indexer_confirmed_gate_flush_grace_total
+st_indexer_confirmed_gate_healthy
+st_indexer_confirmed_gate_held_age_ms
+st_indexer_confirmed_gate_held_rows
+st_indexer_confirmed_gate_producer_rows_total
+st_indexer_confirmed_gate_rows_total
+st_indexer_confirmed_gate_rpc_backup_asks_total
+st_indexer_confirmed_gate_rpc_backup_slots_total
+st_indexer_confirmed_gate_rpc_backup_up
+st_indexer_confirmed_gate_rpc_backup_worker_exits_total
+st_indexer_confirmed_gate_wrong_drops_total
+st_indexer_confirmed_gate_wrong_drops_unrepaired_total
+st_indexer_frontier_resume_anchor_age_slots
+st_indexer_frontier_resume_total
+st_indexer_live_frontier_slots_behind
+st_indexer_live_frontier_writes_total
+st_indexer_slot_ledger_frontier_slot
+st_indexer_slot_ledger_frontier_stalls_total
+2026-10-09T09:00:00Z 51
+2026-10-09T10:00:00Z 45
+2026-10-09T11:00:00Z 47.5
+2026-10-09T12:00:00Z 47
+2026-10-08T12:00:00Z 49
+2026-10-08T13:00:00Z 21.5
+2026-10-08T14:00:00Z 46
+2026-10-08T15:00:00Z 46
+2026-10-08T16:00:00Z 46
+2026-10-08T17:00:00Z 48
+2026-10-08T18:00:00Z 47.5
+2026-10-08T19:00:00Z 48.5
+2026-10-08T20:00:00Z 48
+2026-10-08T21:00:00Z 41.5
+2026-10-08T22:00:00Z 25
+2026-10-07T00:00:00Z 6
+2026-10-07T01:00:00Z 6
+2026-10-07T02:00:00Z 5
+2026-10-07T03:00:00Z 4
+2026-10-07T04:00:00Z 4
+2026-10-07T05:00:00Z 2
+2026-10-07T06:00:00Z 6
+2026-10-07T07:00:00Z 6.5
+2026-10-07T08:00:00Z 6
+2026-10-07T09:00:00Z 6
+2026-10-07T10:00:00Z 6
+2026-10-07T11:00:00Z 5
+2026-10-07T12:00:00Z 4
+2026-10-07T13:00:00Z 4
+2026-10-07T14:00:00Z 3
+2026-10-07T15:00:00Z 3
+2026-10-07T16:00:00Z 6
+2026-10-07T17:00:00Z 6
+2026-10-07T18:00:00Z 5
+2026-10-07T19:00:00Z 4
+2026-10-07T20:00:00Z 4
+2026-10-07T21:00:00Z 4
+2026-10-07T22:00:00Z 3
+2026-10-07T23:00:00Z 6
+2026-10-08T00:00:00Z 6
+2026-10-08T01:00:00Z 4
+2026-10-08T02:00:00Z 3
+2026-10-08T03:00:00Z 3
+2026-10-08T04:00:00Z 6
+2026-10-08T05:00:00Z 6
+2026-10-08T06:00:00Z 4
+2026-10-08T07:00:00Z 4
+2026-10-08T08:00:00Z 3
+2026-10-08T09:00:00Z 3
+2026-10-08T10:00:00Z 3
+2026-10-08T11:00:00Z 2
+2026-10-08T21:00:00Z -1
+2026-10-08T22:00:00Z 45
+2026-10-08T23:00:00Z 46.5
+2026-10-09T00:00:00Z 47
+2026-10-09T01:00:00Z 46
+2026-10-09T02:00:00Z 46
+2026-10-09T03:00:00Z 22
+2026-10-09T04:00:00Z 42
+2026-10-09T05:00:00Z 48
+2026-10-09T06:00:00Z 43.5
+2026-10-09T07:00:00Z 43
+2026-10-09T08:00:00Z 44
+2026-10-09T09:00:00Z 42
+2026-10-08T11:00:00Z 33
+2026-10-08T12:00:00Z 38
+-- A1 settled (orchestrator, 2026-10-19): complete_to lag hourly p50 was 2-6 s through 10-08 10:00Z on st-indexerd f123c8b45.
+-- d40111e62 rolled 10-08 ~10:30Z; lag p50 33 s at 11Z, 38 s at 12Z, 45-48 s after. Range f123c8b45..d40111e62 contains
+-- aa8b3df36 "no frontier passes a released row still in its table's buffer (CH_CONFIRMED_GATE_ALL)" (UnflushedFloors)
+-- and 7538e858e "confirmation gate covers every row kind with a slot (CH_CONFIRMED_GATE_ALL)". Frankfurt sets it to 1 (3ffa04d5b).
+-- run 2026-10-19T17:00:21Z prod clickhouse-0 --readonly 1
+SELECT q.day, count() failed, countIf(c.mint = '') without_candles, groupUniqArray(3)(q.reason) reasons
+FROM (SELECT day, mint, any(reason) reason FROM pulse.candle_repair_queue FINAL WHERE state='failed' GROUP BY day, mint) q
+LEFT JOIN (SELECT DISTINCT mint FROM pulse.candles_1m WHERE toYYYYMMDD(ts)=20261010) c ON q.mint=c.mint
+WHERE q.day=20261010 GROUP BY q.day SETTINGS max_execution_time=60, join_use_nulls=0
+-- output:
+   ┌──────day─┬─failed─┬─without_candles─┬─reasons───────────────┐
+1. │ 20261010 │   1429 │            1429 │ ['phantom_finalized'] │
+   └──────────┴────────┴─────────────────┴───────────────────────┘
+
+-- run 2026-10-19T17:00:23Z prod clickhouse-0 --readonly 1
+SELECT day, state, count() FROM pulse.candle_repair_queue FINAL WHERE state='failed' GROUP BY day, state ORDER BY day DESC LIMIT 15 SETTINGS max_execution_time=60
+-- output:
+    ┌──────day─┬─state──┬─count()─┐
+ 1. │ 20261010 │ failed │    1429 │
+ 2. │ 20260930 │ failed │      32 │
+ 3. │ 20260929 │ failed │     160 │
+ 4. │ 20260928 │ failed │     183 │
+ 5. │ 20260927 │ failed │     491 │
+ 6. │ 20260926 │ failed │      73 │
+ 7. │ 20260925 │ failed │      33 │
+ 8. │ 20260924 │ failed │     414 │
+ 9. │ 20260923 │ failed │     355 │
+10. │ 20260922 │ failed │      58 │
+    └──────────┴────────┴─────────┘
+
+-- run 2026-10-19T17:00:30Z prod clickhouse-0 --readonly 1
+SELECT q.day, count() failed, countIf(c.mint = '') without_candles_1m
+FROM (SELECT day, mint FROM pulse.candle_repair_queue FINAL WHERE state='failed' AND day BETWEEN 20260922 AND 20260930 GROUP BY day, mint) q
+LEFT JOIN (SELECT DISTINCT toYYYYMMDD(ts) d, mint FROM pulse.candles_1m WHERE toYYYYMMDD(ts) BETWEEN 20260922 AND 20260930) c ON q.mint=c.mint AND q.day=c.d
+GROUP BY q.day ORDER BY q.day SETTINGS max_execution_time=60
+-- output:
+   ┌──────day─┬─failed─┬─without_candles_1m─┐
+1. │ 20260922 │     58 │                  0 │
+2. │ 20260923 │    355 │                  0 │
+3. │ 20260924 │    414 │                  0 │
+4. │ 20260925 │     33 │                  0 │
+5. │ 20260926 │     73 │                  0 │
+6. │ 20260927 │    491 │                  0 │
+7. │ 20260928 │    183 │                  0 │
+8. │ 20260929 │    160 │                  0 │
+9. │ 20260930 │     32 │                  0 │
+   └──────────┴────────┴────────────────────┘
+

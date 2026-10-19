@@ -1,0 +1,85 @@
+-- run 2026-10-19T16:43:17Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     3 │ 3079157 │   425 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-19T16:43:25Z prod clickhouse-0 --readonly 1
+SELECT count() rows,
+ countIf(sol_usd = 0) sol_usd_zero,
+ countIf(token_decimals_known = 0) dec_unknown_flag,
+ countIf(token_decimals_source = 'venue_model') dec_venue_model,
+ countIf(token_decimals = 0 AND token_decimals_known = 0) dec_zero_unknown,
+ countIf(tx_index >= 1073741824) tx_index_unknown,
+ countIf(ohlc_main = 0) ohlc_main_zero,
+ countIf(post_price_sol = 0) post_price_zero,
+ countIf(pre_price_sol = 0) pre_price_zero
+FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC')
+SETTINGS max_bytes_to_read = 2000000000
+-- output:
+   ┌───rows─┬─sol_usd_zero─┬─dec_unknown_flag─┬─dec_venue_model─┬─dec_zero_unknown─┬─tx_index_unknown─┬─ohlc_main_zero─┬─post_price_zero─┬─pre_price_zero─┐
+1. │ 539823 │            0 │            25203 │           25202 │                1 │            21249 │          57863 │           21258 │          21258 │
+   └────────┴──────────────┴──────────────────┴─────────────────┴──────────────────┴──────────────────┴────────────────┴─────────────────┴────────────────┘
+
+-- run 2026-10-19T16:43:34Z prod clickhouse-0 --readonly 1
+SELECT groupArray(name) FROM system.columns WHERE database='pulse' AND table='trades' AND (name ILIKE '%lane%' OR name ILIKE '%source%' OR name ILIKE '%ingest%')
+-- output:
+   ┌─groupArray(name)────────────────────────┐
+1. │ ['token_decimals_source','ingest_time'] │
+   └─────────────────────────────────────────┘
+
+-- run 2026-10-19T16:43:36Z prod clickhouse-0 --readonly 1
+SELECT venue, count() rows, countIf(tx_index >= 1073741824) txi_unknown, countIf(post_price_sol = 0) post0, countIf(token_decimals_source='venue_model') venue_model_dec, countIf(ohlc_main=0) not_main
+FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC')
+GROUP BY venue ORDER BY rows DESC SETTINGS max_bytes_to_read = 2000000000
+-- output:
+    ┌─venue─────────────┬───rows─┬─txi_unknown─┬─post0─┬─venue_model_dec─┬─not_main─┐
+ 1. │ pump.fun          │ 350928 │        3877 │  3877 │            3877 │      615 │
+ 2. │ meteora_damm_v2   │  86626 │       17002 │ 17002 │           17002 │     1099 │
+ 3. │ raydium_clmm      │  36705 │           0 │     0 │               0 │    19750 │
+ 4. │ meteora_dlmm      │  23689 │           0 │     0 │               0 │    22312 │
+ 5. │ meteora_dbc       │  17440 │         325 │   325 │             325 │        0 │
+ 6. │ whirlpool         │  17283 │           0 │     0 │               0 │    12605 │
+ 7. │ stonkfun          │   2811 │          22 │    22 │            2811 │        0 │
+ 8. │ raydium_cpmm      │   2109 │           0 │     0 │               0 │      799 │
+ 9. │ raydium_launchpad │   1134 │          12 │    12 │            1134 │        0 │
+10. │ raydium           │    485 │           0 │     9 │               0 │      264 │
+11. │ meteora_damm_v1   │    447 │           9 │     9 │               9 │      419 │
+12. │ moonshot          │    104 │           1 │     1 │               1 │        0 │
+13. │ bonk              │     43 │           0 │     0 │              43 │        0 │
+14. │ bags              │     18 │           0 │     0 │               0 │        0 │
+15. │ moonit            │      1 │           1 │     1 │               0 │        0 │
+    └───────────────────┴────────┴─────────────┴───────┴─────────────────┴──────────┘
+
+-- run 2026-10-19T16:43:45Z prod clickhouse-0 --readonly 1
+SELECT tx_index >= 1073741824 AS txi_unknown, venue IN ('pump.fun','meteora_damm_v2') v2, count() rows, quantileExact(0.5)(dateDiff('second', block_time, ingest_time)) p50_ingest_delay_s, quantileExact(0.99)(dateDiff('second', block_time, ingest_time)) p99_s, countIf(dateDiff('second', block_time, ingest_time) > 60) over60s, uniqExact(ix_name) ixs, groupUniqArray(5)(ix_name) ix_sample
+FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC') AND venue IN ('pump.fun','meteora_damm_v2')
+GROUP BY txi_unknown, v2 SETTINGS max_bytes_to_read = 2000000000
+-- output:
+   ┌─txi_unknown─┬─v2─┬───rows─┬─p50_ingest_delay_s─┬─p99_s─┬─over60s─┬─ixs─┬─ix_sample───────────────────────────────────────────────────┐
+1. │           0 │  1 │ 416675 │                  3 │     6 │       0 │   6 │ ['pumpswap_sell','pumpswap_buy','damm_v2_buy','sell','buy'] │
+2. │           1 │  1 │  20879 │                  3 │     6 │       0 │   2 │ ['wash_dust_sell','wash_dust_buy']                          │
+   └─────────────┴────┴────────┴────────────────────┴───────┴─────────┴─────┴─────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-19T16:43:53Z prod clickhouse-0 --readonly 1
+SELECT count() rows_in_mv_scope, countIf(tx_index >= 1073741824) txi_unknown, countIf(token_decimals_source='venue_model') venue_model_dec, countIf(token_decimals_known=0) dec_not_known, countIf(post_price_sol=0) post0, countIf(pre_price_sol=0) pre0, groupUniqArrayIf(5)(venue, token_decimals_source='venue_model') vm_venues, quantileExact(0.99)(dateDiff('second', block_time, ingest_time)) p99_ingest_s, max(dateDiff('second', block_time, ingest_time)) max_ingest_s
+FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC') AND is_wash_dust = 0 AND ohlc_side_pool = 0
+SETTINGS max_bytes_to_read = 2000000000
+-- output:
+   ┌─rows_in_mv_scope─┬─txi_unknown─┬─venue_model_dec─┬─dec_not_known─┬─post0─┬─pre0─┬─vm_venues───────────────────────────────┬─p99_ingest_s─┬─max_ingest_s─┐
+1. │           460715 │           0 │            3954 │          3954 │     0 │    0 │ ['raydium_launchpad','stonkfun','bonk'] │            6 │            8 │
+   └──────────────────┴─────────────┴─────────────────┴───────────────┴───────┴──────┴─────────────────────────────────────────┴──────────────┴──────────────┘
+
+-- run 2026-10-19T16:44:03Z prod clickhouse-0 --readonly 1
+SELECT count() slots_both, countIf(o < p) other_early, countIf(o = p) equal, countIf(o > p) other_late FROM (
+ SELECT slot, minIf(toUnixTimestamp(block_time), ix_name IN ('pumpswap_buy','pumpswap_sell')) p, minIf(toUnixTimestamp(block_time), ix_name NOT IN ('pumpswap_buy','pumpswap_sell')) o,
+  countIf(ix_name IN ('pumpswap_buy','pumpswap_sell')) np, countIf(ix_name NOT IN ('pumpswap_buy','pumpswap_sell')) no
+ FROM pulse.trades WHERE toYYYYMMDD(block_time)=20261019 AND block_time >= toDateTime64('2026-10-19 16:00:00',3,'UTC') AND block_time < toDateTime64('2026-10-19 16:30:00',3,'UTC') AND is_wash_dust=0
+ GROUP BY slot HAVING np > 0 AND no > 0)
+SETTINGS max_bytes_to_read = 2000000000
+-- output:
+   ┌─slots_both─┬─other_early─┬─equal─┬─other_late─┐
+1. │       8289 │           0 │  8289 │          0 │
+   └────────────┴─────────────┴───────┴────────────┘
+
