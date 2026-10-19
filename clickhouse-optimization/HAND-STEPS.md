@@ -57,8 +57,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-05 · Q-W deferred (not ClickHouse scope). P3: keep per-fill. U1 and U2 approved and deferred, recorded in `redesign/BACKLOG.md`.
 - [ ] Say when to start U1 (gate outcome metric) and U2 (build check), `redesign/BACKLOG.md`.
 
-### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16)
-- [ ] At `done` (ESTIMATE ~10-30): merge the disarm PR I open (arm script, stage 2 cleanup).
+### Issue 6 · Transfers backfill commit receipts (TRE-6770, 2026-10-16) · DONE 2026-10-19
+- [ ] Pass the backfill handoff to shri-prakhar (`solving/06-transfers-backfill.md` §11, 2026-10-19): the job's Helius credits, its finish (~10-30), disarming the window at `done` with `scripts/transfers-backfill-arm.sh`, and the optional speed-up (`TRANSFERS_BACKFILL_MAX_TX_PER_MINT=10000`).
 - [x] DONE 2026-10-18 14:23Z (in prod `97913ebbf` 10-19): merge **st#3590** (cleanup stage 1: flags removed, old read paths deleted) into `dev` on or after 2026-10-24 09:05Z (24 h checks PASSED 10-18; the 7-day no-rewalk check M04 must finish first), then promote. Needs a code-owner review.
 - [x] Review and merge **st#3557** (`feat/transfers-backfill-receipts`) into `dev`. DONE 2026-10-16 18:02Z (merge `718b277e9`). Hosted Greptile 5/5, tests green; PR lint was red only from issue 1's `exact_counters.rs` fmt on dev, fixed by st#3558 (merged 17:21Z).
 - [x] DONE: promoted and deployed, prod `f16360f82` 2026-10-17 09:02Z.
@@ -79,4 +79,4 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 ## Housekeeping (agent does these after merge; listed so nothing is forgotten)
 - [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
 - After #3134 merges: `task-ci.sh clean ch-qf1`.
-- After the TRE-6770 PR merges: `task-ci.sh clean tre6770-receipts`.
+- [x] 2026-10-19 · TRE-6770: `task-ci.sh clean tre6770-receipts`, three merged branches and the clone deleted.

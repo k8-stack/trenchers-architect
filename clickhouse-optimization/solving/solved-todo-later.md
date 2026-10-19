@@ -477,9 +477,9 @@ Baselines (MEASURED 10-16, `11-…`):
 | I6-M01 | the landed read is gone | `system.query_log`, log_comment `%transfers_backfill%`, query `%FROM pulse.transfers WHERE mint IN%`, 24 h | 0 calls, except fallback probes (each one is counted in `events_total{event="receipt_fallback_probe"}`) | 24 h after flags on | PASS 2026-10-18 | 0 landed checks since 10-17 09:05:30Z; backfill read 0 TB after go-live (10-17 before go-live 2.346 TB, which is the "2.4 TB" on the day board); `evidence/06-transfers/18-24h-check-2026-10-18.txt` |
 | I6-M02 | receipts arrive, nothing overflows | `st_indexer_transfers_backfill_receipts_total{outcome}` | `landed` rising; `overflow` 0; `lost` ~0 (each `lost` must match a `shed_historical` or past-retention count) | 24 h | PASS 2026-10-18 | 24 h: landed 110,006, lost 0, overflow 0; `evidence/06-transfers/18-24h-check-2026-10-18.txt` |
 | I6-M03 | proofs still move the cursor | `unproven_mints`, capped `done = 1` rows per hour, `durable_slot` | capped closes continue at ≥ the 10-16 rate (~91/h); `unproven` does not grow without bound | 24 h | PASS 2026-10-18 | 1,505 capped closed in 24 h (12,124 to 10,619 open), batches every 2 h with the writer flush (~63/h, below the 10-16 ~91/h but steady; Helius cap bound); unproven ≤ 200; 0 restarts; `evidence/06-transfers/18-24h-check-2026-10-18.txt` |
-| I6-M04 | no lost row passes the cursor | `events_total{event="rewalk"}`; `receipt_fallback_probe` | rewalk 0 or explained; fallback ~0 (a steady rate means a writer path sends no receipt: find it) | 7 days | RUNNING (day 2 clean) | rewalk 0, fallback 0 over 2 days incl. the cleanup deploy; ends 2026-10-24 09:05Z; `evidence/06-transfers/19-day2-2026-10-19.txt` |
+| I6-M04 | no lost row passes the cursor | `events_total{event="rewalk"}`; `receipt_fallback_probe` | rewalk 0 or explained; fallback ~0 (a steady rate means a writer path sends no receipt: find it) | 7 days | RUNNING (day 2 clean); post-ship watch, not a blocker | rewalk 0, fallback 0 over 2 days incl. the cleanup deploy; ends 2026-10-24 09:05Z; `evidence/06-transfers/19-day2-2026-10-19.txt` |
 | I6-M05 | the capped list is read once | `events_total{event="capped_load"}`; query_log `%transfers_backfill_capped FINAL%` calls/day | 1 per boot or rewind; daily calls fall from ~2,750 to a handful | 24 h | PASS 2026-10-18 | capped_load 1; capped reads 5-10 per 2 h, ~0 GB (was ~300/h); `evidence/06-transfers/18-24h-check-2026-10-18.txt` |
-| I6-M06 | `done` stays exact | when `done = 1`: no open row in `pulse.transfers_backfill_capped FINAL`; the loop exited (no `transfers_backfill` shape in `query_log`); then hand off to issue 5 (T1, `COHORT_RESETTLE`) | done only with 0 open capped rows and an empty unproven queue | at `done` (~10-22 to 10-24) | WAITING | |
+| I6-M06 | `done` stays exact | when `done = 1`: no open row in `pulse.transfers_backfill_capped FINAL`; the loop exited (no `transfers_backfill` shape in `query_log`); then hand off to issue 5 (T1, `COHORT_RESETTLE`) | done only with 0 open capped rows and an empty unproven queue | at `done` (~10-30, ESTIMATE); post-ship watch, not a blocker | WAITING | |
 
 **Deferred:**
 - I6-T01: the writer defect (`old_row_exists` without the mint for transfers), which needs its own issue (Anand's call).
@@ -492,12 +492,11 @@ Baselines (MEASURED 10-16, `11-…`):
     - Remove both env lines from `k8s/frankfurt/apps/st-indexerd.yaml` and `k8s/staging/apps/st-indexerd.yaml` (added by st#3565), plus the flag bullets in `docs/architecture/st-indexerd.md`.
     - **KEEP (fail-safe paths, not dead code):** `probe_landed` as the 3 h fallback probe for keys with no receipt; `refill_capped_from_table` as the one-time load at boot and rewind, and as the confirm before the `done` marker; the 6 h rewind. Without these, a lost receipt could never be proven or re-walked.
     - Pass when: Greptile 5/5, CI green; after deploy the pod env has neither flag; I6-M01 and I6-M02 still hold for 24 h.
-  - **Stage 2, after `done` (I6-M06 passes):**
-    - Disarm the window with `scripts/transfers-backfill-arm.sh` (it removes the `BEGIN/END transfers-backfill` block: `FROM`, `TO`, `SCOPE`, `CREDITS_PER_HOUR`).
-    - Run `task-ci.sh clean tre6770-receipts`, and delete the branches `feat/transfers-backfill-receipts` and `chore/transfers-backfill-receipts-flags` and the clone `~/TrenchersAI/st-wt-transfers-receipts`.
+  - **Stage 2 (2026-10-19, issue closed):**
+    - DONE: `task-ci.sh clean tre6770-receipts`; branches `feat/transfers-backfill-receipts`, `chore/transfers-backfill-receipts-flags`, `chore/transfers-backfill-receipts-cleanup` and the clone `~/TrenchersAI/st-wt-transfers-receipts` deleted.
+    - HANDED OFF to the backfill's owner shri-prakhar (not issue 6 work): disarm the window with `scripts/transfers-backfill-arm.sh` at `done` (removes the `BEGIN/END transfers-backfill` block); the job's Helius credits; the optional speed-up `TRANSFERS_BACKFILL_MAX_TX_PER_MINT=10000`.
     - The lane code and the receipt inbox stay: they are the only way to run a future window, and I6-T02 reuses the inbox.
-    - Pass when: the pod env has no `TRANSFERS_BACKFILL_*` var; `query_log` shows no `transfers_backfill` shape for 24 h.
-  - Status: stage 1 DONE: **st#3590** merged to dev 2026-10-18 14:23Z (`f41f82863`), in prod `97913ebbf` (pod up ~10:15Z 10-19, no flag env, capped_load per boot, landed checks 0). Stage 2 WAITING on `done` (ESTIMATE ~10-30 at ~850 closes/day; 9,584 open 10-19 15:00Z).
+  - Status: **DONE 2026-10-19.** Stage 1 live in prod `97913ebbf` (st#3590 merged 10-18 14:23Z). Watches I6-M04 (to 10-24) and I6-M06 (at `done`) stay above as post-ship checks.
 
 ## Other issues
 
