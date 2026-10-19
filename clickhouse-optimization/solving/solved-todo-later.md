@@ -459,6 +459,8 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 
 **Status 2026-10-19 15:30Z:** st#3614 LIVE since 10:15Z (st-indexerd 97913ebbf). First 5 h: memo stored 1,550, hit 0 (too early: reloads come hours apart); no failed-trust warn on the new image (the one proven+bundlers_added in 24 h was 01:21Z on the old image). 24 h bundle scans 22,153 / 2.07 TiB (mostly old image). I5-F01 re-check due 2026-10-20 ~10:30Z on the new image only. st#3628 (Part 2 crash-proofing): local Greptile 5/5 after 5 rounds; transfer reads now lower bound only; recovery-stamp check per batch token; hosted re-review pending.
 
+**2026-10-19: COHORT_REDERIVE=on in the prod manifest inside st#3628 (owner decision).** Live only after #3628 merges to dev and dev is promoted. Check I5-R03 from the first hour: `days_total{result="done"}` rising, `{result="resource_stopped"}` 0, clickhouse-0 restarts flat (17), query_log shape cohort_rederive memory < 1.5 GB. ESTIMATE 1-3 days for ~129 days.
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
