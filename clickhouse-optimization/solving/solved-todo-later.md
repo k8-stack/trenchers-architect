@@ -144,6 +144,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-17 ISSUE 3 CLOSED (prod verified, pod st-indexerd-54fdff895b-l5rkb, last 30 min, MEASURED):** Helius calls from confirmed_gate_backup / confirmed_gate_audit = 0 (no series); gate now asks the public RPC (1,642 asks); wrong drops unrepaired 0; released_unknown 0; feed connected 1; released_rpc_failed 7 rows (public RPC failures that outlived the 20 s retry; watch, was ~0 on Helius). Open follow-ups (not issue 3 scope): live Deployment env drift (old flag lines), indexer memory steps during big holder walks, phantom_audit (shri's T7) 254 Helius calls/day.
 
+**2026-10-19 REOPENED (small):** public RPC failures released 720 rows/day unchecked (186 failed slot answers in 3 one-minute outages, MEASURED 24 h). Owner chose option A. PR st#3650: Helius fallback, batched per range; first failed round skips (0 credit), next rounds go straight to paid; ~8+2 s worst case inside the 20 s bound. Expected 30-400 Helius calls/day (ESTIMATE). Greptile 5/5 pre-push after 2 fixes. After deploy check: released_rpc_failed ~0/day, fallback_calls_total + helius{lane=confirmed_gate_backup} hundreds/day max, wrong_drops 0.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |
