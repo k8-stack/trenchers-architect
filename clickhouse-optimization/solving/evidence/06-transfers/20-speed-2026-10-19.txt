@@ -1,0 +1,19 @@
+# 10-19 what bounds the backfill pace
+-- promql 2026-10-19T15:41:55Z: sum by (reason,table) (increase(st_indexer_ch_old_lane_dropped_total{namespace="trenchers"}[2d]))
+reason=past_retention 0
+
+-- promql 2026-10-19T15:41:55Z: sum(rate(st_indexer_transfers_backfill_credits_total{namespace="trenchers"}[6h]))*3600
+ 18697.367331811267
+
+-- promql 2026-10-19T15:41:56Z: sum(rate(st_indexer_transfers_backfill_txs_total{namespace="trenchers"}[6h]))*3600
+ 185636.38231556164
+
+-- promql 2026-10-19T15:41:57Z: sum(rate(st_indexer_transfers_backfill_rows_total{namespace="trenchers",outcome="sent"}[6h]))*3600
+ 17277.478259751668
+
+-- promql 2026-10-19T15:41:57Z: max_over_time(container_memory_working_set_bytes{namespace="trenchers",pod=~"st-indexerd.*",container="st-indexerd"}[2d])/2^30
+id=/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod6788a79b_8ac3_41dd_a321_71f8b9dcc5f7.slice/cri-containerd-b36d3e5899282f9f13bd696f7e6d4f57a9179a63bed1d0a317af09b9646b1c42.scope,image=ghcr.io/trenchersai/solana-terminal/st-indexerd:f16360f8241f54a4e5dc3efc0a25f49877776bf9,metrics_path=/metrics/cadvisor,name=b36d3e5899282f9f13bd696f7e6d4f57a9179a63bed1d0a317af09b9646b1c42,node=aks-dataarm8-40553639-vmss000005 19.314144134521484
+id=/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod775ef650_e836_4084_a75f_1fa3cea0a8e8.slice/cri-containerd-94488596f34d6fe7663768554db8819b44476db354fd610b36f5e5017118a247.scope,image=ghcr.io/trenchersai/solana-terminal/st-indexerd:a015b61d0073bac4a13024f35cfdd7fe345c845a,metrics_path=/metrics/cadvisor,name=94488596f34d6fe7663768554db8819b44476db354fd610b36f5e5017118a247,node=aks-dataarm8-40553639-vmss000005 13.672492980957031
+id=/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pode5aba16a_7ed0_4c8d_b3ed_c78b3586a604.slice/cri-containerd-e7fa6f9424b8418ff8726619575431c8f7e8d78e479627038861988ee32c10cc.scope,image=ghcr.io/trenchersai/solana-terminal/st-indexerd:97913ebbfda1786fa5e87761a4b5d7943fb1a3db,metrics_path=/metrics/cadvisor,name=e7fa6f9424b8418ff8726619575431c8f7e8d78e479627038861988ee32c10cc,node=aks-dataarm8-40553639-vmss000005 16.084453582763672
+id=/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-podecadacf4_f8e2_499d_9b6f_5a81861487e0.slice/cri-containerd-6ac8f8f278aa6923829e54e7961f7bef4a8c0cdc562d9459c47857ff90bc3144.scope,image=ghcr.io/trenchersai/solana-terminal/st-indexerd:a015b61d0073bac4a13024f35cfdd7fe345c845a,metrics_path=/metrics/cadvisor,name=6ac8f8f278aa6923829e54e7961f7bef4a8c0cdc562d9459c47857ff90bc3144,node=aks-dataarm8-40553639-vmss000005 18.76382064819336
+
