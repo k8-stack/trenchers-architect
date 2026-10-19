@@ -1,0 +1,42 @@
+# 10-19 reads after everything merged (prod 97913ebbf)
+-- run 2026-10-19T16:33:38Z prod clickhouse-0 --readonly 1
+SELECT event_date d, log_comment lc, count() calls, round(sum(read_bytes)/1e9,2) gb
+FROM system.query_log
+WHERE event_date >= '2026-10-15' AND type='QueryFinish' AND query_kind='Select'
+  AND (log_comment LIKE 'shape=transfers_backfill%' OR (log_comment ILIKE '%transfer%') OR query LIKE '%pulse.transfers %')
+GROUP BY d, lc HAVING gb > 0.05 OR lc LIKE 'shape=transfers_backfill%' ORDER BY d, gb DESC
+-- output:
+    ┌──────────d─┬─lc────────────────────────────────────────────┬─calls─┬──────gb─┐
+ 1. │ 2026-10-15 │ shape=transfers_backfill lane=background      │  1850 │ 2703.74 │
+ 2. │ 2026-10-15 │ shape=terminal_holder_flows lane=interactive  │  1273 │  654.38 │
+ 3. │ 2026-10-15 │ shape=cohort_backfill lane=background         │   636 │  315.15 │
+ 4. │ 2026-10-15 │ shape=terminal_holder_fanout lane=interactive │   352 │  179.62 │
+ 5. │ 2026-10-15 │ shape=consistency_jobs lane=background        │  1227 │    8.31 │
+ 6. │ 2026-10-16 │ shape=transfers_backfill lane=background      │  6493 │ 5457.53 │
+ 7. │ 2026-10-16 │ shape=terminal_holder_flows lane=interactive  │  1416 │  701.49 │
+ 8. │ 2026-10-16 │ shape=cohort_backfill lane=background         │   864 │  424.17 │
+ 9. │ 2026-10-16 │ shape=terminal_holder_fanout lane=interactive │   513 │  253.84 │
+10. │ 2026-10-16 │                                               │    10 │   40.38 │
+11. │ 2026-10-16 │ shape=consistency_jobs lane=background        │  2004 │   12.19 │
+12. │ 2026-10-16 │ i5-xfermem-test2                              │     1 │    0.99 │
+13. │ 2026-10-17 │ shape=transfers_backfill lane=background      │  3250 │ 2346.23 │
+14. │ 2026-10-17 │ shape=terminal_holder_flows lane=interactive  │  1436 │  720.31 │
+15. │ 2026-10-17 │ shape=terminal_holder_fanout lane=interactive │   392 │  196.29 │
+16. │ 2026-10-17 │ shape=cohort_backfill lane=background         │   444 │   54.66 │
+17. │ 2026-10-17 │ shape=consistency_jobs lane=background        │   436 │    3.74 │
+18. │ 2026-10-17 │                                               │     5 │     1.2 │
+19. │ 2026-10-18 │ shape=terminal_holder_flows lane=interactive  │  3104 │ 1544.85 │
+20. │ 2026-10-18 │ shape=terminal_holder_fanout lane=interactive │  1046 │  520.36 │
+21. │ 2026-10-18 │ issue9-u1-probe                               │   135 │   67.64 │
+22. │ 2026-10-18 │ shape=cohort_backfill lane=background         │   526 │   18.88 │
+23. │ 2026-10-18 │ shape=consistency_jobs lane=background        │  1203 │    7.72 │
+24. │ 2026-10-18 │ shape=transfers_backfill lane=background      │     6 │    0.72 │
+25. │ 2026-10-18 │                                               │     1 │    0.62 │
+26. │ 2026-10-19 │ shape=terminal_holder_flows lane=interactive  │  1936 │  973.99 │
+27. │ 2026-10-19 │ shape=terminal_holder_fanout lane=interactive │   516 │  259.18 │
+28. │ 2026-10-19 │ shape=cohort_backfill lane=background         │   518 │     8.5 │
+29. │ 2026-10-19 │ shape=consistency_jobs lane=background        │   408 │    2.74 │
+30. │ 2026-10-19 │                                               │     4 │     1.3 │
+31. │ 2026-10-19 │ shape=transfers_backfill lane=background      │     3 │    0.36 │
+    └────────────┴───────────────────────────────────────────────┴───────┴─────────┘
+
