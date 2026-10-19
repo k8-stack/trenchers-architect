@@ -1,0 +1,23 @@
+# Live sync: pulse.trades (as written) vs mint_daily, whole days, 2026-10-17
+-- run 2026-10-17T13:04:32Z prod clickhouse-0 --readonly 1
+SELECT partition, sum(rows) rows, formatReadableSize(sum(data_uncompressed_bytes)) unc, count() parts FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition IN ('20261016','20261017') GROUP BY partition
+-- output:
+   ┌─partition─┬─────rows─┬─unc──────┬─parts─┐
+1. │ 20261016  │ 19104404 │ 8.26 GiB │     8 │
+2. │ 20261017  │  9164992 │ 3.82 GiB │     9 │
+   └───────────┴──────────┴──────────┴───────┘
+
+-- run 2026-10-17T13:04:33Z prod clickhouse-0 --readonly 1
+SELECT name, formatReadableSize(sum(data_uncompressed_bytes)) FROM system.columns c WHERE database='pulse' AND table='trades' AND name IN ('mint','slot','signature','event_index','ohlc_side_pool','side','sol_amount_lamports') GROUP BY name
+-- output:
+   ┌─name────────────────┬─formatReadableSize(sum(data_uncompressed_bytes))─┐
+1. │ slot                │ 15.66 GiB                                        │
+2. │ mint                │ 87.88 GiB                                        │
+3. │ side                │ 1.96 GiB                                         │
+4. │ ohlc_side_pool      │ 224.20 MiB                                       │
+5. │ event_index         │ 7.55 GiB                                         │
+6. │ signature           │ 173.85 GiB                                       │
+7. │ sol_amount_lamports │ 15.66 GiB                                        │
+   └─────────────────────┴──────────────────────────────────────────────────┘
+
+## test: one day

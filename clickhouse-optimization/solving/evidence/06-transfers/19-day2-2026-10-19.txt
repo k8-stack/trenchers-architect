@@ -1,0 +1,46 @@
+# 10-19 day-2 check
+-- run 2026-10-19T15:03:44Z prod clickhouse-0 --readonly 1
+SELECT event_date d, count() calls, round(sum(read_bytes)/1e9,2) gb, countIf(query LIKE '%FROM pulse.transfers WHERE mint IN%') landed_checks
+FROM system.query_log WHERE event_date >= '2026-10-17' AND type='QueryFinish' AND log_comment LIKE 'shape=transfers_backfill%' AND event_time >= '2026-10-17 09:05:30'
+GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─calls─┬───gb─┬─landed_checks─┐
+1. │ 2026-10-17 │    85 │ 0.36 │             0 │
+2. │ 2026-10-18 │   146 │ 0.72 │             0 │
+3. │ 2026-10-19 │    89 │ 0.36 │             0 │
+   └────────────┴───────┴──────┴───────────────┘
+
+-- run 2026-10-19T15:03:46Z prod clickhouse-0 --readonly 1
+SELECT done, count() mints FROM pulse.transfers_backfill_capped FINAL GROUP BY done ORDER BY done
+-- output:
+   ┌─done─┬─mints─┐
+1. │    0 │  9584 │
+2. │    1 │  4861 │
+   └──────┴───────┘
+
+-- promql 2026-10-19T15:04:11Z: sum by (outcome) (st_indexer_transfers_backfill_receipts_total{namespace="trenchers"})
+outcome=landed 65741
+outcome=lost 0
+outcome=overflow 0
+
+-- promql 2026-10-19T15:04:12Z: sum by (event) (increase(st_indexer_transfers_backfill_events_total{namespace="trenchers"}[2d]))
+event=capped_load 3.0033663136684057
+event=cursor_write_failed 0
+event=late_create 0
+event=receipt_fallback_probe 0
+event=rewalk 0
+event=worklist_read 3.0033663136684057
+event=worklist_reread 0
+
+-- promql 2026-10-19T15:04:13Z: sum by (outcome) (increase(st_indexer_transfers_backfill_mints_total{namespace="trenchers"}[24h]))
+outcome=capped 1739.8243066764453
+outcome=complete 0
+outcome=held 2.0004330879168473
+outcome=resumed 853.3180969270376
+
+-- promql 2026-10-19T15:04:14Z: {__name__=~"st_indexer_transfers_backfill_(armed|done|unproven_mints|held)",namespace="trenchers"}
+ 0
+ 0
+ 1
+ 200
+

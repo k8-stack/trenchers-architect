@@ -25,3 +25,4 @@ Helpers: `chq.sh <file> < sql` (production ClickHouse, readonly); `pq.sh <file> 
 | `16-stopped-2026-10-16.txt` | the 10-16 ~18:55Z stop (kill switch): backfill credits 0 over 3 m; reverted at ~19:00Z |
 | `17-after-deploy-2026-10-17.txt` | after deploy `f16360f82` (flags on): backfill metrics (receipts, events, credits) and `query_log` per arm per hour 07:00-09:36Z; 0 landed checks since the lane start 09:05:30Z |
 | `18-24h-check-2026-10-18.txt` | 24 h check after go-live: `query_log` per hour and per day (before/after 09:05:30Z), receipts, events, capped closes per 2 h, restarts |
+| `19-day2-2026-10-19.txt` | day 2 after go-live and after the cleanup deploy `97913ebbf`: daily reads, capped open/done, receipts, events, close rate |
