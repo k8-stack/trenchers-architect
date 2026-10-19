@@ -793,7 +793,7 @@ Issues 1-6 do not validate prices except issue 3 (no phantom trades from abandon
 
 | Step | PR | Head | State |
 |---|---|---|---|
-| 1 data path | **st#3609** → dev | `886e31a16` | open; hosted CI 15 pass / 6 skipped / 0 fail; Greptile 5/5 at head (verified by orchestrator) |
+| 1 data path | **st#3609** → dev | `0907d992f` | open, mergeable; dev merged in 10-19 (`f0c63f9cb`); tests 20,102 pass / 2 fail = dev's own `fold_proof` tests (dev fails the same two, TRE-7215); Greptile 5/5 at this head; new fix: fold owes no day once `~high_fold_done` stands (a late day can no longer be reset to 0 while the column reads complete) |
 | 2 readers | **st#3608** (base step 1) | `144c21cd4` | open; task-ci fmt/clippy/all tests/doctests success (job red only in the post-test cache pack); Greptile 5/5 |
 | 3 day-pruned C | **st#3615** (base step 1) | `e0dac1017` | open; task-ci all test steps success; Greptile 5/5; migration renumbered 0176 → **0178** (dev took 0176/0177 on 10-18) |
 | 4 boot replay fix | **st#3613** → dev | `d17a8ad83` | open; Greptile 5/5; task-ci all test steps success; PR CI `test` 19,986/19,987, the one failure is dev's own (`fold_proof` dedup-window test on dev's new `pulse.trades_marks` view, 0176, TRE-7215; dev's own CI red in the same step on `809c00af8`). Flag `CH_BOOT_VIEW_FINAL_ONLY` default off |
