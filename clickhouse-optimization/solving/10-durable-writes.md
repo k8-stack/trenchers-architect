@@ -391,8 +391,8 @@ Manifest `CH_DURABLE_LOG` "0" -> "1" in `k8s/frankfurt/apps/st-indexerd.yaml` pl
 | Step | Content | Branch / worktree | State |
 |---|---|---|---|
 | S1 | Phase 2b: every client-payload insert outside the writer task (inventory B, plus A19/A20/A29/A30, reprice tool) through the log; exact replay per table; no new flag | `feat/chlog-outside-writer`, `st-wt-durable-writes/.wt/p2b` | building (agent, started 10-20) |
-| S2 | Phase 3: spool mode (writer keeps sealing into the log while the head record is stuck; deferred success bookkeeping; shutdown drains the channel into the log); ft-1 outage + SIGKILL + deploy-roll tests | `feat/chlog-spool`, `st-wt-durable-writes/.wt/p3` | building (agent, owns ft-1) |
+| S2 | Phase 3: spool mode (writer keeps sealing into the log while the head record is stuck; deferred success bookkeeping; shutdown drains the channel into the log); ft-1 outage + SIGKILL + deploy-roll tests | `feat/chlog-spool`, `st-wt-durable-writes/.wt/p3` | building (agent; ft-1 dropped 10-20, staging e2e moved to S4) |
 | S3 | Remove `CH_DURABLE_LOG`: the log is always on (both manifests, docs, alerts); rollback becomes an image rollback | after S1 + S2, on top of both | not started |
-| S4 | ft-1 end to end on the combined code (2a + #3622 + 2b + 3 + no flag) | after S3 | not started |
+| S4 | End to end on STAGING (Anand 10-20: no ft-1; deploy to staging directly): combined branch dev + 2b + 3 deployed with `deploy-staging.yml` (workflow_dispatch on that ref); ClickHouse outage, SIGKILL during it, deploy roll; exactly-once proof, completeness vs prod (25% tee), memory | after S1 + S2 PRs are ready | not started |
 
 Order to production (Anand's hand steps): #3689 enable (other session) -> S1 and S2 merges -> S3 merge -> promotion. Each step = one PR to dev; none merged by us.
