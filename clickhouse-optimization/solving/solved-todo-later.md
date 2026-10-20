@@ -461,6 +461,8 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 
 **2026-10-19: COHORT_REDERIVE=on in the prod manifest inside st#3628 (owner decision).** Live only after #3628 merges to dev and dev is promoted. Check I5-R03 from the first hour: `days_total{result="done"}` rising, `{result="resource_stopped"}` 0, clickhouse-0 restarts flat (17), query_log shape cohort_rederive memory < 1.5 GB. ESTIMATE 1-3 days for ~129 days.
 
+**2026-10-20 09:50Z deploy check (main a9494336b, pods 09:28Z):** all issue-5 flags as intended, COHORT_REDERIVE=on live. Part 2 first 15 min: 6 days done (2-4 min/day, so ~5-9 h for 129 days, faster than the 1-3 day ESTIMATE), 146,331 rows written, self-check 30 equal / 0 differ, resource_stopped 0, max statement 209 MiB. clickhouse-0 restarts 17 (flat), RSS 2.8-3.0 GiB steady all night. #3614 window (10-19 10:16Z -> 10-20 09:25Z): memo stored 6,506 / hit 445; bundle scans 23,222 (from 26,782); ONE real failed trust (proven + snipers_changed, 7ypCq2...uGrQ, card venue flips stonkfun <-> damm_v2_native) -> fix PR st#3685 (proof trusted only under its own venue). Re-check after Part 2 finishes: bundle scans/day should fall well below 23k.
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
