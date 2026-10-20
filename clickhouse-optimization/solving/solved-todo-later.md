@@ -522,6 +522,8 @@ Baselines (MEASURED, `evidence/10-durable-writes/21-recheck-2026-10-20.md`): 10-
 | I10-P05 | First handover with the log on | old pod parked counts vs new pod replayed / replay_filtered / skipped_present; `foreign_live_dirs` 0; `log_bytes` 0; trades rows = distinct keys over the window (bounded) | exact | next deploy after I10-P04 | WAITING | |
 | I10-P06 | 7 days on | fsync p99, memory 7-day max <= pre-enable max, 0 quarantine, 0 refused | stable | 7 d after I10-P04 | WAITING | |
 | I10-P07 | Clean-up | branch `feat/durable-write-log-followup` and clone `st-wt-durable-writes` deleted after #3622 is in prod | gone | after I10-P02 prod | WAITING | |
+| I10-P08 | Spool rollback guard (st#3702) | before any image rollback past phase 3: `st_indexer_ch_log_spool_records` | 0 | every rollback after st#3702 is in prod | WAITING | pre-phase-3 binary counts `EventSpool` records as corrupt_skipped |
+| I10-P09 | Deploy no longer abandons channel events | old pod logs on each roll: no `events still queued at stop were never written`; `relay stop: producer channel drained` present | 0 abandoned | first prod roll after st#3702 | WAITING | before: 2 trades + 17-63 others per deploy |
 
 Deferred: phase 2b (outside-writer paths, §14.5), phase 3 spool mode (needs Anand's go).
 
