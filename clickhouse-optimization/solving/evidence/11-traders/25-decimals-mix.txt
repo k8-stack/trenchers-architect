@@ -1,0 +1,58 @@
+-- run 2026-10-20T13:01:07Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE block_time >= toDateTime('2026-10-20 06:00:00','UTC') AND block_time < toDateTime('2026-10-20 12:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     5 │ 9139637 │  1192 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T13:01:09Z prod clickhouse-0 --readonly 1
+SELECT count() mints, countIf(nd > 1) mixed_effective, countIf(unknown_rows > 0) any_unknown, countIf(dec9 > 0) any_9, countIf(other > 0) any_other_dec, sum(unknown_rows) unknown_rows, sum(rows) rows
+FROM (SELECT mint, uniqExact(if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop','daos_fun','printr','moonit','heaven'), 9, 6), token_decimals)) nd,
+             countIf(token_decimals = 0 AND token_decimals_known = 0) unknown_rows, countIf(token_decimals = 9) dec9, countIf(token_decimals NOT IN (0,6,9)) other, count() rows
+      FROM pulse.trades WHERE block_time >= toDateTime('2026-10-20 06:00:00','UTC') AND block_time < toDateTime('2026-10-20 12:00:00','UTC') AND ohlc_side_pool = 0 AND trader != '' GROUP BY mint)
+SETTINGS max_threads=2, max_execution_time=60, log_comment='shape=adhoc_issue11_dec lane=adhoc'
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(unknown_rows) AS unknown_rows is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT count() mints, countIf(nd > 1) mixed_effective, countIf(unknown_rows > 0) any_unknown, countIf(dec9 > 0) any_9, countIf(other > 0) any_other_dec, sum(unknown_rows) unknown_rows, sum(rows) rows
+FROM (SELECT mint, uniqExact(if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop','daos_fun','printr','moonit','heaven'), 9, 6), token_decimals)) nd,
+             countIf(token_decimals = 0 AND token_decimals_known = 0) unknown_rows, countIf(token_decimals = 9) dec9, countIf(token_decimals NOT IN (0,6,9)) other, count() rows
+      FROM pulse.trades WHERE block_time >= toDateTime('2026-10-20 06:00:00','UTC') AND block_time < toDateTime('2026-10-20 12:00:00','UTC') AND ohlc_side_pool = 0 AND trader != '' GROUP BY mint)
+SETTINGS max_threads=2, max_execution_time=60, log_comment='shape=adhoc_issue11_dec lane=adhoc')
+command terminated with exit code 184
+-- run 2026-10-20T13:01:17Z prod clickhouse-0 --readonly 1
+SELECT count() mints, countIf(nd > 1) mixed_effective, countIf(ur > 0) any_unknown, countIf(d9 > 0) any_9, countIf(oth > 0) any_other_dec, sum(ur) unknown_rows, sum(n) total_rows
+FROM (SELECT mint, uniqExact(if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop','daos_fun','printr','moonit','heaven'), 9, 6), token_decimals)) nd,
+             countIf(token_decimals = 0 AND token_decimals_known = 0) ur, countIf(token_decimals = 9) d9, countIf(token_decimals NOT IN (0,6,9)) oth, count() n
+      FROM pulse.trades WHERE block_time >= toDateTime('2026-10-20 06:00:00','UTC') AND block_time < toDateTime('2026-10-20 12:00:00','UTC') AND ohlc_side_pool = 0 AND trader != '' GROUP BY mint)
+SETTINGS max_threads=2, max_execution_time=60, log_comment='shape=adhoc_issue11_dec lane=adhoc'
+-- output:
+   ┌─mints─┬─mixed_effective─┬─any_unknown─┬─any_9─┬─any_other_dec─┬─unknown_rows─┬─total_rows─┐
+1. │ 24857 │               0 │          12 │   380 │           124 │           12 │    3707165 │
+   └───────┴─────────────────┴─────────────┴───────┴───────────────┴──────────────┴────────────┘
+
+-- run 2026-10-20T13:01:43Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE block_time >= toDateTime('2026-08-20 06:00:00','UTC') AND block_time < toDateTime('2026-08-20 12:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     3 │ 18209224 │  2233 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T13:01:45Z prod clickhouse-0 --readonly 1
+SELECT count() mints, countIf(nd > 1) mixed_effective, countIf(ur > 0) any_unknown, sum(ur) unknown_rows, sum(n) total_rows
+FROM (SELECT mint, uniqExact(if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop','daos_fun','printr','moonit','heaven'), 9, 6), token_decimals)) nd,
+             countIf(token_decimals = 0 AND token_decimals_known = 0) ur, count() n
+      FROM pulse.trades WHERE block_time >= toDateTime('2026-08-20 06:00:00','UTC') AND block_time < toDateTime('2026-08-20 12:00:00','UTC') AND ohlc_side_pool = 0 AND trader != '' GROUP BY mint)
+SETTINGS max_threads=2, max_execution_time=60, log_comment='shape=adhoc_issue11_dec lane=adhoc'
+-- output:
+   ┌─mints─┬─mixed_effective─┬─any_unknown─┬─unknown_rows─┬─total_rows─┐
+1. │ 28425 │             834 │       15557 │      3145760 │    4269510 │
+   └───────┴─────────────────┴─────────────┴──────────────┴────────────┘
+
+-- run 2026-10-20T13:02:11Z prod clickhouse-0 --readonly 1
+SELECT max(token_decimals) maxdec, countIf(token_decimals > 18) over18 FROM pulse.trades WHERE block_time >= toDateTime('2026-10-20 06:00:00','UTC') AND block_time < toDateTime('2026-10-20 12:00:00','UTC') SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_dec lane=adhoc'
+-- output:
+   ┌─maxdec─┬─over18─┐
+1. │     12 │      0 │
+   └────────┴────────┘
+

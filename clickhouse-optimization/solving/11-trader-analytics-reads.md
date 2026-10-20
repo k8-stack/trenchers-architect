@@ -1,7 +1,7 @@
 # Issue 11 · Trader analytics reads: re-aggregating what was already aggregated
 **Linear:** [TRE-7416](https://linear.app/trenchersai/issue/TRE-7416) (related: TRE-7174 issue 9, TRE-6086 issue 3)
 
-**Status:** PHASE 0 DONE 2026-10-20 ~11:30Z (read-only); U1, U2, U4 settled, U3 answered by code (no change). Exact phase designs in §13. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **Read §13 first; it supersedes §2.2's T-labels and §5-§7 where they differ.**
+**Status:** REVISED 2026-10-20 ~13:30Z after reading how issues 1-5 were solved: **§14 (rollup first) supersedes §13's in-memory carries.** Phase 0 done (§13.1-13.4 still hold). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **Read §14 first.** Current image 8762a1ee6 (issue 7 flags only; no change to these reads).
 **Owner:** Anand · **Opened:** 2026-10-20
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/11-traders/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -215,6 +215,8 @@ None, if phases 1 and 3 keep today's freshness via increments. The only product 
 
 ## 12. History
 
+- 2026-10-20 ~13:30Z: re-read issues 1-5; §14 rollup-first proposal supersedes §13.5-13.8 (evidence 23-26).
+
 - 2026-10-20: research (read-only).
   - Per-statement costs and identical repeats measured; the KOL today chunk was found re-scanned 144 times a day.
   - The code map was written by a sub-agent (top traders, funders, KOL, pro trader). Its claims on the KOL cadence and the funders' missing cache match the measurements. Its claim of a ~20 s lifetime refresh does not match the measured T1 call counts and is left as U2.
@@ -365,3 +367,91 @@ Then:
 3. Phase 4 (~0.24). Its P2 half is a few lines and can ride with phase 2 if Anand prefers.
 
 Each day without any phase costs ~1.65 TB of reads. Without phase 2 alone it is ~0.65 TB.
+
+---
+
+## 14. Revised proposal 2026-10-20: rollup first, the issue 1-5 way (PROPOSED, read-only)
+
+Anand asked to re-read how issues 1-5 were solved and improve §13 with that approach.
+
+### 14.1 What issues 1-5 did, and what §13 did differently
+
+| Issue | Pattern |
+|---|---|
+| 1 | Durable per-(token, day) sums in `mint_daily`, folded by the view at insert. A once-a-day full-cell reconciliation (one pass per day partition, ~4.5 GiB) proves every cell. No lifetime re-checks |
+| 2 | Missing values added as **new summed columns of the existing rollup**, backfilled once. No new table |
+| 3 | Gate at insert, so every derived view is right by construction. One repair path rebuilds derived cells, `trader_pnl_daily` included |
+| 4 | Anand's direction (13): "use the daily rollup the way issue 1 does, instead of building in-memory maps that need ClickHouse fallbacks anyway". Then fix the rollup's layout (R5: flat, granularity 1024, ~65x fewer rows per read) |
+| 5 | Trust stored state; reuse existing tables and hooks; no new table |
+
+§13 built in-process carries with frontiers, late-row hooks, Redis dirty markers and hourly backstops. That is the pattern issue 4 was told to drop. The rollup it should use **already exists**: `pulse.trader_pnl_daily` (mint, trader, day), folded by `trader_pnl_daily_mv` at insert (MEASURED, `23-rollup-first-schema.txt`).
+
+### 14.2 New measurements (MEASURED)
+
+- **Rollup read for one token, whole history** (`24-rollup-read-probes.txt`), five hottest Top Traders tokens: 127k-190k rows, **7-16 MiB, 15-125 ms**. The raw reads of the same tokens cost 2.6-34 M rows (up to 220 GB/day for one token). One token (CRWCz…) has 1,644 cells for the day but its raw read scans 21 M rows: the cost is the slot-first layout, not the data.
+- **Rollup equals raw**: per trader, every summed column, day 10-19, for two tokens: 386 and 929 traders, **0 differ**, trades 1,478 = 1,478 and 2,746 = 2,746.
+- **Repair paths exist**: `phantom_repair` rebuilds `trader_pnl_daily` cells on retraction (`consistency_jobs/phantom_repair.rs:42`); `fold_proof` reports unproven folds (`fold_proof.rs:704`); `bin/fold_settle` has a complete per-day, per-trader checker over every summed column (`bin/fold_settle.rs:87`) and a fenced rewrite. All rewrites take the deployed view body, so new columns follow (`quote_scale_repair::bounded_view_body`).
+- **Why the rollup is gated off today, and the size of each gap:**
+  - **Decimals** (`traders.rs:326-345`): the rollup sums raw tokens and divides by 1e6. In 6 h of 10-20, **0 of 24,857** tokens mix effective decimals and 12 rows are unknown; in 6 h of 08-20, **834 of 28,425** mix and 74 % of rows have unknown decimals (`25-decimals-mix.txt`). Max decimals 12. So the sum must be normalised per row at insert.
+  - **History**: the view starts 2026-08-08, the backfill never ran (`TRADER_PNL_BACKFILL=0`), TTL 90 days. Raw before 08-08: 751 M rows, 120 GiB, 442 days from 2024-08-20. In 24 h only 5 tokens (8 reads, 0.01 TB) had trades before 08-08 (`26-rollup-history-coverage.txt`). Rule 11 still requires them.
+  - **Layout**: month partitions, granularity 8192, 24 parts.
+- **KOL**: the rollup is sorted by mint, so a `trader IN (109)` read would scan the month. It needs a trader-ordered copy.
+
+### 14.3 The design (PROPOSED)
+
+**R-A. Rebuild `pulse.trader_pnl_daily` once, the R5 way** (copy, verify, `EXCHANGE TABLES`, old kept as `_prev`):
+- Flat, granularity 1024, **no TTL**, same `ORDER BY (mint, trader, day)`.
+- Full history from 2024-08-20, built from raw with the canonical `LIMIT 1 BY signature, event_index`. This also clears the 10-16 damage (880 tokens short 10,928 trades).
+- Two new summed columns in the view: `buy_tokens_e18` / `sell_tokens_e18` (UInt128, `token_amount_raw * 10^(18 - effective decimals)`, exact integers), and `router_trades` (count of rows with `router_fee_gross_lamports > 0`).
+- A projection ordered by `(trader, day, mint)` for KOL reads, if the rehearsal passes (U-R1).
+- One-time cost (ESTIMATE): one pass over `pulse.trades`'s needed columns, ~0.2-0.3 TB, spread day by day.
+
+**R-B. A daily check that cannot miss a cell** (issue 1's model): schedule `fold_settle`'s per-day nominate SQL beside `counters_reconcile`, and send each mismatch to the existing fenced rewrite. Between checks, a fold that `fold_proof` cannot prove marks that token distrusted, and Top Traders reads raw for it until it is settled. This is the per-token distrust that issue 4 built for the zero guard.
+
+**R-C. Top Traders reads the rollup.**
+- `rollup_read_admissible` becomes true once R-A is verified. Lifetime per token is one rollup read; tokens are divided by `1e18`.
+- The 7-day serve is dropped: a miss gets the lifetime answer at once. That fixes Q6.
+- The trigger and the 20 s TTL stay. There is no carried state, no frontier and no late-row hook.
+
+**R-D. KOL reads the rollup** (st-api): each sweep reads today's cells and every unsealed or recent day for the 109 wallets from the projection. A late trade on a sealed day is seen on the next sweep, which fixes Q5. If the projection fails rehearsal, KOL keeps §13.5 phase 1.
+
+**R-E. Funders: fix the layout before adding a cache** (rule 11).
+- `pulse.wallet_links` (378 MiB, 11 parts, granularity 8192) gets the R5 treatment: one merged part, granularity 256.
+- 100 wallets then touch at most ~100 granules, about 25k rows instead of 2.4 M.
+- Every read still hits the table, so invariant 3 needs no invalidation. The §13 cache stays optional and unneeded.
+
+**R-F. Pro trader**: turn P2 off (shadow only). P1 reads `DISTINCT trader WHERE router_trades > 0` over 28 days of the rollup, daily, instead of 28 days of raw. No late-row hook is needed.
+
+**Why each stays exact:** the view folds every insert from every lane (live, gap heal, backfill, issue 10 replay). Late rows are therefore counted by construction. A retraction is rebuilt by `phantom_repair`. A duplicate re-insert with the same block is a no-op (`non_replicated_deduplication_window = 1000`; issue 10 E3 proved this exactly once for this table). Anything else is caught by the daily full check, and by `fold_proof` with distrust in between.
+
+### 14.4 Expected effect (ESTIMATE)
+
+| Read | Now TB/day | §13 | §14 |
+|---|---:|---:|---:|
+| Top Traders | 0.80 | 0.28 | ~0.002-0.02 (1,700 reads x 1-10 MiB) |
+| Daily check | 0 | 0 | ~0.01 |
+| Funders | 0.70 | 0.04-0.07 | ~0.01 (3,919 x ~2 MB) |
+| KOL | 0.32 | 0.06 | ~0 (projection); 0.06 without |
+| Pro trader | 0.28 | 0.04 | ~0.01 |
+| **Total** | **2.10** | **~0.45** | **~0.03-0.1** |
+
+One-time: ~0.2-0.3 TB for the rebuild. Storage: rollup ~25 GiB with full history, plus ~25 GiB for the projection (ESTIMATE from 232 M cells = 16 GiB).
+
+### 14.5 Risks and unknowns, and the read that settles each
+
+| ID | Unknown | Settles it |
+|---|---|---|
+| U-R1 | A projection on an AggregatingMergeTree in 24.8.14 (`deduplicate_merge_projection_mode`, sums correct after merges) | rehearsal on a scratch 24.8 server with a copy of the table, as R5 was done |
+| U-R2 | Rebuild and verify time for 14 months; disk free on prod | `system.disks` read + rehearsal timing |
+| U-R3 | Every rewrite path (phantom_repair, fold_settle, quote repairs, backfill) keeps the new columns | they read the deployed view body (MEASURED); a test per path in the PR |
+| U-R4 | Daily check cost on a full prod day | first scheduled run, `query_log` |
+| U-R5 | wallet_links granularity 256 cost per call | rehearsal replay of 1,000 sampled funders statements, as R5 did |
+
+§13's K1, K2, K4, K5 and K6 go away (no in-process state, no hooks). K3 is covered by the dedup window and the daily check.
+
+### 14.6 Order (PROPOSED)
+
+1. **R-E funders re-layout** and **P2 off**: small, independent, ~0.7 TB/day.
+2. **R-A rebuild + R-B daily check**, rehearsed first. Then **R-C**, **R-F** and **R-D** read the rollup, each behind its own flag.
+
+Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.

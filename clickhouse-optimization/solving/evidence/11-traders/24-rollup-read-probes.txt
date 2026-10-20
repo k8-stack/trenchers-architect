@@ -1,0 +1,176 @@
+-- run 2026-10-20T12:59:31Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') m, count() calls, round(sum(read_bytes)/1e9,1) gb, max(read_rows) max_rows
+FROM system.query_log WHERE event_date >= today()-1 AND event_time > now() - INTERVAL 24 HOUR AND type='QueryFinish'
+ AND normalized_query_hash IN (7349080721193454093, 8995764481255592563, 785206348976305120)
+GROUP BY m ORDER BY gb DESC LIMIT 8
+-- output:
+   ┌─m────────────────────────────────────────────┬─calls─┬────gb─┬─max_rows─┐
+1. │ EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump │    37 │ 219.6 │ 34172567 │
+2. │ CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF │    11 │  41.7 │ 33418968 │
+3. │ D3S6J9s1byrNBt3ZKwEDiPsNRqHtoEP8zQKdhyBdpump │     6 │  32.3 │ 24757281 │
+4. │ ESABfJpt9cocXgWX7HF8WwSXrcv785oyaA8imwojpump │    11 │  27.6 │ 15796310 │
+5. │ HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p │    60 │  20.6 │  3875498 │
+6. │ ArpPsesHXKbGeJsHdquM6acT3uNs7BChyetJjiNYpump │     3 │  15.8 │ 29376941 │
+7. │ CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump │    91 │  15.7 │ 21731121 │
+8. │ 4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump │    70 │  15.5 │  2565749 │
+   └──────────────────────────────────────────────┴───────┴───────┴──────────┘
+
+-- run 2026-10-20T12:59:45Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trader_pnl_daily WHERE mint = 'EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump'
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trader_pnl_daily │    20 │ 189765 │    27 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T12:59:46Z prod clickhouse-0 --readonly 1
+SELECT 'EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump' m, count() traders, sum(c) cells, sum(b) buys FROM (SELECT trader, count() c, sum(buys) b FROM pulse.trader_pnl_daily WHERE mint = 'EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump' GROUP BY trader) SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_rollup lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─cells─┬───buys─┐
+1. │ EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump │   38342 │ 59422 │ 237754 │
+   └──────────────────────────────────────────────┴─────────┴───────┴────────┘
+
+-- run 2026-10-20T12:59:48Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trader_pnl_daily WHERE mint = 'CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF'
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trader_pnl_daily │    21 │ 133064 │    21 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T12:59:50Z prod clickhouse-0 --readonly 1
+SELECT 'CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF' m, count() traders, sum(c) cells, sum(b) buys FROM (SELECT trader, count() c, sum(buys) b FROM pulse.trader_pnl_daily WHERE mint = 'CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF' GROUP BY trader) SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_rollup lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─cells─┬─buys─┐
+1. │ CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF │    1239 │  1768 │ 2921 │
+   └──────────────────────────────────────────────┴─────────┴───────┴──────┘
+
+-- run 2026-10-20T12:59:51Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trader_pnl_daily WHERE mint = 'CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump'
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trader_pnl_daily │    21 │ 133064 │    21 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T12:59:53Z prod clickhouse-0 --readonly 1
+SELECT 'CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump' m, count() traders, sum(c) cells, sum(b) buys FROM (SELECT trader, count() c, sum(buys) b FROM pulse.trader_pnl_daily WHERE mint = 'CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump' GROUP BY trader) SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_rollup lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─cells─┬─buys─┐
+1. │ CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump │    1482 │  1644 │ 3567 │
+   └──────────────────────────────────────────────┴─────────┴───────┴──────┘
+
+-- run 2026-10-20T12:59:55Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trader_pnl_daily WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p'
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trader_pnl_daily │    22 │ 127126 │    22 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T12:59:56Z prod clickhouse-0 --readonly 1
+SELECT 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' m, count() traders, sum(c) cells, sum(b) buys FROM (SELECT trader, count() c, sum(buys) b FROM pulse.trader_pnl_daily WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' GROUP BY trader) SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_rollup lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─cells─┬─buys─┐
+1. │ HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p │     439 │   476 │ 1092 │
+   └──────────────────────────────────────────────┴─────────┴───────┴──────┘
+
+-- run 2026-10-20T12:59:58Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trader_pnl_daily WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump'
+-- output:
+   ┌─database─┬─table────────────┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trader_pnl_daily │    20 │ 133676 │    20 │
+   └──────────┴──────────────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T13:00:00Z prod clickhouse-0 --readonly 1
+SELECT '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' m, count() traders, sum(c) cells, sum(b) buys FROM (SELECT trader, count() c, sum(buys) b FROM pulse.trader_pnl_daily WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' GROUP BY trader) SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_rollup lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─cells─┬─buys─┐
+1. │ 4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump │    1061 │  1345 │ 2096 │
+   └──────────────────────────────────────────────┴─────────┴───────┴──────┘
+
+-- run 2026-10-20T13:00:13Z prod clickhouse-0 --readonly 1
+SELECT query_id, read_rows, formatReadableSize(read_bytes) rb, query_duration_ms ms FROM system.query_log WHERE event_date=today() AND event_time > now() - INTERVAL 10 MINUTE AND type='QueryFinish' AND log_comment='shape=adhoc_issue11_rollup lane=adhoc' ORDER BY event_time
+-- output:
+   ┌─query_id─────────────────────────────┬─read_rows─┬─rb────────┬──ms─┐
+1. │ f0220136-e164-4d6d-8b91-0b10f41b95ca │    189765 │ 15.61 MiB │  64 │
+2. │ f44b7096-4d14-462c-95a9-873a38b5e9b6 │    133064 │ 8.46 MiB  │  15 │
+3. │ 9b918a62-c24c-48d5-bdce-7d2133d59aff │    133707 │ 7.95 MiB  │  29 │
+4. │ 15236723-6adb-4574-b798-2061e9573b91 │    127126 │ 7.02 MiB  │ 125 │
+5. │ 5089ad58-89de-4b57-8c04-47bd39c6a25b │    133936 │ 7.31 MiB  │  63 │
+   └──────────────────────────────────────┴───────────┴───────────┴─────┘
+
+-- run 2026-10-20T13:00:14Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' AND block_time >= toDateTime('2026-08-08 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │   158 │ 19438453 │  2499 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T13:00:17Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' AND block_time >= toDateTime('2026-08-08 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │   173 │ 16751909 │  2141 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T13:00:25Z prod clickhouse-0 --readonly 1
+SELECT mint, min(day), max(day) FROM pulse.trader_pnl_daily WHERE mint IN ('HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p','4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump','CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump','CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF') GROUP BY mint
+-- output:
+   ┌─mint─────────────────────────────────────────┬───min(day)─┬───max(day)─┐
+1. │ CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF │ 2026-10-16 │ 2026-10-20 │
+2. │ CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump │ 2026-10-20 │ 2026-10-20 │
+3. │ 4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump │ 2026-10-19 │ 2026-10-20 │
+4. │ HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p │ 2026-10-19 │ 2026-10-20 │
+   └──────────────────────────────────────────────┴────────────┴────────────┘
+
+-- run 2026-10-20T13:00:35Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' AND block_time >= toDateTime('2026-10-19 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │    16 │ 7334404 │   963 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T13:00:37Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' AND block_time >= toDateTime('2026-10-19 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │    15 │ 2944788 │   386 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T13:00:39Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = 'CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF' AND block_time >= toDateTime('2026-10-16 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │    44 │ 33035360 │  4307 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T13:00:40Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint = 'CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump' AND block_time >= toDateTime('2026-10-20 00:00:00','UTC')
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     7 │ 2680204 │   344 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T13:00:54Z prod clickhouse-0 --readonly 1
+SELECT 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' m, count() traders, countIf(r.bl != u.bl OR r.sl != u.sl OR r.bt != u.bt OR r.st != u.st OR r.b != u.b OR r.s != u.s) differ,
+  sum(r.b + r.s) raw_trades, sum(u.b + u.s) rollup_trades
+FROM (SELECT trader, sumIf(sol_amount_lamports, side='buy') bl, sumIf(sol_amount_lamports, side='sell') sl, sumIf(token_amount_raw, side='buy') bt, sumIf(token_amount_raw, side='sell') st, countIf(side='buy') b, countIf(side='sell') s
+      FROM (SELECT trader, side, sol_amount_lamports, token_amount_raw FROM pulse.trades WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' AND ohlc_side_pool = 0 AND trader != '' AND block_time >= toDateTime('2026-10-19 00:00:00','UTC') AND block_time < toDateTime('2026-10-20 00:00:00','UTC') LIMIT 1 BY signature, event_index) GROUP BY trader) r
+FULL OUTER JOIN
+     (SELECT trader, sum(buy_lamports) bl, sum(sell_lamports) sl, sum(buy_tokens_raw) bt, sum(sell_tokens_raw) st, sum(buys) b, sum(sells) s FROM pulse.trader_pnl_daily WHERE mint = 'HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p' AND day = '2026-10-19' GROUP BY trader) u USING trader
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=60, join_use_nulls=0, log_comment='shape=adhoc_issue11_exact lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─differ─┬─raw_trades─┬─rollup_trades─┐
+1. │ HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p │     386 │      0 │       1478 │          1478 │
+   └──────────────────────────────────────────────┴─────────┴────────┴────────────┴───────────────┘
+
+-- run 2026-10-20T13:00:56Z prod clickhouse-0 --readonly 1
+SELECT '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' m, count() traders, countIf(r.bl != u.bl OR r.sl != u.sl OR r.bt != u.bt OR r.st != u.st OR r.b != u.b OR r.s != u.s) differ,
+  sum(r.b + r.s) raw_trades, sum(u.b + u.s) rollup_trades
+FROM (SELECT trader, sumIf(sol_amount_lamports, side='buy') bl, sumIf(sol_amount_lamports, side='sell') sl, sumIf(token_amount_raw, side='buy') bt, sumIf(token_amount_raw, side='sell') st, countIf(side='buy') b, countIf(side='sell') s
+      FROM (SELECT trader, side, sol_amount_lamports, token_amount_raw FROM pulse.trades WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' AND ohlc_side_pool = 0 AND trader != '' AND block_time >= toDateTime('2026-10-19 00:00:00','UTC') AND block_time < toDateTime('2026-10-20 00:00:00','UTC') LIMIT 1 BY signature, event_index) GROUP BY trader) r
+FULL OUTER JOIN
+     (SELECT trader, sum(buy_lamports) bl, sum(sell_lamports) sl, sum(buy_tokens_raw) bt, sum(sell_tokens_raw) st, sum(buys) b, sum(sells) s FROM pulse.trader_pnl_daily WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump' AND day = '2026-10-19' GROUP BY trader) u USING trader
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=60, join_use_nulls=0, log_comment='shape=adhoc_issue11_exact lane=adhoc'
+-- output:
+   ┌─m────────────────────────────────────────────┬─traders─┬─differ─┬─raw_trades─┬─rollup_trades─┐
+1. │ 4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump │     929 │      0 │       2746 │          2746 │
+   └──────────────────────────────────────────────┴─────────┴────────┴────────────┴───────────────┘
+

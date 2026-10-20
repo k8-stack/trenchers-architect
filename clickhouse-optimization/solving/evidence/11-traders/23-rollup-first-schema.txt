@@ -1,0 +1,30 @@
+-- run 2026-10-20T12:58:03Z prod clickhouse-0 --readonly 1
+SELECT name, engine, create_table_query FROM system.tables WHERE database='pulse' AND (name LIKE 'trader_pnl%' OR (engine='MaterializedView' AND create_table_query LIKE '%trader_pnl_daily%')) FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:               trader_pnl_backfill_ledger
+engine:             ReplacingMergeTree
+create_table_query: CREATE TABLE pulse.trader_pnl_backfill_ledger (`day` UInt32, `done_at` DateTime) ENGINE = ReplacingMergeTree(done_at) ORDER BY day SETTINGS index_granularity = 8192
+
+Row 2:
+──────
+name:               trader_pnl_daily
+engine:             AggregatingMergeTree
+create_table_query: CREATE TABLE pulse.trader_pnl_daily (`mint` String, `trader` String, `day` Date, `buy_lamports` SimpleAggregateFunction(sum, UInt64), `sell_lamports` SimpleAggregateFunction(sum, UInt64), `buy_tokens_raw` SimpleAggregateFunction(sum, UInt64), `sell_tokens_raw` SimpleAggregateFunction(sum, UInt64), `buys` SimpleAggregateFunction(sum, UInt64), `sells` SimpleAggregateFunction(sum, UInt64), `first_trade` SimpleAggregateFunction(min, DateTime), `last_trade` SimpleAggregateFunction(max, DateTime)) ENGINE = AggregatingMergeTree PARTITION BY toYYYYMM(day) ORDER BY (mint, trader, day) TTL day + toIntervalDay(90) SETTINGS index_granularity = 8192, non_replicated_deduplication_window = 1000
+
+Row 3:
+──────
+name:               trader_pnl_daily_mv
+engine:             MaterializedView
+create_table_query: CREATE MATERIALIZED VIEW pulse.trader_pnl_daily_mv TO pulse.trader_pnl_daily (`mint` String, `trader` String, `day` Date, `buy_lamports` UInt64, `sell_lamports` UInt64, `buy_tokens_raw` UInt64, `sell_tokens_raw` UInt64, `buys` UInt64, `sells` UInt64, `first_trade` DateTime('UTC'), `last_trade` DateTime('UTC')) AS SELECT mint, trader, toDate(block_time) AS day, sumIf(sol_amount_lamports, side = 'buy') AS buy_lamports, sumIf(sol_amount_lamports, side = 'sell') AS sell_lamports, sumIf(token_amount_raw, side = 'buy') AS buy_tokens_raw, sumIf(token_amount_raw, side = 'sell') AS sell_tokens_raw, countIf(side = 'buy') AS buys, countIf(side = 'sell') AS sells, min(toDateTime(block_time)) AS first_trade, max(toDateTime(block_time)) AS last_trade FROM (SELECT * FROM pulse.trades WHERE ohlc_side_pool = 0) WHERE (trader != '') AND (block_time >= toDateTime('2026-08-08 00:00:00', 'UTC')) GROUP BY mint, trader, day
+
+-- run 2026-10-20T12:59:29Z prod clickhouse-0 --readonly 1
+SELECT partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size, min(min_date) d0, max(max_date) d1 FROM system.parts WHERE database='pulse' AND table='trader_pnl_daily' AND active GROUP BY partition ORDER BY partition
+-- output:
+   ┌─partition─┬─parts─┬─────rows─┬─size─────┬─────────d0─┬─────────d1─┐
+1. │ 202608    │     6 │ 64188212 │ 4.50 GiB │ 2026-08-08 │ 2026-08-31 │
+2. │ 202609    │     6 │ 84385288 │ 5.87 GiB │ 2026-09-01 │ 2026-09-30 │
+3. │ 202610    │    12 │ 83560114 │ 5.72 GiB │ 2026-10-01 │ 2026-10-20 │
+   └───────────┴───────┴──────────┴──────────┴────────────┴────────────┘
+

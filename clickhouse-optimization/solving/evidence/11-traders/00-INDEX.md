@@ -35,3 +35,7 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `20-phase3-estimate-inputs.txt` | one full pass per mint-hour cost; 7-day serves duplicated by a lifetime read; insert durations |
 | `21-increment-cost-probe.txt` | measured cost of one Top Traders and one KOL increment read |
 | `22-axiom-users-wallet-links-parts.txt` | `axiom_users` / `wallet_links` columns and parts |
+| `23-rollup-first-schema.txt` | `trader_pnl_daily` + view DDL; rollup partitions/parts |
+| `24-rollup-read-probes.txt` | rollup lifetime read cost for 5 hot tokens; rollup vs raw per-trader equality (day 10-19) |
+| `25-decimals-mix.txt` | tokens mixing effective decimals, 6 h of 10-20 vs 6 h of 08-20; max decimals |
+| `26-rollup-history-coverage.txt` | Top Traders reads for tokens older than the view; raw size before 08-08 |

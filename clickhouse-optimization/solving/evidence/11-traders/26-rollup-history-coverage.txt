@@ -1,0 +1,25 @@
+-- run 2026-10-20T13:02:13Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]{32,44})\'') m, read_bytes FROM system.query_log WHERE event_date >= today()-1 AND event_time > now() - INTERVAL 24 HOUR AND type='QueryFinish' AND normalized_query_hash IN (7349080721193454093, 8995764481255592563, 785206348976305120))
+SELECT countDistinct(q.m) mints, count() reads, round(sum(read_bytes)/1e12,3) tb,
+       countDistinctIf(q.m, f.d0 < '2026-08-08') mints_pre_0808, countIf(f.d0 < '2026-08-08') reads_pre_0808, round(sumIf(read_bytes, f.d0 < '2026-08-08')/1e12,3) tb_pre_0808,
+       countIf(f.d0 = '1970-01-01') no_rollup_row
+FROM q LEFT JOIN (SELECT mint, min(day) d0 FROM pulse.mint_daily WHERE mint IN (SELECT m FROM q) GROUP BY mint) f ON f.mint = q.m
+-- output:
+   ┌─mints─┬─reads─┬────tb─┬─mints_pre_0808─┬─reads_pre_0808─┬─tb_pre_0808─┬─no_rollup_row─┐
+1. │   240 │  1500 │ 0.593 │              5 │              8 │        0.01 │             6 │
+   └───────┴───────┴───────┴────────────────┴────────────────┴─────────────┴───────────────┘
+
+-- run 2026-10-20T13:02:26Z prod clickhouse-0 --readonly 1
+SELECT countIf(max_date < '2026-08-08') parts_pre, sumIf(rows, max_date < '2026-08-08') rows_pre, formatReadableSize(sumIf(bytes_on_disk, max_date < '2026-08-08')) size_pre, min(min_date) first_day FROM system.parts WHERE database='pulse' AND table='trades' AND active
+-- output:
+   ┌─parts_pre─┬───rows_pre─┬─size_pre───┬──first_day─┐
+1. │      1432 │ 2161732746 │ 365.88 GiB │ 1970-01-01 │
+   └───────────┴────────────┴────────────┴────────────┘
+
+-- run 2026-10-20T13:02:37Z prod clickhouse-0 --readonly 1
+SELECT countIf(partition < '20260808') parts_pre, sumIf(rows, partition < '20260808') rows_pre, formatReadableSize(sumIf(bytes_on_disk, partition < '20260808')) size_pre, min(partition) first_day, uniqExactIf(partition, partition < '20260808') days_pre FROM system.parts WHERE database='pulse' AND table='trades' AND active
+-- output:
+   ┌─parts_pre─┬──rows_pre─┬─size_pre───┬─first_day─┬─days_pre─┐
+1. │       785 │ 751297510 │ 119.91 GiB │ 20240820  │      442 │
+   └───────────┴───────────┴────────────┴───────────┴──────────┘
+
