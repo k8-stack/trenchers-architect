@@ -1,4 +1,4 @@
-# Issue 9 evidence index (durable ClickHouse write log)
+# Issue 10 evidence index (durable ClickHouse write log)
 
 All production reads were read-only and bounded (system tables, part_log/query_log by event_date + event_time, Prometheus via port-forward), 2026-10-17 ~11:00-13:00Z.
 
@@ -13,6 +13,7 @@ All production reads were read-only and bounded (system tables, part_log/query_l
 | 15-fio-premium-disk-fsync.txt | fio on ft-1 Premium SSD P6: fdatasync latency and rates | MEASURED |
 | 16-tables-engines-windows.tsv | engine, dedup window, version column, MV dependencies of every pulse/wt MergeTree table | MEASURED |
 | 17-insert-latency-24h.tsv | insert duration p50/p99/max per table, 24 h | MEASURED |
-| 20-ft1-e2e.md | ft-1 end-to-end run (outage + restart during outage + recovery): exactly-once proof, memory, disk | MEASURED (to be filled by the run) |
+| 20-ft1-e2e.md | ft-1 end-to-end run (outage + restart during outage + recovery): exactly-once proof, memory, disk | MEASURED |
+| 21-recheck-2026-10-20.md | live re-check 2026-10-20: deployed image, flag, PVC, PR state, 7-day losses (query_log, Prometheus, Loki), U1 by table, staging soak and fsync | MEASURED |
 
 Peak-minute query (7 d, client tables): p99 186k rows/min, p99.9 348k, p99.99 472k; the 9.5M rows/min outliers are server-side INSERT ... SELECT repairs.

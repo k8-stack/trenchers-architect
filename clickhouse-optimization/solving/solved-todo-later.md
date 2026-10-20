@@ -498,6 +498,24 @@ Baselines (MEASURED 10-16, `11-…`):
     - The lane code and the receipt inbox stay: they are the only way to run a future window, and I6-T02 reuses the inbox.
   - Status: **DONE 2026-10-19.** Stage 1 live in prod `97913ebbf` (st#3590 merged 10-18 14:23Z). Watches I6-M04 (to 10-24) and I6-M06 (at `done`) stay above as post-ship checks.
 
+## Issue 10 · Durable ClickHouse write log (TRE-7388)
+
+PR **st#3597** (`feat/durable-write-log`) MERGED to dev 2026-10-18 14:58Z, in prod `ff3b8dc23` (2026-10-20 06:04Z) with `CH_DURABLE_LOG=0`, PVC `st-indexerd-chlog` 64Gi mounted. Follow-up **st#3622** MERGED to dev 2026-10-20 06:18Z, not yet in prod or staging. Staging runs the log ON (tee, zero Helius). Enable checklist: `10-durable-writes.md` §14; runbook `docs/architecture/st-chlog.md`.
+
+Baselines (MEASURED, `evidence/10-durable-writes/21-recheck-2026-10-20.md`): 10-17..10-20 0 failed inserts, 0 dropped rows, 0 flush errors; 10-16: 34,217 trades + 2,827 trades_unpriced dropped, 1,420 flush errors (401 small-table commits lost uncounted); every deploy abandons 17-64 channel events (phase 3).
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I10-P01 | Flag-off ship is inert | prod pod: volume mounted; `st_indexer_ch_log_enabled` 0; PVC holds only `lost+found`; no insert-rate or latency change | all true | after #3597 reached prod | PASS 2026-10-20 | `ff3b8dc23`, enabled 0, 2.1 MB used, 0 failed inserts 10-17..10-20 |
+| I10-P02 | #3622 reaches staging and prod | `gh api compare` merge `c0eddde19` vs running image tags | image contains the merge | next staging roll / next dev -> main promotion | WAITING | |
+| I10-P03 | Staging soak on #3622 code | staging Prometheus: appended = acked, all failure outcomes 0, one restart with `replayed` >= 0 and `log_bytes` back to 0 | 24 h clean | after I10-P02 staging | WAITING | pre-#3622 code: 24 h clean (8,172 = 8,172, 1 replay) |
+| I10-P04 | Production enable, first 10 min | §14.3 table (appended rising, unacked <= 20, oldest < 10 s, bytes flat, fsync p99 < 50 ms, failure outcomes 0, latency and memory unchanged) | all hold | Anand's go after I10-P02/P03 | WAITING (needs go) | |
+| I10-P05 | First handover with the log on | old pod parked counts vs new pod replayed / replay_filtered / skipped_present; `foreign_live_dirs` 0; `log_bytes` 0; trades rows = distinct keys over the window (bounded) | exact | next deploy after I10-P04 | WAITING | |
+| I10-P06 | 7 days on | fsync p99, memory 7-day max <= pre-enable max, 0 quarantine, 0 refused | stable | 7 d after I10-P04 | WAITING | |
+| I10-P07 | Clean-up | branch `feat/durable-write-log-followup` and clone `st-wt-durable-writes` deleted after #3622 is in prod | gone | after I10-P02 prod | WAITING | |
+
+Deferred: phase 2b (outside-writer paths, §14.5), phase 3 spool mode (needs Anand's go).
+
 ## Other issues
 
 Add a section per issue in the same shape (ship log rows, measurements I<n>-Mxx, deferred I<n>-Txx, and always a final `I<n>-T-CLEAN` item: flags to remove, dead code to delete, and the checks that must pass first) when its fix ships. Issue files: `01-counters-exact-and-cheap.md` (TRE-6074), `02-global-fees-paid.md` (TRE-6078), `03-phantom-forked-trades.md` (TRE-6086).

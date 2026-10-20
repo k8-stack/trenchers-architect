@@ -1,7 +1,7 @@
 # Issue 10 · No ClickHouse write is ever lost: a durable write log in front of every insert
-**Linear:** issue 9 (Linear pending; Linear disconnected 2026-10-17). Related: TRE-6190 (fold proof / zero guard), TRE-6074.
+**Linear:** [TRE-7388](https://linear.app/trenchersai/issue/TRE-7388) (filed 2026-10-20). Related: TRE-6190 (issue 4, fold proof / zero guard), TRE-6074 (issue 1).
 
-**Status:** DESIGN DONE, PHASE 2a BUILT 2026-10-17 (branch `feat/durable-write-log`, crate `st-chlog` + `st-indexer/src/ch_wal.rs`); ft-1 end to end in progress (Anand approved 2026-10-17: "option A (local durable disk log) for each and every insert into ClickHouse; make it really really reliable and memory-optimized; no memory leak anywhere, in ClickHouse or on disk; very optimized and reliable; let's do this"). Branch `feat/durable-write-log` (clone `~/TrenchersAI/st-wt-durable-writes`), flag `CH_DURABLE_LOG` default OFF. Production stays OFF until Anand's go (§13).
+**Status (2026-10-20):** PHASE 2a LIVE IN PRODUCTION WITH THE FLAG OFF. st#3597 merged to dev 10-18 and in prod image `ff3b8dc23` (PVC mounted, `CH_DURABLE_LOG=0`, `st_indexer_ch_log_enabled` 0). Follow-up st#3622 merged to dev 10-20 06:18Z, NOT yet in prod or staging (next promotion). Staging runs the log ON against the production tee (0 anomalies, fsync p99 17 ms). Production enable = Anand's go (§13, checklist §14). Approved 2026-10-17 as option A ("option A (local durable disk log) for each and every insert into ClickHouse; make it really really reliable and memory-optimized; no memory leak anywhere, in ClickHouse or on disk"). Code: crate `st-chlog` + `st-indexer/src/ch_wal.rs`; clone `~/TrenchersAI/st-wt-durable-writes`.
 **Owner:** Anand · **Opened:** 2026-10-17
 **This file is self-contained.** Evidence: `evidence/10-durable-writes/` (start at `00-INDEX.md`).
 
@@ -294,7 +294,7 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 | Phase | Content | State |
 |---|---|---|
 | 1 | Research, measurement, design (this file) | DONE 2026-10-17 |
-| 2a | `st-chlog` crate (segments, CRC, group commit, rotation, bounds, torn tail, corrupt skip, flock ownership, orphan adoption, streaming reader, RowBinary serializer + splitter, raw HTTP sender, retry policy) and `ch_wal` glue: trades (live + old lane + fold), transfers, every small-table inserter; boot adoption (120 s budget, rest via `adopt_due`); metrics, alerts + promtool tests, PVC + mounts (prod OFF, staging ON), docs, unit tests, ft-1 end to end | BUILT 2026-10-17 (PR below) |
+| 2a | `st-chlog` crate (segments, CRC, group commit, rotation, bounds, torn tail, corrupt skip, flock ownership, orphan adoption, streaming reader, RowBinary serializer + splitter, raw HTTP sender, retry policy) and `ch_wal` glue: trades (live + old lane + fold), transfers, every small-table inserter; boot adoption (120 s budget, rest via `adopt_due`); metrics, alerts + promtool tests, PVC + mounts (prod OFF, staging ON), docs, unit tests, ft-1 end to end | BUILT 2026-10-17; st#3597 in prod with the flag OFF (image `ff3b8dc23`, 10-20); follow-up st#3622 in dev 10-20, next promotion; enable = §14 |
 | 2b | Outside-writer st-indexerd paths (pool_topology, wt_lane, holder_book, identity_ch, reconcilers' small ledgers) through the same `DurableInsert` API; reprice tool | next PR |
 | 3 | Spool mode: when the head record is stuck, the writer keeps sealing batches into the log (deferred success bookkeeping) instead of stalling, so the channel never overflows during a multi-hour outage. MEASURED need (ft-1 run 1): an 8-minute outage at a 25% sample = 25,034 rows that never reached a sealed batch (about 100k at 100%); today and in phase 2a they depend on the gap healer | design next (needs Anand's go) |
 
@@ -310,9 +310,9 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 
 ## 12. Unknowns
 
-- U1: share of the 1,420 flush errors on 10-16 that were small-table commits (rows lost uncounted). Settle: Loki `small-table force-flush failed` count by table for 10-16 (Loki retention permitting).
-- U2: whether staging can run the log without Helius spend (staging never connects to Helius: memory `staging-never-helius`). If staging has no live feed, the log there sees only test traffic; ON is harmless then.
-- U3: real fsync latency on the production node's disk (expected equal to ft-1's P6; check on enable via `st_indexer_ch_log_fsync_seconds`).
+- U1: SETTLED 2026-10-20 (MEASURED, Loki, `evidence/10-durable-writes/21-recheck-2026-10-20.md`). Of the 1,420 flush errors on 10-16: **401 (28%) were small-table commits** that dropped their rows uncounted (19 tables; holder_state 37, holder_book_meta 35, cohorts 33, creates / quote_price_log / trades_unpriced / transfers 32 each, ...; all `network error: client error (Connect)` while ClickHouse restarted); 955 (67%) were pool withdrawals with rows retained (no loss); 12 were trades batches lost after retries (the counted 34,217 rows); 18 fee_claims flushes retained. ESTIMATE of the uncounted rows (failed commits x table rate x 5 s cadence, §2.1 rates): ~90k rows, about 80% holder_state (~73k), transfers ~8k, trades_unpriced ~1.9k, quote_price_log ~1.2k. Phase 2a closes every one of these (each small-table commit is logged and retried under its token).
+- U2: SETTLED 2026-10-20 (MEASURED, kubectl + Prometheus). Staging has a live feed with zero Helius: `ST_INGEST_SOURCE=tee`, `ST_TEE_SAMPLE_BPS=2500`, `ST_PAID_RPC=off`. The log has run ON there since 10-18: 24 h appended 8,172 = acked 8,172, 1 adopted record replayed at the 10-20 boot, every failure outcome 0, `unacked` max 1, `oldest_unacked` max 4 s, `log_bytes` max 215 KB. Volume is ~3% of production's record rate, so staging proves correctness and steady state, not production fsync load.
+- U3: SETTLED within the measurement limits, final number at enable (MEASURED). The production PV is `Premium_LRS` 64 GiB = P6, the same SKU and size as E1 on ft-1 (sync p50 ~4.6 ms, mean 5.3 ms, max 17.6 ms). Staging (Premium_LRS 16 GiB, P3), real log traffic 24 h: fsync p50 4.2 ms, p99 17.0 ms, p99.9 19.9 ms. ESTIMATE at production rates: ~3.2 records/s average, ~20/s peak, group-committed, i.e. 2-10% of a P6's measured 178-229 fsync/s. Confirm on enable with `st_indexer_ch_log_fsync_seconds` (§14 gate: p99 < 50 ms).
 
 ---
 
@@ -323,3 +323,57 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 3. Manifest PR: `CH_DURABLE_LOG=1`. On rollout check, within 10 min: `st_indexer_ch_log_records_total{outcome="appended"}` rising, `unacked_records` ≤ ~20, `oldest_unacked_seconds` < 10, `st_indexer_ch_log_bytes` flat (< 2 segments), fsync p99 < 50 ms, st-indexerd working set unchanged (±100 MiB).
 4. Next deploy: confirm `replayed` / `replay_filtered` counts at boot and `adopted_dirs` = 1, then 0 bytes after replay.
 5. Rollback: `CH_DURABLE_LOG=0` (the directory is kept; the next log-on start adopts it).
+
+---
+
+## 14. Live re-check and production enable checklist (2026-10-20, `evidence/10-durable-writes/21-recheck-2026-10-20.md`)
+
+### 14.1 State (MEASURED)
+
+- Prod st-indexerd `ff3b8dc23` (= main), pod started 06:04Z; `CH_DURABLE_LOG=0`; PVC `st-indexerd-chlog` 64Gi Premium_LRS (P6) mounted, 2.1 MB used (only `lost+found`); `st_indexer_ch_log_enabled` 0; the 12 `ClickHouseWriteLog*` alerts are loaded.
+- st#3597 + the dev TRE-7310 WAL fixes are in that image. **st#3622 is not** (merged to dev 06:18Z, 14 min after the roll). Staging (`3af5b505a`) does not have #3622 either.
+- 10-17 to 10-20: 0 failed st-indexerd inserts server-side (query_log), 0 rows dropped, 0 flush errors, 0 ClickHouse restarts. The only losses: catch-up rows refused as too old (79, not an insert failure) and the channel events abandoned at each deploy (2 trades + 17-63 other events per deploy, 5 deploys; phase 3).
+- 10-16 numbers unchanged against Prometheus: 34,217 trades, 2,827 trades_unpriced, 1,420 flush errors, 17 ClickHouse OOM restarts; Loki adds 401 small-table commits lost uncounted (U1).
+
+### 14.2 Go / no-go for `CH_DURABLE_LOG=1` (§13 step 3)
+
+| # | Precondition | Now | Go? |
+|---|---|---|---|
+| P1 | st#3597 in the prod image, flag off, PVC mounted | yes (`ff3b8dc23`) | GO |
+| P2 | st#3622 in the prod image (boot pass defers trades to the writer; without it an adopted trades record can wait on the fold proof / pool lease inside the 120 s boot pass) | NO: in dev only | **NO-GO until the next dev -> main promotion** |
+| P3 | Staging has run the #3622 code with the log on for >= 24 h, 0 failure outcomes, and one restart adopted cleanly | staging runs the pre-#3622 code: 24 h clean, 1 replay | wait for the staging roll of dev |
+| P4 | Alerts loaded | 12 rules loaded | GO |
+| P5 | Disk class and fsync budget | P6, E1 + staging p99 17 ms | GO |
+| P6 | Memory headroom (limit 20 GiB) | now 14.3 GiB, 7-day max 19.31 GiB (10-16 pod); log adds < 2 MiB page cache (E3) | GO |
+| P7 | ClickHouse healthy at the moment of the flip | 0 restarts since 10-17, uptime 83 h | GO (re-check on the day) |
+| P8 | No other st-indexerd change in the same roll | the flip is a manifest-only PR | rule for the day |
+
+### 14.3 What to watch
+
+First 10 minutes after the flip (each must hold, else roll back):
+
+| Signal | Expected |
+|---|---|
+| `st_indexer_ch_log_enabled` | 1 |
+| `st_indexer_ch_log_records_total{outcome="appended"}` | rising ~3 records/s |
+| `acked` | tracks `appended` (difference = `unacked_records` <= ~20) |
+| `st_indexer_ch_log_oldest_unacked_seconds` | < 10 s (trades records stay up to ~1-2 s for insert + fold proof) |
+| `st_indexer_ch_log_bytes` | flat, under 2 segments (< 128 MiB; idle near 0) |
+| fsync p99 | < 50 ms |
+| every `quarantined_*`, `refused_*`, `corrupt_skipped`, `torn_tail`, `poisoned`, `open_failed` | 0 |
+| insert latency p50/p99 trades | within today's 522 / 1,210 ms (+ ~5 ms fsync) |
+| st-indexerd working set | unchanged +-100 MiB vs the hour before |
+| `st_indexer_ch_rows_total` committed per table | unchanged rates; dropped 0 |
+
+After the next deploy (the first handover with the log on): old pod logs "parked" counts if any; new pod `replayed` / `replay_filtered` / `replay_skipped_present` match the parked records; `foreign_live_dirs` back to 0 after the old pod exits; `log_bytes` 0 after replay; no `ClickHouseWriteLogForeignLive` / `ReplayStalled`; trades rows = distinct keys over the handover window (bounded read, EXPLAIN ESTIMATE first); zero-guard and fold-proof alerts quiet.
+
+24 h and 7 days: `appended == acked` + `replayed` at quiet points, 0 quarantine, fsync p99 stable, memory 7-day max not above the pre-enable 7-day max.
+
+### 14.4 Rollback
+
+Manifest `CH_DURABLE_LOG=0` (one-line PR, Anand's hand step). The directory stays on the PVC; the old path takes over at once; the next log-on start adopts what is left (§7 row 13). Unacked records left on disk with the flag off are visible in `ClickHouseWriteLogVolumeFilling` (kubelet stats). No ClickHouse change to undo (the `quote_price_log` window ALTER only adds a dedup window).
+
+### 14.5 Phase 2b and phase 3: what is left, with sizes
+
+- **Phase 2b (outside-writer st-indexerd paths, client payload).** ~20 paths in inventory section B (B1, B2, B5-B14, B15a, B22 ledger, B23, B25, B27-B30). Volume: pools ~60 rows/s (0.9 GB/day), holder_book ~11 rows/s (0.1 GB/day), the rest < 1 row/s each. MEASURED 10-16 failures on these: 202 refusals on token_completeness (12), holder_book (3), pools (1), ingest_breaks (1), wt.token_identity (1); most of these paths re-derive on their next pass (SAFE re-derivable), the UNSAFE appends are holder_book (partial snapshot), ingest_pins, trade_key_breaks, venue_reconciler_price_events. Server-side INSERT SELECT paths (B4, B15b-B21, B24, B26, B31-B33) stay unlogged by design. ESTIMATE: one PR of the same size class as the small-table `LoggedInserter` work (API exists: `ch_wal::log_rows` + `Ticket::ack`). Order: AFTER the 2a enable has a clean week, because it only adds sites to a mechanism the enable proves.
+- **Phase 3 (spool mode).** Closes the two losses 2a leaves: channel overflow during a ClickHouse outage (ft-1: 25,034 rows in 8 min at a 25% sample, ~100k at 100%, ESTIMATE) and channel events abandoned at each deploy (2 trades + 17-63 other events per deploy, MEASURED 10-17..10-20). Not seen in production since 10-16 (channel fill max 0.093). Needs a design pass (deferred success bookkeeping while the head record is stuck) and Anand's go. Order: after 2a is on and 2b is in, since spool mode writes every sealed batch through the same log.
