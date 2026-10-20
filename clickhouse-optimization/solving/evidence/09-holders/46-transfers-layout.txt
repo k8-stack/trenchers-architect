@@ -1,0 +1,39 @@
+-- 2026-10-20 ~read-only, prod clickhouse-0 --readonly 1, system.parts / system.storage_policies / system.disks / system.query_log (issue 9 §14)
+   ┌─n_parts─┬─n_partitions─┬─total_rows─┬─on_disk───┬─disks──────────────┬─rows_per_part─┬─small_parts─┐
+1. │    2985 │          911 │  492108503 │ 47.96 GiB │ ['blob','default'] │        164860 │        2733 │
+   └─────────┴──────────────┴────────────┴───────────┴────────────────────┴───────────────┴─────────────┘
+   ┌─disk_name─┬─parts─┬─partitions─┬─────rows_─┬─rows_per_part─┬─small─┬─size──────┐
+1. │ blob      │  2841 │        880 │ 378406874 │        133195 │  2667 │ 38.09 GiB │
+2. │ default   │   146 │         31 │ 113736602 │        779018 │    68 │ 9.88 GiB  │
+   └───────────┴───────┴────────────┴───────────┴───────────────┴───────┴───────────┘
+   ┌─policy_name─┬─volume_name─┬─disks───────┬─prefer_not_to_merge─┐
+1. │ hot_cold    │ default     │ ['default'] │                   0 │
+2. │ hot_cold    │ cold        │ ['blob']    │                   1 │
+   └─────────────┴─────────────┴─────────────┴─────────────────────┘
+   ┌─name────────┬─free──────┬─total──────┐
+1. │ blob        │ 16.00 EiB │ 16.00 EiB  │
+2. │ blob_cached │ 16.00 EiB │ 16.00 EiB  │
+3. │ default     │ 66.42 GiB │ 503.65 GiB │
+   └─────────────┴───────────┴────────────┘
+   ┌─first_day─┬─last_day─┐
+1. │ 20230816  │ 20261020 │
+   └───────────┴──────────┘
+   ┌─shape──────────────────┬─calls─┬─────GB─┐
+1. │ terminal_holder_flows  │  3468 │ 1746.5 │
+2. │ terminal_holder_fanout │  1068 │  532.8 │
+3. │ cohort_backfill        │   690 │   12.7 │
+4. │ persist_probe          │   319 │   11.6 │
+5. │ consistency_jobs       │   418 │    3.1 │
+6. │ persist_insert         │ 17264 │      1 │
+7. │                        │    10 │    0.5 │
+8. │ transfers_insert       │   117 │    0.1 │
+9. │ schema_boot            │     5 │      0 │
+   └────────────────────────┴───────┴────────┘
+   ┌─month──┬─parts─┬─────rows_─┬─size──────┐
+1. │ 202608 │  1318 │ 327613225 │ 33.03 GiB │
+2. │ 202610 │   114 │  94897240 │ 8.26 GiB  │
+3. │ 202607 │   252 │  25937338 │ 2.62 GiB  │
+4. │ 202609 │   342 │  24392773 │ 2.23 GiB  │
+5. │ 202606 │    65 │  19109837 │ 1.80 GiB  │
+6. │ 202604 │    49 │     34367 │ 4.43 MiB  │
+   └────────┴───────┴───────────┴───────────┘

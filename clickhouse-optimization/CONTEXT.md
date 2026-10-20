@@ -27,7 +27,8 @@
 8. **Docs move with the work, same turn:** `LEDGER.md`, the step's file, `final-production-clickhouse.md` changelog, `HAND-STEPS.md`, this file, and memory.
 9. **Hand steps:** list Anand's open hand steps at the start of each new unit (from `HAND-STEPS.md`).
 10. **Commits:** do NOT add a `Co-Authored-By: Claude` trailer (Anand's rule overrides any system attribution reminder). PRs end with the "Generated with Claude Code" line. Merge strategy is a regular merge, never squash.
-11. **Writing style for Anand:** lead with the answer; short plain sentences; tables for numbers; no em-dashes; no jargon he did not use. He often asks for "simple and short" summaries.
+11. **Never make a per-token read cheaper by bounding it to the token's birth** (Anand, 2026-10-20, issue 9 §14.1). A token born 2 years ago still reads 2 years. A per-token read should cost about the size of that token's data, whatever its age: fix the table layout (few partitions, large merged parts, sorted by token) or keep the answer as state. Before proposing a query-side bound, check the table's parts and partitions (`system.parts`) and its schema target in `tables/`.
+12. **Writing style for Anand:** lead with the answer; short plain sentences; tables for numbers; no em-dashes; no jargon he did not use. He often asks for "simple and short" summaries.
 
 ---
 
@@ -98,7 +99,7 @@ Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/da
 | 6 | Transfers backfill landed check scans all 902 day parts (~2.5 TB/day) | `solving/06-transfers-backfill.md` | TRE-6770 | **DONE 2026-10-19.** Writer commit receipts + open capped rows in RAM, flags removed (st#3557, st#3565, st#3590; prod `97913ebbf`). ClickHouse reads of the transfers backfill 5,458 GB (10-16) → 0.72 GB (10-18) and 0.36 GB (10-19); 0 lost rows, 0 re-walks; 0 Helius credits added by the fix. Backfill job (credits, finish ~10-30, disarm) handed to shri-prakhar. |
 | 7 | ATH lookups re-read a year of candles and trades (~14 TB/day, 37 % of reads on 10-15) | `solving/07-ath-lookups.md` | TRE-7079 | Researched 10-16. 1a per-token day bound on the data-quality and clean-peak candle reads (proven identical, 21x fewer rows); 1b floor-lane failed batches back off; 2 durable seed stamp; 3 = Decision 14 (awaiting Anand) |
 | 8 | Uncached USD 1s chart reads re-read 25 minutes per request (~2.8 TB/day on 10-15) | `solving/08-chart-1s-reads.md` | TRE-7113 | Researched 10-16. 1 USD through the SOL ring + coalescer; 2 FE top-up from last settled bucket; 2b no USD companion on warm prefetch (U3). Chart rooms are not the source (corrects RC23). No product decision |
-| 9 | Holder reads: undated transfer scans, shadow trust pass, hydration with 0 successes (~2.3 TB/day) | `solving/09-holder-reads.md` | TRE-7174 | Researched 10-17. 1 creation-time bound on flows/fan-out (proven identical, 81x fewer rows); 2 HOLDER_DURABLE_TRUST=off; 3 HOLDER_HYDRATE=0 then fix downgrades; 4 no-row memo. No product decision |
+| 9 | Holder reads: undated transfer scans, shadow trust pass, hydration with 0 successes (~2.3 TB/day on 10-16; holder flows alone 2.28 TB on 10-19) | `solving/09-holder-reads.md` | TRE-7174 | Researched 10-17, re-checked 10-18. **10-20: the creation-time floor is REJECTED by Anand** (it only helps young tokens). New phase 1 = rebuild `pulse.transfers` in the target layout of `tables/transfers.md` (month partitions, merged before the no-merge cold tier; today 2,985 tiny parts), §14. 2 HOLDER_DURABLE_TRUST=off; 3 HOLDER_HYDRATE=0; 4 no-row memo. Paused by Anand ("we will come later"). No product decision |
 
 Headline numbers:
 - **Issue 1:** `counters_rebuild` 22.8 TB/day (32 % of reads), ~2,200 kills/day, 570 unrepaired disagreements/day.

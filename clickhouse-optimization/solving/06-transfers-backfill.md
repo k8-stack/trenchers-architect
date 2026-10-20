@@ -188,7 +188,9 @@ The fix in §5 keeps all three, because it changes only which parts the same pro
 
 ## 5. Options, ranked
 
-### 5.1 Recommended: bound the landed check by the rows' own day (PROPOSED)
+### 5.1 Recommended: bound the landed check by the rows' own day (PROPOSED; NOT built, superseded by the commit receipts of §12-§13)
+
+> **Note 2026-10-20 (issue 9 §14):** the root cause of this read's cost is the table layout of `pulse.transfers` (911 day partitions, 2,985 tiny parts frozen on the no-merge cold tier). The ideal fix for every reader of the table is the re-layout in `tables/transfers.md` §3a. Program rule since 2026-10-20 (`CONTEXT.md` §2 rule 11): no per-token birth-day bounds as a cost fix.
 
 The page already holds every row's `block_time`, and that value alone decides which day part the row is stored in.
 - Carry `min_bt` and `max_bt` next to each finished launch's keys.

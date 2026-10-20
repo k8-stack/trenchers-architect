@@ -26,3 +26,9 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `43-u1-floors.txt` | U1: per-token earliest transfer vs create row and rollup floor (135 tokens of 10-17): create alone 2 violations, lower of both 0; floor lookup costs |
 | `44-calls-per-mint-1017.tsv` | F1/F2 calls and bytes per token on 10-17 (input to the phase 1 estimate) |
 | `45-u4-consumers.txt` | U4: alerts, rules, dashboards, code that read the trust counters |
+
+**2026-10-20 ideal-fix evidence (issue file §14):**
+
+| File | What it shows |
+|---|---|
+| `46-transfers-layout.txt` | `pulse.transfers` layout: 2,985 parts / 911 day partitions / 47.96 GiB; 2,841 parts on blob where `prefer_not_to_merge = 1`; hot disk 66 GiB free of 504; size per month (2026-08 = 33 GiB, 1,318 parts); every reader of the table on 10-19 (F1 1,746 GB, F2 533 GB) |

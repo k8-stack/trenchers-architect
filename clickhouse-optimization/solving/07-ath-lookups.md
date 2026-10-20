@@ -154,6 +154,8 @@ Other counters in the window ending 10-16 00:00:
 
 ### 5.1 Phase 1a: bound A and C by each token's earliest possible candle (PROPOSED, no product decision)
 
+> **Note 2026-10-20 (from issue 9 §14):** st#3571 (this bound) was closed unmerged in favour of the `mint_daily.high` column (§14-§19), which is the right kind of fix. Program rule since 2026-10-20 (`CONTEXT.md` §2 rule 11, Anand): never make a per-token read cheaper by bounding it to the token's birth; it only helps young tokens. Fix the layout or keep the answer as state.
+
 - **The bound.** A token cannot trade before it was created on chain, and candles come from trades. The safe lower bound is therefore its creation time (`pulse.creates.block_time`), less a margin of one day. Where there is no create row, `pulse.mint_daily` `min(day)` is the earliest stored trading day.
   - The `mint_daily` fallback is safe only if every candle comes from a stored trade. That is U1; the experiment in §9 settles it.
   - Tokens with neither source keep today's unbounded read.

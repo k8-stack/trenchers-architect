@@ -1,7 +1,7 @@
 # Issue 9 · Holder reads: undated transfer scans, a shadow pass nobody reads, and a hydration that never succeeds
 **Linear:** [TRE-7174](https://linear.app/trenchersai/issue/TRE-7174) (related: TRE-6770 issue 6, TRE-7079 issue 7)
 
-**Status:** RESEARCH DONE 2026-10-17; RE-CHECKED and U1/U2/U4 SETTLED 2026-10-18 (§13, read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **§13 supersedes §5.1's floor rule:** the create row alone is NOT a safe floor for transfers; phase 1 uses the lower of the create row and the rollup.
+**Status:** RESEARCH DONE 2026-10-17; RE-CHECKED and U1/U2/U4 SETTLED 2026-10-18 (§13, read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **2026-10-20: §14 supersedes phase 1 entirely.** The creation-time floor (§5.1, §13.5) is REJECTED by Anand: it only helps young tokens. The ideal fix is to rebuild `pulse.transfers` in the layout ClickHouse needs (month partitions, merged before the cold tier), so every token's read is cheap whatever its age. Paused: "we will come later on this". Read §14 first.
 **Owner:** Anand · **Opened:** 2026-10-17
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/09-holders/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -160,7 +160,7 @@ The token has 0 transfers before the bound.
 
 - **Lengthen F1's 20 s cache:** shows stale holder flows.
 - **Drop the flow columns:** user-facing.
-- **Re-partition `pulse.transfers` by month:** a 45 GiB rewrite; the bound gets the same effect.
+- ~~**Re-partition `pulse.transfers` by month:** a 45 GiB rewrite; the bound gets the same effect.~~ **WRONG, corrected 2026-10-20:** the bound only helps young tokens; the re-layout fixes every token and is now the recommended phase 1 (§14). 48 GiB once is small.
 
 ---
 
@@ -168,7 +168,7 @@ The token has 0 transfers before the bound.
 
 | Phase | What | Kind | Depends on |
 |---|---|---|---|
-| 1 | Creation-time bound on F1/F2 (shared "first possible day" helper) | one PR to dev | nothing |
+| 1 | ~~Creation-time bound on F1/F2~~ REJECTED 2026-10-20; now: rebuild `pulse.transfers` (month partitions, merged before cold), see §14 | schema step, lab run first | nothing |
 | 2 | `HOLDER_DURABLE_TRUST=off` | manifest change (Anand's hand step) | nothing |
 | 3 | `HOLDER_HYDRATE=0`; then the downgrade cause (U2) for the holder-book owner | manifest change; separate fix | nothing / U2 |
 | 4 | "no snapshot row" memo with write invalidation | small PR | nothing |
@@ -236,6 +236,7 @@ None. Phases 2 and 3 switch off lanes with no consumer and 0 successes. They are
   - Trust-pass shadow status and hydration's 0 successes confirmed in counters and code (the workload map's REMOVE and FIX UPSTREAM verdicts still hold; correction: trust verdicts are now mostly `trusted`, but half of those disagree with the live count).
   - The code map was written by a sub-agent and checked against the deployment env.
 - 2026-10-18: live re-check on the full day 10-17; U1, U2, U4 settled; phases 1-4 specified exactly (§13). U1 changed the phase 1 floor rule.
+- 2026-10-20: Anand rejected the floor (it only helps young tokens). Root cause measured: 2,985 tiny parts from daily partitions frozen on a no-merge cold tier. New phase 1 = rebuild the table (§14). F1+F2 reached 2.28 TB on 10-19. Paused by Anand.
 
 ---
 
@@ -310,7 +311,7 @@ Every distinct token in F1/F2 calls on 10-17 (135). Per token: `min(block_time)`
 - Grafana (cluster pod DB and dashboard configmaps): no panel uses any `st_indexer_holder_durable_*` or hydration series. Ops box: no Grafana; `trenchers-ops`: no reference.
 - Code: `trust_mode()` is read only at `holder_reconciler.rs:424`. With `off`, no client is built, the breaker stays 0 and the alert cannot fire, which is expected for a lane that does not run.
 
-### 13.5 Phase 1, exactly (PROPOSED; one PR to dev on go)
+### 13.5 Phase 1, exactly (REJECTED 2026-10-20, kept for the record; see §14)
 
 **Files and functions.**
 - `crates/st-indexer/src/ch_bounds.rs`: move `trader_agg_floor` and `lower_floor` out of `terminal/traders.rs` (`:1159-1214`) as the shared helper:
@@ -396,3 +397,109 @@ Saves (10-17): phase 2 ~0.99 TB/day (O1 372 + O2 ~525 + M2 91 GB); phase 3 ~0.19
 3. **Phase 4** last: ~0.05 TB/day.
 
 After all four: ~2.24 → ~0.15-0.2 TB/day (ESTIMATE, 10-17 rates).
+
+---
+
+## 14. The ideal fix: change the table, not the query (2026-10-20, Anand's direction; PROPOSED, discussion only)
+
+**This section replaces phase 1 of §5.1 and §13.5 (the creation-time floor). The floor is REJECTED.** Phases 2, 3 and 4 are unchanged (§13.6, §13.7). Nothing is built; Anand: "we will come later on this".
+
+### 14.1 Why the floor was the wrong fix
+
+Anand, 2026-10-20: "these kind of things we have to never do ... token can born 2 year ago then we have to read from that day ... we are using clickhouse and clickhouse is for optimal read."
+
+- **It only helps young tokens.** The floor says "skip the days before the token existed". A token born 2 years ago still reads ~700 day partitions. Today 93 % of calls happen to be on young tokens, so the floor looks good on today's mix, but the cost of any old token stays exactly as bad.
+- **It patches the query around a bad layout.** CONTEXT §2.3: never tune today's query on today's schema. The read is slow because of how the table is stored (§14.2), not because of what the query asks.
+- **It adds risk and moving parts.** Two extra lookups per read, a correctness trap (U1: the create row can move later after a merge, which cut real transfers for 2 of 107 tokens), and a shadow sampler to guard it.
+- **Rule for the whole program** (written into `CONTEXT.md` §2): never make a per-token read cheaper by bounding it to the token's birth. A per-token read should cost about the size of that token's data, whatever its age. Fix the layout, or keep the answer as state.
+
+### 14.2 The real cause: one table split into ~3,000 tiny pieces (MEASURED 2026-10-20, `evidence/09-holders/46-transfers-layout.txt`)
+
+| `pulse.transfers` | Value |
+|---|---|
+| Size | 47.96 GiB, 492 M rows, days 2023-08-16 → 2026-10-20 |
+| Partition key | `toYYYYMMDD(block_time)`: **one partition per day, 911 partitions** |
+| Parts | **2,985**; **2,733 hold fewer than 100 K rows** |
+| On the cold tier (`blob`) | 2,841 parts, 880 day partitions, 38.1 GiB, ~133 K rows per part |
+| On the hot disk (`default`) | 146 parts, 31 day partitions, 9.9 GiB |
+| Cold volume setting | `prefer_not_to_merge = 1`: **parts on blob never merge** |
+| Sort key | `(mint, slot, signature, event_index)`, granularity 8192 |
+
+How a read by token works in ClickHouse, and why it costs 9 M rows:
+- ClickHouse keeps rows sorted by `mint` **inside each part**. To find a token it opens every part that could hold it and reads at least one block of 8,192 rows from each, even when the token has no row there.
+- With ~3,000 parts that is millions of rows for every single token. Measured: the sample token read 9.37 M rows for a 9-row answer (§2.3); **24 of 134 tokens with no transfers at all still cost 9 M rows each** (§13.2).
+- Why the parts are so small: a day partition can only merge with itself, so each day stops at ~3 parts. After 30 days the TTL moves the day to the cold tier, where merging is switched off, so those small parts are frozen there **forever**. Every day adds ~3 more.
+- The token's own data is tiny. The cost is opening the pieces.
+
+### 14.3 What ClickHouse needs for a fast read by token
+
+1. One token's rows in **few, large parts** (so the read opens few blocks).
+2. Rows sorted by token inside each part (already true).
+3. **Few partitions:** monthly or none. Daily partitions only pay off when every read names a day range, and holder reads cannot (they need the token's whole life).
+4. Parts **fully merged before they reach the cold tier**, because nothing merges there.
+
+The program already decided this in the schema step: `tables/transfers.md` §3 (target `pulse.transfers_v2`: month partitions, `PRIMARY KEY (mint, slot)`, granularity 4096, ZSTD codecs) and `tables/SCHEMA.md` X5 (raw facts with long retention partition by month; lab ft-1 T1: 19 day-parts read 155,648 rows where 1 month-part read 8,192). It was never applied. Issue 9 is the reason to apply it now.
+
+### 14.4 The plan
+
+**Step A (the fix): rebuild `pulse.transfers` in the right layout.** Same columns, same sort key, same SQL everywhere; only the storage changes.
+- Partition by month (`toYYYYMM(block_time)`): 911 → 35 partitions (MEASURED month count). Merged: ~1-5 parts per month, ~40-120 parts in all (ESTIMATE), against 2,985.
+- `PRIMARY KEY (mint, slot)`, granularity 4096, ZSTD codecs (as `tables/transfers.md`; ~107 → ~73 bytes per row in the lab).
+- **Large parts before cold:** the rebuild writes each month as a few large parts (big insert blocks; see Disk below), and from then on each closed month is merged on the hot disk (`OPTIMIZE ... PARTITION ... FINAL` once the month is closed, small after the rebuild) before it moves to blob, so nothing small is frozen. The move rule becomes month-based (for example the month's start + 2 months) instead of a per-day 30-day move. The lab run (§14.6) settles the exact rule and how long a month stays hot.
+- **Build beside, then swap:** create `pulse.transfers_v2`, copy month by month with `INSERT ... SELECT`, check each month (row count and a `cityHash64(signature, event_index)` fingerprint equal in both), then `EXCHANGE TABLES`, and keep the old table until the after-numbers are confirmed.
+- **Writes during the copy:** copy closed months first, the current month last. For the last step the live writer either writes to both tables or the swap includes a short catch-up copy of rows inserted since the copy started (choose in the lab run). The transfers backfill job (issue 6, owned by shri-prakhar) still inserts old days until ~10-30; doing the swap after it ends avoids chasing its writes.
+- **Disk:** the hot disk has **66 GiB free of 504** (MEASURED). Month sizes (MEASURED, 35 months): **2026-08 = 33.0 GiB, 328 M rows, 1,318 parts** (the backfill window), 2026-10 8.3 GiB, 2026-07 2.6 GiB, 2026-09 2.2 GiB, 2026-06 1.8 GiB, every other month under 5 MiB. So August cannot be copied and then merged on the hot disk in one go (a merge needs room for the old and new parts at once).
+  - Instead, write big parts directly: copy August in a few slot ranges with large insert blocks, so each insert lands as one large sorted part (a handful of parts for the month, no `OPTIMIZE` needed). Each chunk moves to blob before the next; never go below a safe free floor (the full-disk deadlock in memory `ch-full-disk-deadlock-and-old-parts-lever` is the risk to avoid). The lab run (L2, L5) measures the part sizes this gives.
+  - The small months are trivial; 2026-10 stays hot until it closes.
+- **Retention is not changed here.** `tables/transfers.md` proposed a 90-day DELETE because, on 10-02, only birth-window readers existed. Holder flows read the whole life of a token (who sent a holder its tokens, even 2 years ago), so a 90-day delete would change what users see. Keep today's "never delete" until there is a product decision on holder history.
+- **Exact by construction:** the same rows, stored differently. Every reader returns the same result (checked by result hash in the lab run).
+- The X2 columns in `transfers_v2` (`ingest_version`, `is_deleted`, `lane`, `writer_epoch`) need writer changes. They can wait; the layout fix does not need them. If the writer work is ready in time, do both in one rewrite so the table is copied once.
+
+**Step B (only if Step A's after-numbers say so): keep the holder-flow answer as state.**
+- Holder flows always ask the same thing: per token and wallet, amounts in and out by kind and counterparty, count, first time, largest slot. Fan-out asks: per token, sender and 300-slot bucket, the set of recipients. Both can be folded at insert time into one small aggregated table keyed `(mint, owner, ...)`, so the read costs about the size of the answer for any token.
+- When it would be needed: very large tokens (millions of transfers) after Step A, because F1 still reads all of a token's rows to filter by owner.
+- Correctness condition: the raw table can hold a row twice until a merge, and a sum folded on insert would count it twice (the same trap `mint_daily` hit). Step B therefore needs exactly-once inserts (issue 10's write log with dedup tokens) plus a daily check against the raw rows with a fingerprint (the issue 1 pattern). Recipient sets are safe as they are (a set ignores duplicates).
+- It is a new table, so C4 applies: only with Step A's numbers showing it is needed.
+
+### 14.5 Effect (ESTIMATE)
+
+- Holder-flow reads (F1 + F2): **10-19 = 2.28 TB/day** (3,468 F1 calls 1,746 GB; 1,068 F2 calls 533 GB; MEASURED, `46-…`), up from 0.92 TB on 10-17 as calls grow. With ~40-120 merged parts instead of 2,985, rows per read fall ~25-75x for **every** token, old or new (ESTIMATE from the parts ratio; the lab run replaces it with a measurement). That is ~2.3 → ~0.03-0.1 TB/day.
+- Other readers of `pulse.transfers` gain the same way (10-19: `cohort_backfill` 12.7 GB, `persist_probe` 11.6 GB, `consistency_jobs` 3.1 GB). No reader depends on day partitions (U to confirm: no `DROP PARTITION` or per-day `OPTIMIZE` on this table in code).
+- Disk: ~48 → ~35 GiB with the codecs (lab ratio).
+- One-time cost: one read and one write of ~48 GiB, paced month by month.
+- Nothing per read: no floor lookups, no shadow sampler, no flag on the query.
+
+### 14.6 How it is proven before production
+
+1. **Lab run (ft-1 or the lab ClickHouse):** copy a few months of `pulse.transfers` into today's layout and the target layout. Run the real F1 and F2 statements from `system.query_log` for young tokens, 2-year-old tokens, tokens with no transfers and the biggest tokens. Compare rows read, bytes, time, and that the result hashes match. Also test the month-based cold move and the merge-before-move step.
+2. **Production build beside:** month by month, count and fingerprint equal in both tables before the swap.
+3. **After the swap:** F1/F2 rows per call and TB/day, every other transfers reader's rows per call, parts count on blob (should grow by a few per month, not ~90), hot-disk free space.
+
+### 14.7 Plan, updated
+
+| Phase | What | Kind | Status |
+|---|---|---|---|
+| ~~1~~ | ~~creation-time floor on F1/F2~~ | ~~PR~~ | **REJECTED 2026-10-20** (§14.1) |
+| **1 (new)** | Rebuild `pulse.transfers`: month partitions, merged before cold, codecs, build beside + swap (Step A) | schema step; lab run, then Anand's go for the production copy and swap | PROPOSED |
+| 1b | Holder-flow aggregate (Step B) | new table, only if Step A's numbers need it | conditional |
+| 2 | `HOLDER_DURABLE_TRUST=off` | manifest (Anand) | PROPOSED, unchanged (§13.6) |
+| 3 | `HOLDER_HYDRATE=0` | manifest (Anand) | PROPOSED, unchanged (§13.6) |
+| 4 | "no snapshot row" memo | small PR | PROPOSED, unchanged (§13.7) |
+
+### 14.8 Open questions for when this resumes
+
+| # | Question | Settled by |
+|---|---|---|
+| L1 | Exact rows per read after the rebuild, for young, old, empty and huge tokens | Lab run (§14.6) |
+| L2 | The cold-move rule for month partitions, and how long a month stays on the hot disk | Lab run |
+| L3 | Whether huge tokens still cost too much after Step A (the Step B trigger) | After-numbers, F1 rows per call for the top tokens |
+| L4 | How writes during the copy are handled (dual write or catch-up) and whether to wait for the backfill job to end | Code read of the writer + issue 6 job status |
+| L5 | Hot-disk headroom for one month at a time | `system.disks` before each month's copy |
+| L6 | No code path relies on day partitions of `pulse.transfers` | `git grep` for `transfers` with `PARTITION`, `OPTIMIZE`, `DROP` |
+| L7 | Holder-history retention (product) | Later, only if storage needs it; today's "never delete" stays |
+
+### 14.9 Recommendation when this resumes
+
+1. Phases 2 and 3 (two manifest lines, ~1.2 TB/day, independent of the table work).
+2. The lab run for Step A, then the production rebuild: it fixes the cause for every token and every reader of the table, and the holder-flow cost is now the largest part of issue 9 (2.28 TB on 10-19).
+3. Phase 4, then Step B only if L3 says so.

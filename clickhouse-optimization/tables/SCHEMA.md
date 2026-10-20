@@ -192,7 +192,7 @@ Columns: current → target; expected gain = bytes/row (lab ratio applied to tod
 | G.1 trades | `index_granularity = 8192` | 4096 | lifetime read (13 + p) × G < 150 k needs G ≤ 4,545 at p = 20 (T1 arithmetic) |
 | G.1 trades | `side Enum8`, `quote_path` LC | `side LowCardinality(String)` (LC for `quote_path`, `quote_mint` confirmed) | Enum8 needs an i8 in the RowBinary writer for < 0.1 B/row [L1: side 0.17 B/row] |
 | G.1 trades | `event_index UInt16`, `tx_index`/amounts T64 | `event_index Int32` (ordinal tuple type), T64 only on dense amounts, plain ZSTD on sparse fees | [L1] sparse fees smaller with ZSTD alone; event_index is the `Int32` of every `Tuple(UInt64, Int32)` state |
-| G.3 transfers | 13-month TTL | 90 days (archive first) | readers need birth windows only; 13 months = 220-480 GB at 73 B/row [L2] |
+| G.3 transfers | 13-month TTL | 90 days (archive first) **(ON HOLD 2026-10-20: holder flows now read a token's whole life; keep "never delete"; `transfers.md` §3a)** | readers need birth windows only; 13 months = 220-480 GB at 73 B/row [L2] |
 | G.4 candles_1m | `index_granularity = 4096` | 1024 | chart floor = parts × G: 82 k vs 20 k rows for a 2-month window |
 | G.4 candles | `formula_version` column now | added with C#18 only (its reader) | checklist #1/#9: no reader before C#18 |
 | G.4 candles_1s | `min_age_to_force_merge_seconds = 21600` on day partitions | not adopted until late-row frequency is measured | T5: age rule rewrites any qualifying range |

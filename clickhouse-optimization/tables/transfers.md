@@ -1,6 +1,6 @@
 # T-transfers · `pulse.transfers`
 
-**Opened:** 2026-10-01 · **Done:** — · **Verdict:** OPEN (Stage I inventoried; schema review in Stage S, change in Stage T)
+**Opened:** 2026-10-01 · **Done:** — · **Verdict:** OPEN (Stage I inventoried; schema review in Stage S, change in Stage T). **2026-10-20: priority raised by issue 9, see §3a** (the layout is the cause of ~2.3 TB/day of holder reads; TTL proposal corrected)
 **Evidence:** `tables/INVENTORY.md` (method, exact SQL, window). Numbers below are from those queries, run 2026-10-01 09:54-10:12 UTC as `ops_mcp_ro`.
 
 ## 1. What it is
@@ -174,6 +174,32 @@ SETTINGS index_granularity = 4096, non_replicated_deduplication_window = 10000,
 ### UNKNOWN (and the experiment that settles it)
 
 - Transfers retention the product needs (holder history older than 90 days?): decide with the cohort/holders owners; measure the oldest `block_time` any transfers reader asks for over 7 days (P2 shape ids make it greppable).
+
+## 3a. Update 2026-10-20 (issue 9; MEASURED, `solving/evidence/09-holders/46-transfers-layout.txt`)
+
+**Priority raised.** Issue 9 (`solving/09-holder-reads.md` §14) found that this table's layout is the cause of the largest holder cost, and Anand rejected the query-side workaround (a per-token "birth day" floor, which only helps young tokens). The target layout above is now the recommended fix.
+
+| | 2026-10-01 | 2026-10-20 |
+|---|---:|---:|
+| Rows | 393 M | 492 M |
+| Disk | 39.2 GiB | 47.96 GiB |
+| Partitions (days) | 890 | 911 |
+| Parts | 2,072 | 2,985 (2,733 under 100 K rows) |
+| Parts on blob (cold, `prefer_not_to_merge = 1`) | | 2,841 |
+| Holder-flow reads (`terminal_holder_flows` + `terminal_holder_fanout`) | not yet a reader | 4,536 calls, **2.28 TB/day** (10-19) |
+
+**Why the parts stay small:** a day partition only merges with itself, and after 30 days the TTL moves it to blob, where merging is off. So every day adds ~3 small parts that never merge again, and every read by mint opens all of them (at least one 8,192-row block each). The table is small; the cost is the number of pieces.
+
+**Three corrections to §3 above:**
+1. **Readers:** holder flows (`terminal/holder_flows.rs`, F1 and F2) now read this table for a token's **whole life**, on every terminal open. §3's TTL answer ("readers only need mint-birth windows") is no longer true.
+2. **TTL:** do NOT apply the 90-day DELETE with the layout change. It would remove holder history users see (where a holder's tokens came from). Keep today's "never delete" until there is a product decision on holder history.
+3. **Cold tier:** the move to blob must happen only after a month is merged into a few large parts (month-based move rule instead of a per-day 30-day move), or the target layout freezes small parts on blob just like today.
+
+**Size per month (MEASURED):** 2026-08 = 33.0 GiB / 328 M rows / 1,318 parts (the transfers backfill window); 2026-10 8.3 GiB; 2026-07 2.6 GiB; 2026-09 2.2 GiB; 2026-06 1.8 GiB; the other 30 months under 5 MiB each. Hot disk free: 66 GiB of 504. So the rebuild writes August as a few large parts by slot range (big insert blocks), never as copy-then-merge.
+
+**Layout now, X2 later:** the layout and codecs need no writer change. The X2 columns (`ingest_version`, `is_deleted`, `lane`, `writer_epoch`) do; include them only if that writer work is ready, so the table is copied once.
+
+**How it is proven:** lab run with the real F1/F2 statements (young, 2-year-old, empty and huge tokens; rows read and result hash), then build beside with per-month row count and fingerprint equality, then `EXCHANGE TABLES`. Steps and open questions L1-L7: `solving/09-holder-reads.md` §14.4-§14.8.
 
 ## 4. The change
 Stage T.
