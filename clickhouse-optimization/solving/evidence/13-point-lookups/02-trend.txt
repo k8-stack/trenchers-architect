@@ -1,0 +1,10 @@
+-- run 2026-10-20T11:41:25Z prod clickhouse-0 --readonly 1
+SELECT s0, groupArray(round(TB,3)) tb_1013_on, groupArray(q) calls FROM (SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s0, sum(read_bytes)/1e12 TB, count() q FROM system.query_log WHERE event_date >= '2026-10-13' AND event_date < '2026-10-20' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(search_mint_in|creates_lookup|token_card_lookup|graduations_lookup)\\b') GROUP BY d, s0 ORDER BY d) GROUP BY s0
+-- output:
+   ┌─s0─────────────────┬─tb_1013_on────────────────────────────┬─calls───────────────────────────────────────┐
+1. │ search_mint_in     │ [0.129,0.024,0.08,0.065,0.425,0.439]  │ [5001,185,2318,650,7417,70980]              │
+2. │ creates_lookup     │ [0.764,0.424,0.333,0.457,0.568,0.365] │ [241154,112781,86126,111787,137554,137339]  │
+3. │ token_card_lookup  │ [0.381,0.247,0.196,0.36,0.361,0.35]   │ [149501,137388,136268,139278,136874,156664] │
+4. │ graduations_lookup │ [0.337,0.18,0.117,0.178,0.213,0.171]  │ [246706,132858,82279,111072,132756,124991]  │
+   └────────────────────┴───────────────────────────────────────┴─────────────────────────────────────────────┘
+

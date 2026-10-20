@@ -1,0 +1,23 @@
+-- run 2026-10-20T11:40:44Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e3,1) Krows_call, round(countIf(result_rows=0)/count(),3) zero, uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, round(count()/uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')),1) per_mint, uniqExact(normalized_query_hash) hashes FROM system.query_log WHERE event_date='2026-10-19' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(search_mint_in|creates_lookup|token_card_lookup|graduations_lookup|terminal_marks|quote_price_pool|chart_trades_exist|reserves_lookup|creator_repair|api_identity_lookup|ai_token_summary|holder_meta|counters_reconcile)\\b') GROUP BY s ORDER BY GB DESC;
+SELECT 'untagged' s, count() q, round(sum(read_bytes)/1e9,1) GB, any(substring(replaceRegexpAll(query,'\\s+',' '),1,200)) top_sample FROM system.query_log WHERE event_date='2026-10-19' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment=''
+-- output:
+    ┌─s───────────────────┬──────q─┬────GB─┬─Krows_call─┬──zero─┬─mints─┬─per_mint─┬─hashes─┐
+ 1. │ search_mint_in      │  70980 │ 438.8 │         96 │  0.12 │   318 │    223.2 │     16 │
+ 2. │ creates_lookup      │ 137339 │ 364.7 │       48.8 │ 0.663 │ 27748 │      4.9 │      3 │
+ 3. │ counters_reconcile  │   3320 │   355 │     1017.7 │     0 │     1 │     3320 │     11 │
+ 4. │ token_card_lookup   │ 156664 │ 349.9 │       15.6 │ 0.549 │ 69128 │      2.3 │      2 │
+ 5. │ terminal_marks      │   9596 │   220 │      133.9 │ 0.374 │   532 │       18 │     64 │
+ 6. │ holder_meta         │  88825 │ 217.8 │       45.5 │ 0.745 │ 54565 │      1.6 │      3 │
+ 7. │ quote_price_pool    │    721 │ 200.1 │     3081.6 │ 0.001 │     1 │      721 │      1 │
+ 8. │ reserves_lookup     │     40 │ 194.3 │    80426.6 │   0.4 │    29 │      1.4 │      2 │
+ 9. │ graduations_lookup  │ 124991 │ 171.3 │       25.7 │     0 │ 25679 │      4.9 │      2 │
+10. │ chart_trades_exist  │  15120 │ 156.2 │      194.5 │ 0.857 │  2550 │      5.9 │      1 │
+11. │ ai_token_summary    │    758 │  99.1 │     2174.5 │     0 │   144 │      5.3 │      3 │
+12. │ creator_repair      │  20679 │    91 │       58.8 │ 0.365 │  4127 │        5 │     12 │
+13. │ api_identity_lookup │   5270 │  82.5 │      273.3 │  0.55 │  1748 │        3 │      3 │
+    └─────────────────────┴────────┴───────┴────────────┴───────┴───────┴──────────┴────────┘
+   ┌─s────────┬───q─┬────GB─┬─top_sample─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ untagged │ 725 │ 324.5 │ SELECT 'rolled', (SELECT max(hour) FROM ops.ch_query_shapes_hourly) AS latest_hour, (SELECT count() FROM ops.ch_query_shapes_hourly) AS shape_rows │
+   └──────────┴─────┴───────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
