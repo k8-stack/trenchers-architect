@@ -1,0 +1,15 @@
+-- run 2026-10-20T15:07:42Z prod clickhouse-0 --readonly 1
+SELECT name, formatReadableSize(free_space) free, formatReadableSize(total_space) total FROM system.disks
+-- output:
+   ┌─name────────┬─free──────┬─total──────┐
+1. │ blob        │ 16.00 EiB │ 16.00 EiB  │
+2. │ blob_cached │ 16.00 EiB │ 16.00 EiB  │
+3. │ default     │ 61.33 GiB │ 503.65 GiB │
+   └─────────────┴───────────┴────────────┘
+
+-- 2026-10-20 local scratch ClickHouse 24.8.14.39 (127.0.0.1:19500), synthetic data, U-R1 projection rehearsal:
+-- CREATE ... AggregatingMergeTree with PROJECTION (ORDER BY trader, day, mint): refused unless deduplicate_merge_projection_mode = 'rebuild' (Code 344).
+-- With 'rebuild': 30 inserts x 20,000 rows; projection-eligible read (trader IN 4, day >= X) equals plain MergeTree reference at 4 parts and after OPTIMIZE FINAL (1 part): equal = 1 both.
+-- Lightweight DELETE FROM r.tpd WHERE mint IN (...): Code 48 NOT_IMPLEMENTED "DELETE query is not supported for table r.tpd as it has projections".
+-- ALTER TABLE ... DELETE (mutation) works and stays equal.
+-- Conclusion: a projection breaks fold_settle / phantom_repair (both use lightweight DELETE FROM pulse.trader_pnl_daily). Rejected. KOL keeps §13.5 phase 1.

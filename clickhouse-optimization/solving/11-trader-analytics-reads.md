@@ -455,3 +455,23 @@ One-time: ~0.2-0.3 TB for the rebuild. Storage: rollup ~25 GiB with full history
 2. **R-A rebuild + R-B daily check**, rehearsed first. Then **R-C**, **R-F** and **R-D** read the rollup, each behind its own flag.
 
 Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
+
+### 14.7 Build log (Anand 2026-10-20: "lets start building this very safely")
+
+**Step 1 is split into two PRs**, one change each, default off, each built in its own clone:
+- **1a, P2 off** (branch `feat/pro-trader-p2-off`, clone `st-wt-traders-p2off`): spawn the profitable lane only under its own rule. Today it always runs (`pro_trader_reconciler.rs:916` on dev), only to fill a shadow set nobody reads.
+- **1b, `wallet_links` re-layout** (branch `feat/wallet-links-relayout`, clone `st-wt-traders-wlrelayout`): granularity 8192 → 256, the R5 method, flag `CH_WALLET_LINKS_RELAYOUT` = 0 in the manifests.
+
+**Rehearsal for 1b** (MEASURED, local 24.8.14.39, prod copy, 1,000 sampled prod funders statements, `27-funders-relayout-rehearsal.txt`):
+- Answers are identical on every layout: 1,000 queries, 73,015 rows, compared by hash.
+- Prod-shaped parts at 8192 read 2.79 M rows / 200 MB per call. Prod itself reads 2.40 M / 180 MB, so the model reproduces prod.
+- At 256 with prod-shaped parts: 186 k rows / 11.3 MB (15x less). In one part, right after the switch: 24.8 k / 2.1 MB (97x less).
+- ESTIMATE: funders 0.60-0.70 → 0.01-0.04 TB/day. The insider graph's reads of this table (19,935/day, 64 GB) also drop.
+- `wallet_links` has no dependent views. Its only writer is the indexer, and it is in issue 10's replay list (`ch_wal.rs:257`). The builder must order the switch against the replay.
+
+**U-R1 settled: no projection** (MEASURED, `28-step2-rehearsal-and-disk.txt`):
+- On an AggregatingMergeTree, 24.8 accepts a projection only with `deduplicate_merge_projection_mode = 'rebuild'`. Its sums then stay exact through merges.
+- But a lightweight `DELETE` is refused on a table with projections ("DELETE query is not supported ... as it has projections"). `fold_settle` and `phantom_repair` repair this rollup with exactly that statement.
+- So R-D falls back to §13.5 phase 1 (the KOL frontier increment), built as its own later phase.
+
+**Disk** (MEASURED): prod `default` has 61.33 GiB free of 503.65 GiB (176.6 GiB on 10-12). The step 2 rebuild (~25 GiB new, with the old 16 GiB kept until verified) needs a hard free-space pre-check and an abort threshold.

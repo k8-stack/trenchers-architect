@@ -1,0 +1,74 @@
+-- run 2026-10-20T14:44:33Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT * FROM pulse.wallet_links
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     9 │ 4586609 │   563 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T14:44:39Z prod clickhouse-0 --readonly 1
+SELECT create_table_query FROM system.tables WHERE database='pulse' AND name='wallet_links' FORMAT TSVRaw
+-- output:
+CREATE TABLE pulse.wallet_links (`wallet` String, `funder` String, `source` LowCardinality(String), `first_seen` DateTime64(3, 'UTC'), `venue` LowCardinality(String) DEFAULT 'pump.fun', `funded_lamports` Nullable(UInt64), `funded_at` Nullable(DateTime('UTC'))) ENGINE = ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 8192
+
+-- run 2026-10-20T15:02:18Z prod clickhouse-0 --readonly 1
+SELECT name, rows, marks, level, modification_time FROM system.parts WHERE database='pulse' AND table='wallet_links' AND active ORDER BY rows DESC
+-- output:
+    ┌─name─────────────────────┬────rows─┬─marks─┬─level─┬───modification_time─┐
+ 1. │ all_1_1559253_20168      │ 1978099 │   243 │ 20168 │ 2026-09-09 04:43:23 │
+ 2. │ all_1752514_1942570_6071 │  842525 │   104 │  6071 │ 2026-09-30 09:34:34 │
+ 3. │ all_1942571_2025147_1869 │  816261 │   101 │  1869 │ 2026-10-14 12:28:44 │
+ 4. │ all_1559254_1752513_5421 │  587915 │    73 │  5421 │ 2026-09-12 13:24:56 │
+ 5. │ all_2025148_2043268_1589 │  195944 │    25 │  1589 │ 2026-10-17 13:48:48 │
+ 6. │ all_2043269_2056368_1785 │  130903 │    17 │  1785 │ 2026-10-19 23:46:45 │
+ 7. │ all_2056369_2059450_1615 │   32623 │     5 │  1615 │ 2026-10-20 14:07:48 │
+ 8. │ all_2059451_2059681_68   │    3337 │     2 │    68 │ 2026-10-20 15:02:14 │
+ 9. │ all_2059682_2059682_0    │      18 │     2 │     0 │ 2026-10-20 15:00:17 │
+10. │ all_2059683_2059683_0    │      13 │     2 │     0 │ 2026-10-20 15:00:42 │
+11. │ all_2059685_2059685_0    │      13 │     2 │     0 │ 2026-10-20 15:02:14 │
+12. │ all_2059684_2059684_0    │       4 │     2 │     0 │ 2026-10-20 15:01:14 │
+    └──────────────────────────┴─────────┴───────┴───────┴─────────────────────┘
+
+-- run 2026-10-20T15:02:20Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, count() inserts, sum(written_rows) rows FROM system.query_log WHERE event_date >= today()-1 AND event_time > now() - INTERVAL 24 HOUR AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.wallet_links') GROUP BY h ORDER BY h DESC LIMIT 6
+-- output:
+   ┌───────────────────h─┬─inserts─┬─rows─┐
+1. │ 2026-10-20 15:00:00 │       5 │   69 │
+2. │ 2026-10-20 14:00:00 │     259 │ 3712 │
+3. │ 2026-10-20 13:00:00 │     272 │ 4063 │
+4. │ 2026-10-20 12:00:00 │     252 │ 3437 │
+5. │ 2026-10-20 11:00:00 │     216 │ 2219 │
+6. │ 2026-10-20 10:00:00 │     235 │ 2064 │
+   └─────────────────────┴─────────┴──────┘
+
+-- run 2026-10-20T15:05:52Z prod clickhouse-0 --readonly 1
+SELECT database, name, engine FROM system.tables WHERE create_table_query LIKE '%wallet_links%' OR has(dependencies_table, 'wallet_links')
+-- output:
+   ┌─database─┬─name─────────┬─engine─────────────┐
+1. │ pulse    │ wallet_links │ ReplacingMergeTree │
+   └──────────┴──────────────┴────────────────────┘
+
+-- run 2026-10-20T15:05:54Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z_]+)') shape, query_kind, count() n, round(sum(read_bytes)/1e9,2) gb FROM system.query_log WHERE event_date >= today()-1 AND event_time > now() - INTERVAL 24 HOUR AND type='QueryFinish' AND has(tables,'pulse.wallet_links') GROUP BY shape, query_kind ORDER BY gb DESC
+-- output:
+   ┌─shape──────────┬─query_kind─┬─────n─┬─────gb─┐
+1. │ trader_funders │ Select     │  3323 │ 595.76 │
+2. │ insider_graph  │ Select     │ 19935 │  64.46 │
+3. │                │ Select     │     3 │   0.63 │
+4. │ adhoc_issue    │ Select     │     1 │    0.6 │
+5. │ persist_insert │ Insert     │  5689 │   0.01 │
+6. │ schema_boot    │ Create     │     3 │      0 │
+7. │ schema_boot    │ Alter      │     9 │      0 │
+8. │                │ Explain    │     1 │      0 │
+   └────────────────┴────────────┴───────┴────────┘
+
+-- 2026-10-20 local scratch 24.8.14.39 rehearsal: prod copy of pulse.wallet_links (4,577,987 rows, read-only Native export) + 1,000 prod funders statements sampled from 24 h query_log (hash 11767490714079191069; prod avg 2,401,705 rows / 179.56 MB for those 1,000).
+-- variant                         parts  avg_rows   max_rows   avg_MB
+-- 9 equal parts, gran 8192        9      781,274    3,963,525  69.2
+-- prod-shaped parts, gran 8192    9      2,790,334  3,766,240  199.8   (reproduces prod)
+-- 1 part, gran 8192               1      710,266    1,277,685  64.7
+-- 1 part, gran 1024               1      98,198     192,512    8.6
+-- 9 equal parts, gran 256         9      218,126    421,888    13.1
+-- prod-shaped parts, gran 256     9      186,098    342,882    11.3
+-- 1 part, gran 256                1      24,840     50,432     2.1
+-- Results identical on every variant (per-query count + cityHash64 of all returned rows, 1,000 queries, 73,015 rows).
+-- Disk: gran 256 = 310.7 MiB vs 307.4 MiB; primary key in memory 730 KiB vs 23 KiB.
