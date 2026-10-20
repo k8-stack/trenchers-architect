@@ -1,5 +1,7 @@
 # Phase 4a: chart open without serial waits (frontend)
 
+**2026-10-20 update:** rebased on current dev and opened as PR fe#9326 (TRE-7113). Not merged or deployed.
+
 Status 2026-10-20: **implemented and committed on a local branch, not pushed.** The targeted unit tests pass. The datafeed test files and a full type-check were NOT run (laptop memory below 2 GB).
 
 - Repo: trenchers_fe, own clone `/home/anand/TrenchersAI/fe-wt-chart-open`.

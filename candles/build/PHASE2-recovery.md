@@ -1,5 +1,7 @@
 # Phase 2: recover known missing candle data
 
+**2026-10-20 update:** rebased on current dev and opened as PR st#3705 (TRE-7442, stacked on #3704). Not merged or deployed.
+
 Status 2026-10-20: the tooling is built, tested on scratch ClickHouse, and dry-run against prod (read-only). **Nothing was applied to production.** Every apply step needs Anand's go, and Phase 1 (TRE-7406, migration 0179) must be deployed first.
 
 - Branch: `fix/candle-recover-tooling` in `/home/anand/TrenchersAI/st-wt-candle-recover`, from `fix/candle-repair-staged-swap` (`d507f667e`)

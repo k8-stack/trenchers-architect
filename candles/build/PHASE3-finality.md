@@ -1,5 +1,7 @@
 # Phase 3: candle finality (`complete_to`)
 
+**2026-10-20 update:** rebased on current dev and opened as DRAFT PR st#3708 (TRE-7443; ft-1 validation before merge). Not merged or deployed.
+
 Status 2026-10-20: code committed on a local branch; task CI run on a throwaway branch (result in the last section). Not pushed as a PR, not deployed, no flag changed anywhere.
 
 - Clone `/home/anand/TrenchersAI/st-wt-candle-finality`, branch `fix/candle-complete-to-scope` from dev `037514c00`

@@ -1,5 +1,7 @@
 # Phase 1: failure-safe candle repair (stage, check, then swap)
 
+**2026-10-20 update:** rebased on current dev and opened as PR st#3704 (TRE-7406). Not merged or deployed.
+
 Status 2026-10-20: **code written and committed on a local branch; the Rust tests have NOT been compiled or run.** The SQL behaviour is proven on a real ClickHouse 24.8.14.39. Nothing is pushed, deployed or changed in production.
 
 - Branch: `fix/candle-repair-staged-swap` in `/home/anand/TrenchersAI/st-wt-candle-repair` (own clone), from dev `ba5226e9b`

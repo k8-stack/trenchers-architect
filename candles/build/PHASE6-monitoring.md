@@ -1,5 +1,7 @@
 # Phase 6: monitoring and correctness verification (backend)
 
+**2026-10-20 update:** rebased on current dev and opened as PR st#3706 (TRE-7445). Not merged or deployed.
+
 Status 2026-10-20:
 
 - **Code:** committed on a local branch; not pushed, no PR. Task CI results are in the final report.

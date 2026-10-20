@@ -1,5 +1,7 @@
 # Phase 4b: frontend live edge
 
+**2026-10-20 update:** rebased on current dev and opened as PR fe#9327 (TRE-7113, stacked on #9326). Not merged or deployed.
+
 Status 2026-10-20: **code and tests are committed locally; no test has been run.** The laptop had 1 GB available, under the 2 GB bar, and the clone has no `node_modules`. Nothing is pushed.
 
 - Clone: `/home/anand/TrenchersAI/fe-wt-chart-live`

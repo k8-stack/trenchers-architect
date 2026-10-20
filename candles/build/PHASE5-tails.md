@@ -1,5 +1,7 @@
 # Phase 5: tail latency and wasted work
 
+**2026-10-20 update:** rebased on current dev and opened as PR st#3707 (TRE-7444). Not merged or deployed.
+
 Status 2026-10-20:
 
 - Two changes are committed on a local branch, and task CI is running (result below).
