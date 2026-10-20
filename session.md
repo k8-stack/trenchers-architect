@@ -88,6 +88,8 @@ How to reopen a session: `claude --resume <session-id>` (from `/home/anand/Trenc
 
 Continuation session `b7081eb4-4af0-489b-976b-96ca22d65647` (2026-10-05, from `clickhouse-optimization/CONTEXT.md`): read the handover, confirmed prod still runs `af9b3b44b` and #3134 is not in `main` (13:37 UTC); reported status, hand steps and a recommendation; no new step started.
 
+Issue 6 session `6fe71ddc-cc91-4232-874b-b03607dbd97b` (2026-10-16 to 2026-10-20, transfers backfill landed check, TRE-6770): built writer commit receipts + capped list in RAM (st#3557), flags on (st#3565), cleanup (st#3590); live in prod `97913ebbf`; backfill reads 5.4 TB/day to under 1 GB/day; issue CLOSED 2026-10-19. Transcript `~/.claude/projects/-home-anand-TrenchersAI/6fe71ddc-cc91-4232-874b-b03607dbd97b.jsonl`.
+
 ## F-176 / TRE-5771 live-trade block time session
 
 **Session ID:** `aba1e7bf-6287-4762-9b27-7332e9b653d3`

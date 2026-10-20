@@ -3,6 +3,7 @@
 
 **Status:** **DONE 2026-10-19** (closed by Anand's go). st#3557 (fix), st#3565 (flags on), st#3590 (flags removed, old reads deleted) all merged and live in prod `97913ebbf`. ClickHouse reads of the transfers backfill 5,458 GB (10-16) → 0.72 GB (10-18) and 0.36 GB (10-19); 0 lost rows, 0 re-walks; 0 Helius credits added by the fix. The backfill job itself (Helius credits, finish date, disarm at `done`, the speed-up idea) is handed to its owner shri-prakhar (§11, 10-19). Post-ship watches I6-M04 and I6-M06 live in `solved-todo-later.md`.
 **Owner:** Anand · **Opened:** 2026-10-12
+**Claude session:** `6fe71ddc-cc91-4232-874b-b03607dbd97b` (`claude --resume 6fe71ddc-cc91-4232-874b-b03607dbd97b`; transcript `~/.claude/projects/-home-anand-TrenchersAI/6fe71ddc-cc91-4232-874b-b03607dbd97b.jsonl`)
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/06-transfers/` (start at `00-INDEX.md`). §10 holds the rules.
 
 **Labels:**
