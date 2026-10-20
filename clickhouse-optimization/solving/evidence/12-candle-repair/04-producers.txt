@@ -1,0 +1,83 @@
+-- run 2026-10-20T11:42:38Z prod clickhouse-0 --readonly 1
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='ingest_breaks' FORMAT TSV
+-- output:
+kind	LowCardinality(String)
+slot_from	UInt64
+slot_to	UInt64
+expected	UInt64
+landed	UInt64
+detail	String
+status	LowCardinality(String)
+detected_at	DateTime
+updated_at	DateTime64(3)
+chain	LowCardinality(String)
+
+-- run 2026-10-20T11:42:45Z prod clickhouse-0 --readonly 1
+SELECT toDate(updated_at) d, status, count() rows, uniqExact(slot_from) slots, countIf(slot_from=slot_to) single, countIf(startsWith(detail,'J7')) j7_detail, any(substring(detail,1,90)) sample FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= now() - INTERVAL 12 DAY GROUP BY d, status ORDER BY d, status
+-- output:
+Code: 62. DB::Exception: Syntax error: failed at position 194 ('FROM'): FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= now() - INTERVAL 12 DAY GROUP BY d, status ORDER BY d, status. Expected end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+-- run 2026-10-20T11:42:57Z prod clickhouse-0 --readonly 1
+SELECT toDate(updated_at) d, status, count() rows_n, uniqExact(slot_from) slots, countIf(slot_from=slot_to) single, any(substring(detail,1,100)) detail_example FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= now() - INTERVAL 12 DAY GROUP BY d, status ORDER BY d, status
+-- output:
+    ┌──────────d─┬─status─┬─rows_n─┬─slots─┬─single─┬─detail_example───────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-09 │ open   │    276 │   276 │    276 │ J7 phantom check: 3 landed signature(s) absent from the finalized replay, first=5m4NnMw353rUG5WpCXHz │
+ 2. │ 2026-10-10 │ open   │    300 │   300 │    300 │ J7 phantom check: 7 landed signature(s) absent from the finalized replay, first=28ywPWKFqeip5pjxTMgh │
+ 3. │ 2026-10-11 │ open   │    249 │   249 │    249 │ J7 phantom check: 3 landed signature(s) absent from the finalized replay, first=3mqrSU5uMPBkFBFL2RB1 │
+ 4. │ 2026-10-12 │ open   │    268 │   268 │    268 │ J7 phantom check: 4 landed signature(s) absent from the finalized replay, first=2nCJW7bqCU79PZWmfNvg │
+ 5. │ 2026-10-13 │ open   │    296 │   296 │    296 │ J7 phantom check: 8 landed signature(s) absent from the finalized replay, first=2D2g4SLgh8cyvRE5J7oT │
+ 6. │ 2026-10-14 │ open   │    228 │   228 │    228 │ J7 phantom check: 5 landed signature(s) absent from the finalized replay, first=3Cb135TpmtcsYrut7beX │
+ 7. │ 2026-10-15 │ open   │    249 │   249 │    249 │ J7 phantom check: 1 landed signature(s) absent from the finalized replay, first=41bE88y7cQw4Cb5EPocs │
+ 8. │ 2026-10-16 │ open   │    290 │   290 │    290 │ J7 phantom check: 4 landed signature(s) absent from the finalized replay, first=2k2t492arjFjprRzxzEM │
+ 9. │ 2026-10-17 │ open   │    278 │   278 │    278 │ J7 phantom check: 5 landed signature(s) absent from the finalized replay, first=2CmqAkiSse2NM6GzxAHe │
+10. │ 2026-10-18 │ open   │    238 │   238 │    238 │ J7 phantom check: 1 landed signature(s) absent from the finalized replay, first=4GRMCz2Es8ceSm8x8WGF │
+11. │ 2026-10-19 │ open   │    243 │   243 │    243 │ J7 phantom check: 2 landed signature(s) absent from the finalized replay, first=28ywYCXimEFbaLbNaUZZ │
+12. │ 2026-10-20 │ open   │    281 │   281 │    281 │ J7 phantom check: 1 landed signature(s) absent from the finalized replay, first=5YiuhXV1sbP7pZUdsqgB │
+    └────────────┴────────┴────────┴───────┴────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T11:43:12Z prod clickhouse-0 --readonly 1
+SELECT slot_from AS slot, extract(detail, 'first=([1-9A-HJ-NP-Za-km-z]{60,90})') AS sig, landed, expected, updated_at FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= now() - INTERVAL 2 DAY ORDER BY cityHash64(slot_from) LIMIT 20 FORMAT TSV
+-- output:
+459007690	5EVntRAkgcstyMS341Hfr8jy1fAXaYAXqHaoxz64KBtFEafGpRmA1MQUYvZkWg7GTNN6roKbfmEnV5m6edJpWN3D	43	40	2026-10-20 05:08:46.056
+459007490	2nVSTE67pALtPofEfiP25exNhJkwcNbD2CSHxuDSYw3BPDCLu1L56rwQktoT5W51XA92N75KUS4ZBUFpjVSs9ady	32	26	2026-10-20 05:08:46.056
+458476998	1HCvUivKZuoJu77WFCbCPHJ5evtgRDA823CuhupBw5Es9JGr2HTUa6t8Vyn8upPXzd77AtupUhk6PppMBhjS3y9	51	44	2026-10-19 05:08:17.693
+458476951	4F2mfJ12GhofxmBfXkfGAQN7XP3vwx2WSkSaGCz32TCKrt2s5B6WT7wGgicLKe2G5dbS3h6j9YjcnKwaZjLZYd8e	41	39	2026-10-19 05:08:17.693
+458476810	3RcFkuQnXX78boxSGhHjJUb6TDktmob39nix2ddxekrVXxDCU4dYJNGP8uNSoVDSB1yLLfTJVtNT8NfSuoQQD1X7	44	39	2026-10-19 05:08:17.693
+458476959	592L8we6XenEdNxzK2FFfuWLTD8r5UVkwJunV9MRGTzKZR8qHqKgJWFMFs3ePrBZQFpxLTQqAuHuXrmCixZyXMN8	49	47	2026-10-19 05:08:17.693
+459007707	14x3Sbx1s1gHEc4G3JvDbwe976v2REHqRWa3mPxR4NrUgTw1ZLawjVTXEbojLvgjCkh62yjgW5pyuwczBdL4GHe	60	44	2026-10-20 05:08:46.056
+459007671	2LEnqSxi9tddAyLWY16Dd58Ak3RcBY1PhNuKAF1PSbxxEnnzN5NkTxjUMCisKEa79YjwEucrEQp9wrVtW8gRZuac	40	37	2026-10-20 05:08:46.056
+459007720	2hWpwuaRRS9BLnkUH6Ji2VJamRa2PirbS6ZhJBWGizN32A5Qa9J1LF78Fi9G42SJxSoPwvEGxxvkzoxuYsoesmJe	79	68	2026-10-20 05:08:46.056
+458476797	5AwbA87NNsDBiJZTxMKZNRNnKHnZqftPWffNYfo9ihaKGJhY4Z2f2nFS23oiFghfjNBP2jfA9NuEqiKBBge3mbG2	29	25	2026-10-19 05:08:17.693
+458477050	49oZ5gB5m4yxwCHBppwyJJr136wMLCnro5EAWXm4rhifjn7jqBvsedNNA3UaoACDN3pig4WD7NHCgnpAi5b3AM9a	46	40	2026-10-19 05:08:17.693
+458477021	2K4pd5Ln75Ktgjd8jbRc9NCbfwk7z9YTu5FeJxxhbjMe491yENSKpYpHXetHhpNSGy8dFZfuotyrVmw5Ux6cFDxd	47	44	2026-10-19 05:08:17.693
+459007610	2kerAZv5MAxetzHpCLVijtYRxVWyeoW1BrFGzLU8A1BFP4jRKkiL2QoNRA775R2Q3bcWb8c8mzHvncmMuYXWc2hL	31	28	2026-10-20 05:08:46.056
+458476846	64FuN9jz64G1srt73Asz1pHDHC63t97oRhTtYHKZgE6Sbd7AyVjnePg7prEWaLxk4bYgdxdJfZEAmweNuxrwWWfE	21	20	2026-10-19 05:08:17.693
+459007691	5L4wpPh8u4uhd7hCK2LPDGCPeAQhbdEN9tN9YkjsKLs9fA9T1sHesyxswP8KnQc6tB4sBr3tAbiZ7VpJogr4zcj	55	51	2026-10-20 05:08:46.056
+459007727	2JHvqPHBr2MyvE7bHRsNbbVSciscufhviTo1YDzaw7wQxSuPeGXKEJtqt4FGQZMfS3iUniJCJFRdV7AyLZWacfVu	77	68	2026-10-20 05:08:46.056
+459007606	2yDDpe67EeX7yNJiZXrR8xnFSzhcf1baeHvS8wk5qFHC7TZ2huY8v8A4XgHdxB12iypzo9C4RcUKnkCEeoxfrR26	41	39	2026-10-20 05:08:46.056
+458476888	39BMrSLLHM7y7F1mwC8EyWka6gLKbmMV5yvt2zqN2t3McMnGWUQWsE1BWPYWM5Jr75a2XNhmzFLEkqn64iFTt4CD	48	47	2026-10-19 05:08:17.693
+459007676	4ZM87xJGuERzKc8x3kVjDtJVRCjwtxu264yBaxvL1UsH244jZ8zGnMDRas19Z4ngfLwuUoTHpGwK14YeJTET9Rp9	12	11	2026-10-20 05:08:46.056
+458476886	LYTi1y88WiUBvvDqWf5JvgnSYaUuUH9n8FDK6ZAuBgXhHZcHD67PsD3YQcXEEpbG6FYcMD7TxuvTLSLcRWw2HtG	38	35	2026-10-19 05:08:17.693
+
+-- public RPC api.mainnet-beta.solana.com getSignatureStatuses(searchTransactionHistory) 2026-10-20T11:43:22Z for the 20 sampled J7 'first=' signatures above
+{"slot":459007690,"confirmationStatus":"finalized","err":null}
+{"slot":459007490,"confirmationStatus":"finalized","err":null}
+{"slot":458476998,"confirmationStatus":"finalized","err":null}
+{"slot":458476951,"confirmationStatus":"finalized","err":null}
+{"slot":458476810,"confirmationStatus":"finalized","err":null}
+{"slot":458476959,"confirmationStatus":"finalized","err":null}
+{"slot":459007707,"confirmationStatus":"finalized","err":null}
+{"slot":459007671,"confirmationStatus":"finalized","err":null}
+{"slot":459007720,"confirmationStatus":"finalized","err":null}
+{"slot":458476797,"confirmationStatus":"finalized","err":null}
+{"slot":458477050,"confirmationStatus":"finalized","err":null}
+{"slot":458477021,"confirmationStatus":"finalized","err":null}
+{"slot":459007610,"confirmationStatus":"finalized","err":null}
+{"slot":458476846,"confirmationStatus":"finalized","err":null}
+{"slot":459007691,"confirmationStatus":"finalized","err":null}
+{"slot":459007727,"confirmationStatus":"finalized","err":null}
+{"slot":459007606,"confirmationStatus":"finalized","err":null}
+{"slot":458476888,"confirmationStatus":"finalized","err":null}
+{"slot":459007676,"confirmationStatus":"finalized","err":null}
+{"slot":458476886,"confirmationStatus":"finalized","err":null}

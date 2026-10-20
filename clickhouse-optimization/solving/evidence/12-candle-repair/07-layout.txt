@@ -1,0 +1,40 @@
+-- run 2026-10-20T11:46:29Z prod clickhouse-0 --readonly 1
+SELECT partition, sum(rows) rows_n, count() parts, round(sum(data_compressed_bytes)/1e9,1) GB FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition IN ('20261016','20261018','20261019','20261020') GROUP BY partition ORDER BY partition
+-- output:
+   ┌─partition─┬───rows_n─┬─parts─┬──GB─┐
+1. │ 20261016  │ 19104431 │     7 │ 4.2 │
+2. │ 20261018  │ 18494126 │    16 │ 4.1 │
+3. │ 20261019  │ 20867830 │    14 │ 4.6 │
+4. │ 20261020  │  8655842 │    10 │ 1.9 │
+   └───────────┴──────────┴───────┴─────┘
+
+-- run 2026-10-20T11:46:37Z prod clickhouse-0 --readonly 1
+SELECT table, name, type FROM system.columns WHERE database='pulse' AND table IN ('trade_key_breaks','candle_repair_queue') FORMAT TSV
+-- output:
+candle_repair_queue	day	UInt32
+candle_repair_queue	mint	String
+candle_repair_queue	reason	LowCardinality(String)
+candle_repair_queue	state	LowCardinality(String)
+candle_repair_queue	attempts	UInt32
+candle_repair_queue	detail	String
+candle_repair_queue	ver	UInt64
+trade_key_breaks	chain	LowCardinality(String)
+trade_key_breaks	day	Date
+trade_key_breaks	mint	String
+trade_key_breaks	kind	LowCardinality(String)
+trade_key_breaks	slot	UInt64
+trade_key_breaks	signature	String
+trade_key_breaks	event_index	Int32
+trade_key_breaks	venue	LowCardinality(String)
+trade_key_breaks	kept	UInt8
+trade_key_breaks	other_mint	String
+trade_key_breaks	other_slot	UInt64
+trade_key_breaks	detected_at	DateTime64(3, \'UTC\')
+
+-- run 2026-10-20T11:48:40Z prod clickhouse-0 --readonly 1
+SELECT name, engine, sorting_key, partition_key FROM system.tables WHERE database='pulse' AND name IN ('trade_key_breaks','ingest_breaks','candle_repair_queue') FORMAT TSV
+-- output:
+candle_repair_queue	ReplacingMergeTree	day, mint	
+ingest_breaks	ReplacingMergeTree	kind, slot_from, slot_to	tuple()
+trade_key_breaks	MergeTree	day, mint, kind	toYYYYMM(detected_at)
+

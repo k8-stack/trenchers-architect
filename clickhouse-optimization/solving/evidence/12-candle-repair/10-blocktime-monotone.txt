@@ -1,0 +1,14 @@
+-- run 2026-10-20T11:50:40Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT slot, min(block_time) FROM pulse.trades WHERE slot BETWEEN 459007432 - 9000 AND 459007730 + 9000 GROUP BY slot
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     5 │ 1028686 │   136 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T11:50:42Z prod clickhouse-0 --readonly 1
+SELECT count() slots, countIf(bt_min < prev_max) slots_earlier_than_previous, countIf(bt_max > bt_min) slots_spanning_2_seconds, min(bt_min) t_lo, max(bt_max) t_hi FROM (SELECT slot, bt_min, bt_max, lagInFrame(bt_max) OVER (ORDER BY slot ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) prev_max FROM (SELECT slot, min(block_time) bt_min, max(block_time) bt_max FROM pulse.trades WHERE slot BETWEEN 459007432 - 9000 AND 459007730 + 9000 GROUP BY slot)) WHERE prev_max > toDateTime64('2000-01-01', 3)
+-- output:
+   ┌─slots─┬─slots_earlier_than_previous─┬─slots_spanning_2_seconds─┬────────────────────t_lo─┬────────────────────t_hi─┐
+1. │ 18291 │                           0 │                        0 │ 2026-10-19 22:27:02.000 │ 2026-10-19 23:33:30.000 │
+   └───────┴─────────────────────────────┴──────────────────────────┴─────────────────────────┴─────────────────────────┘
+

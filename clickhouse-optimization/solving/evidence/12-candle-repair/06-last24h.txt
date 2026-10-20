@@ -1,0 +1,14 @@
+-- run 2026-10-20T11:45:09Z prod clickhouse-0 --readonly 1
+SELECT toUInt32OrZero(extract(query, 'toYYYYMMDD\\(block_time\\) = (\\d{8})')) day_repaired, count() q, countIf(read_rows>1e6) big, countIf(query LIKE 'INSERT INTO pulse.candles_1s %') batches, round(sum(read_bytes)/1e12,3) TB, round(sum(read_rows)/1e9,2) Grows, round(sum(query_duration_ms)/3.6e6,2) busy_h, round(max(memory_usage)/1073741824,2) max_GiB FROM system.query_log WHERE event_date >= '2026-10-19' AND event_time >= now() - INTERVAL 24 HOUR AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%candle_repair%' GROUP BY day_repaired WITH TOTALS ORDER BY day_repaired
+-- output:
+   ┌─day_repaired─┬────q─┬─big─┬─batches─┬────TB─┬─Grows─┬─busy_h─┬─max_GiB─┐
+1. │            0 │ 4630 │  98 │       0 │ 0.013 │  0.22 │   0.19 │    0.03 │
+2. │     20261016 │   81 │  81 │       9 │ 0.705 │  3.04 │    0.5 │    1.32 │
+3. │     20261019 │  108 │ 108 │      12 │ 0.832 │  3.66 │   0.53 │    0.99 │
+   └──────────────┴──────┴─────┴─────────┴───────┴───────┴────────┴─────────┘
+
+Totals:
+   ┌─day_repaired─┬────q─┬─big─┬─batches─┬───TB─┬─Grows─┬─busy_h─┬─max_GiB─┐
+1. │            0 │ 4819 │ 287 │      21 │ 1.55 │  6.92 │   1.22 │    1.32 │
+   └──────────────┴──────┴─────┴─────────┴──────┴───────┴────────┴─────────┘
+

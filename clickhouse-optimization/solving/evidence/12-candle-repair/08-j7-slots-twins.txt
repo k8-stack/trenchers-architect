@@ -1,0 +1,24 @@
+-- run 2026-10-20T11:47:33Z prod clickhouse-0 --readonly 1
+SELECT min(slot_from) lo, max(slot_from) hi, count() flagged FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= '2026-10-20 05:00:00' AND updated_at < '2026-10-20 06:00:00'
+-- output:
+   ┌────────lo─┬────────hi─┬─flagged─┐
+1. │ 459007432 │ 459007730 │     281 │
+   └───────────┴───────────┴─────────┘
+
+-- run 2026-10-20T11:47:35Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT count() FROM pulse.trades WHERE slot BETWEEN 459007428 - 200 AND 459007727 + 200
+-- output:
+   ┌─database─┬─table──┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ trades │     2 │ 17410 │     3 │
+   └──────────┴────────┴───────┴───────┴───────┘
+
+-- run 2026-10-20T11:47:47Z prod clickhouse-0 --readonly 1
+WITH flagged AS (SELECT slot_from FROM pulse.ingest_breaks FINAL WHERE kind='phantom_finalized' AND updated_at >= '2026-10-20 05:00:00' AND updated_at < '2026-10-20 06:00:00'),
+w AS (SELECT slot, signature, event_index, mint, block_time FROM pulse.trades WHERE slot BETWEEN 459007432 - 200 AND 459007730 + 200),
+f AS (SELECT * FROM w WHERE slot IN flagged)
+SELECT (SELECT count() FROM f) rows_in_flagged_slots, (SELECT uniqExact(mint) FROM f) mints_keys, (SELECT uniqExact(toStartOfSecond(block_time)) FROM f) seconds_touched, (SELECT uniqExact(toStartOfMinute(block_time)) FROM f) minutes_touched, (SELECT min(block_time) FROM f) t_lo, (SELECT max(block_time) FROM f) t_hi, (SELECT count() FROM f WHERE (signature, event_index) IN (SELECT signature, event_index FROM w GROUP BY signature, event_index HAVING uniqExact(slot) > 1)) rows_with_twin
+-- output:
+   ┌─rows_in_flagged_slots─┬─mints_keys─┬─seconds_touched─┬─minutes_touched─┬────────────────────t_lo─┬────────────────────t_hi─┬─rows_with_twin─┐
+1. │                 14462 │        754 │              66 │               2 │ 2026-10-19 22:59:46.000 │ 2026-10-19 23:00:51.000 │              0 │
+   └───────────────────────┴────────────┴─────────────────┴─────────────────┴─────────────────────────┴─────────────────────────┴────────────────┘
+
