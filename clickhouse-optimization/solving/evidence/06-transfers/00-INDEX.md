@@ -28,3 +28,4 @@ Helpers: `chq.sh <file> < sql` (production ClickHouse, readonly); `pq.sh <file> 
 | `19-day2-2026-10-19.txt` | day 2 after go-live and after the cleanup deploy `97913ebbf`: daily reads, capped open/done, receipts, events, close rate |
 | `20-speed-2026-10-19.txt` | what bounds the pace: credits/h, tx/h, rows/h, old-lane drops, pod memory peaks |
 | `21-reads-after-merge-2026-10-19.txt` | daily `read_bytes` 10-15..10-19 by shape for transfers-related reads after all three PRs are live |
+| `22-reads-24h-2026-10-20.txt` | last 24 h to 10-20 06:54Z: backfill reads by arm, only at the two pod boots |
