@@ -1,0 +1,11 @@
+-- run 2026-10-20T11:09:25Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, count() calls, uniqExact(cityHash64(replaceRegexpAll(query, 'SETTINGS.*',''))) distinct_statements, round(count()/uniqExact(cityHash64(replaceRegexpAll(query, 'SETTINGS.*',''))),2) repeats_per_statement FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 11767490714079191069, 8995764481255592563, 785206348976305120, 7046848772306471556) GROUP BY s, h
+-- output:
+   ┌─s─────────────────┬────────────────────h─┬─calls─┬─distinct_statements─┬─repeats_per_statement─┐
+1. │ top_traders       │  8995764481255592563 │  1196 │                 316 │                  3.78 │
+2. │ api_kol_day_chunk │  7046848772306471556 │   151 │                   2 │                  75.5 │
+3. │ trader_funders    │ 11767490714079191069 │  3668 │                3390 │                  1.08 │
+4. │ top_traders       │   785206348976305120 │   470 │                 326 │                  1.44 │
+5. │ top_traders       │  7349080721193454093 │    10 │                   9 │                  1.11 │
+   └───────────────────┴──────────────────────┴───────┴─────────────────────┴───────────────────────┘
+

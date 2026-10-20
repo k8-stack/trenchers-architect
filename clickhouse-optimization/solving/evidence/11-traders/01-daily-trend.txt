@@ -1,0 +1,41 @@
+-- run 2026-10-20T11:08:43Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e6,2) Mrows, round(countIf(result_rows=0)/count(),3) zero, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-13' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(top_traders|trader_funders|pro_trader|api_kol_day_chunk|trader_agg|api_kol|kol_)') GROUP BY d, s ORDER BY s, d
+-- output:
+    ┌──────────d─┬─s─────────────────┬────q─┬────TB─┬─Mrows─┬──zero─┬─exc─┐
+ 1. │ 2026-10-14 │ api_kol_day_chunk │  151 │  0.29 │  9.85 │     0 │   0 │
+ 2. │ 2026-10-15 │ api_kol_day_chunk │  150 │ 0.273 │   9.2 │     0 │   0 │
+ 3. │ 2026-10-16 │ api_kol_day_chunk │  150 │ 0.287 │  9.41 │     0 │   0 │
+ 4. │ 2026-10-17 │ api_kol_day_chunk │  150 │ 0.269 │  9.19 │     0 │   0 │
+ 5. │ 2026-10-18 │ api_kol_day_chunk │  150 │ 0.257 │  9.19 │     0 │   0 │
+ 6. │ 2026-10-19 │ api_kol_day_chunk │  151 │ 0.308 │  9.86 │     0 │   0 │
+ 7. │ 2026-10-20 │ api_kol_day_chunk │   73 │ 0.087 │   5.9 │     0 │   0 │
+ 8. │ 2026-10-14 │ api_kol_frontier  │  144 │     0 │     0 │     0 │   0 │
+ 9. │ 2026-10-15 │ api_kol_frontier  │  143 │     0 │     0 │     0 │   0 │
+10. │ 2026-10-16 │ api_kol_frontier  │  143 │     0 │     0 │     0 │   0 │
+11. │ 2026-10-17 │ api_kol_frontier  │  143 │     0 │     0 │     0 │   0 │
+12. │ 2026-10-18 │ api_kol_frontier  │  143 │     0 │     0 │     0 │   0 │
+13. │ 2026-10-19 │ api_kol_frontier  │  144 │     0 │     0 │     0 │   0 │
+14. │ 2026-10-20 │ api_kol_frontier  │   66 │     0 │     0 │     0 │   0 │
+15. │ 2026-10-14 │ pro_trader        │ 2227 │ 0.224 │  1.25 │     0 │   0 │
+16. │ 2026-10-15 │ pro_trader        │ 2141 │ 0.319 │  1.87 │     0 │   0 │
+17. │ 2026-10-16 │ pro_trader        │ 2123 │ 0.464 │  2.75 │ 0.001 │   3 │
+18. │ 2026-10-17 │ pro_trader        │ 1962 │  0.22 │  1.38 │     0 │   0 │
+19. │ 2026-10-18 │ pro_trader        │ 1975 │ 0.278 │  1.72 │     0 │   0 │
+20. │ 2026-10-19 │ pro_trader        │ 2269 │ 0.281 │  1.51 │     0 │   0 │
+21. │ 2026-10-20 │ pro_trader        │  920 │ 0.169 │  2.24 │     0 │   0 │
+22. │ 2026-10-14 │ top_traders       │  774 │ 0.197 │  1.76 │ 0.016 │   7 │
+23. │ 2026-10-15 │ top_traders       │  602 │ 0.298 │  3.51 │ 0.051 │  19 │
+24. │ 2026-10-16 │ top_traders       │  807 │ 0.775 │  6.14 │ 0.045 │  27 │
+25. │ 2026-10-17 │ top_traders       │  700 │   0.3 │  3.19 │ 0.044 │  23 │
+26. │ 2026-10-18 │ top_traders       │ 1533 │  2.16 │ 11.12 │ 0.018 │  18 │
+27. │ 2026-10-19 │ top_traders       │ 1711 │ 0.686 │   2.5 │ 0.029 │  35 │
+28. │ 2026-10-20 │ top_traders       │  408 │ 0.258 │  3.35 │ 0.025 │   8 │
+29. │ 2026-10-14 │ trader_funders    │ 1995 │ 0.311 │  2.17 │ 0.001 │   2 │
+30. │ 2026-10-15 │ trader_funders    │ 1532 │ 0.218 │  2.07 │ 0.004 │   6 │
+31. │ 2026-10-16 │ trader_funders    │ 1560 │ 0.248 │  2.19 │ 0.012 │  17 │
+32. │ 2026-10-17 │ trader_funders    │ 1543 │ 0.241 │  2.14 │ 0.001 │   1 │
+33. │ 2026-10-18 │ trader_funders    │ 3299 │ 0.528 │  2.22 │ 0.002 │   6 │
+34. │ 2026-10-19 │ trader_funders    │ 3692 │ 0.649 │  2.34 │ 0.004 │  13 │
+35. │ 2026-10-20 │ trader_funders    │ 1025 │ 0.183 │  2.42 │ 0.003 │   3 │
+    └────────────┴───────────────────┴──────┴───────┴───────┴───────┴─────┘
+

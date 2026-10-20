@@ -1,0 +1,108 @@
+-- run 2026-10-20T11:08:47Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, normalized_query_hash h, toString(any(initial_address)) addr, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, quantile(0.5)(query_duration_ms) p50, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, any(substring(replaceRegexpAll(query,'\\s+',' '),1,600)) sql_sample FROM system.query_log WHERE event_date IN ('2026-10-18','2026-10-19') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(top_traders|trader_funders|pro_trader|api_kol_day_chunk)') GROUP BY s, h HAVING GB > 20 ORDER BY GB DESC FORMAT Vertical
+-- output:
+Row 1:
+──────
+s:          top_traders
+h:          7349080721193454093
+addr:       ::ffff:10.224.0.106
+q:          183
+GB:         1443.2
+Mrows:      71.56
+res:        17498.9
+zero:       0.082
+p50:        2734
+exc:        3
+mints:      16
+sql_sample: SELECT trader, sumIf(sol_amount_lamports, side = 'buy') / 1e9 AS bought_sol, sumIf(sol_amount_lamports, side = 'sell') / 1e9 AS sold_sol, sumIf(token_ui, side = 'buy') AS bought_tokens, sumIf(token_ui, side = 'sell') AS sold_tokens, countIf(side = 'buy') AS buy_count, countIf(side = 'sell') AS sell_count, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, toInt64(toUnixTimestamp(toDateTime(max(block_time)))) AS last_ts, if(sumIf(token_ui, side = 'buy') > 0, (sumIf(sol_amount_lamports, side = 'sell') - (sumIf(sol_amount_lamports, side = 'buy') / sumIf(token_ui, side = 'buy')) * 
+
+Row 2:
+──────
+s:          trader_funders
+h:          11767490714079191069
+addr:       ::ffff:10.224.0.106
+q:          6979
+GB:         1176.5
+Mrows:      2.29
+res:        67
+zero:       0.003
+p50:        82
+exc:        19
+mints:      1
+sql_sample: SELECT wallet, funder, funded_lamports, funded_at FROM ( SELECT wallet, funder, funded_lamports, funded_at FROM pulse.wallet_links WHERE wallet IN ('5mnfX7wucq4bCgXWssC5mmBBTVtotKS2z9z5sy5uHRWm','FPexN4g2K9ai4GpbbKDonycgrudqRfQzFqD87WP1cu6q','CXmpSPogAJ1QcLWU57TwS6RtBVEk3U37wVS53AutyR18','66FtnHCk8DqKFkhw5PuQztbUrLxDsV6pHuhgkehFV9Jk','8gpEo59o1TJERzjnWhDEREw27nbC1dLjiC9czSUWrtAT','D5VyMeQ5kYKQMrrs5GS2oTg2DRwZNdyzWjfDJeGcFEUE','AG89fnx97RwrhXgcSkDJtJpN35yj4HYihpn9AjorqRk1','2SktSdXuiUCpmry96mXTbEXmaC6t2TF9gVk8vaVABFZh','GzK8MqVUueUm9EDnksFfASokPynfi9WvBjqGzvfnE6cD','GQZHQ2xXxswD2qnX44mhZWKGbfsX
+
+Row 3:
+──────
+s:          top_traders
+h:          8995764481255592563
+addr:       ::ffff:10.224.0.106
+q:          2203
+GB:         737.2
+Mrows:      1.73
+res:        1770.8
+zero:       0.002
+p50:        38
+exc:        5
+mints:      523
+sql_sample: SELECT trader, sumIf(sol_amount_lamports, side = 'buy') / 1e9 AS bought_sol, sumIf(sol_amount_lamports, side = 'sell') / 1e9 AS sold_sol, sumIf(token_ui, side = 'buy') AS bought_tokens, sumIf(token_ui, side = 'sell') AS sold_tokens, countIf(side = 'buy') AS buy_count, countIf(side = 'sell') AS sell_count, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, toInt64(toUnixTimestamp(toDateTime(max(block_time)))) AS last_ts, if(sumIf(token_ui, side = 'buy') > 0, (sumIf(sol_amount_lamports, side = 'sell') - (sumIf(sol_amount_lamports, side = 'buy') / sumIf(token_ui, side = 'buy')) * 
+
+Row 4:
+──────
+s:          top_traders
+h:          785206348976305120
+addr:       ::ffff:10.224.0.106
+q:          858
+GB:         665.2
+Mrows:      5.17
+res:        2019.5
+zero:       0.066
+p50:        91
+exc:        45
+mints:      558
+sql_sample: SELECT trader, sumIf(sol_amount_lamports, side = 'buy') / 1e9 AS bought_sol, sumIf(sol_amount_lamports, side = 'sell') / 1e9 AS sold_sol, sumIf(token_ui, side = 'buy') AS bought_tokens, sumIf(token_ui, side = 'sell') AS sold_tokens, countIf(side = 'buy') AS buy_count, countIf(side = 'sell') AS sell_count, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, toInt64(toUnixTimestamp(toDateTime(max(block_time)))) AS last_ts, if(sumIf(token_ui, side = 'buy') > 0, (sumIf(sol_amount_lamports, side = 'sell') - (sumIf(sol_amount_lamports, side = 'buy') / sumIf(token_ui, side = 'buy')) * 
+
+Row 5:
+──────
+s:          api_kol_day_chunk
+h:          7046848772306471556
+addr:       ::ffff:10.224.0.170
+q:          301
+GB:         565.3
+Mrows:      9.52
+res:        1398.5
+zero:       0
+p50:        2276
+exc:        0
+mints:      1
+sql_sample: SELECT trader, mint, sumIf(sol_amount_lamports, side = 'buy') AS buy_sol, sumIf(sol_amount_lamports, side = 'sell') AS sell_sol, sumIf(token_amount_raw, side = 'buy') AS buy_tok, sumIf(token_amount_raw, side = 'sell') AS sell_tok FROM ( SELECT trader, mint, side, sol_amount_lamports, token_amount_raw, slot, signature, event_index FROM pulse.trades PREWHERE trader IN ('2FbbtmK9MN3Zxkz3AnqoAGnRQNy2SVRaAazq2sFSbftM','2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f','2kv8X2a9bxnBM8NKLc6BBTX2z13GFNRL4oRotMUJRva9','2m8Mc2ngJCmpbEEoYhwT9U929z6C4CPKLatWnR775u9a','3BLjRcxWGtR7WRshJ3hL25U3RjWr5Ud98wMcczQqk
+
+Row 6:
+──────
+s:          pro_trader
+h:          960260463520996355
+addr:       ::ffff:10.224.0.112
+q:          10
+GB:         380.8
+Mrows:      555.23
+res:        359703.1
+zero:       0
+p50:        90903.5
+exc:        0
+mints:      1
+sql_sample: SELECT DISTINCT trader FROM pulse.trades WHERE ohlc_side_pool = 0 AND block_time >= toDateTime(toDate(now('UTC'), 'UTC') - 28, 'UTC') AND router_fee_gross_lamports > 0 AND trader != '' LIMIT 2000000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 300 FORMAT RowBinary 
+
+Row 7:
+──────
+s:          pro_trader
+h:          3284519430078045384
+addr:       ::ffff:10.224.0.112
+q:          10
+GB:         177.5
+Mrows:      126.97
+res:        41019.2
+zero:       0
+p50:        134119.5
+exc:        0
+mints:      1
+sql_sample: SELECT trader FROM ( SELECT trader, sum(realized_lamports) AS pnl_lamports, countIf(closed > 0 AND realized_lamports > 0) AS wins, countIf(closed > 0) AS closed_positions FROM ( SELECT mint, trader, sum(sell_lamports) - (sum(buy_lamports) / nullIf(sum(buy_tokens_raw), 0)) * least(sum(sell_tokens_raw), sum(buy_tokens_raw)) AS realized_lamports, (sum(sell_tokens_raw) > 0) AS closed FROM pulse.trader_pnl_daily WHERE day >= toDate(now('UTC'), 'UTC') - 28 GROUP BY mint, trader HAVING sum(buy_tokens_raw) > 0 ) GROUP BY trader HAVING pnl_lamports >= 9888232857.06843 AND closed_positions >= 5 AND wins
+

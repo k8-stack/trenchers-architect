@@ -1,0 +1,14 @@
+-- run 2026-10-20T11:09:23Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, total_rows, formatReadableSize(total_bytes) size FROM system.tables WHERE database='pulse' AND name IN ('wallet_links','trader_pnl_daily','trades','trader_agg','kol_daily','trader_daily');
+SELECT table, name, type, expr FROM system.data_skipping_indices WHERE database='pulse' AND table IN ('trades','wallet_links','trader_pnl_daily')
+-- output:
+   ┌─name─────────────┬─engine───────────────┬─partition_key──────────┬─sorting_key──────────────────┬─total_rows─┬─size───────┐
+1. │ trader_pnl_daily │ AggregatingMergeTree │ toYYYYMM(day)          │ mint, trader, day            │  231855158 │ 16.07 GiB  │
+2. │ trades           │ ReplacingMergeTree   │ toYYYYMMDD(block_time) │ slot, signature, event_index │ 2160460834 │ 365.61 GiB │
+3. │ wallet_links     │ ReplacingMergeTree   │                        │ wallet                       │    4574399 │ 378.36 MiB │
+   └──────────────────┴──────────────────────┴────────────────────────┴──────────────────────────────┴────────────┴────────────┘
+   ┌─table──┬─name───────┬─type─────────┬─expr───┐
+1. │ trades │ idx_mint   │ bloom_filter │ mint   │
+2. │ trades │ idx_trader │ bloom_filter │ trader │
+   └────────┴────────────┴──────────────┴────────┘
+

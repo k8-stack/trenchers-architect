@@ -1,0 +1,8 @@
+-- run 2026-10-20T11:09:42Z prod clickhouse-0 --readonly 1
+SELECT cityHash64(replaceRegexpAll(query, 'SETTINGS.*','')) stmt, count() calls, min(event_time), max(event_time), round(avg(read_rows)/1e6,2) Mrows, any(result_rows) res, round(sum(read_bytes)/1e9,1) GB FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash=7046848772306471556 GROUP BY stmt
+-- output:
+   ┌────────────────stmt─┬─calls─┬─────min(event_time)─┬─────max(event_time)─┬─Mrows─┬──res─┬────GB─┐
+1. │ 6919764574123177444 │     7 │ 2026-10-19 00:00:37 │ 2026-10-19 01:00:33 │ 18.37 │ 2222 │  24.4 │
+2. │ 9747120431536230496 │   144 │ 2026-10-19 00:00:38 │ 2026-10-19 23:56:10 │  9.44 │    2 │ 284.1 │
+   └─────────────────────┴───────┴─────────────────────┴─────────────────────┴───────┴──────┴───────┘
+
