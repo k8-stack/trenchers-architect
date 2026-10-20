@@ -72,7 +72,7 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | Bot decisions triggered by a fake fill | 6 paper sells, 0 live in 5.6 d | `51-…` |
 
 ---
-| Issue 7: ATH lookups, steps 1-4 (daily `high` column + fold; B/A readers; day-pruned C on `candles_1m_day_high`; boot view replay) | st#3609, st#3674 (re-land of #3608), st#3615, st#3613 | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, `ATH_DAILY_HIGH_READ_B`, `ATH_DAILY_HIGH_READ_A`, `ATH_CANDLE_DAY_HIGH`, `ATH_CLEAN_DAY_PRUNED`, `CH_BOOT_VIEW_FINAL_ONLY` | dev 2026-10-20 06:11-06:27Z | prod `a9494336b` 2026-10-20 09:28Z (#3660) | none yet (all off) |
+| Issue 7: ATH lookups, steps 1-4 (daily `high` column + fold; B/A readers; day-pruned C on `candles_1m_day_high`; boot view replay) | st#3609, st#3674 (re-land of #3608), st#3615, st#3613 | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, `ATH_DAILY_HIGH_READ_B`, `ATH_DAILY_HIGH_READ_A`, `ATH_CANDLE_DAY_HIGH`, `ATH_CLEAN_DAY_PRUNED`, `CH_BOOT_VIEW_FINAL_ONLY` | dev 2026-10-20 06:11-06:27Z | prod `a9494336b` 2026-10-20 09:28Z (#3660) | none yet; step-1 flags PR st#3688 (`ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, staging + frankfurt) opened 2026-10-20 |
 
 ## Issue 3 · Phantom and forked-chain trades (TRE-6086)
 
