@@ -1,0 +1,41 @@
+-- run 2026-10-20T11:32:38Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment, 'shape=(\\w+)') s, normalized_query_hash h,
+  multiIf(event_time < '2026-10-20 06:04:18', '1_97913ebbf', event_time < '2026-10-20 09:28:26', '2_ff3b8dc23', '3_a9494336b') img,
+  count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows, round(max(read_rows)/1e6,1) maxM,
+  uniqExact(cityHash64(replaceRegexpAll(query, 'SETTINGS.*',''))) distinct_stmts,
+  uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, countIf(type='ExceptionWhileProcessing') exc,
+  round(dateDiff('second', min(event_time), max(event_time))/3600,2) span_h
+FROM system.query_log
+WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND event_time < '2026-10-20 11:30:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query
+  AND match(log_comment, 'shape=(top_traders|trader_funders|pro_trader|api_kol_day_chunk|api_kol_frontier)')
+GROUP BY s, h, img HAVING GB > 1 OR q > 50 ORDER BY s, h, img
+-- output:
+    ┌─s─────────────────┬────────────────────h─┬─img─────────┬────q─┬────GB─┬──Mrows─┬──maxM─┬─distinct_stmts─┬─mints─┬─exc─┬─span_h─┐
+ 1. │ api_kol_day_chunk │  7046848772306471556 │ 1_97913ebbf │  118 │ 275.4 │  11.12 │  20.8 │              2 │     1 │   0 │  18.33 │
+ 2. │ api_kol_day_chunk │  7046848772306471556 │ 2_ff3b8dc23 │   20 │  23.3 │   5.91 │     7 │              1 │     1 │   0 │   3.17 │
+ 3. │ api_kol_day_chunk │  7046848772306471556 │ 3_a9494336b │   12 │  18.1 │   7.87 │   8.5 │              1 │     1 │   0 │   1.83 │
+ 4. │ api_kol_frontier  │ 18194302034908527207 │ 1_97913ebbf │  111 │     0 │      0 │     0 │              1 │     1 │   0 │  18.33 │
+ 5. │ pro_trader        │   960260463520996355 │ 1_97913ebbf │    3 │   115 │ 558.27 │   565 │              1 │     1 │   0 │  12.07 │
+ 6. │ pro_trader        │   960260463520996355 │ 2_ff3b8dc23 │    1 │    38 │ 552.68 │ 552.7 │              1 │     1 │   0 │      0 │
+ 7. │ pro_trader        │   960260463520996355 │ 3_a9494336b │    1 │  38.1 │ 554.97 │   555 │              1 │     1 │   0 │      0 │
+ 8. │ pro_trader        │  3284519430078045384 │ 1_97913ebbf │    3 │  54.7 │  130.6 │ 131.6 │              3 │     1 │   0 │  12.08 │
+ 9. │ pro_trader        │  3284519430078045384 │ 2_ff3b8dc23 │    1 │  18.4 │ 131.78 │ 131.8 │              1 │     1 │   0 │      0 │
+10. │ pro_trader        │  3284519430078045384 │ 3_a9494336b │    1 │  18.5 │ 132.28 │ 132.3 │              1 │     1 │   0 │      0 │
+11. │ pro_trader        │ 10502447811027880069 │ 1_97913ebbf │ 1824 │     0 │      0 │     0 │              1 │     1 │   0 │  18.57 │
+12. │ pro_trader        │ 10502447811027880069 │ 2_ff3b8dc23 │  223 │     0 │      0 │     0 │              1 │     1 │   0 │   3.39 │
+13. │ pro_trader        │ 10502447811027880069 │ 3_a9494336b │  177 │     0 │      0 │     0 │              1 │     1 │   0 │      2 │
+14. │ top_traders       │   785206348976305120 │ 1_97913ebbf │  376 │ 287.2 │   5.51 │  64.7 │            261 │   261 │  29 │  18.37 │
+15. │ top_traders       │   785206348976305120 │ 2_ff3b8dc23 │   37 │  32.9 │   5.66 │    34 │             23 │    23 │   2 │   3.24 │
+16. │ top_traders       │   785206348976305120 │ 3_a9494336b │   16 │  42.2 │  14.84 │  34.2 │              8 │     8 │   4 │   1.62 │
+17. │ top_traders       │  7349080721193454093 │ 1_97913ebbf │   11 │  15.3 │  23.73 │  54.4 │             10 │    10 │   1 │  14.16 │
+18. │ top_traders       │  7349080721193454093 │ 2_ff3b8dc23 │    1 │   1.1 │  20.62 │  20.6 │              1 │     1 │   0 │      0 │
+19. │ top_traders       │  7349080721193454093 │ 3_a9494336b │    1 │   1.4 │  21.73 │  21.7 │              1 │     1 │   0 │      0 │
+20. │ top_traders       │  8995764481255592563 │ 1_97913ebbf │  998 │ 269.2 │   1.34 │  31.7 │            239 │   239 │   3 │  18.37 │
+21. │ top_traders       │  8995764481255592563 │ 2_ff3b8dc23 │  118 │  59.5 │   2.27 │  32.5 │             22 │    22 │   0 │   3.27 │
+22. │ top_traders       │  8995764481255592563 │ 3_a9494336b │  109 │  92.3 │   3.64 │    33 │              7 │     7 │   0 │   1.46 │
+23. │ trader_funders    │ 11767490714079191069 │ 1_97913ebbf │ 3277 │   581 │   2.36 │   3.5 │           3034 │     1 │  14 │  18.37 │
+24. │ trader_funders    │ 11767490714079191069 │ 2_ff3b8dc23 │  274 │  51.9 │   2.46 │   2.7 │            266 │     1 │   2 │      3 │
+25. │ trader_funders    │ 11767490714079191069 │ 3_a9494336b │  368 │  64.1 │   2.36 │   2.6 │            277 │     1 │   0 │   1.46 │
+    └───────────────────┴──────────────────────┴─────────────┴──────┴───────┴────────┴───────┴────────────────┴───────┴─────┴────────┘
+

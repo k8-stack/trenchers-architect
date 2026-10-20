@@ -1,0 +1,34 @@
+-- run 2026-10-20T11:35:04Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, query_kind, extract(log_comment, 'shape=(\\w+)') s, count() q, sum(written_rows) wrows, any(substring(replaceRegexpAll(query,'\\s+',' '),1,160)) sample
+FROM system.query_log WHERE event_date >= '2026-10-13' AND type='QueryFinish' AND is_initial_query
+ AND (match(query, '(?i)^\\s*(DELETE\\s+FROM|ALTER\\s+TABLE)\\s+pulse\\.trades\\b') OR (query_kind='Insert' AND match(query,'(?i)INSERT INTO pulse\\.trades\\b') AND match(query,'(?i)SELECT')))
+GROUP BY d, query_kind, s ORDER BY d, s
+-- output:
+Code: 62. DB::Exception: Syntax error: failed at position 182 ('FROM') (line 2, col 1): FROM system.query_log WHERE event_date >= '2026-10-13' AND type='QueryFinish' AND is_initial_query
+ AND (match(query, '(?i)^\\s*(DELETE\\s+FROM|ALTER\\s+TABLE)\. Expected end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+-- run 2026-10-20T11:35:06Z prod clickhouse-0 --readonly 1
+SELECT command, create_time, is_done FROM system.mutations WHERE database='pulse' AND table='trades' AND create_time > now() - INTERVAL 30 DAY ORDER BY create_time DESC LIMIT 20
+-- output:
+
+-- run 2026-10-20T11:35:15Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, query_kind, extract(log_comment, 'shape=(\\w+)') s, count() q, sum(written_rows) wrows, any(substring(replaceRegexpAll(query,'\\s+',' '),1,160)) sql_sample
+FROM system.query_log WHERE event_date >= '2026-10-13' AND type='QueryFinish' AND is_initial_query
+ AND (match(query, '(?i)^\\s*(DELETE\\s+FROM|ALTER\\s+TABLE)\\s+pulse\\.trades\\b') OR (query_kind='Insert' AND match(query,'(?i)INSERT INTO pulse\\.trades\\b') AND match(query,'(?i)SELECT')))
+GROUP BY d, query_kind, s ORDER BY d, s
+-- output:
+   ┌──────────d─┬─query_kind─┬─s───────────┬───q─┬─wrows─┬─sql_sample──────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 2026-10-14 │ Alter      │ schema_boot │  22 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+2. │ 2026-10-15 │ Alter      │ schema_boot │  44 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+3. │ 2026-10-16 │ Alter      │ schema_boot │ 132 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+4. │ 2026-10-17 │ Alter      │ schema_boot │  22 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+5. │ 2026-10-18 │ Alter      │ schema_boot │  44 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+6. │ 2026-10-19 │ Alter      │ schema_boot │  22 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+7. │ 2026-10-20 │ Alter      │ schema_boot │  44 │     0 │ ALTER TABLE pulse.trades ADD COLUMN IF NOT EXISTS token_decimals UInt8 DEFAULT 0 AFTER token_amount_raw │
+   └────────────┴────────────┴─────────────┴─────┴───────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T11:35:28Z prod clickhouse-0 --readonly 1
+SELECT command, create_time, is_done FROM system.mutations WHERE database='pulse' AND table='trades' AND create_time > now() - INTERVAL 30 DAY ORDER BY create_time DESC LIMIT 20
+-- output:
+

@@ -1,0 +1,14 @@
+-- run 2026-10-20T11:39:43Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, 'shape=(\\w+)') s, extract(log_comment,'lane=(\\w+)') lane, toString(any(initial_address)) addr, count() inserts, sum(written_rows) wrows
+FROM system.query_log WHERE event_date >= '2026-10-14' AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.wallet_links') GROUP BY d, s, lane ORDER BY d, wrows DESC
+-- output:
+   ┌──────────d─┬─s──────────────┬─lane───┬─addr────────────────┬─inserts─┬─wrows─┐
+1. │ 2026-10-14 │ persist_insert │ writer │ ::ffff:10.224.0.104 │    5961 │ 72968 │
+2. │ 2026-10-15 │ persist_insert │ writer │ ::ffff:10.224.0.124 │    5764 │ 71354 │
+3. │ 2026-10-16 │ persist_insert │ writer │ ::ffff:10.224.0.104 │    5796 │ 70789 │
+4. │ 2026-10-17 │ persist_insert │ writer │ ::ffff:10.224.0.115 │    5080 │ 51407 │
+5. │ 2026-10-18 │ persist_insert │ writer │ ::ffff:10.224.0.106 │    5076 │ 44719 │
+6. │ 2026-10-19 │ persist_insert │ writer │ ::ffff:10.224.0.112 │    5715 │ 66295 │
+7. │ 2026-10-20 │ persist_insert │ writer │ ::ffff:10.224.0.100 │    2391 │ 23242 │
+   └────────────┴────────────────┴────────┴─────────────────────┴─────────┴───────┘
+

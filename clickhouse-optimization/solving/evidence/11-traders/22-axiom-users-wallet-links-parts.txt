@@ -1,0 +1,31 @@
+-- run 2026-10-20T11:46:37Z prod clickhouse-0 --readonly 1
+SELECT table, name, type, default_kind, default_expression FROM system.columns WHERE database='pulse' AND table IN ('axiom_users','wallet_links') ORDER BY table, position
+-- output:
+    ┌─table────────┬─name────────────┬─type──────────────────────┬─default_kind─┬─default_expression─┐
+ 1. │ axiom_users  │ wallet          │ String                    │              │                    │
+ 2. │ axiom_users  │ source          │ LowCardinality(String)    │              │                    │
+ 3. │ axiom_users  │ first_seen      │ DateTime                  │ DEFAULT      │ now()              │
+ 4. │ wallet_links │ wallet          │ String                    │              │                    │
+ 5. │ wallet_links │ funder          │ String                    │              │                    │
+ 6. │ wallet_links │ source          │ LowCardinality(String)    │              │                    │
+ 7. │ wallet_links │ first_seen      │ DateTime64(3, 'UTC')      │              │                    │
+ 8. │ wallet_links │ venue           │ LowCardinality(String)    │ DEFAULT      │ 'pump.fun'         │
+ 9. │ wallet_links │ funded_lamports │ Nullable(UInt64)          │              │                    │
+10. │ wallet_links │ funded_at       │ Nullable(DateTime('UTC')) │              │                    │
+    └──────────────┴─────────────────┴───────────────────────────┴──────────────┴────────────────────┘
+
+-- run 2026-10-20T11:46:39Z prod clickhouse-0 --readonly 1
+SELECT table, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size, max(rows) biggest_part FROM system.parts WHERE database='pulse' AND table IN ('axiom_users','wallet_links') AND active GROUP BY table
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(rows) AS rows is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT table, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size, max(rows) biggest_part FROM system.parts WHERE database='pulse' AND table IN ('axiom_users','wallet_links') AND active GROUP BY table)
+command terminated with exit code 184
+-- run 2026-10-20T11:46:46Z prod clickhouse-0 --readonly 1
+SELECT table, count() parts, sum(rows) total_rows, formatReadableSize(sum(bytes_on_disk)) size, max(rows) biggest_part FROM system.parts WHERE database='pulse' AND table IN ('axiom_users','wallet_links') AND active GROUP BY table
+-- output:
+   ┌─table────────┬─parts─┬─total_rows─┬─size───────┬─biggest_part─┐
+1. │ wallet_links │    11 │    4575752 │ 378.47 MiB │      1978099 │
+2. │ axiom_users  │     8 │     504078 │ 23.03 MiB  │       327545 │
+   └──────────────┴───────┴────────────┴────────────┴──────────────┘
+

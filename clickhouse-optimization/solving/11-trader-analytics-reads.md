@@ -1,7 +1,7 @@
 # Issue 11 · Trader analytics reads: re-aggregating what was already aggregated
 **Linear:** [TRE-7416](https://linear.app/trenchersai/issue/TRE-7416) (related: TRE-7174 issue 9, TRE-6086 issue 3)
 
-**Status:** RESEARCH DONE 2026-10-20 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** PHASE 0 DONE 2026-10-20 ~11:30Z (read-only); U1, U2, U4 settled, U3 answered by code (no change). Exact phase designs in §13. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **Read §13 first; it supersedes §2.2's T-labels and §5-§7 where they differ.**
 **Owner:** Anand · **Opened:** 2026-10-20
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/11-traders/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -54,9 +54,11 @@ Calls on 10-19: `top_traders` 1,711, `trader_funders` 3,692, `api_kol_day_chunk`
 
 | | Shape | Calls (2 d) | GB | Rows/call | Tokens / wallets | What |
 |---|---|---:|---:|---:|---:|---|
-| T1 | `top_traders` | 183 (173 on 10-18, 10 on 10-19) | 1,443 | 71.6 M | 16 tokens | lifetime aggregation, biggest tokens |
-| T2 | `top_traders` | 2,203 | 737 | 1.7 M | 523 tokens | lifetime / 7-day aggregation |
-| T3 | `top_traders` | 858 | 665 | 5.2 M | 558 tokens | same, another form |
+| T1 | `top_traders` | 183 (173 on 10-18, 10 on 10-19) | 1,443 | 71.6 M | 16 tokens | lifetime refresh with NO floor (no create or rollup floor resolved) |
+| T2 | `top_traders` | 2,203 | 737 | 1.7 M | 523 tokens | lifetime refresh, floored (`slot >= … AND block_time >= …`) |
+| T3 | `top_traders` | 858 | 665 | 5.2 M | 558 tokens | 7-day serve on a cache miss |
+
+(Corrected 2026-10-20 from the statement text, `evidence/11-traders/07-top-traders-hash-forms.txt`: T1 + T2 are both the background full refresh; T3 is the bounded serve.)
 | F1 | `trader_funders` | 6,979 | 1,177 | 2.3 M | ~100 wallets/call | `wallet_links WHERE wallet IN (...)`, latest row per wallet |
 | K1 | `api_kol_day_chunk` | 301 | 565 | 9.5 M | 109 KOL wallets | today's trades of the KOL wallets |
 | P1 | `pro_trader` | 10 | 381 | 555 M | | `DISTINCT trader` over 28 days of trades with a router fee |
@@ -172,6 +174,9 @@ Calls on 10-19: `top_traders` 1,711, `trader_funders` 3,692, `api_kol_day_chunk`
 - **Q2.** Funders are read on every `/top-traders` request, with no cache.
 - **Q3.** The Top Traders full refresh re-aggregates a token's whole lifetime each time. It is not counted by any metric.
 - **Q4.** The P2 classifier scans 127 M rows every 6 h for a hidden comparison.
+- **Q5.** (found 2026-10-20) A sealed KOL day never sees a trade stored after its seal (day end + 1 h): the code says so itself (`kol_leaderboard.rs:384-392`, "Residual"). MEASURED size: ~23 trade rows a day market-wide are stored more than 1 h late (§13.3); the KOL share is UNKNOWN and probably ~0. Fixed by §13.5's dirty-day marker.
+- **Q6.** (found 2026-10-20) 375 of the 429 seven-day serves in 24 h were followed within 2 min by a lifetime read of the same size (179 GB/day read twice): for a token younger than the window, the serve and the refresh read the same rows (§13.2).
+- **Q7.** (found 2026-10-20) `wallet_links` is 4.6 M rows in 11 parts; ~100 scattered wallets touch ~1 granule per part each, so one 100-wallet funder read reads half the table (2.3 M rows).
 
 ---
 
@@ -179,10 +184,10 @@ Calls on 10-19: `top_traders` 1,711, `trader_funders` 3,692, `api_kol_day_chunk`
 
 | # | Unknown | Settled by |
 |---|---|---|
-| U1 | How often a stored trade is removed or changed after it was first counted (retraction, side-pool reclassification) | Issue 3's retraction counters (`live_retract_*`) and the phantom audit; per day, for the KOL wallets and the watched mints |
-| U2 | How often T1's lifetime refresh really runs per watched big token. The code map says the cycle is ~20 s; measured T1 calls were 173 on 10-18 but 10 on 10-19 | A full-refresh counter, or `query_log` T1 calls per mint per hour on `a9494336b` |
-| U3 | Whether TRE-7252 (10-20) changed the Top Traders costs | Phase 0 after-numbers |
-| U4 | What the ~2,000 small `pro_trader` statements a day are (probably `axiom_users` reads and inserts) | `query_log` per hash for the shape |
+| U1 | How often a stored trade is removed or changed after it was first counted (retraction, side-pool reclassification) | **SETTLED 2026-10-20 (§13.3): 0 in 7 days.** No delete or mutation on `pulse.trades`; 0 stored phantom rows; 0 duplicated or changed keys in samples. Late rows (additions) ~5-24 k a day |
+| U2 | How often T1's lifetime refresh really runs per watched big token. The code map says the cycle is ~20 s; measured T1 calls were 173 on 10-18 but 10 on 10-19 | **SETTLED 2026-10-20 (§13.1): one per cache expiry while someone views the token**, p50 2 / p90 9 / max 60 per mint-hour (24 h); max 90 per mint-hour on 10-18. The count follows viewing, not a timer |
+| U3 | Whether TRE-7252 (10-20) changed the Top Traders costs | **ANSWERED by code (§13.1): no.** TRE-7252 changed no SQL, TTL or refresh trigger. Live on `a9494336b` only since 09:28Z; re-check a full day on 10-21 |
+| U4 | What the ~2,000 small `pro_trader` statements a day are (probably `axiom_users` reads and inserts) | **SETTLED 2026-10-20 (§13.4):** 2,249 `INSERT INTO pulse.axiom_users` a day (writer flush, ~3.7 rows each, 0.4 MB total). Not a cost |
 
 ---
 
@@ -213,3 +218,150 @@ None, if phases 1 and 3 keep today's freshness via increments. The only product 
 - 2026-10-20: research (read-only).
   - Per-statement costs and identical repeats measured; the KOL today chunk was found re-scanned 144 times a day.
   - The code map was written by a sub-agent (top traders, funders, KOL, pro trader). Its claims on the KOL cadence and the funders' missing cache match the measurements. Its claim of a ~20 s lifetime refresh does not match the measured T1 call counts and is left as U2.
+- 2026-10-20 ~11:30Z: phase 0 (read-only) on `a9494336b`. Re-measured the last 24 h split by image; settled U1, U2, U4; T-labels corrected; probed the increment reads (~84-100 k rows each); exact phase designs written (§13). Q5-Q7 found. Nothing built.
+
+---
+
+## 13. Phase 0 re-measure, settled unknowns and exact phase designs (2026-10-20 ~11:30Z, read-only)
+
+Images (MEASURED, `kubectl get rs`): st-indexerd and st-api ran `97913ebbf` from 10-19 10:15Z, `ff3b8dc23` from 10-20 06:04Z, `a9494336b` from 10-20 09:28Z. **So "the last full 24 h on the current image" does not exist yet: `a9494336b` had ~2 h.** The 24 h below (10-19 11:30Z → 10-20 11:30Z) is split by image. TRE-7252 (`95f09043b`, `fcb24aefd`, `0511eae44`) is in `a9494336b` only (`git merge-base --is-ancestor`).
+
+### 13.1 Phase 0: the four shapes, last 24 h (MEASURED, `06-phase0-24h-by-image.txt`, `09-hourly-36h.txt`)
+
+| Statement | Calls | GB | Rows/call | Distinct statements | Notes |
+|---|---:|---:|---:|---:|---|
+| T2 lifetime refresh, floored | 1,225 | 421 | 1.3-3.6 M | 268 | one per cache expiry while viewed |
+| T1 lifetime refresh, no floor | 13 | 18 | 21-24 M | 12 | 172 calls / 1.43 TB on 10-18 |
+| T3 7-day serve (cache miss) | 429 | 362 | 5.5-14.8 M | 292 | 375 of them duplicated by a same-size T2 (§13.2) |
+| F1 funders | 3,919 | 697 | 2.4 M | 3,577 | 94.5 % of wallet lookups are repeats (`17-…`) |
+| K1 KOL day chunk | 150 | 317 | 5.9-11.1 M | 4 | today's chunk re-read every 10 min |
+| P1 router hydrate (28 d trades) | 5 | 191 | 555 M | 1 | boot + 6 h; 3 deploys in the window |
+| P2 profitable classifier (shadow) | 5 | 92 | 131 M | 3 | |
+| P axiom_users insert (U4) | 2,224 | ~0 | 4 | 1 | |
+| **Total** | | **~2,100 GB** | | | 10-19: 1.93 TB, 10-18: 3.23 TB |
+
+**What TRE-7252 moved: nothing in cost, by code.** The diff `ff3b8dc23..a9494336b` of `traders.rs` adds a stale fallback (`fetch_trader_aggregates_served`, l.1572), wire labels and the ranking; it changes no SQL, no TTL and no refresh trigger (MEASURED, `git diff`). The ~2 h on `a9494336b` start with the 09:28Z restart: the 09:00 hour read 119 GB of full refreshes from a cold cache (normal hours 0-35 GB), and P1 + P2 ran once each at boot. 10:00Z, the first warm hour, read 11 GB of full refreshes, inside the 10-19 range (INFERRED: no change). Re-check one full day on 10-21.
+
+**U2 settled (`08-u2-full-refresh-per-mint-hour.txt`).** A watched token gets one lifetime refresh per 20 s cache expiry, but only when a request arrives after the expiry (`agg_cache_get_stale_full` l.750 → `maybe_spawn_full_refresh` l.804 → `spawn_full_refresh` l.1148). So the count follows viewing:
+
+| Window | Refreshes | Mint-hours | Per mint-hour p50 / p90 / max |
+|---|---:|---:|---|
+| 24 h to 10-20 11:30Z (T1 + T2) | 1,238 | 321 | 2 / 9 / 60 |
+| 10-18, T1 only | 172 | 8 | max 90 (one every 40 s) |
+
+The 10-18 spike (1.43 TB) was 8 mint-hours of tokens with no floor being viewed continuously. One full pass per mint-hour would have read ~0.07 TB that day (ESTIMATE).
+
+### 13.2 The 7-day serve duplicates the refresh (MEASURED, `19-…`, `20-…`)
+
+- 375 of 429 seven-day serves were followed within 2 min by a lifetime read of at most 1.2× the rows: the token is younger than 7 days, so both read the same rows. 179 GB/day read twice.
+- 123 serves (156 GB) came within 1 h of a previous read of the same token: a kept state could have answered them.
+- Only 38 serves (120 GB) are a first open of an older token with no read in the last hour.
+
+### 13.3 U1 settled: stored trades are not removed or changed after counting (MEASURED, `10-…`, `12-…`, `13-…`, `14-…`)
+
+| Check | 24 h | 7 d |
+|---|---:|---:|
+| `DELETE` / `ALTER` / mutation on `pulse.trades` (query_log, `system.mutations` 30 d) | 0 | 0 |
+| Stored rows in skipped slots (`phantom_skipped_slot_rows_total`; the audit ran 258 windows, 161 skipped slots) | 0 | 0 |
+| Rows deleted by phantom repair (`phantom_repair_rows_deleted_total`) | 0 | 0 |
+| Gate-dropped abandoned rows (`confirmed_gate_rows_total{outcome="dropped_abandoned"}`), never stored | 9,947 | |
+| Live retraction (`live_retract_fills_total`), RAM only | 5,005 fills, 21 slots | 27,475 |
+| Duplicate or changed keys, slot sample 10-19 12:00 (489,703 keys) and latest 36 min (202,404 keys), and two hot mints | 0 | |
+| Rows stored > 30 s after block time (freshness histogram: gap heal 5,414, catch-up 14, live ~3,870) | ~9,300 | ~210,000 |
+| Rows stored > 1 h late | ~23 | |
+
+So the only way a counted total goes wrong is a **late addition**, and every late row carries a fresh `ingest_time` (column `ingest_time DateTime64(3) MATERIALIZED now64(3)`, `11-trades-columns.txt`). The writer drops a second copy of a key before insert ("duplicate trade replacement keys in a batch", `persistence/clickhouse.rs` ~l.21228), which is why no duplicates exist. Issue 3's live retraction never touches a ClickHouse-built total: the gate keeps the fill out of `pulse.trades`. `/top-traders` serves the ClickHouse aggregate only, with no RAM overlay (`http_server.rs:7342`; `ram_top_traders` serves `/snapshot` and `/open` only). For the KOL wallets and the watched mints this is the same answer: 0 removals; additions only.
+
+Every trade insert in 3 days came from st-indexerd's `trades_insert` writer lane (MEASURED, `13-…`); the other INSERTs touching `pulse.trades` only read it. Trade inserts take p99 1.06 s, max 6.4 s (24 h).
+
+### 13.4 U4 settled (MEASURED, `15-u4-pro-trader-small.txt`, `18-prom-pro-trader.txt`)
+
+- The ~2,000 small statements are `INSERT INTO pulse.axiom_users(wallet, source)` from the router lane's flush (2,249 a day, 8,254 rows, 0.4 MB). Plus ~10 `axiom_users` reads a day (~130 MB each).
+- P1 is not idle: its 28-day window read admitted 36 wallets in 7 days (2 in 24 h) that the live feed never saw. The live feed `note_axiom_trader` is called only on the live path (`bin/st-indexerd.rs:478`), so router trades written by gap heal or catch-up reach the set only through P1.
+- Nothing outside the indexer reads `st_indexer_pro_compare_*` (repo grep: only `daemon_metrics.rs`, `pro_trader_reconciler.rs`, `docs/architecture/st-indexerd.md`). The router rule shipped 09-23 (`9a01a6106`); the profitable lane is "kept for one release" (l.1038).
+
+### 13.5 The exact changes (PROPOSED, nothing built)
+
+**One frontier for every increment: `ingest_time`, pruned by `slot`.**
+
+- An increment reads rows with `ingest_time > F_prev AND ingest_time <= F_new`, where `F_new = now64(3) - 30 s` on the ClickHouse clock. Consecutive windows are disjoint, so each stored row is counted exactly once. 30 s is 4.7× the longest trade insert measured (6.4 s).
+- A full pass reads `ingest_time <= F` and sets the frontier to that same `F`, so the first increment after it starts exactly where it ended.
+- For pruning only, the increment also has `slot > S_prev - 600`, where `S_prev` is the newest slot counted. `slot` leads the sort key, so the read touches only the newest granules. **Measured cost of one increment:** a hot token 84,451 rows / 13.7 MB / 75 ms; the 109 KOL wallets 99,996 rows / 24 MB / 55 ms (`21-increment-cost-probe.txt`). Today's reads cost 0.35 GB (refresh) and ~2.1 GB (KOL) per call.
+- **Late rows** (slot older than `S_prev - 600`, i.e. gap heal and catch-up) are caught by a hook, not by the slot range. In the trade writer's post-commit loop (`persistence/clickhouse.rs` ~l.21246, which already iterates the committed rows with their `r.lane`), every row whose lane is not Live/PoolPoll calls one function, `trade_late_commit::note(&rows)`. It fans out to the three consumers below. This is in-process, after the commit, so the row is visible when the consumer re-reads.
+- **Duplicate guard.** Each increment also counts keys in its window that already have an older copy (`ingest_time <= F_prev`, same slots). Measured 0; if it ever happens (for example an issue 10 log replay of an already-committed batch), the consumer does a full pass instead of adding.
+- **Retraction.** The only path that removes stored trades is `consistency_jobs/phantom_repair.rs::repair_window` (l.1589, `ST_PHANTOM_REPAIR` default on, 0 deletes in 7 d). After its delete it calls the same fan-out with the deleted rows' (mint, trader, day). Issue 3's hourly correction (I3-T01, not built) must call it too (recorded in §13.7).
+- **Backstop.** A periodic full pass that also compares itself with the carried total and counts the outcome (`…_carry_check_total{result=equal|differ}`). A `differ` is a bug signal, and the full pass's answer replaces the carried one.
+
+**Phase 1: KOL today chunk (st-api, `providers/kol_leaderboard.rs`).**
+- `DayChunk` (~l.355) gains `frontier_ingest_ms`, `frontier_slot`, `full_at`. The rows stay the same four integer sums per (trader, mint), so adding is exact.
+- `fetch_ingest_frontier` (l.661): the `system.parts` probe also returns `now64(3)`.
+- `sweep` (l.742), for today and for yesterday while unsealed: if the cached chunk has a frontier, the same fingerprint, a full pass less than 1 h old and no dirty marker, it runs `build_day_chunk_increment_sql` and adds the rows. That is `build_day_chunk_sql` (l.314) plus the ingest and slot bounds and the duplicate count. Otherwise it runs the full chunk, now with `ingest_time <= F`.
+- Seal (`may_seal`, l.396) always runs one final full pass, as today.
+- Full-pass interval: 1 h for today. The sweep stays at 10 min (freshness unchanged).
+- Late rows and retractions: the indexer fan-out sets Redis `kols:pnl:v2:dirty:{YYYYMMDD}` when a row's trader is in the KOL roster. The indexer already holds the roster: `holder_ledger.rs:3213`, refreshed every 300 s. The sweep `GETDEL`s the marker before deciding and does a full pass of that day, **including a sealed day**. This also closes Q5.
+- Exact because: sums only, and a disjoint ingest window. A late or retracted row forces a full pass of its day within one sweep, and the hourly full pass catches anything not hooked.
+
+**Phase 2: funders cache (st-indexerd, `terminal/traders.rs`).**
+- New per-wallet cache `funder_cache: DashMap<wallet, Option<FunderRow>>`. A negative entry (no row, or `funder = ''`) is cached too. Same answer shape as `build_funders_sql` (l.1764): the latest row per wallet.
+- `fetch_funders` (l.1819) serves hits and reads only the missing wallets with the same SQL, then fills the cache.
+- Invalidation, both in-process because the only writer of `wallet_links` is this process (MEASURED, `16-…`: every insert in 7 d is `persist_insert`, one address):
+  1. evict in `insider_graph.rs::maybe_persist_link` (l.1096) when the row is handed to the writer;
+  2. evict again after the writer commits the `wallet_links` batch (`persistence/clickhouse.rs` ~l.24422). A read that slipped in between and cached the old row is then corrected.
+  - A dropped write evicts too, so the cache always equals the table.
+- Restart: the cache starts empty (the boot warm-load holds funders only, not the funding columns).
+- Exact because: an entry exists only between two writes of that wallet, and every write evicts it after the commit. No TTL is needed for correctness. A size cap (e.g. 200 k wallets, LRU) bounds memory: 19,545 distinct wallets/day, a few MB.
+
+**Phase 3: Top Traders carried forward (st-indexerd, `terminal/traders.rs`).**
+- `CachedAgg` (l.698) gains a `Carry`: per trader integer sums of `buy/sell lamports` and of `buy/sell token_amount_raw` per effective decimals (the expression is row-local, `terminal/mod.rs:29`), buy/sell counts, min and max block time, plus `frontier_ingest_ms`, `frontier_slot`, `full_at`, `dirty`. `TraderAgg` rows are derived from it. Integer sums make the carried total and the full pass bit-equal, so the check in the backstop is exact. Today's float sums depend on summation order.
+- `run_full_refresh` (l.1230) returns the state with `ingest_time <= F`. The existing floor logic stays as it is (no new bound).
+- New `run_increment` reads the window (≤ 100 k rows measured) and merges: add the sums and counts, min/max the times. `spawn_full_refresh` (l.1148) chooses an increment when there is a carry, `full_at` is under 1 h old and `dirty` is unset; otherwise a full pass. **The trigger and the 20 s TTL do not change**, so freshness is unchanged.
+- A miss with a carry under 1 h old does a synchronous increment instead of the 7-day serve (`fetch_trader_aggregates_scoped_with` ~l.1505). A cold token whose floor is within 7 days runs the floored lifetime read once as the serve, instead of 7-day then lifetime (Q6). Only a cold old token keeps the 7-day serve.
+- Retention: a carry is kept up to 1 h after its last view, under the existing 512-mint cap.
+- Late rows and retractions: the fan-out sets `dirty` on that mint's entry; the next serve does a full pass.
+- Backstop: a full pass at most once an hour per viewed token, with the carry check.
+- Also adds the missing counter: `trader_agg_refresh_total{kind=full|increment|dirty_full, outcome}` (closes the Q3 blind spot).
+- Exact because: lifetime = full pass at `F` + disjoint ingest windows after it. Late rows force a full pass; the duplicate guard forces a full pass; any miss is caught within 1 h and counted.
+
+**Phase 4: pro-trader (st-indexerd, `pro_trader_reconciler.rs`).**
+- P2: spawn `spawn_profitable_lane` (l.970, called l.916) only when the active rule is `Profitable` (`PRO_TRADER_ROUTER=0`). Under the default, nothing shown changes; `st_indexer_pro_compare_*` stops (nothing reads it).
+- P1: the fan-out calls `note_axiom_trader` for late rows with `router_fee_gross_lamports > 0`. Late router trades then enter the set within seconds instead of ≤ 6 h. The 28-day window read becomes the backstop: daily instead of every 6 h (`ROUTER_REHYDRATE` l.1187).
+- Boot: the durable read as today, plus a window read from `max(axiom_users.first_seen) - 1 day`, not 28 days. That covers notes lost between the last flush and the crash. The table's `first_seen DEFAULT now()` marks the last flush.
+- Exact because: every path that stores a router trade now notes it (live path at l.478, late path via the hook); membership never expires; the daily full window still re-admits anything missed.
+
+### 13.6 Expected effect (ESTIMATE on the measured 24 h; increments from the probes)
+
+| Phase | Now (24 h) | After | Saved/day | How |
+|---|---:|---:|---:|---|
+| 2 Funders | 0.70 TB | ~0.04-0.07 | ~0.65 | 5.5 % of lookups miss; plus restarts |
+| 3 Top Traders | 0.80 | ~0.28 | ~0.52 | full ≤ 1/mint-hour 0.13; old cold 7-day serves 0.12; ~1,400 increments ~0.03 |
+| 1 KOL | 0.32 | ~0.06 | ~0.26 | 24 hourly passes + seal ~0.05; 120 increments ~3 GB |
+| 4 Pro trader | 0.28 | ~0.04 | ~0.24 | one 28-day pass/day 0.04; P2 0 |
+| **Total** | **2.10** | **~0.42-0.45** | **~1.65** | |
+
+A 10-18-like day (watched tokens with no floor): T1 drops from 1.43 TB to ~0.07 TB (§13.1).
+
+### 13.7 Open risks, and what settles each
+
+| # | Risk or unknown | Settled by |
+|---|---|---|
+| K1 | Memory in st-indexerd (carries kept 1 h, funders cache) | carry and cache byte gauges in the PR; `container_memory_working_set_bytes` for 24 h after deploy |
+| K2 | A restart loses all in-process state: a cold burst after each deploy (119 GB in the 09:28Z hour) | unchanged from today; the hour-after-deploy GB in `09-hourly-36h` form; persisting carries is a later option |
+| K3 | An issue 10 log replay re-inserts a committed batch with a new `ingest_time` | the duplicate guard forces a full pass; after-number: guard count (0 expected) and `carry_check{differ}` = 0 |
+| K4 | A writer outside the hooked lanes (manual INSERT, a new job) | none in 3 days (MEASURED); the hourly pass catches it within 1 h and counts `differ` |
+| K5 | Issue 3's hourly correction (I3-T01, not built) would delete rows without calling the fan-out | note in that issue's build; until then `phantom_repair` is the only delete path and is hooked |
+| K6 | The KOL roster in the indexer lags st-api's by up to 300 s, so a dirty marker for a just-added wallet is missed | the registry fingerprint already forces a full pass of every day when the roster changes |
+| K7 | Q6 single-read path: a token with a wrong floor | same floor function and fallbacks as today's refresh; after-number: `full_same_size` duplicates → 0 |
+
+### 13.8 Recommendation and cost of delay
+
+**Do phase 2 (funders) first.**
+- It is the biggest single saving, ~0.65 TB/day: one-third of the issue.
+- It is the smallest change: one module, one writer, two eviction points, no frontier.
+- Its correctness argument needs no backstop.
+
+Then:
+1. Phase 3 (~0.52 TB/day; it also caps 10-18-type days), with the shared late-row fan-out.
+2. Phase 1 (~0.26).
+3. Phase 4 (~0.24). Its P2 half is a few lines and can ride with phase 2 if Anand prefers.
+
+Each day without any phase costs ~1.65 TB of reads. Without phase 2 alone it is ~0.65 TB.

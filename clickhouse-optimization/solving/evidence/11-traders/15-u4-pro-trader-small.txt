@@ -1,0 +1,69 @@
+-- run 2026-10-20T11:38:11Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, query_kind, count() q, sum(read_rows) rrows, sum(written_rows) wrows, round(sum(read_bytes)/1e6,1) MB, round(avg(query_duration_ms)) ms, any(tables) tbls, any(substring(replaceRegexpAll(query,'\\s+',' '),1,300)) sql_sample, any(log_comment) lc
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND match(log_comment,'shape=pro_trader') GROUP BY h, query_kind ORDER BY q DESC FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:          10502447811027880069
+query_kind: Insert
+q:          2249
+rrows:      8254
+wrows:      8254
+MB:         0.4
+ms:         1
+tbls:       ['pulse.axiom_users']
+sql_sample: INSERT INTO pulse.axiom_users(`wallet`,`source`) FORMAT RowBinary 
+lc:         shape=pro_trader lane=writer
+
+Row 2:
+──────
+h:          11672774158873742515
+query_kind: Select
+q:          5
+rrows:      2480278
+wrows:      0
+MB:         133.8
+ms:         40
+tbls:       ['pulse.axiom_users']
+sql_sample: SELECT DISTINCT wallet AS trader FROM pulse.axiom_users WHERE wallet != '' AND source = 'tip' LIMIT 2000000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache
+lc:         shape=pro_trader lane=background
+
+Row 3:
+──────
+h:          3284519430078045384
+query_kind: Select
+q:          5
+rrows:      644991637
+wrows:      0
+MB:         90128.3
+ms:         152925
+tbls:       ['pulse.trader_pnl_daily']
+sql_sample: SELECT trader FROM ( SELECT trader, sum(realized_lamports) AS pnl_lamports, countIf(closed > 0 AND realized_lamports > 0) AS wins, countIf(closed > 0) AS closed_positions FROM ( SELECT mint, trader, sum(sell_lamports) - (sum(buy_lamports) / nullIf(sum(buy_tokens_raw), 0)) * least(sum(sell_tokens_raw
+lc:         shape=pro_trader lane=background
+
+Row 4:
+──────
+h:          960260463520996355
+query_kind: Select
+q:          5
+rrows:      2776133214
+wrows:      0
+MB:         190665.7
+ms:         108276
+tbls:       ['pulse.trades']
+sql_sample: SELECT DISTINCT trader FROM pulse.trades WHERE ohlc_side_pool = 0 AND block_time >= toDateTime(toDate(now('UTC'), 'UTC') - 28, 'UTC') AND router_fee_gross_lamports > 0 AND trader != '' LIMIT 2000000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_
+lc:         shape=pro_trader lane=background
+
+Row 5:
+──────
+h:          9515990341502294328
+query_kind: Select
+q:          5
+rrows:      2480260
+wrows:      0
+MB:         131.3
+ms:         272
+tbls:       ['pulse.axiom_users']
+sql_sample: SELECT DISTINCT wallet AS trader FROM pulse.axiom_users WHERE wallet != '' LIMIT 2000000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwis
+lc:         shape=pro_trader lane=background
+

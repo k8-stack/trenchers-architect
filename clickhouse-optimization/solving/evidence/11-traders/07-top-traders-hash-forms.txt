@@ -1,0 +1,10 @@
+-- run 2026-10-20T11:32:49Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() q, any(replaceRegexpAll(extract(replaceRegexpAll(query,'\\s+',' '), 'WHERE mint = (.*?) LIMIT 1 BY'), '\'[1-9A-HJ-NP-Za-km-z]{32,44}\'', '<mint>')) where_clause
+FROM system.query_log WHERE event_date='2026-10-20' AND type='QueryFinish' AND is_initial_query AND match(log_comment,'shape=top_traders') GROUP BY h
+-- output:
+   ┌───────────────────h─┬───q─┬─where_clause──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 7349080721193454093 │   3 │ <mint> AND ohlc_side_pool = 0 AND trader != ''                                                                            │
+2. │  785206348976305120 │  68 │ <mint> AND ohlc_side_pool = 0 AND trader != '' AND block_time >= now() - INTERVAL 7 DAY                                   │
+3. │ 8995764481255592563 │ 329 │ <mint> AND ohlc_side_pool = 0 AND trader != '' AND slot >= 458978303 AND block_time >= toDateTime64(1792368000, 3, 'UTC') │
+   └─────────────────────┴─────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

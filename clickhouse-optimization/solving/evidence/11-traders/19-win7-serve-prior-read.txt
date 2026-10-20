@@ -1,0 +1,18 @@
+-- run 2026-10-20T11:43:25Z prod clickhouse-0 --readonly 1
+SELECT multiIf(gap_s IS NULL OR gap_s > 86400, 'no_read_24h', gap_s <= 600, 'prev_read_le_10m', gap_s <= 3600, 'prev_read_10m_1h', 'prev_read_1h_24h') bucket, count() calls, round(sum(gb),1) GB
+FROM (
+ SELECT h, m, t, gb, if(prev_t = toDateTime(0), NULL, dateDiff('second', prev_t, t)) gap_s FROM (
+  SELECT normalized_query_hash h, extract(query, 'mint = \'([^\']+)\'') m, event_time t, read_bytes/1e9 gb,
+    lagInFrame(event_time, 1, toDateTime(0)) OVER (PARTITION BY extract(query, 'mint = \'([^\']+)\'') ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) prev_t
+  FROM system.query_log WHERE event_date IN ('2026-10-18','2026-10-19','2026-10-20') AND event_time >= '2026-10-18 11:30:00' AND event_time < '2026-10-20 11:30:00'
+   AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563, 785206348976305120))
+ WHERE h = 785206348976305120 AND t >= '2026-10-19 11:30:00')
+GROUP BY bucket ORDER BY bucket
+-- output:
+   ┌─bucket───────────┬─calls─┬────GB─┐
+1. │ no_read_24h      │   268 │ 114.2 │
+2. │ prev_read_10m_1h │    51 │  75.3 │
+3. │ prev_read_1h_24h │    38 │  92.1 │
+4. │ prev_read_le_10m │    72 │  80.6 │
+   └──────────────────┴───────┴───────┘
+

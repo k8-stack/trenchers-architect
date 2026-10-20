@@ -1,0 +1,50 @@
+-- run 2026-10-20T11:43:52Z prod clickhouse-0 --readonly 1
+SELECT count() mint_hours, sum(c) refreshes, round(sum(first_gb),1) GB_one_full_per_mint_hour, round(sum(all_gb),1) GB_now
+FROM (SELECT extract(query, 'mint = \'([^\']+)\'') m, toStartOfHour(event_time) hr, count() c, argMin(read_bytes, event_time)/1e9 first_gb, sum(read_bytes)/1e9 all_gb
+ FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND event_time < '2026-10-20 11:30:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563)
+ GROUP BY m, hr)
+-- output:
+   ┌─mint_hours─┬─refreshes─┬─GB_one_full_per_mint_hour─┬─GB_now─┐
+1. │        316 │      1238 │                     128.7 │  438.7 │
+   └────────────┴───────────┴───────────────────────────┴────────┘
+
+-- run 2026-10-20T11:44:01Z prod clickhouse-0 --readonly 1
+SELECT quantiles(0.5,0.9,0.99)(query_duration_ms) ms, max(query_duration_ms) max_ms, count() q FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND type='QueryFinish' AND query_kind='Insert' AND match(log_comment,'shape=trades_insert')
+-- output:
+   ┌─ms───────────────────────────┬─max_ms─┬─────q─┐
+1. │ [602,696,1058.0900000000001] │   6419 │ 19263 │
+   └──────────────────────────────┴────────┴───────┘
+
+-- run 2026-10-20T11:44:28Z prod clickhouse-0 --readonly 1
+SELECT countIf(nh IN (7349080721193454093, 8995764481255592563) AND dateDiff('second', t, nt) <= 120) followed_by_full, 
+ countIf(nh IN (7349080721193454093, 8995764481255592563) AND dateDiff('second', t, nt) <= 120 AND nrows <= rows * 1.2) full_same_size,
+ round(sumIf(gb, nh IN (7349080721193454093, 8995764481255592563) AND dateDiff('second', t, nt) <= 120 AND nrows <= rows * 1.2),1) GB_7d_duplicating_full, count() win7_calls, round(sum(gb),1) win7_GB
+FROM (SELECT normalized_query_hash h, event_time t, read_rows rows, read_bytes/1e9 gb,
+  leadInFrame(normalized_query_hash) OVER w nh, leadInFrame(event_time) OVER w nt, leadInFrame(read_rows) OVER w nrows
+ FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND event_time < '2026-10-20 11:35:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563, 785206348976305120)
+ WINDOW w AS (PARTITION BY extract(query, 'mint = \'([^\']+)\'') ORDER BY event_time ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING))
+WHERE h = 785206348976305120 AND t < '2026-10-20 11:30:00'
+-- output:
+   ┌─followed_by_full─┬─full_same_size─┬─GB_7d_duplicating_full─┬─win7_calls─┬─win7_GB─┐
+1. │              390 │            375 │                  179.1 │        429 │   362.2 │
+   └──────────────────┴────────────────┴────────────────────────┴────────────┴─────────┘
+
+-- run 2026-10-20T11:44:51Z prod clickhouse-0 --readonly 1
+SELECT count() remaining_7d_calls, round(sum(gb),1) remaining_7d_GB
+FROM (SELECT normalized_query_hash h, event_time t, read_rows rows, read_bytes/1e9 gb,
+  leadInFrame(normalized_query_hash) OVER w2 nh, leadInFrame(event_time) OVER w2 nt, leadInFrame(read_rows) OVER w2 nrows,
+  lagInFrame(event_time, 1, toDateTime(0)) OVER w1 pt
+ FROM system.query_log WHERE event_date IN ('2026-10-18','2026-10-19','2026-10-20') AND event_time >= '2026-10-19 10:30:00' AND event_time < '2026-10-20 11:35:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563, 785206348976305120)
+ WINDOW w2 AS (PARTITION BY extract(query, 'mint = \'([^\']+)\'') ORDER BY event_time ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING),
+        w1 AS (PARTITION BY extract(query, 'mint = \'([^\']+)\'') ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW))
+WHERE h = 785206348976305120 AND t >= '2026-10-19 11:30:00' AND t < '2026-10-20 11:30:00'
+ AND NOT (nh IN (7349080721193454093, 8995764481255592563) AND dateDiff('second', t, nt) <= 120 AND nrows <= rows * 1.2)
+ AND NOT (pt > toDateTime(0) AND dateDiff('second', pt, t) <= 3600)
+-- output:
+   ┌─remaining_7d_calls─┬─remaining_7d_GB─┐
+1. │                 38 │           119.8 │
+   └────────────────────┴─────────────────┘
+

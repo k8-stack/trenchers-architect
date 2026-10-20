@@ -1,0 +1,45 @@
+-- promql 2026-10-20T11:36:44Z: sum by (le) (increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",table="trades"}[24h]))
+
+-- promql 2026-10-20T11:36:44Z: count by (table, lane, source) (st_indexer_ch_ingest_freshness_seconds_count{namespace="trenchers"})
+ 2
+
+-- promql 2026-10-20T11:36:52Z: sum by (le) (increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers"}[24h]))
+le=0.25 0
+le=0.5 0
+le=10.0 21162347.64885938
+le=1.0 77.01734234234235
+le=1800.0 21176379.225061737
+le=2.0 1984594.232689395
+le=300.0 21176365.21506237
+le=30.0 21167155.208812926
+le=3.0 6436324.547626354
+le=3600.0 21176382.23024615
+le=5.0 14882903.8811319
+le=60.0 21170890.75994933
+le=86400.0 21176405.287036274
+le=+Inf 21176405.287036274
+
+-- promql 2026-10-20T11:36:58Z: sum by (producer) (increase(st_indexer_ch_ingest_freshness_seconds_count{namespace="trenchers"}[24h]))
+producer=catch_up 14.008516508937962
+producer=gap_heal 5414.353118892526
+producer=live 21171002.006153967
+producer=seven_day_backfill 0
+
+-- promql 2026-10-20T11:36:58Z: sum by (producer) (increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",le="30.0"}[24h]))
+producer=catch_up 0
+producer=gap_heal 3.008769724770642
+producer=live 21167133.817865025
+producer=seven_day_backfill 0
+
+-- promql 2026-10-20T11:36:59Z: sum by (producer) (increase(st_indexer_ch_ingest_freshness_seconds_count{namespace="trenchers"}[7d]))
+producer=catch_up 209.10271394981186
+producer=gap_heal 166528.68920665458
+producer=live 133997554.59870131
+producer=seven_day_backfill 0
+
+-- promql 2026-10-20T11:36:59Z: sum by (producer) (increase(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",le="30.0"}[7d]))
+producer=catch_up 1.0003128911138923
+producer=gap_heal 534.2542070549147
+producer=live 133954553.31808305
+producer=seven_day_backfill 0
+

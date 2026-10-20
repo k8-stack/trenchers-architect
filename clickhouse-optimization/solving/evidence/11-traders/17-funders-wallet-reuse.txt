@@ -1,0 +1,17 @@
+-- run 2026-10-20T11:40:06Z prod clickhouse-0 --readonly 1
+SELECT count() mentions, uniqExact(w) distinct_wallets, round(1 - uniqExact(w)/count(), 3) reuse_share,
+ uniqExactIf(w, hr < 12) dw_first12h, uniqExactIf(w, hr >= 12) dw_last12h
+FROM (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w, toHour(event_time) hr
+ FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=11767490714079191069)
+-- output:
+   ┌─mentions─┬─distinct_wallets─┬─reuse_share─┬─dw_first12h─┬─dw_last12h─┐
+1. │   352383 │            19545 │       0.945 │        5953 │      15611 │
+   └──────────┴──────────────────┴─────────────┴─────────────┴────────────┘
+
+-- run 2026-10-20T11:40:09Z prod clickhouse-0 --readonly 1
+SELECT quantiles(0.5,0.9,0.99)(gap_s) FROM (SELECT w, arrayJoin(arrayDifference(arraySort(groupArray(toUnixTimestamp(event_time))))) gap_s FROM (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w, event_time FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND normalized_query_hash=11767490714079191069) GROUP BY w HAVING count()>1) WHERE gap_s > 0
+-- output:
+   ┌─quantiles(0.5, 0.9, 0.99)(gap_s)─┐
+1. │ [5,17,10773]                     │
+   └──────────────────────────────────┘
+

@@ -1,0 +1,153 @@
+-- run 2026-10-20T11:35:40Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT signature, event_index, count() FROM pulse.trades WHERE mint='EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump' AND block_time >= '2026-10-19 00:00:00' AND block_time < '2026-10-20 00:00:00' GROUP BY signature, event_index
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │    13 │ 20867493 │  2773 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T11:35:50Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint='EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump' AND block_time >= '2026-10-19 15:00:00' AND block_time < '2026-10-19 17:00:00'
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     3 │ 5554021 │   766 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T11:35:52Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE mint='CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump' AND block_time >= '2026-10-19 00:00:00'
+-- output:
+   ┌─database─┬─table──┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ trades │     9 │ 1968663 │   256 │
+   └──────────┴────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-20T11:36:05Z prod clickhouse-0 --readonly 1
+SELECT count() rows, uniqExact(signature, event_index) keys, countIf(c>1) dup_keys, countIf(c>1 AND variants>1) changed_keys, countIf(c>1 AND side_pool_flip) side_pool_flips,
+ sum(late60) late_60s, sum(late600) late_600s, sum(late3600) late_1h, max(maxlag) max_lag_s
+FROM (SELECT signature, event_index, count() c,
+  uniqExact(trader, side, sol_amount_lamports, token_amount_raw, ohlc_side_pool, token_decimals) variants,
+  max(ohlc_side_pool) != min(ohlc_side_pool) side_pool_flip,
+  countIf(dateDiff('second', block_time, ingest_time) > 60) late60, countIf(dateDiff('second', block_time, ingest_time) > 600) late600, countIf(dateDiff('second', block_time, ingest_time) > 3600) late3600,
+  max(dateDiff('second', block_time, ingest_time)) maxlag
+ FROM pulse.trades WHERE mint='CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump' AND block_time >= '2026-10-19 00:00:00'
+ GROUP BY signature, event_index)
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=60, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌─rows─┬─keys─┬─dup_keys─┬─changed_keys─┬─side_pool_flips─┬─late_60s─┬─late_600s─┬─late_1h─┬─max_lag_s─┐
+1. │ 6109 │ 6109 │        0 │            0 │               0 │        1 │         0 │       0 │       211 │
+   └──────┴──────┴──────────┴──────────────┴─────────────────┴──────────┴───────────┴─────────┴───────────┘
+
+-- run 2026-10-20T11:36:18Z prod clickhouse-0 --readonly 1
+SELECT count() rows, uniqExact(signature, event_index) keys, countIf(c>1) dup_keys, countIf(c>1 AND variants>1) changed_keys,
+ sum(late60) late_60s, sum(late600) late_600s, sum(late3600) late_1h, max(maxlag) max_lag_s
+FROM (SELECT signature, event_index, count() c,
+  uniqExact(trader, side, sol_amount_lamports, token_amount_raw, ohlc_side_pool, token_decimals) variants,
+  countIf(dateDiff('second', block_time, ingest_time) > 60) late60, countIf(dateDiff('second', block_time, ingest_time) > 600) late600, countIf(dateDiff('second', block_time, ingest_time) > 3600) late3600,
+  max(dateDiff('second', block_time, ingest_time)) maxlag
+ FROM pulse.trades WHERE mint='EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump' AND block_time >= '2026-10-19 15:00:00' AND block_time < '2026-10-19 17:00:00'
+ GROUP BY signature, event_index)
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=60, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌──rows─┬──keys─┬─dup_keys─┬─changed_keys─┬─late_60s─┬─late_600s─┬─late_1h─┬─max_lag_s─┐
+1. │ 25301 │ 25301 │        0 │            0 │        0 │         0 │       0 │         8 │
+   └───────┴───────┴──────────┴──────────────┴──────────┴───────────┴─────────┴───────────┘
+
+-- run 2026-10-20T11:36:21Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, 'shape=(\\w+)') s, extract(log_comment, 'lane=(\\w+)') lane, count() inserts, sum(written_rows) wrows
+FROM system.query_log WHERE event_date >= '2026-10-18' AND type='QueryFinish' AND query_kind='Insert' AND has(tables, 'pulse.trades')
+GROUP BY d, s, lane ORDER BY d, wrows DESC
+-- output:
+    ┌──────────d─┬─s───────────────┬─lane───┬─inserts─┬─────wrows─┐
+ 1. │ 2026-10-18 │ candle_backfill │ writer │       6 │ 126711784 │
+ 2. │ 2026-10-18 │ trades_insert   │ writer │   19035 │  65708752 │
+ 3. │ 2026-10-18 │ candle_repair   │ writer │      45 │   5990296 │
+ 4. │ 2026-10-18 │                 │        │       2 │         4 │
+ 5. │ 2026-10-19 │ candle_backfill │ writer │       6 │ 126746790 │
+ 6. │ 2026-10-19 │                 │        │       9 │ 123224731 │
+ 7. │ 2026-10-19 │ trades_insert   │ writer │   19305 │  85625882 │
+ 8. │ 2026-10-19 │ candle_repair   │ writer │      48 │   6157128 │
+ 9. │ 2026-10-20 │ candle_backfill │ writer │       4 │  86010786 │
+10. │ 2026-10-20 │ trades_insert   │ writer │    9165 │  42846031 │
+11. │ 2026-10-20 │ candle_repair   │ writer │      63 │   8098111 │
+12. │ 2026-10-20 │                 │        │       3 │      2170 │
+    └────────────┴─────────────────┴────────┴─────────┴───────────┘
+
+-- run 2026-10-20T11:36:31Z prod clickhouse-0 --readonly 1
+SELECT event_time, user, written_rows, tables, substring(replaceRegexpAll(query,'\\s+',' '),1,140) q FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND query_kind='Insert' AND has(tables,'pulse.trades') AND log_comment NOT LIKE '%shape=%' ORDER BY event_time
+-- output:
+    ┌──────────event_time─┬─user──────┬─written_rows─┬─tables──────────────────────────────────────────────────────────────────────────────────────────────────────┬─q────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-19 00:20:10 │ trenchers │            2 │ ['ops.ch_scoreboard_daily','pulse.trades']                                                                  │ INSERT INTO ops.ch_scoreboard_daily (day, measure, value) SETTINGS priority = 10, max_threads = 2, max_execution_time = 240, max_memory_usag │
+ 2. │ 2026-10-19 00:20:13 │ trenchers │            2 │ ['ops.ch_scoreboard_daily','pulse.trades']                                                                  │ INSERT INTO ops.ch_scoreboard_daily (day, measure, value) SETTINGS priority = 10, max_threads = 2, max_execution_time = 240, max_memory_usag │
+ 3. │ 2026-10-19 13:29:44 │ trenchers │      9865247 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 4. │ 2026-10-19 13:30:35 │ trenchers │     18494126 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 5. │ 2026-10-19 13:31:30 │ trenchers │     18002015 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 6. │ 2026-10-19 13:32:29 │ trenchers │     19104431 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 7. │ 2026-10-19 13:33:27 │ trenchers │     18359229 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 8. │ 2026-10-19 13:34:24 │ trenchers │     19764052 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+ 9. │ 2026-10-19 13:35:21 │ trenchers │     19635627 │ ['pulse.trades','pulse.trades_marks']                                                                       │ INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_ │
+10. │ 2026-10-20 00:20:13 │ trenchers │            2 │ ['ops.ch_scoreboard_daily','pulse.trades']                                                                  │ INSERT INTO ops.ch_scoreboard_daily (day, measure, value) SETTINGS priority = 10, max_threads = 2, max_execution_time = 240, max_memory_usag │
+11. │ 2026-10-20 00:20:25 │ trenchers │            2 │ ['ops.ch_scoreboard_daily','pulse.trades']                                                                  │ INSERT INTO ops.ch_scoreboard_daily (day, measure, value) SETTINGS priority = 10, max_threads = 2, max_execution_time = 240, max_memory_usag │
+12. │ 2026-10-20 10:16:41 │ trenchers │         2166 │ ['pulse.candle_repair_queue','pulse.candles_1s','pulse.candles_q_1s','pulse.candles_usd_1s','pulse.trades'] │ INSERT INTO pulse.candle_repair_queue (day, mint, reason, state, attempts, detail, ver) WITH raw AS (SELECT mint, uniqExactIf((signature, ev │
+    └─────────────────────┴───────────┴──────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T11:37:11Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE block_time >= '2026-10-19 12:00:00' AND block_time < '2026-10-19 14:00:00'
+-- output:
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │     3 │ 12636947 │  1672 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+
+-- run 2026-10-20T11:37:22Z prod clickhouse-0 --readonly 1
+SELECT min(slot), max(slot) FROM pulse.trades WHERE block_time >= '2026-10-19 12:00:00' AND block_time < '2026-10-19 12:00:02' SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌─min(slot)─┬─max(slot)─┐
+1. │ 458825487 │ 458825494 │
+   └───────────┴───────────┘
+
+-- run 2026-10-20T11:37:31Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT 1 FROM pulse.trades WHERE slot >= 458825487 AND slot < 458834487
+-- output:
+   ┌─database─┬─table──┬─parts─┬───rows─┬─marks─┐
+1. │ pulse    │ trades │     2 │ 505342 │    65 │
+   └──────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-20T11:37:32Z prod clickhouse-0 --readonly 1
+SELECT count() keys, sum(c) rows, countIf(c>1) dup_keys, countIf(c>1 AND variants>1) changed_keys, countIf(c>1 AND side_pool_flip) side_pool_flips, countIf(c>1 AND trader_changed) trader_changed
+FROM (SELECT signature, event_index, count() c, uniqExact(trader, side, sol_amount_lamports, token_amount_raw, ohlc_side_pool, token_decimals) variants,
+  max(ohlc_side_pool) != min(ohlc_side_pool) side_pool_flip, uniqExact(trader) > 1 trader_changed
+ FROM pulse.trades WHERE slot >= 458825487 AND slot < 458834487 GROUP BY signature, event_index)
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=90, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌───keys─┬───rows─┬─dup_keys─┬─changed_keys─┬─side_pool_flips─┬─trader_changed─┐
+1. │ 489703 │ 489703 │        0 │            0 │               0 │              0 │
+   └────────┴────────┴──────────┴──────────────┴─────────────────┴────────────────┘
+
+-- run 2026-10-20T11:37:44Z prod clickhouse-0 --readonly 1
+SELECT countIf(dateDiff('second', block_time, ingest_time) > 60) late_60s, countIf(dateDiff('second', block_time, ingest_time) > 3600) late_1h, count() rows FROM pulse.trades WHERE slot >= 458825487 AND slot < 458834487 SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌─late_60s─┬─late_1h─┬───rows─┐
+1. │        4 │       0 │ 489703 │
+   └──────────┴─────────┴────────┘
+
+-- run 2026-10-20T11:37:46Z prod clickhouse-0 --readonly 1
+SELECT count() parts, sum(rows) rows, min(min_block_number), max(max_block_number) FROM system.parts WHERE database='pulse' AND table='trades' AND active AND partition='20261020' AND modification_time > now() - INTERVAL 40 MINUTE
+-- output:
+   ┌─parts─┬────rows─┬─min(min_block_number)─┬─max(max_block_number)─┐
+1. │     8 │ 2295036 │              22826446 │              22829039 │
+   └───────┴─────────┴───────────────────────┴───────────────────────┘
+
+-- run 2026-10-20T11:37:48Z prod clickhouse-0 --readonly 1
+SELECT max(slot) - 5400 lo, max(slot) hi FROM pulse.trades WHERE block_time >= now() - INTERVAL 2 MINUTE SETTINGS max_threads=2, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌────────lo─┬────────hi─┐
+1. │ 459210716 │ 459216116 │
+   └───────────┴───────────┘
+
+-- run 2026-10-20T11:37:56Z prod clickhouse-0 --readonly 1
+SELECT count() keys, sum(c) rows, countIf(c>1) dup_keys, countIf(c>1 AND variants>1) changed_keys
+FROM (SELECT signature, event_index, count() c, uniqExact(trader, side, sol_amount_lamports, token_amount_raw, ohlc_side_pool, token_decimals) variants
+ FROM pulse.trades WHERE slot >= 459210716 AND slot < 459216116 GROUP BY signature, event_index)
+SETTINGS max_threads=2, max_memory_usage=2000000000, max_execution_time=90, log_comment='shape=adhoc_issue11_u1 lane=adhoc'
+-- output:
+   ┌───keys─┬───rows─┬─dup_keys─┬─changed_keys─┐
+1. │ 202404 │ 202404 │        0 │            0 │
+   └────────┴────────┴──────────┴──────────────┘
+

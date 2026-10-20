@@ -1,0 +1,28 @@
+-- promql 2026-10-20T11:40:42Z: sum by (source) (increase(st_indexer_pro_new_wallets_total{namespace="trenchers"}[7d]))
+source=durable 5570471.857692865
+source=router 63601.15577474968
+source=tip 28.005846978360573
+source=window 36.024205618689166
+
+-- promql 2026-10-20T11:40:42Z: sum by (source) (increase(st_indexer_pro_new_wallets_total{namespace="trenchers"}[24h]))
+source=durable 778038.8675811342
+source=router 8836.359865632528
+source=tip 26.005877034358047
+source=window 2.0004520795660037
+
+-- promql 2026-10-20T11:40:43Z: sum by (outcome) (increase(st_indexer_pro_router_hydrate_total{namespace="trenchers"}[7d]))
+outcome=empty 0
+outcome=error 4.053161382091863
+outcome=ok 35.01690737284388
+outcome=saturated 0
+
+-- promql 2026-10-20T11:40:43Z: sum(increase(st_indexer_pro_router_inbox_dropped_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-20T11:40:44Z: sum(increase(st_indexer_pro_router_set_full_dropped_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-20T11:40:44Z: sum(st_indexer_pro_wallets{namespace="trenchers"}) by (rule,set)
+rule=profitable 40331
+rule=router 390155
+

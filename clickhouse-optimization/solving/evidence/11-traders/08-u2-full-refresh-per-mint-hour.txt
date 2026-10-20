@@ -1,0 +1,47 @@
+-- run 2026-10-20T11:33:04Z prod clickhouse-0 --readonly 1
+SELECT if(normalized_query_hash=7349080721193454093,'T1_unfloored','T2_floored') form, count() mint_hours, sum(c) refreshes, quantileExact(0.5)(c) p50_per_h, quantileExact(0.9)(c) p90_per_h, max(c) max_per_h, round(sum(gb),1) GB, round(sumIf(gb, c>=30),1) GB_in_hot_mint_hours, countIf(c>=30) hot_mint_hours
+FROM (SELECT normalized_query_hash, extract(query, 'mint = \'([^\']+)\'') m, toStartOfHour(event_time) hr, count() c, sum(read_bytes)/1e9 gb
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND event_time < '2026-10-20 11:30:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563)
+  GROUP BY normalized_query_hash, m, hr) GROUP BY form
+-- output:
+   ┌─form─────────┬─mint_hours─┬─refreshes─┬─p50_per_h─┬─p90_per_h─┬─max_per_h─┬───GB─┬─GB_in_hot_mint_hours─┬─hot_mint_hours─┐
+1. │ T2_floored   │        309 │      1225 │         2 │         9 │        60 │  421 │                 41.9 │              4 │
+2. │ T1_unfloored │         12 │        13 │         1 │         1 │         2 │ 17.7 │                    0 │              0 │
+   └──────────────┴────────────┴───────────┴───────────┴───────────┴───────────┴──────┴──────────────────────┴────────────────┘
+
+-- run 2026-10-20T11:33:07Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'mint = \'([^\']+)\'') m, count() refreshes, uniqExact(toStartOfHour(event_time)) hours, round(count()/uniqExact(toStartOfHour(event_time)),1) per_active_h, round(avg(read_rows)/1e6,2) Mrows, round(sum(read_bytes)/1e9,1) GB, round(avg(query_duration_ms)) ms, min(event_time) first, max(event_time) last
+FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND event_time >= '2026-10-19 11:30:00' AND event_time < '2026-10-20 11:30:00'
+  AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash IN (7349080721193454093, 8995764481255592563)
+GROUP BY m ORDER BY GB DESC LIMIT 15
+-- output:
+    ┌─m────────────────────────────────────────────┬─refreshes─┬─hours─┬─per_active_h─┬─Mrows─┬────GB─┬───ms─┬───────────────first─┬────────────────last─┐
+ 1. │ EKosQw4oJFbXmeJ4qRnbH1quGFRTc3Eok6nwnFKDpump │        28 │     5 │          5.6 │ 25.05 │ 170.2 │ 1545 │ 2026-10-19 15:26:05 │ 2026-10-20 09:59:23 │
+ 2. │ 6yMZv1NgnQWBeocyfCNKmdqGr3Enu3Lrdpz3TJRvpump │         6 │     1 │            6 │ 16.27 │  23.4 │  845 │ 2026-10-19 12:27:42 │ 2026-10-19 12:39:23 │
+ 3. │ ESABfJpt9cocXgWX7HF8WwSXrcv785oyaA8imwojpump │         8 │     2 │            4 │ 14.22 │    20 │  895 │ 2026-10-19 19:33:20 │ 2026-10-19 20:08:41 │
+ 4. │ HSHJ3t4Vu3B1qMs9Nv5iKUaoPMQQf1VuT5vVaTvLqc6p │        57 │     2 │         28.5 │  2.12 │  19.3 │  165 │ 2026-10-19 19:10:49 │ 2026-10-19 20:01:40 │
+ 5. │ D3S6J9s1byrNBt3ZKwEDiPsNRqHtoEP8zQKdhyBdpump │         3 │     2 │          1.5 │ 23.03 │  16.3 │ 1590 │ 2026-10-19 19:28:58 │ 2026-10-19 20:07:04 │
+ 6. │ CRWCzAr2CmHmqfNTFfJFpNVF1jtuw1WMGSnhAL6ypump │        89 │     2 │         44.5 │  0.88 │  15.2 │   89 │ 2026-10-20 09:34:24 │ 2026-10-20 10:33:37 │
+ 7. │ 4tmqPf4ZxNtA8X67KRg42ujC8M79ggZYx7iSG6Vppump │        67 │     2 │         33.5 │  0.95 │  14.6 │  104 │ 2026-10-19 23:55:06 │ 2026-10-20 00:40:30 │
+ 8. │ CJCU1Yw4YA4FAPAuewdPPdoC5Mf1m4RGyZSNFXv5sYJF │         3 │     3 │            1 │ 31.99 │  11.5 │ 1375 │ 2026-10-19 21:55:43 │ 2026-10-20 10:59:11 │
+ 9. │ GWe3TNg1UPxeaSazxK8U49PDAqXCaX9Jc8zbttFLpump │        40 │     5 │            8 │  1.14 │  11.1 │  114 │ 2026-10-19 12:46:44 │ 2026-10-19 16:31:29 │
+10. │ ArpPsesHXKbGeJsHdquM6acT3uNs7BChyetJjiNYpump │         2 │     1 │            2 │ 28.62 │  10.6 │ 2095 │ 2026-10-20 07:28:43 │ 2026-10-20 07:29:21 │
+11. │ 2qgnTgJbZU6Tu6CMrm5Z5ePDGuUAyGTACbBoBCw6pump │        36 │     2 │           18 │  0.99 │   8.7 │   85 │ 2026-10-20 08:23:40 │ 2026-10-20 09:51:07 │
+12. │ 8CYyivwMZPg6Edaofxo3eHiveZkDrU6TtUDwtMjTpump │         8 │     3 │          2.7 │  3.55 │   6.9 │  274 │ 2026-10-19 12:35:10 │ 2026-10-19 17:41:17 │
+13. │ 3Ckrmzsp6NbnW6zLcrj3z8BSn1H1gRN3fh6Un15DJcbf │        14 │     1 │           14 │     3 │   6.9 │  180 │ 2026-10-19 19:28:13 │ 2026-10-19 19:51:06 │
+14. │ 8anXQ9oBP5GwK21ZUbv82SQTn3Xz2Wd7jbzxSEfppump │        20 │     1 │           20 │  2.27 │   5.8 │  107 │ 2026-10-19 15:03:14 │ 2026-10-19 15:23:48 │
+15. │ 9A1VFXY8ETKNSP2jN3rnTF99jDTnbR8j3JqVHas4pump │        26 │     2 │           13 │  0.91 │   5.5 │   88 │ 2026-10-19 18:58:57 │ 2026-10-19 19:26:47 │
+    └──────────────────────────────────────────────┴───────────┴───────┴──────────────┴───────┴───────┴──────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-20T11:47:52Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, count() refreshes, uniqExact(extract(query, 'mint = \'([^\']+)\''), toStartOfHour(event_time)) mint_hours, max(c_h) max_per_mint_hour, round(sum(read_bytes)/1e12,3) TB,
+ round(sum(read_bytes)/1e12 * uniqExact(extract(query, 'mint = \'([^\']+)\''), toStartOfHour(event_time)) / count(), 3) TB_if_one_per_mint_hour_ESTIMATE
+FROM (SELECT *, count() OVER (PARTITION BY extract(query, 'mint = \'([^\']+)\''), toStartOfHour(event_time)) c_h FROM system.query_log
+ WHERE event_date='2026-10-18' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash = 7349080721193454093)
+GROUP BY d
+-- output:
+   ┌──────────d─┬─refreshes─┬─mint_hours─┬─max_per_mint_hour─┬────TB─┬─TB_if_one_per_mint_hour_ESTIMATE─┐
+1. │ 2026-10-18 │       172 │          8 │                90 │ 1.428 │                            0.066 │
+   └────────────┴───────────┴────────────┴───────────────────┴───────┴──────────────────────────────────┘
+

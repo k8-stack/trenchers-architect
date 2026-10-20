@@ -1,0 +1,69 @@
+-- run 2026-10-20T11:34:30Z prod clickhouse-0 --readonly 1
+SELECT name, type, default_kind, default_expression, is_in_sorting_key FROM system.columns WHERE database='pulse' AND table='trades' ORDER BY position
+-- output:
+    ┌─name─────────────────────────┬─type───────────────────┬─default_kind─┬─default_expression─┬─is_in_sorting_key─┐
+ 1. │ block_time                   │ DateTime64(3, 'UTC')   │              │                    │                 0 │
+ 2. │ slot                         │ UInt64                 │              │                    │                 1 │
+ 3. │ signature                    │ String                 │              │                    │                 1 │
+ 4. │ event_index                  │ Int32                  │              │                    │                 1 │
+ 5. │ mint                         │ String                 │              │                    │                 0 │
+ 6. │ trader                       │ String                 │              │                    │                 0 │
+ 7. │ creator                      │ String                 │              │                    │                 0 │
+ 8. │ side                         │ LowCardinality(String) │              │                    │                 0 │
+ 9. │ ix_name                      │ LowCardinality(String) │              │                    │                 0 │
+10. │ sol_amount_lamports          │ UInt64                 │              │                    │                 0 │
+11. │ token_amount_raw             │ UInt64                 │              │                    │                 0 │
+12. │ token_decimals               │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+13. │ token_decimals_known         │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+14. │ token_decimals_authority     │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+15. │ token_decimals_source        │ LowCardinality(String) │ DEFAULT      │ 'unknown'          │                 0 │
+16. │ fee_lamports                 │ UInt64                 │              │                    │                 0 │
+17. │ creator_fee_lamports         │ UInt64                 │              │                    │                 0 │
+18. │ buyback_fee_lamports         │ UInt64                 │              │                    │                 0 │
+19. │ is_mayhem                    │ UInt8                  │              │                    │                 0 │
+20. │ virtual_sol_reserves         │ UInt64                 │              │                    │                 0 │
+21. │ virtual_token_reserves       │ UInt64                 │              │                    │                 0 │
+22. │ real_sol_reserves            │ UInt64                 │              │                    │                 0 │
+23. │ real_token_reserves          │ UInt64                 │              │                    │                 0 │
+24. │ ingest_time                  │ DateTime64(3, 'UTC')   │ MATERIALIZED │ now64(3)           │                 0 │
+25. │ venue                        │ LowCardinality(String) │ DEFAULT      │ 'pump.fun'         │                 0 │
+26. │ writer_epoch                 │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+27. │ network_fee_lamports         │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+28. │ counted_tip_lamports         │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+29. │ router_fee_gross_lamports    │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+30. │ pool                         │ String                 │ DEFAULT      │ ''                 │                 0 │
+31. │ quote_mint                   │ String                 │ DEFAULT      │ ''                 │                 0 │
+32. │ quote_amount_raw             │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+33. │ quote_decimals               │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+34. │ quote_virtual_reserve_raw    │ UInt128                │ DEFAULT      │ 0                  │                 0 │
+35. │ quote_real_reserve_raw       │ UInt128                │ DEFAULT      │ 0                  │                 0 │
+36. │ quote_usd                    │ Float64                │ DEFAULT      │ 0                  │                 0 │
+37. │ sol_usd                      │ Float64                │ DEFAULT      │ 0                  │                 0 │
+38. │ quote_path                   │ String                 │ DEFAULT      │ ''                 │                 0 │
+39. │ quote_trust                  │ LowCardinality(String) │ DEFAULT      │ ''                 │                 0 │
+40. │ pre_price_sol                │ Float64                │ DEFAULT      │ 0                  │                 0 │
+41. │ post_price_sol               │ Float64                │ DEFAULT      │ 0                  │                 0 │
+42. │ ohlc_side_pool               │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+43. │ tx_index                     │ UInt32                 │ DEFAULT      │ 4294967295         │                 0 │
+44. │ ohlc_main                    │ UInt8                  │ DEFAULT      │ 2                  │                 0 │
+45. │ fee_counted_lamports         │ UInt64                 │ DEFAULT      │ 0                  │                 0 │
+46. │ fee_rule_version             │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+47. │ is_wash_dust                 │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+48. │ execution_provider           │ LowCardinality(String) │ DEFAULT      │ 'unknown'          │                 0 │
+49. │ execution_route_program      │ String                 │ DEFAULT      │ ''                 │                 0 │
+50. │ execution_liquidity_dex      │ LowCardinality(String) │ DEFAULT      │ 'unknown'          │                 0 │
+51. │ execution_attribution_status │ LowCardinality(String) │ DEFAULT      │ 'unknown'          │                 0 │
+52. │ execution_evidence_version   │ UInt8                  │ DEFAULT      │ 0                  │                 0 │
+53. │ execution_evidence_kind      │ LowCardinality(String) │ DEFAULT      │ 'none'             │                 0 │
+54. │ execution_attribution_reason │ LowCardinality(String) │ DEFAULT      │ 'not_recorded'     │                 0 │
+    └─name─────────────────────────┴─type───────────────────┴─default_kind─┴─default_expression─┴─is_in_sorting_key─┘
+
+-- run 2026-10-20T11:34:32Z prod clickhouse-0 --readonly 1
+SELECT engine_full FROM system.tables WHERE database='pulse' AND name IN ('trades','wallet_links','axiom_users')
+-- output:
+   ┌─engine_full────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ ReplacingMergeTree PARTITION BY tuple() ORDER BY wallet SETTINGS index_granularity = 8192                                                                                                                                                                  │
+2. │ ReplacingMergeTree(block_time) PARTITION BY toYYYYMMDD(block_time) ORDER BY (slot, signature, event_index) TTL toDateTime(block_time) + toIntervalDay(60) TO VOLUME 'cold' SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', max_suspicious_broken_parts = 1000, non_replicated_deduplication_window = 1000, ttl_only_drop_parts = 1 │
+3. │ ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 8192                                                                                                                                                                           │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+

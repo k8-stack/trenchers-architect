@@ -1,0 +1,96 @@
+-- promql 2026-10-20T11:33:55Z: sum by (__name__) (increase(st_indexer_live_retract_fills_total{namespace="trenchers"}[24h]))
+ 5005.285658307116
+
+-- promql 2026-10-20T11:33:55Z: sum by (__name__) (increase(st_indexer_live_retract_slots_total{namespace="trenchers"}[24h]))
+ 21.01358251685393
+
+-- promql 2026-10-20T11:33:56Z: sum by (__name__) (increase(st_indexer_live_retract_late_fills_total{namespace="trenchers"}[24h]))
+ 542.3459137378276
+
+-- promql 2026-10-20T11:33:56Z: sum by (__name__) (increase(st_indexer_live_retract_restored_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:33:57Z: sum by (__name__) (increase(st_indexer_live_retract_missed_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:33:58Z: sum by (__name__) (increase(st_indexer_ch_writer_abandoned_events_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:33:58Z: sum by (__name__) (increase(st_indexer_phantom_repair_rows_deleted_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:33:59Z: sum by (__name__) (increase(st_indexer_phantom_repair_canonical_restored_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:33:59Z: sum by (__name__) (increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:34:00Z: sum by (__name__) (increase(st_indexer_phantom_twins_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:34:00Z: sum by (__name__) (increase(st_indexer_phantom_missing_real_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:34:01Z: sum by (__name__) (increase(st_indexer_fork_retracted_fills_total{namespace="trenchers"}[24h]))
+ 1285.7180599250937
+
+-- promql 2026-10-20T11:34:02Z: sum by (__name__) (increase(st_indexer_slot_ledger_late_abandoned_drops_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T11:34:02Z: sum by (__name__) (increase(st_indexer_card_counters_retracted_total{namespace="trenchers"}[24h]))
+ 23051.071390964677
+
+-- promql 2026-10-20T11:34:03Z: sum by (table,reason,kind,outcome) (increase(st_indexer_ch_writer_abandoned_events_total{namespace="trenchers"}[24h]))
+kind=other 0
+kind=trade 0
+
+-- promql 2026-10-20T11:34:03Z: sum by (table,kind,outcome) (increase(st_indexer_phantom_repair_rows_deleted_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-20T11:34:13Z: sum(increase(st_indexer_phantom_audit_windows_total{namespace="trenchers"}[24h]))
+ 258.1304135291712
+
+-- promql 2026-10-20T11:34:14Z: sum(increase(st_indexer_phantom_audit_slots_total{namespace="trenchers"}[24h]))
+ 409479.17804056243
+
+-- promql 2026-10-20T11:34:14Z: sum(increase(st_indexer_phantom_audit_skipped_slots_total{namespace="trenchers"}[24h]))
+ 161.075218642157
+
+-- promql 2026-10-20T11:34:15Z: sum(increase(st_indexer_phantom_skipped_slot_rows_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-20T11:34:15Z: sum(increase(st_indexer_live_retract_fills_total{namespace="trenchers"}[7d]))
+ 27475.06849905508
+
+-- promql 2026-10-20T11:34:16Z: sum(increase(st_indexer_live_retract_slots_total{namespace="trenchers"}[7d]))
+ 147.04902843473408
+
+-- promql 2026-10-20T11:34:16Z: sum by (outcome,kind,reason) (increase(st_indexer_live_retract_late_fills_total{namespace="trenchers"}[24h]))
+ 542.1789696179775
+
+-- promql 2026-10-20T11:34:17Z: sum by (outcome,kind,reason)(increase(st_indexer_fork_retracted_fills_total{namespace="trenchers"}[24h]))
+ 1285.4131635955057
+
+-- promql 2026-10-20T11:34:33Z: sum by (outcome,table,reason) (increase(st_indexer_confirmed_gate_rows_total{namespace="trenchers"}[24h]))
+outcome=dropped_abandoned 9947.23684910964
+outcome=passthrough_final 2074.570163918922
+outcome=passthrough_unslotted 344099.34307553957
+outcome=released 72398203.8724471
+outcome=released_age_cap 0
+outcome=released_audited 0
+outcome=released_cap 0
+outcome=released_rpc 476131.5493392721
+outcome=released_rpc_failed 719.1616456834532
+outcome=released_shutdown 0
+outcome=released_unhealthy 0
+outcome=released_unknown 0
+
+-- promql 2026-10-20T11:34:34Z: sum by (outcome,table,reason) (increase(st_indexer_confirmed_gate_audit_reingest_total{namespace="trenchers"}[7d]))
+outcome=empty 0
+outcome=landed 0
+outcome=preexisting 0
+outcome=queued 0
+outcome=queue_full 0
+outcome=refused 0
+outcome=timed_out 0
+
