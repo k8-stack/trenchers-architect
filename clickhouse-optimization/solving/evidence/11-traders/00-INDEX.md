@@ -39,3 +39,7 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `24-rollup-read-probes.txt` | rollup lifetime read cost for 5 hot tokens; rollup vs raw per-trader equality (day 10-19) |
 | `25-decimals-mix.txt` | tokens mixing effective decimals, 6 h of 10-20 vs 6 h of 08-20; max decimals |
 | `26-rollup-history-coverage.txt` | Top Traders reads for tokens older than the view; raw size before 08-08 |
+| `27-funders-relayout-rehearsal.txt` | funders replay on local CH 24.8: 1,000 prod statements, granularity 8192 vs 256 vs one part; identical results |
+| `28-step2-rehearsal-and-disk.txt` | projection rehearsal on AggregatingMergeTree (rejected: lightweight DELETE blocked); prod free disk 61 GiB |
+| `28-wallet-links-relayout-rehearsal.txt` | builder 1b rehearsal of the re-layout itself (copy, verify, swap) on a prod copy, with replayed reads |
+| `28-wallet-links-relayout-drive.py` | builder 1b script that drove that rehearsal |

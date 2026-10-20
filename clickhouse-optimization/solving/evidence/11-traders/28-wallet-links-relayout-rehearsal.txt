@@ -1,0 +1,40 @@
+# wallet_links re-layout rehearsal (2026-10-20, local ClickHouse 24.8.14.39, prod copy of pulse.wallet_links 4,577,987 rows)
+
+## 1,000 sampled prod funders reads replayed per layout (rows/MB per read; result hashes identical on every layout)
+   ┌─log_comment─┬────n─┬─avg_rows─┬────p50─┬─max_rows─┬─avg_mb─┬─p50_ms─┐
+1. │ rh_today    │ 1000 │   781274 │ 729088 │  3963525 │ 69.159 │     45 │
+2. │ rh_g8192    │ 1000 │   710266 │ 729088 │  1277685 │ 64.682 │     47 │
+3. │ rh_g1024    │ 1000 │    98198 │ 100352 │   192512 │  8.628 │     36 │
+4. │ rh_g256     │ 1000 │    24840 │  25344 │    50432 │  2.126 │     30 │
+   └─────────────┴──────┴──────────┴────────┴──────────┴────────┴────────┘
+prod same 1000: avg rows 2401705 avg MB 179.56
+   ┌─log_comment─┬────n─┬─avg_rows─┬─max_rows─┬─avg_mb─┐
+1. │ rh_g256p9   │ 1000 │   218126 │   421888 │ 13.075 │
+   └─────────────┴──────┴──────────┴──────────┴────────┘
+   ┌─table──┬─disk───────┬─pk_mem─────┐
+1. │ g1024  │ 309.40 MiB │ 182.44 KiB │
+2. │ src    │ 379.10 MiB │ 0.00 B     │
+3. │ today  │ 307.38 MiB │ 22.84 KiB  │
+4. │ g256p9 │ 390.60 MiB │ 925.31 KiB │
+5. │ g8192  │ 307.38 MiB │ 22.84 KiB  │
+6. │ g256   │ 310.69 MiB │ 729.61 KiB │
+   └────────┴────────────┴────────────┘
+   ┌─log_comment─┬────n─┬─avg_rows─┬─max_rows─┬──avg_mb─┐
+1. │ rh_pl256    │ 1000 │   186098 │   342882 │  11.304 │
+2. │ rh_pl8192   │ 1000 │  2790334 │  3766240 │ 199.822 │
+   └─────────────┴──────┴──────────┴──────────┴─────────┘
+
+## Module SQL rehearsal (drive.py = statement-for-statement copy of wallet_links_relayout.rs), scenarios A-H
+plan: switch (8192, 256, False)
+  copied 12 parts, block 31, 7.6s
+  verify live (4578097, 14997494281164958763) copy (4578097, 14997494281164958763) -> EQUAL
+  EXCHANGED
+  late parts 446 rows(FINAL) 2230; copying with token
+A switch + concurrent writer (20 ms batches): stored 4,582,512 = 4,577,987 + 4,525 writer rows; 0 dup; 0 old rows missing; 2,230 late rows copied in step 8
+B crash before snapshot, flag off: copy dropped, table unchanged (digest equal)
+C crash after copy, flag on: copy dropped, redone, verify EQUAL
+D crash after exchange, flag off: resumed and finished
+E crash after late copy before late=done: FIRST RUN copied late rows twice (no dedup window on wallet_links) -> fix: copy asserts non_replicated_deduplication_window=1000; E2 rerun exactly once (2,280 = 2,280 unique)
+F revert to 8192: verify EQUAL, finished
+G merge on old table after exchange: mixed_part refusal, both tables kept
+H DELETE mutation on old table after exchange: late_mutation refusal; after applying it to live + KILL MUTATION, resume finished
