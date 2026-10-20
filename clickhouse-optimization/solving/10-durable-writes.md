@@ -385,3 +385,14 @@ Anand: "switch on, open PR to dev". PR **st#3689** sets `CH_DURABLE_LOG=1` in th
 ### 14.6 Enable PR st#3689 (2026-10-20, opened by another session as k8-stack, head `f0d5fa34e`, into dev)
 
 Manifest `CH_DURABLE_LOG` "0" -> "1" in `k8s/frankfurt/apps/st-indexerd.yaml` plus `docs/architecture/st-chlog.md`; body says owner decision (Anand, 2026-10-20). Review (MEASURED, gh/kubectl/Prometheus ~11:15Z): diff correct and minimal; P2 now met; staging soak on #3622 code ~1.5 h (not 24 h); goes live only with the next dev -> main promotion, which today also carries 6 st-indexer files of cohort/holder work (TRE-6288), so the flip will not be alone in its roll (P8). Nits: manifest comment still says "Issue 9 (Linear pending)" (should be issue 10, TRE-7388); title cites TRE-6190 not TRE-7388. Checks at review time: Greptile review in progress (gate red until it finishes), `kubectl diff` red (cluster drift, as on other PRs), promtool running.
+
+## 15. Build of the remaining parts (Anand 2026-10-20: "lets build this remaining part end to end and it should be turned on with no flag production lets go")
+
+| Step | Content | Branch / worktree | State |
+|---|---|---|---|
+| S1 | Phase 2b: every client-payload insert outside the writer task (inventory B, plus A19/A20/A29/A30, reprice tool) through the log; exact replay per table; no new flag | `feat/chlog-outside-writer`, `st-wt-durable-writes/.wt/p2b` | building (agent, started 10-20) |
+| S2 | Phase 3: spool mode (writer keeps sealing into the log while the head record is stuck; deferred success bookkeeping; shutdown drains the channel into the log); ft-1 outage + SIGKILL + deploy-roll tests | `feat/chlog-spool`, `st-wt-durable-writes/.wt/p3` | building (agent, owns ft-1) |
+| S3 | Remove `CH_DURABLE_LOG`: the log is always on (both manifests, docs, alerts); rollback becomes an image rollback | after S1 + S2, on top of both | not started |
+| S4 | ft-1 end to end on the combined code (2a + #3622 + 2b + 3 + no flag) | after S3 | not started |
+
+Order to production (Anand's hand steps): #3689 enable (other session) -> S1 and S2 merges -> S3 merge -> promotion. Each step = one PR to dev; none merged by us.
