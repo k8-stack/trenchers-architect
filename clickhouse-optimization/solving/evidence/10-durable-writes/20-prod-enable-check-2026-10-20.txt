@@ -1,0 +1,50 @@
+Write log prod enable check 2026-10-20T12:29:43Z, prod 8762a1ee6 (pod 12:10:09Z), CH_DURABLE_LOG=1
+-- promql 2026-10-20T12:29:45Z: max(st_indexer_ch_log_enabled{namespace="trenchers"})
+ 1
+
+-- promql 2026-10-20T12:29:46Z: sum by (outcome) (increase(st_indexer_ch_log_records_total{namespace="trenchers"}[15m]))
+outcome=acked 2143.4621379310347
+outcome=appended 2143.4621379310347
+outcome=corrupt_skipped 0
+outcome=fold_to_repair 0
+outcome=parked 0
+outcome=present_repair_not_durable 0
+outcome=present_to_repair 0
+outcome=quarantined_deterministic 0
+outcome=quarantined_fold_failed 0
+outcome=quarantined_lane_shed 0
+outcome=quarantined_stuck 0
+outcome=quarantined_unfilterable 0
+outcome=quarantined_ver_undecodable 0
+outcome=quarantine_failed 0
+outcome=refused_closed 0
+outcome=refused_full 0
+outcome=refused_io 0
+outcome=refused_poisoned 0
+outcome=refused_serialize 0
+outcome=refused_too_large 0
+outcome=replayed 0
+outcome=replay_filtered 0
+outcome=replay_skipped_present 0
+outcome=torn_tail 0
+
+-- promql 2026-10-20T12:29:46Z: max(st_indexer_ch_log_unacked_records{namespace="trenchers"})
+ 1
+
+-- promql 2026-10-20T12:29:47Z: max(st_indexer_ch_log_oldest_unacked_seconds{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T12:29:47Z: max(st_indexer_ch_log_bytes{namespace="trenchers"})
+ 421143
+
+-- promql 2026-10-20T12:29:48Z: histogram_quantile(0.99, sum by (le) (rate(st_indexer_ch_log_fsync_seconds_bucket{namespace="trenchers"}[15m])))
+ 0.018219148936170205
+
+-- promql 2026-10-20T12:29:48Z: max(container_memory_working_set_bytes{namespace="trenchers",container="st-indexerd"})
+ 11101122560
+
+-- promql 2026-10-20T12:29:49Z: max_over_time(max(container_memory_working_set_bytes{namespace="trenchers",container="st-indexerd"})[1h:5m] offset 3h)
+ 16227581952
+
+-- promql 2026-10-20T12:29:49Z: ALERTS{alertstate="firing",alertname=~".*WriteLog.*|.*ChLog.*|ReplayStalled|TradesFold.*|ZeroExact.*"}
+
