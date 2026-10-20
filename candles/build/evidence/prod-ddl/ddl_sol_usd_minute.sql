@@ -1,0 +1,1 @@
+CREATE TABLE pulse.sol_usd_minute (`minute` DateTime, `rate` Float64, `written_at` DateTime64(3, 'UTC') DEFAULT now64(3)) ENGINE = ReplacingMergeTree(written_at) PARTITION BY toYYYYMM(minute) ORDER BY minute SETTINGS index_granularity = 8192

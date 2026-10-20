@@ -1,0 +1,28 @@
+PASS views folded the seeded trades exactly once (1s, 1m, usd_1m)  [truth A=(300, 200, 100)]
+PASS mint A is double-folded in every rung, trades still exact  [1m A=(600, 400, 200)]
+PASS STAGE: prod's rebuild statements run unchanged into the stage tables  [staged A=(300, 200, 100)]
+PASS STAGE: no live rung changed (no view reads a stage; 1m not cascaded)
+PASS STAGE: the quote family staged too  [rows=250]
+PASS RESTAGE: clear-then-stage again holds one copy, not two
+PASS FAIL-STAGE: the memory limit was hit (Code 241)  [Code: 241. DB::Exception: Memory limit (for query) exceeded: would use 4.12 MiB (attempt t]
+PASS FAIL-STAGE: every live row is as it was
+PASS FAIL-STAGE: the retry from a cleared stage is exact
+PASS FENCE: a ledger write from a stepped-down worker lands nothing
+PASS LEDGER: the 'publishing' row reads back as owed, with its mints  [[[20261018, '1s', ['E1kvzJNxShvvWTrudokpzuc789vRiDXfXG3duCuY6ooE', 'HiMSSzzwkZkrXJ4PGVJRdtfLaANeAztjjcgk5Dxe7Lwx', 'suif]
+PASS FENCE: a copy from a stepped-down worker lands nothing
+PASS SWAP: 1s exact for every batch mint
+PASS SWAP: 1m exact through the cascade (not doubled)
+PASS SWAP: USD 1s and 1m exact
+PASS SWAP: quote 1m rebuilt through its own cascade  [(300, 200, 100) -> (150, 100, 50)]
+PASS SWAP: the mint outside the batch untouched
+PASS RETRY: a re-sent copy under its own token is deduplicated in 1s AND in every cascaded 1m rung
+PASS TRAP (why every run takes a fresh token): an old token after a DELETE copies nothing  [None]
+PASS RESUME: delete + copy from the same stage, new token, is exact again
+copy failed as injected: Code: 241. DB::Exception: Memory limit (for query) exceeded: would use 4.70 MiB (attempt to allocate
+PASS FAIL-COPY: the stage still holds the batch after a failed copy
+PASS FAIL-COPY: the resumed copy is exact (no half-landed blocks doubled)
+PASS LEDGER: a 'published' row clears the owed state
+PASS CLEAR: the stage reads empty after the clear
+PASS CHECK: a trade landing after the stage read makes the stage disagree (no delete)
+
+25/25 passed

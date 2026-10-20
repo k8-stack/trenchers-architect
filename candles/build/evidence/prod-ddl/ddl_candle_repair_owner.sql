@@ -1,0 +1,1 @@
+CREATE TABLE pulse.candle_repair_owner (`lane` LowCardinality(String), `owner` String, `at` DateTime64(3, 'UTC') DEFAULT now64(3)) ENGINE = ReplacingMergeTree(at) ORDER BY lane SETTINGS index_granularity = 8192
