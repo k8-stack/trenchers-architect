@@ -340,8 +340,8 @@ The local Greptile loop and the hosted review found 30+ real defects before the 
 | # | Precondition | Now | Go? |
 |---|---|---|---|
 | P1 | st#3597 in the prod image, flag off, PVC mounted | yes (`ff3b8dc23`) | GO |
-| P2 | st#3622 in the prod image (boot pass defers trades to the writer; without it an adopted trades record can wait on the fold proof / pool lease inside the 120 s boot pass) | NO: in dev only | **NO-GO until the next dev -> main promotion** |
-| P3 | Staging has run the #3622 code with the log on for >= 24 h, 0 failure outcomes, and one restart adopted cleanly | staging runs the pre-#3622 code: 24 h clean, 1 replay | wait for the staging roll of dev |
+| P2 | st#3622 in the prod image (boot pass defers trades to the writer; without it an adopted trades record can wait on the fold proof / pool lease inside the 120 s boot pass) | NO: in dev only | **NO-GO until the next dev -> main promotion** (UPDATE 10-20 ~11:15Z: prod `a9494336b` since 09:28Z contains #3622: GO) |
+| P3 | Staging has run the #3622 code with the log on for >= 24 h, 0 failure outcomes, and one restart adopted cleanly | staging runs the pre-#3622 code: 24 h clean, 1 replay | wait for the staging roll of dev (UPDATE 10-20 ~11:15Z: staging `eabf8b3ed` has #3622 since 09:49Z; ~1.5 h on it, 4,946 appended = acked, 1 replay, every failure outcome 0; 24 h across 6 staging pods: 111,495 appended = acked, fsync p99 17 ms, oldest unacked max 4 s) |
 | P4 | Alerts loaded | 12 rules loaded | GO |
 | P5 | Disk class and fsync budget | P6, E1 + staging p99 17 ms | GO |
 | P6 | Memory headroom (limit 20 GiB) | now 14.3 GiB, 7-day max 19.31 GiB (10-16 pod); log adds < 2 MiB page cache (E3) | GO |
@@ -381,3 +381,7 @@ Manifest `CH_DURABLE_LOG=0` (one-line PR, Anand's hand step). The directory stay
 ## 2026-10-20: switch-on PR
 
 Anand: "switch on, open PR to dev". PR **st#3689** sets `CH_DURABLE_LOG=1` in the prod manifest (staging already 1). PVC `st-indexerd-chlog` 64Gi Bound and mounted in prod (MEASURED). Not re-tested on ft-1 after #3622 / TRE-7310 (owner chose to proceed). Post-deploy checks: runbook step 2 in docs/architecture/st-chlog.md.
+
+### 14.6 Enable PR st#3689 (2026-10-20, opened by another session as k8-stack, head `f0d5fa34e`, into dev)
+
+Manifest `CH_DURABLE_LOG` "0" -> "1" in `k8s/frankfurt/apps/st-indexerd.yaml` plus `docs/architecture/st-chlog.md`; body says owner decision (Anand, 2026-10-20). Review (MEASURED, gh/kubectl/Prometheus ~11:15Z): diff correct and minimal; P2 now met; staging soak on #3622 code ~1.5 h (not 24 h); goes live only with the next dev -> main promotion, which today also carries 6 st-indexer files of cohort/holder work (TRE-6288), so the flip will not be alone in its roll (P8). Nits: manifest comment still says "Issue 9 (Linear pending)" (should be issue 10, TRE-7388); title cites TRE-6190 not TRE-7388. Checks at review time: Greptile review in progress (gate red until it finishes), `kubectl diff` red (cluster drift, as on other PRs), promtool running.

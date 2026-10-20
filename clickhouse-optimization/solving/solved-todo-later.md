@@ -512,9 +512,9 @@ Baselines (MEASURED, `evidence/10-durable-writes/21-recheck-2026-10-20.md`): 10-
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
 | I10-P01 | Flag-off ship is inert | prod pod: volume mounted; `st_indexer_ch_log_enabled` 0; PVC holds only `lost+found`; no insert-rate or latency change | all true | after #3597 reached prod | PASS 2026-10-20 | `ff3b8dc23`, enabled 0, 2.1 MB used, 0 failed inserts 10-17..10-20 |
-| I10-P02 | #3622 reaches staging and prod | `gh api compare` merge `c0eddde19` vs running image tags | image contains the merge | next staging roll / next dev -> main promotion | WAITING | |
+| I10-P02 | #3622 reaches staging and prod | `gh api compare` merge `c0eddde19` vs running image tags | image contains the merge | next staging roll / next dev -> main promotion | PASS 2026-10-20 | prod `a9494336b` 09:28Z, staging `eabf8b3ed` 09:49Z |
 | I10-P03 | Staging soak on #3622 code | staging Prometheus: appended = acked, all failure outcomes 0, one restart with `replayed` >= 0 and `log_bytes` back to 0 | 24 h clean | after I10-P02 staging | WAITING | pre-#3622 code: 24 h clean (8,172 = 8,172, 1 replay) |
-| I10-P04 | Production enable, first 10 min | §14.3 table (appended rising, unacked <= 20, oldest < 10 s, bytes flat, fsync p99 < 50 ms, failure outcomes 0, latency and memory unchanged) | all hold | Anand's go after I10-P02/P03 | WAITING (needs go) | |
+| I10-P04 | Production enable, first 10 min | §14.3 table (appended rising, unacked <= 20, oldest < 10 s, bytes flat, fsync p99 < 50 ms, failure outcomes 0, latency and memory unchanged) | all hold | Anand's go after I10-P02/P03 | WAITING: enable PR st#3689 open into dev (10-20) | |
 | I10-P05 | First handover with the log on | old pod parked counts vs new pod replayed / replay_filtered / skipped_present; `foreign_live_dirs` 0; `log_bytes` 0; trades rows = distinct keys over the window (bounded) | exact | next deploy after I10-P04 | WAITING | |
 | I10-P06 | 7 days on | fsync p99, memory 7-day max <= pre-enable max, 0 quarantine, 0 refused | stable | 7 d after I10-P04 | WAITING | |
 | I10-P07 | Clean-up | branch `feat/durable-write-log-followup` and clone `st-wt-durable-writes` deleted after #3622 is in prod | gone | after I10-P02 prod | WAITING | |
