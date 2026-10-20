@@ -1,0 +1,11 @@
+# ATH reads, 24 h to 2026-10-20 ~11:00Z (prod clickhouse-0 --readonly 1, system.query_log, is_initial_query, log_comment LIKE '%ath_%'), by shape and statement family (hashes as in 23-)
+shape             fam        calls   TB     exc
+ath_seed          B          6071    5.76   121
+ath_candle_floor  A          1444    5.67   83
+ath_candle_floor  C_batch    7047    3.85   11
+ath_seed          C_single   10140   2.00   2
+ath_candle_floor  C_single   4666    0.90   1
+ath_candle_floor  D (summary point reads)  15434  0.22  0
+ath_seed          D (summary point reads)  37821  0.11  0
+ath_seed          B (other hash) 517  0.02   1
+# Totals: ath_candle_floor 10.6 TB, ath_seed 7.9 TB, all 18.5 TB/day (10-17: 11.1). B 2.85 -> 5.76 (horizon still unset, grows daily); C 2.42 -> 6.75.
