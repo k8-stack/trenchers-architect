@@ -1,6 +1,6 @@
 # Issue 2 · Global Fees Paid: exact, durable, correctable, safe for bots
 
-> **STATUS 2026-10-18: CLOSED.** All of issue 2 is live and verified in prod (prod f16360f82 and later); TRE-6078 Done. Post-ship check I2-T05 and the moved-out items (TRE-7167 text check; issue 5: cohort OOM / TRE-7075, restart checkpoint TRE-7119) are tracked in `solved-todo-later.md`.
+> **STATUS 2026-10-18: CLOSED.** All of issue 2 is live and verified in prod (prod f16360f82 and later); TRE-6078 Done. Post-ship check I2-T05 and the moved-out items (TRE-7167 text check; issue 5: cohort OOM / TRE-7075, restart checkpoint TRE-7119) are tracked in `solved-todo-later.md`. Claude Code session: `b8b2e5c2-43d1-4d74-9326-545f8918551e` (`claude --resume b8b2e5c2-43d1-4d74-9326-545f8918551e`).
 
 
 **Status:** BUILDING (2026-10-07, Anand: "complete this issue 2" end to end on top of issue 1). Nothing changed in production. See §11. 2026-10-06 (later): three more findings (§5, last three bullets) change the dependency on issue 1 (§7). X8 done (§5): no merge replacement; live rows lost before the writer are the main source of holes; X9 opened.
