@@ -1,0 +1,105 @@
+Health check 2026-10-20T09:46:24Z, prod a9494336b
+-- promql 2026-10-20T09:46:27Z: sum by (outcome) (increase(st_indexer_zero_exact_verify_total{namespace="trenchers"}[3d]))
+outcome=error 0
+outcome=ok 400.0853578583136
+outcome=unverified 0
+outcome=wrong 0
+
+-- promql 2026-10-20T09:46:27Z: max(st_indexer_zero_exact_verify_last_day{namespace="trenchers"})
+ 20261019
+
+-- promql 2026-10-20T09:46:28Z: sum by (kind) (increase(st_indexer_zero_exact_reconcile_undercount_total{namespace="trenchers"}[3d]))
+kind=partial 0
+kind=partial_explained 0
+kind=zero 0
+kind=zero_explained 0
+kind=zero_unconfirmed 0
+
+-- promql 2026-10-20T09:46:29Z: max(st_indexer_zero_exact_trip_latched{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T09:46:29Z: sum(increase(st_indexer_zero_exact_trip_autocleared_total{namespace="trenchers"}[3d]))
+ 0
+
+-- promql 2026-10-20T09:46:30Z: sum by (state) (st_indexer_card_counters_cards{namespace="trenchers"})
+state=parked 0
+state=pending 0
+state=ready 376185
+
+-- promql 2026-10-20T09:46:31Z: ALERTS{alertstate="firing",namespace="trenchers"}
+alertname=ClickHouseBackupMetricsTargetDown,alertstate=firing,severity=warning 1
+alertname=ClickHouseMaxPartsRatchet,alertstate=firing,severity=warning 1
+alertname=ClickHousePartsPerHourHigh,alertstate=firing,severity=warning 1
+alertname=ClickHousePartsPerPartitionHigh,alertstate=firing,severity=warning 1
+alertname=ClickHouseRawScanShareHigh,alertstate=firing,severity=warning,tier=app 1
+alertname=ClickHouseSettingConstraintViolations,alertstate=firing,severity=warning 1
+alertname=ClickHouseWalletTrackerDefaultDiskFreeLow,alertstate=firing,severity=warning 1
+alertname=CPUThrottlingHigh,alertstate=firing,severity=info 1
+alertname=ExternalHttpThrottled,alertstate=firing,host=lite-api.jup.ag,severity=warning,tier=app 1
+alertname=FrozenPartitionsGrew,alertstate=firing,severity=warning,table=trades,tier=app 1
+alertname=FrozenPartitionsGrew,alertstate=firing,severity=warning,table=transfers,tier=app 1
+alertname=IndexerGapQueueGrowing,alertstate=firing,severity=warning,tier=app 1
+alertname=IndexerGapQueueRangeStale,alertstate=firing,severity=warning,tier=app 1
+alertname=PersistentVolumeAlmostFull,alertstate=firing,metrics_path=/metrics,node=aks-chpoole4-36914366-vmss000000,persistentvolumeclaim=clickhouse-data-clickhouse-0,severity=warning 1
+alertname=RealtimeRoomFramesUndeliverable,alertstate=firing,outcome=kicked,severity=warning,tier=app 1
+alertname=RealtimeRoomFramesUnsequenced,alertstate=firing,severity=warning,tier=app 1
+alertname=RealtimeRoomsEvictedUnderWatch,alertstate=firing,severity=warning,tier=app 1
+alertname=RedisLimitMaxmemoryDrift,alertstate=firing,node=aks-dataarm8-40553639-vmss000005,resource=memory,severity=warning,uid=d47dafd7-667e-483f-bfb2-682ab64ff43b,unit=byte 1
+alertname=RollupDriftFromMintDaily,alertstate=firing,rollup=candles_1m,severity=critical,tier=app 1
+alertname=RollupDriftFromMintDaily,alertstate=firing,rollup=trader_pnl_daily,severity=critical,tier=app 1
+alertname=SettledDaysHoldDuplicateKeys,alertstate=firing,severity=critical,table=trades,tier=app 1
+alertname=SettledDaysHoldDuplicateKeys,alertstate=firing,severity=critical,table=transfers,tier=app 1
+alertname=StIndexerdRedriveBacklogNeedsRangeReplay,alertstate=firing,pager=call,severity=warning,tier=app 1
+alertname=TargetDown,alertstate=firing,severity=warning 1
+alertname=TrackedTradePersistenceDisabled,alertstate=firing,severity=warning,tier=app 1
+alertname=TunerFailing,alertstate=firing,model=claude-haiku-4-5,severity=warning,tier=app 1
+alertname=TunerFailing,alertstate=firing,model=gpt-5.6-luna,severity=warning,tier=app 1
+alertname=TunerFailing,alertstate=firing,model=gpt-5.6-sol,severity=warning,tier=app 1
+alertname=TunerFailingFleetWide,alertstate=firing,severity=warning,tier=app 1
+alertname=UserFillMissingFromPulse,alertstate=firing,severity=critical,tier=app 1
+alertname=UsersAtNegativeMargin,alertstate=firing,severity=warning,tier=app 1
+alertname=UsersAtNegativeMargin,alertstate=firing,severity=warning,tier=app 1
+alertname=WtCompatDiffHigh,alertstate=firing,severity=info,team=platform,tier=app 1
+alertname=WtGapOpenTooLong,alertstate=firing,pager=push,severity=warning,team=platform,tier=app 1
+alertname=WtHealSpendHigh,alertstate=firing,pager=push,severity=warning,team=platform,tier=app 1
+alertname=WtReconcileLow,alertstate=firing,severity=info,team=platform,tier=app 1
+alertname=XApiBreakerOpen,alertstate=firing,lane=api_x_tracker,severity=warning,tier=app 1
+alertname=XApiBreakerOpen,alertstate=firing,lane=api_x_tracker,severity=warning,tier=app 1
+alertname=XApiBreakerOpen,alertstate=firing,lane=indexer_x_stats,severity=warning,tier=app 1
+
+-- promql 2026-10-20T09:46:31Z: ALERTS{alertstate="firing",alertname=~"ZeroExact.*|TradesFold.*|ClickHouse.*|.*WriteLog.*"}
+alertname=ClickHouseBackupMetricsTargetDown,alertstate=firing,severity=warning 1
+alertname=ClickHouseMaxPartsRatchet,alertstate=firing,severity=warning 1
+alertname=ClickHousePartsPerHourHigh,alertstate=firing,severity=warning 1
+alertname=ClickHousePartsPerPartitionHigh,alertstate=firing,severity=warning 1
+alertname=ClickHouseRawScanShareHigh,alertstate=firing,severity=warning,tier=app 1
+alertname=ClickHouseSettingConstraintViolations,alertstate=firing,severity=warning 1
+alertname=ClickHouseWalletTrackerDefaultDiskFreeLow,alertstate=firing,severity=warning 1
+
+-- run 2026-10-20T09:46:43Z prod clickhouse-0 --readonly 1
+SELECT round(sum(read_bytes)/1e12,2) all_tb_24h, round(sumIf(read_bytes, (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) AND normalized_query_hash NOT IN (3657164587707792212, 11012939590871382548))/1e12,3) issue4_tb, countIf(normalized_query_hash IN (6421796252461947740,16740267880460655851)) scans, countIf(normalized_query_hash=609493496697812899) pool_probe, countIf(type='ExceptionWhileProcessing') failed FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing')
+-- output:
+38.33	1.905	72	0	815
+
+-- run 2026-10-20T09:46:45Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\\w+)') sh, round(sum(read_bytes)/1e12,2) tb FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing') GROUP BY sh ORDER BY tb DESC LIMIT 8 FORMAT TSV
+-- output:
+ath_candle_floor	10.77
+ath_seed	8.2
+cohort_backfill	3.54
+terminal_holder_flows	1.84
+cohort_birth	1.61
+counters_rebuild	1.37
+candle_repair	0.84
+chart_1s	0.78
+
+-- run 2026-10-20T09:46:54Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=(\\w+)') sh, normalized_query_hash h, count() calls, round(sum(read_bytes)/1e12,3) tb, any(substring(replaceRegexpAll(query,'\\s+',' '),1,100)) q FROM system.query_log WHERE event_time >= now() - INTERVAL 24 HOUR AND event_date >= today()-1 AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment LIKE '%shape=coverage%' OR log_comment LIKE '%shape=terminal_completeness%' OR log_comment LIKE '%shape=cohort_birth%' OR normalized_query_hash=16343612425245415784) AND normalized_query_hash NOT IN (3657164587707792212, 11012939590871382548) GROUP BY sh, h ORDER BY tb DESC LIMIT 6 FORMAT TSV
+-- output:
+cohort_birth	9751746825117046976	24377	1.559	SELECT trader, slot FROM (SELECT trader, slot FROM pulse.trades WHERE mint = \'HTCPPcrw9F7jSPiFRVjEjy
+coverage_lookup	18155510452545523578	38947	0.1	SELECT slot FROM ( SELECT have_from AS slot FROM pulse.coverage WHERE mint = \'4LgvokBTCC9qpab79Y56dQ
+coverage_lookup	16740267880460655851	72	0.076	SELECT toUInt64(min(slot)) AS min_slot, toUInt64(max(slot)) AS max_slot, count() AS cnt FROM pulse.t
+mint_daily_counters	16343612425245415784	116447	0.05	SELECT toUInt64(min(min_slot)) AS min_slot, toUInt64(max(max_slot)) AS max_slot, toUInt64(sum(trades
+cohort_birth	3109968214707892571	765	0.049	SELECT trader, slot FROM (SELECT trader, slot FROM pulse.trades WHERE mint = \'4rvjotGca1YUQNRDjdcfNG
+coverage_lookup	12984914113831991533	16604	0.043	SELECT argMaxIf(birth_slot, updated_at, birth_slot > 0) AS known_birth, groupUniqArrayIf(birth_slot,
+

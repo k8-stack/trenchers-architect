@@ -763,3 +763,9 @@ Anand: "make it really really great". One PR into dev; never merged by the agent
   Merge is BLOCKED only on code-owner review. Not merged, not deployed.
 
 **2026-10-17 read volume (MEASURED, `evidence/04-coverage/52-reads-2026-10-17.txt`):** all ClickHouse reads 70.68 TB (10-13..10-16: 46.85 / 59.94 / 38.00 / 40.83). `coverage_lookup` 34.97 TB, almost all from one statement: the unfloored token probe `16740267880460655851` (`min/max/count FROM pulse.trades WHERE mint = ? AND ohlc_side_pool = 0`), 33,228 calls, 34.82 TB, ~19.8 M rows each. Hourly coverage reads 0.01 TB at 00:00-01:00, then 1.3-1.9 TB every hour from 02:00Z, exactly when the zero trip latched (02:01Z). Before the trip the coverage arm was 0.2-0.98 TB/day (10-13..10-16). So the trip alone added ~35 TB; still running 10-18 until the #3588 ack reaches production. The rest of the day (~36 TB) is the usual mix: ATH lookups 16.2 TB (issue 7), cohort backfill 3.2, transfers backfill 2.4, cohort birth 2.2, tape pages 1.4, counters rebuild 1.2.
+
+## 24. #3595 production steps (Anand approved 2026-10-20 "run all three"; `evidence/04-coverage/54-prod-steps-2026-10-20.txt`)
+
+- **A done 10:14-10:16Z:** configmap `clickhouse-config` gained `loading.xml` (`async_load_databases=false`), mounted by a JSON patch on StatefulSet `clickhouse`; clickhouse-0 restarted once (back 10:15:56Z), `system.server_settings` now 0; st-indexerd stayed ready, 0 restarts.
+- **B done 10:16Z:** dry run 2,166 keys (matches the PR); 2,166 rows `reason='operator'` queued in `pulse.candle_repair_queue` for 20261016; the leader's candle worker rebuilds and verifies.
+- **C pending:** `fold_settle` is not in the image and the laptop had 0 GB free (building would risk other sessions). PR **st#3686** ships the binary in the st-indexerd image; after deploy run it in the pod (dry run, then `APPLY=1`, day 20261016).

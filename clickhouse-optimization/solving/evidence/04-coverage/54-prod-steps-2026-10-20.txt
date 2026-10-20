@@ -1,0 +1,22 @@
+#3595 production steps run 2026-10-20T10:14:28Z (Anand approved: run all three)
+== A before
+async_load_databases	1
+configmap/clickhouse-config patched
+statefulset.apps/clickhouse patched
+2026-10-20T10:14:31Z
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+== A after 2026-10-20T10:15:56Z
+async_load_databases	0
+33
+88
+true restarts=0 start=2026-10-20T10:14:53Z
+READY   RESTARTS
+true    0
+== B dry run 2026-10-20T10:16:14Z
+2166
+795	0
+== B insert 2026-10-20T10:16:36Z
+queued	2166
+queued	1910
+done	256
