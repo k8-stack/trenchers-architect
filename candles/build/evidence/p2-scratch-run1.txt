@@ -1,0 +1,77 @@
+### verify 20261010
+== 20261010: candle repair queue (newest state per key)
+   ┌─state──┬─keys─┐
+1. │ done   │    1 │
+2. │ failed │    3 │
+   └────────┴──────┘
+== 20261010: mints with trades but no candles_1m rows (K1)
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │                 4 │                     2 │
+   └───────────────────┴───────────────────────┘
+== 20261010: trades vs candles_1m per UTC minute (K2; short = minutes the candles hold fewer trades than pulse.trades rows)
+   ┌─minutes_short─┬─trades_short─┐
+1. │             1 │           40 │
+   └───────────────┴──────────────┘
+   (pulse.trades counts every row; the candles keep only priced ones, so a quiet day is short by its
+    unpriced trades too: compare with another day, the exact check is architect/candles D-reg SQL)
+== 20261010: trades stored with sol_usd = 0 (K3)
+   ┌─rows─┬─mints─┐
+1. │    0 │     0 │
+   └──────┴───────┘
+### failed-day dry
+== 20261010: keys failed-day would queue (reason recovery_failed_day)
+   ┌─keys─┐
+1. │    1 │
+   └──────┘
+== 20261010: candle repair queue (newest state per key)
+   ┌─state──┬─keys─┐
+1. │ done   │    1 │
+2. │ failed │    3 │
+   └────────┴──────┘
+== 20261010: mints with trades but no candles_1m rows (K1)
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │                 4 │                     2 │
+   └───────────────────┴───────────────────────┘
+== 20261010: trades vs candles_1m per UTC minute (K2; short = minutes the candles hold fewer trades than pulse.trades rows)
+   ┌─minutes_short─┬─trades_short─┐
+1. │             1 │           40 │
+   └───────────────┴──────────────┘
+   (pulse.trades counts every row; the candles keep only priced ones, so a quiet day is short by its
+    unpriced trades too: compare with another day, the exact check is architect/candles D-reg SQL)
+== 20261010: trades stored with sol_usd = 0 (K3)
+   ┌─rows─┬─mints─┐
+1. │    0 │     0 │
+   └──────┴───────┘
+dry run: nothing queued. Re-run with --apply to queue these keys.
+### failed-day apply WITHOUT 0179
+== 20261010: keys failed-day would queue (reason recovery_failed_day)
+   ┌─keys─┐
+1. │    1 │
+   └──────┘
+== 20261010: candle repair queue (newest state per key)
+   ┌─state──┬─keys─┐
+1. │ done   │    1 │
+2. │ failed │    3 │
+   └────────┴──────┘
+== 20261010: mints with trades but no candles_1m rows (K1)
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │                 4 │                     2 │
+   └───────────────────┴───────────────────────┘
+== 20261010: trades vs candles_1m per UTC minute (K2; short = minutes the candles hold fewer trades than pulse.trades rows)
+   ┌─minutes_short─┬─trades_short─┐
+1. │             1 │           40 │
+   └───────────────┴──────────────┘
+   (pulse.trades counts every row; the candles keep only priced ones, so a quiet day is short by its
+    unpriced trades too: compare with another day, the exact check is architect/candles D-reg SQL)
+== 20261010: trades stored with sol_usd = 0 (K3)
+   ┌─rows─┬─mints─┐
+1. │    0 │     0 │
+   └──────┴───────┘
+refused: pulse.candle_repair_publish (0179) does not exist, so the repair on this server still deletes
+before it rebuilds. Deploy the stage-check-swap repair first (TRE-7406).
+exit=3
+### bad input
+minutes must be HH:MM[,HH:MM...] (UTC), got: 25:00
+exit=2
+day must be yyyymmdd, got: 2026101
+exit=2

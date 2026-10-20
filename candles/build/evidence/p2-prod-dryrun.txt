@@ -1,0 +1,136 @@
+######## 20261010
+-- queue newest state
+   ┌─state──┬─keys─┐
+1. │ failed │ 1429 │
+   └────────┴──────┘
+-- K1 mints with trades / without candles_1m
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │             84050 │                  1429 │
+   └───────────────────┴───────────────────────┘
+-- K2 (non-FINAL) minutes short
+   ┌─minutes_short─┬─trades_short─┐
+1. │          1440 │      5261814 │
+   └───────────────┴──────────────┘
+-- K3 (non-FINAL) sol_usd = 0
+   ┌─rows─┬─mints─┐
+1. │    0 │     0 │
+   └──────┴───────┘
+######## 20261016
+-- queue newest state
+   ┌─state─┬─keys─┐
+1. │ done  │ 2961 │
+   └───────┴──────┘
+-- K1 mints with trades / without candles_1m
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │             83461 │                     1 │
+   └───────────────────┴───────────────────────┘
+-- K2 (non-FINAL) minutes short
+   ┌─minutes_short─┬─trades_short─┐
+1. │             5 │            6 │
+   └───────────────┴──────────────┘
+-- K3 (non-FINAL) sol_usd = 0
+   ┌─rows─┬─mints─┐
+1. │ 3178 │   348 │
+   └──────┴───────┘
+######## 20261018
+-- queue newest state
+   ┌─state─┬─keys─┐
+1. │ done  │  799 │
+   └───────┴──────┘
+-- K1 mints with trades / without candles_1m
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │             68812 │                     1 │
+   └───────────────────┴───────────────────────┘
+-- K2 (non-FINAL) minutes short
+   ┌─minutes_short─┬─trades_short─┐
+1. │             8 │            9 │
+   └───────────────┴──────────────┘
+-- K3 (non-FINAL) sol_usd = 0
+   ┌──rows─┬─mints─┐
+1. │ 14042 │   607 │
+   └───────┴───────┘
+######## case key counts
+-- failed-day 20261010
+   ┌─keys─┬─statement─┬─unverified─┐
+1. │ 1429 │      1429 │          0 │
+   └──────┴───────────┴────────────┘
+-- failed-day 20261010 excluded
+   ┌─invalid─┬─no_partition─┐
+1. │       0 │            0 │
+   └─────────┴──────────────┘
+-- minutes 20261016 17:56,17:57,19:03,20:00
+   ┌─keys─┬─trades─┐
+1. │ 2201 │  59199 │
+   └──────┴────────┘
+-- minutes 20261016 per-minute short (non-FINAL)
+   ┌───────────────────m─┬─trades_rows─┬─candle_trades─┬─diff─┐
+1. │ 2026-10-16 17:37:00 │       22788 │         22788 │    0 │
+2. │ 2026-10-16 19:32:00 │       14709 │         14709 │    0 │
+3. │ 2026-10-16 18:59:00 │       15411 │         15411 │    0 │
+4. │ 2026-10-16 20:10:00 │       18532 │         18532 │    0 │
+5. │ 2026-10-16 17:27:00 │       13545 │         13545 │    0 │
+6. │ 2026-10-16 18:51:00 │       17450 │         17450 │    0 │
+7. │ 2026-10-16 17:45:00 │       12964 │         12964 │    0 │
+8. │ 2026-10-16 20:17:00 │       16859 │         16859 │    0 │
+   └─────────────────────┴─────────────┴───────────────┴──────┘
+-- usd-unpriced 20261018
+   ┌─keys─┐
+1. │  607 │
+   └──────┘
+-- usd unpriced 1m bars 20261018 (report's 4,961 measure)
+   ┌─bars─┬─mints─┐
+1. │    0 │     0 │
+   └──────┴───────┘
+-- sol_usd_minute coverage 20261018 (rates the USD rebuild prices from)
+   ┌─minutes─┐
+1. │    1432 │
+   └─────────┘
+-- 10-16 K2 minutes: trades rows vs 1m, 1s, usd_1m, usd_1s
+   ┌─────────────────r.m─┬─trades_rows─┬───c1m─┬───c1s─┬─usd1m─┬─usd1s─┐
+1. │ 2026-10-16 17:56:00 │       13263 │ 13263 │ 13263 │ 13263 │ 13263 │
+2. │ 2026-10-16 17:57:00 │       14071 │ 14071 │ 14071 │ 14071 │ 14071 │
+3. │ 2026-10-16 19:03:00 │       18064 │ 18064 │ 18064 │ 18065 │ 18065 │
+4. │ 2026-10-16 20:00:00 │       13801 │ 13801 │ 13801 │ 13801 │ 13801 │
+   └─────────────────────┴─────────────┴───────┴───────┴───────┴───────┘
+-- 10-16 repair queue: when the done keys were written, by reason
+   ┌─reason────────────┬─s────┬─keys─┬───────────────────first─┬────────────────────last─┐
+1. │ operator          │ done │ 2166 │ 2026-10-20 10:16:38.133 │ 2026-10-20 10:16:38.133 │
+2. │ phantom_finalized │ done │  794 │ 2026-10-17 05:09:05.237 │ 2026-10-17 08:13:11.258 │
+3. │ fold_parity       │ done │    1 │ 2026-10-17 09:12:39.207 │ 2026-10-17 09:12:39.207 │
+   └───────────────────┴──────┴──────┴─────────────────────────┴─────────────────────────┘
+-- 10-18 usd: trades with sol_usd=0 whose minute has a mirrored rate
+   ┌──rows─┬─rated_by_minute─┐
+1. │ 14042 │               1 │
+   └───────┴─────────────────┘
+-- 10-18 usd 1m bars with trades but zero usd volume, for the sol_usd=0 mints
+   ┌─bars─┬─mints─┐
+1. │  395 │   372 │
+   └──────┴───────┘
+-- 10-18 sol_usd=0 rows rated by their minute (repair's own key: unix minute)
+   ┌──rows─┬─rated_by_minute─┬─mints_rated─┐
+1. │ 14042 │               1 │           1 │
+   └───────┴─────────────────┴─────────────┘
+-- 10-18 sol_usd=0 rows by hour
+   ┌──h─┬──rows─┐
+1. │ 17 │ 14042 │
+   └────┴───────┘
+-- 10-18 hour 17: minutes with sol_usd=0 trades vs CH mirror
+   ┌───────────first_min─┬────────────last_min─┬─minutes_with_zero_rows─┬─mirrored─┐
+1. │ 2026-10-18 17:12:00 │ 2026-10-18 17:20:00 │                      4 │        1 │
+   └─────────────────────┴─────────────────────┴────────────────────────┴──────────┘
+-- CH mirror minutes 10-18 17:00-18:00
+   ┌─count()─┐
+1. │      52 │
+   └─────────┘
+-- 10-18 hour 17: trades total vs sol_usd=0
+   ┌─all_rows─┬──zero─┐
+1. │   790043 │ 14042 │
+   └──────────┴───────┘
+   ┌─quote_mint───────────────────────────────────┬─────n─┬─mints─┬─repriced─┐
+1. │ 3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh │ 30233 │   317 │        0 │
+2. │ 9EPLeQHTkXR24z9ZkdykgSyrjqgZaBGHF39FfKnsSQC5 │  9127 │     1 │        0 │
+3. │ WLFinEv6ypjkczcS83FZqFpgFZYwQXutRbxGe7oC16g  │  4520 │    87 │        0 │
+4. │ CHWYHz2zfKajomqPV9it26n7vu7AgZZfqGHXCWtGWuJg │  3451 │    67 │        0 │
+5. │ Ez7eEs53hQiXgCGmcbhdX5i1jgg2gC3F6MoeosuVpump │  2657 │    20 │        0 │
+6. │ 8NfX91yvHXyHKn8cnMjg9Q4bCeRLKFDoVtEomXstpump │  2487 │    25 │        0 │
+   └──────────────────────────────────────────────┴───────┴───────┴──────────┘

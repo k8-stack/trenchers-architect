@@ -1,0 +1,60 @@
+### failed-day apply
+   └──────┴───────┘
+queued. Watch st_indexer_candle_repair_queue_depth and _publish_pending, then: scripts/candle-recover.sh verify 20261010
+### minutes dry
+== 20261016: keys minutes would queue (reason recovery_minutes)
+   ┌─keys─┐
+1. │    2 │
+   └──────┘
+== 20261016: candle repair queue (newest state per key)
+== 20261016: mints with trades but no candles_1m rows (K1)
+   ┌─mints_with_trades─┬─mints_without_candles─┐
+1. │                 3 │                     0 │
+   └───────────────────┴───────────────────────┘
+== 20261016: trades vs candles_1m per UTC minute (K2; short = minutes the candles hold fewer trades than pulse.trades rows)
+   ┌─minutes_short─┬─trades_short─┐
+1. │             1 │           10 │
+### minutes apply
+queued. Watch st_indexer_candle_repair_queue_depth and _publish_pending, then: scripts/candle-recover.sh verify 20261016
+### usd-unpriced dry
+== 20261018: keys usd-unpriced would queue (reason recovery_usd_unpriced)
+   ┌─keys─┐
+1. │    1 │
+   └──────┘
+== 20261018: trades stored with sol_usd = 0 (K3)
+   ┌─rows─┬─mints─┐
+1. │   15 │     1 │
+   └──────┴───────┘
+### usd-unpriced apply
+queued. Watch st_indexer_candle_repair_queue_depth and _publish_pending, then: scripts/candle-recover.sh verify 20261018
+### verify --apply is refused
+#   ./scripts/candle-recover.sh verify       <yyyymmdd>                 # read only
+#   ./scripts/candle-recover.sh failed-day   <yyyymmdd>    [--apply]    # 2026-10-10 (K1)
+#   ./scripts/candle-recover.sh minutes      <yyyymmdd> <HH:MM[,HH:MM...]> [--apply]  # 2026-10-16 (K2)
+#   ./scripts/candle-recover.sh usd-unpriced <yyyymmdd>    [--apply]    # 2026-10-18 (K3)
+exit=2
+### queue rows written
+   ┌──────day─┬─mint────┬─reason──────────────┬─state──┬─attempts─┬─detail────────────────────────────────────────────────────────────────┬─outranks─┐
+1. │ 20261010 │ MintK1a │ recovery_failed_day │ queued │        0 │ requeued by candle-recover failed-day: the key failed out of attempts │        1 │
+   └──────────┴─────────┴─────────────────────┴────────┴──────────┴───────────────────────────────────────────────────────────────────────┴──────────┘
+   ┌──────day─┬─mint────┬─reason───────────┬─state──┬─attempts─┬─detail─────────────────────────────────────────────────────────────────────────────────────────────────────┬─outranks─┐
+2. │ 20261016 │ MintK2a │ recovery_minutes │ queued │        0 │ queued by candle-recover minutes 17:56,17:57: trades of these minutes may be missing from the candle views │        1 │
+3. │ 20261016 │ MintK2b │ recovery_minutes │ queued │        0 │ queued by candle-recover minutes 17:56,17:57: trades of these minutes may be missing from the candle views │        1 │
+   └──────────┴─────────┴──────────────────┴────────┴──────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────┴──────────┘
+   ┌──────day─┬─mint────┬─reason────────────────┬─state──┬─attempts─┬─detail───────────────────────────────────────────────────────────────────────────────────────────────┬─outranks─┐
+4. │ 20261018 │ MintK3a │ recovery_usd_unpriced │ queued │        0 │ queued by candle-recover usd-unpriced: trades stored with sol_usd = 0, their USD bars carry no price │        1 │
+   └──────────┴─────────┴───────────────────────┴────────┴──────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────┴──────────┘
+### newest state per key now
+   ┌──────day─┬─mint────┬─s──────┐
+1. │ 20261010 │ MintK1a │ queued │
+2. │ 20261010 │ MintK1b │ failed │
+3. │ 20261010 │ MintK1c │ done   │
+4. │ 20261010 │ MintK1d │ failed │
+5. │ 20261016 │ MintK2a │ queued │
+6. │ 20261016 │ MintK2b │ queued │
+7. │ 20261018 │ MintK3a │ queued │
+   └──────────┴─────────┴────────┘
+### rerun failed-day apply: idempotent (key now queued, not failed)
+   ┌─keys─┐
+1. │    0 │
+   └──────┘
