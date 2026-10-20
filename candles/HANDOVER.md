@@ -96,31 +96,15 @@ All clones live in `/home/anand/TrenchersAI/`.
 7. Close the 3 open J5 `pg_pulse_parity` rows (N4).
 8. fe#9326 bundle cap raise: keep or trim.
 
-## 5. Next work: TRE-7454 "Add the initial candle to manual trading charts" (diagnosed, not built)
+## 5. TRE-7454 "Add the initial candle to manual trading charts": BUILT, PR st#3714
 
-Reported by Prakhar, assigned Anand, High. FE issue fe#9333. Screenshot: a 52 s old pump.fun token with only the dev's "Add" row; Axiom draws a first candle, ours is empty (O∅).
+Anand approved ("yeah lets go", 10-21). Record: `build/TRE-7454-initial-candle.md`.
 
-Root cause (CODE, dev `dad0fb521`):
-
-- The tape's Add row is synthesized at read time by `genesis_add_row` / `try_genesis_add_row` (st-indexer `http_server.rs`) from the venue's fixed genesis reserves (`st-indexer-core/src/venue.rs`, `curve_model(venue).genesis()`). It is gated on the registry's `seen_create` (RAM only).
-- It is never stored in `pulse.trades`, and candles fold only `pulse.trades` (`candles_1s_mv` -> 1m cascade). So no bar exists until the first swap.
-- Once a swap lands, a stored bar opens at the price just before the fill (migration 0122, `CANDLE_OPEN_PRICE_SQL`), which for a first pump.fun trade is the genesis price. So the gap is only creation -> first trade (INFERRED).
-
-Proposed fix (recommended, awaiting go):
-
-- The candle read adds a genesis bar at the creation second when no stored bar exists there: O=H=L=C = genesis price, zero volume and trades.
-- Inputs must be durable: the create record (time, venue) and the venue's genesis constants. Not the RAM registry, which forgets tokens across restarts.
-- A stored bar always wins. Genesis never changes, so a cached genesis bar can never be stale.
-- USD = genesis SOL price x the creation minute's rate from `sol_usd_minute`; no USD bar if that minute has no rate. Never the current rate. (The tape Add row today uses the warm/current rate.)
-- Apply in the HTTP candle read and the room seed/live path.
-- Venues: nonzero genesis only: pump.fun, LaunchLab, Boop, Sugar, Send, Trench, Heaven (check Printr). Out of scope: Meteora DBC brands (Bags, Believe, Jupiter Studio, Daos, Moonshot, Soar), Moonit, AMM-natives (genesis price 0 in our model).
-- Trade-off: drawn, not stored. Rejected alternative: write a zero-volume bar into the six rungs, which would need the repair rebuild (trades-only source), parity and USD/quote families changed.
-
-Checks before building:
-
-1. Does `pulse.creates` carry the venue for every launchpad? (0001 schema comment says "every Pump.fun create".)
-2. How many prod tokens sit untraded long enough for this to show (read-only, bounded).
-3. Does Axiom's first candle match ours once a dev buy exists?
+- Clone `/home/anand/TrenchersAI/st-wt-initial-candle`, branch `fix/tre-7454-initial-candle` (from dev b06a589ae).
+- `/candles` draws a genesis bar (O=H=L=C = genesis price, zero volume/trades) at a pump.fun token's creation bucket while no served bar holds it or an earlier one; USD at the create minute's stored Postgres rate or no bar. pump.fun only (LaunchLab family measured 0.47x-1.52x off the constant).
+- Create from the registry (`seen_create`) or one `pulse.creates` primary-key lookup beside the read. Never stored or cached as a candle. Metric `st_indexer_candle_genesis_bars_total{unit}`.
+- MEASURED: 21 % of pump.fun creates stay untraded 5+ min. Separate bug found: stored `pre_price_sol` on large first buys (first opens 5-50 % low); needs its own issue.
+- Greptile / CI state: see the record file.
 
 ## 6. Housekeeping after merges
 
