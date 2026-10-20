@@ -1,0 +1,884 @@
+# L4 raw queries, T=1792482600 (2026-10-20T07:50:00Z)
+-- promql at 1792482600: sum by (surface) (increase(rt_client_ingest_to_applied_seconds_count{env="production"}[24h]))
+surface=other 2809.006758132816
+surface=terminal 62917.10248267906
+-- promql at 1792482600: histogram_quantile(0.5, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[24h])))
+surface=other 0.04515370039149564
+surface=terminal 0.04750918661294831
+-- promql at 1792482600: histogram_quantile(0.9, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[24h])))
+surface=other 0.4983359825039968
+surface=terminal 3.7521921641075258
+-- promql at 1792482600: histogram_quantile(0.95, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[24h])))
+surface=other 1.7530782009437018
+surface=terminal 27.956834253678082
+-- promql at 1792482600: histogram_quantile(0.99, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[24h])))
+surface=other 22.200636268174996
+surface=terminal 30
+-- promql at 1792482600: histogram_quantile(0.999, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[24h])))
+surface=other 29.2200636268175
+surface=terminal 30
+-- promql at 1792482600: sum by (surface) (increase(rt_client_ingest_to_applied_seconds_count{env="production"}[7d]))
+surface=other 13694.82959001615
+surface=terminal 253363.7695374691
+-- promql at 1792482600: histogram_quantile(0.5, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[7d])))
+surface=other 0.04112198854227852
+surface=terminal 0.03948699489500547
+-- promql at 1792482600: histogram_quantile(0.9, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[7d])))
+surface=other 0.46932764652248293
+surface=terminal 0.4963639324127671
+-- promql at 1792482600: histogram_quantile(0.95, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[7d])))
+surface=other 2.9327951635832417
+surface=terminal 3.5323842489364012
+-- promql at 1792482600: histogram_quantile(0.99, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[7d])))
+surface=other 16.709359531336982
+surface=terminal 30
+-- promql at 1792482600: histogram_quantile(0.999, sum by (le,surface) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production"}[7d])))
+surface=other 28.6709359531337
+surface=terminal 30
+-- promql at 1792482600: sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production",surface="terminal"}[24h]))
+le=0.005 1861.8108722409509
+le=0.01 4577.2495565039
+le=0.025 18582.53609776077
+le=0.05 32883.38064290738
+le=0.1 42637.54410885233
+le=0.25 48986.117737732
+le=0.5 51411.80504406345
+le=10 57736.10437800831
+le=1 53800.64119303864
+le=2.5 56114.80538283235
+le=30 60002.81013670287
+le=5 57134.191356914685
+le=+Inf 62917.10248267906
+-- promql at 1792482600: sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{env="production",surface="terminal"}[7d]))
+le=0.005 13520.91026473676
+le=0.01 25877.08893409843
+le=0.025 88982.46059252533
+le=0.05 154039.81798347476
+le=0.1 196579.4753257471
+le=0.25 221233.2278647172
+le=0.5 228127.66717292508
+le=10 244424.66751668302
+le=1 233550.94017517896
+le=2.5 239532.30007538703
+le=30 249211.14028596782
+le=5 242349.27686093724
+le=+Inf 253363.7695374691
+-- promql at 1792482600: sum by (surface,visibility,burst,latency_class) (increase(rt_client_delivery_class_total{env="production"}[24h]))
+burst=burst,latency_class=gt_30s,surface=other,visibility=hidden 0
+burst=burst,latency_class=gt_30s,surface=other,visibility=visible 58.03456390391817
+burst=burst,latency_class=gt_30s,surface=terminal,visibility=hidden 0
+burst=burst,latency_class=gt_30s,surface=terminal,visibility=visible 13.006496751624187
+burst=burst,latency_class=le_1s,surface=other,visibility=hidden 262.2473413795542
+burst=burst,latency_class=le_1s,surface=other,visibility=visible 1218.8698142712522
+burst=burst,latency_class=le_1s,surface=terminal,visibility=visible 1.0005589714924539
+burst=burst,latency_class=le_30s,surface=other,visibility=hidden 0
+burst=burst,latency_class=le_30s,surface=other,visibility=visible 357.20956873276145
+burst=burst,latency_class=le_30s,surface=terminal,visibility=hidden 0
+burst=burst,latency_class=le_30s,surface=terminal,visibility=visible 481.2688652878703
+burst=steady,latency_class=gt_30s,surface=other,visibility=visible 8.005500910746813
+burst=steady,latency_class=gt_30s,surface=terminal,visibility=hidden 88.04397801099451
+burst=steady,latency_class=gt_30s,surface=terminal,visibility=visible 19803.03149552883
+burst=steady,latency_class=le_1s,surface=other,visibility=hidden 1074.7429258304644
+burst=steady,latency_class=le_1s,surface=other,visibility=visible 348451.2192536425
+burst=steady,latency_class=le_1s,surface=terminal,visibility=hidden 717.5722084349273
+burst=steady,latency_class=le_1s,surface=terminal,visibility=visible 416011.2102369871
+burst=steady,latency_class=le_30s,surface=other,visibility=hidden 133.0660705414804
+burst=steady,latency_class=le_30s,surface=other,visibility=visible 6177.272492367957
+burst=steady,latency_class=le_30s,surface=terminal,visibility=hidden 660.0124038394598
+burst=steady,latency_class=le_30s,surface=terminal,visibility=visible 39116.99206694884
+-- promql at 1792482600: sum by (surface,visibility,burst,latency_class) (increase(rt_client_delivery_class_total{env="production"}[7d]))
+burst=burst,latency_class=gt_30s,surface=other,visibility=hidden 17.00492506337563
+burst=burst,latency_class=gt_30s,surface=other,visibility=visible 3642.2461966153705
+burst=burst,latency_class=gt_30s,surface=terminal,visibility=hidden 0
+burst=burst,latency_class=gt_30s,surface=terminal,visibility=visible 551.2152371738033
+burst=burst,latency_class=le_1s,surface=other,visibility=hidden 4857.905099298535
+burst=burst,latency_class=le_1s,surface=other,visibility=visible 13368.335204722493
+burst=burst,latency_class=le_1s,surface=terminal,visibility=hidden 4.001358234295416
+burst=burst,latency_class=le_1s,surface=terminal,visibility=visible 1356.5039699162799
+burst=burst,latency_class=le_30s,surface=other,visibility=hidden 491.1823132740346
+burst=burst,latency_class=le_30s,surface=other,visibility=visible 5993.475908158886
+burst=burst,latency_class=le_30s,surface=terminal,visibility=hidden 0
+burst=burst,latency_class=le_30s,surface=terminal,visibility=visible 1655.702744354453
+burst=steady,latency_class=gt_30s,surface=other,visibility=hidden 594.2676881478143
+burst=steady,latency_class=gt_30s,surface=other,visibility=visible 28689.084266839847
+burst=steady,latency_class=gt_30s,surface=terminal,visibility=hidden 160.06286573397455
+burst=steady,latency_class=gt_30s,surface=terminal,visibility=visible 33654.7676985879
+burst=steady,latency_class=le_1s,surface=other,visibility=hidden 25826.408385809238
+burst=steady,latency_class=le_1s,surface=other,visibility=visible 7097188.9528754335
+burst=steady,latency_class=le_1s,surface=terminal,visibility=hidden 4608.052249449738
+burst=steady,latency_class=le_1s,surface=terminal,visibility=visible 1742285.8932455105
+burst=steady,latency_class=le_30s,surface=other,visibility=hidden 5759.3894068661675
+burst=steady,latency_class=le_30s,surface=other,visibility=visible 127077.99494490804
+burst=steady,latency_class=le_30s,surface=terminal,visibility=hidden 2340.3507131293827
+burst=steady,latency_class=le_30s,surface=terminal,visibility=visible 118803.8967419343
+-- row: st_indexer_stream_wire_lag_ms{namespace="trenchers",kind="tx"} [24h] @1792482600
+wire_tx [24h @1792482600] n=48188956 p0.5=0.2626 p0.9=0.4728 p0.95=0.499 p0.99=28.13 p0.999=173.1
+-- row: st_indexer_stream_wire_lag_ms{namespace="trenchers",kind="tx"} [7d] @1792482600
+wire_tx [7d @1792482600] n=344466884 p0.5=0.3766 p0.9=2.735 p0.95=5.007 p0.99=37.07 p0.999=311.9
+-- row: st_indexer_slot_status_delay_ms{namespace="trenchers"} [24h] @1792482600
+slot_status_delay [24h @1792482600] n=793799 p0.5=200.6 p0.9=352.5 p0.95=378 p0.99=398.4 p0.999=578.7
+-- row: st_indexer_slot_status_delay_ms{namespace="trenchers"} [7d] @1792482600
+slot_status_delay [7d @1792482600] n=5564077 p0.5=200.8 p0.9=357.5 p0.95=380.6 p0.99=399 p0.999=582.2
+-- row: st_indexer_blockmeta_delivery_lag_seconds{namespace="trenchers"} [24h] @1792482600
+blockmeta_delivery [24h @1792482600] n=396970 p0.5=0.9113 p0.9=1.389 p0.95=1.451 p0.99=1.515 p0.999=1.958
+-- row: st_indexer_blockmeta_delivery_lag_seconds{namespace="trenchers"} [7d] @1792482600
+blockmeta_delivery [7d @1792482600] n=2782874 p0.5=0.9136 p0.9=1.391 p0.95=1.453 p0.99=1.585 p0.999=1.974
+-- row: st_indexer_ingest_lag_ms{namespace="trenchers"} [24h] @1792482600
+ingest_lag_ms [24h @1792482600] n=48173891 p0.5=828.4 p0.9=2046 p0.95=2273 p0.99=2455 p0.999=2496
+-- row: st_indexer_ingest_lag_ms{namespace="trenchers"} [7d] @1792482600
+ingest_lag_ms [7d @1792482600] n=344345970 p0.5=833.1 p0.9=2053 p0.95=2277 p0.99=2457 p0.999=2497
+-- row: st_indexer_publish_lag_ms{namespace="trenchers"} [24h] @1792482600
+publish_lag_ms [24h @1792482600] n=43523314 p0.5=5.388 p0.9=9.698 p0.95=17.75 p0.99=191.8 p0.999=630.9
+-- row: st_indexer_publish_lag_ms{namespace="trenchers"} [7d] @1792482600
+publish_lag_ms [7d @1792482600] n=300546371 p0.5=5.387 p0.9=9.696 p0.95=18.35 p0.99=238.9 p0.999=883.4
+-- row: st_indexer_ch_ingest_freshness_seconds{namespace="trenchers",producer="live"} [24h] @1792482600
+ch_fresh_live [24h @1792482600] n=21125230 p0.5=3.979 p0.9=8.313 p0.95=9.157 p0.99=9.832 p0.999=9.984
+-- row: st_indexer_ch_ingest_freshness_seconds{namespace="trenchers",producer="live"} [7d] @1792482600
+ch_fresh_live [7d @1792482600] n=133946633 p0.5=3.897 p0.9=8.234 p0.95=9.132 p0.99=9.851 p0.999=19.99
+-- row: rt_publish_roundtrip_seconds{namespace="trenchers",channel="room:events"} [24h] @1792482600
+redis_rt_room [24h @1792482600] n=22106749 p0.5=0.002524 p0.9=0.004542 p0.95=0.004795 p0.99=0.004997 p0.999=0.02073
+-- row: rt_publish_roundtrip_seconds{namespace="trenchers",channel="room:events"} [7d] @1792482600
+redis_rt_room [7d @1792482600] n=149224676 p0.5=0.002523 p0.9=0.004541 p0.95=0.004794 p0.99=0.004995 p0.999=0.02113
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_received",event_type="room_bar"} [24h] @1792482600
+ws_recv_bar [24h @1792482600] n=80151117 p0.5=0.008155 p0.9=0.02409 p0.95=0.03455 p0.99=0.04696 p0.999=0.04975
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_received",event_type="room_bar"} [7d] @1792482600
+ws_recv_bar [7d @1792482600] n=539456937 p0.5=0.006092 p0.9=0.02169 p0.95=0.02394 p0.99=0.04059 p0.999=0.04915
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_received",event_type="room_trades"} [24h] @1792482600
+ws_recv_trades [24h @1792482600] n=53486227 p0.5=0.008092 p0.9=0.02387 p0.95=0.03362 p0.99=0.04676 p0.999=0.04971
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_received",event_type="room_trades"} [7d] @1792482600
+ws_recv_trades [7d @1792482600] n=347928549 p0.5=0.006555 p0.9=0.02178 p0.95=0.02392 p0.99=0.04002 p0.999=0.04907
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_sent",event_type="room_bar"} [24h] @1792482600
+ws_sent_bar [24h @1792482600] n=2374333 p0.5=0.009017 p0.9=0.02453 p0.95=0.03598 p0.99=0.04731 p0.999=0.04986
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_sent",event_type="room_bar"} [7d] @1792482600
+ws_sent_bar [7d @1792482600] n=16741442 p0.5=0.007019 p0.9=0.02207 p0.95=0.02416 p0.99=0.04175 p0.999=0.04935
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_sent",event_type="room_trades"} [24h] @1792482600
+ws_sent_trades [24h @1792482600] n=1433865 p0.5=0.00935 p0.9=0.02448 p0.95=0.03567 p0.99=0.04721 p0.999=0.04981
+-- row: rt_hop_latency_seconds{namespace="trenchers",hop="ws_sent",event_type="room_trades"} [7d] @1792482600
+ws_sent_trades [7d @1792482600] n=9967771 p0.5=0.007268 p0.9=0.02207 p0.95=0.02409 p0.99=0.04106 p0.999=0.04924
+-- row: rt_ws_queue_wait_seconds{namespace="trenchers",event_type="room_bar"} [24h] @1792482600
+ws_qwait_bar [24h @1792482600] n=2374333 p0.5=0.002513 p0.9=0.004523 p0.95=0.004775 p0.99=0.004976 p0.999=0.01731
+-- row: rt_ws_queue_wait_seconds{namespace="trenchers",event_type="room_bar"} [7d] @1792482600
+ws_qwait_bar [7d @1792482600] n=16741442 p0.5=0.002511 p0.9=0.00452 p0.95=0.004771 p0.99=0.004972 p0.999=0.01501
+-- row: rt_ws_socket_write_seconds{namespace="trenchers"} [24h] @1792482600
+ws_sockwrite [24h @1792482600] n=60261410 p0.5=0.002505 p0.9=0.004508 p0.95=0.004759 p0.99=0.004959 p0.999=0.06601
+-- row: rt_ws_socket_write_seconds{namespace="trenchers"} [7d] @1792482600
+ws_sockwrite [7d @1792482600] n=444125228 p0.5=0.002503 p0.9=0.004506 p0.95=0.004757 p0.99=0.004957 p0.999=0.01624
+-- row: rt_canary_latency_seconds{namespace="trenchers",hop="ws",event_type="room_bar"} [24h] @1792482600
+canary_ws_bar [24h @1792482600] n=2272811 p0.5=0.006705 p0.9=0.02267 p0.95=0.03165 p0.99=0.04648 p0.999=0.04981
+-- row: rt_canary_latency_seconds{namespace="trenchers",hop="ws",event_type="room_bar"} [7d] @1792482600
+canary_ws_bar [7d @1792482600] n=16314256 p0.5=0.006593 p0.9=0.0219 p0.95=0.02408 p0.99=0.04147 p0.999=0.04938
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="room_bar"} [24h] @1792482600
+cl_recv_bar [24h @1792482600] n=84936 p0.5=0.04181 p0.9=1.71 p0.95=20.34 p0.99=30 p0.999=30
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="room_bar"} [7d] @1792482600
+cl_recv_bar [7d @1792482600] n=364509 p0.5=0.0375 p0.9=0.3656 p0.95=2.326 p0.99=30 p0.999=30
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="room_trades"} [24h] @1792482600
+cl_recv_trades [24h @1792482600] n=61267 p0.5=0.04292 p0.9=4.298 p0.95=29.26 p0.99=30 p0.999=30
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="room_trades"} [7d] @1792482600
+cl_recv_trades [7d @1792482600] n=250325 p0.5=0.03453 p0.9=0.6049 p0.95=4.721 p0.99=30 p0.999=30
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="candle_lane"} [24h] @1792482600
+cl_recv_candlelane [24h @1792482600] n=745 p0.5=0.09548 p0.9=0.3996 p0.95=0.537 p0.99=1.987 p0.999=4.536
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_received",event_type="candle_lane"} [7d] @1792482600
+cl_recv_candlelane [7d @1792482600] n=2907 p0.5=0.1735 p0.9=0.4557 p0.95=0.701 p0.99=2.499 p0.999=7.617
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_applied",event_type="room_bar"} [24h] @1792482600
+cl_applied_bar [24h @1792482600] n=89810 p0.5=0.002523 p0.9=0.004541 p0.95=0.004793 p0.99=0.004995 p0.999=0.0171
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_applied",event_type="room_bar"} [7d] @1792482600
+cl_applied_bar [7d @1792482600] n=379194 p0.5=0.002518 p0.9=0.004532 p0.95=0.004783 p0.99=0.004985 p0.999=0.02035
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_rendered",event_type="room_bar"} [24h] @1792482600
+cl_rendered_bar [24h @1792482600] n=57600 p0.5=0.01859 p0.9=0.06505 p0.95=0.09555 p0.99=0.2272 p0.999=0.4638
+-- row: rt_client_latency_seconds{env="production",surface="terminal",hop="client_rendered",event_type="room_bar"} [7d] @1792482600
+cl_rendered_bar [7d @1792482600] n=268538 p0.5=0.01365 p0.9=0.04989 p0.95=0.09525 p0.99=0.2289 p0.999=0.4912
+-- row: rt_client_ingest_to_applied_seconds{env="production",surface="terminal"} [24h] @1792482600
+e2e_ingest_applied [24h @1792482600] n=62917 p0.5=0.04751 p0.9=3.752 p0.95=27.96 p0.99=30 p0.999=30
+-- row: rt_client_ingest_to_applied_seconds{env="production",surface="terminal"} [7d] @1792482600
+e2e_ingest_applied [7d @1792482600] n=253364 p0.5=0.03949 p0.9=0.4964 p0.95=3.532 p0.99=30 p0.999=30
+-- row: st_indexer_candles_request_duration_seconds{namespace="trenchers"} [24h] @1792482600
+http_candles [24h @1792482600] n=112239 p0.5=0.02948 p0.9=0.08539 p0.95=0.104 p0.99=0.2359 p0.999=0.4986
+-- row: st_indexer_candles_request_duration_seconds{namespace="trenchers"} [7d] @1792482600
+http_candles [7d @1792482600] n=1135775 p0.5=0.03811 p0.9=0.08999 p0.95=0.09833 p0.99=0.2306 p0.999=0.626
+-- row: rt_client_clock_offset_seconds{env="production",surface="terminal"} [24h] @1792482600
+clock_offset [24h @1792482600] n=0 p0.5=0.1311 p0.9=0.9852 p0.95=1.747 p0.99=2.442 p0.999=27.38
+-- row: rt_client_clock_offset_seconds{env="production",surface="terminal"} [7d] @1792482600
+clock_offset [7d @1792482600] n=0 p0.5=0.1534 p0.9=0.8202 p0.95=1.678 p0.99=14.45 p0.999=29.92
+-- row: rt_client_network_rtt_seconds{env="production",surface="terminal"} [24h] @1792482600
+net_rtt [24h @1792482600] n=0 p0.5=0.0405 p0.9=0.08596 p0.95=0.09683 p0.99=0.2206 p0.999=0.4341
+-- row: rt_client_network_rtt_seconds{env="production",surface="terminal"} [7d] @1792482600
+net_rtt [7d @1792482600] n=0 p0.5=0.04031 p0.9=0.09792 p0.95=0.1988 p0.99=0.4177 p0.999=0.8893
+-- range7d step60 pub_p99: histogram_quantile(0.99, sum by (le)(rate(st_indexer_publish_lag_ms_bucket{namespace="trenchers"}[2m])))
+-- range7d step60 pub_p50: histogram_quantile(0.5, sum by (le)(rate(st_indexer_publish_lag_ms_bucket{namespace="trenchers"}[2m])))
+-- range7d step60 ing_p99: histogram_quantile(0.99, sum by (le)(rate(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[2m])))
+-- range7d step60 ing_p50: histogram_quantile(0.5, sum by (le)(rate(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[2m])))
+-- range7d step60 ing_gt25: sum(rate(st_indexer_ingest_lag_ms_count{namespace="trenchers"}[2m])) - sum(rate(st_indexer_ingest_lag_ms_bucket{namespace="trenchers",le="2500"}[2m]))
+-- range7d step60 trade_rate: sum(rate(st_indexer_ingest_lag_ms_count{namespace="trenchers"}[2m]))
+-- range7d step60 wsr_p99: histogram_quantile(0.99, sum by (le)(rate(rt_hop_latency_seconds_bucket{namespace="trenchers",hop="ws_received",event_type="room_bar"}[2m])))
+-- range7d step60 wsr_p50: histogram_quantile(0.5, sum by (le)(rate(rt_hop_latency_seconds_bucket{namespace="trenchers",hop="ws_received",event_type="room_bar"}[2m])))
+-- range7d step60 wss_p99: histogram_quantile(0.99, sum by (le)(rate(rt_hop_latency_seconds_bucket{namespace="trenchers",hop="ws_sent",event_type=~"room_bar|room_trades"}[2m])))
+-- range7d step60 http_p99: histogram_quantile(0.99, sum by (le)(rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[2m])))
+-- range7d step60 http_n: sum(rate(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[2m]))
+-- range7d step60 chf_p99: histogram_quantile(0.99, sum by (le)(rate(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live"}[2m])))
+-- range7d step60 chf_p50: histogram_quantile(0.5, sum by (le)(rate(st_indexer_ch_ingest_freshness_seconds_bucket{namespace="trenchers",producer="live"}[2m])))
+-- range7d step60 redis_p99: histogram_quantile(0.99, sum by (le)(rate(rt_publish_roundtrip_seconds_bucket{namespace="trenchers",channel="room:events"}[2m])))
+-- range7d step60 cl_p99: histogram_quantile(0.99, sum by (le)(rate(rt_client_latency_seconds_bucket{env="production",surface="terminal",hop="client_received",event_type=~"room_bar|room_trades"}[5m])))
+-- range7d step60 cl_n: sum(increase(rt_client_latency_seconds_count{env="production",surface="terminal",hop="client_received",event_type=~"room_bar|room_trades"}[5m]))
+-- range7d step60 resub: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[2m]))
+-- range7d step60 rooms: sum(rt_rooms_active{namespace="trenchers"})
+-- range7d step60 wire_p99: histogram_quantile(0.99, sum by (le)(rate(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[2m])))
+-- range7d step60 thr: sum by (container)(rate(container_cpu_cfs_throttled_periods_total{namespace="trenchers",container=~"st-indexerd|st-ws-server|clickhouse|st-api"}[2m])) / sum by (container)(rate(container_cpu_cfs_periods_total{namespace="trenchers",container=~"st-indexerd|st-ws-server|clickhouse|st-api"}[2m]))
+-- range7d step60 cpu: sum by (container)(rate(container_cpu_usage_seconds_total{namespace="trenchers",container=~"st-indexerd|st-ws-server|clickhouse|st-api"}[2m]))
+-- range7d step60 ing_gt25: sum(rate(st_indexer_ingest_lag_ms_count{namespace="trenchers"}[2m])) - on() sum(rate(st_indexer_ingest_lag_ms_bucket{namespace="trenchers",le="2500"}[2m]))
+-- range7d step60 ch_q: sum(ClickHouseMetrics_Query)
+-- range7d step60 ch_sel: sum(rate(ClickHouseProfileEvents_SelectQuery[2m]))
+-- range7d step60 ch_bytes: sum(rate(ClickHouseProfileEvents_SelectedBytes[2m]))
+-- range7d step60 ch_mem: sum(ClickHouseMetrics_MemoryTracking)
+
+## 7d per-minute analysis (an.py output)
+== per-minute series summary over 7d (median of minutes, p90, p99, max, n minutes)
+pub_p99                  n=10081 med=170.2 p90=316.1 p99=482 max=2673
+pub_p50                  n=10081 med=5.327 p90=5.598 p99=6.036 max=282.7
+ing_p99                  n=10073 med=2455 p90=2458 p99=2461 max=4.818e+04
+ing_p50                  n=10073 med=832.1 p90=852.7 p99=870.9 max=6684
+trade_rate               n=10081 med=555.7 p90=761.2 p99=961 max=1225
+wsr_p99                  n=10081 med=0.02152 p90=0.03918 p99=0.04974 max=0.0661
+wsr_p50                  n=10081 med=0.007574 p90=0.01765 p99=0.03642 max=0.03769
+wss_p99                  n=10081 med=0.02212 p90=0.0405 p99=0.04975 max=2.028
+http_p99                 n= 6376 med=0.197 p90=0.3755 p99=0.9733 max=48.58
+http_n                   n=10080 med=0.3 p90=5.822 p99=15.88 max=40.43
+chf_p99                  n=10073 med=9.818 p90=9.854 p99=9.88 max=58.87
+chf_p50                  n=10073 med=3.87 p90=4.209 p99=4.403 max=19.03
+redis_p99                n=10081 med=0.004989 p90=0.00796 p99=0.01142 max=0.02266
+cl_p99                   n= 4080 med=0.2408 p90=4.814 p99=30 max=30
+cl_n                     n= 9989 med=0 p90=972.2 p99=3746 max=1.844e+04
+resub                    n=10081 med=0 p90=0 p99=0 max=4
+rooms                    n=10077 med=2028 p90=2113 p99=2308 max=2671
+wire_p99                 n=10073 med=29.95 p90=51.47 p99=414.9 max=5000
+ch_q                     n=10078 med=1 p90=3 p99=11 max=55
+ch_sel                   n=10081 med=17.48 p90=31.43 p99=75.09 max=169.9
+ch_bytes                 n=10081 med=5.265e+08 p90=9.289e+08 p99=1.359e+09 max=2.009e+09
+ch_mem                   n=10078 med=3.442e+09 p90=8.772e+09 p99=9.885e+09 max=2.448e+10
+thr_clickhouse           n=10081 med=0 p90=0.0004701 p99=0.002914 max=0.02486
+thr_st-api               n=10081 med=0.0004511 p90=0.005959 p99=0.01556 max=0.0692
+thr_st-indexerd          n=10081 med=0 p90=0 p99=0.0009434 max=0.00291
+thr_st-ws-server         n=10081 med=0 p90=0 p99=0 max=0.001559
+cpu_clickhouse           n=10081 med=1.179 p90=1.781 p99=2.725 max=3.909
+cpu_st-api               n=10081 med=0.2819 p90=0.4553 p99=0.6668 max=0.9956
+cpu_st-indexerd          n=10081 med=2.656 p90=3.299 p99=3.86 max=4.645
+cpu_st-ws-server         n=10081 med=0.4657 p90=0.6257 p99=0.7438 max=0.9146
+
+== spikes: minutes where series > threshold, and share inside deploy windows (pod start -2..+15 min)
+pub_p99 >250: 1987 of 10081 minutes; in deploy windows 96 (5%); deploy windows are 5.3% of minutes
+   ep 10-17T02:30..07:48 mins=304 peak=732.8 deploy=False resub=0 thr_idx=0.00
+   ep 10-15T04:12..05:34 mins=69 peak=457.5 deploy=False resub=0 thr_idx=0.00
+   ep 10-20T04:33..05:53 mins=49 peak=427.2 deploy=False resub=0 thr_idx=0.00
+   ep 10-17T00:14..00:51 mins=35 peak=477.8 deploy=False resub=0 thr_idx=0.00
+   ep 10-13T17:38..18:34 mins=34 peak=482 deploy=False resub=0 thr_idx=0.00
+   ep 10-14T10:55..11:38 mins=29 peak=423.2 deploy=False resub=0 thr_idx=0.00
+wsr_p99 >0.05: 2 of 10081 minutes; in deploy windows 0 (0%); deploy windows are 5.3% of minutes
+   ep 10-16T06:15..06:15 mins=1 peak=0.0661 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T10:56..10:56 mins=1 peak=0.05136 deploy=False resub=0 thr_idx=0.00
+wss_p99 >0.05: 3 of 10081 minutes; in deploy windows 0 (0%); deploy windows are 5.3% of minutes
+   ep 10-19T19:42..19:43 mins=2 peak=2.028 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T15:39..15:39 mins=1 peak=0.05052 deploy=False resub=0 thr_idx=0.00
+http_p99 >0.5: 244 of 6376 minutes; in deploy windows 30 (12%); deploy windows are 6.4% of minutes
+   ep 10-14T21:39..22:00 mins=14 peak=2.202 deploy=True resub=0 thr_idx=0.00
+   ep 10-14T21:22..21:28 mins=6 peak=0.9173 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T18:53..19:03 mins=5 peak=48.58 deploy=True resub=0 thr_idx=0.00
+   ep 10-19T12:54..13:01 mins=5 peak=0.9075 deploy=True resub=0 thr_idx=0.00
+   ep 10-13T19:18..19:21 mins=4 peak=1.619 deploy=False resub=0 thr_idx=0.00
+   ep 10-14T21:10..21:13 mins=4 peak=0.9467 deploy=False resub=0 thr_idx=0.00
+chf_p99 >10: 74 of 10073 minutes; in deploy windows 23 (31%); deploy windows are 5.3% of minutes
+   ep 10-16T18:52..19:06 mins=10 peak=58.77 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T18:25..18:29 mins=4 peak=29.4 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T17:05..17:07 mins=3 peak=29.18 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T17:33..17:35 mins=3 peak=52 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T17:57..17:59 mins=3 peak=51.43 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T19:44..19:46 mins=3 peak=29.09 deploy=False resub=0 thr_idx=0.00
+ing_p99 >2500: 25 of 10073 minutes; in deploy windows 11 (44%); deploy windows are 5.3% of minutes
+   ep 10-13T09:07..09:08 mins=2 peak=2.674e+04 deploy=True resub=0 thr_idx=0.00
+   ep 10-14T21:18..21:19 mins=2 peak=2707 deploy=False resub=0 thr_idx=0.00
+   ep 10-15T16:01..16:02 mins=2 peak=3691 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T18:55..18:56 mins=2 peak=2.856e+04 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T19:02..19:03 mins=2 peak=4.818e+04 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T21:09..21:10 mins=2 peak=4.804e+04 deploy=True resub=0 thr_idx=0.00
+redis_p99 >0.01: 150 of 10081 minutes; in deploy windows 44 (29%); deploy windows are 5.3% of minutes
+   ep 10-14T05:06..05:11 mins=6 peak=0.02266 deploy=False resub=0 thr_idx=0.00
+   ep 10-16T18:56..19:03 mins=6 peak=0.01832 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T16:26..16:32 mins=5 peak=0.02111 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T11:45..11:48 mins=4 peak=0.01986 deploy=True resub=0 thr_idx=0.00
+   ep 10-16T20:59..21:02 mins=4 peak=0.02036 deploy=True resub=0 thr_idx=0.00
+   ep 10-13T09:08..09:10 mins=3 peak=0.01655 deploy=True resub=0 thr_idx=0.00
+wire_p99 >100: 270 of 10073 minutes; in deploy windows 43 (16%); deploy windows are 5.3% of minutes
+   ep 10-16T18:55..19:03 mins=6 peak=5000 deploy=True resub=0 thr_idx=0.00
+   ep 10-13T08:49..08:59 mins=5 peak=411.8 deploy=False resub=0 thr_idx=0.00
+   ep 10-14T18:18..18:29 mins=5 peak=5000 deploy=False resub=0 thr_idx=0.00
+   ep 10-13T11:23..11:28 mins=4 peak=230.5 deploy=False resub=0 thr_idx=0.00
+   ep 10-14T22:13..22:16 mins=4 peak=434.4 deploy=False resub=0 thr_idx=0.00
+   ep 10-20T06:08..06:13 mins=4 peak=5000 deploy=True resub=0 thr_idx=0.00
+
+== busy vs quiet (deciles of trade_rate = ingest events/s, per minute, deploy windows excluded)
+quiet n=954 rate med=366/s; busy n=954 rate med=826/s
+ing_p50            quiet med=830.2 p90=850 (n=946)  busy med=835.7 p90=856.8 (n=954)
+ing_p99            quiet med=2455 p90=2458 (n=946)  busy med=2455 p90=2458 (n=954)
+wire_p99           quiet med=32.94 p90=65.23 (n=946)  busy med=36.32 p90=62.9 (n=954)
+pub_p50            quiet med=5.278 p90=5.491 (n=954)  busy med=5.366 p90=5.677 (n=954)
+pub_p99            quiet med=176.2 p90=310.5 (n=954)  busy med=149.5 p90=289 (n=954)
+redis_p99          quiet med=0.00498 p90=0.007096 (n=954)  busy med=0.004995 p90=0.008329 (n=954)
+wsr_p50            quiet med=0.007678 p90=0.01758 (n=954)  busy med=0.002642 p90=0.01763 (n=954)
+wsr_p99            quiet med=0.023 p90=0.03164 (n=954)  busy med=0.01721 p90=0.0356 (n=954)
+wss_p99            quiet med=0.02295 p90=0.03254 (n=954)  busy med=0.0187 p90=0.03857 (n=954)
+chf_p50            quiet med=3.87 p90=4.206 (n=946)  busy med=3.851 p90=4.198 (n=954)
+chf_p99            quiet med=9.818 p90=9.853 (n=946)  busy med=9.815 p90=9.853 (n=954)
+http_p99           quiet med=0.16 p90=0.2925 (n=521)  busy med=0.2005 p90=0.355 (n=713)
+cl_p99             quiet med=0.2491 p90=4.676 (n=303)  busy med=0.2384 p90=4.944 (n=474)
+rooms              quiet med=2026 p90=2107 (n=954)  busy med=2040 p90=2137 (n=954)
+cpu_st-indexerd    quiet med=2.209 p90=2.749 (n=954)  busy med=2.972 p90=3.565 (n=954)
+cpu_clickhouse     quiet med=1.174 p90=1.769 (n=954)  busy med=1.095 p90=1.698 (n=954)
+ch_sel             quiet med=14.99 p90=26.79 (n=954)  busy med=18.74 p90=33.42 (n=954)
+thr_st-indexerd    quiet med=0 p90=0 (n=954)  busy med=0 p90=0 (n=954)
+
+== Spearman correlation per minute (deploy windows excluded)
+pub_p99 trade_rate=-0.08 rooms=-0.15 ch_sel=-0.04 ch_bytes=+0.16 cpu_st-indexerd=+0.08 cpu_clickhouse=+0.09 http_n=-0.16 cpu_st-ws-server=-0.14
+ing_p50 trade_rate=+0.12 rooms=+0.03 ch_sel=+0.15 ch_bytes=-0.00 cpu_st-indexerd=+0.14 cpu_clickhouse=+0.07 http_n=-0.05 cpu_st-ws-server=+0.10
+wsr_p99 trade_rate=-0.09 rooms=-0.05 ch_sel=-0.17 ch_bytes=+0.11 cpu_st-indexerd=-0.07 cpu_clickhouse=-0.04 http_n=-0.02 cpu_st-ws-server=-0.02
+chf_p50 trade_rate=-0.02 rooms=+0.12 ch_sel=+0.12 ch_bytes=+0.00 cpu_st-indexerd=+0.06 cpu_clickhouse=+0.09 http_n=+0.10 cpu_st-ws-server=+0.09
+http_p99 trade_rate=+0.04 rooms=+0.08 ch_sel=+0.05 ch_bytes=+0.15 cpu_st-indexerd=+0.01 cpu_clickhouse=+0.13 http_n=-0.07 cpu_st-ws-server=+0.03
+cl_p99 trade_rate=-0.06 rooms=+0.16 ch_sel=+0.01 ch_bytes=-0.01 cpu_st-indexerd=-0.10 cpu_clickhouse=+0.02 http_n=+0.07 cpu_st-ws-server=+0.02
+
+== pub_p99 by hour of day (median of minutes) and trade rate
+00:169/538 01:160/615 02:193/558 03:210/581 04:229/500 05:238/498 06:203/431 07:187/400 08:193/431 09:162/443 10:168/443 11:152/470 12:170/517 13:155/584 14:160/606 15:169/654 16:149/622 17:154/625 18:138/645 19:133/656 20:166/676 21:146/693 22:155/593 23:156/588
+
+## hourly client tail (t, n, >1s, >10s)
+1791881400 0	0	0
+1791885000 1010.5015333333333	542.8221333333333	0
+1791888600 11403.025210084033	652.4369747899163	76.63865546218585
+1791892200 5316.302521008403	16.134453781513002	0
+1791895800 2480.6722689075627	91.7647058823527	0
+1791899400 133.109243697479	0	0
+1791903000 258.1512605042017	0	0
+1791906600 11761.008403361344	0	0
+1791910200 791.5966386554621	705.8823529411764	384.2016806722689
+1791913800 4288.739495798319	0	0
+1791917400 1129.4117647058822	3.0252100840334606	0
+1791921000 5659.1596638655465	98.82352941176487	0
+1791924600 2609.747899159664	0	0
+1791928200 4481.3445378151255	0	0
+1791931800 2571.428571428571	88.73949579831924	0
+1791935400 2311.2605042016808	0	0
+1791939000 3009.075630252101	3.0252100840339153	0
+1791942600 4392.605042016807	1.00840336134479	0
+1791946200 0	0	0
+1791949800 4455.126050420168	8.067226890756501	0
+1791953400 3349.9159663865544	13.109243697478632	0
+1791957000 17.142857142857142	0	0
+1791960600 0	0	0
+1791964200 0	0	0
+1791967800 0	0	0
+1791971400 5.042016806722689	0	0
+1791975000 530.4201680672269	203.69747899159665	0
+1791978600 0	0	0
+1791982200 22.18487394957983	0	0
+1791985800 1884.705882352941	0	0
+1791989400 827.8991596638655	0	0
+1791993000 2057.142857142857	0	0
+1791996600 2282.016806722689	0	0
+1792000200 1848.4033613445379	44.36974789915962	0
+1792003800 5422.1730919819765	1550.1129864876384	745.5310463768119
+1792007400 6296.470588235294	2231.596638655462	1753.6134453781506
+1792011000 3251.09243697479	940.840336134454	734.1176470588239
+1792014600 9566.725733778421	1700.1686993861676	1204.0338846128961
+1792018200 5275.966386554622	1701.1764705882351	344.8739495798318
+1792021800 6159.330167364474	0	0
+1792025400 11026.89075630252	127.05882352941262	0
+1792029000 7316.9747899159665	0	0
+1792032600 5572.438471295657	9.075637878687303	0
+1792036200 1191.933278159171	0	0
+1792039800 12.10085050491639	0	0
+1792043400 5157.990180081814	104.87409646231936	0
+1792047000 8483.700619449539	0	0
+1792050600 71.59670842461836	0	0
+1792054200 28.235309935747868	0	0
+1792057800 209.74789915966386	131.0924369747899	67.56302521008405
+1792061400 656.4707356827561	494.11765044842036	371.0924369747899
+1792065000 0	0	0
+1792068600 497.14285714285717	0	0
+1792072200 1408.7403279443404	62.52108297449172	9.075630252100837
+1792075800 102.85714285714286	0	0
+1792079400 190.58820704755652	2.0168067226890685	0
+1792083000 3143.194106631817	4.033617964837958	0
+1792086600 382.1848739495798	0	0
+1792090200 2452.436974789916	609.0756302521008	0
+1792093800 180.71512939814073	1.0068782456140184	0
+1792097400 1365.0930986050985	0	0
+1792101000 0	0	0
+1792104600 0	0	0
+1792108200 709.6447380952382	0	0
+1792111800 311.5966386554622	0	0
+1792115400 0	0	0
+1792119000 363.02521008403363	8.06722689075633	0
+1792122600 9.07563025210084	0	0
+1792126200 0	0	0
+1792129800 3849.075630252101	0	0
+1792133400 658.4873949579832	0	0
+1792137000 6459.831932773109	61.51260504201673	0
+1792140600 37.310924369747895	1.0084033613445342	0
+1792144200 0	0	0
+1792147800 10.084033613445378	0	0
+1792151400 481.0084033613445	0	0
+1792155000 1695.126050420168	0	0
+1792158600 10181.8487394958	154.28571428571558	73.61344537815239
+1792162200 2758.9915966386557	231.93277310924395	146.21848739495817
+1792165800 902.5210084033613	86.72268907563023	0
+1792169400 3036.419051713555	671.4718821142369	31.37780888888892
+1792173000 7998.658800934943	97.8151997740897	0
+1792176600 1565.0420168067226	0	0
+1792180200 110.92439855944798	0	0
+1792183800 9634.285714285714	398.3193277310929	153.27731092436989
+1792187400 8078.319327731092	0	0
+1792191000 31.26050420168067	0	0
+1792194600 9.075637878687292	0	0
+1792198200 52.436974789915965	0	0
+1792201800 10039.663865546217	58.48739495798327	0
+1792205400 147.2268907563025	0	0
+1792209000 0	0	0
+1792212600 0	0	0
+1792216200 4312.9428017809005	166.38655462184852	86.72268907563011
+1792219800 265.210155215087	43.36134792740913	0
+1792223400 3713.951791543863	256.13445378151255	0
+1792227000 2297.1428571428573	6.050420168067376	0
+1792230600 706.5946799999999	125.41290857142849	0
+1792234200 1449.0756302521008	188.57142857142867	7.058823529411711
+1792237800 2238.655462184874	1.00840336134479	0
+1792241400 5765.042016806722	0	0
+1792245000 4159.663865546218	260.1680672268908	2.0168067226886706
+1792248600 9249.0756302521	251.09243697478996	0
+1792252200 2839.6638655462184	21.17647058823559	0
+1792255800 3717.983193277311	1169.7478991596636	0
+1792259400 8060.16806722689	283.36134453781506	130.08403361344517
+1792263000 12481.008403361344	14.117647058823422	0
+1792266600 320.67226890756297	294.45378151260496	137.1428571428571
+1792270200 147.2268907563025	0	0
+1792273800 9.07563025210084	0	0
+1792277400 3303.529411764706	1.0084033613443353	0
+1792281000 6114.957983193277	0	0
+1792284600 2864.873949579832	375.12605042016776	84.70588235294144
+1792288200 19278.655462184874	1911.9327731092453	1244.3697478991598
+1792291800 5332.436974789916	0	0
+1792295400 52.436974789915965	0	0
+1792299000 111.9327731092437	0	0
+1792302600 1205.0420168067226	0	0
+1792306200 14.117647058823529	0	0
+1792309800 7541.848739495798	62.52100840336152	0
+1792313400 4371.428571428572	5.042016806723041	0
+1792317000 216.80672268907563	0	0
+1792320600 9074.621848739496	164.36974789915985	16.134453781513002
+1792324200 320.67250024735205	2.0168067226890685	0
+1792327800 14668.235294117647	297.4789915966394	0
+1792331400 3021.4687766014395	0	0
+1792335000 13678.991596638656	146.21848739495908	38.319327731092926
+1792338600 6585.882352941177	0	0
+1792342200 8323.361344537814	309.5798319327723	0
+1792345800 2607.731092436975	751.2605042016808	315.6302521008406
+1792349400 4821.176470588235	1289.747899159664	529.411764705882
+1792353000 5577.4789915966385	172.43697478991544	0
+1792356600 3901.5126050420167	0	0
+1792360200 5352.605042016807	11.092436974789962	0
+1792363800 2699.4957983193276	3.0252100840334606	0
+1792367400 16384.53781512605	1715.2941176470576	537.4789915966376
+1792371000 6541.512605042017	1673.949579831933	566.7226890756301
+1792374600 10222.18487394958	957.9831932773122	232.9411764705892
+1792378200 2955.63025210084	459.8319327731092	0
+1792381800 340.84033613445376	11.092436974789905	0
+1792385400 0	0	0
+1792389000 123.02531346664998	0	0
+1792392600 0	0	0
+1792396200 2441.344537815126	0	0
+1792399800 1585.2100840336134	16.134453781512548	0
+1792403400 303.52941176470586	0	0
+1792407000 2408.306394920635	10.351488888888525	0
+1792410600 7090.084033613445	380.16806722689034	0
+1792414200 9937.81512605042	641.3445378151264	0
+1792417800 8737.823566423123	492.10137956418293	218.82377459246345
+1792421400 2181.176470588235	0	0
+1792425000 4546.8907563025205	14.117647058823422	0
+1792428600 20699.495798319327	930.7563025210075	320.672268907565
+1792432200 8405.042016806721	495.1260504201673	82.68907563025095
+1792435800 8664.20168067227	0	0
+1792439400 34649.000190985484	2345.78113063407	55.46218487394799
+1792443000 6956.976819436498	811.7647072946838	0
+1792446600 18988.235294117647	11222.52100840336	9613.10924369748
+1792450200 4.033613445378151	0	0
+1792453800 1793.9495798319326	24.20168067226882	0
+1792457400 4408.73949579832	0	0
+1792461000 753.2773109243697	11.092436974789848	0
+1792464600 32.26890756302521	1.0084033613445378	0
+1792468200 0	0	0
+1792471800 46.38655462184874	0	0
+1792475400 2.0168067226890756	0	0
+1792479000 3845.698513498812	1223.4995457531118	488.1453420510534
+1792482600 563.6974789915967	29.243697478991635	0
+## hourly long tasks >1s
+1791881400 0
+1791885000 0
+1791888600 2.0137809424654733
+1791892200 1.0084033613443353
+1791895800 0
+1791899400 0
+1791903000 0
+1791906600 0
+1791910200 4.033613445378194
+1791913800 0
+1791917400 0
+1791921000 0
+1791924600 0
+1791928200 0
+1791931800 0
+1791935400 0
+1791939000 0
+1791942600 0
+1791946200 0
+1791949800 1.0084033613445627
+1791953400 0
+1791957000 0
+1791960600 0
+1791964200 0
+1791967800 0
+1791971400 0
+1791975000 1.0084033613445342
+1791978600 0
+1791982200 0
+1791985800 2.0168067226890685
+1791989400 1.0084033613445627
+1791993000 1.0084033613445342
+1791996600 0
+1792000200 15.126050420167985
+1792003800 10.134928047740914
+1792007400 18.151260504201673
+1792011000 47.39495798319285
+1792014600 18.151270672983628
+1792018200 17.14285714285711
+1792021800 0
+1792025400 0
+1792029000 0
+1792032600 0
+1792036200 0
+1792039800 0
+1792043400 1.0084033613445627
+1792047000 0
+1792050600 0
+1792054200 0
+1792057800 0
+1792061400 11.092447143580443
+1792065000 0
+1792068600 1.0084033613445342
+1792072200 13.109265729858407
+1792075800 0
+1792079400 2.016805592826614
+1792083000 0
+1792086600 1.0084033613445342
+1792090200 15.126050420168099
+1792093800 0
+1792097400 0
+1792108200 0
+1792111800 1.0075934210526327
+1792115400 0
+1792119000 2.0168067226890685
+1792122600 0
+1792126200 2.0168067226890756
+1792129800 0
+1792133400 0
+1792137000 2.0168067226891253
+1792140600 0
+1792144200 0
+1792147800 0
+1792151400 1.0084033613445058
+1792155000 1.0084033613445342
+1792158600 1.0084033613445627
+1792162200 17.142857142857224
+1792165800 0
+1792169400 3.0349666666666053
+1792173000 0
+1792176600 0
+1792180200 0
+1792183800 7.058823529411711
+1792187400 30.252100840336084
+1792191000 0
+1792194600 0
+1792198200 0
+1792201800 2.0168067226890685
+1792205400 0
+1792209000 0
+1792212600 0
+1792216200 0
+1792219800 0
+1792223400 0
+1792227000 0
+1792230600 0
+1792234200 3.0252100840335743
+1792237800 0
+1792241400 1.0084033613445413
+1792245000 2.0168067226891253
+1792248600 0
+1792252200 1.0084033613445342
+1792255800 5.042016806722586
+1792259400 13.109243697478632
+1792263000 0
+1792266600 1.0084033613445627
+1792270200 0
+1792273800 0
+1792277400 0
+1792281000 0
+1792284600 9.07563025210095
+1792288200 19.15966386554601
+1792291800 0
+1792295400 0
+1792299000 3.0252100840336027
+1792302600 1.0084033613445342
+1792306200 0
+1792309800 1.0084033613445627
+1792313400 0
+1792317000 0
+1792320600 0
+1792324200 1.0084033613445627
+1792327800 1.0084033613445627
+1792331400 0
+1792335000 10.0840336134454
+1792338600 4.033613445378137
+1792342200 1.0084033613445627
+1792345800 26.218487394958174
+1792349400 24.20168067226905
+1792353000 5.0420168067227
+1792356600 1.0084033613445627
+1792360200 4.033613445378137
+1792363800 1.0084033613445627
+1792367400 9.075630252100837
+1792371000 28.2352941176473
+1792374600 0
+1792378200 0
+1792381800 0
+1792385400 0
+1792389000 0
+1792392600 0
+1792396200 1.0084033613445058
+1792399800 1.0084033613445627
+1792403400 0
+1792407000 0
+1792410600 1.0224480874317123
+1792414200 9.075630252100837
+1792417800 79.66393277316604
+1792421400 0
+1792425000 1.0084033613445342
+1792428600 6.050420168067376
+1792432200 0
+1792435800 0
+1792439400 26.236399823086686
+1792443000 0
+1792446600 4.033613445378251
+1792450200 0
+1792453800 0
+1792457400 0
+1792461000 2.016806722689097
+1792464600 1.0084033613445627
+1792468200 0
+1792471800 0
+1792475400 0
+1792479000 13.1478199964763
+1792482600 4.033613445378137
+## pod starts 7d
+10-13T09:03 st-ai-775c89d8b6-shphr
+10-13T09:03 st-indexerd-56f7d4495-7nszm
+10-13T09:03 st-botd-c5689dfcf-88prt
+10-13T09:04 st-api-66c5f8846b-89vvf
+10-13T09:04 st-ws-server-5885d88855-cqlbz
+10-13T09:06 alt-fleetd-65c777d7dc-ps7w7
+10-13T09:06 st-mcpd-7d8bf7d9bb-9d6zf
+10-13T09:07 st-mcpd-7d8bf7d9bb-vxcr2
+10-13T09:10 st-labd-6b6d55cc9-xhbwx
+10-13T11:40 st-api-66c5f8846b-cfjrj
+10-13T12:10 treasury-sweep-29864890-96fd9
+10-13T14:30 st-ws-server-5885d88855-dsqx9
+10-13T15:10 treasury-sweep-29865070-slb9l
+10-13T18:10 treasury-sweep-29865250-2fbnp
+10-13T21:10 treasury-sweep-29865430-mrjkd
+10-14T00:10 treasury-sweep-29865610-b7c8d
+10-14T03:10 treasury-sweep-29865790-vzpfv
+10-14T06:10 treasury-sweep-29865970-tcthv
+10-14T09:10 treasury-sweep-29866150-mjgds
+10-14T12:10 treasury-sweep-29866330-s4zqg
+10-14T12:18 st-ws-server-5885d88855-b2qz6
+10-14T15:10 treasury-sweep-29866510-r5gqk
+10-14T18:10 treasury-sweep-29866690-rr6db
+10-14T18:24 st-ai-7d774d46b-mqjlb
+10-14T18:24 st-indexerd-6665fdc565-zpszd
+10-14T18:24 st-api-85675665b9-qnthb
+10-14T18:24 st-rt-canary-576c6cd645-nfvrw
+10-14T18:25 st-ws-server-5b645856d7-zm8g6
+10-14T18:25 st-ws-server-5b645856d7-hrjkb
+10-14T18:27 alt-fleetd-578df7bcc6-njtgp
+10-14T18:27 st-mcpd-68f7686966-dpjcj
+10-14T18:27 st-mcpd-68f7686966-gsq4g
+10-14T18:29 st-labd-ff8df9fc5-2jmqt
+10-14T18:29 st-wallet-tracker-55fbb8f445-nt4dn
+10-14T18:29 st-wallet-tracker-api-6cd6f4d997-6tlgr
+10-14T18:29 st-wallet-tracker-walker-6bf87f8d6f-dx92j
+10-14T18:29 st-api-85675665b9-c8fvc
+10-14T18:52 st-api-85675665b9-zd88t
+10-14T21:10 treasury-sweep-29866870-jqgkb
+10-14T21:32 st-api-85675665b9-7ftll
+10-15T00:10 treasury-sweep-29867050-9tsh4
+10-15T03:10 treasury-sweep-29867230-lgcrt
+10-15T06:10 treasury-sweep-29867410-6rc5h
+10-15T09:10 treasury-sweep-29867590-455mh
+10-15T11:04 st-ws-server-5b645856d7-cj5g8
+10-15T12:10 treasury-sweep-29867770-xhfbb
+10-15T15:10 treasury-sweep-29867950-f4gvz
+10-15T18:10 treasury-sweep-29868130-skq57
+10-15T19:01 st-ai-d695c5fbb-7bfpp
+10-15T19:01 st-botd-dbd555779-tn9qd
+10-15T19:01 st-api-7b6758996f-cxvj7
+10-15T19:01 st-rt-canary-7c789ccbfc-h5djm
+10-15T19:01 st-ws-server-5fb6b6b55f-sg2n4
+10-15T19:02 st-ws-server-5fb6b6b55f-d5m84
+10-15T19:04 alt-fleetd-7f848fd5d7-kd2f7
+10-15T19:04 st-mcpd-687677bb-2bhb6
+10-15T19:04 st-mcpd-687677bb-bt5xl
+10-15T19:05 st-labd-65c7946db7-42hhd
+10-15T19:05 st-wallet-tracker-5c657495b-s5t5p
+10-15T19:06 st-wallet-tracker-api-546446f6c-jd5s8
+10-15T19:06 st-api-7b6758996f-2n85h
+10-15T19:06 st-wallet-tracker-api-546446f6c-6sjfh
+10-15T19:06 st-wallet-tracker-walker-bf9b69f9d-6wzcj
+10-15T20:40 st-ai-6bdff78554-fph4w
+10-15T20:40 st-botd-b4fbbb779-wrlk9
+10-15T20:40 st-api-7dc5d9d44f-xcpgp
+10-15T20:40 st-ws-server-7d69b4c595-7t9nd
+10-15T20:41 st-ws-server-7d69b4c595-dx4bw
+10-15T20:43 alt-fleetd-7c5fc8cdb7-kkl92
+10-15T20:43 st-mcpd-88d8cbcf4-7d48w
+10-15T20:43 st-mcpd-88d8cbcf4-ls4qq
+10-15T20:44 st-wallet-tracker-api-6697767467-tn4sh
+10-15T20:45 st-wallet-tracker-api-6697767467-v2rzb
+10-15T21:10 treasury-sweep-29868310-b8tbr
+10-16T00:10 treasury-sweep-29868490-48ct7
+10-16T02:27 st-api-7dc5d9d44f-8xgc6
+10-16T03:10 treasury-sweep-29868670-25dzs
+10-16T06:10 treasury-sweep-29868850-6pb6s
+10-16T09:10 treasury-sweep-29869030-f5vrq
+10-16T11:34 st-api-7dc5d9d44f-t85nn
+10-16T11:41 st-indexerd-89f7c5cd6-zp5hp
+10-16T12:10 treasury-sweep-29869210-s6b7k
+10-16T15:10 treasury-sweep-29869390-qtpfg
+10-16T16:24 st-ai-657b7cfbf8-lq78n
+10-16T16:24 st-api-7c7bb56d5-p2ls2
+10-16T16:24 st-botd-7d8c5b977f-ktnkt
+10-16T16:24 st-api-7c7bb56d5-f2dc5
+10-16T16:24 st-rt-canary-849d54b549-7gxhb
+10-16T16:25 st-ws-server-5cbbfbf98c-mfsfn
+10-16T16:25 st-ws-server-5cbbfbf98c-xwps6
+10-16T16:28 alt-fleetd-6b97bc66cd-2frnb
+10-16T16:28 st-mcpd-77984cfd-vhbcx
+10-16T16:28 st-mcpd-77984cfd-2ghf6
+10-16T16:29 st-labd-759779c9f9-zcl4l
+10-16T16:29 st-wallet-tracker-api-5466d9957-q8p58
+10-16T16:29 st-wallet-tracker-api-5466d9957-tbpmf
+10-16T18:10 treasury-sweep-29869570-tmbrv
+10-16T18:51 st-indexerd-55b5dd9cdd-jfh6n
+10-16T18:55 st-indexerd-75b8466cd8-72fj4
+10-16T19:44 venue-idl-watch-65fcd47776-6smbj
+10-16T19:54 venue-idl-watch-75b457484d-2shmc
+10-16T19:55 venue-idl-watch-7865d645bf-qcctx
+10-16T20:54 st-indexerd-6b446bfdb8-4bgn2
+10-16T21:04 st-indexerd-5597b44488-74nqg
+10-16T21:10 treasury-sweep-29869750-n6nr7
+10-17T00:10 treasury-sweep-29869930-m8sxr
+10-17T03:10 treasury-sweep-29870110-6plpb
+10-17T06:10 treasury-sweep-29870290-fgwx7
+10-17T09:02 st-ai-644898b54-zcwlk
+10-17T09:02 st-api-5c9899f95c-ld6bf
+10-17T09:02 st-botd-6d4d679b96-xl6sc
+10-17T09:02 st-api-5c9899f95c-5f9hc
+10-17T09:02 st-rt-canary-7bc9db6d9-4vks4
+10-17T09:03 st-ws-server-646fb6969f-lqwd2
+10-17T09:05 st-api-5c9899f95c-9fnkg
+10-17T09:05 alt-fleetd-756c8f59c8-5wxw5
+10-17T09:05 st-mcpd-69845b6774-m8b6g
+10-17T09:06 st-mcpd-69845b6774-nvwm6
+10-17T09:07 st-labd-764f59bf47-8b42g
+10-17T09:07 st-wallet-tracker-api-68f7fcb845-8ptr5
+10-17T09:07 st-wallet-tracker-api-68f7fcb845-5hw2k
+10-17T09:10 treasury-sweep-29870470-kdlnr
+10-17T11:11 venue-idl-watch-7598bb65-s7bxb
+10-17T12:10 treasury-sweep-29870650-f8h54
+10-17T13:01 st-ws-server-646fb6969f-lr2lj
+10-17T15:10 treasury-sweep-29870830-l2t6n
+10-17T18:10 treasury-sweep-29871010-2kbsb
+10-17T21:10 treasury-sweep-29871190-725hq
+10-18T00:10 treasury-sweep-29871370-82vbd
+10-18T03:10 treasury-sweep-29871550-dljlh
+10-18T06:10 treasury-sweep-29871730-h9gdk
+10-18T09:10 treasury-sweep-29871910-ft944
+10-18T12:10 treasury-sweep-29872090-tt9cb
+10-18T12:41 st-ws-server-646fb6969f-jkgmz
+10-18T13:00 st-ai-57647c4ff8-pjpdv
+10-18T13:00 st-indexerd-66778f7bdf-6ctjm
+10-18T13:00 st-botd-79494bcb8-8cfbl
+10-18T13:00 st-rt-canary-7d6cf87fbf-wsxxw
+10-18T13:00 st-api-55f5c7cf8f-cjnkd
+10-18T13:00 st-ws-server-79bfdcd89f-cfhzc
+10-18T13:01 st-ws-server-79bfdcd89f-4c5gs
+10-18T13:03 st-api-55f5c7cf8f-g2b4t
+10-18T13:03 alt-fleetd-6d5b8b6c4d-prq8k
+10-18T13:03 st-mcpd-86cfdc86d6-xb62f
+10-18T13:03 st-mcpd-86cfdc86d6-7wh29
+10-18T13:04 st-labd-7f85b76dd7-t47c4
+10-18T13:05 st-wallet-tracker-api-574b55b4d5-cxf2q
+10-18T13:05 st-wallet-tracker-api-574b55b4d5-f4tvh
+10-18T14:59 st-indexerd-9f6bdffb5-rr2m8
+10-18T15:10 treasury-sweep-29872270-q6nz4
+10-18T17:32 st-ws-server-79bfdcd89f-qv856
+10-18T18:10 treasury-sweep-29872450-mp49m
+10-18T20:44 st-api-55f5c7cf8f-qqdrx
+10-18T21:10 treasury-sweep-29872630-gcrlk
+10-19T00:10 treasury-sweep-29872810-jjbj4
+10-19T03:10 treasury-sweep-29872990-xvk9l
+10-19T06:10 treasury-sweep-29873170-hff8n
+10-19T09:10 treasury-sweep-29873350-hb6gh
+10-19T10:15 st-ai-747fbf55f8-w9j54
+10-19T10:15 st-api-5556fcf9b-djltx
+10-19T10:15 st-botd-6d6889b84-dkl24
+10-19T10:15 st-indexerd-6cdbcd67cf-wbvfr
+10-19T10:16 st-rt-canary-5b9c7775d5-n5gm2
+10-19T10:16 st-api-5556fcf9b-b82ht
+10-19T10:16 st-ws-server-647fd5cf59-4npcx
+10-19T10:19 alt-fleetd-5d55dc86c8-5n9f8
+10-19T10:19 st-mcpd-587dffdf94-csmf9
+10-19T10:19 st-mcpd-587dffdf94-hzmsj
+10-19T10:20 st-labd-9457b7-996f8
+10-19T10:20 st-wallet-tracker-8569f7dcbc-26pnn
+10-19T10:21 st-wallet-tracker-api-685d865b9c-64q2t
+10-19T10:21 st-wallet-tracker-api-685d865b9c-sjrlj
+10-19T10:21 st-wallet-tracker-walker-7d8fd99bcd-mwmxn
+10-19T12:10 treasury-sweep-29873530-dcmgq
+10-19T12:45 st-ws-server-647fd5cf59-jgj2r
+10-19T15:10 treasury-sweep-29873710-d8wcs
+10-19T17:51 st-api-5556fcf9b-phbtk
+10-19T18:10 treasury-sweep-29873890-c4kd7
+10-19T19:18 st-api-5556fcf9b-ltk78
+10-19T20:46 st-api-5556fcf9b-69clb
+10-19T21:10 treasury-sweep-29874070-q64vk
+10-19T21:12 st-api-5556fcf9b-fpn9w
+10-20T00:10 treasury-sweep-29874250-dn5nf
+10-20T03:10 treasury-sweep-29874430-mv6k6
+10-20T06:04 st-ai-d5d9867cd-ndh52
+10-20T06:04 st-botd-64d97c7676-khkdp
+10-20T06:04 st-ws-server-5db8c749c5-rqmx4
+10-20T06:04 st-api-d46445576-944kb
+10-20T06:04 st-rt-canary-586849d6f7-2mqwj
+10-20T06:04 st-ws-server-5db8c749c5-ck59r
+10-20T06:05 st-ws-server-5db8c749c5-tlsdc
+10-20T06:07 alt-fleetd-5ff798b474-5fzlf
+10-20T06:07 st-mcpd-5f9598896b-zbd2n
+10-20T06:07 st-mcpd-5f9598896b-wz89g
+10-20T06:08 st-labd-686445d97f-x9d4m
+10-20T06:09 st-wallet-tracker-659d9db6c9-wmskn
+10-20T06:09 st-wallet-tracker-api-57c4f5856f-vmvkj
+10-20T06:09 st-wallet-tracker-api-57c4f5856f-gjd55
+10-20T06:09 st-wallet-tracker-walker-5bd6465d78-xgmq6
+10-20T06:10 treasury-sweep-29874610-28fhc

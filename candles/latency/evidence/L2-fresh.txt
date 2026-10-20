@@ -1,0 +1,2666 @@
+-- promql 2026-10-20T07:51:33Z at 1792482693: st_indexer_progress_slot{namespace="trenchers"}
+kind=applied 459153692
+kind=committed 459153511
+
+-- promql 2026-10-20T07:51:34Z at 1792482694: st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}
+ 207
+
+-- promql 2026-10-20T07:51:34Z at 1792482694: st_indexer_confirmed_gate_held_rows{namespace="trenchers"}
+ 30
+
+-- promql 2026-10-20T07:51:35Z at 1792482695: st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}
+ 0
+
+-- promql 2026-10-20T07:51:35Z at 1792482695: st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}
+ 41
+
+-- promql 2026-10-20T07:51:36Z at 1792482696: kube_pod_container_info{namespace="trenchers",container="st-indexerd"}
+container_id=containerd://c735ca8a0c2f0d1fba7d1ab194ddf4ead9af7c092a558adaf076be2be976da99,image=ghcr.io/trenchersai/solana-terminal/st-indexerd:ff3b8dc23affdc46acd439ab6078c21579b8b8dc,image_id=ghcr.io/trenchersai/solana-terminal/st-indexerd@sha256:113b105dc2aa351c6e63adb4be4afc44ebd4e4bc470084c5c44621d9e9d075ee,image_spec=ghcr.io/trenchersai/solana-terminal/st-indexerd:ff3b8dc23affdc46acd439ab6078c21579b8b8dc,uid=467c3938-1924-40db-83f8-b19c218ed8b5 1
+
+-- promql 2026-10-20T07:51:43Z at 1792482703: deriv(st_indexer_progress_slot{namespace="trenchers"}[10m])
+kind=applied 4.57749373433584
+kind=committed 4.5731328320802005
+
+-- promql 2026-10-20T07:51:44Z at 1792482704: quantile_over_time(0.5, (st_indexer_progress_slot{namespace="trenchers",kind="applied"} - ignoring(kind) st_indexer_progress_slot{namespace="trenchers",kind="committed"})[24h:30s])
+ 181
+ 181
+ 183
+
+-- promql 2026-10-20T07:52:23Z at 1792482743: sum by (table) (rate(st_indexer_ch_inserts_total{namespace="trenchers"}[1h]))*60
+table=cohorts 8.873949579831933
+table=coverage 9.915966386554622
+table=creates 9.546218487394958
+table=dex_checked 4.873949579831932
+table=dex_orders 0.5882352941176471
+table=fee_claims 6.100840336134453
+table=graduations 1.9495798319327728
+table=holder_book_meta 11.983193277310923
+table=holder_snapshots 1.0924369747899159
+table=holder_state 11.798319327731091
+table=shed_ranges 2.9915966386554618
+table=slot_expected 10.722689075630251
+table=token_boosts 0.21848739495798317
+table=token_card 11.831932773109243
+table=trades 12.99159663865546
+table=trades_unpriced 11.999999999999998
+table=transfers 11.999999999999998
+table=wallet_links 3.2773109243697474
+table=wallet_transfers 0
+table=watermark 5.4789915966386555
+
+-- promql 2026-10-20T07:52:24Z at 1792482744: sum by (outcome) (increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1h]))
+outcome=all_vault_complete 715.9663865546219
+outcome=complete 2841.6806722689075
+outcome=empty_complete 0
+outcome=implausible 13.109243697478991
+outcome=incomplete 92.77310924369748
+outcome=no_accounts 1312.9411764705883
+
+-- promql 2026-10-20T07:52:24Z at 1792482744: sum by (table) (rate(st_indexer_ch_flushes_total{namespace="trenchers"}[1h]))*60
+table=cohorts 8.873949579831933
+table=coverage 9.915966386554622
+table=creates 9.546218487394958
+table=dex_checked 4.873949579831932
+table=dex_orders 0.5882352941176471
+table=fee_claims 6.100840336134453
+table=graduations 1.9495798319327728
+table=holder_book_meta 11.983193277310923
+table=holder_snapshots 1.0924369747899159
+table=holder_state 11.798319327731091
+table=slot_expected 10.722689075630251
+table=token_boosts 0.21848739495798317
+table=token_card 11.831932773109243
+table=trades 12.99159663865546
+table=trades_unpriced 11.999999999999998
+table=transfers 11.999999999999998
+table=wallet_links 3.2773109243697474
+table=wallet_transfers 0
+table=watermark 5.4789915966386555
+
+-- range 2026-10-20T07:52:35Z [1792260000..1792296000 step 3600]: quantile_over_time(0.5, st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[1h])
+{} 2026-10-17T18:00:00Z 41
+{} 2026-10-17T19:00:00Z 43
+{} 2026-10-17T20:00:00Z 43
+{} 2026-10-17T21:00:00Z 42
+{} 2026-10-17T22:00:00Z 34
+{} 2026-10-17T23:00:00Z 22.5
+{} 2026-10-18T00:00:00Z 36
+{} 2026-10-18T01:00:00Z 42
+{} 2026-10-18T02:00:00Z 40.5
+{} 2026-10-18T03:00:00Z 43
+{} 2026-10-18T04:00:00Z 42
+
+-- range 2026-10-20T07:52:35Z [1792260000..1792296000 step 3600]: sum(increase(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1h]))
+{} 2026-10-17T18:00:00Z 9372.100840336134
+{} 2026-10-17T19:00:00Z 9472.941176470587
+{} 2026-10-17T20:00:00Z 7624.53781512605
+{} 2026-10-17T21:00:00Z 7742.5210084033615
+{} 2026-10-17T22:00:00Z 7788.90756302521
+{} 2026-10-17T23:00:00Z 8543.193277310924
+{} 2026-10-18T00:00:00Z 8127.731092436975
+{} 2026-10-18T01:00:00Z 7372.436974789916
+{} 2026-10-18T02:00:00Z 6505.210084033613
+{} 2026-10-18T03:00:00Z 6273.27731092437
+{} 2026-10-18T04:00:00Z 6329.747899159664
+
+-- range 2026-10-20T07:52:37Z [1792260000..1792296000 step 3600]: sum by (table) (increase(st_indexer_ch_insert_rows_sum{namespace="trenchers",table=~"holder_state|transfers|trades|trades_unpriced|creates|fee_claims"}[1h]))
+{"table":"creates"} 2026-10-17T18:00:00Z 2684.3697478991594
+{"table":"creates"} 2026-10-17T19:00:00Z 2736.8067226890757
+{"table":"creates"} 2026-10-17T20:00:00Z 2174.1176470588234
+{"table":"creates"} 2026-10-17T21:00:00Z 2220.5042016806724
+{"table":"creates"} 2026-10-17T22:00:00Z 2244.705882352941
+{"table":"creates"} 2026-10-17T23:00:00Z 2621.8487394957983
+{"table":"creates"} 2026-10-18T00:00:00Z 2417.142857142857
+{"table":"creates"} 2026-10-18T01:00:00Z 2082.3529411764707
+{"table":"creates"} 2026-10-18T02:00:00Z 1694.1176470588234
+{"table":"creates"} 2026-10-18T03:00:00Z 1808.0672268907563
+{"table":"creates"} 2026-10-18T04:00:00Z 1832.268907563025
+{"table":"fee_claims"} 2026-10-17T18:00:00Z 1913.9495798319326
+{"table":"fee_claims"} 2026-10-17T19:00:00Z 1758.6554621848738
+{"table":"fee_claims"} 2026-10-17T20:00:00Z 1558.9915966386554
+{"table":"fee_claims"} 2026-10-17T21:00:00Z 1494.453781512605
+{"table":"fee_claims"} 2026-10-17T22:00:00Z 1741.5126050420167
+{"table":"fee_claims"} 2026-10-17T23:00:00Z 1949.2436974789916
+{"table":"fee_claims"} 2026-10-18T00:00:00Z 1909.9159663865546
+{"table":"fee_claims"} 2026-10-18T01:00:00Z 1706.218487394958
+{"table":"fee_claims"} 2026-10-18T02:00:00Z 1323.0252100840335
+{"table":"fee_claims"} 2026-10-18T03:00:00Z 1128.4033613445379
+{"table":"fee_claims"} 2026-10-18T04:00:00Z 1187.8991596638655
+{"table":"holder_state"} 2026-10-17T18:00:00Z 1914136.1344537814
+{"table":"holder_state"} 2026-10-17T19:00:00Z 2652725.0420168065
+{"table":"holder_state"} 2026-10-17T20:00:00Z 2041460.168067227
+{"table":"holder_state"} 2026-10-17T21:00:00Z 1907910.2521008402
+{"table":"holder_state"} 2026-10-17T22:00:00Z 2153092.43697479
+{"table":"holder_state"} 2026-10-17T23:00:00Z 1832882.0168067226
+{"table":"holder_state"} 2026-10-18T00:00:00Z 1429063.8655462184
+{"table":"holder_state"} 2026-10-18T01:00:00Z 1802654.1176470588
+{"table":"holder_state"} 2026-10-18T02:00:00Z 2113215.12605042
+{"table":"holder_state"} 2026-10-18T03:00:00Z 1126375.4621848739
+{"table":"holder_state"} 2026-10-18T04:00:00Z 1380618.1512605043
+{"table":"trades"} 2026-10-17T18:00:00Z 743248.7394957982
+{"table":"trades"} 2026-10-17T19:00:00Z 854563.3613445378
+{"table":"trades"} 2026-10-17T20:00:00Z 798582.8571428572
+{"table":"trades"} 2026-10-17T21:00:00Z 769228.2352941176
+{"table":"trades"} 2026-10-17T22:00:00Z 840333.781512605
+{"table":"trades"} 2026-10-17T23:00:00Z 944142.8571428572
+{"table":"trades"} 2026-10-18T00:00:00Z 861775.4621848739
+{"table":"trades"} 2026-10-18T01:00:00Z 844535.7983193278
+{"table":"trades"} 2026-10-18T02:00:00Z 858778.4873949579
+{"table":"trades"} 2026-10-18T03:00:00Z 759069.5798319328
+{"table":"trades"} 2026-10-18T04:00:00Z 760692.1008403361
+{"table":"trades_unpriced"} 2026-10-17T18:00:00Z 39629.24369747899
+{"table":"trades_unpriced"} 2026-10-17T19:00:00Z 55677.98319327731
+{"table":"trades_unpriced"} 2026-10-17T20:00:00Z 37060.84033613445
+{"table":"trades_unpriced"} 2026-10-17T21:00:00Z 39992.268907563026
+{"table":"trades_unpriced"} 2026-10-17T22:00:00Z 30659.495798319327
+{"table":"trades_unpriced"} 2026-10-17T23:00:00Z 44050.08403361344
+{"table":"trades_unpriced"} 2026-10-18T00:00:00Z 50446.386554621844
+{"table":"trades_unpriced"} 2026-10-18T01:00:00Z 45186.554621848736
+{"table":"trades_unpriced"} 2026-10-18T02:00:00Z 50211.42857142857
+{"table":"trades_unpriced"} 2026-10-18T03:00:00Z 20110.588235294115
+{"table":"trades_unpriced"} 2026-10-18T04:00:00Z 39199.663865546216
+{"table":"transfers"} 2026-10-17T18:00:00Z 160157.64705882352
+{"table":"transfers"} 2026-10-17T19:00:00Z 212210.4201680672
+{"table":"transfers"} 2026-10-17T20:00:00Z 177287.3949579832
+{"table":"transfers"} 2026-10-17T21:00:00Z 171238.99159663866
+{"table":"transfers"} 2026-10-17T22:00:00Z 165942.85714285713
+{"table":"transfers"} 2026-10-17T23:00:00Z 117498.1512605042
+{"table":"transfers"} 2026-10-18T00:00:00Z 187454.11764705883
+{"table":"transfers"} 2026-10-18T01:00:00Z 183660.50420168065
+{"table":"transfers"} 2026-10-18T02:00:00Z 238134.4537815126
+{"table":"transfers"} 2026-10-18T03:00:00Z 152695.46218487393
+{"table":"transfers"} 2026-10-18T04:00:00Z 121605.3781512605
+
+-- range 2026-10-20T07:52:47Z [1792274400..1792283400 step 300]: max_over_time(st_indexer_holder_durable_breaker_open{namespace="trenchers"}[5m])
+{} 2026-10-17T22:00:00Z 0
+{} 2026-10-17T22:05:00Z 0
+{} 2026-10-17T22:10:00Z 0
+{} 2026-10-17T22:15:00Z 0
+{} 2026-10-17T22:20:00Z 0
+{} 2026-10-17T22:25:00Z 0
+{} 2026-10-17T22:30:00Z 0
+{} 2026-10-17T22:35:00Z 0
+{} 2026-10-17T22:40:00Z 0
+{} 2026-10-17T22:45:00Z 0
+{} 2026-10-17T22:50:00Z 0
+{} 2026-10-17T22:55:00Z 0
+{} 2026-10-17T23:00:00Z 0
+{} 2026-10-17T23:05:00Z 0
+{} 2026-10-17T23:10:00Z 0
+{} 2026-10-17T23:15:00Z 0
+{} 2026-10-17T23:20:00Z 0
+{} 2026-10-17T23:25:00Z 0
+{} 2026-10-17T23:30:00Z 0
+{} 2026-10-17T23:35:00Z 0
+{} 2026-10-17T23:40:00Z 0
+{} 2026-10-17T23:45:00Z 0
+{} 2026-10-17T23:50:00Z 0
+{} 2026-10-17T23:55:00Z 0
+{} 2026-10-18T00:00:00Z 0
+{} 2026-10-18T00:05:00Z 0
+{} 2026-10-18T00:10:00Z 0
+{} 2026-10-18T00:15:00Z 0
+{} 2026-10-18T00:20:00Z 0
+{} 2026-10-18T00:25:00Z 0
+{} 2026-10-18T00:30:00Z 0
+
+-- range 2026-10-20T07:52:48Z [1792274400..1792283400 step 300]: quantile_over_time(0.5, st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"}[5m])
+{} 2026-10-17T22:00:00Z 24
+{} 2026-10-17T22:05:00Z 23.5
+{} 2026-10-17T22:10:00Z 21.5
+{} 2026-10-17T22:15:00Z 20.5
+{} 2026-10-17T22:20:00Z 16
+{} 2026-10-17T22:25:00Z 19
+{} 2026-10-17T22:30:00Z 34
+{} 2026-10-17T22:35:00Z 31
+{} 2026-10-17T22:40:00Z 18.5
+{} 2026-10-17T22:45:00Z 20.5
+{} 2026-10-17T22:50:00Z 18.5
+{} 2026-10-17T22:55:00Z 22
+{} 2026-10-17T23:00:00Z 16.5
+{} 2026-10-17T23:05:00Z 20.5
+{} 2026-10-17T23:10:00Z 14
+{} 2026-10-17T23:15:00Z 18.5
+{} 2026-10-17T23:20:00Z 13
+{} 2026-10-17T23:25:00Z 37
+{} 2026-10-17T23:30:00Z 43.5
+{} 2026-10-17T23:35:00Z 42
+{} 2026-10-17T23:40:00Z 41
+{} 2026-10-17T23:45:00Z 43
+{} 2026-10-17T23:50:00Z 24
+{} 2026-10-17T23:55:00Z 21
+{} 2026-10-18T00:00:00Z 27
+{} 2026-10-18T00:05:00Z 31
+{} 2026-10-18T00:10:00Z 43
+{} 2026-10-18T00:15:00Z 42.5
+{} 2026-10-18T00:20:00Z 42
+{} 2026-10-18T00:25:00Z 43
+{} 2026-10-18T00:30:00Z 43
+
+-- range 2026-10-20T07:52:49Z [1792274400..1792283400 step 300]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="holder_state"}[5m]))
+{} 2026-10-17T22:00:00Z 333.3777777777778
+{} 2026-10-17T22:05:00Z 383.162962962963
+{} 2026-10-17T22:10:00Z 360.9962962962963
+{} 2026-10-17T22:15:00Z 753.6592592592593
+{} 2026-10-17T22:20:00Z 342.5481481481482
+{} 2026-10-17T22:25:00Z 402.9148148148148
+{} 2026-10-17T22:30:00Z 715.8407407407408
+{} 2026-10-17T22:35:00Z 634.6481481481482
+{} 2026-10-17T22:40:00Z 370.2814814814815
+{} 2026-10-17T22:45:00Z 345.81111111111113
+{} 2026-10-17T22:50:00Z 629.1370370370371
+{} 2026-10-17T22:55:00Z 334.76666666666665
+{} 2026-10-17T23:00:00Z 639.6592592592593
+{} 2026-10-17T23:05:00Z 531.362962962963
+{} 2026-10-17T23:10:00Z 357.3703703703704
+{} 2026-10-17T23:15:00Z 409.9222222222222
+{} 2026-10-17T23:20:00Z 523.1814814814815
+{} 2026-10-17T23:25:00Z 320.3962962962963
+{} 2026-10-17T23:30:00Z 426.8370370370371
+{} 2026-10-17T23:35:00Z 320.3703703703704
+{} 2026-10-17T23:40:00Z 296.3851851851852
+{} 2026-10-17T23:45:00Z 501.162962962963
+{} 2026-10-17T23:50:00Z 313.9740740740741
+{} 2026-10-17T23:55:00Z 281.05185185185184
+{} 2026-10-18T00:00:00Z 457.8888888888889
+{} 2026-10-18T00:05:00Z 531.5814814814815
+{} 2026-10-18T00:10:00Z 336.7555555555556
+{} 2026-10-18T00:15:00Z 352.10740740740744
+{} 2026-10-18T00:20:00Z 461.8666666666667
+{} 2026-10-18T00:25:00Z 1256.125925925926
+{} 2026-10-18T00:30:00Z 326.1666666666667
+
+-- range 2026-10-20T07:52:58Z [1792274400..1792283400 step 300]: max_over_time(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[5m])
+{} 2026-10-17T22:00:00Z 278
+{} 2026-10-17T22:05:00Z 230
+{} 2026-10-17T22:10:00Z 257
+{} 2026-10-17T22:15:00Z 160
+{} 2026-10-17T22:20:00Z 249
+{} 2026-10-17T22:25:00Z 311
+{} 2026-10-17T22:30:00Z 184
+{} 2026-10-17T22:35:00Z 245
+{} 2026-10-17T22:40:00Z 254
+{} 2026-10-17T22:45:00Z 332
+{} 2026-10-17T22:50:00Z 275
+{} 2026-10-17T22:55:00Z 300
+{} 2026-10-17T23:00:00Z 199
+{} 2026-10-17T23:05:00Z 140
+{} 2026-10-17T23:10:00Z 291
+{} 2026-10-17T23:15:00Z 247
+{} 2026-10-17T23:20:00Z 748
+{} 2026-10-17T23:25:00Z 18943
+{} 2026-10-17T23:30:00Z 10800
+{} 2026-10-17T23:35:00Z 1760
+{} 2026-10-17T23:40:00Z 904
+{} 2026-10-17T23:45:00Z 1536
+{} 2026-10-17T23:50:00Z 265
+{} 2026-10-17T23:55:00Z 282
+{} 2026-10-18T00:00:00Z 186
+{} 2026-10-18T00:05:00Z 250
+{} 2026-10-18T00:10:00Z 197
+{} 2026-10-18T00:15:00Z 356
+{} 2026-10-18T00:20:00Z 331
+{} 2026-10-18T00:25:00Z 239
+{} 2026-10-18T00:30:00Z 213
+
+-- range 2026-10-20T07:52:59Z [1792274400..1792283400 step 300]: avg_over_time(st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[5m])
+{} 2026-10-17T22:00:00Z 0
+{} 2026-10-17T22:05:00Z 0
+{} 2026-10-17T22:10:00Z 0
+{} 2026-10-17T22:15:00Z 0
+{} 2026-10-17T22:20:00Z 0
+{} 2026-10-17T22:25:00Z 0
+{} 2026-10-17T22:30:00Z 0
+{} 2026-10-17T22:35:00Z 0
+{} 2026-10-17T22:40:00Z 0
+{} 2026-10-17T22:45:00Z 0
+{} 2026-10-17T22:50:00Z 0
+{} 2026-10-17T22:55:00Z 0
+{} 2026-10-17T23:00:00Z 0
+{} 2026-10-17T23:05:00Z 0
+{} 2026-10-17T23:10:00Z 0
+{} 2026-10-17T23:15:00Z 0
+{} 2026-10-17T23:20:00Z 0
+{} 2026-10-17T23:25:00Z 0
+{} 2026-10-17T23:30:00Z 0
+{} 2026-10-17T23:35:00Z 0
+{} 2026-10-17T23:40:00Z 0
+{} 2026-10-17T23:45:00Z 0
+{} 2026-10-17T23:50:00Z 0
+{} 2026-10-17T23:55:00Z 0
+{} 2026-10-18T00:00:00Z 0
+{} 2026-10-18T00:05:00Z 0
+{} 2026-10-18T00:10:00Z 0
+{} 2026-10-18T00:15:00Z 0
+{} 2026-10-18T00:20:00Z 0
+{} 2026-10-18T00:25:00Z 0
+{} 2026-10-18T00:30:00Z 0
+
+-- range 2026-10-20T07:52:59Z [1792274400..1792283400 step 300]: avg_over_time((st_indexer_progress_slot{namespace="trenchers",kind="applied"} - ignoring(kind) st_indexer_progress_slot{namespace="trenchers",kind="committed"})[5m:30s])
+{} 2026-10-17T22:00:00Z 123.2
+{} 2026-10-17T22:05:00Z 135.8
+{} 2026-10-17T22:10:00Z 135.2
+{} 2026-10-17T22:15:00Z 130.9
+{} 2026-10-17T22:20:00Z 102.3
+{} 2026-10-17T22:25:00Z 112.6
+{} 2026-10-17T22:30:00Z 148.3
+{} 2026-10-17T22:35:00Z 141.7
+{} 2026-10-17T22:40:00Z 132.5
+{} 2026-10-17T22:45:00Z 128
+{} 2026-10-17T22:50:00Z 134.4
+{} 2026-10-17T22:55:00Z 120.1
+{} 2026-10-17T23:00:00Z 104.9
+{} 2026-10-17T23:05:00Z 126.3
+{} 2026-10-17T23:10:00Z 139.5
+{} 2026-10-17T23:15:00Z 152
+{} 2026-10-17T23:20:00Z 1353940.5
+{} 2026-10-17T23:25:00Z 4090336.3
+{} 2026-10-17T23:30:00Z 5767567.2
+{} 2026-10-17T23:35:00Z 10738885.6
+{} 2026-10-17T23:40:00Z 4148658.9
+{} 2026-10-17T23:45:00Z 5346909.7
+{} 2026-10-17T23:50:00Z 145.9
+{} 2026-10-17T23:55:00Z 145.9
+{} 2026-10-18T00:00:00Z 158.4
+{} 2026-10-18T00:05:00Z 171.2
+{} 2026-10-18T00:10:00Z 185.3
+{} 2026-10-18T00:15:00Z 181.5
+{} 2026-10-18T00:20:00Z 177
+{} 2026-10-18T00:25:00Z 188.2
+{} 2026-10-18T00:30:00Z 187.9
+
+-- range 2026-10-20T07:53:00Z [1792274400..1792283400 step 300]: sum(rate(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[5m]))*60
+{} 2026-10-17T22:00:00Z 135.55555555555557
+{} 2026-10-17T22:05:00Z 131.55555555555557
+{} 2026-10-17T22:10:00Z 123.55555555555556
+{} 2026-10-17T22:15:00Z 139.55555555555554
+{} 2026-10-17T22:20:00Z 141.55555555555557
+{} 2026-10-17T22:25:00Z 132.66666666666669
+{} 2026-10-17T22:30:00Z 158
+{} 2026-10-17T22:35:00Z 146
+{} 2026-10-17T22:40:00Z 158.44444444444446
+{} 2026-10-17T22:45:00Z 150
+{} 2026-10-17T22:50:00Z 118.66666666666667
+{} 2026-10-17T22:55:00Z 155.7777777777778
+{} 2026-10-17T23:00:00Z 148.44444444444443
+{} 2026-10-17T23:05:00Z 135.11111111111111
+{} 2026-10-17T23:10:00Z 146
+{} 2026-10-17T23:15:00Z 108.44444444444446
+{} 2026-10-17T23:20:00Z 140.66666666666669
+{} 2026-10-17T23:25:00Z 139.7777777777778
+{} 2026-10-17T23:30:00Z 145.11111111111111
+{} 2026-10-17T23:35:00Z 152.88888888888889
+{} 2026-10-17T23:40:00Z 142.88888888888889
+{} 2026-10-17T23:45:00Z 144.88888888888889
+{} 2026-10-17T23:50:00Z 121.11111111111111
+{} 2026-10-17T23:55:00Z 118.66666666666667
+{} 2026-10-18T00:00:00Z 124.44444444444444
+{} 2026-10-18T00:05:00Z 108.44444444444446
+{} 2026-10-18T00:10:00Z 118.8888888888889
+{} 2026-10-18T00:15:00Z 147.55555555555554
+{} 2026-10-18T00:20:00Z 153.55555555555557
+{} 2026-10-18T00:25:00Z 131.55555555555557
+{} 2026-10-18T00:30:00Z 108
+
+-- promql 2026-10-20T07:53:44Z at 1792482824: histogram_quantile(0.5, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.029523946815572286
+
+-- promql 2026-10-20T07:53:45Z at 1792482824: histogram_quantile(0.9, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.0855386159615113
+
+-- promql 2026-10-20T07:53:45Z at 1792482824: histogram_quantile(0.95, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.10500283892518428
+
+-- promql 2026-10-20T07:53:46Z at 1792482824: histogram_quantile(0.99, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.2361372110881588
+
+-- promql 2026-10-20T07:53:47Z at 1792482824: histogram_quantile(0.999, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[24h])))
+ 0.49917544612254505
+
+-- promql 2026-10-20T07:53:48Z at 1792482824: sum by (x) (increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[24h]))
+ 111035.34586747838
+
+-- promql 2026-10-20T07:53:48Z at 1792482824: histogram_quantile(0.5, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.03810529591947433
+
+-- promql 2026-10-20T07:53:49Z at 1792482824: histogram_quantile(0.9, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.08998761177747609
+
+-- promql 2026-10-20T07:53:51Z at 1792482824: histogram_quantile(0.95, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.09833430010038931
+
+-- promql 2026-10-20T07:53:52Z at 1792482824: histogram_quantile(0.99, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.23060751268535443
+
+-- promql 2026-10-20T07:53:53Z at 1792482824: histogram_quantile(0.999, sum by (le) (increase(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.6259782210362894
+
+-- promql 2026-10-20T07:53:55Z at 1792482824: sum by (x) (increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[7d]))
+ 1135780.068067713
+
+-- hqt 2026-10-20T07:54:10Z at 1792482824: st_indexer_candles_request_duration_seconds by source [24h]  (ms; count)
+usd                          n=79683     p50=27.0     p90=72.8     p95=92.0     p99=205.9    p999=394.7   
+mv                           n=18382     p50=35.3     p90=143.4    p95=213.2    p99=426.9    p999=900.5   
+mixed                        n=12031     p50=38.7     p90=92.0     p95=116.1    p99=225.8    p999=285.2   
+page                         n=486       p50=87.6     p90=220.5    p95=240.6    p99=419.6    p999=757.0   
+raw                          n=448       p50=83.4     p90=212.1    p95=245.0    p99=752.1    p999=2164.0  
+ring                         n=4         p50=0.2      p90=0.5      p95=0.5      p99=0.5      p999=0.5     
+
+-- hqt 2026-10-20T07:54:14Z at 1792482824: st_indexer_candles_request_duration_seconds by resolution [24h]  (ms; count)
+1S                           n=89620     p50=26.4     p90=72.3     p95=90.6     p99=190.7    p999=247.8   
+5S                           n=6500      p50=34.8     p90=95.0     p95=149.4    p99=231.7    p999=268.0   
+60                           n=6470      p50=66.4     p90=201.4    p95=243.3    p99=490.2    p999=985.7   
+1                            n=3501      p50=37.5     p90=119.9    p95=195.3    p99=320.7    p999=491.9   
+15S                          n=2102      p50=39.9     p90=147.5    p95=204.1    p99=249.5    p999=485.5   
+5                            n=1174      p50=76.0     p90=240.2    p95=393.7    p99=810.8    p999=981.1   
+30S                          n=481       p50=39.1     p90=131.8    p95=190.9    p99=238.2    p999=248.8   
+30                           n=469       p50=119.4    p90=361.9    p95=452.1    p99=786.8    p999=978.7   
+720                          n=114       p50=211.7    p90=454.9    p95=489.6    p99=857.5    p999=985.8   
+15                           n=85        p50=129.5    p90=367.2    p95=433.6    p99=486.7    p999=498.7   
+1D                           n=46        p50=34.6     p90=215.8    p95=338.0    p99=771.0    p999=977.1   
+
+-- hqt 2026-10-20T07:54:18Z at 1792482824: st_indexer_candles_request_duration_seconds by source [7d]  (ms; count)
+usd                          n=799271    p50=35.1     p90=86.2     p95=95.6     p99=199.2    p999=362.2   
+mixed                        n=217697    p50=49.0     p90=92.0     p95=97.4     p99=195.9    p999=248.1   
+mv                           n=113438    p50=35.9     p90=166.8    p95=234.8    p99=483.6    p999=1368.4  
+page                         n=2426      p50=76.0     p90=203.9    p95=232.8    p99=398.0    p999=958.5   
+raw                          n=2285      p50=84.6     p90=274.8    p95=465.0    p99=1347.1   p999=2485.1  
+error                        n=536       p50=67.2     p90=7091.5   p95=9655.7   p99=48448.9  p999=58844.9 
+ring                         n=115       p50=0.3      p90=0.5      p95=0.5      p99=0.5      p999=0.5     
+none                         n=9         p50=0.2      p90=0.5      p95=0.5      p99=0.5      p999=0.5     
+quote                        n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:54:26Z at 1792482824: st_indexer_candles_request_duration_seconds by resolution [7d]  (ms; count)
+1S                           n=1014814   p50=37.2     p90=86.9     p95=95.1     p99=179.9    p999=247.6   
+60                           n=49074     p50=64.1     p90=229.6    p95=355.4    p99=716.4    p999=2130.4  
+1                            n=24760     p50=30.7     p90=99.9     p95=180.7    p99=245.6    p999=507.4   
+15S                          n=13481     p50=39.7     p90=138.2    p95=199.5    p99=248.5    p999=610.5   
+5S                           n=11973     p50=29.3     p90=90.4     p95=119.6    p99=226.1    p999=250.8   
+5                            n=7832      p50=70.2     p90=228.9    p95=317.4    p99=555.2    p999=955.5   
+15                           n=5193      p50=65.2     p90=193.8    p95=225.6    p99=284.9    p999=486.3   
+30                           n=3352      p50=142.6    p90=418.9    p95=490.8    p99=898.9    p999=1494.8  
+30S                          n=3221      p50=38.9     p90=143.1    p95=199.6    p99=244.7    p999=452.7   
+1D                           n=624       p50=80.4     p90=722.6    p95=1081.8   p99=2216.4   p999=2471.6  
+240                          n=419       p50=87.0     p90=388.1    p95=455.3    p99=700.7    p999=970.1   
+720                          n=114       p50=211.7    p90=454.9    p95=489.6    p99=857.5    p999=985.8   
+360                          n=22        p50=92.9     p90=316.7    p95=408.3    p99=481.7    p999=498.2   
+
+-- hqt 2026-10-20T07:54:42Z at 1792482824: st_indexer_ch_query_duration_seconds by shape [24h] ,lane="interactive",outcome="ok",shape=~"chart.*" (ms; count)
+chart_1s                     n=212621    p50=22.5     p90=65.2     p95=87.5     p99=183.6    p999=247.6   
+chart_1m                     n=20595     p50=46.6     p90=177.2    p95=231.0    p99=467.5    p999=947.9   
+chart_trades_exist           n=14494     p50=10.6     p90=46.9     p95=80.1     p99=213.5    p999=478.8   
+chart_from_trades            n=1968      p50=41.1     p90=87.7     p95=127.7    p99=244.5    p999=516.4   
+chart_carry_close            n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:54:46Z at 1792482824: st_indexer_candle_read_seconds by path [24h]  (ms; count)
+mv_1s                        n=138288    p50=19.1     p90=65.6     p95=88.4     p99=190.5    p999=247.1   
+mv_1m                        n=13389     p50=47.9     p90=171.5    p95=225.4    p99=441.0    p999=920.6   
+ring_partial                 n=12056     p50=39.6     p90=92.1     p95=117.3    p99=226.0    p999=284.8   
+trades                       n=1970      p50=39.3     p90=87.6     p95=127.5    p99=244.5    p999=515.4   
+ring_full                    n=5         p50=2.5      p90=4.5      p95=4.8      p99=5.0      p999=5.0     
+
+-- hqt 2026-10-20T07:54:49Z at 1792482824: st_indexer_terminal_http_seconds by route [24h] ,route=~"candles|open" (ms; count)
+candles                      n=111477    p50=29.7     p90=86.1     p95=110.0    p99=238.5    p999=520.6   
+open                         n=85        p50=41.8     p90=137.6    p95=243.8    p99=2075.5   p999=2457.6  
+
+-- hqt 2026-10-20T07:54:53Z at 1792482824: st_indexer_ch_query_duration_seconds by shape [7d] ,lane="interactive",outcome="ok",shape=~"chart.*" (ms; count)
+chart_1s                     n=2135149   p50=24.9     p90=80.0     p95=93.1     p99=193.8    p999=371.2   
+chart_1m                     n=158529    p50=45.0     p90=201.4    p95=252.4    p99=486.4    p999=985.7   
+chart_trades_exist           n=124790    p50=9.5      p90=46.6     p95=88.7     p99=241.8    p999=666.3   
+chart_from_trades            n=18700     p50=40.4     p90=82.9     p95=118.5    p99=381.2    p999=973.7   
+chart_carry_close            n=9         p50=47.7     p90=184.7    p95=217.4    p99=243.5    p999=249.3   
+
+-- hqt 2026-10-20T07:54:57Z at 1792482824: st_indexer_candle_read_seconds by path [7d]  (ms; count)
+mv_1s                        n=1377121   p50=22.0     p90=77.2     p95=93.2     p99=206.4    p999=422.3   
+ring_partial                 n=217894    p50=48.8     p90=92.0     p95=97.4     p99=196.2    p999=248.4   
+mv_1m                        n=104303    p50=45.9     p90=204.8    p95=273.8    p99=486.1    p999=1257.0  
+trades                       n=19222     p50=38.2     p90=84.2     p95=131.1    p99=414.6    p999=1437.7  
+mv-degraded                  n=246       p50=183.7    p90=1984.4   p95=4603.6   p99=12831.9  p999=14783.2 
+ring_full                    n=117       p50=2.5      p90=4.5      p95=4.8      p99=5.0      p999=5.0     
+query-time                   n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:55:01Z at 1792482824: st_indexer_terminal_http_seconds by route [7d] ,route=~"candles|open" (ms; count)
+candles                      n=1138195   p50=38.3     p90=90.3     p95=98.5     p99=232.4    p999=662.6   
+open                         n=405       p50=38.8     p90=149.2    p95=281.5    p99=2042.8   p999=3988.4  
+
+-- hqt 2026-10-20T07:55:05Z at 1792482824: st_indexer_candles_request_duration_seconds by resolution [24h] ,resolution=~"3|240|360" (ms; count)
+3                            n=470       p50=22.0     p90=96.5     p95=168.0    p99=233.6    p999=248.4   
+
+-- promql 2026-10-20T07:56:01Z at 1792482961: kube_pod_container_resource_limits{namespace="trenchers",container="st-indexerd"}
+node=aks-dataarm8-40553639-vmss000005,resource=cpu,uid=467c3938-1924-40db-83f8-b19c218ed8b5,unit=core 7
+node=aks-dataarm8-40553639-vmss000005,resource=memory,uid=467c3938-1924-40db-83f8-b19c218ed8b5,unit=byte 21474836480
+
+-- promql 2026-10-20T07:56:01Z at 1792482961: kube_pod_container_resource_requests{namespace="trenchers",container="st-indexerd",resource="cpu"}
+node=aks-dataarm8-40553639-vmss000005,resource=cpu,uid=467c3938-1924-40db-83f8-b19c218ed8b5,unit=core 3
+
+IPFS_GATEWAYS=https://ipfs.filebase.io,https://ipfs.4everland.io,https://pump.mypinata.cloud,https://dweb.link
+ST_ROOM_INTEREST_WS=1
+CANDLE_1M_BACKFILL=1
+CANDLE_REPAIR_BATCH_MINTS=256
+HOLDER_GPA_PAGINATED=1
+HOLDER_DURABLE_TRUST=shadow
+CH_COLD_COMPACT=1
+CH_QUERY_MEM_BYTES=4000000000
+CH_WRITER_MAX_BATCH_AGE_MS=5000
+CH_SMALL_TABLE_BATCHING=1
+CH_DURABLE_LOG=0
+CH_DURABLE_LOG_DIR=/var/lib/st-indexerd/chlog
+CH_DURABLE_LOG_MAX_BYTES=51539607552
+CH_LIVE_LANE_DEDUP=1
+CH_MINT_DAILY_WRITE_FOLD=1
+CH_BOUND_RAW_READS=1
+CH_ZERO_AUTHORITATIVE=1
+CH_ZERO_EXACT_TRIP_ACK=1792202486708
+CH_TRADES_MINT_ORDERED=0
+CH_TRADES_RECENT=0
+CH_TRADES_RECENT_READ=0
+CH_QUERY_LANES=1
+CH_OLD_LANE_DEDUP=1
+CH_BOUND_REBUILD=1
+CH_BOUND_PROBES=1
+CH_BOUND_ATH=1
+CH_BOUND_COVERAGE=1
+CH_BOUND_ZERO_CONFIRM=1
+CH_ZERO_TRIP_PER_DAY=3
+CH_SHADOW_SAMPLE_PERMILLE=10
+CH_SHADOW_MAX_PER_DAY=200
+CH_COUNTERS_RECONCILE_MASS_CHUNK=1000
+ST_SLOT_STATUS=1
+CH_CONFIRMED_GATE_RPC_URL=https://api.mainnet-beta.solana.com
+CH_SMALL_TABLE_MAX_BATCH_AGE_MS=5000
+CH_SHED_LEDGER_HEARTBEAT_MS=20000
+CH_TRADES_RETENTION_FLOOR_DAYS=0
+CH_ROLLUP_ERROR_NO_RAW=0
+CH_MINT_DAILY_REPAIR_PER_HOUR=60
+CH_MINT_DAILY_REPAIR_EVIDENCE_PER_HOUR=60
+CH_MINT_DAILY_MV_SINCE=20260813:137c0b37-f606-4a61-a6ad-5ea42071e769
+SEARCH_METRICS_ROLLUP=1
+TERMINAL_SEARCH_METRICS_MAX_SECS=5
+CH_TRADES_RECENT_SEED=0
+CH_MINT_DAILY_BACKFILL=0
+CH_MINT_PRICE_SUMMARY_BACKFILL=0
+ST_CH_BURN_LEDGER_PROM_URL=http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+CH_MINT_DAILY_MV=1
+CH_MINT_DAILY_CUTOVER=2026-08-07
+CH_MINT_DAILY_READ=1
+TERMINAL_CANDLE_MV_TRUSTED_AFTER_UNIX=1787011200
+CANDLES_POOL_BACKFILL=1
+CANDLES_POOL_SCHEMA=1
+TERMINAL_POOL_CANDLE_MV=1
+TERMINAL_CANDLE_RING_MB=64
+CANDLE_ORD_CUTOVER=2026-08-25 00:00:00
+TERMINAL_CANDLE_1M_READ=1
+TERMINAL_ATH_SUMMARY_READ=1
+-- hqt 2026-10-20T07:56:29Z at 1792482824: st_indexer_ingest_lag_ms by x [24h]  (ms; count)
+all                          n=48176654  p50=828.4    p90=2045.9   p95=2273.1   p99=2454.8   p999=2495.7  
+
+-- hqt 2026-10-20T07:56:33Z at 1792482824: st_indexer_slot_status_delay_ms by x [24h]  (ms; count)
+all                          n=793778    p50=200.6    p90=352.6    p95=378.1    p99=398.5    p999=578.8   
+
+-- hqt 2026-10-20T07:56:37Z at 1792482824: st_indexer_slot_status_verdict_seconds by verdict [24h]  (ms; count)
+confirmed                    n=396917    p50=300.9    p90=382.4    p95=392.6    p99=456.4    p999=593.0   
+skipped_by_finalized         n=33        p50=6874.9   p90=11166.4  p95=12083.2  p99=12816.6  p999=12981.7 
+bypassed_by_confirmed        n=33        p50=974.9    p90=1453.6   p95=1587.4   p99=1917.5   p999=1991.7  
+dead                         n=1         p50=1250.0   p90=1450.0   p95=1475.0   p99=1495.0   p999=1499.5  
+
+-- hqt 2026-10-20T07:56:41Z at 1792482824: st_indexer_confirmed_gate_flush_grace_ms by outcome [24h]  (ms; count)
+all                          n=34528     p50=96.0     p90=270.1    p95=296.6    p99=677.5    p999=1455.3  
+
+-- hqt 2026-10-20T07:56:44Z at 1792482824: st_indexer_ch_ingest_freshness_seconds by producer [24h] ,producer="live" (ms; count)
+live                         n=21118903  p50=3980.0   p90=8313.8   p95=9157.3   p99=9832.1   p999=9984.0  
+
+-- hqt 2026-10-20T07:56:48Z at 1792482824: st_indexer_ingest_queue_wait_ms by x [24h]  (ms; count)
+all                          n=52997521  p50=0.4      p90=4.9      p95=9.4      p99=39.1     p999=165.8   
+
+-- hqt 2026-10-20T07:56:51Z at 1792482824: st_indexer_blockmeta_delivery_lag_seconds by x [24h]  (ms; count)
+all                          n=396956    p50=911.3    p90=1388.7   p95=1450.7   p99=1515.4   p999=1957.7  
+
+-- hqt 2026-10-20T07:56:55Z at 1792482824: st_indexer_ingest_lag_ms by x [7d]  (ms; count)
+all                          n=344352587 p50=833.1    p90=2052.8   p95=2277.3   p99=2456.9   p999=2497.3  
+
+-- hqt 2026-10-20T07:56:58Z at 1792482824: st_indexer_slot_status_delay_ms by x [7d]  (ms; count)
+all                          n=5564054   p50=200.8    p90=357.5    p95=380.6    p99=399.0    p999=582.2   
+
+-- hqt 2026-10-20T07:57:02Z at 1792482824: st_indexer_slot_status_verdict_seconds by verdict [7d]  (ms; count)
+confirmed                    n=2782266   p50=301.0    p90=382.8    p95=393.0    p99=475.2    p999=594.7   
+skipped_by_finalized         n=167       p50=7129.7   p90=11430.4  p95=12265.2  p99=12933.0  p999=60000.0 
+bypassed_by_confirmed        n=167       p50=1120.1   p90=1718.3   p95=1938.1   p99=4553.0   p999=60000.0 
+dead                         n=6         p50=300.0    p90=1350.0   p95=1425.0   p99=1485.0   p999=1498.5  
+
+-- hqt 2026-10-20T07:57:05Z at 1792482824: st_indexer_confirmed_gate_flush_grace_ms by outcome [7d]  (ms; count)
+all                          n=241026    p50=121.2    p90=284.6    p95=382.8    p99=1009.8   p999=1475.5  
+
+-- hqt 2026-10-20T07:57:08Z at 1792482824: st_indexer_ch_ingest_freshness_seconds by producer [7d] ,producer="live" (ms; count)
+live                         n=133944680 p50=3896.5   p90=8234.3   p95=9132.5   p99=9851.0   p999=19992.6 
+
+-- hqt 2026-10-20T07:57:12Z at 1792482824: st_indexer_ingest_queue_wait_ms by x [7d]  (ms; count)
+all                          n=374695869 p50=0.3      p90=4.8      p95=9.3      p99=40.8     p999=173.2   
+
+-- hqt 2026-10-20T07:57:16Z at 1792482824: st_indexer_blockmeta_delivery_lag_seconds by x [7d]  (ms; count)
+all                          n=2782859   p50=913.6    p90=1390.9   p95=1452.9   p99=1584.4   p999=1973.5  
+
+-- hqt 2026-10-20T07:57:59Z at 1792482824: st_indexer_ch_query_duration_seconds by shape [24h] ,lane="writer",outcome="ok" (ms; count)
+fold_proof_probe             n=17640     p50=8.4      p90=20.9     p95=24.0     p99=46.8     p999=126.7   
+pool_topology                n=17405     p50=8.7      p90=21.3     p95=23.8     p99=41.8     p999=146.8   
+wt_token_identity            n=5317      p50=4.2      p90=9.3      p95=15.2     p99=24.4     p999=85.5    
+persist_probe                n=1905      p50=22.8     p90=96.4     p95=187.6    p99=633.2    p999=2214.4  
+candle_repair                n=141       p50=6527.7   p90=44139.9  p95=52069.9  p99=58414.0  p999=59841.4 
+candle_backfill              n=86        p50=4.3      p90=130.0    p95=35267.3  p99=72890.7  p999=142289.1
+schema_boot                  n=10        p50=6.7      p90=25.0     p95=37.5     p99=47.5     p999=49.7    
+repair_mutation              n=4         p50=75.0     p90=95.0     p95=97.5     p99=99.5     p999=100.0   
+repair_insert_select         n=4         p50=8.3      p90=19.0     p95=22.0     p99=24.4     p999=24.9    
+fold_confirm                 n=1         p50=1.8      p90=2.4      p95=2.4      p99=2.5      p999=4.0     
+pnl_backfill                 n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+mint_daily_backfill          n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:58:03Z at 1792482824: rt_room_first_publish_seconds by trigger [24h]  (ms; count)
+prewarm                      n=74692     p50=469.6    p90=3729.8   p95=4833.3   p99=40735.6  p999=120000.0
+interest                     n=330       p50=27.0     p90=48.5     p95=351.9    p99=7133.1   p999=55059.8 
+route_activate               n=64        p50=25.4     p90=45.7     p95=48.3     p99=340.3    p999=484.0   
+explicit                     n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:58:07Z at 1792482824: ws_subscribe_to_first_frame_seconds by event_type [24h] ,activity="producing",event_type=~"room_bar|room_trades" (ms; count)
+room_bar                     n=868       p50=266.0    p90=898.5    p95=1105.9   p99=69542.8  p999=120000.0
+room_trades                  n=755       p50=334.3    p90=3309.5   p95=5488.7   p99=18103.0  p999=120000.0
+
+-- hqt 2026-10-20T07:58:10Z at 1792482824: ws_subscribe_to_first_frame_seconds by activity [24h] ,event_type="room_bar" (ms; count)
+producing                    n=868       p50=266.0    p90=898.5    p95=1105.9   p99=69542.8  p999=120000.0
+never                        n=9         p50=28.1     p90=5500.0   p95=7750.0   p99=9550.0   p999=9955.0  
+quiet                        n=8         p50=33.3     p90=120000.0 p95=120000.0 p99=120000.0 p999=120000.0
+
+-- hqt 2026-10-20T07:58:15Z at 1792482824: rt_client_room_first_frame_seconds by kind [24h]  (ms; count)
+bar                          n=473       p50=248.2    p90=850.9    p95=963.6    p99=1866.8   p999=120000.0
+stats                        n=420       p50=282.6    p90=4035.7   p95=8529.4   p99=26331.9  p999=94792.1 
+trades                       n=400       p50=280.3    p90=4182.5   p95=8666.9   p99=24998.8  p999=53998.1 
+
+-- hqt 2026-10-20T07:58:19Z at 1792482824: st_indexer_ch_query_duration_seconds by shape [7d] ,lane="writer",outcome="ok" (ms; count)
+pool_topology                n=122149    p50=8.8      p90=21.0     p95=23.3     p99=30.5     p999=90.5    
+wt_token_identity            n=36216     p50=4.1      p90=9.1      p95=14.4     p99=24.7     p999=93.4    
+fold_proof_probe             n=17640     p50=8.4      p90=20.9     p95=24.0     p99=46.8     p999=126.7   
+persist_probe                n=16808     p50=21.6     p90=82.0     p95=172.4    p99=731.1    p999=2297.5  
+repair_mutation              n=1537      p50=101.5    p90=754.0    p95=887.4    p99=994.1    p999=2307.9  
+repair_insert_select         n=1536      p50=7.3      p90=16.0     p95=20.7     p99=24.6     p999=61.7    
+candle_repair                n=1007      p50=5398.6   p90=45397.2  p95=52698.6  p99=58539.7  p999=59854.0 
+candle_backfill              n=531       p50=4.3      p90=143.2    p95=36925.2  p99=81819.2  p999=143181.9
+schema_boot                  n=82        p50=5.0      p90=28.1     p95=45.3     p99=294.0    p999=479.4   
+fold_confirm                 n=26        p50=3.3      p90=4.9      p95=8.5      p99=21.1     p999=24.6    
+pnl_backfill                 n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+mint_daily_backfill          n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:58:23Z at 1792482824: rt_room_first_publish_seconds by trigger [7d]  (ms; count)
+prewarm                      n=464688    p50=445.2    p90=3775.9   p95=4912.9   p99=50176.6  p999=120000.0
+interest                     n=4073      p50=27.4     p90=49.2     p95=412.2    p99=1434.2   p999=6171.2  
+route_activate               n=782       p50=25.0     p90=45.1     p95=47.6     p99=49.6     p999=304.9   
+explicit                     n=0         p50=nan      p90=nan      p95=nan      p99=nan      p999=nan     
+
+-- hqt 2026-10-20T07:58:27Z at 1792482824: ws_subscribe_to_first_frame_seconds by event_type [7d] ,activity="producing",event_type=~"room_bar|room_trades" (ms; count)
+room_bar                     n=4328      p50=261.4    p90=893.0    p95=996.9    p99=1992.4   p999=120000.0
+room_trades                  n=3816      p50=367.5    p90=3866.8   p95=7080.3   p99=29103.6  p999=120000.0
+
+-- hqt 2026-10-20T07:58:31Z at 1792482824: ws_subscribe_to_first_frame_seconds by activity [7d] ,event_type="room_bar" (ms; count)
+producing                    n=4328      p50=261.4    p90=893.0    p95=996.9    p99=1992.4   p999=120000.0
+quiet                        n=37        p50=42.0     p90=230.4    p95=120000.0 p99=120000.0 p999=120000.0
+never                        n=31        p50=29.8     p90=195.0    p95=7250.0   p99=120000.0 p999=120000.0
+
+-- hqt 2026-10-20T07:58:36Z at 1792482824: rt_client_room_first_frame_seconds by kind [7d]  (ms; count)
+bar                          n=2199      p50=240.6    p90=880.5    p95=993.9    p99=1942.6   p999=120000.0
+stats                        n=1905      p50=249.4    p90=2981.7   p95=5436.6   p99=27662.8  p999=120000.0
+trades                       n=1820      p50=287.1    p90=3840.7   p95=7545.7   p99=28861.5  p999=120000.0
+
+-- promql 2026-10-20T07:58:57Z at 1792482824: quantile_over_time(0.1, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 17.000000000000004
+ 26
+ 33.00000000000001
+
+-- promql 2026-10-20T07:58:57Z at 1792482824: quantile_over_time(0.1, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 162.9
+
+-- promql 2026-10-20T07:58:58Z at 1792482824: quantile_over_time(0.1, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 9
+ 9
+ 9
+
+-- promql 2026-10-20T07:58:59Z at 1792482824: quantile_over_time(0.1, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 0
+ 0
+ 18.6
+
+-- promql 2026-10-20T07:58:59Z at 1792482824: quantile_over_time(0.1, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:00Z at 1792482824: quantile_over_time(0.5, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 40
+ 41
+ 41
+
+-- promql 2026-10-20T07:59:00Z at 1792482824: quantile_over_time(0.5, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 182
+
+-- promql 2026-10-20T07:59:01Z at 1792482824: quantile_over_time(0.5, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 10
+ 9
+ 9
+
+-- promql 2026-10-20T07:59:02Z at 1792482824: quantile_over_time(0.5, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 76
+ 82
+ 84
+
+-- promql 2026-10-20T07:59:02Z at 1792482824: quantile_over_time(0.5, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:03Z at 1792482824: quantile_over_time(0.9, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 43
+ 44
+ 49.00000000000001
+
+-- promql 2026-10-20T07:59:03Z at 1792482824: quantile_over_time(0.9, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 195
+
+-- promql 2026-10-20T07:59:04Z at 1792482824: quantile_over_time(0.9, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 19
+ 19
+ 20
+
+-- promql 2026-10-20T07:59:04Z at 1792482824: quantile_over_time(0.9, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 214.10000000000002
+ 222
+ 245
+
+-- promql 2026-10-20T07:59:05Z at 1792482824: quantile_over_time(0.9, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:06Z at 1792482824: quantile_over_time(0.95, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 294.9999999999997
+ 44
+ 45
+
+-- promql 2026-10-20T07:59:06Z at 1792482824: quantile_over_time(0.95, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 201
+
+-- promql 2026-10-20T07:59:07Z at 1792482824: quantile_over_time(0.95, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 29
+ 29
+ 39
+
+-- promql 2026-10-20T07:59:07Z at 1792482824: quantile_over_time(0.95, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 243
+ 258
+ 332.99999999999994
+
+-- promql 2026-10-20T07:59:08Z at 1792482824: quantile_over_time(0.95, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:09Z at 1792482824: quantile_over_time(0.99, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 351.89999999999964
+ 45.099999999999994
+ 546.9999999999999
+
+-- promql 2026-10-20T07:59:09Z at 1792482824: quantile_over_time(0.99, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 12596814.94
+
+-- promql 2026-10-20T07:59:10Z at 1792482824: quantile_over_time(0.99, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 39
+ 39
+ 40
+
+-- promql 2026-10-20T07:59:10Z at 1792482824: quantile_over_time(0.99, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 1440.1999999999998
+ 1764.1199999999985
+ 273.30999999999995
+
+-- promql 2026-10-20T07:59:11Z at 1792482824: quantile_over_time(0.99, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:12Z at 1792482824: quantile_over_time(0.999, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[24h:30s])
+ 582.39
+ 58.71
+ 603.7
+
+-- promql 2026-10-20T07:59:12Z at 1792482824: quantile_over_time(0.999, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[24h:30s])
+ 17326781.962
+
+-- promql 2026-10-20T07:59:13Z at 1792482824: quantile_over_time(0.999, st_indexer_watermark_age_secs{namespace="trenchers"}[24h])
+ 43
+ 44
+ 79
+
+-- promql 2026-10-20T07:59:13Z at 1792482824: quantile_over_time(0.999, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[24h])
+ 10975.959999999983
+ 1467.01
+ 280.148
+
+-- promql 2026-10-20T07:59:14Z at 1792482824: quantile_over_time(0.999, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:15Z at 1792482824: quantile_over_time(0.1, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 11
+ 12
+ 12
+ 12.000000000000002
+ 12.999999999999998
+ 14
+ 14
+ 18
+ 180
+ 19.100000000000012
+ 20
+ 23
+ 26
+ 28.000000000000004
+ 33.00000000000001
+ 6.500000000000001
+
+-- promql 2026-10-20T07:59:15Z at 1792482824: quantile_over_time(0.1, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 154
+
+-- promql 2026-10-20T07:59:16Z at 1792482824: quantile_over_time(0.1, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+
+-- promql 2026-10-20T07:59:16Z at 1792482824: quantile_over_time(0.1, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 12
+ 1.200000000000024
+ 17
+ 18.6
+
+-- promql 2026-10-20T07:59:17Z at 1792482824: quantile_over_time(0.1, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:18Z at 1792482824: quantile_over_time(0.5, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 18
+ 384
+ 39
+ 39
+ 39
+ 39
+ 40
+ 40
+ 40
+ 41
+ 41
+ 41
+ 41
+ 41
+ 43
+ 87
+
+-- promql 2026-10-20T07:59:19Z at 1792482824: quantile_over_time(0.5, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 180
+
+-- promql 2026-10-20T07:59:20Z at 1792482824: quantile_over_time(0.5, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 10
+ 10
+ 10
+ 10
+ 25
+ 34
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+ 9
+
+-- promql 2026-10-20T07:59:20Z at 1792482824: quantile_over_time(0.5, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 100
+ 118
+ 60
+ 63
+ 71
+ 76
+ 83
+ 83
+ 84
+ 86
+ 86
+ 90
+ 93
+ 93
+ 94
+ 96
+
+-- promql 2026-10-20T07:59:21Z at 1792482824: quantile_over_time(0.5, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:21Z at 1792482824: quantile_over_time(0.9, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 187.00000000000003
+ 43
+ 44
+ 44
+ 44
+ 44
+ 44
+ 44.5
+ 45
+ 47
+ 49
+ 49
+ 49.00000000000001
+ 49.00000000000001
+ 50.70000000000002
+ 588
+
+-- promql 2026-10-20T07:59:23Z at 1792482824: quantile_over_time(0.9, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 14574.100000000144
+
+-- promql 2026-10-20T07:59:23Z at 1792482824: quantile_over_time(0.9, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 103.00000000000001
+ 19
+ 19
+ 19
+ 19
+ 20
+ 20
+ 28
+ 29
+ 29
+ 32.00000000000004
+ 39
+ 39
+ 39
+ 39
+ 58.50000000000002
+
+-- promql 2026-10-20T07:59:24Z at 1792482824: quantile_over_time(0.9, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 1238.2000000000003
+ 192.20000000000002
+ 214.10000000000002
+ 216.8
+ 222
+ 230
+ 241.2
+ 248
+ 253.00000000000003
+ 259
+ 261.6
+ 272
+ 290.6
+ 328
+ 346.9000000000001
+ 741
+
+-- promql 2026-10-20T07:59:24Z at 1792482824: quantile_over_time(0.9, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:25Z at 1792482824: quantile_over_time(0.95, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 202
+ 210.99999999999963
+ 250.9999999999997
+ 294.9999999999997
+ 339.4999999999997
+ 44
+ 45
+ 45
+ 45
+ 46
+ 46
+ 48
+ 49
+ 52.84999999999997
+ 613.5
+ 81.24999999999996
+
+-- promql 2026-10-20T07:59:26Z at 1792482824: quantile_over_time(0.95, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 6746989.5
+
+-- promql 2026-10-20T07:59:26Z at 1792482824: quantile_over_time(0.95, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 109
+ 21.99999999999979
+ 29
+ 32.99999999999897
+ 39
+ 39
+ 39
+ 39
+ 39
+ 39
+ 39
+ 39
+ 40
+ 40
+ 49
+ 99
+
+-- promql 2026-10-20T07:59:27Z at 1792482824: quantile_over_time(0.95, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 1279.3999999999971
+ 1480.8
+ 242.29999999999998
+ 243
+ 248.39999999999995
+ 258
+ 262.04999999999967
+ 266.59999999999985
+ 286
+ 315.9999999999994
+ 433.1999999999997
+ 520.1999999999997
+ 708.899999999998
+ 889.5999999999982
+ 944.449999999998
+ 949.9999999999998
+
+-- promql 2026-10-20T07:59:28Z at 1792482824: quantile_over_time(0.95, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:28Z at 1792482824: quantile_over_time(0.99, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 214
+ 284.69999999999993
+ 287.8799999999998
+ 351.89999999999964
+ 435.09999999999985
+ 49
+ 49.489999999999974
+ 51
+ 53
+ 534.1999999999999
+ 545.6799999999997
+ 546.9999999999999
+ 559
+ 573.5
+ 633.9
+ 82.99999999999952
+
+-- promql 2026-10-20T07:59:29Z at 1792482824: quantile_over_time(0.99, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 15230836.67
+
+-- promql 2026-10-20T07:59:29Z at 1792482824: quantile_over_time(0.99, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 109
+ 39
+ 39
+ 39
+ 40
+ 40
+ 41.87999999999988
+ 48.3999999999999
+ 49
+ 49.999999999999964
+ 50
+ 57
+ 69
+ 70.47999999999998
+ 79
+ 99
+
+-- promql 2026-10-20T07:59:30Z at 1792482824: quantile_over_time(0.99, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 1020.3599999999975
+ 1207.66
+ 1278
+ 1280.2299999999993
+ 1463.9199999999998
+ 1764.1199999999985
+ 1767.9399999999998
+ 1835.0199999999998
+ 1896.559999999999
+ 2585.56
+ 273.30999999999995
+ 2772.239999999997
+ 725.3199999999994
+ 831.2399999999999
+ 875.1999999999999
+ 884.1399999999993
+
+-- promql 2026-10-20T07:59:31Z at 1792482824: quantile_over_time(0.99, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:59:31Z at 1792482824: quantile_over_time(0.999, (st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0)[7d:30s])
+ 1089.67
+ 216.7
+ 240.9999999999999
+ 249.4399999999999
+ 347.07
+ 49
+ 533.4699999999999
+ 568.9999999999999
+ 582.39
+ 587.11
+ 594.04
+ 597.92
+ 603.7
+ 626.15
+ 637.3
+ 638.49
+
+-- promql 2026-10-20T07:59:32Z at 1792482824: quantile_over_time(0.999, (sum(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - sum(st_indexer_progress_slot{namespace="trenchers",kind="committed"}))[7d:30s])
+ 16970592.756
+
+-- promql 2026-10-20T07:59:33Z at 1792482824: quantile_over_time(0.999, st_indexer_watermark_age_secs{namespace="trenchers"}[7d])
+ 109
+ 43
+ 46
+ 49
+ 529
+ 68
+ 70
+ 79
+ 80
+ 80
+ 81
+ 86
+ 89
+ 93.9399999999999
+ 97.20799999999996
+ 99
+
+-- promql 2026-10-20T07:59:33Z at 1792482824: quantile_over_time(0.999, st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}[7d])
+ 1001.02
+ 10975.959999999983
+ 12334.264
+ 1396.3899999999999
+ 1638.5339999999999
+ 1872.1039999999996
+ 2658.844
+ 2663.32
+ 280.148
+ 2824.91
+ 3047.7839999999997
+ 3173.766
+ 3820.8879999999995
+ 4125.71
+ 5539.74
+ 901.224
+
+-- promql 2026-10-20T07:59:34Z at 1792482824: quantile_over_time(0.999, st_indexer_confirmed_gate_awaiting_finality_rows{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 12.671999999999898
+
+-- promql 2026-10-20T07:59:42Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 25
+
+-- promql 2026-10-20T07:59:43Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 162.9
+
+-- promql 2026-10-20T07:59:43Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 9
+
+-- promql 2026-10-20T07:59:44Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 0
+
+-- promql 2026-10-20T07:59:45Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 41
+
+-- promql 2026-10-20T07:59:48Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 182
+
+-- promql 2026-10-20T07:59:52Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 9
+
+-- promql 2026-10-20T07:59:53Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 77
+
+-- promql 2026-10-20T07:59:54Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 44
+
+-- promql 2026-10-20T07:59:55Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 195
+
+-- promql 2026-10-20T07:59:56Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 20
+
+-- promql 2026-10-20T07:59:56Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 224
+
+-- promql 2026-10-20T07:59:57Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 45
+
+-- promql 2026-10-20T07:59:58Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 201
+
+-- promql 2026-10-20T07:59:58Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 39
+
+-- promql 2026-10-20T07:59:59Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 258.09999999999974
+
+-- promql 2026-10-20T08:00:00Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 394.6799999999998
+
+-- promql 2026-10-20T08:00:00Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 12596814.94
+
+-- promql 2026-10-20T08:00:01Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 40
+
+-- promql 2026-10-20T08:00:02Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 1651.26
+
+-- promql 2026-10-20T08:00:02Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[24h:30s])
+ 589.24
+
+-- promql 2026-10-20T08:00:03Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[24h:30s])
+ 17326781.962
+
+-- promql 2026-10-20T08:00:03Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[24h:30s])
+ 69
+
+-- promql 2026-10-20T08:00:04Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[24h:30s])
+ 6743.214999999978
+
+-- promql 2026-10-20T08:00:05Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 13
+
+-- promql 2026-10-20T08:00:05Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 154
+
+-- promql 2026-10-20T08:00:06Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 9
+
+-- promql 2026-10-20T08:00:07Z at 1792482824: quantile_over_time(0.1, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 0
+
+-- promql 2026-10-20T08:00:07Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 40
+
+-- promql 2026-10-20T08:00:08Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 180
+
+-- promql 2026-10-20T08:00:09Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 10
+
+-- promql 2026-10-20T08:00:09Z at 1792482824: quantile_over_time(0.5, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 87
+
+-- promql 2026-10-20T08:00:10Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 45
+
+-- promql 2026-10-20T08:00:11Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 14512.300000000014
+
+-- promql 2026-10-20T08:00:11Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 29
+
+-- promql 2026-10-20T08:00:12Z at 1792482824: quantile_over_time(0.9, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 265
+
+-- promql 2026-10-20T08:00:12Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 47
+
+-- promql 2026-10-20T08:00:13Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 6746687.749999999
+
+-- promql 2026-10-20T08:00:14Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 39
+
+-- promql 2026-10-20T08:00:15Z at 1792482824: quantile_over_time(0.95, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 566.0999999999991
+
+-- promql 2026-10-20T08:00:15Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 261.3599999999996
+
+-- promql 2026-10-20T08:00:16Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 15225293.089999998
+
+-- promql 2026-10-20T08:00:16Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 50
+
+-- promql 2026-10-20T08:00:17Z at 1792482824: quantile_over_time(0.99, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 1694.6799999999994
+
+-- promql 2026-10-20T08:00:18Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"} >= 0))[7d:30s])
+ 636.3399999999999
+
+-- promql 2026-10-20T08:00:18Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[7d:30s])
+ 16931898.542999998
+
+-- promql 2026-10-20T08:00:19Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_watermark_age_secs{namespace="trenchers"}))[7d:30s])
+ 111
+
+-- promql 2026-10-20T08:00:20Z at 1792482824: quantile_over_time(0.999, (max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"}))[7d:30s])
+ 9240.597999999994
+
+-- range 2026-10-20T08:00:33Z [1791352800..1791482400 step 10800]: quantile_over_time(0.5, (max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"} > 0))[3h:30s])
+{} 2026-10-07T06:00:00Z 8
+{} 2026-10-07T09:00:00Z 16
+{} 2026-10-07T12:00:00Z 11
+{} 2026-10-07T15:00:00Z 4
+{} 2026-10-07T18:00:00Z 15
+{} 2026-10-07T21:00:00Z 9
+{} 2026-10-08T00:00:00Z 10
+{} 2026-10-08T03:00:00Z 4
+{} 2026-10-08T06:00:00Z 14
+{} 2026-10-08T09:00:00Z 5
+{} 2026-10-08T12:00:00Z 152
+{} 2026-10-08T15:00:00Z 171
+{} 2026-10-08T18:00:00Z 175
+
+-- range 2026-10-20T08:00:33Z [1791352800..1791482400 step 10800]: quantile_over_time(0.5, deriv(max(st_indexer_progress_slot{namespace="trenchers",kind="applied"})[10m:30s])[3h:5m])
+{} 2026-10-07T06:00:00Z 3.737907268170426
+{} 2026-10-07T09:00:00Z 3.7349749373433583
+{} 2026-10-07T12:00:00Z 3.7344611528822056
+{} 2026-10-07T15:00:00Z 3.722593984962406
+{} 2026-10-07T18:00:00Z 3.71562656641604
+{} 2026-10-07T21:00:00Z 3.7019548872180454
+{} 2026-10-08T00:00:00Z 3.7204761904761905
+{} 2026-10-08T03:00:00Z 3.730513784461153
+{} 2026-10-08T06:00:00Z 3.7363408521303256
+{} 2026-10-08T09:00:00Z 3.742731829573935
+{} 2026-10-08T12:00:00Z 3.743170426065163
+{} 2026-10-08T15:00:00Z 3.7174310776942354
+{} 2026-10-08T18:00:00Z 3.7014160401002503
+
+-- promql 2026-10-20T08:02:18Z at 1792483338: kube_pod_container_state_started{namespace="trenchers",container="st-indexerd"}
+uid=467c3938-1924-40db-83f8-b19c218ed8b5 1792476263
+
+2026-10-12T13:49:27Z
+2026-10-13T09:04:00Z
+2026-10-14T18:24:46Z
+2026-10-15T19:01:11Z
+2026-10-15T20:40:29Z
+2026-10-16T11:41:41Z
+2026-10-16T16:24:52Z
+2026-10-16T18:51:30Z
+2026-10-16T18:56:44Z
+2026-10-16T18:57:52Z
+2026-10-16T20:54:32Z
+2026-10-16T21:04:49Z
+2026-10-17T09:02:39Z
+2026-10-18T13:00:17Z
+2026-10-18T14:59:41Z
+2026-10-19T10:16:20Z
+2026-10-20T06:04:23Z
+-- range 2026-10-20T08:02:30Z [1792475880..1792478400 step 120]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-20T05:58:00Z 39
+{} 2026-10-20T06:00:00Z 38
+{} 2026-10-20T06:02:00Z 42
+{} 2026-10-20T06:04:00Z 41
+{} 2026-10-20T06:06:00Z 37
+{} 2026-10-20T06:08:00Z -1
+{} 2026-10-20T06:10:00Z 190
+{} 2026-10-20T06:12:00Z 310
+{} 2026-10-20T06:14:00Z 430
+{} 2026-10-20T06:16:00Z 550
+{} 2026-10-20T06:18:00Z 30
+{} 2026-10-20T06:20:00Z 41
+{} 2026-10-20T06:22:00Z 13
+{} 2026-10-20T06:24:00Z 43
+{} 2026-10-20T06:26:00Z 39
+{} 2026-10-20T06:28:00Z 42
+{} 2026-10-20T06:30:00Z 49
+{} 2026-10-20T06:32:00Z 40
+{} 2026-10-20T06:34:00Z 38
+{} 2026-10-20T06:36:00Z 41
+{} 2026-10-20T06:38:00Z 46
+{} 2026-10-20T06:40:00Z 39
+
+-- range 2026-10-20T08:02:31Z [1792475880..1792478400 step 120]: histogram_quantile(0.5, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[2m])))*1000
+{} 2026-10-20T05:58:00Z 34.87903225806452
+{} 2026-10-20T06:00:00Z 22.281250000000004
+{} 2026-10-20T06:02:00Z 21.266233766233768
+{} 2026-10-20T06:04:00Z 29.52127659574468
+{} 2026-10-20T06:06:00Z 38.09880239520958
+{} 2026-10-20T06:08:00Z 104.60287882327127
+{} 2026-10-20T06:10:00Z 21.406250000000004
+{} 2026-10-20T06:12:00Z 22.000000000000004
+{} 2026-10-20T06:14:00Z NaN
+{} 2026-10-20T06:16:00Z NaN
+{} 2026-10-20T06:18:00Z NaN
+{} 2026-10-20T06:20:00Z NaN
+{} 2026-10-20T06:22:00Z NaN
+{} 2026-10-20T06:24:00Z NaN
+{} 2026-10-20T06:26:00Z NaN
+{} 2026-10-20T06:28:00Z 24.317088140494622
+{} 2026-10-20T06:30:00Z 33.33333333333334
+{} 2026-10-20T06:32:00Z 36.36363636363636
+{} 2026-10-20T06:34:00Z 25
+{} 2026-10-20T06:36:00Z 18.81148704613499
+{} 2026-10-20T06:38:00Z 22.857142857142858
+{} 2026-10-20T06:40:00Z 54.16666666666667
+
+-- range 2026-10-20T08:02:31Z [1792475880..1792478400 step 120]: histogram_quantile(0.99, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[2m])))*1000
+{} 2026-10-20T05:58:00Z 235.07142857142858
+{} 2026-10-20T06:00:00Z 103.99999999999937
+{} 2026-10-20T06:02:00Z 98.65555555555555
+{} 2026-10-20T06:04:00Z 99.31818181818181
+{} 2026-10-20T06:06:00Z 201.10000000000005
+{} 2026-10-20T06:08:00Z 247.09205757646544
+{} 2026-10-20T06:10:00Z 303.9073417177248
+{} 2026-10-20T06:12:00Z 49.333333333333336
+{} 2026-10-20T06:14:00Z NaN
+{} 2026-10-20T06:16:00Z NaN
+{} 2026-10-20T06:18:00Z NaN
+{} 2026-10-20T06:20:00Z NaN
+{} 2026-10-20T06:22:00Z NaN
+{} 2026-10-20T06:24:00Z NaN
+{} 2026-10-20T06:26:00Z NaN
+{} 2026-10-20T06:28:00Z 2214.8293749999993
+{} 2026-10-20T06:30:00Z 226
+{} 2026-10-20T06:32:00Z 97.5
+{} 2026-10-20T06:34:00Z 470
+{} 2026-10-20T06:36:00Z 221.49999999999994
+{} 2026-10-20T06:38:00Z 231.99999999999997
+{} 2026-10-20T06:40:00Z 894.9999999999998
+
+-- range 2026-10-20T08:02:32Z [1792475880..1792478400 step 120]: sum(rate(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[2m]))*60
+{} 2026-10-20T05:58:00Z 139.33333333333331
+{} 2026-10-20T06:00:00Z 389.33333333333326
+{} 2026-10-20T06:02:00Z 280.66666666666663
+{} 2026-10-20T06:04:00Z 96.66666666666666
+{} 2026-10-20T06:06:00Z 325.99999999999994
+{} 2026-10-20T06:08:00Z 27.387583333333335
+{} 2026-10-20T06:10:00Z 55.33333333333333
+{} 2026-10-20T06:12:00Z 5.333333333333333
+{} 2026-10-20T06:14:00Z 0
+{} 2026-10-20T06:16:00Z 0
+{} 2026-10-20T06:18:00Z 0
+{} 2026-10-20T06:20:00Z 0
+{} 2026-10-20T06:22:00Z 0
+{} 2026-10-20T06:24:00Z 0
+{} 2026-10-20T06:26:00Z 0
+{} 2026-10-20T06:28:00Z 12.674249999999997
+{} 2026-10-20T06:30:00Z 10.666666666666666
+{} 2026-10-20T06:32:00Z 13.33333333333333
+{} 2026-10-20T06:34:00Z 7.999999999999998
+{} 2026-10-20T06:36:00Z 12.666666666666664
+{} 2026-10-20T06:38:00Z 7.998666888851858
+{} 2026-10-20T06:40:00Z 13.999999999999998
+
+-- range 2026-10-20T08:02:33Z [1792475880..1792478400 step 120]: sum(rate(st_indexer_room_seed_reads_total{namespace="trenchers"}[2m]))*60
+{} 2026-10-20T05:58:00Z 29.33333333333333
+{} 2026-10-20T06:00:00Z 3.333333333333333
+{} 2026-10-20T06:02:00Z 0.6666666666666666
+{} 2026-10-20T06:04:00Z 9.333333333333332
+{} 2026-10-20T06:06:00Z 1.3333333333333333
+{} 2026-10-20T06:08:00Z 265.01743333333326
+{} 2026-10-20T06:10:00Z 2115.333333333333
+{} 2026-10-20T06:12:00Z 414.66666666666663
+{} 2026-10-20T06:14:00Z 292
+{} 2026-10-20T06:16:00Z 270.66666666666663
+{} 2026-10-20T06:18:00Z 189.99999999999997
+{} 2026-10-20T06:20:00Z 0
+{} 2026-10-20T06:22:00Z 0
+{} 2026-10-20T06:24:00Z 0
+{} 2026-10-20T06:26:00Z 0
+{} 2026-10-20T06:28:00Z 0.6666666666666666
+{} 2026-10-20T06:30:00Z 0
+{} 2026-10-20T06:32:00Z 0.6666666666666666
+{} 2026-10-20T06:34:00Z 0
+{} 2026-10-20T06:36:00Z 0
+{} 2026-10-20T06:38:00Z 0
+{} 2026-10-20T06:40:00Z 34
+
+-- range 2026-10-20T08:02:34Z [1792475880..1792478400 step 120]: sum by (pod) (kube_pod_status_ready{namespace="trenchers",condition="true",pod=~"st-indexerd.*"})
+{} 2026-10-20T05:58:00Z 1
+{} 2026-10-20T06:00:00Z 1
+{} 2026-10-20T06:02:00Z 1
+{} 2026-10-20T06:04:00Z 1
+{} 2026-10-20T06:06:00Z 1
+{} 2026-10-20T06:06:00Z 0
+{} 2026-10-20T06:08:00Z 1
+{} 2026-10-20T06:10:00Z 1
+{} 2026-10-20T06:12:00Z 1
+{} 2026-10-20T06:14:00Z 1
+{} 2026-10-20T06:16:00Z 1
+{} 2026-10-20T06:18:00Z 1
+{} 2026-10-20T06:20:00Z 1
+{} 2026-10-20T06:22:00Z 1
+{} 2026-10-20T06:24:00Z 1
+{} 2026-10-20T06:26:00Z 1
+{} 2026-10-20T06:28:00Z 1
+{} 2026-10-20T06:30:00Z 1
+{} 2026-10-20T06:32:00Z 1
+{} 2026-10-20T06:34:00Z 1
+{} 2026-10-20T06:36:00Z 1
+{} 2026-10-20T06:38:00Z 1
+{} 2026-10-20T06:40:00Z 1
+
+-- range 2026-10-20T08:02:44Z [1792396800..1792483364 step 3600]: sum(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[1h]))
+{} 2026-10-19T08:00:00Z 4328.0672268907565
+{} 2026-10-19T09:00:00Z 554.6218487394958
+{} 2026-10-19T10:00:00Z 260.16806722689074
+{} 2026-10-19T11:00:00Z 587.8063879399942
+{} 2026-10-19T12:00:00Z 13247.84161611619
+{} 2026-10-19T13:00:00Z 6503.583271561463
+{} 2026-10-19T14:00:00Z 3785.8525843668262
+{} 2026-10-19T15:00:00Z 677.6470588235294
+{} 2026-10-19T16:00:00Z 5050.084033613445
+{} 2026-10-19T17:00:00Z 10004.361340872823
+{} 2026-10-19T18:00:00Z 5693.44537815126
+{} 2026-10-19T19:00:00Z 2214.453781512605
+{} 2026-10-19T20:00:00Z 20222.52100840336
+{} 2026-10-19T21:00:00Z 19420.840336134454
+{} 2026-10-19T22:00:00Z 7328.135105010892
+{} 2026-10-19T23:00:00Z 962.016806722689
+{} 2026-10-20T00:00:00Z 3777.4959215503486
+{} 2026-10-20T01:00:00Z 1582.18487394958
+{} 2026-10-20T02:00:00Z 1252.436974789916
+{} 2026-10-20T03:00:00Z 938.8235294117646
+{} 2026-10-20T04:00:00Z 171.42857142857142
+{} 2026-10-20T05:00:00Z 1487.3949579831933
+{} 2026-10-20T06:00:00Z 1728.4033613445376
+{} 2026-10-20T07:00:00Z 2145.0319214896995
+{} 2026-10-20T08:00:00Z 865.2100840336135
+
+-- range 2026-10-20T08:02:45Z [1792396800..1792483364 step 3600]: sum(increase(ws_subscribe_to_first_frame_seconds_count{namespace="trenchers"}[1h]))
+{} 2026-10-19T08:00:00Z 169.41186300410774
+{} 2026-10-19T09:00:00Z 55.46218487394958
+{} 2026-10-19T10:00:00Z 53.44534397300963
+{} 2026-10-19T11:00:00Z 200.19949365904958
+{} 2026-10-19T12:00:00Z 261.12993912197396
+{} 2026-10-19T13:00:00Z 291.5627107464949
+{} 2026-10-19T14:00:00Z 263.19099365864594
+{} 2026-10-19T15:00:00Z 92.77310924369748
+{} 2026-10-19T16:00:00Z 318.6247016984848
+{} 2026-10-19T17:00:00Z 220.81039944520518
+{} 2026-10-19T18:00:00Z 309.52715624190625
+{} 2026-10-19T19:00:00Z 167.38833158706638
+{} 2026-10-19T20:00:00Z 501.17507803784366
+{} 2026-10-19T21:00:00Z 173.4455165606561
+{} 2026-10-19T22:00:00Z 169.41177882918663
+{} 2026-10-19T23:00:00Z 98.82352489231492
+{} 2026-10-20T00:00:00Z 167.39515034317142
+{} 2026-10-20T01:00:00Z 69.56148473511797
+{} 2026-10-20T02:00:00Z 93.78139735920183
+{} 2026-10-20T03:00:00Z 73.61341967391128
+{} 2026-10-20T04:00:00Z 53.44537702139806
+{} 2026-10-20T05:00:00Z 64.53769790292509
+{} 2026-10-20T06:00:00Z 79.6638666760825
+{} 2026-10-20T07:00:00Z 305.1745158937347
+{} 2026-10-20T08:00:00Z 74.60556240790973
+
+-- promql 2026-10-20T08:02:52Z at 1792483372: sum by (outcome) (increase(st_indexer_candle_complete_to_boot_total{namespace="trenchers"}[7d]))
+outcome=expired 9.008308819226107
+outcome=healed 1.0034026836158192
+outcome=not_recorded 0
+outcome=pending_expired 0
+outcome=zero_width 4.031751578178974
+
+-- promql 2026-10-20T08:02:52Z at 1792483372: sum by (outcome) (st_indexer_candle_complete_to_boot_total{namespace="trenchers"})
+outcome=expired 0
+outcome=healed 1
+outcome=not_recorded 0
+outcome=pending_expired 0
+outcome=zero_width 0
+
+-- promql 2026-10-20T08:02:53Z at 1792483373: max(st_indexer_candle_ring_hydrate_planned{namespace="trenchers"})
+ 1154
+
+-- promql 2026-10-20T08:02:54Z at 1792483374: max(st_indexer_candle_ring_hydrate_attempted{namespace="trenchers"})
+ 1154
+
+-- promql 2026-10-20T08:02:54Z at 1792483374: max(st_indexer_candle_ring_hydrate_filled{namespace="trenchers"})
+ 753
+
+-- promql 2026-10-20T08:02:55Z at 1792483375: max(st_indexer_candle_ring_hydrate_seeded{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T08:02:56Z at 1792483376: max(st_indexer_candle_ring_hydrate_skipped{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T08:02:56Z at 1792483376: max(st_indexer_candle_ring_hydrate_declined{namespace="trenchers"})
+ 401
+
+-- promql 2026-10-20T08:02:57Z at 1792483377: max(st_indexer_candle_ring_hydrate_failed{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T08:02:58Z at 1792483378: max(st_indexer_candle_ring_hydrate_abandoned{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T08:02:58Z at 1792483378: max(st_indexer_candle_ring_hydrate_errors{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-20T08:02:59Z at 1792483379: max(st_indexer_candle_ring_hydrate_elapsed_ms{namespace="trenchers"})
+ 85762
+
+-- promql 2026-10-20T08:03:10Z at 1792483390: sum(increase(st_indexer_candles_mini_requests_total{namespace="trenchers"}[24h]))
+ 528.1501430367056
+
+-- promql 2026-10-20T08:03:11Z at 1792483391: sum by (outcome) (increase(st_indexer_candles_mini_reads_total{namespace="trenchers"}[24h]))
+ 714.188463532824
+
+-- promql 2026-10-20T08:03:12Z at 1792483392: sum(increase(st_indexer_candles_mini_read_seconds_total{namespace="trenchers"}[24h])) / sum(increase(st_indexer_candles_mini_reads_total{namespace="trenchers"}[24h])) * 1000
+ 30.573190445619776
+
+-- promql 2026-10-20T08:03:12Z at 1792483392: sum(increase(st_indexer_candles_mini_permit_wait_seconds_total{namespace="trenchers"}[24h])) / sum(increase(st_indexer_candles_mini_permit_admitted_total{namespace="trenchers"}[24h])) * 1000
+ 0.0009242523660160666
+
+-- promql 2026-10-20T08:03:13Z at 1792483393: sum(increase(st_indexer_candles_mini_shed_total{namespace="trenchers"}[24h]))
+ 0
+
+-- promql 2026-10-20T08:03:14Z at 1792483394: sum(increase(st_indexer_candles_mini_requests_total{namespace="trenchers"}[7d]))
+ 3003.416152859924
+
+-- promql 2026-10-20T08:03:14Z at 1792483394: sum by (outcome) (increase(st_indexer_candles_mini_reads_total{namespace="trenchers"}[7d]))
+ 4032.952836443669
+
+-- promql 2026-10-20T08:03:15Z at 1792483395: sum(increase(st_indexer_candles_mini_read_seconds_total{namespace="trenchers"}[7d])) / sum(increase(st_indexer_candles_mini_reads_total{namespace="trenchers"}[7d])) * 1000
+ 33.50994643333077
+
+-- promql 2026-10-20T08:03:15Z at 1792483395: sum(increase(st_indexer_candles_mini_permit_wait_seconds_total{namespace="trenchers"}[7d])) / sum(increase(st_indexer_candles_mini_permit_admitted_total{namespace="trenchers"}[7d])) * 1000
+ 0.0010662890350971153
+
+-- promql 2026-10-20T08:03:16Z at 1792483396: sum(increase(st_indexer_candles_mini_shed_total{namespace="trenchers"}[7d]))
+ 0
+
+-- promql 2026-10-20T08:03:29Z at 1792483409: sum by (source) (increase(st_indexer_candles_request_duration_seconds_sum{namespace="trenchers"}[24h])) / sum by (source) (increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[24h])) * 1000
+source=mixed 45.21952073900661
+source=mv 56.020557093232675
+source=page 95.85820958699715
+source=raw 108.26352749793746
+source=ring 0.024288249999999997
+source=usd 33.4775847445336
+
+-- promql 2026-10-20T08:03:30Z at 1792483410: sum by (shape) (increase(st_indexer_ch_query_duration_seconds_sum{namespace="trenchers",lane="interactive",shape=~"chart.*"}[24h])) / sum by (shape) (increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",lane="interactive",shape=~"chart.*"}[24h])) * 1000
+shape=chart_1m 68.3079701240823
+shape=chart_1s 29.39410540715504
+shape=chart_carry_close NaN
+shape=chart_from_trades 47.76574543976779
+shape=chart_trades_exist 21.307579105957696
+
+-- promql 2026-10-20T08:03:31Z at 1792483411: sum by (path) (increase(st_indexer_candle_read_seconds_sum{namespace="trenchers"}[24h])) / sum by (path) (increase(st_indexer_candle_read_seconds_count{namespace="trenchers"}[24h])) * 1000
+path=mv_1m 65.83493039602163
+path=mv_1s 28.682407315074773
+path=ring_full 0.012526599999999999
+path=ring_partial 45.24165692263815
+path=trades 47.75206882126069
+
+-- promql 2026-10-20T08:03:31Z at 1792483411: sum(increase(st_indexer_ch_query_duration_seconds_count{namespace="trenchers",lane="interactive",shape=~"chart.*"}[24h]))
+ 248383.4481445611
+
+-- promql 2026-10-20T08:03:32Z at 1792483412: sum(increase(st_indexer_candles_request_duration_seconds_sum{namespace="trenchers"}[24h]))
+ 4304.06846762455
+
+-- promql 2026-10-20T08:03:33Z at 1792483413: sum(increase(st_indexer_ch_query_duration_seconds_sum{namespace="trenchers",lane="interactive",shape=~"chart_1s|chart_1m|chart_trades_exist|chart_from_trades"}[24h]))
+ 8019.658410674792
+
+-- promql 2026-10-20T08:03:36Z at 1792483416: sum by (source) (increase(st_indexer_candles_rows_returned_sum{namespace="trenchers"}[24h])) / sum by (source) (increase(st_indexer_candles_rows_returned_count{namespace="trenchers"}[24h]))
+ 149.53862261962132
+
+-- range 2026-10-20T08:04:31Z [1792404360..1792406760 step 120]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-19T10:06:00Z 40
+{} 2026-10-19T10:08:00Z 40
+{} 2026-10-19T10:10:00Z 38
+{} 2026-10-19T10:12:00Z 46
+{} 2026-10-19T10:14:00Z 39
+{} 2026-10-19T10:16:00Z 41
+{} 2026-10-19T10:18:00Z 17
+{} 2026-10-19T10:20:00Z 78
+{} 2026-10-19T10:22:00Z 198
+{} 2026-10-19T10:24:00Z 318
+{} 2026-10-19T10:26:00Z 438
+{} 2026-10-19T10:28:00Z 558
+{} 2026-10-19T10:30:00Z 43
+{} 2026-10-19T10:32:00Z 43
+{} 2026-10-19T10:34:00Z 10
+{} 2026-10-19T10:36:00Z 44
+{} 2026-10-19T10:38:00Z 42
+{} 2026-10-19T10:40:00Z 43
+{} 2026-10-19T10:42:00Z 41
+{} 2026-10-19T10:44:00Z 26
+{} 2026-10-19T10:46:00Z 44
+
+-- range 2026-10-20T08:04:32Z [1792404360..1792406760 step 120]: histogram_quantile(0.5, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[4m])))*1000
+{} 2026-10-19T10:06:00Z 25
+{} 2026-10-19T10:08:00Z NaN
+{} 2026-10-19T10:10:00Z 100
+{} 2026-10-19T10:12:00Z 100
+{} 2026-10-19T10:14:00Z NaN
+{} 2026-10-19T10:16:00Z NaN
+{} 2026-10-19T10:18:00Z NaN
+{} 2026-10-19T10:20:00Z NaN
+{} 2026-10-19T10:22:00Z NaN
+{} 2026-10-19T10:24:00Z NaN
+{} 2026-10-19T10:26:00Z 250
+{} 2026-10-19T10:28:00Z 250
+{} 2026-10-19T10:30:00Z NaN
+{} 2026-10-19T10:32:00Z NaN
+{} 2026-10-19T10:34:00Z 72.21072210916537
+{} 2026-10-19T10:36:00Z 45.14226854574057
+{} 2026-10-19T10:38:00Z 31.872984918188948
+{} 2026-10-19T10:40:00Z 30.171736227909204
+{} 2026-10-19T10:42:00Z 36.16071428571429
+{} 2026-10-19T10:44:00Z 250
+{} 2026-10-19T10:46:00Z 250
+
+-- range 2026-10-20T08:04:33Z [1792404360..1792406760 step 120]: histogram_quantile(0.99, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[4m])))*1000
+{} 2026-10-19T10:06:00Z 49.5
+{} 2026-10-19T10:08:00Z NaN
+{} 2026-10-19T10:10:00Z 493.3333333333333
+{} 2026-10-19T10:12:00Z 493.3333333333333
+{} 2026-10-19T10:14:00Z NaN
+{} 2026-10-19T10:16:00Z NaN
+{} 2026-10-19T10:18:00Z NaN
+{} 2026-10-19T10:20:00Z NaN
+{} 2026-10-19T10:22:00Z NaN
+{} 2026-10-19T10:24:00Z NaN
+{} 2026-10-19T10:26:00Z 495
+{} 2026-10-19T10:28:00Z 495
+{} 2026-10-19T10:30:00Z NaN
+{} 2026-10-19T10:32:00Z NaN
+{} 2026-10-19T10:34:00Z 439.99999999999994
+{} 2026-10-19T10:36:00Z 412.23426811594163
+{} 2026-10-19T10:38:00Z 222.21567152777743
+{} 2026-10-19T10:40:00Z 229.66512877821546
+{} 2026-10-19T10:42:00Z 249.19230769230765
+{} 2026-10-19T10:44:00Z 2469.9999999999995
+{} 2026-10-19T10:46:00Z 2469.9999999999995
+
+-- range 2026-10-20T08:04:33Z [1792404360..1792406760 step 120]: sum(rate(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[2m]))*60
+{} 2026-10-19T10:06:00Z 0
+{} 2026-10-19T10:08:00Z 0
+{} 2026-10-19T10:10:00Z 5.333333333333333
+{} 2026-10-19T10:12:00Z 0
+{} 2026-10-19T10:14:00Z 0
+{} 2026-10-19T10:16:00Z 0
+{} 2026-10-19T10:18:00Z 0
+{} 2026-10-19T10:20:00Z 0
+{} 2026-10-19T10:22:00Z 0
+{} 2026-10-19T10:24:00Z 0
+{} 2026-10-19T10:26:00Z 2.6243555555555558
+{} 2026-10-19T10:28:00Z 0
+{} 2026-10-19T10:30:00Z 0
+{} 2026-10-19T10:32:00Z 0
+{} 2026-10-19T10:34:00Z 15.788444444444444
+{} 2026-10-19T10:36:00Z 32.666666666666664
+{} 2026-10-19T10:38:00Z 146.4034
+{} 2026-10-19T10:40:00Z 71.33333333333333
+{} 2026-10-19T10:42:00Z 0
+{} 2026-10-19T10:44:00Z 1.3333333333333333
+{} 2026-10-19T10:46:00Z 0
+
+-- range 2026-10-20T08:04:34Z [1792404360..1792406760 step 120]: sum(rate(st_indexer_candle_ring_hits_total{namespace="trenchers"}[4m])) / (sum(rate(st_indexer_candle_ring_hits_total{namespace="trenchers"}[4m])) + sum(rate(st_indexer_candle_ring_misses_total{namespace="trenchers"}[4m])))
+{} 2026-10-19T10:06:00Z 0
+{} 2026-10-19T10:08:00Z NaN
+{} 2026-10-19T10:10:00Z 0
+{} 2026-10-19T10:12:00Z 0
+{} 2026-10-19T10:14:00Z NaN
+{} 2026-10-19T10:16:00Z NaN
+{} 2026-10-19T10:18:00Z NaN
+{} 2026-10-19T10:20:00Z NaN
+{} 2026-10-19T10:22:00Z NaN
+{} 2026-10-19T10:24:00Z NaN
+{} 2026-10-19T10:26:00Z 0.19117647058823528
+{} 2026-10-19T10:28:00Z 0.19117647058823528
+{} 2026-10-19T10:30:00Z NaN
+{} 2026-10-19T10:32:00Z NaN
+{} 2026-10-19T10:34:00Z 0.09523809523809523
+{} 2026-10-19T10:36:00Z 0.1904761904761905
+{} 2026-10-19T10:38:00Z 0.2142857142857143
+{} 2026-10-19T10:40:00Z 0.2868217054263566
+{} 2026-10-19T10:42:00Z 0.41025641025641024
+{} 2026-10-19T10:44:00Z 0
+{} 2026-10-19T10:46:00Z 0
+
+-- range 2026-10-20T08:04:34Z [1792404360..1792406760 step 120]: sum(rate(st_indexer_room_seed_reads_total{namespace="trenchers"}[2m]))*60
+{} 2026-10-19T10:06:00Z 0
+{} 2026-10-19T10:08:00Z 0
+{} 2026-10-19T10:10:00Z 0
+{} 2026-10-19T10:12:00Z 0
+{} 2026-10-19T10:14:00Z 0
+{} 2026-10-19T10:16:00Z 0
+{} 2026-10-19T10:18:00Z 0
+{} 2026-10-19T10:20:00Z 218.27753333333337
+{} 2026-10-19T10:22:00Z 484.016133871129
+{} 2026-10-19T10:24:00Z 59.99999999999999
+{} 2026-10-19T10:26:00Z 256.6666666666667
+{} 2026-10-19T10:28:00Z 994.6666666666665
+{} 2026-10-19T10:30:00Z 208.66666666666666
+{} 2026-10-19T10:32:00Z 0
+{} 2026-10-19T10:34:00Z 13.999999999999998
+{} 2026-10-19T10:36:00Z 34
+{} 2026-10-19T10:38:00Z 44.666666666666664
+{} 2026-10-19T10:40:00Z 22
+{} 2026-10-19T10:42:00Z 0
+{} 2026-10-19T10:44:00Z 26.666666666666664
+{} 2026-10-19T10:46:00Z 0
+
+-- range 2026-10-20T08:04:35Z [1792404360..1792406760 step 120]: histogram_quantile(0.99, sum by (le) (rate(st_indexer_ch_query_duration_seconds_bucket{namespace="trenchers",shape="chart_1s"}[4m])))*1000
+{} 2026-10-19T10:06:00Z 24.85
+{} 2026-10-19T10:08:00Z NaN
+{} 2026-10-19T10:10:00Z 238
+{} 2026-10-19T10:12:00Z 238
+{} 2026-10-19T10:14:00Z NaN
+{} 2026-10-19T10:16:00Z NaN
+{} 2026-10-19T10:18:00Z 49.75
+{} 2026-10-19T10:20:00Z 496.78574294410595
+{} 2026-10-19T10:22:00Z 368.8636363636353
+{} 2026-10-19T10:24:00Z 87.28571428571428
+{} 2026-10-19T10:26:00Z 388.7499999999995
+{} 2026-10-19T10:28:00Z 220.42857142857113
+{} 2026-10-19T10:30:00Z 93.29435483870967
+{} 2026-10-19T10:32:00Z 66.99999999999987
+{} 2026-10-19T10:34:00Z 47
+{} 2026-10-19T10:36:00Z 47.72727272727273
+{} 2026-10-19T10:38:00Z 95.93617021276596
+{} 2026-10-19T10:40:00Z 149.49999999999957
+{} 2026-10-19T10:42:00Z 221.9285714285714
+{} 2026-10-19T10:44:00Z 40.24999999999996
+{} 2026-10-19T10:46:00Z 40.24999999999996
+
+-- range 2026-10-20T08:04:36Z [1792327920..1792330320 step 120]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-18T12:52:00Z 14
+{} 2026-10-18T12:54:00Z 38
+{} 2026-10-18T12:56:00Z 42
+{} 2026-10-18T12:58:00Z 39
+{} 2026-10-18T13:00:00Z 38
+{} 2026-10-18T13:02:00Z 41
+{} 2026-10-18T13:04:00Z 65
+{} 2026-10-18T13:06:00Z 185
+{} 2026-10-18T13:08:00Z 305
+{} 2026-10-18T13:10:00Z 425
+{} 2026-10-18T13:12:00Z 545
+{} 2026-10-18T13:14:00Z 15
+{} 2026-10-18T13:16:00Z 23
+{} 2026-10-18T13:18:00Z 9
+{} 2026-10-18T13:20:00Z 3
+{} 2026-10-18T13:22:00Z 20
+{} 2026-10-18T13:24:00Z 28
+{} 2026-10-18T13:26:00Z 46
+{} 2026-10-18T13:28:00Z 36
+{} 2026-10-18T13:30:00Z 36
+{} 2026-10-18T13:32:00Z 35
+
+-- range 2026-10-20T08:04:36Z [1792327920..1792330320 step 120]: histogram_quantile(0.5, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[4m])))*1000
+{} 2026-10-18T12:52:00Z 22.500000000000004
+{} 2026-10-18T12:54:00Z 27.777777777777775
+{} 2026-10-18T12:56:00Z 25.72789360172538
+{} 2026-10-18T12:58:00Z 23.52981029810298
+{} 2026-10-18T13:00:00Z 24.26630434782609
+{} 2026-10-18T13:02:00Z 27.631056393963462
+{} 2026-10-18T13:04:00Z 26.620756282786886
+{} 2026-10-18T13:06:00Z 26.90181016545268
+{} 2026-10-18T13:08:00Z 17.78846153846154
+{} 2026-10-18T13:10:00Z 32.431541369968976
+{} 2026-10-18T13:12:00Z 30.91504717850119
+{} 2026-10-18T13:14:00Z 21.458333333333332
+{} 2026-10-18T13:16:00Z 23.627088971716518
+{} 2026-10-18T13:18:00Z 31.281680717538382
+{} 2026-10-18T13:20:00Z 29.94318181818182
+{} 2026-10-18T13:22:00Z NaN
+{} 2026-10-18T13:24:00Z NaN
+{} 2026-10-18T13:26:00Z NaN
+{} 2026-10-18T13:28:00Z NaN
+{} 2026-10-18T13:30:00Z NaN
+{} 2026-10-18T13:32:00Z NaN
+
+-- range 2026-10-20T08:04:37Z [1792327920..1792330320 step 120]: histogram_quantile(0.99, sum by (le) (rate(st_indexer_candles_request_duration_seconds_bucket{namespace="trenchers"}[4m])))*1000
+{} 2026-10-18T12:52:00Z 134.50000000000085
+{} 2026-10-18T12:54:00Z 221.45454545454544
+{} 2026-10-18T12:56:00Z 223.10122699386528
+{} 2026-10-18T12:58:00Z 209.55999999999943
+{} 2026-10-18T13:00:00Z 181.5567010309277
+{} 2026-10-18T13:02:00Z 239.19262295081907
+{} 2026-10-18T13:04:00Z 235.75079529964927
+{} 2026-10-18T13:06:00Z 334.4674355221988
+{} 2026-10-18T13:08:00Z 83.83322368862704
+{} 2026-10-18T13:10:00Z 246.14386640731365
+{} 2026-10-18T13:12:00Z 243.78494359959905
+{} 2026-10-18T13:14:00Z 237.24999999999986
+{} 2026-10-18T13:16:00Z 232.87455733681298
+{} 2026-10-18T13:18:00Z 249.72906217775753
+{} 2026-10-18T13:20:00Z 342.7500000000007
+{} 2026-10-18T13:22:00Z NaN
+{} 2026-10-18T13:24:00Z NaN
+{} 2026-10-18T13:26:00Z NaN
+{} 2026-10-18T13:28:00Z NaN
+{} 2026-10-18T13:30:00Z NaN
+{} 2026-10-18T13:32:00Z NaN
+
+-- range 2026-10-20T08:04:37Z [1792327920..1792330320 step 120]: sum(rate(st_indexer_candles_request_duration_seconds_count{namespace="trenchers"}[2m]))*60
+{} 2026-10-18T12:52:00Z 7.333333333333334
+{} 2026-10-18T12:54:00Z 1170.6666666666667
+{} 2026-10-18T12:56:00Z 1182.6666666666667
+{} 2026-10-18T12:58:00Z 1445.9999999999998
+{} 2026-10-18T13:00:00Z 1645.3333333333335
+{} 2026-10-18T13:02:00Z 460.6666666666667
+{} 2026-10-18T13:04:00Z 32.14695
+{} 2026-10-18T13:06:00Z 20.666666666666668
+{} 2026-10-18T13:08:00Z 3.999999999999999
+{} 2026-10-18T13:10:00Z 601.9011083333334
+{} 2026-10-18T13:12:00Z 56.666666666666664
+{} 2026-10-18T13:14:00Z 29.33333333333333
+{} 2026-10-18T13:16:00Z 179.33333333333331
+{} 2026-10-18T13:18:00Z 486
+{} 2026-10-18T13:20:00Z 0
+{} 2026-10-18T13:22:00Z 0
+{} 2026-10-18T13:24:00Z 0
+{} 2026-10-18T13:26:00Z 0
+{} 2026-10-18T13:28:00Z 0
+{} 2026-10-18T13:30:00Z 0
+{} 2026-10-18T13:32:00Z 0
+
+-- range 2026-10-20T08:04:38Z [1792327920..1792330320 step 120]: sum(rate(st_indexer_candle_ring_hits_total{namespace="trenchers"}[4m])) / (sum(rate(st_indexer_candle_ring_hits_total{namespace="trenchers"}[4m])) + sum(rate(st_indexer_candle_ring_misses_total{namespace="trenchers"}[4m])))
+{} 2026-10-18T12:52:00Z 0.30434782608695654
+{} 2026-10-18T12:54:00Z 0.1317365269461078
+{} 2026-10-18T12:56:00Z 0.2150900900900901
+{} 2026-10-18T12:58:00Z 0.23497267759562843
+{} 2026-10-18T13:00:00Z 0.18173679498657117
+{} 2026-10-18T13:02:00Z 0.19198055893074117
+{} 2026-10-18T13:04:00Z 0.19384566871482461
+{} 2026-10-18T13:06:00Z 0.06666666666666667
+{} 2026-10-18T13:08:00Z 0.052631578947368425
+{} 2026-10-18T13:10:00Z 0.1872340425531915
+{} 2026-10-18T13:12:00Z 0.15849056603773584
+{} 2026-10-18T13:14:00Z 0.050847457627118633
+{} 2026-10-18T13:16:00Z 0.2173913043478261
+{} 2026-10-18T13:18:00Z 0.2537764350453172
+{} 2026-10-18T13:20:00Z 0.17460317460317462
+{} 2026-10-18T13:22:00Z NaN
+{} 2026-10-18T13:24:00Z NaN
+{} 2026-10-18T13:26:00Z NaN
+{} 2026-10-18T13:28:00Z NaN
+{} 2026-10-18T13:30:00Z NaN
+{} 2026-10-18T13:32:00Z NaN
+
+-- range 2026-10-20T08:04:39Z [1792327920..1792330320 step 120]: sum(rate(st_indexer_room_seed_reads_total{namespace="trenchers"}[2m]))*60
+{} 2026-10-18T12:52:00Z 0
+{} 2026-10-18T12:54:00Z 1830.6666666666667
+{} 2026-10-18T12:56:00Z 2319.3333333333335
+{} 2026-10-18T12:58:00Z 1653.3333333333335
+{} 2026-10-18T13:00:00Z 2134.6666666666665
+{} 2026-10-18T13:02:00Z 1715.3333333333333
+{} 2026-10-18T13:04:00Z 264.379980660865
+{} 2026-10-18T13:06:00Z 725.3333333333333
+{} 2026-10-18T13:08:00Z 89.99999999999999
+{} 2026-10-18T13:10:00Z 1320.6666666666665
+{} 2026-10-18T13:12:00Z 2045.9999999999995
+{} 2026-10-18T13:14:00Z 851.9999999999999
+{} 2026-10-18T13:16:00Z 290.66666666666663
+{} 2026-10-18T13:18:00Z 833.3333333333333
+{} 2026-10-18T13:20:00Z 0
+{} 2026-10-18T13:22:00Z 0
+{} 2026-10-18T13:24:00Z 0
+{} 2026-10-18T13:26:00Z 0
+{} 2026-10-18T13:28:00Z 0
+{} 2026-10-18T13:30:00Z 0
+{} 2026-10-18T13:32:00Z 0
+
+-- range 2026-10-20T08:04:39Z [1792327920..1792330320 step 120]: histogram_quantile(0.99, sum by (le) (rate(st_indexer_ch_query_duration_seconds_bucket{namespace="trenchers",shape="chart_1s"}[4m])))*1000
+{} 2026-10-18T12:52:00Z 49.88636363636363
+{} 2026-10-18T12:54:00Z 208.99428571428564
+{} 2026-10-18T12:56:00Z 201.72188449848008
+{} 2026-10-18T12:58:00Z 172.83653846153865
+{} 2026-10-18T13:00:00Z 98.57517899761335
+{} 2026-10-18T13:02:00Z 206.71929824561377
+{} 2026-10-18T13:04:00Z 239.72178793825785
+{} 2026-10-18T13:06:00Z 248.67307692307682
+{} 2026-10-18T13:08:00Z 92.96341463414635
+{} 2026-10-18T13:10:00Z 197.70689655172416
+{} 2026-10-18T13:12:00Z 173.11940298507471
+{} 2026-10-18T13:14:00Z 104.1454545454549
+{} 2026-10-18T13:16:00Z 183.69999999999973
+{} 2026-10-18T13:18:00Z 202.0779220779221
+{} 2026-10-18T13:20:00Z 175.44999999999965
+{} 2026-10-18T13:22:00Z NaN
+{} 2026-10-18T13:24:00Z NaN
+{} 2026-10-18T13:26:00Z NaN
+{} 2026-10-18T13:28:00Z NaN
+{} 2026-10-18T13:30:00Z NaN
+{} 2026-10-18T13:32:00Z NaN
+
+-- range 2026-10-20T08:04:53Z [1792329000..1792331700 step 180]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-18T13:10:00Z 425
+{} 2026-10-18T13:13:00Z 605
+{} 2026-10-18T13:16:00Z 23
+{} 2026-10-18T13:19:00Z 23
+{} 2026-10-18T13:22:00Z 20
+{} 2026-10-18T13:25:00Z 37
+{} 2026-10-18T13:28:00Z 36
+{} 2026-10-18T13:31:00Z 37
+{} 2026-10-18T13:34:00Z 39
+{} 2026-10-18T13:37:00Z 39
+{} 2026-10-18T13:40:00Z 37
+{} 2026-10-18T13:43:00Z 39
+{} 2026-10-18T13:46:00Z 37
+{} 2026-10-18T13:49:00Z 40
+{} 2026-10-18T13:52:00Z 40
+{} 2026-10-18T13:55:00Z 37
+
+-- range 2026-10-20T08:04:53Z [1792329000..1792331700 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="holder_state"}[2m]))
+{} 2026-10-18T13:10:00Z 244.36666666666665
+{} 2026-10-18T13:13:00Z 176.75555555555553
+{} 2026-10-18T13:16:00Z 334.5666666666666
+{} 2026-10-18T13:19:00Z 747.9666666666666
+{} 2026-10-18T13:22:00Z 295.67777777777775
+{} 2026-10-18T13:25:00Z 229.68888888888887
+{} 2026-10-18T13:28:00Z 208.4333333333333
+{} 2026-10-18T13:31:00Z 240.48888888888885
+{} 2026-10-18T13:34:00Z 162.66666666666666
+{} 2026-10-18T13:37:00Z 201.99999999999997
+{} 2026-10-18T13:40:00Z 1386.2999999999997
+{} 2026-10-18T13:43:00Z 196.73333333333332
+{} 2026-10-18T13:46:00Z 284.28888888888883
+{} 2026-10-18T13:49:00Z 203.59999999999997
+{} 2026-10-18T13:52:00Z 293.26666666666665
+{} 2026-10-18T13:55:00Z 359.18888888888887
+
+-- range 2026-10-20T08:04:54Z [1792329000..1792331700 step 180]: sum(rate(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers",outcome="complete"}[2m]))*60
+{} 2026-10-18T13:10:00Z 55.99999999999999
+{} 2026-10-18T13:13:00Z 65.99999999999999
+{} 2026-10-18T13:16:00Z 57.99999999999999
+{} 2026-10-18T13:19:00Z 71.33333333333331
+{} 2026-10-18T13:22:00Z 49.99999999999999
+{} 2026-10-18T13:25:00Z 51.99999999999999
+{} 2026-10-18T13:28:00Z 54.66666666666666
+{} 2026-10-18T13:31:00Z 55.33333333333333
+{} 2026-10-18T13:34:00Z 56.66666666666666
+{} 2026-10-18T13:37:00Z 63.33333333333332
+{} 2026-10-18T13:40:00Z 72.66666666666666
+{} 2026-10-18T13:43:00Z 57.99999999999999
+{} 2026-10-18T13:46:00Z 71.33333333333331
+{} 2026-10-18T13:49:00Z 55.33333333333333
+{} 2026-10-18T13:52:00Z 51.99999999999999
+{} 2026-10-18T13:55:00Z 75.33333333333331
+
+-- range 2026-10-20T08:04:55Z [1792329000..1792331700 step 180]: sum(rate(st_indexer_ch_inserts_total{namespace="trenchers",table="holder_state"}[2m]))*60
+{} 2026-10-18T13:10:00Z 11.999999999999998
+{} 2026-10-18T13:13:00Z 11.999999999999998
+{} 2026-10-18T13:16:00Z 11.999999999999998
+{} 2026-10-18T13:19:00Z 11.999999999999998
+{} 2026-10-18T13:22:00Z 11.333333333333332
+{} 2026-10-18T13:25:00Z 11.333333333333332
+{} 2026-10-18T13:28:00Z 11.999999999999998
+{} 2026-10-18T13:31:00Z 11.999999999999998
+{} 2026-10-18T13:34:00Z 12.666666666666664
+{} 2026-10-18T13:37:00Z 11.999999999999998
+{} 2026-10-18T13:40:00Z 10.666666666666666
+{} 2026-10-18T13:43:00Z 11.999999999999998
+{} 2026-10-18T13:46:00Z 11.999999999999998
+{} 2026-10-18T13:49:00Z 11.999999999999998
+{} 2026-10-18T13:52:00Z 11.999999999999998
+{} 2026-10-18T13:55:00Z 10.666666666666666
+
+-- range 2026-10-20T08:04:55Z [1792329000..1792331700 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="transfers"}[2m]))
+{} 2026-10-18T13:10:00Z 26.111111111111107
+{} 2026-10-18T13:13:00Z 21.62222222222222
+{} 2026-10-18T13:16:00Z 38.71111111111111
+{} 2026-10-18T13:19:00Z 37.355555555555554
+{} 2026-10-18T13:22:00Z 47.14444444444444
+{} 2026-10-18T13:25:00Z 18.62222222222222
+{} 2026-10-18T13:28:00Z 9.42222222222222
+{} 2026-10-18T13:31:00Z 33.95555555555555
+{} 2026-10-18T13:34:00Z 13.988888888888887
+{} 2026-10-18T13:37:00Z 29.34444444444444
+{} 2026-10-18T13:40:00Z 93.67777777777776
+{} 2026-10-18T13:43:00Z 41.8111111111111
+{} 2026-10-18T13:46:00Z 27.611111111111107
+{} 2026-10-18T13:49:00Z 23.34444444444444
+{} 2026-10-18T13:52:00Z 51.222222222222214
+{} 2026-10-18T13:55:00Z 70.49999999999999
+
+-- range 2026-10-20T08:04:56Z [1792476840..1792479540 step 180]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-20T06:14:00Z 430
+{} 2026-10-20T06:17:00Z 610
+{} 2026-10-20T06:20:00Z 41
+{} 2026-10-20T06:23:00Z 43
+{} 2026-10-20T06:26:00Z 39
+{} 2026-10-20T06:29:00Z 40
+{} 2026-10-20T06:32:00Z 40
+{} 2026-10-20T06:35:00Z 47
+{} 2026-10-20T06:38:00Z 46
+{} 2026-10-20T06:41:00Z 45
+{} 2026-10-20T06:44:00Z 42
+{} 2026-10-20T06:47:00Z 23
+{} 2026-10-20T06:50:00Z 41
+{} 2026-10-20T06:53:00Z 39
+{} 2026-10-20T06:56:00Z 41
+{} 2026-10-20T06:59:00Z 40
+
+-- range 2026-10-20T08:04:56Z [1792476840..1792479540 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="holder_state"}[2m]))
+{} 2026-10-20T06:14:00Z 153.44444444444443
+{} 2026-10-20T06:17:00Z 168.6222222222222
+{} 2026-10-20T06:20:00Z 179.08888888888887
+{} 2026-10-20T06:23:00Z 216.64444444444442
+{} 2026-10-20T06:26:00Z 219.1111111111111
+{} 2026-10-20T06:29:00Z 222.2444444444444
+{} 2026-10-20T06:32:00Z 300.79999999999995
+{} 2026-10-20T06:35:00Z 563.9999999999999
+{} 2026-10-20T06:38:00Z 183.25834583125035
+{} 2026-10-20T06:41:00Z 417.92222222222216
+{} 2026-10-20T06:44:00Z 682.0666666666666
+{} 2026-10-20T06:47:00Z 209.2
+{} 2026-10-20T06:50:00Z 223.59999999999997
+{} 2026-10-20T06:53:00Z 217.9222222222222
+{} 2026-10-20T06:56:00Z 165.35555555555553
+{} 2026-10-20T06:59:00Z 180.4222222222222
+
+-- range 2026-10-20T08:04:57Z [1792476840..1792479540 step 180]: sum(rate(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers",outcome="complete"}[2m]))*60
+{} 2026-10-20T06:14:00Z 51.99999999999999
+{} 2026-10-20T06:17:00Z 55.33333333333333
+{} 2026-10-20T06:20:00Z 49.99999999999999
+{} 2026-10-20T06:23:00Z 40.666666666666664
+{} 2026-10-20T06:26:00Z 46.66666666666666
+{} 2026-10-20T06:29:00Z 58.66666666666666
+{} 2026-10-20T06:32:00Z 57.33333333333333
+{} 2026-10-20T06:35:00Z 51.33333333333332
+{} 2026-10-20T06:38:00Z 36.66055657390435
+{} 2026-10-20T06:41:00Z 47.33333333333333
+{} 2026-10-20T06:44:00Z 69.99999999999999
+{} 2026-10-20T06:47:00Z 37.33333333333333
+{} 2026-10-20T06:50:00Z 38.666666666666664
+{} 2026-10-20T06:53:00Z 34.666666666666664
+{} 2026-10-20T06:56:00Z 41.33333333333333
+{} 2026-10-20T06:59:00Z 38.666666666666664
+
+-- range 2026-10-20T08:04:58Z [1792476840..1792479540 step 180]: sum(rate(st_indexer_ch_inserts_total{namespace="trenchers",table="holder_state"}[2m]))*60
+{} 2026-10-20T06:14:00Z 11.999999999999998
+{} 2026-10-20T06:17:00Z 11.999999999999998
+{} 2026-10-20T06:20:00Z 11.999999999999998
+{} 2026-10-20T06:23:00Z 11.333333333333332
+{} 2026-10-20T06:26:00Z 11.999999999999998
+{} 2026-10-20T06:29:00Z 11.999999999999998
+{} 2026-10-20T06:32:00Z 11.999999999999998
+{} 2026-10-20T06:35:00Z 11.999999999999998
+{} 2026-10-20T06:38:00Z 11.998000333277789
+{} 2026-10-20T06:41:00Z 11.999999999999998
+{} 2026-10-20T06:44:00Z 11.999999999999998
+{} 2026-10-20T06:47:00Z 10.666666666666666
+{} 2026-10-20T06:50:00Z 11.999999999999998
+{} 2026-10-20T06:53:00Z 11.333333333333332
+{} 2026-10-20T06:56:00Z 11.999999999999998
+{} 2026-10-20T06:59:00Z 11.999999999999998
+
+-- range 2026-10-20T08:04:58Z [1792476840..1792479540 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="transfers"}[2m]))
+{} 2026-10-20T06:14:00Z 19.43333333333333
+{} 2026-10-20T06:17:00Z 25.788888888888884
+{} 2026-10-20T06:20:00Z 7.488888888888888
+{} 2026-10-20T06:23:00Z 15.766666666666664
+{} 2026-10-20T06:26:00Z 19.42222222222222
+{} 2026-10-20T06:29:00Z 9.71111111111111
+{} 2026-10-20T06:32:00Z 46.577777777777776
+{} 2026-10-20T06:35:00Z 36.95555555555555
+{} 2026-10-20T06:38:00Z 44.403710492695666
+{} 2026-10-20T06:41:00Z 18.955555555555552
+{} 2026-10-20T06:44:00Z 114.54444444444444
+{} 2026-10-20T06:47:00Z 3.677777777777777
+{} 2026-10-20T06:50:00Z 22.944444444444443
+{} 2026-10-20T06:53:00Z 14.599999999999998
+{} 2026-10-20T06:56:00Z 81.67777777777776
+{} 2026-10-20T06:59:00Z 35.077777777777776
+
+-- range 2026-10-20T08:04:59Z [1792405560..1792408260 step 180]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-19T10:26:00Z 438
+{} 2026-10-19T10:29:00Z 618
+{} 2026-10-19T10:32:00Z 43
+{} 2026-10-19T10:35:00Z 31
+{} 2026-10-19T10:38:00Z 42
+{} 2026-10-19T10:41:00Z 42
+{} 2026-10-19T10:44:00Z 26
+{} 2026-10-19T10:47:00Z 41
+{} 2026-10-19T10:50:00Z 42
+{} 2026-10-19T10:53:00Z 44
+{} 2026-10-19T10:56:00Z 40
+{} 2026-10-19T10:59:00Z 44
+{} 2026-10-19T11:02:00Z 26
+{} 2026-10-19T11:05:00Z 43
+{} 2026-10-19T11:08:00Z 93
+{} 2026-10-19T11:11:00Z 273
+
+-- range 2026-10-20T08:04:59Z [1792405560..1792408260 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="holder_state"}[2m]))
+{} 2026-10-19T10:26:00Z 223.21111111111108
+{} 2026-10-19T10:29:00Z 309.51719539974437
+{} 2026-10-19T10:32:00Z 517.4888888888888
+{} 2026-10-19T10:35:00Z 2052.622222222222
+{} 2026-10-19T10:38:00Z 326.8111111111111
+{} 2026-10-19T10:41:00Z 392.99999999999994
+{} 2026-10-19T10:44:00Z 340.6111111111111
+{} 2026-10-19T10:47:00Z 707.6712815840352
+{} 2026-10-19T10:50:00Z 205.6111111111111
+{} 2026-10-19T10:53:00Z 153.47178239274643
+{} 2026-10-19T10:56:00Z 173.83333333333331
+{} 2026-10-19T10:59:00Z 340.67777777777775
+{} 2026-10-19T11:02:00Z 456.29999999999995
+{} 2026-10-19T11:05:00Z 178.26149760547574
+{} 2026-10-19T11:08:00Z 2890.0691095753427
+{} 2026-10-19T11:11:00Z 3657.566666666666
+
+-- range 2026-10-20T08:05:00Z [1792405560..1792408260 step 180]: sum(rate(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers",outcome="complete"}[2m]))*60
+{} 2026-10-19T10:26:00Z 55.33333333333333
+{} 2026-10-19T10:29:00Z 58.00322240124451
+{} 2026-10-19T10:32:00Z 47.99999999999999
+{} 2026-10-19T10:35:00Z 56.66666666666666
+{} 2026-10-19T10:38:00Z 49.33333333333332
+{} 2026-10-19T10:41:00Z 52.66666666666666
+{} 2026-10-19T10:44:00Z 59.33333333333333
+{} 2026-10-19T10:47:00Z 46.66770372674948
+{} 2026-10-19T10:50:00Z 64.66666666666666
+{} 2026-10-19T10:53:00Z 54.001800060002004
+{} 2026-10-19T10:56:00Z 50.66666666666666
+{} 2026-10-19T10:59:00Z 59.99999999999999
+{} 2026-10-19T11:02:00Z 40.666666666666664
+{} 2026-10-19T11:05:00Z 46.00153338444615
+{} 2026-10-19T11:08:00Z 204.6621186195862
+{} 2026-10-19T11:11:00Z 251.3333333333333
+
+-- range 2026-10-20T08:05:01Z [1792405560..1792408260 step 180]: sum(rate(st_indexer_ch_inserts_total{namespace="trenchers",table="holder_state"}[2m]))*60
+{} 2026-10-19T10:26:00Z 10.666666666666666
+{} 2026-10-19T10:29:00Z 11.333962997944328
+{} 2026-10-19T10:32:00Z 11.999999999999998
+{} 2026-10-19T10:35:00Z 10.666666666666666
+{} 2026-10-19T10:38:00Z 11.999999999999998
+{} 2026-10-19T10:41:00Z 11.999999999999998
+{} 2026-10-19T10:44:00Z 11.999999999999998
+{} 2026-10-19T10:47:00Z 12.000266672592725
+{} 2026-10-19T10:50:00Z 11.999999999999998
+{} 2026-10-19T10:53:00Z 12.000400013333778
+{} 2026-10-19T10:56:00Z 11.999999999999998
+{} 2026-10-19T10:59:00Z 11.999999999999998
+{} 2026-10-19T11:02:00Z 10.666666666666666
+{} 2026-10-19T11:05:00Z 12.000400013333778
+{} 2026-10-19T11:08:00Z 11.999733339259127
+{} 2026-10-19T11:11:00Z 11.999999999999998
+
+-- range 2026-10-20T08:05:01Z [1792405560..1792408260 step 180]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="transfers"}[2m]))
+{} 2026-10-19T10:26:00Z 130.35555555555555
+{} 2026-10-19T10:29:00Z 44.9247180398911
+{} 2026-10-19T10:32:00Z 72.6111111111111
+{} 2026-10-19T10:35:00Z 129.26666666666665
+{} 2026-10-19T10:38:00Z 39.099999999999994
+{} 2026-10-19T10:41:00Z 46.84444444444444
+{} 2026-10-19T10:44:00Z 46.34444444444444
+{} 2026-10-19T10:47:00Z 57.534611880264
+{} 2026-10-19T10:50:00Z 42.3
+{} 2026-10-19T10:53:00Z 79.80266008866963
+{} 2026-10-19T10:56:00Z 36.166666666666664
+{} 2026-10-19T10:59:00Z 36.52222222222222
+{} 2026-10-19T11:02:00Z 47.55555555555555
+{} 2026-10-19T11:05:00Z 121.17070569018968
+{} 2026-10-19T11:08:00Z 95.7423168374036
+{} 2026-10-19T11:11:00Z 169.84444444444443
+
+-- range 2026-10-20T08:05:12Z [1792407600..1792409400 step 60]: max(st_indexer_candle_complete_to_lag_seconds{namespace="trenchers"})
+{} 2026-10-19T11:00:00Z 45
+{} 2026-10-19T11:01:00Z 44
+{} 2026-10-19T11:02:00Z 26
+{} 2026-10-19T11:03:00Z 16
+{} 2026-10-19T11:04:00Z 43
+{} 2026-10-19T11:05:00Z 43
+{} 2026-10-19T11:06:00Z 17
+{} 2026-10-19T11:07:00Z 44
+{} 2026-10-19T11:08:00Z 93
+{} 2026-10-19T11:09:00Z 153
+{} 2026-10-19T11:10:00Z 213
+{} 2026-10-19T11:11:00Z 273
+{} 2026-10-19T11:12:00Z 333
+{} 2026-10-19T11:13:00Z 393
+{} 2026-10-19T11:14:00Z 453
+{} 2026-10-19T11:15:00Z 513
+{} 2026-10-19T11:16:00Z 573
+{} 2026-10-19T11:17:00Z 448
+{} 2026-10-19T11:18:00Z 508
+{} 2026-10-19T11:19:00Z 568
+{} 2026-10-19T11:20:00Z 43
+{} 2026-10-19T11:21:00Z 44
+{} 2026-10-19T11:22:00Z 44
+{} 2026-10-19T11:23:00Z 44
+{} 2026-10-19T11:24:00Z 42
+{} 2026-10-19T11:25:00Z 26
+{} 2026-10-19T11:26:00Z 43
+{} 2026-10-19T11:27:00Z 45
+{} 2026-10-19T11:28:00Z 42
+{} 2026-10-19T11:29:00Z 44
+{} 2026-10-19T11:30:00Z 44
+
+-- range 2026-10-20T08:05:13Z [1792407600..1792409400 step 60]: max(st_indexer_progress_slot{namespace="trenchers",kind="applied"}) - max(st_indexer_progress_slot{namespace="trenchers",kind="committed"})
+{} 2026-10-19T11:00:00Z 194
+{} 2026-10-19T11:01:00Z 192
+{} 2026-10-19T11:02:00Z 166
+{} 2026-10-19T11:03:00Z 166
+{} 2026-10-19T11:04:00Z 192
+{} 2026-10-19T11:05:00Z 193
+{} 2026-10-19T11:06:00Z 171
+{} 2026-10-19T11:07:00Z 193
+{} 2026-10-19T11:08:00Z 208
+{} 2026-10-19T11:09:00Z 69
+{} 2026-10-19T11:10:00Z 196
+{} 2026-10-19T11:11:00Z 193
+{} 2026-10-19T11:12:00Z 196
+{} 2026-10-19T11:13:00Z 195
+{} 2026-10-19T11:14:00Z 193
+{} 2026-10-19T11:15:00Z 197
+{} 2026-10-19T11:16:00Z 193
+{} 2026-10-19T11:17:00Z 173
+{} 2026-10-19T11:18:00Z 193
+{} 2026-10-19T11:19:00Z 184
+{} 2026-10-19T11:20:00Z 194
+{} 2026-10-19T11:21:00Z 194
+{} 2026-10-19T11:22:00Z 192
+{} 2026-10-19T11:23:00Z 194
+{} 2026-10-19T11:24:00Z 185
+{} 2026-10-19T11:25:00Z 167
+{} 2026-10-19T11:26:00Z 194
+{} 2026-10-19T11:27:00Z 191
+{} 2026-10-19T11:28:00Z 185
+{} 2026-10-19T11:29:00Z 187
+{} 2026-10-19T11:30:00Z 194
+
+-- range 2026-10-20T08:05:13Z [1792407600..1792409400 step 60]: sum(rate(st_indexer_ch_insert_rows_sum{namespace="trenchers",table="holder_state"}[1m]))
+{} 2026-10-19T11:00:00Z 201.23333333333332
+{} 2026-10-19T11:01:00Z 162.4
+{} 2026-10-19T11:02:00Z 962.4666666666667
+{} 2026-10-19T11:03:00Z 453.29377250300035
+{} 2026-10-19T11:04:00Z 172.05053838717205
+{} 2026-10-19T11:05:00Z 161.3161316131613
+{} 2026-10-19T11:06:00Z 1276.1
+{} 2026-10-19T11:07:00Z 3367.1
+{} 2026-10-19T11:08:00Z 2470.6686220918605
+{} 2026-10-19T11:09:00Z 3422.7
+{} 2026-10-19T11:10:00Z 4131.233333333334
+{} 2026-10-19T11:11:00Z 4142.933333333333
+{} 2026-10-19T11:12:00Z 2760.7
+{} 2026-10-19T11:13:00Z 5902.4
+{} 2026-10-19T11:14:00Z 2144.733333333333
+{} 2026-10-19T11:15:00Z 2037.7333333333333
+{} 2026-10-19T11:16:00Z 656.4
+{} 2026-10-19T11:17:00Z 154.4
+{} 2026-10-19T11:18:00Z 297.93333333333334
+{} 2026-10-19T11:19:00Z 145.4
+{} 2026-10-19T11:20:00Z 482.9
+{} 2026-10-19T11:21:00Z 534.020068673534
+{} 2026-10-19T11:22:00Z 203.54631203546313
+{} 2026-10-19T11:23:00Z 320.0306728012269
+{} 2026-10-19T11:24:00Z 1196.9333333333334
+{} 2026-10-19T11:25:00Z 297.1666666666667
+{} 2026-10-19T11:26:00Z 585.2943137124191
+{} 2026-10-19T11:27:00Z 188.4
+{} 2026-10-19T11:28:00Z 289.67195626083475
+{} 2026-10-19T11:29:00Z 213.46666666666667
+{} 2026-10-19T11:30:00Z 408.6
+
+-- range 2026-10-20T08:05:14Z [1792407600..1792409400 step 60]: sum(rate(st_indexer_holder_bootstrap_outcome_total{namespace="trenchers"}[1m]))*60
+{} 2026-10-19T11:00:00Z 110
+{} 2026-10-19T11:01:00Z 76
+{} 2026-10-19T11:02:00Z 103.99999999999999
+{} 2026-10-19T11:03:00Z 94.01253500466728
+{} 2026-10-19T11:04:00Z 90.00900090009
+{} 2026-10-19T11:05:00Z 110.01100110011001
+{} 2026-10-19T11:06:00Z 23.999999999999996
+{} 2026-10-19T11:07:00Z 356
+{} 2026-10-19T11:08:00Z 313.97906806212916
+{} 2026-10-19T11:09:00Z 104
+{} 2026-10-19T11:10:00Z 412
+{} 2026-10-19T11:11:00Z 408
+{} 2026-10-19T11:12:00Z 330
+{} 2026-10-19T11:13:00Z 302
+{} 2026-10-19T11:14:00Z 406
+{} 2026-10-19T11:15:00Z 314
+{} 2026-10-19T11:16:00Z 202
+{} 2026-10-19T11:17:00Z 108
+{} 2026-10-19T11:18:00Z 69.99999999999999
+{} 2026-10-19T11:19:00Z 90
+{} 2026-10-19T11:20:00Z 134
+{} 2026-10-19T11:21:00Z 146.014601460146
+{} 2026-10-19T11:22:00Z 141.985801419858
+{} 2026-10-19T11:23:00Z 120.02400480096018
+{} 2026-10-19T11:24:00Z 138.00000000000003
+{} 2026-10-19T11:25:00Z 107.99999999999999
+{} 2026-10-19T11:26:00Z 129.9913339110726
+{} 2026-10-19T11:27:00Z 144
+{} 2026-10-19T11:28:00Z 136.0181357514335
+{} 2026-10-19T11:29:00Z 132
+{} 2026-10-19T11:30:00Z 126
+
+-- range 2026-10-20T08:05:14Z [1792407600..1792409400 step 60]: max(st_indexer_confirmed_gate_held_age_ms{namespace="trenchers"})
+{} 2026-10-19T11:00:00Z 105
+{} 2026-10-19T11:01:00Z 179
+{} 2026-10-19T11:02:00Z 40
+{} 2026-10-19T11:03:00Z 65
+{} 2026-10-19T11:04:00Z 0
+{} 2026-10-19T11:05:00Z 52
+{} 2026-10-19T11:06:00Z 167
+{} 2026-10-19T11:07:00Z 271
+{} 2026-10-19T11:08:00Z 97
+{} 2026-10-19T11:09:00Z 179
+{} 2026-10-19T11:10:00Z 98
+{} 2026-10-19T11:11:00Z 60
+{} 2026-10-19T11:12:00Z 120
+{} 2026-10-19T11:13:00Z 256
+{} 2026-10-19T11:14:00Z 209
+{} 2026-10-19T11:15:00Z 71
+{} 2026-10-19T11:16:00Z 58
+{} 2026-10-19T11:17:00Z 169
+{} 2026-10-19T11:18:00Z 26
+{} 2026-10-19T11:19:00Z 219
+{} 2026-10-19T11:20:00Z 62
+{} 2026-10-19T11:21:00Z 202
+{} 2026-10-19T11:22:00Z 270
+{} 2026-10-19T11:23:00Z 76
+{} 2026-10-19T11:24:00Z 152
+{} 2026-10-19T11:25:00Z 253
+{} 2026-10-19T11:26:00Z 72
+{} 2026-10-19T11:27:00Z 0
+{} 2026-10-19T11:28:00Z 0
+{} 2026-10-19T11:29:00Z 78
+{} 2026-10-19T11:30:00Z 79
+
+-- range 2026-10-20T08:05:15Z [1792407600..1792409400 step 60]: sum(rate(st_indexer_ch_flush_errors_total{namespace="trenchers"}[1m]))*60
+{} 2026-10-19T11:00:00Z 0
+{} 2026-10-19T11:01:00Z 0
+{} 2026-10-19T11:02:00Z 0
+{} 2026-10-19T11:03:00Z 0
+{} 2026-10-19T11:04:00Z 0
+{} 2026-10-19T11:05:00Z 0
+{} 2026-10-19T11:06:00Z 0
+{} 2026-10-19T11:07:00Z 0
+{} 2026-10-19T11:08:00Z 0
+{} 2026-10-19T11:09:00Z 0
+{} 2026-10-19T11:10:00Z 0
+{} 2026-10-19T11:11:00Z 0
+{} 2026-10-19T11:12:00Z 0
+{} 2026-10-19T11:13:00Z 0
+{} 2026-10-19T11:14:00Z 0
+{} 2026-10-19T11:15:00Z 0
+{} 2026-10-19T11:16:00Z 0
+{} 2026-10-19T11:17:00Z 0
+{} 2026-10-19T11:18:00Z 0
+{} 2026-10-19T11:19:00Z 0
+{} 2026-10-19T11:20:00Z 0
+{} 2026-10-19T11:21:00Z 0
+{} 2026-10-19T11:22:00Z 0
+{} 2026-10-19T11:23:00Z 0
+{} 2026-10-19T11:24:00Z 0
+{} 2026-10-19T11:25:00Z 0
+{} 2026-10-19T11:26:00Z 0
+{} 2026-10-19T11:27:00Z 0
+{} 2026-10-19T11:28:00Z 0
+{} 2026-10-19T11:29:00Z 0
+{} 2026-10-19T11:30:00Z 0
+
+-- range 2026-10-20T08:05:38Z [1792407600..1792409100 step 60]: sum(increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[1m]))
+{} 2026-10-19T11:00:00Z 0
+{} 2026-10-19T11:01:00Z 0
+{} 2026-10-19T11:02:00Z 0
+{} 2026-10-19T11:03:00Z 0
+{} 2026-10-19T11:04:00Z 0
+{} 2026-10-19T11:05:00Z 0
+{} 2026-10-19T11:06:00Z 0
+{} 2026-10-19T11:07:00Z 0
+{} 2026-10-19T11:08:00Z 0
+{} 2026-10-19T11:09:00Z 0
+{} 2026-10-19T11:10:00Z 2
+{} 2026-10-19T11:11:00Z 0
+{} 2026-10-19T11:12:00Z 0
+{} 2026-10-19T11:13:00Z 0
+{} 2026-10-19T11:14:00Z 0
+{} 2026-10-19T11:15:00Z 0
+{} 2026-10-19T11:16:00Z 0
+{} 2026-10-19T11:17:00Z 0
+{} 2026-10-19T11:18:00Z 0
+{} 2026-10-19T11:19:00Z 0
+{} 2026-10-19T11:20:00Z 0
+{} 2026-10-19T11:21:00Z 0
+{} 2026-10-19T11:22:00Z 0
+{} 2026-10-19T11:23:00Z 0
+{} 2026-10-19T11:24:00Z 0
+{} 2026-10-19T11:25:00Z 0
+
+-- range 2026-10-20T08:05:38Z [1792407600..1792409100 step 60]: sum(increase(tee_sink_seq_gap_frames_total{namespace="trenchers"}[1m]))
+
+-- range 2026-10-20T08:05:39Z [1792407600..1792409100 step 60]: sum(increase(tee_sink_source_restarts_total{namespace="trenchers"}[1m]))
+
+-- promql 2026-10-20T08:05:50Z at 1792408320: sum by (stream,reason,source,kind) (increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[6m]))
+ 1.0909090909090908
+
+-- promql 2026-10-20T08:05:50Z at 1792483550: sum by (reason) (increase(st_indexer_stream_resubscribes_total{namespace="trenchers"}[7d]))
+ 16.003393399862738
+
+-- promql 2026-10-20T08:05:54Z at 1792483554: sum by (reason) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[7d]))
+ 16.00680381081368
+
+-- promql 2026-10-20T08:06:00Z at 1792483560: sum by (path) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[7d]))
+ 16.00680381081368
+
+-- promql 2026-10-20T08:06:01Z at 1792408800: sum by (path) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[20m]))
+ 2.051282051282051
+
+-- promql 2026-10-20T08:06:06Z at 1792483566: sum by (outcome) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[7d]))
+outcome=disabled 16.00680381081368
+outcome=from_slot 0
+
+-- promql 2026-10-20T08:06:07Z at 1792408800: sum by (outcome) (increase(st_indexer_resume_subscribes_total{namespace="trenchers"}[20m]))
+outcome=disabled 2.051282051282051
+
+-- range 2026-10-20T08:06:27Z [1791878786..1792483587 step 3600]: sum(increase(st_indexer_candles_request_duration_seconds_count{namespace="trenchers",source="error"}[1h])) > 1
+{} 2026-10-13T21:06:26Z 1.0084022314820935
+{} 2026-10-15T19:06:26Z 9.214066666666668
+{} 2026-10-15T20:06:26Z 5.028743786119679
+{} 2026-10-16T02:06:26Z 7.079487570621469
+{} 2026-10-16T08:06:26Z 5.042016806722689
+{} 2026-10-16T11:06:26Z 2.0168067226890756
+{} 2026-10-16T12:06:26Z 6.052805333333334
+{} 2026-10-16T13:06:26Z 14.24598137254902
+{} 2026-10-16T14:06:26Z 1.0084033613445378
+{} 2026-10-16T15:06:26Z 9.07563025210084
+{} 2026-10-16T16:06:26Z 3.0252100840336134
+{} 2026-10-16T17:06:26Z 19.20243524620511
+{} 2026-10-16T18:06:26Z 37.310924369747895
+{} 2026-10-16T19:06:26Z 116.95604917257683
+{} 2026-10-16T20:06:26Z 9.096438680926916
+{} 2026-10-16T21:06:26Z 248.23509538722254
+{} 2026-10-16T22:06:26Z 6.038172413793104
+{} 2026-10-17T09:06:26Z 4.049879310344828
+{} 2026-10-17T12:06:26Z 2.0168067226890756
+{} 2026-10-17T18:06:26Z 1.0084033613445378
+{} 2026-10-18T01:06:26Z 23.4309518907563
+{} 2026-10-18T10:06:26Z 11.092436974789916
+

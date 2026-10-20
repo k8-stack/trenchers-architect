@@ -1,0 +1,918 @@
+-- promql 2026-10-20T07:56:11Z at 1792482971: histogram_quantile(0.5, sum by (le,hop,event_type) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|candle_lane"}[24h])))
+event_type=candle_lane,hop=ws_received 0.019559218151563446
+event_type=candle_lane,hop=ws_sent 0.019637547555966573
+event_type=room_bar,hop=ws_received 0.008160651982481651
+event_type=room_bar,hop=ws_sent 0.00899984256374042
+event_type=room_trades,hop=ws_received 0.008097445059567674
+event_type=room_trades,hop=ws_sent 0.009338612634521347
+
+-- promql 2026-10-20T07:56:12Z at 1792482971: histogram_quantile(0.9, sum by (le,hop,event_type) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|candle_lane"}[24h])))
+event_type=candle_lane,hop=ws_received 0.04067088270793812
+event_type=candle_lane,hop=ws_sent 0.041191534208440156
+event_type=room_bar,hop=ws_received 0.024092813098953593
+event_type=room_bar,hop=ws_sent 0.024522324296287184
+event_type=room_trades,hop=ws_received 0.02387725821031688
+event_type=room_trades,hop=ws_sent 0.024476939955099242
+
+-- promql 2026-10-20T07:56:13Z at 1792482971: histogram_quantile(0.99, sum by (le,hop,event_type) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|candle_lane"}[24h])))
+event_type=candle_lane,hop=ws_received 0.09240360571210263
+event_type=candle_lane,hop=ws_sent 0.09768180718622563
+event_type=room_bar,hop=ws_received 0.04696159637776509
+event_type=room_bar,hop=ws_sent 0.047306993070815026
+event_type=room_trades,hop=ws_received 0.04676023076649496
+event_type=room_trades,hop=ws_sent 0.04721316480759775
+
+-- promql 2026-10-20T07:56:13Z at 1792482971: histogram_quantile(0.999, sum by (le,hop,event_type) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades|candle_lane"}[24h])))
+event_type=candle_lane,hop=ws_received 0.22633970406839393
+event_type=candle_lane,hop=ws_sent 0.6054598503672697
+event_type=room_bar,hop=ws_received 0.049750890687902075
+event_type=room_bar,hop=ws_sent 0.0498565247976162
+event_type=room_trades,hop=ws_received 0.04971195206064859
+event_type=room_trades,hop=ws_sent 0.04981194143216108
+
+-- promql 2026-10-20T07:56:22Z at 1792482971: sum by (le) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",hop="ws_received"}[24h])) / ignoring(le) group_left sum(increase(rt_hop_latency_seconds_count{namespace="trenchers",event_type="room_bar",hop="ws_received"}[24h]))
+le=0.005 0.32353380458530373
+le=0.01 0.6026948707083449
+le=0.025 0.9191382172610609
+le=0.05 0.9998037817310039
+le=0.1 0.9999896461392493
+le=0.25 1
+le=0.5 1
+le=10.0 1
+le=1.0 1
+le=2.5 1
+le=30.0 1
+le=5.0 1
+le=+Inf 1
+
+-- promql 2026-10-20T07:56:23Z at 1792482971: histogram_quantile(0.5, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[7d])))
+hop=ws_received 0.006096141779300917
+hop=ws_sent 0.007020160812612653
+
+-- promql 2026-10-20T07:56:24Z at 1792482971: histogram_quantile(0.9, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[7d])))
+hop=ws_received 0.021695417489656723
+hop=ws_sent 0.0220716412265385
+
+-- promql 2026-10-20T07:56:24Z at 1792482971: histogram_quantile(0.99, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[7d])))
+hop=ws_received 0.040589778519668274
+hop=ws_sent 0.041750239501779696
+
+-- promql 2026-10-20T07:56:25Z at 1792482971: histogram_quantile(0.999, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[7d])))
+hop=ws_received 0.04914771771024586
+hop=ws_sent 0.04934563544604085
+
+-- promql 2026-10-20T07:57:15Z at 1792482971: node_timex_offset_seconds * 1000
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T07:57:16Z at 1792482971: node_timex_sync_status
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+ 1
+
+-- promql 2026-10-20T07:57:17Z at 1792482971: node_timex_maxerror_seconds*1000
+ 0.056
+ 0.523
+ 0.523
+ 1.016
+ 1.02
+ 1.074
+ 1.524
+ 2.544
+ 3.332
+ 3.535
+
+-- promql 2026-10-20T07:57:17Z at 1792482971: node_time_clocksource_current_info
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=arch_sys_counter,device=0 1
+clocksource=tsc,device=0 1
+
+-- promql 2026-10-20T07:57:36Z at 1792482971: histogram_quantile(0.5, sum by (le,event_type) (increase(rt_ws_queue_wait_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[7d])))
+event_type=room_bar 0.002511084481740493
+event_type=room_trades 0.0025065803820921934
+
+-- promql 2026-10-20T07:57:37Z at 1792482971: histogram_quantile(0.9, sum by (le,event_type) (increase(rt_ws_queue_wait_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[7d])))
+event_type=room_bar 0.0045199520671328885
+event_type=room_trades 0.0045118446877659485
+
+-- promql 2026-10-20T07:57:37Z at 1792482971: histogram_quantile(0.99, sum by (le,event_type) (increase(rt_ws_queue_wait_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[7d])))
+event_type=room_bar 0.004971947273846177
+event_type=room_trades 0.0049630291565425436
+
+-- promql 2026-10-20T07:57:38Z at 1792482971: histogram_quantile(0.999, sum by (le,event_type) (increase(rt_ws_queue_wait_seconds_bucket{namespace="trenchers",event_type=~"room_bar|room_trades"}[7d])))
+event_type=room_bar 0.015011488532563918
+event_type=room_trades 0.010743103137168962
+
+-- promql 2026-10-20T07:57:39Z at 1792482971: sum by (le) (increase(rt_ws_queue_wait_seconds_bucket{namespace="trenchers",event_type="room_bar"}[7d])) / ignoring(le) group_left sum(increase(rt_ws_queue_wait_seconds_count{namespace="trenchers",event_type="room_bar"}[7d]))
+le=0.005 0.9955857790444349
+le=0.01 0.9985449923425769
+le=0.025 0.9999068860827297
+le=0.05 0.9999861344846986
+le=0.1 0.9999918132511818
+le=0.25 0.9999946823574959
+le=0.5 0.9999962358928364
+le=10.0 1
+le=1.0 0.9999968931373033
+le=2.5 1
+le=30.0 1
+le=5.0 1
+le=+Inf 1
+
+-- promql 2026-10-20T07:57:40Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(rt_ws_socket_write_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.002503437050888887
+
+-- promql 2026-10-20T07:57:40Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(rt_ws_socket_write_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.004506186691599996
+
+-- promql 2026-10-20T07:57:41Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(rt_ws_socket_write_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.004956805360759996
+
+-- promql 2026-10-20T07:57:42Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(rt_ws_socket_write_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.01626995660808992
+
+-- promql 2026-10-20T07:57:42Z at 1792482971: sum by (le) (increase(rt_ws_socket_write_seconds_bucket{namespace="trenchers"}[7d])) / ignoring(le) group_left sum(increase(rt_ws_socket_write_seconds_count{namespace="trenchers"}[7d]))
+le=0.005 0.9986270671804324
+le=0.01 0.9989174081312381
+le=0.025 0.9991149977014482
+le=0.05 0.9992210796634701
+le=0.1 0.9993154125184602
+le=0.25 0.9994114793095049
+le=0.5 0.9995950352679789
+le=10.0 1
+le=1.0 0.9998117967376627
+le=2.5 0.9999790691345816
+le=30.0 1
+le=5.0 0.9999989436633537
+le=+Inf 1
+
+-- promql 2026-10-20T07:57:51Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[24h])))
+ 0.2626231500513834
+
+-- promql 2026-10-20T07:57:52Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[24h])))
+ 0.47272167009249016
+
+-- promql 2026-10-20T07:57:53Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[24h])))
+ 28.171074887367986
+
+-- promql 2026-10-20T07:57:53Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[24h])))
+ 173.11988514436078
+
+-- promql 2026-10-20T07:57:54Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[7d])))
+ 0.3764659361864072
+
+-- promql 2026-10-20T07:57:55Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[7d])))
+ 2.7326338454441053
+
+-- promql 2026-10-20T07:57:55Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[7d])))
+ 37.04939755105851
+
+-- promql 2026-10-20T07:57:56Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_stream_wire_lag_ms_bucket{namespace="trenchers",kind="tx"}[7d])))
+ 310.3640624597235
+
+-- promql 2026-10-20T07:57:56Z at 1792482971: histogram_quantile(0.5, sum by (le,lane) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[24h])))
+lane=0 0.652012923747418
+lane=1 0.22215655602694412
+lane=2 0.22016513380359304
+lane=3 0.23233081355437976
+
+-- promql 2026-10-20T07:57:57Z at 1792482971: histogram_quantile(0.9, sum by (le,lane) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[24h])))
+lane=0 8.309354282014427
+lane=1 3.728317518550312
+lane=2 3.575005577487948
+lane=3 3.824585073574024
+
+-- promql 2026-10-20T07:57:58Z at 1792482971: histogram_quantile(0.99, sum by (le,lane) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[24h])))
+lane=0 48.133310333416645
+lane=1 19.3241209171299
+lane=2 18.92420020398129
+lane=3 19.558455478618487
+
+-- promql 2026-10-20T07:57:58Z at 1792482971: histogram_quantile(0.999, sum by (le,lane) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[24h])))
+lane=0 190.25017905858923
+lane=1 132.8217376052626
+lane=2 119.24558906414362
+lane=3 129.11430807166144
+
+-- promql 2026-10-20T07:57:59Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[7d])))
+ 0.3344616898454454
+
+-- promql 2026-10-20T07:58:00Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[7d])))
+ 4.77784523565704
+
+-- promql 2026-10-20T07:58:00Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[7d])))
+ 40.82814957318552
+
+-- promql 2026-10-20T07:58:01Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_ingest_queue_wait_ms_bucket{namespace="trenchers"}[7d])))
+ 173.2251955867181
+
+-- promql 2026-10-20T07:58:13Z at 1792482971: 1000*sum by (lane) (increase(st_indexer_ingest_handler_busy_seconds_lane_total{namespace="trenchers"}[24h])) / sum by (lane) (increase(st_indexer_ingest_handler_updates_lane_total{namespace="trenchers"}[24h]))
+lane=0 0.808361560545876
+lane=1 0.7763905240671627
+lane=2 0.7565778282874974
+lane=3 0.7470749966717213
+
+-- promql 2026-10-20T07:58:14Z at 1792482971: sum by (lane) (rate(st_indexer_ingest_handler_busy_seconds_lane_total{namespace="trenchers"}[24h]))
+lane=0 0.20512561667541646
+lane=1 0.09095346247231355
+lane=2 0.08966308393469782
+lane=3 0.09262162847040616
+
+-- promql 2026-10-20T07:58:15Z at 1792482971: max_over_time(sum by (lane) (rate(st_indexer_ingest_handler_busy_seconds_lane_total{namespace="trenchers"}[5m]))[24h:5m])
+lane=0 0.45987767639629695
+lane=1 0.16576168045185113
+lane=2 0.1804258333666675
+lane=3 0.21106522065925945
+
+-- promql 2026-10-20T07:58:15Z at 1792482971: sum by (lane) (rate(st_indexer_ingest_handler_updates_lane_total{namespace="trenchers"}[24h]))
+lane=0 253.7547883114306
+lane=1 117.14911459229182
+lane=2 118.51138188604979
+lane=3 123.9790233685278
+
+-- promql 2026-10-20T07:58:16Z at 1792482971: sum by (lane) (increase(st_indexer_ingest_slow_handler_total{namespace="trenchers"}[24h]))
+lane=0 3727.82378897627
+lane=1 2380.2180422529023
+lane=2 2279.1974606095646
+lane=3 2341.252362858108
+
+-- promql 2026-10-20T07:58:17Z at 1792482971: rate(st_indexer_stream_recv_busy_seconds_total{namespace="trenchers"}[24h])
+stream=a 0.00039596445091280943
+stream=a 0.0005488929212199269
+stream=a 0.005304283332836113
+stream=b 0.00005412692925176426
+stream=b 0.0001036822208978381
+stream=b 0.0009274657115831801
+
+-- promql 2026-10-20T07:58:18Z at 1792482971: increase(st_indexer_ingest_queue_saturated_total{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 115.03993055555556
+ 14.00294117647059
+ 20.039136023916292
+ 23.05665024630542
+ 3.000647109577222
+ 32.00541088941495
+ 40.06734006734007
+ 5.000624219725344
+ 50.103305785123965
+ 61.2
+ 74.0204872646733
+ 96.08421052631579
+
+-- promql 2026-10-20T07:58:18Z at 1792482971: max_over_time(st_indexer_ingest_queue_depth_lane{namespace="trenchers"}[24h])
+lane=0 17
+lane=0 71
+lane=0 8
+lane=1 1
+lane=1 15
+lane=1 33
+lane=2 0
+lane=2 3
+lane=2 42
+lane=3 37
+lane=3 62
+lane=3 8
+
+-- promql 2026-10-20T07:58:30Z at 1792482971: sum(increase(st_indexer_ingest_queue_saturated_total{namespace="trenchers"}[7d]))
+ 533.6206838644185
+
+-- promql 2026-10-20T07:58:31Z at 1792482971: st_indexer_tokio_workers{namespace="trenchers"}
+ 6
+
+-- promql 2026-10-20T07:58:31Z at 1792482971: st_indexer_tokio_runtime_workers{namespace="trenchers"}
+runtime=board 1
+runtime=ingest 6
+runtime=read 1
+
+-- promql 2026-10-20T07:58:32Z at 1792482971: sum by (runtime) (rate(st_indexer_tokio_worker_busy_seconds_total{namespace="trenchers"}[24h]))
+runtime=board 0.35486534618908333
+runtime=ingest 1.8481043588402826
+runtime=read 0.015184660076139741
+
+-- promql 2026-10-20T07:58:33Z at 1792482971: max_over_time(st_indexer_tokio_runtime_global_queue_depth{namespace="trenchers"}[24h])
+runtime=board 0
+runtime=board 0
+runtime=board 1
+runtime=ingest 2
+runtime=ingest 2
+runtime=ingest 81
+runtime=read 0
+runtime=read 0
+runtime=read 1
+
+-- promql 2026-10-20T07:58:33Z at 1792482971: quantile_over_time(0.99, st_indexer_tokio_runtime_global_queue_depth{namespace="trenchers"}[24h])
+runtime=board 0
+runtime=board 0
+runtime=board 0
+runtime=ingest 1
+runtime=ingest 1
+runtime=ingest 2
+runtime=read 0
+runtime=read 0
+runtime=read 0
+
+-- promql 2026-10-20T07:58:34Z at 1792482971: st_indexer_tokio_runtime_alive_tasks{namespace="trenchers"}
+runtime=board 1
+runtime=ingest 2361
+runtime=read 110
+
+-- promql 2026-10-20T07:58:34Z at 1792482971: quantile_over_time(0.5, st_indexer_event_loop_lag_seconds{namespace="trenchers"}[24h])
+ 0.0010544999999999999
+ 0.001074
+ 0.0010885
+
+-- promql 2026-10-20T07:58:35Z at 1792482971: quantile_over_time(0.99, st_indexer_event_loop_lag_seconds{namespace="trenchers"}[24h])
+ 0.004005699999999999
+ 0.008896399999999994
+ 0.01376092999999998
+
+-- promql 2026-10-20T07:58:36Z at 1792482971: max_over_time(st_indexer_event_loop_lag_seconds{namespace="trenchers"}[24h])
+ 0.038797
+ 0.062501
+ 1.060899
+
+-- promql 2026-10-20T07:58:47Z at 1792482971: sum(increase(container_cpu_cfs_throttled_periods_total{namespace="trenchers",container="st-indexerd"}[24h])) / sum(increase(container_cpu_cfs_periods_total{namespace="trenchers",container="st-indexerd"}[24h]))
+ 0.0000011543057596553442
+
+-- promql 2026-10-20T07:58:47Z at 1792482971: sum(increase(container_cpu_cfs_throttled_periods_total{namespace="trenchers",container="st-indexerd"}[7d])) / sum(increase(container_cpu_cfs_periods_total{namespace="trenchers",container="st-indexerd"}[7d]))
+ 0.00001615197433879616
+
+-- promql 2026-10-20T07:58:48Z at 1792482971: sum(increase(container_cpu_cfs_throttled_seconds_total{namespace="trenchers",container="st-indexerd"}[24h]))/24
+ 0.0000365038388725284
+
+-- promql 2026-10-20T07:58:49Z at 1792482971: sum(rate(container_cpu_usage_seconds_total{namespace="trenchers",container="st-indexerd"}[24h]))
+ 2.7136734805069067
+
+-- promql 2026-10-20T07:58:49Z at 1792482971: max_over_time(sum(rate(container_cpu_usage_seconds_total{namespace="trenchers",container="st-indexerd"}[5m]))[24h:5m])
+ 3.681788893807484
+
+-- promql 2026-10-20T07:58:50Z at 1792482971: sum(increase(container_cpu_cfs_throttled_periods_total{namespace="trenchers",container="st-ws-server"}[24h])) / sum(increase(container_cpu_cfs_periods_total{namespace="trenchers",container="st-ws-server"}[24h]))
+ 0.0000012700200799329966
+
+-- promql 2026-10-20T07:58:51Z at 1792482971: sum(increase(container_cpu_cfs_throttled_periods_total{namespace="trenchers",container="st-ws-server"}[7d])) / sum(increase(container_cpu_cfs_periods_total{namespace="trenchers",container="st-ws-server"}[7d]))
+ 0.0000013463771583106801
+
+-- promql 2026-10-20T07:58:51Z at 1792482971: sum(increase(container_cpu_cfs_throttled_seconds_total{namespace="trenchers",container="st-ws-server"}[24h]))/24
+ 0.0004980896104435684
+
+-- promql 2026-10-20T07:58:52Z at 1792482971: sum(rate(container_cpu_usage_seconds_total{namespace="trenchers",container="st-ws-server"}[24h]))
+ 0.46367754238492703
+
+-- promql 2026-10-20T07:58:53Z at 1792482971: max_over_time(sum(rate(container_cpu_usage_seconds_total{namespace="trenchers",container="st-ws-server"}[5m]))[24h:5m])
+ 0.7503748745683471
+
+-- promql 2026-10-20T07:59:34Z at 1792482971: sum by (pod,channel) (rate(ws_bus_messages_total{namespace="trenchers"}[24h]))
+channel=blockhash:updates 0.011309523809523808
+channel=blockhash:updates 0.0707739384322105
+channel=blockhash:updates 0.07127758486962299
+channel=blockhash:updates 0.0895330424050843
+channel=blockhash:updates 0.0899815466641865
+channel=blockhash:updates 0.6642106136319098
+channel=blockhash:updates 0.75918741917138
+channel=blockhash:updates 0.7594999177452263
+channel=board:pulse 0.1212680224867725
+channel=board:pulse 0.7587732052329479
+channel=board:pulse 0.7642277200215911
+channel=board:pulse 0.9571790600883889
+channel=board:pulse 0.9620245002604166
+channel=board:pulse 7.137236758012221
+channel=board:pulse 8.157560263579208
+channel=board:pulse 8.160974616858237
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events 0
+channel=bots:events:* 15.72619686007416
+channel=bots:events:* 16.01711394326109
+channel=bots:events:* 2.1296360780423282
+channel=bots:events:* 222.10162805152385
+channel=bots:events:* 239.757740522509
+channel=bots:events:* 255.59525812424076
+channel=bots:events:* 28.35495195347831
+channel=bots:events:* 32.324669838450724
+channel=fee:updates 0.003122685185185185
+channel=fee:updates 0.021878113085756008
+channel=fee:updates 0.021945867720734126
+channel=fee:updates 0.022399189710072064
+channel=fee:updates 0.022442894701876766
+channel=fee:updates 0.17676703097999394
+channel=fee:updates 0.2052862282639181
+channel=fee:updates 0.20533251370588423
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:new_tokens 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:pump_trades 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:raydium_pools 0
+channel=grpc:wallet:* 0.2644642857142857
+channel=grpc:wallet:* 13.558194154184092
+channel=grpc:wallet:* 13.573222619494047
+channel=grpc:wallet:* 1.6797261749518184
+channel=grpc:wallet:* 1.6953582263535958
+channel=grpc:wallet:* 63.65655318618281
+channel=grpc:wallet:* 82.80777301570608
+channel=grpc:wallet:* 82.81412159932484
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=ops_view:control 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:final_stretch 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:migrated 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=pf:state:new 0
+channel=price:updates 12.496562664393748
+channel=price:updates 12.576385334848862
+channel=price:updates 17.633724309359653
+channel=price:updates 17.673564353972388
+channel=price:updates 191.8589035026188
+channel=price:updates 2.1334642857142856
+channel=price:updates 215.4184629196272
+channel=price:updates 215.4804557547192
+channel=pulse:events 29.309389651311385
+channel=pulse:events 29.516610451897524
+channel=pulse:events 384.4873903469216
+channel=pulse:events 39.642618344994524
+channel=pulse:events 39.834134069403106
+channel=pulse:events 434.2830689020162
+channel=pulse:events 434.4247281747422
+channel=pulse:events 5.632190806878308
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=pulse:new_listings 0
+channel=room:events 53.63153252644754
+channel=room:events 54.07548924242236
+channel=room:events 786.2857204429658
+channel=room:events 82.30168733798094
+channel=room:events 82.66595504314648
+channel=room:events 8.539273809523808
+channel=room:events 885.2366004407594
+channel=room:events 885.5219548942076
+channel=tip:updates 0.0024999999999999996
+channel=tip:updates 0.015455313076085135
+channel=tip:updates 0.015564115200963298
+channel=tip:updates 0.019358181801462454
+channel=tip:updates 0.01943378111359127
+channel=tip:updates 0.14388875806121174
+channel=tip:updates 0.16451376472444257
+channel=tip:updates 0.16459478086160167
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=token:* 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+channel=whale:trades 0
+
+-- promql 2026-10-20T07:59:35Z at 1792482971: max_over_time(sum by (pod) (rate(ws_bus_messages_total{namespace="trenchers",channel="room:events"}[5m]))[24h:5m])
+ 1150.562962962963
+ 1154.888888888889
+ 1939.9666666666667
+ 1946.4185185185186
+ 1958.6581874344893
+ 697.5518518518519
+ 770.262962962963
+ 772.8333333333334
+
+-- promql 2026-10-20T07:59:35Z at 1792482971: sum by (outcome,route,result) (increase(ws_room_frame_route_total{namespace="trenchers"}[24h]))
+outcome=delivered 8763048.504239155
+outcome=encode_skipped 0
+outcome=kicked 770446.4370058493
+outcome=no_session 733405.0511837017
+outcome=no_subscriber 234860489.02928117
+
+-- promql 2026-10-20T07:59:36Z at 1792482971: sum by (encoding) (ws_sessions_by_encoding{namespace="trenchers"})
+encoding=msgpack 2
+encoding=msgpack_deflate 18
+
+-- promql 2026-10-20T07:59:36Z at 1792482971: histogram_quantile(0.5, sum by (le,kind) (increase(ws_room_frame_bytes_bucket{namespace="trenchers"}[24h])))
+ 562.9398733893217
+
+-- promql 2026-10-20T07:59:37Z at 1792482971: histogram_quantile(0.9, sum by (le,kind) (increase(ws_room_frame_bytes_bucket{namespace="trenchers"}[24h])))
+ 2096.0056617479618
+
+-- promql 2026-10-20T07:59:38Z at 1792482971: histogram_quantile(0.99, sum by (le,kind) (increase(ws_room_frame_bytes_bucket{namespace="trenchers"}[24h])))
+ 3902.0685805871644
+
+-- promql 2026-10-20T07:59:38Z at 1792482971: histogram_quantile(0.999, sum by (le,kind) (increase(ws_room_frame_bytes_bucket{namespace="trenchers"}[24h])))
+ 4082.6748724710856
+
+-- promql 2026-10-20T08:00:19Z at 1792482971: histogram_quantile(0.5, sum by (le,hop) (increase(rt_client_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",surface="terminal"}[7d])))
+hop=client_applied 0.0025175548934376515
+hop=client_received 0.0374962523648428
+hop=client_rendered 0.013653593260843363
+
+-- promql 2026-10-20T08:00:19Z at 1792482971: histogram_quantile(0.9, sum by (le,hop) (increase(rt_client_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",surface="terminal"}[7d])))
+hop=client_applied 0.004531598808187772
+hop=client_received 0.3655543057708438
+hop=client_rendered 0.04989375114980338
+
+-- promql 2026-10-20T08:00:20Z at 1792482971: histogram_quantile(0.99, sum by (le,hop) (increase(rt_client_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",surface="terminal"}[7d])))
+hop=client_applied 0.00498475868900655
+hop=client_received 30
+hop=client_rendered 0.2289264147340794
+
+-- promql 2026-10-20T08:00:21Z at 1792482971: histogram_quantile(0.999, sum by (le,hop) (increase(rt_client_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",surface="terminal"}[7d])))
+hop=client_applied 0.020348245374886883
+hop=client_received 30
+hop=client_rendered 0.4912071009740966
+
+-- promql 2026-10-20T08:00:22Z at 1792482971: sum by (visibility,latency_class) (increase(rt_client_delivery_class_total{namespace="trenchers",surface="terminal"}[7d]))
+latency_class=gt_30s,visibility=hidden 160.06286573397455
+latency_class=gt_30s,visibility=visible 34205.982935761705
+latency_class=le_1s,visibility=hidden 4611.925717036664
+latency_class=le_1s,visibility=visible 1743641.6011932488
+latency_class=le_30s,visibility=hidden 2339.0515640485255
+latency_class=le_30s,visibility=visible 120454.98409759867
+
+-- promql 2026-10-20T08:00:23Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(rt_client_network_rtt_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.0411872440484221
+
+-- promql 2026-10-20T08:00:24Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(rt_client_network_rtt_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.14466846755752982
+
+-- promql 2026-10-20T08:00:24Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(rt_client_network_rtt_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.47331872853608015
+
+-- promql 2026-10-20T08:00:25Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(rt_client_network_rtt_seconds_bucket{namespace="trenchers"}[7d])))
+ 3.938991045085923
+
+-- promql 2026-10-20T08:00:26Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.03956268966802393
+
+-- promql 2026-10-20T08:00:26Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.49488637339633157
+
+-- promql 2026-10-20T08:00:27Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers"}[7d])))
+ 30
+
+-- promql 2026-10-20T08:00:28Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(rt_client_ingest_to_applied_seconds_bucket{namespace="trenchers"}[7d])))
+ 30
+
+-- promql 2026-10-20T08:00:39Z at 1792482971: sum by (burst,latency_class) (increase(rt_client_delivery_class_total{namespace="trenchers",surface="terminal",visibility="visible"}[7d]))
+burst=burst,latency_class=gt_30s 551.2152371738033
+burst=burst,latency_class=le_1s 1356.5039699162799
+burst=burst,latency_class=le_30s 1655.702744354453
+burst=steady,latency_class=gt_30s 33654.7676985879
+burst=steady,latency_class=le_1s 1742285.0972233324
+burst=steady,latency_class=le_30s 118799.28135324422
+
+-- promql 2026-10-20T08:00:39Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(rt_client_clock_offset_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.16983797851893703
+
+-- promql 2026-10-20T08:00:40Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(rt_client_clock_offset_seconds_bucket{namespace="trenchers"}[7d])))
+ 0.9989681651203215
+
+-- promql 2026-10-20T08:00:41Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(rt_client_clock_offset_seconds_bucket{namespace="trenchers"}[7d])))
+ 22.354726482452207
+
+-- promql 2026-10-20T08:00:41Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(rt_client_clock_offset_seconds_bucket{namespace="trenchers"}[7d])))
+ 30
+
+-- promql 2026-10-20T08:00:42Z at 1792482971: sum by (le) (increase(rt_client_longtask_seconds_bucket{namespace="trenchers"}[7d]))
+le=0.005 0
+le=0.01 0
+le=0.025 0
+le=0.05 286.05722218417066
+le=0.1 124887.27667756399
+le=0.25 236455.02976304048
+le=0.5 253831.7436786734
+le=10 259571.71530237232
+le=1 256922.62785162282
+le=2.5 259312.61022222528
+le=30 259615.7334215175
+le=5 259529.6958396192
+le=+Inf 259634.7431088185
+
+-- promql 2026-10-20T08:01:10Z at 1792482971: sum(rate(rt_publish_roundtrip_seconds_count{namespace="trenchers",channel="room:events"}[24h]))
+ 255.61074307517268
+
+-- promql 2026-10-20T08:01:11Z at 1792482971: sum(rate(rt_events_total{namespace="trenchers",hop="published",container="st-indexerd",event_type=~"room_.*|candle_lane"}[24h]))
+ 1021.291385298682
+
+-- promql 2026-10-20T08:01:11Z at 1792482971: sum by (event_type) (rate(rt_events_total{namespace="trenchers",hop="produced",container="st-indexerd"}[24h]))
+event_type=discover_top 16.555870129785653
+event_type=other 0.19996003009259258
+event_type=price_update 285.1853235556016
+event_type=pulse_evict 0.9807890958221981
+event_type=pulse_final_stretch 0.2581159386697279
+event_type=pulse_metadata 104.23667912056099
+event_type=pulse_migrated 29.595701386820338
+event_type=pulse_new 0.6639619538585426
+event_type=pulse_other 0
+event_type=pulse_resync 0
+event_type=pulse_trade 327.4687927820241
+event_type=room_bar 333.22967359264
+event_type=room_cohorts 156.50403438477858
+event_type=room_refresh 0.04576133236432005
+event_type=room_retract 0.01575832927225471
+event_type=room_stats 308.92989781594525
+event_type=room_status 0.09300186700583223
+event_type=room_trades 222.4732695093269
+event_type=terminal_trade 42.74867043399436
+
+-- promql 2026-10-20T08:01:12Z at 1792482971: sum(rate(rt_publish_roundtrip_seconds_sum{namespace="trenchers",channel="room:events"}[24h]))
+ 0.13961602789020747
+
+-- promql 2026-10-20T08:01:13Z at 1792482971: max_over_time(sum(rate(rt_publish_roundtrip_seconds_sum{namespace="trenchers",channel="room:events"}[5m]))[24h:5m])
+ 0.29641435554872764
+
+-- promql 2026-10-20T08:01:13Z at 1792482971: max_over_time(rt_room_egress_depth{namespace="trenchers"}[24h])
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T08:01:14Z at 1792482971: max_over_time(rt_room_egress_depth{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T08:01:14Z at 1792482971: quantile_over_time(0.99,rt_room_egress_depth{namespace="trenchers"}[7d])
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+ 0
+
+-- promql 2026-10-20T08:01:15Z at 1792482971: sum by (reason,event_type) (increase(rt_events_dropped_total{namespace="trenchers",hop="produced",reason=~"egress_full|mailbox_full"}[7d]))
+event_type=discover_top,reason=egress_full 0
+event_type=discover_top,reason=mailbox_full 0
+event_type=other,reason=egress_full 0
+event_type=other,reason=mailbox_full 0
+event_type=price_update,reason=egress_full 0
+event_type=price_update,reason=mailbox_full 0
+event_type=pulse_evict,reason=egress_full 0
+event_type=pulse_evict,reason=mailbox_full 0
+event_type=pulse_final_stretch,reason=egress_full 0
+event_type=pulse_final_stretch,reason=mailbox_full 0
+event_type=pulse_metadata,reason=egress_full 0
+event_type=pulse_metadata,reason=mailbox_full 0
+event_type=pulse_migrated,reason=egress_full 0
+event_type=pulse_migrated,reason=mailbox_full 0
+event_type=pulse_new,reason=egress_full 0
+event_type=pulse_new,reason=mailbox_full 0
+event_type=pulse_other,reason=egress_full 0
+event_type=pulse_other,reason=mailbox_full 0
+event_type=pulse_resync,reason=egress_full 0
+event_type=pulse_resync,reason=mailbox_full 0
+event_type=pulse_trade,reason=egress_full 0
+event_type=pulse_trade,reason=mailbox_full 0
+event_type=room_bar,reason=egress_full 0
+event_type=room_bar,reason=mailbox_full 0
+event_type=room_cohorts,reason=egress_full 0
+event_type=room_cohorts,reason=mailbox_full 0
+event_type=room_refresh,reason=egress_full 0
+event_type=room_refresh,reason=mailbox_full 0
+event_type=room_retract,reason=egress_full 0
+event_type=room_retract,reason=mailbox_full 0
+event_type=room_stats,reason=egress_full 0
+event_type=room_stats,reason=mailbox_full 0
+event_type=room_status,reason=egress_full 0
+event_type=room_status,reason=mailbox_full 0
+event_type=room_trades,reason=egress_full 0
+event_type=room_trades,reason=mailbox_full 0
+event_type=terminal_trade,reason=egress_full 0
+event_type=terminal_trade,reason=mailbox_full 0
+
+-- promql 2026-10-20T08:02:58Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 828.3752556372639
+
+-- promql 2026-10-20T08:02:59Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 2045.8173758733526
+
+-- promql 2026-10-20T08:02:59Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 2454.8262014495567
+
+-- promql 2026-10-20T08:03:00Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[24h])))
+ 2495.7270840071774
+
+-- promql 2026-10-20T08:03:00Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[7d])))
+ 833.046166197606
+
+-- promql 2026-10-20T08:03:01Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[7d])))
+ 2052.7772360967037
+
+-- promql 2026-10-20T08:03:02Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[7d])))
+ 2456.874366917771
+
+-- promql 2026-10-20T08:03:03Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[7d])))
+ 2497.284079999878
+
+-- promql 2026-10-20T08:03:03Z at 1792482971: sum by (le) (increase(st_indexer_ingest_lag_ms_bucket{namespace="trenchers"}[7d])) / ignoring(le) group_left sum(increase(st_indexer_ingest_lag_ms_count{namespace="trenchers"}[7d]))
+le=100.0 0.000012542129409781508
+le=10.0 0.000005602972036895912
+le=10000.0 0.9997820760318732
+le=1000.0 0.6655267904125304
+le=120000.0 1
+le=25.0 0.000006317504172496125
+le=250.0 0.006617432910597477
+le=2500.0 0.9996048862547336
+le=300000.0 1
+le=30000.0 0.9999901492469222
+le=50.0 0.000007755298310778558
+le=5000.0 0.9996849769380717
+le=500.0 0.1698005568704865
+le=60000.0 1
+le=+Inf 1
+
+-- promql 2026-10-20T08:03:04Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[7d])))
+ 200.81360224804604
+
+-- promql 2026-10-20T08:03:05Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[7d])))
+ 357.54442966508475
+
+-- promql 2026-10-20T08:03:05Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[7d])))
+ 399.0482165296739
+
+-- promql 2026-10-20T08:03:06Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(st_indexer_slot_status_delay_ms_bucket{namespace="trenchers"}[7d])))
+ 582.1862153770257
+
+-- promql 2026-10-20T08:03:24Z at 1792119600: histogram_quantile(0.5, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=ws_received 0.002591569752333866
+hop=ws_sent 0.0025997382677505542
+
+-- promql 2026-10-20T08:03:24Z at 1792119600: histogram_quantile(0.9, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=ws_received 0.004664825554200959
+hop=ws_sent 0.004679528881950997
+
+-- promql 2026-10-20T08:03:25Z at 1792119600: histogram_quantile(0.99, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=ws_received 0.011373223862482674
+hop=ws_sent 0.01472261381171905
+
+-- promql 2026-10-20T08:03:26Z at 1792119600: histogram_quantile(0.999, sum by (le,hop) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=ws_received 0.02428130481465971
+hop=ws_sent 0.03241311988769132
+
+-- promql 2026-10-20T08:03:27Z at 1792119600: histogram_quantile(0.5, sum by (le,hop) (increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=redis 0.00252308599766749
+hop=ws 0.0026163120300223253
+
+-- promql 2026-10-20T08:03:27Z at 1792119600: histogram_quantile(0.9, sum by (le,hop) (increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=redis 0.004541554795801483
+hop=ws 0.004709361654040185
+
+-- promql 2026-10-20T08:03:28Z at 1792119600: histogram_quantile(0.99, sum by (le,hop) (increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=redis 0.004995710275381629
+hop=ws 0.016410493943115306
+
+-- promql 2026-10-20T08:03:29Z at 1792119600: histogram_quantile(0.999, sum by (le,hop) (increase(rt_canary_latency_seconds_bucket{namespace="trenchers",event_type="room_bar"}[72h])))
+hop=redis 0.01905738744680631
+hop=ws 0.03738536430223595
+
+-- promql 2026-10-20T08:03:29Z at 1792119600: sum by (le) (increase(rt_hop_latency_seconds_bucket{namespace="trenchers",event_type="room_bar",hop="ws_received",le=~"0.005|0.01|0.025|0.05|0.1|0.25"}[72h])) / ignoring(le) group_left sum(increase(rt_hop_latency_seconds_count{namespace="trenchers",event_type="room_bar",hop="ws_received"}[72h]))
+le=0.005 0.9646662983886883
+le=0.01 0.9890425366242951
+le=0.025 0.9995011013404724
+le=0.05 0.9999624653096322
+le=0.1 0.9999971300523703
+le=0.25 1
+
+-- promql 2026-10-20T08:03:30Z at 1792482971: histogram_quantile(0.5, sum by (le) (increase(ws_session_queue_depth_bucket{namespace="trenchers"}[7d])))
+ 0
+
+-- promql 2026-10-20T08:03:30Z at 1792482971: histogram_quantile(0.9, sum by (le) (increase(ws_session_queue_depth_bucket{namespace="trenchers"}[7d])))
+ 0
+
+-- promql 2026-10-20T08:03:31Z at 1792482971: histogram_quantile(0.99, sum by (le) (increase(ws_session_queue_depth_bucket{namespace="trenchers"}[7d])))
+ 0
+
+-- promql 2026-10-20T08:03:32Z at 1792482971: histogram_quantile(0.999, sum by (le) (increase(ws_session_queue_depth_bucket{namespace="trenchers"}[7d])))
+ 0
+
+-- promql 2026-10-20T08:03:48Z at 1792482971: histogram_quantile(0.5, sum by (le,trigger) (increase(rt_room_first_publish_seconds_bucket{namespace="trenchers"}[7d])))
+trigger=explicit NaN
+trigger=interest 0.02735915851557253
+trigger=prewarm 0.4452836462693971
+trigger=route_activate 0.025032056843690677
+
+-- promql 2026-10-20T08:03:49Z at 1792482971: histogram_quantile(0.9, sum by (le,trigger) (increase(rt_room_first_publish_seconds_bucket{namespace="trenchers"}[7d])))
+trigger=explicit NaN
+trigger=interest 0.049246485328030554
+trigger=prewarm 3.775911064506647
+trigger=route_activate 0.04505770231864323
+
+-- promql 2026-10-20T08:03:49Z at 1792482971: histogram_quantile(0.99, sum by (le,trigger) (increase(rt_room_first_publish_seconds_bucket{namespace="trenchers"}[7d])))
+trigger=explicit NaN
+trigger=interest 1.4341442165483955
+trigger=prewarm 50.197501043904765
+trigger=route_activate 0.04956347255050755
+
+-- promql 2026-10-20T08:03:50Z at 1792482971: histogram_quantile(0.999, sum by (le,trigger) (increase(rt_room_first_publish_seconds_bucket{namespace="trenchers"}[7d])))
+trigger=explicit NaN
+trigger=interest 6.168658258458146
+trigger=prewarm 120
+trigger=route_activate 0.30478383114359137
+
+-- promql 2026-10-20T08:03:51Z at 1792482971: sum by (trigger) (increase(rt_room_first_publish_seconds_count{namespace="trenchers"}[7d]))
+trigger=explicit 0
+trigger=interest 4073.0279337102693
+trigger=prewarm 464653.55794750666
+trigger=route_activate 782.3926723562448
+

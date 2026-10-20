@@ -1,0 +1,2218 @@
+-- run 2026-10-20T07:49:49Z prod clickhouse-0 --readonly 1
+SELECT version(), uptime(), (SELECT count() FROM system.tables WHERE database='system' AND name IN ('query_thread_log','query_views_log','metric_log','asynchronous_metric_log','part_log','processors_profile_log')) n, (SELECT groupArray(name) FROM system.tables WHERE database='system' AND name LIKE '%log%') logs SETTINGS max_execution_time=120
+-- output:
+   ┌─version()──┬─uptime()─┬─n─┬─logs───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ 24.8.14.39 │   298829 │ 6 │ ['asynchronous_insert_log','asynchronous_metric_log','backup_log','blob_storage_log','crash_log','error_log','error_log_0','metric_log','mysql_binlogs','opentelemetry_span_log','part_log','part_log_0','processors_profile_log','query_log','query_log_0','query_thread_log','query_views_log','s3queue_log','text_log','trace_log','trace_log_0'] │
+   └────────────┴──────────┴───┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T07:49:56Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, user, count() c, uniqExact(normalized_query_hash) hashes, any(log_comment) ex
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND query_kind='Select' AND has(tables,'pulse.candles_1s') OR (event_date='2026-10-19' AND type='QueryFinish' AND hasAny(tables,['pulse.candles_usd_1s','pulse.candles_1m','pulse.candles_usd_1m']))
+GROUP BY shape,user ORDER BY c DESC LIMIT 30 SETTINGS max_execution_time=120
+-- output:
+    ┌─shape─────────────┬─user───────┬──────c─┬─hashes─┬─ex─────────────────────────────────────────────────────────────────────┐
+ 1. │ chart_1s          │ trenchers  │ 220605 │      4 │ shape=chart_1s lane=interactive                                        │
+ 2. │ chart_1m          │ trenchers  │  20888 │      7 │ shape=chart_1m lane=interactive                                        │
+ 3. │ trades_insert     │ trenchers  │  19305 │      1 │ shape=trades_insert lane=writer writer=live table=trades producer=live │
+ 4. │ ath_candle_floor  │ trenchers  │  13856 │      3 │ shape=ath_candle_floor lane=background                                 │
+ 5. │ ath_seed          │ trenchers  │  11378 │      1 │ shape=ath_seed lane=background                                         │
+ 6. │                   │ trenchers  │    233 │     43 │                                                                        │
+ 7. │ candle_repair     │ trenchers  │    144 │      9 │ shape=candle_repair lane=writer                                        │
+ 8. │ consistency_jobs  │ trenchers  │     51 │      2 │ shape=consistency_jobs lane=background                                 │
+ 9. │ tokens_batch_cold │ trenchers  │     50 │     26 │ shape=tokens_batch_cold lane=interactive                               │
+10. │ candle_trust      │ trenchers  │     16 │      1 │ shape=candle_trust lane=background                                     │
+11. │ schema_boot       │ trenchers  │     14 │     14 │ shape=schema_boot lane=writer                                          │
+12. │ candle_backfill   │ trenchers  │     12 │      2 │ shape=candle_backfill lane=writer                                      │
+13. │                   │ ops_mcp_ro │      3 │      3 │                                                                        │
+14. │ chart_carry_close │ trenchers  │      1 │      1 │ shape=chart_carry_close lane=interactive                               │
+    └───────────────────┴────────────┴────────┴────────┴────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T07:50:05Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, count() c,
+ quantilesExact(0.5,0.9,0.95,0.99,0.999)(query_duration_ms) q, max(query_duration_ms) mx, round(avg(query_duration_ms),1) avg
+FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND user='trenchers'
+ AND match(log_comment,'shape=(chart_1s|chart_1m|ath_candle_floor|ath_seed|candle_repair)')
+GROUP BY d, shape, h HAVING c>=100 ORDER BY d, shape, c DESC SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─shape────────────┬────────────────────h─┬──────c─┬─q─────────────────────────────┬────mx─┬────avg─┐
+ 1. │ 2026-10-19 │ ath_candle_floor │ 14698016714055130443 │  15648 │ [17,33,53,472,2521]           │  5468 │   35.1 │
+ 2. │ 2026-10-19 │ ath_candle_floor │  9948451215691862526 │   7889 │ [473,890,1108,1893,7205]      │  9718 │  571.9 │
+ 3. │ 2026-10-19 │ ath_candle_floor │ 10069850113691833875 │   4600 │ [239,341,418,1007,4688]       │  7212 │  282.5 │
+ 4. │ 2026-10-19 │ ath_candle_floor │ 13633684539976725562 │   1367 │ [2431,3449,3884,4699,4987]    │  4998 │ 2582.6 │
+ 5. │ 2026-10-19 │ ath_candle_floor │  7387069720823548152 │    243 │ [5,8,13,515,937]              │   937 │   18.7 │
+ 6. │ 2026-10-19 │ ath_seed         │  4294519044218804057 │  40143 │ [5,8,11,29,462]               │  2900 │    7.5 │
+ 7. │ 2026-10-19 │ ath_seed         │ 10069850113691833875 │  11378 │ [255,392,467,764,2471]        │  9846 │    296 │
+ 8. │ 2026-10-19 │ ath_seed         │  9480174148571272535 │   6370 │ [1554,7441,10293,15480,22751] │ 46644 │ 2948.5 │
+ 9. │ 2026-10-19 │ ath_seed         │ 10370276793281573003 │    395 │ [22,39,826,5194,5525]         │  5525 │  160.3 │
+10. │ 2026-10-19 │ candle_repair    │  1441853311448385644 │   1401 │ [2,3,8,150,498]               │   680 │    6.7 │
+11. │ 2026-10-19 │ candle_repair    │ 15051348168446509820 │   1395 │ [17,26,37,374,1816]           │  2067 │   28.1 │
+12. │ 2026-10-19 │ candle_repair    │ 12446968406196261528 │   1377 │ [27,35,50,271,821]            │  2016 │   35.8 │
+13. │ 2026-10-19 │ chart_1m         │  1125226038451476187 │   9433 │ [22,83,125,284,564]           │   985 │   40.8 │
+14. │ 2026-10-19 │ chart_1m         │  4314881246932619730 │   3912 │ [65,153,235,463,929]          │  1192 │   91.2 │
+15. │ 2026-10-19 │ chart_1m         │ 14198015302267284060 │   3836 │ [35,88,123,234,409]           │   908 │   48.7 │
+16. │ 2026-10-19 │ chart_1m         │ 16839213028177619289 │   3059 │ [28,113,165,382,556]          │   647 │     50 │
+17. │ 2026-10-19 │ chart_1m         │  1023842104569130757 │   1571 │ [2,8,12,24,42]                │    42 │    3.4 │
+18. │ 2026-10-19 │ chart_1m         │  1952806147928659920 │    573 │ [90,233,447,873,1449]         │  1449 │  134.3 │
+19. │ 2026-10-19 │ chart_1s         │ 12749628551328552072 │ 141850 │ [14,44,58,97,171]             │   503 │   21.8 │
+20. │ 2026-10-19 │ chart_1s         │  1257712733717235287 │  77296 │ [19,45,56,86,156]             │   498 │   23.9 │
+21. │ 2026-10-19 │ chart_1s         │   484351438559077300 │    886 │ [22,52,74,172,359]            │   359 │   30.2 │
+22. │ 2026-10-19 │ chart_1s         │ 16047191825165107093 │    573 │ [59,137,225,437,813]          │   813 │   81.4 │
+23. │ 2026-10-20 │ ath_candle_floor │ 14698016714055130443 │   4964 │ [18,34,49,234,2058]           │  2448 │   28.8 │
+24. │ 2026-10-20 │ ath_candle_floor │  9948451215691862526 │   2973 │ [548,979,1196,2003,8120]      │  9233 │  638.8 │
+25. │ 2026-10-20 │ ath_candle_floor │ 10069850113691833875 │   1300 │ [258,362,430,704,1853]        │  5434 │  286.9 │
+26. │ 2026-10-20 │ ath_candle_floor │ 13633684539976725562 │    448 │ [2318,3028,3657,4511,4931]    │  4931 │ 2441.9 │
+27. │ 2026-10-20 │ ath_candle_floor │  7387069720823548152 │    128 │ [6,9,11,31,117]               │   117 │    7.6 │
+28. │ 2026-10-20 │ ath_seed         │  4294519044218804057 │  14580 │ [5,9,13,32,363]               │  3726 │    7.8 │
+29. │ 2026-10-20 │ ath_seed         │ 10069850113691833875 │   5290 │ [266,400,476,719,2480]        │  8564 │  302.1 │
+30. │ 2026-10-20 │ ath_seed         │  9480174148571272535 │   2260 │ [1890,6765,10241,15502,20103] │ 20537 │ 3053.3 │
+31. │ 2026-10-20 │ ath_seed         │ 10370276793281573003 │    185 │ [23,34,657,6229,7457]         │  7457 │  192.8 │
+32. │ 2026-10-20 │ candle_repair    │  1441853311448385644 │    447 │ [2,2,3,41,346]                │   346 │    3.7 │
+33. │ 2026-10-20 │ candle_repair    │ 15051348168446509820 │    441 │ [17,24,28,154,502]            │   502 │   21.9 │
+34. │ 2026-10-20 │ candle_repair    │ 12446968406196261528 │    436 │ [28,34,37,58,665]             │   665 │   30.3 │
+35. │ 2026-10-20 │ chart_1m         │  1125226038451476187 │   2558 │ [32,107,145,268,353]          │   383 │   50.3 │
+36. │ 2026-10-20 │ chart_1m         │ 16839213028177619289 │    687 │ [25,115,165,281,637]          │   637 │   46.1 │
+37. │ 2026-10-20 │ chart_1m         │  1952806147928659920 │    577 │ [126,454,574,816,1426]        │  1426 │  191.7 │
+38. │ 2026-10-20 │ chart_1m         │  4314881246932619730 │    420 │ [66,146,280,567,805]          │   805 │     94 │
+39. │ 2026-10-20 │ chart_1m         │ 14198015302267284060 │    406 │ [39,92,156,225,560]           │   560 │   53.8 │
+40. │ 2026-10-20 │ chart_1m         │  1023842104569130757 │    254 │ [1,7,12,23,48]                │    48 │    3.3 │
+41. │ 2026-10-20 │ chart_1s         │ 12749628551328552072 │  17771 │ [17,64,82,131,222]            │   370 │   28.6 │
+42. │ 2026-10-20 │ chart_1s         │  1257712733717235287 │   6163 │ [22,43,52,92,177]             │   356 │   24.9 │
+43. │ 2026-10-20 │ chart_1s         │ 16047191825165107093 │    577 │ [60,184,231,330,485]          │   485 │   83.6 │
+    └────────────┴──────────────────┴──────────────────────┴────────┴───────────────────────────────┴───────┴────────┘
+
+-- run 2026-10-20T07:50:21Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT normalized_query_hash h, quantileExact(0.5)(query_duration_ms) p50, quantileExact(0.9)(query_duration_ms) p90, quantileExact(0.99)(query_duration_ms) p99
+  FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,1125226038451476187,4314881246932619730,14198015302267284060,16839213028177619289) GROUP BY h)
+SELECT l.normalized_query_hash h, multiIf(query_duration_ms<=q.p50,'1_le_p50', query_duration_ms<q.p90,'2_p50_p90', query_duration_ms<q.p99,'3_p90_p99','4_ge_p99') b, count() c,
+ round(avg(query_duration_ms),1) dur,
+ round(avg(ProfileEvents['RealTimeMicroseconds'])/1000,1) real_ms,
+ round(avg(ProfileEvents['UserTimeMicroseconds'])/1000,1) user_ms,
+ round(avg(ProfileEvents['SystemTimeMicroseconds'])/1000,1) sys_ms,
+ round(avg(ProfileEvents['OSCPUWaitMicroseconds'])/1000,1) cpuwait_ms,
+ round(avg(ProfileEvents['OSCPUVirtualTimeMicroseconds'])/1000,1) cpuvirt_ms,
+ round(avg(ProfileEvents['OSIOWaitMicroseconds'])/1000,2) iowait_ms,
+ round(avg(ProfileEvents['DiskReadElapsedMicroseconds'])/1000,2) diskread_ms,
+ round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedRanges']),1) ranges, round(avg(ProfileEvents['SelectedMarks']),1) marks,
+ round(avg(read_rows)) rrows, round(avg(read_bytes)/1e6,2) rMB, round(avg(result_rows)) res_rows,
+ round(avg(ProfileEvents['MarkCacheMisses']),2) mc_miss, round(avg(ProfileEvents['MarkCacheHits']),1) mc_hit,
+ round(avg(ProfileEvents['UncompressedCacheHits']),1) uc_hit, round(avg(ProfileEvents['UncompressedCacheMisses']),1) uc_miss,
+ round(avg(ProfileEvents['ReadBackoff']),3) backoff,
+ round(avg(ProfileEvents['OSReadBytes'])/1e3,1) osreadKB, round(avg(ProfileEvents['OSReadChars'])/1e6,2) osreadcharsMB,
+ round(avg(ProfileEvents['NetworkSendElapsedMicroseconds'])/1000,2) netsend_ms,
+ round(avg(length(thread_ids)),1) threads
+FROM system.query_log l JOIN q ON l.normalized_query_hash=q.h
+WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY h,b ORDER BY h,b
+FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+h:             1125226038451476187
+b:             1_le_p50
+c:             4770
+dur:           13.9
+real_ms:       33.2
+user_ms:       11.5
+sys_ms:        1.9
+cpuwait_ms:    4
+cpuvirt_ms:    13.4
+iowait_ms:     0
+diskread_ms:   0.38
+parts:         4
+ranges:        4
+marks:         4
+rrows:         26683
+rMB:           2.9
+res_rows:      14
+mc_miss:       0.11
+mc_hit:        9.1
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      29.9
+osreadcharsMB: 0.77
+netsend_ms:    0
+threads:       10.9
+
+Row 2:
+──────
+h:             1125226038451476187
+b:             2_p50_p90
+c:             3703
+dur:           43.2
+real_ms:       96
+user_ms:       13.7
+sys_ms:        3
+cpuwait_ms:    34.3
+cpuvirt_ms:    16.7
+iowait_ms:     0
+diskread_ms:   2.12
+parts:         6.3
+ranges:        6.3
+marks:         6.3
+rrows:         40966
+rMB:           4.71
+res_rows:      69
+mc_miss:       0.22
+mc_hit:        20.3
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      191.1
+osreadcharsMB: 1.29
+netsend_ms:    0
+threads:       11.9
+
+Row 3:
+──────
+h:             1125226038451476187
+b:             3_p90_p99
+c:             865
+dur:           133.2
+real_ms:       355.6
+user_ms:       31.7
+sys_ms:        8.1
+cpuwait_ms:    144.6
+cpuvirt_ms:    39.7
+iowait_ms:     0
+diskread_ms:   13.09
+parts:         26.8
+ranges:        26.8
+marks:         26.9
+rrows:         186948
+rMB:           18.52
+res_rows:      156
+mc_miss:       0.28
+mc_hit:        95.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      804
+osreadcharsMB: 4.63
+netsend_ms:    0
+threads:       16.5
+
+Row 4:
+──────
+h:             1125226038451476187
+b:             4_ge_p99
+c:             95
+dur:           454
+real_ms:       2399.7
+user_ms:       102.1
+sys_ms:        49.3
+cpuwait_ms:    650
+cpuvirt_ms:    151.2
+iowait_ms:     0
+diskread_ms:   360.02
+parts:         68.5
+ranges:        68.5
+marks:         69
+rrows:         479194
+rMB:           62.83
+res_rows:      582
+mc_miss:       18.93
+mc_hit:        390.8
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      15226.9
+osreadcharsMB: 19.58
+netsend_ms:    0
+threads:       46.8
+
+Row 5:
+──────
+h:             1257712733717235287
+b:             1_le_p50
+c:             39043
+dur:           12
+real_ms:       38.9
+user_ms:       9.9
+sys_ms:        2.2
+cpuwait_ms:    5.7
+cpuvirt_ms:    12.1
+iowait_ms:     0
+diskread_ms:   0.46
+parts:         4.7
+ranges:        4.7
+marks:         4.7
+rrows:         21735
+rMB:           4.47
+res_rows:      151
+mc_miss:       0.1
+mc_hit:        12.9
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      6
+osreadcharsMB: 1.33
+netsend_ms:    0
+threads:       10.7
+
+Row 6:
+──────
+h:             1257712733717235287
+b:             2_p50_p90
+c:             30409
+dur:           29.2
+real_ms:       93.3
+user_ms:       12.3
+sys_ms:        2.8
+cpuwait_ms:    24.7
+cpuvirt_ms:    15.1
+iowait_ms:     0
+diskread_ms:   1
+parts:         5.4
+ranges:        5.4
+marks:         5.4
+rrows:         25872
+rMB:           6.46
+res_rows:      295
+mc_miss:       0.05
+mc_hit:        17.2
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      22.6
+osreadcharsMB: 1.92
+netsend_ms:    0
+threads:       10.4
+
+Row 7:
+──────
+h:             1257712733717235287
+b:             3_p90_p99
+c:             7041
+dur:           56.9
+real_ms:       192.7
+user_ms:       15.3
+sys_ms:        3.7
+cpuwait_ms:    57.3
+cpuvirt_ms:    19
+iowait_ms:     0
+diskread_ms:   2.66
+parts:         6.2
+ranges:        6.2
+marks:         6.3
+rrows:         31748
+rMB:           8.72
+res_rows:      500
+mc_miss:       0.09
+mc_hit:        23.2
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      83.2
+osreadcharsMB: 2.58
+netsend_ms:    0
+threads:       11.1
+
+Row 8:
+──────
+h:             1257712733717235287
+b:             4_ge_p99
+c:             803
+dur:           112.6
+real_ms:       428.9
+user_ms:       17.4
+sys_ms:        5.4
+cpuwait_ms:    109.4
+cpuvirt_ms:    22.8
+iowait_ms:     0
+diskread_ms:   27.05
+parts:         6.9
+ranges:        6.9
+marks:         7.2
+rrows:         37334
+rMB:           10.23
+res_rows:      513
+mc_miss:       0.24
+mc_hit:        29
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      509.2
+osreadcharsMB: 3.03
+netsend_ms:    0
+threads:       15.2
+
+Row 9:
+───────
+h:             4314881246932619730
+b:             1_le_p50
+c:             2008
+dur:           51.8
+real_ms:       184.9
+user_ms:       70.9
+sys_ms:        14.8
+cpuwait_ms:    28.7
+cpuvirt_ms:    85.6
+iowait_ms:     0
+diskread_ms:   3.88
+parts:         136.3
+ranges:        136.3
+marks:         136.3
+rrows:         975665
+rMB:           56.09
+res_rows:      5
+mc_miss:       0.37
+mc_hit:        205.9
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      86.3
+osreadcharsMB: 7.66
+netsend_ms:    0
+threads:       14.3
+
+Row 10:
+───────
+h:             4314881246932619730
+b:             2_p50_p90
+c:             1507
+dur:           93.1
+real_ms:       353.5
+user_ms:       81.9
+sys_ms:        18.4
+cpuwait_ms:    110.4
+cpuvirt_ms:    100.1
+iowait_ms:     0
+diskread_ms:   11.54
+parts:         140.3
+ranges:        140.3
+marks:         140.6
+rrows:         1005651
+rMB:           63.29
+res_rows:      35
+mc_miss:       0.66
+mc_hit:        263.1
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      695
+osreadcharsMB: 10.4
+netsend_ms:    0
+threads:       18.4
+
+Row 11:
+───────
+h:             4314881246932619730
+b:             3_p90_p99
+c:             357
+dur:           242.2
+real_ms:       1154.4
+user_ms:       164.2
+sys_ms:        51.7
+cpuwait_ms:    365.5
+cpuvirt_ms:    215.7
+iowait_ms:     0
+diskread_ms:   112.42
+parts:         140.8
+ranges:        140.8
+marks:         142.7
+rrows:         1021034
+rMB:           110.08
+res_rows:      205
+mc_miss:       2.8
+mc_hit:        683.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      12786
+osreadcharsMB: 32.4
+netsend_ms:    0
+threads:       32.4
+
+Row 12:
+───────
+h:             4314881246932619730
+b:             4_ge_p99
+c:             40
+dur:           652.2
+real_ms:       4292.3
+user_ms:       328.7
+sys_ms:        155.5
+cpuwait_ms:    1091.6
+cpuvirt_ms:    483.6
+iowait_ms:     0
+diskread_ms:   822.12
+parts:         138.6
+ranges:        138.6
+marks:         141.4
+rrows:         1035850
+rMB:           195.96
+res_rows:      504
+mc_miss:       128.88
+mc_hit:        1274
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      54491.2
+osreadcharsMB: 73.24
+netsend_ms:    0
+threads:       59.4
+
+Row 13:
+───────
+h:             12749628551328552072
+b:             1_le_p50
+c:             73043
+dur:           11.1
+real_ms:       28.6
+user_ms:       10.1
+sys_ms:        1.5
+cpuwait_ms:    1.6
+cpuvirt_ms:    11.6
+iowait_ms:     0
+diskread_ms:   0.17
+parts:         2.4
+ranges:        2.4
+marks:         2.4
+rrows:         9901
+rMB:           2.22
+res_rows:      12
+mc_miss:       0.06
+mc_hit:        4.9
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      0.3
+osreadcharsMB: 0.61
+netsend_ms:    0
+threads:       10
+
+Row 14:
+───────
+h:             12749628551328552072
+b:             2_p50_p90
+c:             54597
+dur:           24.4
+real_ms:       54.5
+user_ms:       10.8
+sys_ms:        1.7
+cpuwait_ms:    15.3
+cpuvirt_ms:    12.5
+iowait_ms:     0
+diskread_ms:   0.33
+parts:         3
+ranges:        3
+marks:         3
+rrows:         11921
+rMB:           2.8
+res_rows:      23
+mc_miss:       0.06
+mc_hit:        6.9
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      10.7
+osreadcharsMB: 0.77
+netsend_ms:    0
+threads:       9.5
+
+Row 15:
+───────
+h:             12749628551328552072
+b:             3_p90_p99
+c:             12768
+dur:           59.7
+real_ms:       119.1
+user_ms:       11.7
+sys_ms:        2.1
+cpuwait_ms:    48.8
+cpuvirt_ms:    13.7
+iowait_ms:     0
+diskread_ms:   0.91
+parts:         3.5
+ranges:        3.5
+marks:         3.5
+rrows:         13488
+rMB:           3.32
+res_rows:      51
+mc_miss:       0.07
+mc_hit:        9.8
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      50.3
+osreadcharsMB: 0.93
+netsend_ms:    0
+threads:       9.9
+
+Row 16:
+───────
+h:             12749628551328552072
+b:             4_ge_p99
+c:             1442
+dur:           128.5
+real_ms:       299.9
+user_ms:       13.5
+sys_ms:        3.2
+cpuwait_ms:    102
+cpuvirt_ms:    16.7
+iowait_ms:     0
+diskread_ms:   16.85
+parts:         4.1
+ranges:        4.1
+marks:         4.2
+rrows:         17521
+rMB:           4.39
+res_rows:      121
+mc_miss:       0.19
+mc_hit:        17.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      301.9
+osreadcharsMB: 1.28
+netsend_ms:    0
+threads:       12.5
+
+Row 17:
+───────
+h:             14198015302267284060
+b:             1_le_p50
+c:             1936
+dur:           26.2
+real_ms:       107.6
+user_ms:       31.5
+sys_ms:        8.6
+cpuwait_ms:    20.1
+cpuvirt_ms:    40
+iowait_ms:     0
+diskread_ms:   4.55
+parts:         58.7
+ranges:        58.7
+marks:         58.7
+rrows:         370566
+rMB:           23.6
+res_rows:      3
+mc_miss:       0.6
+mc_hit:        104.7
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      313.7
+osreadcharsMB: 3.81
+netsend_ms:    0
+threads:       18.3
+
+Row 18:
+───────
+h:             14198015302267284060
+b:             2_p50_p90
+c:             1513
+dur:           52
+real_ms:       229.9
+user_ms:       38.4
+sys_ms:        11.1
+cpuwait_ms:    67.7
+cpuvirt_ms:    49.4
+iowait_ms:     0
+diskread_ms:   13.95
+parts:         60
+ranges:        60
+marks:         60.2
+rrows:         379455
+rMB:           28.11
+res_rows:      25
+mc_miss:       1.26
+mc_hit:        125.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      993.4
+osreadcharsMB: 5.54
+netsend_ms:    0
+threads:       24.7
+
+Row 19:
+───────
+h:             14198015302267284060
+b:             3_p90_p99
+c:             348
+dur:           128.9
+real_ms:       659.7
+user_ms:       64.6
+sys_ms:        23.5
+cpuwait_ms:    203.5
+cpuvirt_ms:    88
+iowait_ms:     0
+diskread_ms:   66.01
+parts:         60.4
+ranges:        60.4
+marks:         61.2
+rrows:         387359
+rMB:           43.66
+res_rows:      111
+mc_miss:       3.74
+mc_hit:        202.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      6690.1
+osreadcharsMB: 12.59
+netsend_ms:    0
+threads:       38.6
+
+Row 20:
+───────
+h:             14198015302267284060
+b:             4_ge_p99
+c:             39
+dur:           319.1
+real_ms:       1968
+user_ms:       79.6
+sys_ms:        32.3
+cpuwait_ms:    450.8
+cpuvirt_ms:    111.7
+iowait_ms:     0
+diskread_ms:   381.43
+parts:         62.5
+ranges:        62.5
+marks:         63.4
+rrows:         398867
+rMB:           52.44
+res_rows:      125
+mc_miss:       3.1
+mc_hit:        245.7
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      10480.6
+osreadcharsMB: 16.21
+netsend_ms:    0
+threads:       45
+
+Row 21:
+───────
+h:             16839213028177619289
+b:             1_le_p50
+c:             1539
+dur:           14.4
+real_ms:       50.4
+user_ms:       11.5
+sys_ms:        3
+cpuwait_ms:    8.8
+cpuvirt_ms:    14.5
+iowait_ms:     0
+diskread_ms:   1.28
+parts:         8.1
+ranges:        8.1
+marks:         8.1
+rrows:         40050
+rMB:           5.71
+res_rows:      122
+mc_miss:       0.47
+mc_hit:        20.7
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      100.6
+osreadcharsMB: 1.57
+netsend_ms:    0
+threads:       12.4
+
+Row 22:
+───────
+h:             16839213028177619289
+b:             2_p50_p90
+c:             1213
+dur:           55.9
+real_ms:       213.9
+user_ms:       20.1
+sys_ms:        6.5
+cpuwait_ms:    65.8
+cpuvirt_ms:    26.6
+iowait_ms:     0
+diskread_ms:   9.48
+parts:         16.6
+ranges:        16.6
+marks:         16.6
+rrows:         94993
+rMB:           12.49
+res_rows:      302
+mc_miss:       0.44
+mc_hit:        50.3
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      882.1
+osreadcharsMB: 3.47
+netsend_ms:    0
+threads:       19.3
+
+Row 23:
+───────
+h:             16839213028177619289
+b:             3_p90_p99
+c:             276
+dur:           178
+real_ms:       825.7
+user_ms:       32.4
+sys_ms:        15
+cpuwait_ms:    250
+cpuvirt_ms:    47.4
+iowait_ms:     0
+diskread_ms:   60.93
+parts:         30.6
+ranges:        30.6
+marks:         30.7
+rrows:         186585
+rMB:           21.79
+res_rows:      321
+mc_miss:       1.14
+mc_hit:        94.2
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      3753.9
+osreadcharsMB: 6.16
+netsend_ms:    0
+threads:       32.1
+
+Row 24:
+───────
+h:             16839213028177619289
+b:             4_ge_p99
+c:             31
+dur:           449.7
+real_ms:       3248.1
+user_ms:       57
+sys_ms:        32.9
+cpuwait_ms:    462.1
+cpuvirt_ms:    89.9
+iowait_ms:     0
+diskread_ms:   813.9
+parts:         30
+ranges:        30
+marks:         30.6
+rrows:         181196
+rMB:           34.81
+res_rows:      748
+mc_miss:       8.84
+mc_hit:        153.4
+uc_hit:        0
+uc_miss:       0
+backoff:       0
+osreadKB:      11446.9
+osreadcharsMB: 12.44
+netsend_ms:    0
+threads:       59
+
+-- run 2026-10-20T07:50:32Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, interface, http_user_agent, client_name, Settings, groupUniqArray(3)(query_id) qids, count() c
+FROM system.query_log WHERE event_date='2026-10-20' AND type='QueryFinish' AND user='trenchers' AND match(log_comment,'shape=(chart_1s|chart_1m|ath_candle_floor|ath_seed|trades_insert)')
+GROUP BY shape, interface, http_user_agent, client_name, Settings ORDER BY c DESC LIMIT 20 FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+shape:           chart_1s
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'4','priority':'1','max_concurrent_queries_for_user':'56','max_rows_to_read':'20000000','max_bytes_to_read':'1073741824','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_result_rows':'2000','result_overflow_mode':'throw','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=chart_1s lane=interactive','cancel_http_readonly_queries_on_client_close':'1'}
+qids:            ['a2719757-d4e6-4718-abd7-394af6e4a129','ec16099a-d23a-4723-ae73-3d16c957ed42','339abb74-0a3a-4103-86af-c99db6bd332d']
+c:               24003
+
+Row 2:
+──────
+shape:           ath_seed
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_rows_to_read':'4000000','max_bytes_to_read':'536870912','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_seed lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['742167d5-adea-449e-b65f-7e40359d84d4','f3eff2ef-45c7-4631-8547-e1792d8157c4','a8c60eb9-3c63-4f61-ae1d-dcf1ad7f640a']
+c:               14589
+
+Row 3:
+──────
+shape:           ath_candle_floor
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'10','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_candle_floor lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['eea62ed8-2e49-45b5-9a0c-d36dac7ac658','ae0bdf32-e74c-468c-8594-c18a095311b3','d9c6b232-c4a5-4b50-a7b9-7afd753bef9a']
+c:               9373
+
+Row 4:
+──────
+shape:           ath_seed
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'10','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_seed lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['c0bbacf3-232b-40b3-b0e0-b5787f6150a8','9473fcd5-f46d-42c3-a340-4155477bb0ce','955ffa5b-742c-46bc-8d9e-56f54312494e']
+c:               5290
+
+Row 5:
+──────
+shape:           chart_1m
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'4','priority':'1','max_concurrent_queries_for_user':'56','max_rows_to_read':'20000000','max_bytes_to_read':'1073741824','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_result_rows':'2000','result_overflow_mode':'throw','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=chart_1m lane=interactive','cancel_http_readonly_queries_on_client_close':'1'}
+qids:            ['decb38c4-3120-4ab4-b7d0-74e6695cc8c4','88b85fac-21ec-4156-88d3-d7163c490107','17a4afe6-818d-41c7-8168-8d657a1689f5']
+c:               4075
+
+Row 6:
+──────
+shape:           ath_seed
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_rows_to_read':'50000000','max_bytes_to_read':'2147483648','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'60','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_seed lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['26f3c756-521c-44e6-992b-3a8f459b7205','1db723d5-0334-4038-8bbc-27941ad26a59','b9481dd1-9047-461a-914f-2d331e62f3f8']
+c:               2445
+
+Row 7:
+──────
+shape:           chart_1s
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_rows_to_read':'20000000','max_bytes_to_read':'1073741824','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_result_rows':'2000','result_overflow_mode':'throw','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=chart_1s lane=interactive','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['0fd8d122-4d5e-4ab7-9a9a-f8fb754974b0','f99788cd-351c-4ce4-ab5a-693e1ebf516e','47cba116-1a35-40f0-91ce-e08bc54166b4']
+c:               577
+
+Row 8:
+──────
+shape:           chart_1m
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_rows_to_read':'20000000','max_bytes_to_read':'1073741824','read_overflow_mode':'throw','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_result_rows':'2000','result_overflow_mode':'throw','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=chart_1m lane=interactive','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['a8c5a581-bd7c-4583-8f88-cadf7d3c2eb4','4f75d6ce-f7f9-4152-b04c-f479aacf9a9b','1eb26640-21c3-418d-809f-eb102d6bdf2b']
+c:               577
+
+Row 9:
+───────
+shape:           ath_candle_floor
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_candle_floor lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['a93e29e7-aa32-445c-8096-5f467c85d93f','8d93589c-7eb7-4df2-aa4c-3d9d6b27f8ed','7a680ce8-2c70-4a9d-8708-75e31113a06e']
+c:               412
+
+Row 10:
+───────
+shape:           chart_1m
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=chart_1m lane=interactive'}
+qids:            ['b8fae3f9-1d97-4687-854b-b65e477af3df','102ff391-44e8-40e7-bf76-4d46ce192bf6','180abee2-8592-4d1a-bb19-96e4b3901c16']
+c:               254
+
+Row 11:
+───────
+shape:           ath_candle_floor
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'1','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_candle_floor lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['ab67a09d-8864-4534-a3a5-164444257002','07ccd59a-0f39-4fe2-bfdf-178f02e2a874','76784148-78d5-4a42-a471-6a590b231e2c']
+c:               36
+
+Row 12:
+───────
+shape:           ath_candle_floor
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'10','readonly':'1','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=ath_candle_floor lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+qids:            ['341eeb11-d57c-4b75-a414-7e556d0748c4','feff318d-7424-45fe-88bf-68eeecb84255','a0702379-0b22-43c8-89ba-e287f5263e84']
+c:               3
+
+Row 13:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:4c198ce8bc1d410067690d3f1b93ec111dff01aa8c57e84c0ff25fd12033570d:801'}
+qids:            ['st-indexer:trades:tb2:4c198ce8bc1d410067690d3f1b93ec111dff01aa8c57e84c0ff25fd12033570d:801']
+c:               1
+
+Row 14:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:7a0cfbe1ab04149202eefe18154b08a52db55719da89a0fe44ae358e776d0161:1642'}
+qids:            ['st-indexer:trades:tb2:7a0cfbe1ab04149202eefe18154b08a52db55719da89a0fe44ae358e776d0161:1642']
+c:               1
+
+Row 15:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:55c26bdd9a9ffa7cb5febe51d5dbee9dad711c597cf43391161bf80c636a1077:1182'}
+qids:            ['st-indexer:trades:tb2:55c26bdd9a9ffa7cb5febe51d5dbee9dad711c597cf43391161bf80c636a1077:1182']
+c:               1
+
+Row 16:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:187d463c1764b7e511654f0df67117e5f76ce921c777ff79df77e4b69c9a535e:752'}
+qids:            ['st-indexer:trades:tb2:187d463c1764b7e511654f0df67117e5f76ce921c777ff79df77e4b69c9a535e:752']
+c:               1
+
+Row 17:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=mixed producers=live:737,gap_heal:9','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:4f85befa5bd2ff4404470deda03e72cecf5f695b6a27e36713c759d3a5f749de:746'}
+qids:            ['st-indexer:trades:tb2:4f85befa5bd2ff4404470deda03e72cecf5f695b6a27e36713c759d3a5f749de:746']
+c:               1
+
+Row 18:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:b9ec9a7a58791452f3f97cd866ab3ac58f27de1d0094bc01929b6de1dbe04af9:840'}
+qids:            ['st-indexer:trades:tb2:b9ec9a7a58791452f3f97cd866ab3ac58f27de1d0094bc01929b6de1dbe04af9:840']
+c:               1
+
+Row 19:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:bf8ca90fd9c72987e8c4f33b0831b2a0d66b1930155be6a270aaab60a9fe8e2f:1003'}
+qids:            ['st-indexer:trades:tb2:bf8ca90fd9c72987e8c4f33b0831b2a0d66b1930155be6a270aaab60a9fe8e2f:1003']
+c:               1
+
+Row 20:
+───────
+shape:           trades_insert
+interface:       2
+http_user_agent: clickhouse-rs/0.13.3 (lv:rust/1.73.0, os:linux)
+client_name:     
+Settings:        {'max_insert_block_size':'100000','max_insert_threads':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'2000000000','max_bytes_before_external_sort':'2000000000','max_execution_time':'600','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=trades_insert lane=writer writer=live table=trades producer=live','deduplicate_blocks_in_dependent_materialized_views':'1','insert_deduplication_token':'tb2:8c1ff2fecc6f1a8753f10d7feeccce0e2855fe9fa92a7e3006729b736f161411:1309'}
+qids:            ['st-indexer:trades:tb2:8c1ff2fecc6f1a8753f10d7feeccce0e2855fe9fa92a7e3006729b736f161411:1309']
+c:               1
+
+-- run 2026-10-20T07:50:45Z prod clickhouse-0 --readonly 1
+SELECT name, value, default FROM system.server_settings WHERE changed OR name IN ('max_concurrent_queries','max_concurrent_select_queries','max_concurrent_insert_queries','concurrent_threads_soft_limit_num','concurrent_threads_soft_limit_ratio_to_cores','background_pool_size','background_merges_mutations_concurrency_ratio','mark_cache_size','uncompressed_cache_size','index_mark_cache_size','max_server_memory_usage','max_server_memory_usage_to_ram_ratio','background_schedule_pool_size','max_thread_pool_size','page_cache_size','mmap_cache_size') ORDER BY name SETTINGS max_execution_time=120
+-- output:
+    ┌─name──────────────────────────────────────────┬─value───────┬─default────┐
+ 1. │ async_load_databases                          │ 1           │ 0          │
+ 2. │ background_merges_mutations_concurrency_ratio │ 2           │ 2          │
+ 3. │ background_pool_size                          │ 16          │ 16         │
+ 4. │ background_schedule_pool_size                 │ 512         │ 512        │
+ 5. │ concurrent_threads_soft_limit_num             │ 0           │ 0          │
+ 6. │ concurrent_threads_soft_limit_ratio_to_cores  │ 2           │ 0          │
+ 7. │ default_database                              │ default     │ default    │
+ 8. │ index_mark_cache_size                         │ 5368709120  │ 5368709120 │
+ 9. │ keep_alive_timeout                            │ 10          │ 30         │
+10. │ mark_cache_size                               │ 2147483648  │ 5368709120 │
+11. │ max_concurrent_insert_queries                 │ 0           │ 0          │
+12. │ max_concurrent_queries                        │ 1000        │ 0          │
+13. │ max_concurrent_select_queries                 │ 0           │ 0          │
+14. │ max_connections                               │ 4096        │ 1024       │
+15. │ max_server_memory_usage                       │ 20000000000 │ 0          │
+16. │ max_server_memory_usage_to_ram_ratio          │ 0.9         │ 0.9        │
+17. │ max_thread_pool_size                          │ 10000       │ 10000      │
+18. │ mmap_cache_size                               │ 1024        │ 1024       │
+19. │ page_cache_size                               │ 0           │ 0          │
+20. │ shutdown_wait_unfinished                      │ 10          │ 5          │
+21. │ total_memory_profiler_step                    │ 4194304     │ 0          │
+22. │ total_memory_tracker_sample_probability       │ 0           │ 0          │
+23. │ uncompressed_cache_size                       │ 8589934592  │ 0          │
+24. │ validate_tcp_client_information               │ 0           │ 0          │
+    └───────────────────────────────────────────────┴─────────────┴────────────┘
+
+-- run 2026-10-20T07:50:56Z prod clickhouse-0 --readonly 1
+SELECT 'user' k, name, storage, toString(default_roles_list) a, toString(grantees_list) b FROM system.users
+UNION ALL SELECT 'profile', name, storage, toString(num_elements), toString(apply_to_list) FROM system.settings_profiles
+UNION ALL SELECT 'pe', concat(ifNull(profile_name,''),'|',ifNull(user_name,'')), setting_name, ifNull(value,''), concat(ifNull(min,''),'..',ifNull(max,''),' inh=',ifNull(inherit_profile,'')) FROM system.settings_profile_elements
+UNION ALL SELECT 'wl', name, parent, '', create_query FROM system.workloads
+SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 60. DB::Exception: Received from localhost:9000. DB::Exception: Unknown table expression identifier 'system.workloads' in scope SELECT 'wl', name, parent, '', create_query FROM system.workloads SETTINGS max_execution_time = 120. (UNKNOWN_TABLE)
+(query: SELECT 'user' k, name, storage, toString(default_roles_list) a, toString(grantees_list) b FROM system.users
+UNION ALL SELECT 'profile', name, storage, toString(num_elements), toString(apply_to_list) FROM system.settings_profiles
+UNION ALL SELECT 'pe', concat(ifNull(profile_name,''),'|',ifNull(user_name,'')), setting_name, ifNull(value,''), concat(ifNull(min,''),'..',ifNull(max,''),' inh=',ifNull(inherit_profile,'')) FROM system.settings_profile_elements
+UNION ALL SELECT 'wl', name, parent, '', create_query FROM system.workloads
+SETTINGS max_execution_time=120)
+command terminated with exit code 60
+-- run 2026-10-20T07:51:03Z prod clickhouse-0 --readonly 1
+SELECT 'user' k, name, storage, toString(default_roles_list) a, toString(grantees_list) b FROM system.users
+UNION ALL SELECT 'profile', name, storage, toString(num_elements), toString(apply_to_list) FROM system.settings_profiles
+UNION ALL SELECT 'pe', concat(ifNull(profile_name,''),'|',ifNull(user_name,'')), ifNull(setting_name,''), ifNull(value,''), concat(ifNull(min,''),'..',ifNull(max,''),' inh=',ifNull(inherit_profile,'')) FROM system.settings_profile_elements
+SETTINGS max_execution_time=120
+-- output:
+     ┌─k───────┬─name────────────────┬─storage─────────────────────────────────────────────────────┬─a───────────┬─b─────────────────────────┐
+  1. │ profile │ st_background       │ users_xml                                                   │ 31          │ []                        │
+  2. │ profile │ st_interactive      │ users_xml                                                   │ 25          │ []                        │
+  3. │ profile │ readonly            │ users_xml                                                   │ 1           │ []                        │
+  4. │ profile │ default             │ users_xml                                                   │ 12          │ []                        │
+  5. │ profile │ grafana_ro_profile  │ local_directory                                             │ 5           │ []                        │
+  6. │ profile │ wt_live             │ local_directory                                             │ 11          │ []                        │
+  7. │ profile │ wt_walker           │ local_directory                                             │ 11          │ []                        │
+  8. │ profile │ wt_backup           │ local_directory                                             │ 8           │ []                        │
+  9. │ profile │ wt_schema           │ local_directory                                             │ 9           │ []                        │
+ 10. │ profile │ wt_api              │ local_directory                                             │ 11          │ []                        │
+ 11. │ profile │ wt_legacy_ro        │ local_directory                                             │ 10          │ []                        │
+ 12. │ user    │ trenchers           │ users_xml                                                   │ []          │ []                        │
+ 13. │ user    │ grafana_ro          │ local_directory                                             │ []          │ []                        │
+ 14. │ user    │ ops_mcp_ro          │ local_directory                                             │ []          │ []                        │
+ 15. │ user    │ wt_live             │ local_directory                                             │ []          │ []                        │
+ 16. │ user    │ wt_walker           │ local_directory                                             │ []          │ []                        │
+ 17. │ user    │ wt_backup           │ local_directory                                             │ []          │ []                        │
+ 18. │ user    │ wt_schema           │ local_directory                                             │ []          │ []                        │
+ 19. │ user    │ wt_api              │ local_directory                                             │ []          │ []                        │
+ 20. │ user    │ wt_legacy_ro        │ local_directory                                             │ []          │ []                        │
+ 21. │ pe      │ |trenchers          │                                                             │             │ .. inh=default            │
+ 22. │ pe      │ |grafana_ro         │                                                             │             │ .. inh=grafana_ro_profile │
+ 23. │ pe      │ |ops_mcp_ro         │ readonly                                                    │ 2           │ .. inh=                   │
+ 24. │ pe      │ |wt_live            │                                                             │             │ .. inh=wt_live            │
+ 25. │ pe      │ |wt_walker          │                                                             │             │ .. inh=wt_walker          │
+ 26. │ pe      │ |wt_backup          │                                                             │             │ .. inh=wt_backup          │
+ 27. │ pe      │ |wt_schema          │                                                             │             │ .. inh=wt_schema          │
+ 28. │ pe      │ |wt_api             │                                                             │             │ .. inh=wt_api             │
+ 29. │ pe      │ |wt_legacy_ro       │                                                             │             │ .. inh=wt_legacy_ro       │
+ 30. │ pe      │ st_background|      │ priority                                                    │ 10          │ .. inh=                   │
+ 31. │ pe      │ st_background|      │ max_execution_time                                          │ 300         │ .. inh=                   │
+ 32. │ pe      │ st_background|      │ max_rows_to_read                                            │ 120000000   │ .. inh=                   │
+ 33. │ pe      │ st_background|      │ max_bytes_to_read                                           │ 8589934592  │ .. inh=                   │
+ 34. │ pe      │ st_background|      │ read_overflow_mode                                          │ throw       │ .. inh=                   │
+ 35. │ pe      │ st_background|      │ max_threads                                                 │ 1           │ .. inh=                   │
+ 36. │ pe      │ st_background|      │ read_from_filesystem_cache_if_exists_otherwise_bypass_cache │ 1           │ .. inh=                   │
+ 37. │ pe      │ st_background|      │ filesystem_cache_max_download_size                          │ 1073741824  │ .. inh=                   │
+ 38. │ pe      │ st_background|      │ skip_download_if_exceeds_query_cache                        │ 1           │ .. inh=                   │
+ 39. │ pe      │ st_background|      │ max_memory_usage                                            │ 400000000   │ .. inh=                   │
+ 40. │ pe      │ st_background|      │ max_memory_usage_for_user                                   │ 1500000000  │ .. inh=                   │
+ 41. │ pe      │ st_background|      │ max_concurrent_queries_for_user                             │ 4           │ .. inh=                   │
+ 42. │ pe      │ st_background|      │ max_bytes_before_external_group_by                          │ 200000000   │ .. inh=                   │
+ 43. │ pe      │ st_background|      │ max_bytes_before_external_sort                              │ 200000000   │ .. inh=                   │
+ 44. │ pe      │ st_background|      │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ .. inh=                   │
+ 45. │ pe      │ st_background|      │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ .. inh=                   │
+ 46. │ pe      │ st_background|      │ log_query_threads                                           │ 0           │ .. inh=                   │
+ 47. │ pe      │ st_background|      │ priority                                                    │             │ .. inh=                   │
+ 48. │ pe      │ st_background|      │ max_execution_time                                          │             │ 1..300 inh=               │
+ 49. │ pe      │ st_background|      │ max_rows_to_read                                            │             │ 1..120000000 inh=         │
+ 50. │ pe      │ st_background|      │ max_bytes_to_read                                           │             │ 1..8589934592 inh=        │
+ 51. │ pe      │ st_background|      │ read_overflow_mode                                          │             │ .. inh=                   │
+ 52. │ pe      │ st_background|      │ max_threads                                                 │             │ 1..1 inh=                 │
+ 53. │ pe      │ st_background|      │ max_memory_usage                                            │             │ 1..400000000 inh=         │
+ 54. │ pe      │ st_background|      │ max_memory_usage_for_user                                   │             │ 1..1500000000 inh=        │
+ 55. │ pe      │ st_background|      │ max_concurrent_queries_for_user                             │             │ 1..4 inh=                 │
+ 56. │ pe      │ st_background|      │ max_bytes_before_external_group_by                          │             │ ..200000000 inh=          │
+ 57. │ pe      │ st_background|      │ max_bytes_before_external_sort                              │             │ ..200000000 inh=          │
+ 58. │ pe      │ st_background|      │ max_temporary_data_on_disk_size_for_query                   │             │ 1..8589934592 inh=        │
+ 59. │ pe      │ st_background|      │ max_temporary_data_on_disk_size_for_user                    │             │ 1..17179869184 inh=       │
+ 60. │ pe      │ st_background|      │ log_query_threads                                           │             │ .. inh=                   │
+ 61. │ pe      │ st_interactive|     │ priority                                                    │ 1           │ .. inh=                   │
+ 62. │ pe      │ st_interactive|     │ max_execution_time                                          │ 30          │ .. inh=                   │
+ 63. │ pe      │ st_interactive|     │ max_rows_to_read                                            │ 40000000    │ .. inh=                   │
+ 64. │ pe      │ st_interactive|     │ max_bytes_to_read                                           │ 2147483648  │ .. inh=                   │
+ 65. │ pe      │ st_interactive|     │ read_overflow_mode                                          │ throw       │ .. inh=                   │
+ 66. │ pe      │ st_interactive|     │ max_memory_usage                                            │ 1500000000  │ .. inh=                   │
+ 67. │ pe      │ st_interactive|     │ max_memory_usage_for_user                                   │ 6000000000  │ .. inh=                   │
+ 68. │ pe      │ st_interactive|     │ max_concurrent_queries_for_user                             │ 24          │ .. inh=                   │
+ 69. │ pe      │ st_interactive|     │ max_bytes_before_external_group_by                          │ 750000000   │ .. inh=                   │
+ 70. │ pe      │ st_interactive|     │ max_bytes_before_external_sort                              │ 750000000   │ .. inh=                   │
+ 71. │ pe      │ st_interactive|     │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ .. inh=                   │
+ 72. │ pe      │ st_interactive|     │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ .. inh=                   │
+ 73. │ pe      │ st_interactive|     │ log_query_threads                                           │ 0           │ .. inh=                   │
+ 74. │ pe      │ st_interactive|     │ max_execution_time                                          │             │ 1..30 inh=                │
+ 75. │ pe      │ st_interactive|     │ max_rows_to_read                                            │             │ 1..40000000 inh=          │
+ 76. │ pe      │ st_interactive|     │ max_bytes_to_read                                           │             │ 1..2147483648 inh=        │
+ 77. │ pe      │ st_interactive|     │ read_overflow_mode                                          │             │ .. inh=                   │
+ 78. │ pe      │ st_interactive|     │ max_memory_usage                                            │             │ 1..1500000000 inh=        │
+ 79. │ pe      │ st_interactive|     │ max_memory_usage_for_user                                   │             │ 1..6000000000 inh=        │
+ 80. │ pe      │ st_interactive|     │ max_concurrent_queries_for_user                             │             │ 1..24 inh=                │
+ 81. │ pe      │ st_interactive|     │ max_bytes_before_external_group_by                          │             │ ..750000000 inh=          │
+ 82. │ pe      │ st_interactive|     │ max_bytes_before_external_sort                              │             │ ..750000000 inh=          │
+ 83. │ pe      │ st_interactive|     │ max_temporary_data_on_disk_size_for_query                   │             │ 1..8589934592 inh=        │
+ 84. │ pe      │ st_interactive|     │ max_temporary_data_on_disk_size_for_user                    │             │ 1..17179869184 inh=       │
+ 85. │ pe      │ st_interactive|     │ log_query_threads                                           │             │ .. inh=                   │
+ 86. │ pe      │ readonly|           │ readonly                                                    │ 1           │ .. inh=                   │
+ 87. │ pe      │ default|            │ max_execution_time                                          │ 600         │ .. inh=                   │
+ 88. │ pe      │ default|            │ max_concurrent_queries_for_user                             │ 56          │ .. inh=                   │
+ 89. │ pe      │ default|            │ max_memory_usage                                            │ 4000000000  │ .. inh=                   │
+ 90. │ pe      │ default|            │ max_memory_usage_for_user                                   │ 12000000000 │ .. inh=                   │
+ 91. │ pe      │ default|            │ max_bytes_before_external_group_by                          │ 2000000000  │ .. inh=                   │
+ 92. │ pe      │ default|            │ max_bytes_before_external_sort                              │ 2000000000  │ .. inh=                   │
+ 93. │ pe      │ default|            │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ .. inh=                   │
+ 94. │ pe      │ default|            │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ .. inh=                   │
+ 95. │ pe      │ default|            │ log_query_threads                                           │ 0           │ .. inh=                   │
+ 96. │ pe      │ default|            │ max_memory_usage                                            │             │ ..4500000000 inh=         │
+ 97. │ pe      │ default|            │ max_concurrent_queries_for_user                             │             │ 1..56 inh=                │
+ 98. │ pe      │ default|            │ max_execution_time                                          │             │ ..1800 inh=               │
+ 99. │ pe      │ grafana_ro_profile| │ readonly                                                    │ 2           │ .. inh=                   │
+100. │ pe      │ grafana_ro_profile| │ max_execution_time                                          │ 15          │ .. inh=                   │
+101. │ pe      │ grafana_ro_profile| │ max_memory_usage                                            │ 2000000000  │ .. inh=                   │
+102. │ pe      │ grafana_ro_profile| │ max_result_rows                                             │ 100000      │ .. inh=                   │
+103. │ pe      │ grafana_ro_profile| │ max_threads                                                 │ 4           │ .. inh=                   │
+104. │ pe      │ wt_live|            │ priority                                                    │ 1           │ 1.. inh=                  │
+105. │ pe      │ wt_live|            │ max_threads                                                 │ 2           │ 1..4 inh=                 │
+106. │ pe      │ wt_live|            │ max_memory_usage                                            │ 1000000000  │ 1..1000000000 inh=        │
+107. │ pe      │ wt_live|            │ max_memory_usage_for_user                                   │ 2000000000  │ 1..2000000000 inh=        │
+108. │ pe      │ wt_live|            │ max_concurrent_queries_for_user                             │ 11          │ 1..11 inh=                │
+109. │ pe      │ wt_live|            │ max_execution_time                                          │ 30          │ 1..30 inh=                │
+110. │ pe      │ wt_live|            │ max_bytes_before_external_group_by                          │ 500000000   │ ..500000000 inh=          │
+111. │ pe      │ wt_live|            │ max_bytes_before_external_sort                              │ 500000000   │ ..500000000 inh=          │
+112. │ pe      │ wt_live|            │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ 1..8589934592 inh=        │
+113. │ pe      │ wt_live|            │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ 1..17179869184 inh=       │
+114. │ pe      │ wt_live|            │ log_query_threads                                           │ 0           │ .. inh=                   │
+115. │ pe      │ wt_walker|          │ priority                                                    │ 20          │ 20.. inh=                 │
+116. │ pe      │ wt_walker|          │ max_threads                                                 │ 1           │ 1..4 inh=                 │
+117. │ pe      │ wt_walker|          │ max_memory_usage                                            │ 500000000   │ 1..1000000000 inh=        │
+118. │ pe      │ wt_walker|          │ max_memory_usage_for_user                                   │ 2000000000  │ 1..2000000000 inh=        │
+119. │ pe      │ wt_walker|          │ max_concurrent_queries_for_user                             │ 10          │ 1..10 inh=                │
+120. │ pe      │ wt_walker|          │ max_execution_time                                          │ 120         │ 1..120 inh=               │
+121. │ pe      │ wt_walker|          │ max_bytes_before_external_group_by                          │ 250000000   │ ..500000000 inh=          │
+122. │ pe      │ wt_walker|          │ max_bytes_before_external_sort                              │ 250000000   │ ..500000000 inh=          │
+123. │ pe      │ wt_walker|          │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ 1..8589934592 inh=        │
+124. │ pe      │ wt_walker|          │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ 1..17179869184 inh=       │
+125. │ pe      │ wt_walker|          │ log_query_threads                                           │ 0           │ .. inh=                   │
+126. │ pe      │ wt_backup|          │ priority                                                    │ 20          │ 20.. inh=                 │
+127. │ pe      │ wt_backup|          │ max_threads                                                 │ 1           │ 1..2 inh=                 │
+128. │ pe      │ wt_backup|          │ max_memory_usage                                            │ 1000000000  │ 1..1000000000 inh=        │
+129. │ pe      │ wt_backup|          │ max_memory_usage_for_user                                   │ 1000000000  │ 1..1000000000 inh=        │
+130. │ pe      │ wt_backup|          │ max_concurrent_queries_for_user                             │ 4           │ 1..4 inh=                 │
+131. │ pe      │ wt_backup|          │ max_execution_time                                          │ 1800        │ 1..1800 inh=              │
+132. │ pe      │ wt_backup|          │ max_backup_bandwidth                                        │ 52428800    │ 1..104857600 inh=         │
+133. │ pe      │ wt_backup|          │ log_query_threads                                           │ 0           │ .. inh=                   │
+134. │ pe      │ wt_schema|          │ priority                                                    │ 1           │ 1.. inh=                  │
+135. │ pe      │ wt_schema|          │ max_threads                                                 │ 1           │ 1..2 inh=                 │
+136. │ pe      │ wt_schema|          │ max_memory_usage                                            │ 1000000000  │ 1..1000000000 inh=        │
+137. │ pe      │ wt_schema|          │ max_memory_usage_for_user                                   │ 1000000000  │ 1..1000000000 inh=        │
+138. │ pe      │ wt_schema|          │ max_concurrent_queries_for_user                             │ 4           │ 1..4 inh=                 │
+139. │ pe      │ wt_schema|          │ max_execution_time                                          │ 60          │ 1..60 inh=                │
+140. │ pe      │ wt_schema|          │ max_bytes_before_external_group_by                          │ 0           │ .. inh=                   │
+141. │ pe      │ wt_schema|          │ max_bytes_before_external_sort                              │ 0           │ .. inh=                   │
+142. │ pe      │ wt_schema|          │ log_query_threads                                           │ 0           │ .. inh=                   │
+143. │ pe      │ wt_api|             │ priority                                                    │ 1           │ 1.. inh=                  │
+144. │ pe      │ wt_api|             │ max_threads                                                 │ 2           │ 1..4 inh=                 │
+145. │ pe      │ wt_api|             │ max_memory_usage                                            │ 1500000000  │ 1..1500000000 inh=        │
+146. │ pe      │ wt_api|             │ max_memory_usage_for_user                                   │ 3000000000  │ 1..3000000000 inh=        │
+147. │ pe      │ wt_api|             │ max_concurrent_queries_for_user                             │ 56          │ 1..56 inh=                │
+148. │ pe      │ wt_api|             │ max_execution_time                                          │ 10          │ 1..10 inh=                │
+149. │ pe      │ wt_api|             │ max_bytes_before_external_group_by                          │ 750000000   │ ..750000000 inh=          │
+150. │ pe      │ wt_api|             │ max_bytes_before_external_sort                              │ 750000000   │ ..750000000 inh=          │
+151. │ pe      │ wt_api|             │ max_temporary_data_on_disk_size_for_query                   │ 8589934592  │ 1..8589934592 inh=        │
+152. │ pe      │ wt_api|             │ max_temporary_data_on_disk_size_for_user                    │ 17179869184 │ 1..17179869184 inh=       │
+153. │ pe      │ wt_api|             │ log_query_threads                                           │ 0           │ .. inh=                   │
+154. │ pe      │ wt_legacy_ro|       │ readonly                                                    │ 2           │ .. inh=                   │
+155. │ pe      │ wt_legacy_ro|       │ priority                                                    │ 20          │ 20.. inh=                 │
+156. │ pe      │ wt_legacy_ro|       │ max_threads                                                 │ 1           │ 1..1 inh=                 │
+157. │ pe      │ wt_legacy_ro|       │ max_memory_usage                                            │ 500000000   │ 1..500000000 inh=         │
+158. │ pe      │ wt_legacy_ro|       │ max_memory_usage_for_user                                   │ 500000000   │ 1..500000000 inh=         │
+159. │ pe      │ wt_legacy_ro|       │ max_concurrent_queries_for_user                             │ 3           │ 1..3 inh=                 │
+160. │ pe      │ wt_legacy_ro|       │ max_execution_time                                          │ 900         │ 1..900 inh=               │
+161. │ pe      │ wt_legacy_ro|       │ max_bytes_before_external_group_by                          │ 0           │ .. inh=                   │
+162. │ pe      │ wt_legacy_ro|       │ max_bytes_before_external_sort                              │ 0           │ .. inh=                   │
+163. │ pe      │ wt_legacy_ro|       │ log_query_threads                                           │ 0           │ .. inh=                   │
+     └─k───────┴─name────────────────┴─storage─────────────────────────────────────────────────────┴─a───────────┴─b─────────────────────────┘
+
+-- run 2026-10-20T07:51:30Z prod clickhouse-0 --readonly 1
+SELECT metric, value FROM system.asynchronous_metrics WHERE metric IN ('NumberOfCPUCores','NumberOfPhysicalCPUCores','CGroupMaxCPU','OSMemoryTotal','CGroupMemoryTotal','MarkCacheBytes','MarkCacheFiles','UncompressedCacheBytes','IndexMarkCacheBytes','LoadAverage1','LoadAverage15','OSUserTimeNormalized','OSSystemTimeNormalized','OSIOWaitTimeNormalized','OSStealTimeNormalized','MemoryResident','TotalPartsOfMergeTreeTables','Uptime','OSThreadsRunnable','OSProcessesRunning','FilesystemCacheBytes','PageCacheBytes','OSMemoryCached','OSMemoryAvailable') ORDER BY metric SETTINGS max_execution_time=120
+-- output:
+    ┌─metric──────────────────────┬────────────────value─┐
+ 1. │ CGroupMaxCPU                │                    4 │
+ 2. │ CGroupMemoryTotal           │          25769803776 │
+ 3. │ FilesystemCacheBytes        │          48284359136 │
+ 4. │ IndexMarkCacheBytes         │             15528680 │
+ 5. │ LoadAverage1                │                 5.52 │
+ 6. │ LoadAverage15               │                 2.96 │
+ 7. │ MarkCacheBytes              │            595468664 │
+ 8. │ MarkCacheFiles              │              1338677 │
+ 9. │ MemoryResident              │           3050827776 │
+10. │ OSIOWaitTimeNormalized      │ 0.012499200051196722 │
+11. │ OSMemoryAvailable           │          28616355840 │
+12. │ OSMemoryCached              │          24874930176 │
+13. │ OSMemoryTotal               │          33587027968 │
+14. │ OSProcessesRunning          │                    1 │
+15. │ OSStealTimeNormalized       │                    0 │
+16. │ OSSystemTimeNormalized      │ 0.039997440163829515 │
+17. │ OSThreadsRunnable           │                    1 │
+18. │ OSUserTimeNormalized        │   0.1349913605529246 │
+19. │ TotalPartsOfMergeTreeTables │                 8769 │
+20. │ UncompressedCacheBytes      │                    0 │
+21. │ Uptime                      │     298930.535248152 │
+    └─────────────────────────────┴──────────────────────┘
+
+-- run 2026-10-20T07:51:42Z prod clickhouse-0 --readonly 1
+SELECT k, round(avgIf(v, query_duration_ms<=19),2) fast_le_p50, round(avgIf(v, query_duration_ms>=86),2) slow_ge_p99, countIf(query_duration_ms>=86) n_slow
+FROM (SELECT query_duration_ms, ProfileEvents FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash=1257712733717235287)
+ARRAY JOIN mapKeys(ProfileEvents) AS k, mapValues(ProfileEvents) AS v
+GROUP BY k HAVING slow_ge_p99>0 ORDER BY k SETTINGS max_execution_time=120
+-- output:
+    ┌─k────────────────────────────────────────────────┬─fast_le_p50─┬─slow_ge_p99─┬─n_slow─┐
+ 1. │ AggregationOptimizedEqualRangesOfKeys            │         3.5 │        4.52 │    301 │
+ 2. │ ArenaAllocBytes                                  │  5867268.18 │ 12648332.32 │    779 │
+ 3. │ ArenaAllocChunks                                 │       42.61 │       84.89 │    779 │
+ 4. │ CompressedReadBufferBlocks                       │       27.31 │        58.3 │    803 │
+ 5. │ CompressedReadBufferBytes                        │   2221334.7 │  4740976.02 │    803 │
+ 6. │ ContextLock                                      │       49.99 │          50 │    803 │
+ 7. │ ContextLockWaitMicroseconds                      │       68.26 │     6633.92 │     12 │
+ 8. │ CreatedReadBufferOrdinary                        │       13.29 │       29.44 │    803 │
+ 9. │ DiskReadElapsedMicroseconds                      │      460.61 │    27047.85 │    803 │
+10. │ FileOpen                                         │        8.98 │        16.7 │    800 │
+11. │ FunctionExecute                                  │       48.87 │       80.88 │    803 │
+12. │ IOBufferAllocBytes                               │  6311655.42 │  9151037.99 │    803 │
+13. │ IOBufferAllocs                                   │       28.39 │       59.57 │    803 │
+14. │ InitialQuery                                     │           1 │           1 │    803 │
+15. │ LoadedMarksCount                                 │       53.26 │      315.44 │     45 │
+16. │ LoadedMarksMemoryBytes                           │      286.05 │     1424.89 │     45 │
+17. │ MarkCacheHits                                    │       13.09 │       28.96 │    803 │
+18. │ MarkCacheMisses                                  │        1.56 │        4.31 │     45 │
+19. │ MergingSortedMilliseconds                        │        3.11 │           3 │      8 │
+20. │ OSCPUVirtualTimeMicroseconds                     │    12074.33 │     22778.6 │    803 │
+21. │ OSCPUWaitMicroseconds                            │     5702.67 │   109396.99 │    803 │
+22. │ OSReadBytes                                      │   258333.77 │  1850076.09 │    221 │
+23. │ OSReadChars                                      │  1327853.83 │  3033594.39 │    803 │
+24. │ OSWriteChars                                     │      802.82 │      1622.3 │    803 │
+25. │ OpenedFileCacheHits                              │        5.38 │       13.28 │    774 │
+26. │ OpenedFileCacheMicroseconds                      │           8 │      212.19 │    798 │
+27. │ OpenedFileCacheMisses                            │        8.98 │        16.7 │    800 │
+28. │ PartsLockHoldMicroseconds                        │       37.66 │       98.69 │    803 │
+29. │ PartsLockWaitMicroseconds                        │      215.31 │     3979.23 │     31 │
+30. │ QueriesWithSubqueries                            │           2 │           2 │    803 │
+31. │ Query                                            │           1 │           1 │    803 │
+32. │ QueryProfilerRuns                                │        1.02 │        1.29 │    262 │
+33. │ RWLockAcquiredReadLocks                          │           1 │           1 │    803 │
+34. │ RWLockReadersWaitMilliseconds                    │           3 │          31 │      1 │
+35. │ ReadBufferFromFileDescriptorReadBytes            │  1334783.73 │  3021401.16 │    803 │
+36. │ ReadCompressedBytes                              │   887117.86 │  2117425.83 │    803 │
+37. │ RealTimeMicroseconds                             │    38932.74 │   428889.58 │    803 │
+38. │ RowsReadByMainReader                             │    12198.47 │    25621.44 │    779 │
+39. │ RowsReadByPrewhereReaders                        │     32729.1 │    62760.58 │    803 │
+40. │ SelectQueriesWithPrimaryKeyUsage                 │           1 │           1 │    803 │
+41. │ SelectQueriesWithSubqueries                      │           2 │           2 │    803 │
+42. │ SelectQuery                                      │           1 │           1 │    803 │
+43. │ SelectedBytes                                    │  4512749.18 │ 10227289.66 │    803 │
+44. │ SelectedMarks                                    │        4.76 │        7.15 │    803 │
+45. │ SelectedMarksTotal                               │       66.59 │      167.59 │    803 │
+46. │ SelectedParts                                    │        4.75 │        6.89 │    803 │
+47. │ SelectedPartsTotal                               │      131.42 │      132.09 │    803 │
+48. │ SelectedRanges                                   │        4.75 │        6.89 │    803 │
+49. │ SelectedRows                                     │     21963.7 │    37333.53 │    803 │
+50. │ SoftPageFaults                                   │       30.11 │      334.39 │    583 │
+51. │ SynchronousReadWaitMicroseconds                  │      506.73 │    36237.11 │    803 │
+52. │ SystemTimeMicroseconds                           │     2204.69 │     5414.47 │    802 │
+53. │ ThreadPoolReaderPageCacheHit                     │       20.39 │       39.87 │    803 │
+54. │ ThreadPoolReaderPageCacheHitBytes                │  1327877.41 │  2561204.73 │    803 │
+55. │ ThreadPoolReaderPageCacheHitElapsedMicroseconds  │      417.56 │     3133.83 │    803 │
+56. │ ThreadPoolReaderPageCacheMiss                    │        4.64 │       22.92 │    225 │
+57. │ ThreadPoolReaderPageCacheMissBytes               │   297443.84 │  1642389.92 │    225 │
+58. │ ThreadPoolReaderPageCacheMissElapsedMicroseconds │     1794.09 │    85346.49 │    225 │
+59. │ UserTimeMicroseconds                             │     9892.66 │       17406 │    803 │
+60. │ WaitMarksLoadMicroseconds                        │       74.32 │     3042.22 │    803 │
+    └─k────────────────────────────────────────────────┴─fast_le_p50─┴─slow_ge_p99─┴─n_slow─┘
+
+-- run 2026-10-20T07:52:06Z prod clickhouse-0 --readonly 1
+WITH ql AS (
+ SELECT toStartOfMinute(event_time) m,
+  quantileExactIf(0.99)(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_p99,
+  quantileExactIf(0.5)(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_p50,
+  countIf(normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_n,
+  avgIf(ProfileEvents['OSCPUWaitMicroseconds'], normalized_query_hash IN (1257712733717235287,12749628551328552072))/1000 s_cpuwait,
+  sumIf(query_duration_ms, match(log_comment,'shape=(ath_candle_floor|ath_seed)'))/60000 ath_conc,
+  sumIf(query_duration_ms, match(log_comment,'lane=interactive'))/60000 inter_conc,
+  sumIf(query_duration_ms, query_kind='Insert')/60000 ins_conc,
+  sumIf(query_duration_ms, match(log_comment,'shape=candle_repair'))/60000 rep_conc,
+  sum(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/60e6 q_cpu_cores,
+  sumIf(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'], match(log_comment,'shape=(ath_candle_floor|ath_seed)'))/60e6 ath_cpu_cores,
+  sumIf(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'], query_kind='Insert')/60e6 ins_cpu_cores
+ FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY m),
+ml AS (SELECT toStartOfMinute(event_time) m, avg(CurrentMetric_Query) q_run, avg(CurrentMetric_BackgroundMergesAndMutationsPoolTask) merges,
+  sum(ProfileEvent_OSCPUWaitMicroseconds)/60e6 cpuwait_cores, sum(ProfileEvent_UserTimeMicroseconds+ProfileEvent_SystemTimeMicroseconds)/60e6 all_cpu_cores,
+  sum(ProfileEvent_OSIOWaitMicroseconds)/60e6 iowait
+ FROM system.metric_log WHERE event_date='2026-10-19' GROUP BY m)
+SELECT count() mins,
+ round(corr(s_p99, ath_conc),3) c_ath, round(corr(s_p99, ath_cpu_cores),3) c_athcpu, round(corr(s_p99, ins_conc),3) c_ins, round(corr(s_p99, merges),3) c_merges,
+ round(corr(s_p99, all_cpu_cores),3) c_allcpu, round(corr(s_p99, s_n),3) c_selfload, round(corr(s_p99, q_run),3) c_qrun, round(corr(s_p99, cpuwait_cores),3) c_cpuwait, round(corr(s_p99, rep_conc),3) c_rep,
+ round(avg(all_cpu_cores),2) avg_cpu, round(quantile(0.99)(all_cpu_cores),2) p99_cpu, round(max(all_cpu_cores),2) max_cpu,
+ round(avg(q_cpu_cores),2) avg_query_cpu, round(avg(ath_cpu_cores),2) avg_ath_cpu, round(avg(ins_cpu_cores),2) avg_ins_cpu,
+ round(avg(merges),2) avg_merges, round(avg(ath_conc),2) avg_ath_conc, round(avg(inter_conc),2) avg_inter_conc, round(avg(cpuwait_cores),2) avg_cpuwait_cores, round(avg(iowait),3) avg_iowait
+FROM ql JOIN ml USING m WHERE s_n>=20 SETTINGS max_execution_time=120
+-- output:
+   ┌─mins─┬──c_ath─┬─c_athcpu─┬─c_ins─┬─c_merges─┬─c_allcpu─┬─c_selfload─┬─c_qrun─┬─c_cpuwait─┬──c_rep─┬─avg_cpu─┬─p99_cpu─┬─max_cpu─┬─avg_query_cpu─┬─avg_ath_cpu─┬─avg_ins_cpu─┬─avg_merges─┬─avg_ath_conc─┬─avg_inter_conc─┬─avg_cpuwait_cores─┬─avg_iowait─┐
+1. │  578 │ -0.008 │   -0.099 │ 0.135 │    0.083 │    0.145 │      0.142 │  0.178 │     0.226 │ -0.088 │    1.14 │    2.45 │    3.37 │          0.96 │         0.2 │        0.24 │        0.2 │         0.37 │           0.31 │              0.38 │          0 │
+   └──────┴────────┴──────────┴───────┴──────────┴──────────┴────────────┴────────┴───────────┴────────┴─────────┴─────────┴─────────┴───────────────┴─────────────┴─────────────┴────────────┴──────────────┴────────────────┴───────────────────┴────────────┘
+
+-- run 2026-10-20T07:52:24Z prod clickhouse-0 --readonly 1
+WITH ml AS (SELECT event_time t, CurrentMetric_Query q, CurrentMetric_GlobalThreadActive gta, CurrentMetric_QueryThread qt, CurrentMetric_BackgroundMergesAndMutationsPoolTask mg,
+   ProfileEvent_OSCPUWaitMicroseconds/1e6 cpuwait_s, (ProfileEvent_UserTimeMicroseconds+ProfileEvent_SystemTimeMicroseconds)/1e6 cpu_s, ProfileEvent_SelectQuery sel, ProfileEvent_InsertQuery ins,
+   ProfileEvent_ThreadPoolReaderPageCacheMissBytes/1e6 pcmissMB, ProfileEvent_OSReadBytes/1e6 osreadMB, ProfileEvent_MergedRows mrows
+   FROM system.metric_log WHERE event_date='2026-10-19'),
+s AS (SELECT event_time t, query_duration_ms d, multiIf(query_duration_ms>=150,'3_ge150ms', query_duration_ms>=60,'2_60_150ms','1_lt60ms') b FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072))
+SELECT b, count() n, round(avg(q),1) running_q, round(avg(qt),1) query_threads, round(avg(gta),1) global_threads, round(avg(mg),2) merges, round(avg(cpu_s),2) cpu_cores_that_sec, round(avg(cpuwait_s),2) cpuwait_cores, round(avg(sel),1) selects_per_s, round(avg(ins),2) inserts_per_s, round(avg(pcmissMB),2) pagecache_missMB, round(avg(osreadMB),2) osreadMB, round(avg(mrows)) merged_rows
+FROM s JOIN ml USING t GROUP BY b ORDER BY b SETTINGS max_execution_time=120
+-- output:
+   ┌─b──────────┬──────n─┬─running_q─┬─query_threads─┬─global_threads─┬─merges─┬─cpu_cores_that_sec─┬─cpuwait_cores─┬─selects_per_s─┬─inserts_per_s─┬─pagecache_missMB─┬─osreadMB─┬─merged_rows─┐
+1. │ 1_lt60ms   │ 209304 │       2.4 │             0 │          882.9 │   0.25 │                1.5 │          1.06 │          53.9 │          6.78 │            37.06 │    42.45 │      286745 │
+2. │ 2_60_150ms │   9505 │       5.4 │             0 │            890 │   0.35 │               2.05 │          3.48 │          84.3 │          8.13 │            41.62 │    45.45 │      395109 │
+3. │ 3_ge150ms  │    337 │        10 │             0 │            900 │   0.37 │               2.34 │          8.27 │         109.6 │          7.87 │            54.85 │    58.02 │      287372 │
+   └────────────┴────────┴───────────┴───────────────┴────────────────┴────────┴────────────────────┴───────────────┴───────────────┴───────────────┴──────────────────┴──────────┴─────────────┘
+
+-- run 2026-10-20T07:52:38Z prod clickhouse-0 --readonly 1
+WITH per AS (SELECT event_time t, extract(log_comment,'shape=([a-z0-9_]+)') shape, count() n, sum(query_duration_ms) busy_ms, sum(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1000 cpu_ms,
+   maxIf(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) smax
+  FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY t, shape),
+sec AS (SELECT t, max(smax)>=150 slow FROM per GROUP BY t HAVING max(smax)>0)
+SELECT shape, round(sumIf(n, slow)/countIf(slow),2) n_slow_sec, round(sumIf(n, NOT slow)/countIf(NOT slow),2) n_other_sec,
+ round(sumIf(busy_ms, slow)/countIf(slow)) busy_ms_slow, round(sumIf(busy_ms, NOT slow)/countIf(NOT slow)) busy_ms_other,
+ round(sumIf(cpu_ms, slow)/countIf(slow)) cpu_ms_slow, round(sumIf(cpu_ms, NOT slow)/countIf(NOT slow)) cpu_ms_other
+FROM per JOIN sec USING t GROUP BY shape ORDER BY busy_ms_slow DESC LIMIT 15 SETTINGS max_execution_time=120
+-- output:
+    ┌─shape──────────────────┬─n_slow_sec─┬─n_other_sec─┬─busy_ms_slow─┬─busy_ms_other─┬─cpu_ms_slow─┬─cpu_ms_other─┐
+ 1. │ counters_reconcile     │          3 │        2.31 │         7616 │          1385 │         568 │          940 │
+ 2. │ chart_1s               │      50.45 │          10 │         2872 │           219 │         674 │          129 │
+ 3. │ search_mint_in         │      31.78 │       29.88 │         1978 │          1325 │         381 │          439 │
+ 4. │ ai_token_summary       │         12 │        4.48 │         1708 │           580 │        1174 │          619 │
+ 5. │ chart_1m               │      11.97 │        3.79 │         1238 │           186 │         288 │          146 │
+ 6. │ tape_page              │       1.67 │        1.48 │         1046 │           185 │         481 │          203 │
+ 7. │ terminal_holder_fanout │          1 │        1.03 │          975 │           449 │         851 │          866 │
+ 8. │ trades_insert          │          1 │        1.01 │          954 │           644 │         966 │          910 │
+ 9. │ ath_seed               │       1.61 │        2.88 │          848 │          1181 │         256 │          521 │
+10. │ dev_tokens             │        1.5 │        1.26 │          830 │           305 │         571 │          436 │
+11. │ terminal_holder_flows  │          1 │        1.12 │          818 │           496 │         779 │          899 │
+12. │ cohort_birth           │       1.08 │        1.27 │          614 │           299 │         138 │          161 │
+13. │ ath_candle_floor       │       1.05 │        1.29 │          566 │           505 │         191 │          345 │
+14. │ stonkfun_backfill      │          1 │        2.48 │          502 │           985 │         368 │          892 │
+15. │ chart_trades_exist     │      10.06 │        2.77 │          502 │            41 │         101 │           32 │
+    └────────────────────────┴────────────┴─────────────┴──────────────┴───────────────┴─────────────┴──────────────┘
+
+-- run 2026-10-20T07:52:54Z prod clickhouse-0 --readonly 1
+WITH per AS (SELECT event_time t, count() n, countIf(normalized_query_hash IN (1257712733717235287,12749628551328552072)) sn, countIf(match(log_comment,'shape=chart_')) charts, sum(query_duration_ms) busy_ms, sum(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1000 cpu_ms,
+   sumIf(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'], match(log_comment,'lane=interactive'))/1000 inter_cpu_ms,
+   sumIf(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'], match(log_comment,'lane=background'))/1000 bg_cpu_ms,
+   sumIf(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'], log_comment='')/1000 nolane_cpu_ms,
+   maxIf(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) smax, uniqExactIf(extract(query,'''([1-9A-HJ-NP-Za-km-z]{32,44})'''), normalized_query_hash IN (1257712733717235287,12749628551328552072)) mints
+  FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY t HAVING sn>0)
+SELECT smax>=150 slow, count() secs, round(avg(n),1) q_per_s, round(avg(sn),1) s_reads, round(avg(charts),1) charts, round(avg(mints),1) s_mints, round(avg(busy_ms)) busy_ms, round(avg(cpu_ms)) cpu_ms, round(avg(inter_cpu_ms)) inter_cpu, round(avg(bg_cpu_ms)) bg_cpu, round(avg(nolane_cpu_ms)) nolane_cpu
+FROM per GROUP BY slow SETTINGS max_execution_time=120
+-- output:
+   ┌─slow─┬──secs─┬─q_per_s─┬─s_reads─┬─charts─┬─s_mints─┬─busy_ms─┬─cpu_ms─┬─inter_cpu─┬─bg_cpu─┬─nolane_cpu─┐
+1. │    0 │ 21581 │    35.3 │     9.9 │   11.6 │     8.1 │    1635 │   1039 │       345 │    452 │         11 │
+2. │    1 │    97 │   107.8 │    50.4 │   67.5 │    34.5 │    7256 │   1929 │      1346 │    274 │          0 │
+   └──────┴───────┴─────────┴─────────┴────────┴─────────┴─────────┴────────┴───────────┴────────┴────────────┘
+
+-- run 2026-10-20T07:53:10Z prod clickhouse-0 --readonly 1
+WITH ql AS (
+ SELECT toStartOfMinute(event_time) m,
+  countIf(normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_n,
+  quantileExactIf(0.99)(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_p99,
+  maxIf(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_max,
+  countIf(match(log_comment,'shape=chart_1m')) m_n, quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_1m')) m_p99,
+  countIf(match(log_comment,'lane=interactive')) inter_n,
+  round(sumIf(query_duration_ms, match(log_comment,'shape=(ath_candle_floor|ath_seed)'))/60000,2) ath_conc,
+  countIf(query_kind='Insert' AND has(tables,'pulse.trades')) trade_ins,
+  topKIf(2)(extract(log_comment,'shape=([a-z0-9_]+)'), NOT match(log_comment,'shape=chart_')) top_other
+ FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' GROUP BY m),
+ml AS (SELECT toStartOfMinute(event_time) m, round(avg(CurrentMetric_BackgroundMergesAndMutationsPoolTask),2) merges, round(sum(ProfileEvent_OSCPUWaitMicroseconds)/60e6,2) cpuwait_cores, round(sum(ProfileEvent_UserTimeMicroseconds+ProfileEvent_SystemTimeMicroseconds)/60e6,2) cpu_cores, round(max(CurrentMetric_Query)) maxq
+ FROM system.metric_log WHERE event_date IN ('2026-10-19','2026-10-20') GROUP BY m)
+SELECT * FROM ql JOIN ml USING m WHERE s_n>=50 ORDER BY s_p99 DESC LIMIT 15 SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────m─┬─s_n─┬─s_p99─┬─s_max─┬─m_n─┬─m_p99─┬─inter_n─┬─ath_conc─┬─trade_ins─┬─top_other────────────────────────────────┬─merges─┬─cpuwait_cores─┬─cpu_cores─┬─maxq─┐
+ 1. │ 2026-10-19 13:35:00 │ 179 │   401 │   415 │  22 │    76 │     229 │     0.73 │        17 │ ['','mint_daily_counters']               │   0.85 │          0.79 │      2.03 │   16 │
+ 2. │ 2026-10-19 17:17:00 │ 273 │   364 │   498 │  30 │   978 │     345 │     0.15 │        13 │ ['','holder_book_meta_lookup']           │   0.02 │          0.19 │      0.75 │    4 │
+ 3. │ 2026-10-19 12:54:00 │  54 │   308 │   308 │  10 │   112 │     125 │     0.63 │        15 │ ['creator_repair','']                    │    0.1 │          0.24 │      1.07 │   17 │
+ 4. │ 2026-10-20 01:24:00 │ 157 │   281 │   294 │  69 │   356 │    1057 │     0.22 │        13 │ ['search_mint_in','mint_daily_counters'] │   0.57 │             1 │      1.23 │    7 │
+ 5. │ 2026-10-19 17:15:00 │  73 │   263 │   263 │  38 │   588 │     184 │     0.38 │        13 │ ['creates_lookup','graduations_lookup']  │      0 │          0.36 │         1 │   10 │
+ 6. │ 2026-10-20 06:16:00 │ 259 │   262 │   315 │   0 │     0 │     964 │     0.13 │        14 │ ['search_mint_in','']                    │    0.1 │          0.89 │      2.05 │    6 │
+ 7. │ 2026-10-19 10:25:00 │ 596 │   251 │   332 │  93 │   645 │     848 │     0.23 │        15 │ ['consistency_jobs','creates_lookup']    │   0.32 │          0.99 │      1.46 │   50 │
+ 8. │ 2026-10-19 03:03:00 │  94 │   248 │   248 │  26 │   311 │     207 │     0.16 │        13 │ ['graduations_lookup','creates_lookup']  │   0.03 │          0.33 │      1.12 │    9 │
+ 9. │ 2026-10-19 15:18:00 │  86 │   239 │   239 │  39 │   507 │     146 │     0.16 │        13 │ ['','persist_insert']                    │    0.4 │           0.1 │      0.62 │    9 │
+10. │ 2026-10-19 17:28:00 │  53 │   212 │   212 │  20 │   170 │     190 │     0.25 │        13 │ ['','persist_insert']                    │   0.08 │          0.28 │      0.91 │    6 │
+11. │ 2026-10-19 09:57:00 │  93 │   194 │   194 │  10 │    83 │     157 │     0.52 │        13 │ ['persist_insert','mint_daily_counters'] │   0.13 │          0.18 │      0.97 │   16 │
+12. │ 2026-10-19 23:11:00 │ 174 │   189 │   209 │  64 │   418 │     340 │     0.16 │        13 │ ['','persist_insert']                    │      0 │          0.46 │      1.09 │   26 │
+13. │ 2026-10-19 13:34:00 │ 278 │   186 │   403 │  27 │   239 │     424 │     0.16 │        16 │ ['','creates_lookup']                    │   0.55 │          1.23 │      2.56 │    9 │
+14. │ 2026-10-20 06:14:00 │ 295 │   183 │   195 │   1 │     2 │     377 │     0.42 │        14 │ ['graduations_lookup','creates_lookup']  │   0.42 │          0.66 │      1.76 │   23 │
+15. │ 2026-10-20 06:07:00 │ 676 │   180 │   276 │ 797 │   805 │    1898 │     0.26 │        12 │ ['schema_boot','']                       │   0.38 │          9.06 │      2.98 │   31 │
+    └─────────────────────┴─────┴───────┴───────┴─────┴───────┴─────────┴──────────┴───────────┴──────────────────────────────────────────┴────────┴───────────────┴───────────┴──────┘
+
+-- run 2026-10-20T07:53:20Z prod clickhouse-0 --readonly 1
+SELECT query_start_time_microseconds st, query_duration_ms d, normalized_query_hash%1000 h, ProfileEvents['OSCPUWaitMicroseconds']/1000 cpuw, ProfileEvents['UserTimeMicroseconds']/1000 usr, ProfileEvents['ThreadPoolReaderPageCacheMissElapsedMicroseconds']/1000 pcmiss, ProfileEvents['WaitMarksLoadMicroseconds']/1000 wmarks, ProfileEvents['PartsLockWaitMicroseconds']/1000 plw, ProfileEvents['ContextLockWaitMicroseconds']/1000 clw, ProfileEvents['RWLockReadersWaitMilliseconds'] rwl, ProfileEvents['SynchronousReadWaitMicroseconds']/1000 srw, ProfileEvents['RealTimeMicroseconds']/1000 real
+FROM system.query_log WHERE event_date='2026-10-19' AND event_time BETWEEN '2026-10-19 13:34:50' AND '2026-10-19 13:35:59' AND type='QueryFinish' AND query_duration_ms>=150 ORDER BY st LIMIT 40 SETTINGS max_execution_time=120
+-- output:
+    ┌─────────────────────────st─┬─────d─┬───h─┬──────cpuw─┬───────usr─┬────pcmiss─┬──wmarks─┬───plw─┬───clw─┬─rwl─┬───────srw─┬───────real─┐
+ 1. │ 2026-10-19 13:34:49.181694 │ 32260 │ 751 │ 19967.437 │ 47114.165 │ 13103.538 │  10.152 │ 0.025 │ 0.107 │   0 │ 21198.624 │ 174807.253 │
+ 2. │ 2026-10-19 13:34:49.411311 │   927 │ 535 │   279.567 │   941.102 │         0 │       0 │ 1.507 │     0 │   0 │         0 │   1363.967 │
+ 3. │ 2026-10-19 13:34:50.062236 │   423 │  48 │     9.418 │    13.667 │         0 │   0.022 │     0 │     0 │   0 │     0.119 │    843.961 │
+ 4. │ 2026-10-19 13:34:50.171922 │  1198 │ 846 │    76.071 │    57.765 │   338.317 │   1.127 │     0 │     0 │   0 │   360.854 │   2729.986 │
+ 5. │ 2026-10-19 13:34:50.309706 │   173 │ 870 │     9.377 │     3.189 │   161.428 │   0.049 │     0 │     0 │   0 │   162.499 │    506.451 │
+ 6. │ 2026-10-19 13:34:50.807724 │   526 │ 956 │   617.551 │   524.035 │         0 │   7.573 │     0 │  0.05 │   0 │     1.386 │   2017.164 │
+ 7. │ 2026-10-19 13:34:50.812726 │   184 │  69 │   322.738 │   145.841 │   120.091 │   0.197 │     0 │     0 │   0 │   261.724 │   1206.534 │
+ 8. │ 2026-10-19 13:34:50.997920 │   343 │ 657 │     1.781 │     3.015 │     0.271 │   0.075 │     0 │     0 │   0 │     0.843 │    683.897 │
+ 9. │ 2026-10-19 13:34:51.090858 │   251 │ 553 │     3.069 │     3.792 │         0 │       0 │     0 │     0 │   0 │         0 │    251.071 │
+10. │ 2026-10-19 13:34:54.376961 │   748 │ 535 │   160.255 │   889.778 │         0 │       0 │     0 │     0 │   0 │         0 │    1198.46 │
+11. │ 2026-10-19 13:34:54.429725 │   359 │ 875 │   139.996 │   173.043 │     5.371 │     2.4 │     0 │     0 │   3 │    19.575 │    669.718 │
+12. │ 2026-10-19 13:34:55.594660 │   708 │ 862 │     6.803 │     4.511 │         0 │       0 │     0 │     0 │   0 │         0 │   1413.302 │
+13. │ 2026-10-19 13:34:56.833488 │   183 │ 591 │         0 │     4.457 │         0 │       0 │     0 │     0 │   0 │         0 │    186.773 │
+14. │ 2026-10-19 13:34:57.300344 │   168 │ 976 │    28.344 │   116.929 │    10.886 │   2.126 │     0 │     0 │   0 │    19.174 │    272.885 │
+15. │ 2026-10-19 13:34:57.476427 │   180 │ 731 │     5.756 │   129.665 │    25.739 │   0.926 │     0 │     0 │   0 │    45.528 │    340.372 │
+16. │ 2026-10-19 13:34:58.075136 │   151 │ 553 │         0 │      1.91 │         0 │       0 │     0 │     0 │   0 │         0 │    151.933 │
+17. │ 2026-10-19 13:34:58.139627 │   235 │ 982 │     2.403 │    12.052 │   207.757 │    0.52 │     0 │     0 │   0 │   209.045 │     674.05 │
+18. │ 2026-10-19 13:34:58.376569 │   207 │ 259 │    17.495 │    15.759 │   172.931 │   0.151 │     0 │     0 │   0 │   190.156 │    586.719 │
+19. │ 2026-10-19 13:34:58.599109 │   200 │ 976 │    54.329 │   116.175 │    21.937 │     0.9 │     0 │     0 │   0 │    28.697 │    331.727 │
+20. │ 2026-10-19 13:34:58.809247 │   591 │ 731 │   110.934 │   130.235 │   347.664 │   1.328 │     0 │     0 │   0 │   398.318 │   1483.527 │
+21. │ 2026-10-19 13:34:59.284802 │   900 │ 535 │   100.316 │   940.594 │         0 │       0 │ 0.054 │     0 │   0 │         0 │   1521.307 │
+22. │ 2026-10-19 13:34:59.834975 │   858 │ 526 │   196.464 │   260.636 │    322.53 │    4.62 │     0 │     0 │   0 │   383.992 │   2005.042 │
+23. │ 2026-10-19 13:35:01.314820 │   631 │ 862 │     1.615 │     4.212 │         0 │       0 │     0 │     0 │   0 │         0 │   1259.049 │
+24. │ 2026-10-19 13:35:02.392926 │   406 │ 553 │     0.094 │     3.601 │         0 │       0 │     0 │     0 │   0 │         0 │    410.334 │
+25. │ 2026-10-19 13:35:03.612464 │  2024 │ 500 │   390.186 │     175.7 │  1315.949 │    9.28 │     0 │     0 │   0 │   1551.65 │   5358.647 │
+26. │ 2026-10-19 13:35:04.421419 │  1804 │ 535 │   268.489 │   911.462 │         0 │       0 │ 0.116 │     0 │   0 │         0 │   3155.591 │
+27. │ 2026-10-19 13:35:05.078039 │  1282 │ 976 │   232.536 │    107.31 │   554.233 │   1.331 │     0 │     0 │   0 │   624.255 │   3030.762 │
+28. │ 2026-10-19 13:35:05.263325 │  1006 │ 276 │   114.163 │    35.203 │   480.015 │   0.133 │     0 │     0 │   0 │   576.598 │   2490.635 │
+29. │ 2026-10-19 13:35:05.315521 │  1472 │ 846 │   385.269 │   156.584 │   544.242 │   1.495 │     0 │     0 │   0 │   831.229 │    3490.52 │
+30. │ 2026-10-19 13:35:05.383214 │   154 │ 828 │      4.02 │     0.271 │    146.69 │   0.027 │     0 │     0 │   0 │   149.462 │     455.14 │
+31. │ 2026-10-19 13:35:05.709828 │   500 │ 443 │    30.989 │    15.771 │     42.19 │ 410.418 │     0 │     0 │   0 │   472.973 │   1039.645 │
+32. │ 2026-10-19 13:35:05.792242 │   415 │  72 │    23.277 │    14.395 │         0 │ 397.444 │     0 │     0 │   0 │   397.558 │   2441.231 │
+33. │ 2026-10-19 13:35:05.797479 │   401 │  72 │     2.714 │    11.836 │         0 │ 392.413 │     0 │     0 │   0 │     0.199 │   2368.933 │
+34. │ 2026-10-19 13:35:05.837900 │   357 │ 487 │     0.199 │     1.618 │         0 │       0 │     0 │     0 │   0 │         0 │    402.904 │
+35. │ 2026-10-19 13:35:05.886497 │   309 │ 462 │       0.2 │     2.297 │         0 │       0 │     0 │     0 │   0 │         0 │    309.633 │
+36. │ 2026-10-19 13:35:06.285980 │  1219 │ 535 │   602.557 │   955.814 │         0 │       0 │     0 │     0 │   0 │         0 │   1878.914 │
+37. │ 2026-10-19 13:35:06.373213 │   275 │ 731 │    97.507 │   138.256 │    28.604 │   1.402 │     0 │     0 │   0 │    83.483 │    504.827 │
+38. │ 2026-10-19 13:35:06.396468 │   337 │   2 │   129.891 │   119.503 │    26.954 │   0.095 │     0 │     0 │   0 │    82.839 │    698.067 │
+39. │ 2026-10-19 13:35:06.844785 │   399 │ 846 │   194.843 │   111.282 │    58.783 │   1.131 │     0 │     0 │   0 │   168.287 │    854.058 │
+40. │ 2026-10-19 13:35:06.896664 │   469 │ 976 │   284.808 │   117.817 │    21.463 │   6.612 │     0 │     0 │   0 │    84.289 │    700.031 │
+    └────────────────────────────┴───────┴─────┴───────────┴───────────┴───────────┴─────────┴───────┴───────┴─────┴───────────┴────────────┘
+
+-- run 2026-10-20T07:53:29Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash, user, log_comment, query_duration_ms, read_rows, formatReadableSize(read_bytes) rb, memory_usage, length(thread_ids) thr, Settings['max_threads'] mt, Settings['priority'] pr, tables, substring(query,1,300) q
+FROM system.query_log WHERE event_date='2026-10-19' AND event_time BETWEEN '2026-10-19 13:35:20' AND '2026-10-19 13:35:23' AND type='QueryFinish' AND query_duration_ms>30000 FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+normalized_query_hash: 7158261725408424751
+user:                  trenchers
+log_comment:           
+query_duration_ms:     32260
+read_rows:             19635627
+rb:                    4.71 GiB
+memory_usage:          1850413602
+thr:                   66
+mt:                    4
+pr:                    
+tables:                ['pulse.trades','pulse.trades_marks']
+q:                     INSERT INTO pulse.trades_marks SELECT block_time, slot, signature, event_index, mint, trader, creator, side, sol_amount_lamports, ohlc_side_pool, execution_provider, execution_route_program, execution_liquidity_dex, execution_attribution_status, execution_evidence_version, execution_evidence_kind, e
+
+-- run 2026-10-20T07:53:39Z prod clickhouse-0 --readonly 1
+SELECT event_date d, ifNull(nullIf(extract(log_comment,'shape=([a-z0-9_]+)'),''),'(none)') shape, query_kind, Settings['priority'] pr, Settings['max_threads'] mt, count() n, round(sum(query_duration_ms)/1000) busy_s, round(sum(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1e6) cpu_s, formatReadableSize(sum(read_bytes)) rb, round(sum(ProfileEvents['OSCPUWaitMicroseconds'])/1e6) cpuwait_s
+FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish'
+GROUP BY d, shape, query_kind, pr, mt ORDER BY d, cpu_s DESC LIMIT 36 SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─shape───────────────────┬─query_kind─┬─pr─┬─mt─┬──────n─┬─busy_s─┬─cpu_s─┬─rb─────────┬─cpuwait_s─┐
+ 1. │ 2026-10-19 │ trades_insert           │ Insert     │    │    │  19305 │  11452 │ 16835 │ 44.07 GiB  │       543 │
+ 2. │ 2026-10-19 │ ath_seed                │ Select     │ 10 │ 1  │  58287 │  22517 │ 10886 │ 7.32 TiB   │       977 │
+ 3. │ 2026-10-19 │ ath_candle_floor        │ Select     │ 10 │ 1  │  29747 │   9896 │  8078 │ 9.69 TiB   │       503 │
+ 4. │ 2026-10-19 │ cohort_backfill         │ Select     │ 10 │ 1  │  79469 │   9267 │  5758 │ 3.11 TiB   │      1628 │
+ 5. │ 2026-10-19 │ cohort_birth            │ Select     │ 10 │ 1  │  25917 │   4582 │  3277 │ 1.51 TiB   │       553 │
+ 6. │ 2026-10-19 │ token_card_lookup       │ Select     │ 10 │ 1  │ 156664 │   5264 │  3036 │ 325.91 GiB │       499 │
+ 7. │ 2026-10-19 │ chart_1s                │ Select     │ 1  │ 4  │ 220032 │   4963 │  2843 │ 756.37 GiB │      3205 │
+ 8. │ 2026-10-19 │ terminal_holder_flows   │ Select     │ 1  │    │   3435 │   1448 │  2739 │ 1.58 TiB   │       983 │
+ 9. │ 2026-10-19 │ counters_reconcile      │ Select     │ 10 │ 1  │   3192 │   2381 │  2059 │ 330.61 GiB │       175 │
+10. │ 2026-10-19 │ candle_repair           │ Select     │ 10 │ 1  │   4601 │   1536 │  1313 │ 574.91 GiB │        82 │
+11. │ 2026-10-19 │ counters_rebuild        │ Select     │ 10 │ 1  │    357 │   2339 │  1225 │ 797.05 GiB │       147 │
+12. │ 2026-10-19 │ candle_repair           │ Insert     │ 10 │ 1  │     48 │   1084 │   998 │ 447.77 GiB │        38 │
+13. │ 2026-10-19 │ holder_book_meta_lookup │ Select     │ 10 │ 1  │ 128746 │   2120 │   901 │ 362.77 GiB │       133 │
+14. │ 2026-10-19 │ terminal_holder_fanout  │ Select     │ 1  │    │   1053 │    438 │   881 │ 494.50 GiB │       261 │
+15. │ 2026-10-19 │ pro_trader              │ Select     │ 10 │ 1  │     20 │   1308 │   864 │ 261.76 GiB │       240 │
+16. │ 2026-10-19 │ chart_1m                │ Select     │ 1  │ 4  │  20315 │   1090 │   859 │ 417.42 GiB │      1150 │
+17. │ 2026-10-19 │ creates_lookup          │ Select     │ 10 │ 1  │ 137339 │   1852 │   814 │ 339.61 GiB │       156 │
+18. │ 2026-10-19 │ mint_daily_counters     │ Select     │ 10 │ 1  │ 169697 │   1876 │   809 │ 74.81 GiB  │       100 │
+19. │ 2026-10-19 │ holder_state_owners     │ Select     │ 10 │ 1  │   5701 │   1234 │   784 │ 606.06 GiB │       188 │
+20. │ 2026-10-19 │ (none)                  │ Select     │    │    │    463 │    359 │   693 │ 271.93 GiB │       377 │
+21. │ 2026-10-19 │ trader_funders          │ Select     │ 1  │    │   3679 │    363 │   661 │ 602.86 GiB │       504 │
+22. │ 2026-10-19 │ search_mint_in          │ Select     │ 1  │    │  28436 │   1562 │   603 │ 300.30 GiB │      1208 │
+23. │ 2026-10-19 │ persist_insert          │ Insert     │    │    │ 203553 │    546 │   491 │ 12.22 GiB  │       135 │
+24. │ 2026-10-19 │ top_traders             │ Select     │ 1  │ 4  │   1676 │    290 │   479 │ 488.55 GiB │       302 │
+25. │ 2026-10-19 │ candle_backfill         │ Insert     │ 10 │ 1  │      6 │    311 │   446 │ 81.01 GiB  │        17 │
+26. │ 2026-10-19 │ card_base               │ Select     │ 10 │ 1  │  44986 │   1183 │   425 │ 24.35 GiB  │       134 │
+27. │ 2026-10-19 │ creator_repair          │ Select     │ 10 │ 1  │  20679 │    600 │   421 │ 84.77 GiB  │        32 │
+28. │ 2026-10-19 │ graduations_lookup      │ Select     │ 10 │ 1  │ 124991 │    638 │   418 │ 159.56 GiB │        83 │
+29. │ 2026-10-19 │ search_mint_in          │ Select     │ 1  │ 4  │  42439 │   1571 │   406 │ 107.05 GiB │      1290 │
+30. │ 2026-10-19 │ (none)                  │ Insert     │ 20 │ 1  │   8078 │    828 │   387 │ 50.77 GiB  │        29 │
+31. │ 2026-10-19 │ coverage_lookup         │ Select     │ 10 │ 1  │  57069 │    644 │   375 │ 200.80 GiB │        65 │
+32. │ 2026-10-19 │ (none)                  │ Insert     │    │ 4  │      7 │    200 │   345 │ 30.07 GiB  │       115 │
+33. │ 2026-10-19 │ api_kol_day_chunk       │ Select     │    │ 1  │    151 │    467 │   311 │ 287.28 GiB │        57 │
+34. │ 2026-10-19 │ terminal_marks          │ Select     │ 1  │ 4  │   9583 │    255 │   293 │ 191.80 GiB │       181 │
+35. │ 2026-10-19 │ holder_meta             │ Select     │ 10 │ 1  │  63553 │    824 │   288 │ 122.52 GiB │        45 │
+36. │ 2026-10-19 │ (none)                  │ Insert     │ 1  │ 2  │ 166627 │    498 │   277 │ 3.82 GiB   │        68 │
+    └────────────┴─────────────────────────┴────────────┴────┴────┴────────┴────────┴───────┴────────────┴───────────┘
+
+-- run 2026-10-20T07:53:52Z prod clickhouse-0 --readonly 1
+SELECT event_date d, view_name, count() n, quantilesExact(0.5,0.9,0.99)(view_duration_ms) q, max(view_duration_ms) mx, round(avg(written_rows)) wrows, round(avg(read_rows)) rrows, round(sum(view_duration_ms)/1000) total_s, countIf(status!='QueryViewsLogElementStatus.QueryViewsFinish' AND status!=2) nonfinish, groupUniqArray(toString(status)) st
+FROM system.query_views_log WHERE event_date IN ('2026-10-19','2026-10-20') AND initial_query_id LIKE 'st-indexer:trades:%'
+GROUP BY d, view_name ORDER BY d, total_s DESC SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 691. DB::Exception: Received from localhost:9000. DB::Exception: Unknown element 'QueryViewsLogElementStatus.QueryViewsFinish' for enum: while converting 'QueryViewsLogElementStatus.QueryViewsFinish' to Enum8('QueryStart' = 1, 'QueryFinish' = 2, 'ExceptionBeforeStart' = 3, 'ExceptionWhileProcessing' = 4). (UNKNOWN_ELEMENT_OF_ENUM)
+(query: SELECT event_date d, view_name, count() n, quantilesExact(0.5,0.9,0.99)(view_duration_ms) q, max(view_duration_ms) mx, round(avg(written_rows)) wrows, round(avg(read_rows)) rrows, round(sum(view_duration_ms)/1000) total_s, countIf(status!='QueryViewsLogElementStatus.QueryViewsFinish' AND status!=2) nonfinish, groupUniqArray(toString(status)) st
+FROM system.query_views_log WHERE event_date IN ('2026-10-19','2026-10-20') AND initial_query_id LIKE 'st-indexer:trades:%'
+GROUP BY d, view_name ORDER BY d, total_s DESC SETTINGS max_execution_time=120)
+command terminated with exit code 179
+-- run 2026-10-20T07:54:02Z prod clickhouse-0 --readonly 1
+SELECT event_date d, view_name, count() n, quantilesExact(0.5,0.9,0.99)(view_duration_ms) q, max(view_duration_ms) mx, round(avg(written_rows)) wrows, round(avg(read_rows)) rrows, round(sum(view_duration_ms)/1000) total_s, countIf(status!='QueryFinish') nonfinish
+FROM system.query_views_log WHERE event_date IN ('2026-10-19','2026-10-20') AND initial_query_id LIKE 'st-indexer:trades:%'
+GROUP BY d, view_name ORDER BY d, total_s DESC SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─view_name───────────────────┬─────n─┬─q─────────────┬───mx─┬─wrows─┬─rrows─┬─total_s─┬─nonfinish─┐
+ 1. │ 2026-10-19 │ pulse.candles_q_1s_mv       │ 19305 │ [136,154,234] │ 1142 │    56 │  1081 │    2742 │         0 │
+ 2. │ 2026-10-19 │ pulse.candles_usd_1s_mv     │ 19305 │ [58,66,111]   │  694 │   380 │  1081 │    1183 │         0 │
+ 3. │ 2026-10-19 │ pulse.candles_1s_mv         │ 19305 │ [54,61,101]   │  487 │   380 │  1081 │    1091 │         0 │
+ 4. │ 2026-10-19 │ pulse.pool_candles_1s_mv    │ 10950 │ [30,34,64]    │  382 │     0 │  1242 │     349 │         0 │
+ 5. │ 2026-10-19 │ pulse.mint_daily_mv         │ 19305 │ [5,6,16]      │  128 │   188 │  1081 │     103 │         0 │
+ 6. │ 2026-10-19 │ pulse.trader_pnl_daily_mv   │ 19305 │ [3,5,17]      │  435 │   862 │  1081 │      80 │         0 │
+ 7. │ 2026-10-19 │ pulse.candles_1m_mv         │ 19305 │ [3,5,17]      │  499 │   189 │   380 │      74 │         0 │
+ 8. │ 2026-10-19 │ pulse.mint_daily_gfee_mv    │ 19305 │ [4,4,13]      │   52 │   188 │  1081 │      74 │         0 │
+ 9. │ 2026-10-19 │ pulse.candles_q_1m_mv       │ 19305 │ [3,4,17]      │  114 │    34 │    56 │      73 │         0 │
+10. │ 2026-10-19 │ pulse.candles_usd_1m_mv     │ 19305 │ [2,3,14]      │  398 │   189 │   380 │      51 │         0 │
+11. │ 2026-10-19 │ pulse.trades_marks_mv       │ 10950 │ [4,5,16]      │   57 │  1242 │  1242 │      46 │         0 │
+12. │ 2026-10-19 │ pulse.mint_price_summary_mv │ 19305 │ [0,1,12]      │  411 │   184 │   380 │      10 │         0 │
+13. │ 2026-10-19 │ pulse.pool_candles_1m_mv    │ 10950 │ [0,0,0]       │    1 │     0 │     0 │       0 │         0 │
+14. │ 2026-10-20 │ pulse.candles_q_1s_mv       │  6172 │ [137,155,285] │ 1062 │    59 │   960 │     891 │         0 │
+15. │ 2026-10-20 │ pulse.candles_usd_1s_mv     │  6172 │ [58,68,133]   │  684 │   348 │   960 │     385 │         0 │
+16. │ 2026-10-20 │ pulse.candles_1s_mv         │  6172 │ [54,63,132]   │  591 │   348 │   960 │     356 │         0 │
+17. │ 2026-10-20 │ pulse.pool_candles_1s_mv    │  6172 │ [32,38,78]    │  331 │   316 │   960 │     214 │         0 │
+18. │ 2026-10-20 │ pulse.mint_daily_mv         │  6172 │ [5,6,19]      │  141 │   177 │   960 │      35 │         0 │
+19. │ 2026-10-20 │ pulse.trader_pnl_daily_mv   │  6172 │ [3,5,20]      │  355 │   735 │   960 │      26 │         0 │
+20. │ 2026-10-20 │ pulse.candles_1m_mv         │  6172 │ [3,5,18]      │  443 │   178 │   348 │      25 │         0 │
+21. │ 2026-10-20 │ pulse.candles_q_1m_mv       │  6172 │ [3,5,20]      │  135 │    36 │    59 │      24 │         0 │
+22. │ 2026-10-20 │ pulse.mint_daily_gfee_mv    │  6172 │ [3,5,15]      │  120 │   177 │   960 │      24 │         0 │
+23. │ 2026-10-20 │ pulse.trades_marks_mv       │  6172 │ [3,4,16]      │  495 │   960 │   960 │      24 │         0 │
+24. │ 2026-10-20 │ pulse.candles_usd_1m_mv     │  6172 │ [2,3,14]      │  151 │   178 │   348 │      16 │         0 │
+25. │ 2026-10-20 │ pulse.pool_candles_1m_mv    │  6172 │ [2,3,14]      │   91 │   177 │   316 │      16 │         0 │
+26. │ 2026-10-20 │ pulse.mint_price_summary_mv │  6172 │ [0,1,10]      │   56 │   174 │   348 │       3 │         0 │
+    └────────────┴─────────────────────────────┴───────┴───────────────┴──────┴───────┴───────┴─────────┴───────────┘
+
+-- run 2026-10-20T07:54:18Z prod clickhouse-0 --readonly 1
+WITH ins AS (SELECT query_id, event_time, query_duration_ms d, written_rows, ProfileEvents['OSCPUWaitMicroseconds']/1000 cpuw, (ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1000 cpu, ProfileEvents['DelayedInserts'] delayed, ProfileEvents['DelayedInsertsMilliseconds'] delayed_ms, ProfileEvents['DuplicatedInsertedBlocks'] dup, ProfileEvents['MergeTreeDataWriterBlocks'] blocks, ProfileEvents['InsertedRows'] irows, ProfileEvents['SelectedParts'] sparts
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND query_id LIKE 'st-indexer:trades:%')
+SELECT toDate(event_time) d, count() n, quantilesExact(0.5,0.9,0.99,0.999)(d) q, max(d) mx, round(avg(written_rows)) avg_wrows, round(avg(irows)) avg_inserted_rows_all, round(avg(blocks),1) parts_written_per_insert, round(avg(cpu)) cpu_ms, round(avg(cpuw)) cpuwait_ms, sum(delayed) delayed, sum(dup) dup_blocks, round(avg(sparts),1) selected_parts, round(corr(d, written_rows),3) corr_rows
+FROM ins GROUP BY d ORDER BY d SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 43. DB::Exception: Received from localhost:9000. DB::Exception: Illegal types Date and UInt64 of arguments for aggregate function corr. (ILLEGAL_TYPE_OF_ARGUMENT)
+(query: WITH ins AS (SELECT query_id, event_time, query_duration_ms d, written_rows, ProfileEvents['OSCPUWaitMicroseconds']/1000 cpuw, (ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1000 cpu, ProfileEvents['DelayedInserts'] delayed, ProfileEvents['DelayedInsertsMilliseconds'] delayed_ms, ProfileEvents['DuplicatedInsertedBlocks'] dup, ProfileEvents['MergeTreeDataWriterBlocks'] blocks, ProfileEvents['InsertedRows'] irows, ProfileEvents['SelectedParts'] sparts
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND query_id LIKE 'st-indexer:trades:%')
+SELECT toDate(event_time) d, count() n, quantilesExact(0.5,0.9,0.99,0.999)(d) q, max(d) mx, round(avg(written_rows)) avg_wrows, round(avg(irows)) avg_inserted_rows_all, round(avg(blocks),1) parts_written_per_insert, round(avg(cpu)) cpu_ms, round(avg(cpuw)) cpuwait_ms, sum(delayed) delayed, sum(dup) dup_blocks, round(avg(sparts),1) selected_parts, round(corr(d, written_rows),3) corr_rows
+FROM ins GROUP BY d ORDER BY d SETTINGS max_execution_time=120)
+command terminated with exit code 43
+-- run 2026-10-20T07:54:26Z prod clickhouse-0 --readonly 1
+WITH ins AS (SELECT query_id, event_time, query_duration_ms dur, written_rows, ProfileEvents['OSCPUWaitMicroseconds']/1000 cpuw, (ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/1000 cpu, ProfileEvents['DelayedInserts'] delayed, ProfileEvents['DuplicatedInsertedBlocks'] dup, ProfileEvents['MergeTreeDataWriterBlocks'] blocks, ProfileEvents['InsertedRows'] irows, ProfileEvents['SelectedParts'] sparts
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND query_id LIKE 'st-indexer:trades:%')
+SELECT toDate(event_time) day, count() n, quantilesExact(0.5,0.9,0.99,0.999)(dur) q, max(dur) mx, round(avg(written_rows)) avg_wrows, round(avg(irows)) avg_inserted_rows_all, round(avg(blocks),1) parts_written_per_insert, round(avg(cpu)) cpu_ms, round(avg(cpuw)) cpuwait_ms, sum(delayed) delayed, sum(dup) dup_blocks, round(avg(sparts),1) selected_parts, round(corr(toFloat64(dur), toFloat64(written_rows)),3) corr_rows
+FROM ins GROUP BY day ORDER BY day SETTINGS max_execution_time=120
+-- output:
+   ┌────────day─┬─────n─┬─q───────────────────┬───mx─┬─avg_wrows─┬─avg_inserted_rows_all─┬─parts_written_per_insert─┬─cpu_ms─┬─cpuwait_ms─┬─delayed─┬─dup_blocks─┬─selected_parts─┬─corr_rows─┐
+1. │ 2026-10-19 │ 19305 │ [582,660,960,2019]  │ 4654 │      4435 │                  4435 │                     11.7 │    872 │         28 │       0 │          0 │              0 │     0.155 │
+2. │ 2026-10-20 │  6179 │ [608,709,1137,2959] │ 6419 │      4821 │                  4821 │                       14 │    934 │         40 │       0 │          0 │              0 │    -0.099 │
+   └────────────┴───────┴─────────────────────┴──────┴───────────┴───────────────────────┴──────────────────────────┴────────┴────────────┴─────────┴────────────┴────────────────┴───────────┘
+
+-- run 2026-10-20T07:54:45Z prod clickhouse-0 --readonly 1
+WITH ql AS (
+ SELECT toStartOfMinute(event_time) m,
+  avgIf(query_duration_ms, query_id LIKE 'st-indexer:trades:%') ins_avg, countIf(query_id LIKE 'st-indexer:trades:%') ins_n,
+  avgIf(ProfileEvents['OSCPUWaitMicroseconds'], query_id LIKE 'st-indexer:trades:%')/1000 ins_cpuw,
+  sumIf(query_duration_ms, match(log_comment,'shape=(ath_candle_floor|ath_seed)'))/60000 ath_conc,
+  sumIf(query_duration_ms, match(log_comment,'lane=interactive'))/60000 inter_conc,
+  sumIf(query_duration_ms, match(log_comment,'lane=background'))/60000 bg_conc,
+  countIf(match(log_comment,'shape=chart_')) charts,
+  sum(ProfileEvents['UserTimeMicroseconds']+ProfileEvents['SystemTimeMicroseconds'])/60e6 q_cpu
+ FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY m),
+ml AS (SELECT toStartOfMinute(event_time) m, avg(CurrentMetric_BackgroundMergesAndMutationsPoolTask) merges, sum(ProfileEvent_UserTimeMicroseconds+ProfileEvent_SystemTimeMicroseconds)/60e6 cpu FROM system.metric_log WHERE event_date='2026-10-19' GROUP BY m)
+SELECT count() mins, round(corr(ins_avg, ath_conc),3) c_ath, round(corr(ins_avg, inter_conc),3) c_inter, round(corr(ins_avg, bg_conc),3) c_bg, round(corr(ins_avg, toFloat64(charts)),3) c_charts, round(corr(ins_avg, merges),3) c_merges, round(corr(ins_avg, cpu),3) c_cpu, round(corr(ins_avg, ins_cpuw),3) c_cpuwait,
+ round(avgIf(ins_avg, cpu<1),0) ins_ms_cpu_lt1, round(avgIf(ins_avg, cpu>=1 AND cpu<2),0) ins_ms_cpu_1_2, round(avgIf(ins_avg, cpu>=2),0) ins_ms_cpu_ge2, countIf(cpu>=2) mins_cpu_ge2
+FROM ql JOIN ml USING m WHERE ins_n>0 SETTINGS max_execution_time=120
+-- output:
+   ┌─mins─┬─c_ath─┬─c_inter─┬──c_bg─┬─c_charts─┬─c_merges─┬─c_cpu─┬─c_cpuwait─┬─ins_ms_cpu_lt1─┬─ins_ms_cpu_1_2─┬─ins_ms_cpu_ge2─┬─mins_cpu_ge2─┐
+1. │ 1440 │ 0.127 │   0.562 │ 0.493 │    0.412 │    0.204 │ 0.531 │     0.906 │            571 │            611 │            810 │           36 │
+   └──────┴───────┴─────────┴───────┴──────────┴──────────┴───────┴───────────┴────────────────┴────────────────┴────────────────┴──────────────┘
+
+-- run 2026-10-20T07:55:01Z prod clickhouse-0 --readonly 1
+WITH ql AS (SELECT toStartOfMinute(event_time) m,
+  countIf(normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_n,
+  quantileExactIf(0.5)(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_p50,
+  quantileExactIf(0.99)(query_duration_ms, normalized_query_hash IN (1257712733717235287,12749628551328552072)) s_p99,
+  countIf(match(log_comment,'shape=chart_1m')) m_n,
+  quantileExactIf(0.5)(query_duration_ms, match(log_comment,'shape=chart_1m')) m_p50,
+  quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_1m')) m_p99,
+  round(avgIf(ProfileEvents['MarkCacheMisses'], match(log_comment,'shape=chart_')),2) mc_miss,
+  round(avgIf(ProfileEvents['ThreadPoolReaderPageCacheMissBytes'], match(log_comment,'shape=chart_'))/1e3) pc_missKB,
+  round(avgIf(ProfileEvents['OSCPUWaitMicroseconds'], match(log_comment,'shape=chart_'))/1e3) cpuw_ms,
+  countIf(match(log_comment,'lane=interactive')) inter_n, countIf(type!='QueryFinish') errs,
+  uniqExactIf(client_hostname, match(log_comment,'shape=chart_')) hosts, groupUniqArrayIf(toString(address), query_id LIKE 'st-indexer:trades:%') writer
+ FROM system.query_log WHERE event_date='2026-10-20' AND event_time BETWEEN '2026-10-20 05:55:00' AND '2026-10-20 06:40:00' AND type!='QueryStart' GROUP BY m)
+SELECT * FROM ql ORDER BY m SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────m─┬──s_n─┬─s_p50─┬─s_p99─┬─m_n─┬─m_p50─┬─m_p99─┬─mc_miss─┬─pc_missKB─┬─cpuw_ms─┬─inter_n─┬─errs─┬─hosts─┬─writer────────────────────────────────────────┐
+ 1. │ 2026-10-20 05:55:00 │   27 │     9 │    58 │   3 │    58 │    77 │    0.32 │        10 │      12 │     498 │    1 │     1 │ ['::ffff:10.224.0.100']                       │
+ 2. │ 2026-10-20 05:56:00 │   25 │    13 │    45 │  43 │    74 │   134 │    2.51 │       240 │      49 │     628 │    1 │     1 │ ['::ffff:10.224.0.100']                       │
+ 3. │ 2026-10-20 05:57:00 │  177 │    20 │    82 │  28 │    14 │    66 │    0.14 │        70 │      14 │    1025 │    0 │     1 │ ['::ffff:10.224.0.100']                       │
+ 4. │ 2026-10-20 05:58:00 │  420 │    15 │    52 │  20 │    32 │    75 │     0.1 │       107 │      11 │    1028 │    0 │     1 │ ['::ffff:10.224.0.100']                       │
+ 5. │ 2026-10-20 05:59:00 │  227 │    19 │    59 │   7 │    60 │    82 │    0.15 │        74 │      15 │     295 │    3 │     1 │ ['::ffff:10.224.0.100']                       │
+ 6. │ 2026-10-20 06:00:00 │  551 │    15 │    64 │  49 │    48 │   102 │    0.08 │        73 │      14 │     682 │    2 │     1 │ ['::ffff:10.224.0.100']                       │
+ 7. │ 2026-10-20 06:01:00 │  207 │    22 │    56 │  10 │    51 │    80 │    0.13 │        13 │      16 │     274 │    0 │     1 │ ['::ffff:10.224.0.100']                       │
+ 8. │ 2026-10-20 06:02:00 │  228 │    15 │    51 │   4 │    21 │    49 │    0.07 │         5 │      11 │     297 │    0 │     1 │ ['::ffff:10.224.0.100']                       │
+ 9. │ 2026-10-20 06:03:00 │    3 │    19 │    19 │   1 │     1 │     1 │       6 │       680 │       0 │      28 │    1 │     1 │ ['::ffff:10.224.0.100']                       │
+10. │ 2026-10-20 06:04:00 │  257 │    31 │    74 │   5 │    16 │    51 │    0.07 │       146 │      25 │     344 │    0 │     1 │ ['::ffff:10.224.0.100']                       │
+11. │ 2026-10-20 06:05:00 │  224 │    19 │    77 │  17 │    38 │   147 │    0.29 │        49 │      22 │     319 │    1 │     1 │ ['::ffff:10.224.0.100']                       │
+12. │ 2026-10-20 06:06:00 │    7 │    11 │    15 │   1 │     1 │     1 │    1.09 │         0 │       3 │      53 │    1 │     1 │ ['::ffff:10.224.0.100']                       │
+13. │ 2026-10-20 06:07:00 │  676 │    47 │   180 │ 797 │    67 │   805 │    0.91 │       196 │      58 │    1900 │    9 │     1 │ ['::ffff:10.224.0.108','::ffff:10.224.0.100'] │
+14. │ 2026-10-20 06:08:00 │ 2162 │    39 │   158 │ 845 │    71 │   510 │    0.03 │        23 │      37 │    4087 │    6 │     1 │ ['::ffff:10.224.0.108']                       │
+15. │ 2026-10-20 06:09:00 │ 2152 │    39 │   101 │   3 │    31 │   101 │    0.01 │         0 │      31 │    2327 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+16. │ 2026-10-20 06:10:00 │  695 │    17 │   131 │  30 │    81 │   247 │    0.23 │       115 │      22 │    1127 │    3 │     1 │ ['::ffff:10.224.0.108']                       │
+17. │ 2026-10-20 06:11:00 │  298 │    26 │    81 │   0 │     0 │     0 │    0.01 │         1 │      20 │     630 │    2 │     1 │ ['::ffff:10.224.0.108']                       │
+18. │ 2026-10-20 06:12:00 │  294 │    25 │    86 │   0 │     0 │     0 │    0.01 │         0 │      20 │     562 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+19. │ 2026-10-20 06:13:00 │  293 │    30 │    90 │   0 │     0 │     0 │    0.01 │         2 │      24 │     373 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+20. │ 2026-10-20 06:14:00 │  295 │    48 │   183 │   1 │     2 │     2 │    0.17 │        13 │      38 │     377 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+21. │ 2026-10-20 06:15:00 │  294 │    50 │   155 │   0 │     0 │     0 │    0.02 │         7 │      41 │     375 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+22. │ 2026-10-20 06:16:00 │  260 │    32 │   262 │   0 │     0 │     0 │    0.01 │         0 │      34 │     974 │   10 │     1 │ ['::ffff:10.224.0.108']                       │
+23. │ 2026-10-20 06:17:00 │  168 │    44 │   167 │  49 │    54 │   124 │    0.16 │         8 │      36 │     409 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+24. │ 2026-10-20 06:18:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │      43 │    1 │     0 │ ['::ffff:10.224.0.108']                       │
+25. │ 2026-10-20 06:19:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │      29 │    0 │     0 │ ['::ffff:10.224.0.108']                       │
+26. │ 2026-10-20 06:20:00 │    0 │     0 │     0 │   3 │   525 │  1288 │  498.33 │     26747 │     813 │      49 │    3 │     1 │ ['::ffff:10.224.0.108']                       │
+27. │ 2026-10-20 06:21:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │      30 │    0 │     0 │ ['::ffff:10.224.0.108']                       │
+28. │ 2026-10-20 06:22:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │      30 │    1 │     0 │ ['::ffff:10.224.0.108']                       │
+29. │ 2026-10-20 06:23:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │     422 │    6 │     0 │ ['::ffff:10.224.0.108']                       │
+30. │ 2026-10-20 06:24:00 │    0 │     0 │     0 │   1 │    60 │    60 │      19 │       786 │      35 │     755 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+31. │ 2026-10-20 06:25:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │     756 │    0 │     0 │ ['::ffff:10.224.0.108']                       │
+32. │ 2026-10-20 06:26:00 │    0 │     0 │     0 │  10 │    18 │   102 │     9.2 │       351 │      36 │     489 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+33. │ 2026-10-20 06:27:00 │    0 │     0 │     0 │  23 │    17 │    52 │    2.17 │      2776 │      32 │     498 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+34. │ 2026-10-20 06:28:00 │    0 │     0 │     0 │  17 │    26 │    82 │    0.47 │       150 │      26 │     435 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+35. │ 2026-10-20 06:29:00 │    0 │     0 │     0 │   7 │    14 │    27 │    1.29 │         0 │       4 │     297 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+36. │ 2026-10-20 06:30:00 │   18 │    71 │   112 │  43 │    34 │    76 │    2.33 │       590 │      40 │     443 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+37. │ 2026-10-20 06:31:00 │    0 │     0 │     0 │  19 │    25 │    89 │    0.53 │       133 │      25 │     444 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+38. │ 2026-10-20 06:32:00 │    0 │     0 │     0 │   6 │    13 │    16 │    1.17 │         0 │       1 │     349 │    2 │     1 │ ['::ffff:10.224.0.108']                       │
+39. │ 2026-10-20 06:33:00 │    0 │     0 │     0 │  14 │    19 │    62 │    0.27 │      2873 │      41 │     217 │   10 │     1 │ ['::ffff:10.224.0.108']                       │
+40. │ 2026-10-20 06:34:00 │    0 │     0 │     0 │  21 │    11 │   174 │    0.62 │         0 │      18 │     255 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+41. │ 2026-10-20 06:35:00 │    0 │     0 │     0 │  15 │    11 │    39 │    0.81 │        14 │       4 │     433 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+42. │ 2026-10-20 06:36:00 │    0 │     0 │     0 │  14 │    14 │    55 │    0.93 │         0 │       8 │     433 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+43. │ 2026-10-20 06:37:00 │    0 │     0 │     0 │   4 │    14 │    16 │       1 │         0 │       3 │     468 │    1 │     1 │ ['::ffff:10.224.0.108']                       │
+44. │ 2026-10-20 06:38:00 │   16 │    12 │    20 │  26 │    36 │   637 │    3.18 │       923 │      45 │     400 │    2 │     1 │ ['::ffff:10.224.0.108']                       │
+45. │ 2026-10-20 06:39:00 │   33 │    13 │    21 │   2 │    47 │    47 │    1.17 │        56 │       2 │     270 │    0 │     1 │ ['::ffff:10.224.0.108']                       │
+46. │ 2026-10-20 06:40:00 │    0 │     0 │     0 │   0 │     0 │     0 │     nan │       nan │     nan │       1 │    0 │     0 │ ['::ffff:10.224.0.108']                       │
+    └─────────────────────┴──────┴───────┴───────┴─────┴───────┴───────┴─────────┴───────────┴─────────┴─────────┴──────┴───────┴───────────────────────────────────────────────┘
+
+-- run 2026-10-20T07:55:12Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(log_comment,'shape=([a-z0-9_]+)') shape, exception_code code, count() n, min(event_time) first, max(event_time) last, round(avg(query_duration_ms)) avg_ms
+FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type IN ('ExceptionBeforeStart','ExceptionWhileProcessing') AND match(log_comment,'shape=(chart_|ath_|candle_|trades_insert)')
+GROUP BY d, shape, code ORDER BY d, n DESC SETTINGS max_execution_time=120
+-- output:
+    ┌──────────d─┬─shape──────────────┬─code─┬───n─┬───────────────first─┬────────────────last─┬─avg_ms─┐
+ 1. │ 2026-10-19 │ ath_seed           │  158 │ 361 │ 2026-10-19 00:02:06 │ 2026-10-19 23:57:52 │    114 │
+ 2. │ 2026-10-19 │ ath_seed           │  307 │ 144 │ 2026-10-19 00:01:35 │ 2026-10-19 23:43:11 │  11625 │
+ 3. │ 2026-10-19 │ ath_candle_floor   │  159 │  75 │ 2026-10-19 00:08:21 │ 2026-10-19 23:57:38 │   5515 │
+ 4. │ 2026-10-19 │ chart_1s           │  202 │   2 │ 2026-10-19 19:30:59 │ 2026-10-19 19:30:59 │      0 │
+ 5. │ 2026-10-19 │ chart_trades_exist │  202 │   1 │ 2026-10-19 19:30:59 │ 2026-10-19 19:30:59 │      0 │
+ 6. │ 2026-10-19 │ ath_seed           │  159 │   1 │ 2026-10-19 21:55:19 │ 2026-10-19 21:55:19 │  10403 │
+ 7. │ 2026-10-19 │ chart_from_trades  │  202 │   1 │ 2026-10-19 19:30:59 │ 2026-10-19 19:30:59 │      1 │
+ 8. │ 2026-10-20 │ ath_seed           │  158 │  66 │ 2026-10-20 00:00:21 │ 2026-10-20 07:52:32 │    120 │
+ 9. │ 2026-10-20 │ ath_seed           │  307 │  48 │ 2026-10-20 00:01:09 │ 2026-10-20 07:22:26 │  12215 │
+10. │ 2026-10-20 │ ath_candle_floor   │  159 │  19 │ 2026-10-20 00:03:01 │ 2026-10-20 06:20:27 │   6603 │
+11. │ 2026-10-20 │ chart_1s           │  202 │   1 │ 2026-10-20 06:16:19 │ 2026-10-20 06:16:19 │     25 │
+12. │ 2026-10-20 │ chart_from_trades  │  202 │   1 │ 2026-10-20 06:16:19 │ 2026-10-20 06:16:19 │      1 │
+    └────────────┴────────────────────┴──────┴─────┴─────────────────────┴─────────────────────┴────────┘
+
+-- run 2026-10-20T07:55:20Z prod clickhouse-0 --readonly 1
+SELECT t, ifNull(nullIf(extract(log_comment,'shape=([a-z0-9_]+)'),''),'(none)') shape, Settings['priority'] pr, count() running, round(avg(query_duration_ms)) avg_ms, max(query_duration_ms) max_ms
+FROM system.query_log ARRAY JOIN [toDateTime('2026-10-19 19:30:59'), toDateTime('2026-10-20 06:16:19')] AS t
+WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND user='trenchers' AND query_start_time <= t AND event_time >= t
+GROUP BY t, shape, pr ORDER BY t, running DESC SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────t─┬─shape───────────────────┬─pr─┬─running─┬─avg_ms─┬─max_ms─┐
+ 1. │ 2026-10-19 19:30:59 │ chart_1m                │ 1  │      78 │    138 │    287 │
+ 2. │ 2026-10-19 19:30:59 │ chart_1s                │ 1  │      37 │     36 │    204 │
+ 3. │ 2026-10-19 19:30:59 │ chart_trades_exist      │ 1  │      27 │     37 │    169 │
+ 4. │ 2026-10-19 19:30:59 │ token_completeness      │    │      12 │      7 │     25 │
+ 5. │ 2026-10-19 19:30:59 │ holder_book_meta_lookup │ 10 │       3 │     16 │     38 │
+ 6. │ 2026-10-19 19:30:59 │ token_card_lookup       │ 10 │       3 │     99 │    260 │
+ 7. │ 2026-10-19 19:30:59 │ chart_from_trades       │ 1  │       2 │    116 │    193 │
+ 8. │ 2026-10-19 19:30:59 │ holder_meta             │    │       1 │      9 │      9 │
+ 9. │ 2026-10-19 19:30:59 │ trades_insert           │    │       1 │    687 │    687 │
+10. │ 2026-10-19 19:30:59 │ mint_daily_counters     │ 10 │       1 │      5 │      5 │
+11. │ 2026-10-19 19:30:59 │ api_identity_lookup     │    │       1 │      5 │      5 │
+12. │ 2026-10-20 06:16:19 │ search_mint_in          │ 1  │      47 │     69 │    259 │
+13. │ 2026-10-20 06:16:19 │ chart_1s                │ 1  │      34 │    174 │    315 │
+14. │ 2026-10-20 06:16:19 │ mint_daily_counters     │ 1  │      10 │     88 │    111 │
+15. │ 2026-10-20 06:16:19 │ token_card_lookup       │ 10 │       3 │     99 │    250 │
+16. │ 2026-10-20 06:16:19 │ holder_book_meta_lookup │ 10 │       3 │     91 │    239 │
+17. │ 2026-10-20 06:16:19 │ chart_trades_exist      │ 1  │       2 │     30 │     47 │
+18. │ 2026-10-20 06:16:19 │ holder_meta             │    │       1 │      6 │      6 │
+19. │ 2026-10-20 06:16:19 │ counters_reconcile      │ 10 │       1 │   2118 │   2118 │
+20. │ 2026-10-20 06:16:19 │ candle_repair           │ 10 │       1 │  24509 │  24509 │
+21. │ 2026-10-20 06:16:19 │ pool_topology           │    │       1 │      2 │      2 │
+    └─────────────────────┴─────────────────────────┴────┴─────────┴────────┴────────┘
+
+-- run 2026-10-20T07:55:34Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, count() n, uniqExact(extract(query,'''([1-9A-HJ-NP-Za-km-z]{32,44})''')) mints, uniqExact(query) distinct_sql, min(query_start_time_microseconds) first, max(query_start_time_microseconds) last
+FROM system.query_log WHERE event_date='2026-10-19' AND event_time BETWEEN '2026-10-19 19:30:58' AND '2026-10-19 19:31:00' AND type!='QueryStart' AND match(log_comment,'shape=chart_')
+GROUP BY shape, h ORDER BY n DESC SETTINGS max_execution_time=120
+-- output:
+   ┌─shape──────────────┬────────────────────h─┬───n─┬─mints─┬─distinct_sql─┬──────────────────────first─┬───────────────────────last─┐
+1. │ chart_1s           │ 12749628551328552072 │ 107 │    47 │           47 │ 2026-10-19 19:30:57.993069 │ 2026-10-19 19:31:00.827072 │
+2. │ chart_1m           │  1125226038451476187 │  41 │    35 │           41 │ 2026-10-19 19:30:59.062487 │ 2026-10-19 19:30:59.656109 │
+3. │ chart_1m           │ 16839213028177619289 │  35 │    35 │           35 │ 2026-10-19 19:30:59.099003 │ 2026-10-19 19:30:59.661667 │
+4. │ chart_trades_exist │  9708311877241746754 │  33 │    22 │           31 │ 2026-10-19 19:30:59.036141 │ 2026-10-19 19:31:00.811387 │
+5. │ chart_from_trades  │ 10291374092963655349 │   4 │     3 │            3 │ 2026-10-19 19:30:59.050105 │ 2026-10-19 19:31:00.302292 │
+6. │ chart_1m           │  4314881246932619730 │   1 │     1 │            1 │ 2026-10-19 19:30:59.960169 │ 2026-10-19 19:30:59.960169 │
+7. │ chart_from_trades  │ 13822027547185394785 │   1 │     1 │            1 │ 2026-10-19 19:31:00.164549 │ 2026-10-19 19:31:00.164549 │
+8. │ chart_1m           │ 14198015302267284060 │   1 │     1 │            1 │ 2026-10-19 19:30:59.964603 │ 2026-10-19 19:30:59.964603 │
+   └────────────────────┴──────────────────────┴─────┴───────┴──────────────┴────────────────────────────┴────────────────────────────┘
+
+-- run 2026-10-20T07:55:47Z prod clickhouse-0 --readonly 1
+WITH a AS (SELECT toStartOfHour(event_time) h, round(maxIf(value, metric='MarkCacheBytes')/1e6) mark_MB, round(maxIf(value, metric='MarkCacheFiles')) mark_files, round(avgIf(value, metric='FilesystemCacheBytes')/1e9,1) fscache_GB, round(minIf(value, metric='OSMemoryCached')/1e9,1) pagecache_GB_min, round(maxIf(value,metric='LoadAverage1'),1) load1_max
+  FROM system.asynchronous_metric_log WHERE event_date IN ('2026-10-19','2026-10-20') AND metric IN ('MarkCacheBytes','MarkCacheFiles','FilesystemCacheBytes','OSMemoryCached','LoadAverage1') GROUP BY h),
+m AS (SELECT toStartOfHour(event_time) h, sum(ProfileEvent_MarkCacheHits) mh, sum(ProfileEvent_MarkCacheMisses) mm, sum(ProfileEvent_ThreadPoolReaderPageCacheHit) ph, sum(ProfileEvent_ThreadPoolReaderPageCacheMiss) pm, round(sum(ProfileEvent_OSCPUWaitMicroseconds)/3600e6,2) cpuwait_cores, round(sum(ProfileEvent_UserTimeMicroseconds+ProfileEvent_SystemTimeMicroseconds)/3600e6,2) cpu_cores, round(max(CurrentMetric_Query)) max_q, round(avg(CurrentMetric_BackgroundMergesAndMutationsPoolTask),2) merges, round(sum(ProfileEvent_OSReadBytes)/1e9,1) disk_read_GB
+  FROM system.metric_log WHERE event_date IN ('2026-10-19','2026-10-20') GROUP BY h)
+SELECT h, mark_MB, mark_files, round(100*mm/(mh+mm),2) mark_miss_pct, round(100*pm/(ph+pm),1) pagecache_miss_pct, fscache_GB, pagecache_GB_min, cpu_cores, cpuwait_cores, load1_max, max_q, merges, disk_read_GB
+FROM a JOIN m USING h ORDER BY h SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────h─┬─mark_MB─┬─mark_files─┬─mark_miss_pct─┬─pagecache_miss_pct─┬─fscache_GB─┬─pagecache_GB_min─┬─cpu_cores─┬─cpuwait_cores─┬─load1_max─┬─max_q─┬─merges─┬─disk_read_GB─┐
+ 1. │ 2026-10-19 00:00:00 │     422 │     855131 │          0.31 │               15.7 │       48.3 │             22.8 │      1.15 │          0.26 │       8.9 │    23 │    0.2 │          193 │
+ 2. │ 2026-10-19 01:00:00 │     426 │     867379 │          0.32 │               14.4 │       48.3 │             25.1 │       0.9 │          0.14 │         4 │    18 │   0.12 │        141.4 │
+ 3. │ 2026-10-19 02:00:00 │     429 │     878665 │          0.33 │               15.7 │       48.3 │             24.1 │      0.85 │          0.09 │       4.4 │    16 │   0.13 │        139.5 │
+ 4. │ 2026-10-19 03:00:00 │     433 │     890474 │          0.37 │               18.7 │       48.3 │             23.7 │       0.8 │          0.07 │       9.4 │    13 │   0.04 │        163.8 │
+ 5. │ 2026-10-19 04:00:00 │     436 │     901656 │          0.35 │               13.1 │       48.3 │             25.1 │      0.73 │          0.05 │       3.5 │    14 │   0.04 │        133.4 │
+ 6. │ 2026-10-19 05:00:00 │     445 │     920046 │          0.54 │               18.7 │       48.3 │             23.4 │      1.05 │          0.13 │       4.2 │    18 │   0.15 │        201.5 │
+ 7. │ 2026-10-19 06:00:00 │     457 │     946194 │          0.71 │                 22 │       48.3 │             23.4 │      1.26 │          0.18 │       8.4 │    19 │   0.11 │        306.3 │
+ 8. │ 2026-10-19 07:00:00 │     465 │     967554 │          0.51 │               17.1 │       48.3 │             23.4 │      1.18 │          0.16 │       6.6 │    17 │   0.13 │        206.2 │
+ 9. │ 2026-10-19 08:00:00 │     471 │     986034 │          0.44 │               20.1 │       48.3 │             23.7 │      1.14 │           0.2 │       8.2 │    23 │   0.26 │        245.4 │
+10. │ 2026-10-19 09:00:00 │     477 │    1003167 │          0.36 │               19.4 │       48.3 │               23 │      1.22 │          0.17 │       6.9 │    20 │   0.16 │        263.6 │
+11. │ 2026-10-19 10:00:00 │     486 │    1019315 │          0.38 │               17.3 │       48.3 │             22.4 │      1.16 │           0.4 │      14.1 │    50 │   0.17 │        206.1 │
+12. │ 2026-10-19 11:00:00 │     492 │    1033812 │          0.45 │               10.5 │       48.3 │             24.4 │      0.96 │          0.18 │       7.6 │    17 │   0.22 │         88.4 │
+13. │ 2026-10-19 12:00:00 │     498 │    1049642 │          0.35 │                9.4 │       48.3 │             24.6 │      1.13 │          0.23 │         5 │    32 │   0.34 │           99 │
+14. │ 2026-10-19 13:00:00 │     503 │    1063431 │          0.38 │               12.9 │       48.3 │             22.8 │      1.02 │          0.27 │      10.3 │    25 │   0.15 │        114.3 │
+15. │ 2026-10-19 14:00:00 │     506 │    1074691 │          0.47 │               11.4 │       48.3 │             24.9 │       0.7 │          0.07 │       6.1 │    17 │   0.12 │         66.8 │
+16. │ 2026-10-19 15:00:00 │     511 │    1089535 │          0.45 │                9.3 │       48.3 │               25 │      0.87 │          0.16 │       5.9 │    18 │   0.18 │         62.5 │
+17. │ 2026-10-19 16:00:00 │     518 │    1106061 │           0.5 │               27.4 │       48.3 │             22.7 │      1.11 │           0.3 │       5.4 │    18 │   0.19 │        250.5 │
+18. │ 2026-10-19 17:00:00 │     523 │    1121343 │           0.5 │               13.9 │       48.3 │             24.9 │      0.89 │          0.19 │       6.4 │    17 │   0.11 │        114.1 │
+19. │ 2026-10-19 18:00:00 │     527 │    1134972 │          0.58 │               12.5 │       48.3 │               25 │      0.74 │          0.12 │         6 │    22 │   0.12 │         70.9 │
+20. │ 2026-10-19 19:00:00 │     533 │    1151121 │          0.37 │                8.5 │       48.3 │               24 │      1.24 │          0.78 │      17.2 │    39 │   0.22 │         82.5 │
+21. │ 2026-10-19 20:00:00 │     537 │    1165362 │          0.39 │               16.2 │       48.3 │             24.8 │      1.02 │          0.29 │      11.8 │    25 │   0.07 │        216.1 │
+22. │ 2026-10-19 21:00:00 │     541 │    1178977 │          0.26 │               17.4 │       48.3 │             24.1 │      1.24 │          0.42 │       6.8 │    29 │   0.24 │        269.7 │
+23. │ 2026-10-19 22:00:00 │     546 │    1192317 │          0.28 │               20.3 │       48.3 │             23.6 │      1.14 │          0.44 │         7 │    28 │   0.06 │        274.2 │
+24. │ 2026-10-19 23:00:00 │     550 │    1206051 │          0.28 │               16.9 │       48.3 │             22.6 │      1.15 │          0.31 │        19 │    34 │   0.15 │        213.1 │
+25. │ 2026-10-20 00:00:00 │     555 │    1221231 │          0.28 │               19.3 │       48.3 │             22.9 │       1.5 │          0.66 │      12.8 │    31 │   0.33 │        302.4 │
+26. │ 2026-10-20 01:00:00 │     561 │    1235449 │          0.35 │               15.9 │       48.3 │             24.4 │      1.16 │          0.23 │      11.2 │    15 │   0.39 │          182 │
+27. │ 2026-10-20 02:00:00 │     566 │    1248685 │          0.33 │               15.3 │       48.3 │             23.8 │      0.98 │          0.24 │       9.6 │    20 │    0.1 │        166.9 │
+28. │ 2026-10-20 03:00:00 │     570 │    1260504 │          0.31 │               14.2 │       48.3 │             24.7 │      0.96 │          0.14 │       7.4 │    26 │   0.11 │        159.2 │
+29. │ 2026-10-20 04:00:00 │     573 │    1272454 │          0.27 │               18.8 │       48.3 │             23.5 │      1.16 │          0.32 │      10.7 │    28 │   0.22 │        237.6 │
+30. │ 2026-10-20 05:00:00 │     581 │    1294340 │          0.54 │               14.7 │       48.3 │             24.3 │       1.1 │          0.24 │      15.4 │    25 │   0.16 │          160 │
+31. │ 2026-10-20 06:00:00 │     590 │    1320537 │          0.64 │               13.8 │       48.3 │             22.3 │      1.26 │          0.69 │      22.5 │    33 │   0.13 │        176.3 │
+32. │ 2026-10-20 07:00:00 │     596 │    1341083 │          0.91 │               15.8 │       48.3 │             22.7 │      0.82 │          0.14 │       9.3 │    23 │   0.11 │        111.5 │
+    └─────────────────────┴─────────┴────────────┴───────────────┴────────────────────┴────────────┴──────────────────┴───────────┴───────────────┴───────────┴───────┴────────┴──────────────┘
+
+-- run 2026-10-20T07:55:57Z prod clickhouse-0 --readonly 1
+SELECT metric, value FROM system.asynchronous_metrics WHERE metric IN ('OSUserTime','OSUserTimeNormalized','OSNiceTime','OSIdleTime','OSIdleTimeNormalized','CGroupUserTime','CGroupSystemTime','CGroupUserTimeNormalized','OSStealTime','OSGuestTime','OSIrqTime') OR metric LIKE 'OSUserTimeCPU%' OR metric LIKE 'CGroup%' ORDER BY metric SETTINGS max_execution_time=120
+-- output:
+    ┌─metric───────────────┬────────────────value─┐
+ 1. │ CGroupMaxCPU         │                    4 │
+ 2. │ CGroupMemoryTotal    │          25769803776 │
+ 3. │ CGroupMemoryUsed     │          25716387840 │
+ 4. │ OSGuestTime          │                    0 │
+ 5. │ OSIdleTime           │    2.749835009899406 │
+ 6. │ OSIdleTimeNormalized │   0.6874587524748516 │
+ 7. │ OSIrqTime            │                    0 │
+ 8. │ OSNiceTime           │                    0 │
+ 9. │ OSStealTime          │                    0 │
+10. │ OSUserTime           │   1.0299382037077776 │
+11. │ OSUserTimeCPU0       │ 0.049997000179989204 │
+12. │ OSUserTimeCPU1       │  0.05999640021598704 │
+13. │ OSUserTimeCPU2       │  0.03999760014399136 │
+14. │ OSUserTimeCPU3       │   0.8699478031318121 │
+15. │ OSUserTimeNormalized │   0.2574845509269444 │
+    └──────────────────────┴──────────────────────┘
+
+-- run 2026-10-20T07:56:08Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, round(avgIf(value, metric='OSUserTime')+avgIf(value, metric='OSSystemTime'),2) host_cpu_cores_avg, round(quantileIf(0.99)(value, metric='OSUserTime'),2) host_user_p99, round(maxIf(value, metric='OSUserTime'),2) host_user_max, round(avgIf(value, metric='OSIOWaitTime'),3) host_iowait, round(avgIf(value,metric='LoadAverage1'),2) load1_avg, round(quantileIf(0.99)(value,metric='LoadAverage1'),1) load1_p99, round(avgIf(value,metric='OSThreadsRunnable'),2) runnable_avg, round(quantileIf(0.99)(value,metric='OSThreadsRunnable'),1) runnable_p99
+FROM system.asynchronous_metric_log WHERE event_date IN ('2026-10-19','2026-10-20') AND metric IN ('OSUserTime','OSSystemTime','OSIOWaitTime','LoadAverage1','OSThreadsRunnable') GROUP BY d ORDER BY d SETTINGS max_execution_time=120
+-- output:
+   ┌──────────d─┬─host_cpu_cores_avg─┬─host_user_p99─┬─host_user_max─┬─host_iowait─┬─load1_avg─┬─load1_p99─┬─runnable_avg─┬─runnable_p99─┐
+1. │ 2026-10-19 │               1.22 │          2.77 │          3.67 │       0.087 │      2.28 │         9 │         3.14 │           17 │
+2. │ 2026-10-20 │               1.32 │          2.89 │          3.64 │       0.089 │      2.86 │      10.9 │            3 │           18 │
+   └────────────┴────────────────────┴───────────────┴───────────────┴─────────────┴───────────┴───────────┴──────────────┴──────────────┘
+
+-- run 2026-10-20T07:56:26Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, count() n, round(avg(result_rows)) res_rows, round(avg(result_bytes)/1e3,1) res_KB, quantileExact(0.99)(result_bytes) res_p99_B, round(avg(read_rows)) read_rows, round(avg(read_rows)/greatest(avg(result_rows),1)) read_per_result, round(avg(ProfileEvents['NetworkSendBytes'])/1e3,1) net_send_KB, round(avg(ProfileEvents['NetworkSendElapsedMicroseconds'])/1e3,2) net_send_ms, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedPartsTotal'])) parts_total, round(avg(memory_usage)/1e6,1) memMB
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,1125226038451476187,4314881246932619730,14198015302267284060,16839213028177619289,1952806147928659920,16047191825165107093,1023842104569130757,13633684539976725562,10069850113691833875,9948451215691862526)
+GROUP BY shape,h ORDER BY shape, n DESC SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function avg(read_rows) is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, count() n, round(avg(result_rows)) res_rows, round(avg(result_bytes)/1e3,1) res_KB, quantileExact(0.99)(result_bytes) res_p99_B, round(avg(read_rows)) read_rows, round(avg(read_rows)/greatest(avg(result_rows),1)) read_per_result, round(avg(ProfileEvents['NetworkSendBytes'])/1e3,1) net_send_KB, round(avg(ProfileEvents['NetworkSendElapsedMicroseconds'])/1e3,2) net_send_ms, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedPartsTotal'])) parts_total, round(avg(memory_usage)/1e6,1) memMB
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,1125226038451476187,4314881246932619730,14198015302267284060,16839213028177619289,1952806147928659920,16047191825165107093,1023842104569130757,13633684539976725562,10069850113691833875,9948451215691862526)
+GROUP BY shape,h ORDER BY shape, n DESC SETTINGS max_execution_time=120)
+command terminated with exit code 184
+-- run 2026-10-20T07:56:37Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, normalized_query_hash h, count() n, round(avg(result_rows)) avg_res_rows, round(avg(result_bytes)/1e3,1) res_KB, quantileExact(0.99)(result_bytes) res_p99_B, round(avg(read_rows)) avg_read_rows, round(sum(read_rows)/greatest(sum(result_rows),1)) read_per_result, round(avg(ProfileEvents['NetworkSendBytes'])/1e3,1) net_send_KB, round(avg(ProfileEvents['NetworkSendElapsedMicroseconds'])/1e3,2) net_send_ms, round(avg(ProfileEvents['SelectedParts']),1) parts, round(avg(ProfileEvents['SelectedPartsTotal'])) parts_total, round(avg(memory_usage)/1e6,1) memMB
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,1125226038451476187,4314881246932619730,14198015302267284060,16839213028177619289,1952806147928659920,16047191825165107093,1023842104569130757,13633684539976725562,10069850113691833875,9948451215691862526)
+GROUP BY shape,h ORDER BY shape, n DESC SETTINGS max_execution_time=120
+-- output:
+    ┌─shape────────────┬────────────────────h─┬──────n─┬─avg_res_rows─┬─res_KB─┬─res_p99_B─┬─avg_read_rows─┬─read_per_result─┬─net_send_KB─┬─net_send_ms─┬─parts─┬─parts_total─┬─memMB─┐
+ 1. │ ath_candle_floor │  9948451215691862526 │   7889 │            3 │    1.3 │      2152 │       9677072 │         2981427 │           0 │           0 │   685 │         731 │  20.5 │
+ 2. │ ath_candle_floor │ 10069850113691833875 │   4600 │            1 │    1.1 │      1064 │       3570622 │         3570622 │           0 │           0 │ 616.5 │         730 │    18 │
+ 3. │ ath_candle_floor │ 13633684539976725562 │   1367 │           61 │    6.1 │     12136 │      74202108 │         1224372 │           0 │           0 │ 710.1 │         720 │  18.8 │
+ 4. │ ath_seed         │ 10069850113691833875 │  11378 │            1 │    1.1 │      1064 │       3572252 │         3572880 │           0 │           0 │ 616.7 │         731 │  18.4 │
+ 5. │ chart_1m         │  1125226038451476187 │   9433 │           55 │    5.4 │    108040 │         51543 │             945 │           0 │           0 │   7.6 │         711 │   7.2 │
+ 6. │ chart_1m         │  4314881246932619730 │   3912 │           40 │    4.6 │     62912 │        991972 │           24939 │           0 │           0 │ 138.2 │         711 │  12.2 │
+ 7. │ chart_1m         │ 14198015302267284060 │   3836 │           23 │    3.2 │     27280 │        375883 │           16480 │           0 │           0 │  59.4 │          82 │   9.5 │
+ 8. │ chart_1m         │ 16839213028177619289 │   3059 │          218 │   19.4 │    125608 │         76488 │             351 │           0 │           0 │  13.7 │          82 │  10.1 │
+ 9. │ chart_1m         │  1023842104569130757 │   1571 │            1 │    0.3 │       256 │            14 │              14 │           0 │           0 │     1 │           1 │   4.2 │
+10. │ chart_1m         │  1952806147928659920 │    573 │           26 │    3.3 │     31312 │         39140 │            1500 │           0 │           0 │     7 │         713 │   7.8 │
+11. │ chart_1s         │ 12749628551328552072 │ 141850 │           21 │    2.7 │     23176 │         11079 │             531 │           0 │           0 │   2.8 │         225 │   6.5 │
+12. │ chart_1s         │  1257712733717235287 │  77296 │          243 │   21.5 │    125248 │         24436 │             100 │           0 │           0 │   5.1 │         131 │   8.5 │
+13. │ chart_1s         │ 16047191825165107093 │    573 │           59 │    5.8 │    102856 │         19657 │             334 │           0 │           0 │   2.4 │         227 │   6.7 │
+14. │ schema_boot      │  1023842104569130757 │     54 │            1 │    0.2 │       256 │            12 │              13 │           0 │           0 │     1 │           2 │   4.1 │
+    └──────────────────┴──────────────────────┴────────┴──────────────┴────────┴───────────┴───────────────┴─────────────────┴─────────────┴─────────────┴───────┴─────────────┴───────┘
+
+-- run 2026-10-20T07:56:47Z prod clickhouse-0 --readonly 1
+SELECT name, engine, partition_key, sorting_key, primary_key, extract(create_table_query,'index_granularity = (\\d+)') gran, total_rows, formatReadableSize(total_bytes) sz, (SELECT count() FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) active_parts, (SELECT count(DISTINCT partition) FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) partitions, extract(create_table_query,'TTL [^S]*') ttl, extract(create_table_query, 'PROJECTION \\w+') proj
+FROM system.tables t WHERE database='pulse' AND name IN ('candles_1s','candles_usd_1s','candles_1m','candles_usd_1m','candles_q_1s','trades') FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 1. DB::Exception: Received from localhost:9000. DB::Exception: Resolve identifier 't.name' from parent scope only supported for constants and CTE. Actual t.name node type COLUMN. In scope (SELECT count() FROM system.parts AS p WHERE (p.database = 'pulse') AND (p.`table` = t.name) AND p.active) AS active_parts. (UNSUPPORTED_METHOD)
+(query: SELECT name, engine, partition_key, sorting_key, primary_key, extract(create_table_query,'index_granularity = (\\d+)') gran, total_rows, formatReadableSize(total_bytes) sz, (SELECT count() FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) active_parts, (SELECT count(DISTINCT partition) FROM system.parts p WHERE p.database='pulse' AND p.table=t.name AND p.active) partitions, extract(create_table_query,'TTL [^S]*') ttl, extract(create_table_query, 'PROJECTION \\w+') proj
+FROM system.tables t WHERE database='pulse' AND name IN ('candles_1s','candles_usd_1s','candles_1m','candles_usd_1m','candles_q_1s','trades') FORMAT Vertical SETTINGS max_execution_time=120)
+command terminated with exit code 1
+-- run 2026-10-20T07:56:54Z prod clickhouse-0 --readonly 1
+SELECT t.name, engine, partition_key, sorting_key, extract(create_table_query,'index_granularity = (\\d+)') gran, extract(create_table_query,'storage_policy = \'([a-z_]+)\'') pol, total_rows, formatReadableSize(total_bytes) sz, p.parts, p.parts_partitions, p.disks, extract(create_table_query, 'PROJECTION \\w+') proj
+FROM system.tables t LEFT JOIN (SELECT table, count() parts, uniqExact(partition) parts_partitions, groupUniqArray(disk_name) disks FROM system.parts WHERE database='pulse' AND active GROUP BY table) p ON p.table=t.name
+WHERE database='pulse' AND t.name IN ('candles_1s','candles_usd_1s','candles_1m','candles_usd_1m','candles_q_1s','trades') FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+name:             candles_1m
+engine:           AggregatingMergeTree
+partition_key:    toYYYYMMDD(ts)
+sorting_key:      mint, ts
+gran:             8192
+pol:              
+total_rows:       100207460
+sz:               6.96 GiB
+p.parts:          712
+parts_partitions: 366
+disks:            ['default']
+proj:             
+
+Row 2:
+──────
+name:             candles_1s
+engine:           AggregatingMergeTree
+partition_key:    toYYYYMMDD(ts)
+sorting_key:      mint, ts
+gran:             8192
+pol:              
+total_rows:       263342627
+sz:               17.22 GiB
+p.parts:          231
+parts_partitions: 32
+disks:            ['default']
+proj:             
+
+Row 3:
+──────
+name:             candles_q_1s
+engine:           AggregatingMergeTree
+partition_key:    toYYYYMMDD(ts)
+sorting_key:      mint, quote_mint, ts
+gran:             8192
+pol:              
+total_rows:       15462181
+sz:               1.13 GiB
+p.parts:          92
+parts_partitions: 17
+disks:            ['default']
+proj:             
+
+Row 4:
+──────
+name:             candles_usd_1m
+engine:           AggregatingMergeTree
+partition_key:    toYYYYMMDD(ts)
+sorting_key:      mint, ts
+gran:             8192
+pol:              
+total_rows:       20502290
+sz:               1.61 GiB
+p.parts:          87
+parts_partitions: 17
+disks:            ['default']
+proj:             
+
+Row 5:
+──────
+name:             candles_usd_1s
+engine:           AggregatingMergeTree
+partition_key:    toYYYYMMDD(ts)
+sorting_key:      mint, ts
+gran:             8192
+pol:              
+total_rows:       132361369
+sz:               9.56 GiB
+p.parts:          138
+parts_partitions: 17
+disks:            ['default']
+proj:             
+
+Row 6:
+──────
+name:             trades
+engine:           ReplacingMergeTree
+partition_key:    toYYYYMMDD(block_time)
+sorting_key:      slot, signature, event_index
+gran:             8192
+pol:              hot_cold
+total_rows:       2158142840
+sz:               365.14 GiB
+p.parts:          1434
+parts_partitions: 516
+disks:            ['blob','default']
+proj:             
+
+-- run 2026-10-20T07:57:04Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, any(query) q FROM system.query_log WHERE event_date='2026-10-20' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,4314881246932619730,1125226038451476187) GROUP BY h FORMAT Vertical SETTINGS max_execution_time=120
+-- output:
+Row 1:
+──────
+h: 1257712733717235287
+q: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 SECOND) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1s WHERE mint = '4r3FbFHCNkKUfbZ49xCVEGuPBaaXZ9gU21sP6bFevE4d' AND ts >= fromUnixTimestamp(1792474774) AND ts <  fromUnixTimestamp(1792476273) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 2:
+──────
+h: 4314881246932619730
+q: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '7PzeA3U8a5M9rcSn8GuQEpbKoZix1bhTxXWBjnqSpump' AND ts >= fromUnixTimestamp(1789711200) AND ts <  fromUnixTimestamp(1792474778) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 3:
+──────
+h: 1125226038451476187
+q: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '8EBVv2L4vqZF3kDpJXi4tmv4W9w4ChPvmYwNuQJAEriX' AND ts >= fromUnixTimestamp(1792454400) AND ts <  fromUnixTimestamp(1792474500) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 4:
+──────
+h: 12749628551328552072
+q: SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 SECOND) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1s WHERE mint = '4KtTgyftjHDCMFRz1VQqGSM9H1JXrZbLyyuqnCshpump' AND ts >= fromUnixTimestamp(1792474774) AND ts <  fromUnixTimestamp(1792476273) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+-- run 2026-10-20T07:57:22Z prod clickhouse-0 --readonly 1
+SELECT table, event_type, merge_reason, count() n, round(sum(duration_ms)/1000) total_s, quantileExact(0.5)(duration_ms) p50_ms, quantileExact(0.99)(duration_ms) p99_ms, max(duration_ms) max_ms, formatReadableSize(sum(size_in_bytes)) bytes, round(sum(read_rows)/1e6,1) read_Mrows, countIf(error!=0) errs, round(avg(peak_memory_usage)/1e6,1) avg_memMB
+FROM system.part_log WHERE event_date='2026-10-19' AND database='pulse' AND table IN ('candles_1s','candles_usd_1s','candles_1m','candles_usd_1m','candles_q_1s','trades','trades_marks') AND event_type IN ('NewPart','MergeParts','MutatePart')
+GROUP BY table, event_type, merge_reason ORDER BY total_s DESC SETTINGS max_execution_time=120
+-- output:
+    ┌─table──────────┬─event_type─┬─merge_reason───┬─────n─┬─total_s─┬─p50_ms─┬─p99_ms─┬─max_ms─┬─bytes──────┬─read_Mrows─┬─errs─┬─avg_memMB─┐
+ 1. │ candles_q_1s   │ MergeParts │ RegularMerge   │ 10471 │     412 │     37 │    113 │   1701 │ 13.68 GiB  │      178.2 │    0 │      30.3 │
+ 2. │ trades_marks   │ NewPart    │ NotAMerge      │ 11079 │     392 │      3 │   2415 │   4052 │ 10.83 GiB  │          0 │    0 │         0 │
+ 3. │ trades         │ MergeParts │ RegularMerge   │  4257 │     320 │     29 │    634 │  17544 │ 25.54 GiB  │      123.4 │    0 │      47.3 │
+ 4. │ trades_marks   │ MergeParts │ RegularMerge   │  2342 │     291 │     35 │   1429 │  12474 │ 14.82 GiB  │      190.8 │    0 │      23.7 │
+ 5. │ candles_1m     │ MutatePart │ NotAMerge      │ 11415 │     212 │     16 │     52 │    139 │ 109.75 GiB │       15.4 │    0 │       0.1 │
+ 6. │ candles_1s     │ MergeParts │ RegularMerge   │  4124 │     177 │     28 │    274 │   4204 │ 5.40 GiB   │       80.1 │    0 │      25.9 │
+ 7. │ candles_usd_1s │ MergeParts │ RegularMerge   │  4154 │     165 │     23 │    225 │  10009 │ 6.22 GiB   │       85.6 │    0 │      22.6 │
+ 8. │ candles_1m     │ MergeParts │ RegularMerge   │  4181 │     145 │     27 │    145 │   1098 │ 4.77 GiB   │       63.8 │    0 │      23.9 │
+ 9. │ candles_usd_1m │ MergeParts │ RegularMerge   │  4051 │     116 │     23 │    107 │    664 │ 4.23 GiB   │       52.6 │    0 │      20.6 │
+10. │ trades         │ NewPart    │ NotAMerge      │ 19614 │      83 │      4 │     14 │    533 │ 4.62 GiB   │          0 │    0 │         0 │
+11. │ candles_1s     │ MutatePart │ NotAMerge      │  3594 │      76 │     18 │    128 │    235 │ 274.48 GiB │      104.6 │    0 │       0.2 │
+12. │ candles_usd_1s │ MutatePart │ NotAMerge      │  2107 │      47 │     18 │    135 │    427 │ 142.37 GiB │       96.7 │    0 │       0.3 │
+13. │ candles_1m     │ NewPart    │ NotAMerge      │ 19792 │      39 │      1 │     10 │    313 │ 954.25 MiB │          0 │    0 │         0 │
+14. │ candles_1s     │ NewPart    │ NotAMerge      │ 19624 │      31 │      1 │      5 │    975 │ 832.00 MiB │          0 │    0 │         0 │
+15. │ candles_q_1s   │ MutatePart │ NotAMerge      │  1413 │      30 │     18 │     60 │     85 │ 16.49 GiB  │       12.7 │    0 │       0.3 │
+16. │ candles_usd_1s │ NewPart    │ NotAMerge      │ 19613 │      29 │      1 │      5 │    815 │ 881.32 MiB │          0 │    0 │         0 │
+17. │ candles_usd_1m │ MutatePart │ NotAMerge      │  1374 │      26 │     17 │     72 │     98 │ 23.87 GiB  │       15.5 │    0 │       0.3 │
+18. │ candles_usd_1m │ NewPart    │ NotAMerge      │ 19613 │      24 │      1 │      5 │    396 │ 469.36 MiB │          0 │    0 │         0 │
+19. │ candles_q_1s   │ NewPart    │ NotAMerge      │ 19525 │      22 │      1 │      5 │    112 │ 197.28 MiB │          0 │    0 │         0 │
+20. │ candles_1m     │ MergeParts │ TTLDeleteMerge │     1 │       0 │      3 │      3 │      3 │ 1.00 KiB   │          0 │    0 │       4.5 │
+21. │ candles_1s     │ MergeParts │ TTLDeleteMerge │     9 │       0 │      4 │    190 │    190 │ 9.02 KiB   │        0.3 │    0 │      50.7 │
+    └────────────────┴────────────┴────────────────┴───────┴─────────┴────────┴────────┴────────┴────────────┴────────────┴──────┴───────────┘
+
+-- run 2026-10-20T07:57:33Z prod clickhouse-0 --readonly 1
+WITH mu AS (SELECT toStartOfMinute(event_time) m, count() mutates FROM system.part_log WHERE event_date IN ('2026-10-19','2026-10-20') AND database='pulse' AND event_type='MutatePart' AND table LIKE 'candles%' GROUP BY m),
+ql AS (SELECT toStartOfMinute(event_time) m, countIf(match(log_comment,'shape=chart_')) charts, quantileExactIf(0.5)(query_duration_ms, match(log_comment,'shape=chart_')) c_p50, quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_')) c_p99, round(avgIf(ProfileEvents['MarkCacheMisses'], match(log_comment,'shape=chart_')),2) mc_miss
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' GROUP BY m)
+SELECT m, mutates, charts, c_p50, c_p99, mc_miss FROM mu JOIN ql USING m WHERE mutates>=200 ORDER BY m
+UNION ALL SELECT toDateTime('1970-01-01 00:00:00'), 0, sum(charts), round(avg(c_p50)), round(avg(c_p99)), round(avg(mc_miss),2) FROM ql WHERE charts>=20
+SETTINGS max_execution_time=120
+-- output:
+Received exception from server (version 24.8.14):
+Code: 386. DB::Exception: Received from localhost:9000. DB::Exception: There is no supertype for types Float64, UInt64  because some of them are integers and some are floating point, but there is no floating point type, that can exactly represent all required integers. (NO_COMMON_TYPE)
+(query: WITH mu AS (SELECT toStartOfMinute(event_time) m, count() mutates FROM system.part_log WHERE event_date IN ('2026-10-19','2026-10-20') AND database='pulse' AND event_type='MutatePart' AND table LIKE 'candles%' GROUP BY m),
+ql AS (SELECT toStartOfMinute(event_time) m, countIf(match(log_comment,'shape=chart_')) charts, quantileExactIf(0.5)(query_duration_ms, match(log_comment,'shape=chart_')) c_p50, quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_')) c_p99, round(avgIf(ProfileEvents['MarkCacheMisses'], match(log_comment,'shape=chart_')),2) mc_miss
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' GROUP BY m)
+SELECT m, mutates, charts, c_p50, c_p99, mc_miss FROM mu JOIN ql USING m WHERE mutates>=200 ORDER BY m
+UNION ALL SELECT toDateTime('1970-01-01 00:00:00'), 0, sum(charts), round(avg(c_p50)), round(avg(c_p99)), round(avg(mc_miss),2) FROM ql WHERE charts>=20
+SETTINGS max_execution_time=120)
+command terminated with exit code 130
+-- run 2026-10-20T07:57:42Z prod clickhouse-0 --readonly 1
+WITH mu AS (SELECT toStartOfMinute(event_time) m, count() mutates FROM system.part_log WHERE event_date IN ('2026-10-19','2026-10-20') AND database='pulse' AND event_type='MutatePart' AND table LIKE 'candles%' GROUP BY m),
+ql AS (SELECT toStartOfMinute(event_time) m, countIf(match(log_comment,'shape=chart_')) charts, toFloat64(quantileExactIf(0.5)(query_duration_ms, match(log_comment,'shape=chart_'))) c_p50, toFloat64(quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_'))) c_p99, round(avgIf(ProfileEvents['MarkCacheMisses'], match(log_comment,'shape=chart_')),2) mc_miss
+  FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' GROUP BY m)
+SELECT m, toFloat64(mutates) mut, toFloat64(charts) ch, c_p50, c_p99, mc_miss FROM mu JOIN ql USING m WHERE mutates>=200
+UNION ALL SELECT toDateTime('1970-01-01 00:00:00'), 0., toFloat64(sum(charts)), round(avg(c_p50)), round(avg(c_p99)), round(avg(mc_miss),2) FROM ql WHERE charts>=20
+ORDER BY 1 SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────m─┬──mut─┬─────ch─┬─c_p50─┬─c_p99─┬─mc_miss─┐
+ 1. │ 1970-01-01 00:00:00 │    0 │ 289630 │    20 │   131 │    0.51 │
+ 2. │ 2026-10-19 05:50:00 │ 1180 │     15 │    13 │    22 │    0.07 │
+ 3. │ 2026-10-19 08:25:00 │  477 │      0 │     0 │     0 │     nan │
+ 4. │ 2026-10-19 07:53:00 │  813 │    493 │    14 │    54 │    0.06 │
+ 5. │ 2026-10-19 09:40:00 │  392 │      0 │     0 │     0 │     nan │
+ 6. │ 2026-10-19 06:05:00 │ 1317 │      0 │     0 │     0 │     nan │
+ 7. │ 2026-10-19 07:54:00 │  498 │    211 │    18 │   142 │     0.9 │
+ 8. │ 2026-10-20 05:21:00 │ 1177 │     47 │    26 │   123 │    1.26 │
+ 9. │ 2026-10-20 07:25:00 │  743 │      9 │     5 │    15 │    3.11 │
+10. │ 2026-10-19 09:39:00 │  910 │      0 │     0 │     0 │     nan │
+11. │ 2026-10-20 05:52:00 │ 1331 │    117 │     8 │   101 │    0.85 │
+12. │ 2026-10-19 09:41:00 │ 1302 │      0 │     0 │     0 │     nan │
+13. │ 2026-10-19 07:23:00 │  388 │    110 │     8 │    22 │    0.41 │
+14. │ 2026-10-19 08:10:00 │ 1239 │   1052 │    14 │    50 │    0.01 │
+15. │ 2026-10-19 06:52:00 │ 1310 │    220 │    39 │   109 │    7.07 │
+16. │ 2026-10-19 06:21:00 │ 1314 │      0 │     0 │     0 │     nan │
+17. │ 2026-10-20 07:40:00 │ 1323 │      0 │     0 │     0 │     nan │
+18. │ 2026-10-19 05:19:00 │ 1210 │      0 │     0 │     0 │     nan │
+19. │ 2026-10-20 07:24:00 │  584 │     49 │     8 │    29 │    0.39 │
+20. │ 2026-10-20 06:38:00 │ 1326 │     45 │    13 │   637 │    3.18 │
+21. │ 2026-10-19 06:36:00 │ 1068 │      0 │     0 │     0 │     nan │
+22. │ 2026-10-20 06:23:00 │ 1325 │      0 │     0 │     0 │     nan │
+23. │ 2026-10-20 06:14:00 │  737 │    338 │    39 │   172 │    0.17 │
+24. │ 2026-10-19 05:35:00 │  253 │      0 │     0 │     0 │     nan │
+25. │ 2026-10-20 07:08:00 │  503 │      0 │     0 │     0 │     nan │
+26. │ 2026-10-20 06:54:00 │  585 │      0 │     0 │     0 │     nan │
+27. │ 2026-10-19 08:24:00 │  847 │      0 │     0 │     0 │     nan │
+28. │ 2026-10-20 07:55:00 │ 1324 │      0 │     0 │     0 │     nan │
+29. │ 2026-10-20 06:13:00 │  585 │    335 │    23 │    89 │    0.01 │
+30. │ 2026-10-20 07:09:00 │  814 │      0 │     0 │     0 │     nan │
+31. │ 2026-10-19 06:08:00 │ 1301 │      0 │     0 │     0 │     nan │
+32. │ 2026-10-19 07:38:00 │ 1318 │     53 │     8 │    14 │    0.57 │
+33. │ 2026-10-20 06:53:00 │  750 │      0 │     0 │     0 │     nan │
+34. │ 2026-10-19 07:22:00 │  928 │      5 │     8 │     9 │     0.6 │
+35. │ 2026-10-19 07:07:00 │ 1123 │      0 │     0 │     0 │     nan │
+36. │ 2026-10-19 06:37:00 │  237 │      0 │     0 │     0 │     nan │
+37. │ 2026-10-20 05:37:00 │ 1328 │    225 │    13 │   165 │    4.94 │
+38. │ 2026-10-19 05:34:00 │ 1041 │      0 │     0 │     0 │     nan │
+    └─────────────────────┴──────┴────────┴───────┴───────┴─────────┘
+
+-- run 2026-10-20T07:57:59Z prod clickhouse-0 --readonly 1
+SELECT h, multiIf(rn=1,'1_first_of_day', gap_s>600,'2_after_gt10min_idle', '3_repeat_within_10min') kind, count() n, quantileExact(0.5)(d) p50, quantileExact(0.99)(d) p99, round(avg(pcmiss)/1e3,1) pc_miss_KB, round(avg(mcm),2) mark_miss, round(avg(cpuw),1) cpuwait_ms
+FROM (SELECT normalized_query_hash h, query_duration_ms d, extract(query,'mint = ''([1-9A-HJ-NP-Za-km-z]{32,44})''') mint, event_time,
+   row_number() OVER (PARTITION BY h, mint ORDER BY query_start_time_microseconds) rn,
+   dateDiff('second', lagInFrame(event_time) OVER (PARTITION BY h, mint ORDER BY query_start_time_microseconds ROWS BETWEEN 1 PRECEDING AND CURRENT ROW), event_time) gap_s,
+   ProfileEvents['ThreadPoolReaderPageCacheMissBytes'] pcmiss, ProfileEvents['MarkCacheMisses'] mcm, ProfileEvents['OSCPUWaitMicroseconds']/1000 cpuw
+  FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND normalized_query_hash IN (1257712733717235287,12749628551328552072,4314881246932619730,1125226038451476187))
+GROUP BY h, kind ORDER BY h, kind SETTINGS max_execution_time=120
+-- output:
+    ┌────────────────────h─┬─kind──────────────────┬──────n─┬─p50─┬─p99─┬─pc_miss_KB─┬─mark_miss─┬─cpuwait_ms─┐
+ 1. │  1125226038451476187 │ 1_first_of_day        │   3919 │  21 │ 213 │      141.1 │      0.17 │       27.4 │
+ 2. │  1125226038451476187 │ 2_after_gt10min_idle  │    696 │  47 │ 559 │     1891.6 │      2.36 │      100.8 │
+ 3. │  1125226038451476187 │ 3_repeat_within_10min │   4818 │  21 │ 244 │      136.1 │      0.22 │       32.2 │
+ 4. │  1257712733717235287 │ 1_first_of_day        │   3500 │  21 │ 103 │       85.6 │       0.2 │       21.6 │
+ 5. │  1257712733717235287 │ 2_after_gt10min_idle  │    877 │  33 │ 185 │      765.1 │      0.75 │       39.7 │
+ 6. │  1257712733717235287 │ 3_repeat_within_10min │  72919 │  19 │  83 │       12.8 │      0.07 │       18.6 │
+ 7. │  4314881246932619730 │ 1_first_of_day        │   1140 │  63 │ 474 │     1958.8 │      2.01 │       98.7 │
+ 8. │  4314881246932619730 │ 2_after_gt10min_idle  │    385 │  84 │ 760 │     7855.6 │     12.61 │      162.4 │
+ 9. │  4314881246932619730 │ 3_repeat_within_10min │   2387 │  63 │ 370 │      603.3 │      0.31 │       93.4 │
+10. │ 12749628551328552072 │ 1_first_of_day        │   3800 │  28 │ 162 │       83.4 │      0.27 │       28.1 │
+11. │ 12749628551328552072 │ 2_after_gt10min_idle  │    937 │  40 │ 234 │      715.9 │      0.78 │       44.9 │
+12. │ 12749628551328552072 │ 3_repeat_within_10min │ 137113 │  14 │  92 │        4.7 │      0.05 │       11.5 │
+    └──────────────────────┴───────────────────────┴────────┴─────┴─────┴────────────┴───────────┴────────────┘
+
+-- run 2026-10-20T07:58:10Z prod clickhouse-0 --readonly 1
+SELECT ifNull(nullIf(extract(log_comment,'shape=([a-z0-9_]+)'),''),concat('(none) ',toString(query_kind))) shape, count() n, round(sum(ProfileEvents['OSReadBytes'])/1e9,1) disk_GB, round(sum(ProfileEvents['ThreadPoolReaderPageCacheMissBytes'])/1e9,1) pc_miss_GB, round(sum(ProfileEvents['ThreadPoolReaderPageCacheHitBytes'])/1e9,1) pc_hit_GB, round(sum(read_bytes)/1e12,2) read_TB
+FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' GROUP BY shape ORDER BY disk_GB DESC LIMIT 15 SETTINGS max_execution_time=120
+-- output:
+    ┌─shape───────────────┬──────n─┬─disk_GB─┬─pc_miss_GB─┬─pc_hit_GB─┬─read_TB─┐
+ 1. │ ath_seed            │  58287 │  1162.7 │      771.8 │     956.3 │    8.05 │
+ 2. │ cohort_backfill     │  79469 │   773.1 │      752.6 │     756.1 │    3.41 │
+ 3. │ counters_rebuild    │    357 │   504.8 │      444.1 │      58.5 │    0.86 │
+ 4. │ pro_trader          │   2269 │   148.3 │      145.7 │       3.1 │    0.28 │
+ 5. │ (none) Select       │  22479 │    85.8 │       87.8 │      21.6 │     0.3 │
+ 6. │ api_kol_day_chunk   │    151 │    82.6 │       99.5 │     111.5 │    0.31 │
+ 7. │ holder_state_owners │   5701 │    70.1 │       67.1 │     178.4 │    0.65 │
+ 8. │ candle_repair       │   4790 │      66 │      100.5 │     526.8 │     1.1 │
+ 9. │ counters_reconcile  │   3320 │    56.8 │       76.5 │     103.2 │    0.35 │
+10. │ top_traders         │   1676 │    46.2 │       53.8 │     279.3 │    0.52 │
+11. │ ath_candle_floor    │  29747 │    43.5 │      104.9 │    1790.6 │   10.65 │
+12. │ token_card_lookup   │ 156664 │    35.8 │         59 │     777.8 │    0.35 │
+13. │ candle_trust        │   4860 │      27 │       29.6 │      13.3 │    0.08 │
+14. │ (none) Insert       │ 174937 │    20.5 │       21.1 │         6 │    0.13 │
+15. │ coverage_lookup     │  57069 │    18.7 │       20.7 │     133.9 │    0.22 │
+    └─────────────────────┴────────┴─────────┴────────────┴───────────┴─────────┘
+
+-- run 2026-10-20T07:58:22Z prod clickhouse-0 --readonly 1
+SELECT event, value, description FROM system.events WHERE event LIKE 'ConcurrencyControl%' OR event LIKE '%Priorit%' OR event IN ('QueryTimeMicroseconds','SelectQueryTimeMicroseconds','InsertQueryTimeMicroseconds') SETTINGS max_execution_time=120
+-- output:
+   ┌─event─────────────────────────────┬────────value─┬─description───────────────────────────────────────────────────────────────────────────────┐
+1. │ QueryTimeMicroseconds             │ 410370082861 │ Total time of all queries.                                                                │
+2. │ SelectQueryTimeMicroseconds       │ 358470580301 │ Total time of SELECT queries.                                                             │
+3. │ InsertQueryTimeMicroseconds       │  50122192378 │ Total time of INSERT queries.                                                             │
+4. │ FileSegmentFailToIncreasePriority │       113646 │ Number of times the priority was not increased due to a high contention on the cache lock │
+   └───────────────────────────────────┴──────────────┴───────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T07:58:30Z prod clickhouse-0 --readonly 1
+SELECT groupArray(name) FROM system.columns WHERE database='system' AND table='metric_log' AND (name ILIKE '%Concurrency%' OR name ILIKE '%QueryPreempted%' OR name ILIKE '%Throttl%')  SETTINGS max_execution_time=120
+-- output:
+   ┌─groupArray(name)───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ ['ProfileEvent_DiskS3GetRequestThrottlerCount','ProfileEvent_DiskS3GetRequestThrottlerSleepMicroseconds','ProfileEvent_DiskS3PutRequestThrottlerCount','ProfileEvent_DiskS3PutRequestThrottlerSleepMicroseconds','ProfileEvent_S3GetRequestThrottlerCount','ProfileEvent_S3GetRequestThrottlerSleepMicroseconds','ProfileEvent_S3PutRequestThrottlerCount','ProfileEvent_S3PutRequestThrottlerSleepMicroseconds','ProfileEvent_RemoteReadThrottlerBytes','ProfileEvent_RemoteReadThrottlerSleepMicroseconds','ProfileEvent_RemoteWriteThrottlerBytes','ProfileEvent_RemoteWriteThrottlerSleepMicroseconds','ProfileEvent_LocalReadThrottlerBytes','ProfileEvent_LocalReadThrottlerSleepMicroseconds','ProfileEvent_LocalWriteThrottlerBytes','ProfileEvent_LocalWriteThrottlerSleepMicroseconds','ProfileEvent_ThrottlerSleepMicroseconds','ProfileEvent_QueryProfilerConcurrencyOverruns','ProfileEvent_S3ReadRequestsThrottling','ProfileEvent_S3WriteRequestsThrottling','ProfileEvent_DiskS3ReadRequestsThrottling','ProfileEvent_DiskS3WriteRequestsThrottling','CurrentMetric_QueryPreempted'] │
+   └────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T07:58:38Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, round(avg(CurrentMetric_QueryPreempted),3) avg_preempted, max(CurrentMetric_QueryPreempted) max_preempted, countIf(CurrentMetric_QueryPreempted>0) secs_with_preempt, count() secs, round(avg(CurrentMetric_Query),2) avg_q, max(CurrentMetric_Query) max_q, quantile(0.99)(CurrentMetric_Query) p99_q, round(avg(CurrentMetric_BackgroundMergesAndMutationsPoolTask),2) merges_avg, max(CurrentMetric_BackgroundMergesAndMutationsPoolTask) merges_max
+FROM system.metric_log WHERE event_date IN ('2026-10-19','2026-10-20') GROUP BY d ORDER BY d SETTINGS max_execution_time=120
+-- output:
+   ┌──────────d─┬─avg_preempted─┬─max_preempted─┬─secs_with_preempt─┬──secs─┬─avg_q─┬─max_q─┬─p99_q─┬─merges_avg─┬─merges_max─┐
+1. │ 2026-10-19 │         0.142 │            22 │              4915 │ 86400 │  1.25 │    50 │     9 │       0.15 │         14 │
+2. │ 2026-10-20 │         0.138 │            26 │              2104 │ 28713 │  1.44 │    33 │    10 │       0.19 │         12 │
+   └────────────┴───────────────┴───────────────┴───────────────────┴───────┴───────┴───────┴───────┴────────────┴────────────┘
+
+-- run 2026-10-20T07:58:56Z prod clickhouse-0 --readonly 1
+SELECT toStartOfInterval(query_start_time, INTERVAL 1 SECOND) s, count() charts, countIf(normalized_query_hash IN (1257712733717235287,12749628551328552072)) s12, uniqExact(extract(query,'mint = ''([1-9A-HJ-NP-Za-km-z]{32,44})''')) mints, quantileExact(0.5)(query_duration_ms) p50, max(query_duration_ms) mx, round(avg(ProfileEvents['OSCPUWaitMicroseconds'])/1000) cpuw_ms, topK(3)(normalized_query_hash%100000) top_h
+FROM system.query_log WHERE event_date IN ('2026-10-19','2026-10-20') AND type='QueryFinish' AND match(log_comment,'shape=chart_')
+GROUP BY s ORDER BY charts DESC LIMIT 12 SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────s─┬─charts─┬─s12─┬─mints─┬─p50─┬──mx─┬─cpuw_ms─┬─top_h───────────────┐
+ 1. │ 2026-10-19 19:15:59 │    186 │ 165 │    82 │  61 │ 420 │      60 │ [35287,52072,46754] │
+ 2. │ 2026-10-19 19:16:11 │    185 │ 147 │   101 │  41 │ 227 │      41 │ [52072,35287,46754] │
+ 3. │ 2026-10-19 19:18:13 │    177 │ 142 │    83 │  28 │ 129 │      28 │ [52072,35287,46754] │
+ 4. │ 2026-10-19 19:18:46 │    173 │ 109 │    97 │  28 │ 111 │      24 │ [52072,35287,46754] │
+ 5. │ 2026-10-19 19:17:28 │    173 │ 146 │    97 │  31 │ 337 │      37 │ [52072,35287,46754] │
+ 6. │ 2026-10-19 21:02:40 │    172 │ 131 │    64 │  20 │ 132 │      19 │ [52072,35287,46754] │
+ 7. │ 2026-10-19 19:18:32 │    171 │ 135 │    88 │  46 │ 190 │      44 │ [52072,35287,46754] │
+ 8. │ 2026-10-19 19:29:41 │    169 │ 111 │    61 │  49 │ 238 │      49 │ [52072,35287,46754] │
+ 9. │ 2026-10-19 19:15:57 │    164 │ 149 │    92 │  34 │ 153 │      27 │ [35287,52072,46754] │
+10. │ 2026-10-19 19:32:01 │    164 │ 123 │    67 │  27 │  95 │      22 │ [52072,35287,46754] │
+11. │ 2026-10-19 21:08:01 │    161 │ 106 │    51 │  30 │ 160 │      31 │ [35287,52072,46754] │
+12. │ 2026-10-19 19:15:36 │    157 │ 135 │    94 │  23 │ 118 │      19 │ [52072,35287,46754] │
+    └─────────────────────┴────────┴─────┴───────┴─────┴─────┴─────────┴─────────────────────┘
+
+-- run 2026-10-20T07:59:06Z prod clickhouse-0 --readonly 1
+SELECT toStartOfFiveMinutes(event_time) m, countIf(match(log_comment,'shape=chart_')) charts, uniqExactIf(extract(query,'mint = ''([1-9A-HJ-NP-Za-km-z]{32,44})'''), match(log_comment,'shape=chart_')) mints, groupUniqArrayIf(toString(address), match(log_comment,'shape=chart_')) chart_clients, groupUniqArrayIf(toString(address), query_id LIKE 'st-indexer:trades:%') writer, quantileExactIf(0.99)(query_duration_ms, match(log_comment,'shape=chart_')) p99
+FROM system.query_log WHERE event_date='2026-10-19' AND event_time BETWEEN '2026-10-19 18:55:00' AND '2026-10-19 19:45:00' AND type='QueryFinish' GROUP BY m ORDER BY m SETTINGS max_execution_time=120
+-- output:
+    ┌───────────────────m─┬─charts─┬─mints─┬─chart_clients───────────┬─writer──────────────────┬─p99─┐
+ 1. │ 2026-10-19 18:55:00 │    252 │    23 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  95 │
+ 2. │ 2026-10-19 19:00:00 │    206 │    18 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  98 │
+ 3. │ 2026-10-19 19:05:00 │   4156 │   114 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  86 │
+ 4. │ 2026-10-19 19:10:00 │   9806 │   269 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │ 119 │
+ 5. │ 2026-10-19 19:15:00 │  18625 │   306 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │ 146 │
+ 6. │ 2026-10-19 19:20:00 │   3309 │   101 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  86 │
+ 7. │ 2026-10-19 19:25:00 │   7771 │   160 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │ 122 │
+ 8. │ 2026-10-19 19:30:00 │   9231 │   195 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │ 166 │
+ 9. │ 2026-10-19 19:35:00 │   8097 │   157 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │ 127 │
+10. │ 2026-10-19 19:40:00 │   5183 │   123 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  87 │
+11. │ 2026-10-19 19:45:00 │      1 │     1 │ ['::ffff:10.224.0.100'] │ ['::ffff:10.224.0.100'] │  13 │
+    └─────────────────────┴────────┴───────┴─────────────────────────┴─────────────────────────┴─────┘
+
+usage_usec 336302302276 user_usec 263423870446 system_usec 72878431829 nr_periods 2995364 nr_throttled 764 throttled_usec 773133 400000 100000 
+usage_usec 336346182740 user_usec 263459626996 system_usec 72886555744 nr_periods 2995994 nr_throttled 764 throttled_usec 773133 400000 100000 
+-- orchestrator 2026-10-20: clickhouse-0 cpu.max 400000/100000 (4 cores). nr_throttled 764 of 2,995,994 periods lifetime (0.03 %), throttled 0.77 s total; 0 new throttles in 60 s while using 0.73 cores. So chart-read CPU wait is run-queue contention on the 4-vCPU host, NOT CFS throttling (MEASURED).
