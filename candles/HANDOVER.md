@@ -58,11 +58,11 @@ Code workflow:
 
 | Phase | PR | Linear | Clone / branch | Head | Greptile | CI |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 repair: stage, check, swap | st#3704 | TRE-7406 | `st-wt-candle-repair` / `fix/candle-repair-staged-swap` | 08ecfd92a | 5/5 | 2 dev-side tests (below) + drift |
-| P2 recovery script | st#3705 (stacked on 3704) | TRE-7442 | `st-wt-candle-recover` / `fix/candle-recover-tooling` | 41d436e6c | 4/5 (round 3 result not read) | same |
-| P6 monitoring + parity lane | st#3706 | TRE-7445 | `st-wt-candle-obs` / `obs/candle-latency-correctness` | 3b139af7c | 5/5 | same |
+| P1 repair: stage, check, swap | st#3704 | TRE-7406 | `st-wt-candle-repair` / `fix/candle-repair-staged-swap` | cc4c663f3 (dev merged 10-21) | 5/5 | 2 dev-side tests (below) + drift |
+| P2 recovery script | st#3705 (stacked on 3704) | TRE-7442 | `st-wt-candle-recover` / `fix/candle-recover-tooling` | 85376e4b2 (P1 merged in) | 4/5 (round 3 result not read) | same |
+| P6 monitoring + parity lane | st#3706 | TRE-7445 | `st-wt-candle-obs` / `obs/candle-latency-correctness` | a86ddc9e6 (dev merged 10-21) | 5/5 | same |
 | P5 stall probe + ws skip | st#3707 | TRE-7444 | `st-wt-tails` / `perf/tails-instrument-ws-skip` | 2a7bf2fdf | 5/5 | same (no drift fail) |
-| P3 finality | st#3708 **DRAFT** | TRE-7443 | `st-wt-candle-finality` / `fix/candle-complete-to-scope` | ea1ecc597 | none (Greptile skips drafts) | same |
+| P3 finality | st#3708 **DRAFT** | TRE-7443 | `st-wt-candle-finality` / `fix/candle-complete-to-scope` | a40fb40fe (dev merged 10-21) | none (Greptile skips drafts) | same |
 | P4a FE chart open | fe#9326 | TRE-7113 | `fe-wt-chart-open` / `fix/chart-open-serial-waits` | 41c4c99dc | 5/5 | green |
 | P4b FE live edge | fe#9327 (stacked on 9326) | TRE-7113 | `fe-wt-chart-live` / `fix/chart-live-edge` | 6a386a588 | 4/5 (latest push not re-scored when read) | was green before the latest push |
 
@@ -72,7 +72,7 @@ All clones live in `/home/anand/TrenchersAI/`.
 
 - `counters_reconcile::tests::should_read_watermarks_records_and_cost_from_metadata`: fixed on dev by `28303ca42`.
 - `routes::tracker_strict::tests::should_monitor_answer_the_legacy_token_cards_with_labels` ("7.50"): fixed by #3687 (merged, `5852fa536`).
-- **Next step: merge `origin/dev` into each backend branch** (P1 first, then merge P1 into P2), push, and re-read CI.
+- **Done 10-21:** `origin/dev` merged into P1, P6, P3 (and P1 into P2) and pushed. P5 still to do (its review agent was busy in that clone). Next: re-read CI on the new heads.
 - The `kubectl diff` drift check flags 12 manifests that already drift from prod. Other PRs fail it too. Ours adds the new alert rules only.
 
 ### What each PR does (one line each; detail in `build/PHASE*.md`)
