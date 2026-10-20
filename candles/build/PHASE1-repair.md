@@ -86,7 +86,7 @@ New Rust tests (the brief's list):
 | `cargo build` / `clippy` / `test` | **NOT RUN.** The no-local-cargo rule applies, and task CI needs a push to `ci/<topic>`, which needs approval. | UNKNOWN |
 | `rustfmt --check` on the changed Rust files | pass | MEASURED |
 | `promtool test rules tests/candle_repair_alerts_test.yaml` | SUCCESS | MEASURED |
-| full `scripts/check-alert-rules.sh` | see the final reply | MEASURED |
+| full `scripts/check-alert-rules.sh` | NOT FINISHED: stopped by Claude Code for low laptop memory; every file it reached said SUCCESS | UNKNOWN |
 | scratch ClickHouse proof (`evidence/proof.py`): prod 24.8.14.39 image in ft-1, prod DDL, three prod rebuild statements verbatim from `system.query_log` 10-19 | **25/25** (`evidence/proof-run.txt`) | MEASURED |
 | dependent-view dedup with and without the setting (`evidence/p1-dependent-mv-dedup*`) | without: retried copy left `candles_1m` at 600 for a true 300. With: 300; a new token after delete exact; the old token after delete drops everything (why each run takes a fresh token). | MEASURED |
 
