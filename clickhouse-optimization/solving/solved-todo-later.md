@@ -76,6 +76,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 ## Issue 3 · Phantom and forked-chain trades (TRE-6086)
 
+**Claude session:** `9c03c40c-2ebb-44c1-9a0e-deaf23b72336` (transcript `~/.claude/projects/-home-anand-TrenchersAI/9c03c40c-2ebb-44c1-9a0e-deaf23b72336.jsonl`)
+
 **First production reading (2026-10-08, pod `st-indexerd-69c966fc9d-88fx7`, 29 min after deploy, /metrics scrape; NOT the 24 h / 7 d checks below):** feed connected 1, reconnects 0, coverage gaps 0; gate healthy 1, RPC backup up 1; confirm delay mean 341 ms from first shred (6,142 slots); gate released 351,634 live trade rows, 1.84 M holder_state, 95 k transfers, 25.8 k unpriced, 1.1 k fee_claims, 916 creates, 108 graduations; `released_rpc` 1,174 slots answered by RPC (mostly holder_state / transfers, likely the boot catch-up: watch on I3-M15 / I3-M34); `dropped_abandoned` 0 yet (no abandoned block with data in the window); early-verdict disagree 0; wrong drops 0; lost batches dropped 0; task exits only the two one-shot boot tasks. Live DB freshness: ≤3 s 26.6 %, ≤5 s 67.4 %, ≤10 s 99.7 % (p50 ≈ 4.1 s interpolated, vs 3.6 s baseline: at the I3-M30 limit, recheck at 24 h).
 
 ### A. Block-status feed (needs `ST_SLOT_STATUS=1`)
