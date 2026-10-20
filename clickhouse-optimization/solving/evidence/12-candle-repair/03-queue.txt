@@ -1,0 +1,41 @@
+day	UInt32
+mint	String
+reason	LowCardinality(String)
+state	LowCardinality(String)
+attempts	UInt32
+detail	String
+ver	UInt64
+-- run 2026-10-20T11:36:00Z prod clickhouse-0 --readonly 1
+SELECT state, count() rows, uniqExact(mint) mints, uniqExact(day) days, min(day), max(day) FROM pulse.candle_repair_queue FINAL GROUP BY state ORDER BY rows DESC
+-- output:
+   ┌─state──┬──rows─┬─mints─┬─days─┬─min(day)─┬─max(day)─┐
+1. │ done   │ 31827 │ 22438 │   40 │ 20260909 │ 20261019 │
+2. │ failed │  3228 │  3014 │   10 │ 20260922 │ 20261010 │
+   └────────┴───────┴───────┴──────┴──────────┴──────────┘
+
+-- run 2026-10-20T11:36:19Z prod clickhouse-0 --readonly 1
+SELECT reason, state, count() rows, uniqExact(mint) mints, uniqExact(day) days, min(day), max(day) FROM pulse.candle_repair_queue FINAL GROUP BY reason, state ORDER BY rows DESC;
+SELECT day, reason, state, count() rows FROM pulse.candle_repair_queue FINAL WHERE day >= 20261015 GROUP BY day, reason, state ORDER BY day, rows DESC
+-- output:
+    ┌─reason────────────┬─state──┬──rows─┬─mints─┬─days─┬─min(day)─┬─max(day)─┐
+ 1. │ phantom_finalized │ done   │ 24082 │ 16222 │   33 │ 20260909 │ 20261019 │
+ 2. │ phantom_finalized │ failed │  2866 │  2684 │    7 │ 20260922 │ 20261010 │
+ 3. │ fork_reinclusion  │ done   │  2519 │  2431 │   11 │ 20260927 │ 20261008 │
+ 4. │ operator          │ done   │  2166 │  2166 │    1 │ 20261016 │ 20261016 │
+ 5. │ formula_0127      │ done   │  2014 │  1988 │    7 │ 20260922 │ 20260928 │
+ 6. │ formula_0122      │ done   │  1044 │   957 │    7 │ 20260922 │ 20260928 │
+ 7. │ fork_reinclusion  │ failed │   234 │   234 │    5 │ 20260926 │ 20260930 │
+ 8. │ formula_0127      │ failed │    86 │    86 │    1 │ 20260928 │ 20260928 │
+ 9. │ formula_0122      │ failed │    42 │    42 │    1 │ 20260928 │ 20260928 │
+10. │ fold_parity       │ done   │     2 │     2 │    2 │ 20261001 │ 20261016 │
+    └───────────────────┴────────┴───────┴───────┴──────┴──────────┴──────────┘
+   ┌──────day─┬─reason────────────┬─state─┬─rows─┐
+1. │ 20261015 │ phantom_finalized │ done  │  891 │
+2. │ 20261016 │ operator          │ done  │ 2166 │
+3. │ 20261016 │ phantom_finalized │ done  │  794 │
+4. │ 20261016 │ fold_parity       │ done  │    1 │
+5. │ 20261017 │ phantom_finalized │ done  │  777 │
+6. │ 20261018 │ phantom_finalized │ done  │  799 │
+7. │ 20261019 │ phantom_finalized │ done  │  754 │
+   └──────────┴───────────────────┴───────┴──────┘
+

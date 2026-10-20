@@ -1,0 +1,40 @@
+-- run 2026-10-20T11:35:43Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT event_time, query_kind, normalized_query_hash h, read_rows, read_bytes, arraySort(arrayDistinct(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\''))) ms, extract(query, 'block_time >= toDateTime64\\((\\d+)') lo FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%candle_repair%')
+SELECT count() statements_total, uniqExact((ms, lo)) jobs_by_mint_and_window, round(count()/uniqExact((ms,lo)),1) statements_per_job, countIf(query_kind='Insert') inserts, countIf(query_kind='Select') selects, round(sum(read_bytes)/1e12,3) TB, countIf(read_rows > 1e6) big_reads, round(sumIf(read_bytes, read_rows > 1e6)/1e12,3) big_TB FROM c;
+SELECT name, engine, sorting_key, total_rows FROM system.tables WHERE database='pulse' AND name LIKE 'candle_repair%';
+-- output:
+   ┌─statements_total─┬─jobs_by_mint_and_window─┬─statements_per_job─┬─inserts─┬─selects─┬────TB─┬─big_reads─┬─big_TB─┐
+1. │             4790 │                      15 │              319.3 │      93 │    4601 │ 1.098 │       255 │  1.091 │
+   └──────────────────┴─────────────────────────┴────────────────────┴─────────┴─────────┴───────┴───────────┴────────┘
+   ┌─name────────────────┬─engine─────────────┬─sorting_key─┬─total_rows─┐
+1. │ candle_repair_owner │ ReplacingMergeTree │ lane        │          1 │
+2. │ candle_repair_queue │ ReplacingMergeTree │ day, mint   │      35059 │
+   └─────────────────────┴────────────────────┴─────────────┴────────────┘
+
+-- run 2026-10-20T11:36:01Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, query_kind k, count() n, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,1) Mrows, any(substring(replaceRegexpAll(query,'\\s+',' '),1,90)) head FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%candle_repair%' AND read_rows > 1e6 GROUP BY h, k ORDER BY GB DESC
+-- output:
+    ┌────────────────────h─┬─k──────┬──n─┬────GB─┬─Mrows─┬─head───────────────────────────────────────────────────────────────────────────────────────┐
+ 1. │ 18124562545317144356 │ Insert │ 16 │ 173.7 │  38.8 │ INSERT INTO pulse.candles_q_1s (mint, quote_mint, ts, open, high, low, close, vol_sol, vol │
+ 2. │ 16596653629646459424 │ Insert │ 16 │ 157.9 │  38.9 │ INSERT INTO pulse.candles_usd_1s (mint, ts, open, high, low, close, vol_sol, vol_usd, vol_ │
+ 3. │ 11436040158255367386 │ Select │ 16 │ 154.6 │  38.9 │ SELECT e.mint AS mint, toUInt64(countIf(e.high > 0 AND u.priced = 0)) AS missing FROM (SEL │
+ 4. │  9273815406683569209 │ Insert │ 16 │ 149.3 │  35.3 │ INSERT INTO pulse.candles_1s (mint, ts, open, high, low, close, vol_sol, vol_token, trades │
+ 5. │ 15649015976629203443 │ Select │ 16 │ 148.2 │  38.7 │ SELECT toUInt64(count()) AS unrated, toUInt64(0) AS unrated_in_source FROM ( SELECT multiI │
+ 6. │ 18418780974254799200 │ Select │ 14 │ 138.9 │  41.5 │ SELECT toUInt64(count()) AS unrated, toUInt64(countIf(has([toInt64(1792281600), toInt64(17 │
+ 7. │  5199072520589070995 │ Select │ 32 │ 129.3 │  17.5 │ SELECT mint, toUInt64(count()) AS trades, toUInt64(countIf(side = 'buy')) AS buys, toUInt6 │
+ 8. │ 15426269746267630908 │ Select │ 32 │  33.6 │  17.3 │ SELECT toUInt64(count()) FROM pulse.trades WHERE mint IN ('12NerdZoKxShGJXvqk6BsuiVVW1kd8k │
+ 9. │  6682490147067873833 │ Select │ 96 │   5.3 │   1.1 │ SELECT k.key_day, k.mint, k.break_ms FROM (SELECT toYYYYMMDD(t.block_time) AS key_day, t.m │
+10. │  6144467632307505305 │ Select │  1 │   0.1 │   1.1 │ SELECT mint, toUInt64(sum(trades)) AS trades, toUInt64(sum(buys)) AS buys, toUInt64(sum(se │
+    └──────────────────────┴────────┴────┴───────┴───────┴────────────────────────────────────────────────────────────────────────────────────────────┘
+
+-- run 2026-10-20T11:36:21Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, extract(query, 'block_time >= toDateTime64\\((\\d+)') lo_raw, toDate(toDateTime(toUInt32OrZero(extract(query, 'toDateTime64\\((\\d{10})')))) day_read, count() n, round(sum(read_bytes)/1e9,1) GB, length(arrayDistinct(extractAll(any(query), '\'([1-9A-HJ-NP-Za-km-z]{32,44})\''))) mints_in_job FROM system.query_log WHERE event_date='2026-10-19' AND type='QueryFinish' AND is_initial_query AND log_comment LIKE '%candle_repair%' AND query_kind='Insert' AND query LIKE 'INSERT INTO pulse.candles_1s %' GROUP BY h, lo_raw, day_read ORDER BY h
+-- output:
+   ┌───────────────────h─┬─lo_raw─┬───day_read─┬─n─┬───GB─┬─mints_in_job─┐
+1. │ 2026-10-19 05:00:00 │        │ 1970-01-01 │ 3 │ 29.9 │           64 │
+2. │ 2026-10-19 06:00:00 │        │ 1970-01-01 │ 5 │ 49.7 │           64 │
+3. │ 2026-10-19 07:00:00 │        │ 1970-01-01 │ 4 │ 39.8 │           64 │
+4. │ 2026-10-19 08:00:00 │        │ 1970-01-01 │ 2 │   20 │           64 │
+5. │ 2026-10-19 09:00:00 │        │ 1970-01-01 │ 2 │  9.9 │            4 │
+   └─────────────────────┴────────┴────────────┴───┴──────┴──────────────┘
+

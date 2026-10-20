@@ -1,0 +1,85 @@
+-- run 2026-10-20T11:35:13Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, count() q, round(sum(read_bytes)/1e12,3) TB, round(avg(read_rows)/1e6,2) Mrows, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date >= '2026-10-13' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%candle_repair%' GROUP BY d ORDER BY d;
+SELECT normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,2) Mrows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) mints, any(substring(replaceRegexpAll(query,'\\s+',' '),1,700)) sql_sample FROM system.query_log WHERE event_date = '2026-10-19' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%candle_repair%' GROUP BY h ORDER BY GB DESC LIMIT 6 FORMAT Vertical
+-- output:
+   ┌──────────d─┬────q─┬────TB─┬─Mrows─┬─exc─┐
+1. │ 2026-10-14 │ 4750 │ 1.043 │  0.99 │   0 │
+2. │ 2026-10-15 │ 4725 │ 0.963 │  0.93 │   0 │
+3. │ 2026-10-16 │ 4673 │ 1.051 │  1.03 │   2 │
+4. │ 2026-10-17 │ 4785 │ 0.905 │  0.87 │   0 │
+5. │ 2026-10-18 │ 4741 │ 0.967 │  0.92 │   0 │
+6. │ 2026-10-19 │ 4790 │ 1.098 │  1.03 │   0 │
+7. │ 2026-10-20 │ 2498 │ 1.544 │  2.73 │   0 │
+   └────────────┴──────┴───────┴───────┴─────┘
+Row 1:
+──────
+h:          18124562545317144356
+q:          16
+GB:         173.7
+Mrows:      38.76
+res:        32079.3
+zero:       0
+exc:        0
+mints:      14
+sql_sample: INSERT INTO pulse.candles_q_1s (mint, quote_mint, ts, open, high, low, close, vol_sol, vol_quote, vol_token, trades, buys, sells, vol_quote_off, vol_token_off, trades_off, buys_off, sells_off, split_trades) SELECT mint, quote_mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_quote) AS vol_quote, su
+
+Row 2:
+──────
+h:          16596653629646459424
+q:          16
+GB:         157.9
+Mrows:      38.9
+res:        176343.6
+zero:       0
+exc:        0
+mints:      14
+sql_sample: INSERT INTO pulse.candles_usd_1s (mint, ts, open, high, low, close, vol_sol, vol_usd, vol_token, trades, buys, sells) SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_usd) AS vol_usd, sum(vol_token) AS vol_token, count() AS trades, countIf(is_buy) AS buys, countIf(NOT is_buy) AS sells FROM 
+
+Row 3:
+──────
+h:          11436040158255367386
+q:          16
+GB:         154.6
+Mrows:      38.87
+res:        53.9
+zero:       0
+exc:        0
+mints:      14
+sql_sample: SELECT e.mint AS mint, toUInt64(countIf(e.high > 0 AND u.priced = 0)) AS missing FROM (SELECT mint, ts, high FROM (SELECT mint, toStartOfInterval(block_time, INTERVAL 1 MINUTE) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_usd) AS vol_usd, sum(vol_token) AS vol_token, count() AS trades, countIf(is_buy) AS buys, countIf(NOT is_b
+
+Row 4:
+──────
+h:          9273815406683569209
+q:          16
+GB:         149.3
+Mrows:      35.25
+res:        176397.6
+zero:       0
+exc:        0
+mints:      14
+sql_sample: INSERT INTO pulse.candles_1s (mint, ts, open, high, low, close, vol_sol, vol_token, trades, buys, sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades) SELECT mint, toStartOfSecond(block_time) AS ts, CAST(argMinIfState(open_price, ord, ohlc_eligible) AS AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))) AS open, max(if(ohlc_eligible, greatest(open_price, price_sol), 0.)) AS high, min(if(ohlc_eligible, least(open_price, price_sol), inf)) AS low, CAST(argMaxIfState(price_sol, ord, ohlc_eligible) AS AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))) AS close, sum(vol_sol) AS vol_sol, sum(vol_token) AS vol_token, count() AS trades, countIf(is_buy) AS buy
+
+Row 5:
+──────
+h:          15649015976629203443
+q:          16
+GB:         148.2
+Mrows:      38.73
+res:        1
+zero:       0
+exc:        0
+mints:      14
+sql_sample: SELECT toUInt64(count()) AS unrated, toUInt64(0) AS unrated_in_source FROM ( SELECT multiIf(post_price_sol > 0, post_price_sol, ix_name IN ('pumpswap_buy', 'pumpswap_sell') AND virtual_token_reserves = 0 AND real_token_reserves > 0 AND if(side = 'buy', real_token_reserves > token_amount_raw, real_sol_reserves + virtual_sol_reserves > sol_amount_lamports), (real_sol_reserves + virtual_sol_reserves + if(side = 'buy', 1., -1.) * sol_amount_lamports) / (real_token_reserves + if(side = 'buy', -1., 1.) * token_amount_raw) * pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) / 1e9, if(virtual_token_rese
+
+Row 6:
+──────
+h:          18418780974254799200
+q:          14
+GB:         138.9
+Mrows:      41.48
+res:        1
+zero:       0
+exc:        0
+mints:      13
+sql_sample: SELECT toUInt64(count()) AS unrated, toUInt64(countIf(has([toInt64(1792281600), toInt64(1792281660), toInt64(1792281720), toInt64(1792281780), toInt64(1792281840), toInt64(1792281900), toInt64(1792281960), toInt64(1792282020), toInt64(1792282080), toInt64(1792282140), toInt64(1792282200), toInt64(1792282260), toInt64(1792282320), toInt64(1792282380), toInt64(1792282440), toInt64(1792282500), toInt64(1792282560), toInt64(1792282620), toInt64(1792282680), toInt64(1792282740), toInt64(1792282800), toInt64(1792282860), toInt64(1792282920), toInt64(1792282980), toInt64(1792283040), toInt64(1792283100), toInt64(1792283160), toInt64(1792283220), toInt64(1792283280), toInt64(1792283340), toInt64(179
+
