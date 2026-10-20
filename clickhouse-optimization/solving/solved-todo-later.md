@@ -147,6 +147,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 **2026-10-19 REOPENED (small):** public RPC failures released 720 rows/day unchecked (186 failed slot answers in 3 one-minute outages, MEASURED 24 h). Owner chose option A. PR st#3650: Helius fallback, batched per range; first failed round skips (0 credit), next rounds go straight to paid; ~8+2 s worst case inside the 20 s bound. Expected 30-400 Helius calls/day (ESTIMATE). Greptile 5/5 pre-push after 2 fixes. After deploy check: released_rpc_failed ~0/day, fallback_calls_total + helius{lane=confirmed_gate_backup} hundreds/day max, wrong_drops 0.
 
+**2026-10-20 st#3650 DEPLOYED** (merged 06:17Z, prod image 6bf63db4d, fallback series present). Last 6 h (MEASURED): released_rpc_failed 0 (was 720/day), released_unknown 0, wrong drops + fakes stored 0, dropped_abandoned 295, Helius calls from issue 3 lanes 0, fallback calls 0 (no public outage in window), feed connected. Re-check at 24 h for an outage with fallback in action.
+
 ### E. Deferred work (not built yet)
 
 | ID | Work | Why deferred | Trigger to start | Status |

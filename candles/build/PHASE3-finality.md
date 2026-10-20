@@ -107,9 +107,16 @@ ft-1 is powered down (0 pods in `ft-1`, checked 10-20). I did not power it on: t
 4. **`range_unhealed` takes the reset-holes and queue mutexes** every 100 ms while a resubscribe loss is pending. Contention is not measured.
 5. **The holder_state hypothesis is still UNPROVEN** until step 3 or 5 on ft-1. The fix holds either way.
 
-## CI status at hand-off
+## CI
 
-- Run: https://github.com/TrenchersAI/solana-terminal/actions/runs/39418523464 (`ci/candle-complete-to`, started 2026-10-20 11:56Z).
-- At hand-off it was still in progress; no step had failed. Claude Code stopped my local watcher for low laptop memory, and it was not restarted.
-- Check it with: `scripts/ci/task-ci.sh status candle-complete-to` in the clone.
-- Clean it after merge: `scripts/ci/task-ci.sh clean candle-complete-to`.
+| Run | Result |
+| --- | --- |
+| 39418523464 (`7a8e9d586`) | **failed**, for 3 of ours and 1 that is not ours |
+| 2nd run (`edfdab96b`) | pushed; still running when this was written |
+
+The first run's failures:
+- `should_read_a_borrowers_candle_order_from_the_deployed_view`, `should_fail_the_boot_at_once_on_a_refused_grant` and `should_fail_a_borrowers_boot_on_an_unreadable_view` failed. These tests cut `clickhouse.rs` at its first `#[cfg(test)]` to read the production half. My two `#[cfg(test)]` helpers inside `impl PersistFrontier` moved that cut above `ensure_schema_from_env`.
+- Fixed in `edfdab96b`: the helpers moved into an impl block in the test module. No production change, no test changed.
+- `routes::tracker_strict::...legacy_token_cards` ("7.5" vs "7.50") also fails on dev; it is not ours.
+
+Check: `scripts/ci/task-ci.sh status candle-complete-to` in the clone. Clean after merge: `scripts/ci/task-ci.sh clean candle-complete-to`.
