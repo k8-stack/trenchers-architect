@@ -72,6 +72,7 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 | Bot decisions triggered by a fake fill | 6 paper sells, 0 live in 5.6 d | `51-…` |
 
 ---
+| Issue 7: ATH lookups, steps 1-4 (daily `high` column + fold; B/A readers; day-pruned C on `candles_1m_day_high`; boot view replay) | st#3609, st#3674 (re-land of #3608), st#3615, st#3613 | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, `ATH_DAILY_HIGH_READ_B`, `ATH_DAILY_HIGH_READ_A`, `ATH_CANDLE_DAY_HIGH`, `ATH_CLEAN_DAY_PRUNED`, `CH_BOOT_VIEW_FINAL_ONLY` | dev 2026-10-20 06:11-06:27Z | prod `a9494336b` 2026-10-20 09:28Z (#3660) | none yet (all off) |
 
 ## Issue 3 · Phantom and forked-chain trades (TRE-6086)
 
@@ -517,6 +518,26 @@ Baselines (MEASURED, `evidence/10-durable-writes/21-recheck-2026-10-20.md`): 10-
 | I10-P07 | Clean-up | branch `feat/durable-write-log-followup` and clone `st-wt-durable-writes` deleted after #3622 is in prod | gone | after I10-P02 prod | WAITING | |
 
 Deferred: phase 2b (outside-writer paths, §14.5), phase 3 spool mode (needs Anand's go).
+
+
+## Issue 7 · ATH lookups (TRE-7079)
+
+Code in prod `a9494336b` since 2026-10-20 09:28Z, every flag off. Baseline (MEASURED, 24 h to 10-17 10:00Z): ATH reads 11.1 TB/day (A 5.49, B 2.85, C 2.42, D 0.33). Target (ESTIMATE): ~0.5 TB/day after all steps. Flags go in this order, one at a time.
+
+| ID | Check | Where | Pass when | Wait | Status | Result |
+|---|---|---|---|---|---|---|
+| I7-M01 | 0174 applied after `ATH_DAILY_HIGH=1` | `system.columns` mint_daily.high, `system.tables` mint_daily_high_mv | both exist | at boot | WAITING | |
+| I7-M02 | fold finishes and matches | `st_indexer_ath_daily_high_complete`, fold verify_mismatch | complete == 1, mismatch 0 | 1-2 d after `ATH_DAILY_HIGH_FOLD=1` | WAITING | |
+| I7-M03 | daily reconcile covers `high` | counters reconcile, field="high" | mismatches 0 | 24 h | WAITING | |
+| I7-M04 | B reads the column | `ath_seed` bytes in query_log; B over_cap | B bytes fall to GBs; over_cap -> 0 | 24 h after `READ_B=1` | WAITING | |
+| I7-M05 | A shadow agrees | `st_indexer_ath_daily_high_shadow_total` | no disagreements, before `READ_A=1` | >= 24 h shadow | WAITING | |
+| I7-M06 | day-high table is a true bound | bars above `candles_1m_day_high` bound | 0 | 24 h after `ATH_CANDLE_DAY_HIGH=1` | WAITING | |
+| I7-M07 | C pruned, same answers | `ath_candle_floor` bytes; C timeouts | bytes drop; timeouts drop; no answer changes | 24 h after `ATH_CLEAN_DAY_PRUNED=1` | WAITING | |
+| I7-M08 | boot replay gone | query_log ALTER ... MODIFY QUERY at boot | 0 replay ALTERs per boot | first boot after `CH_BOOT_VIEW_FINAL_ONLY=1` (staging first) | WAITING | |
+| I7-M09 | total saving | ath_seed + ath_candle_floor bytes/day | ~0.5 TB/day or less | 7 d after all on | WAITING | |
+| I7-T01 | fingerprint skip fix: 0165 wrapper stored with brackets, `main_pool_mint_ddl` already-wrapped check misses it | follow-up PR | step 4 flag proven | | DEFERRED | |
+| I7-T-CLEAN | remove the 7 flags above, make the new paths the only paths, delete the old full-history A/B/C reads | flags are the rollback switch | I7-M01..M09 PASS + 14 d | | DEFERRED | |
+| I7-P01 | product: does a one-moment wick count as the ATH (decides whether C stays long term); Decision 14 | | Anand | | OPEN | |
 
 ## Other issues
 
