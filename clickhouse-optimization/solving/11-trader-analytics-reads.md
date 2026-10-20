@@ -475,3 +475,9 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - So R-D falls back to §13.5 phase 1 (the KOL frontier increment), built as its own later phase.
 
 **Disk** (MEASURED): prod `default` has 61.33 GiB free of 503.65 GiB (176.6 GiB on 10-12). The step 2 rebuild (~25 GiB new, with the old 16 GiB kept until verified) needs a hard free-space pre-check and an abort threshold.
+
+**1a result** (MEASURED, PR st#3701 → dev, head `966c40ed3`, not merged):
+- `profitable_lane_runs(rule, shadow_compare)`: P2 starts only under `PRO_TRADER_ROUTER=0` (it feeds the card there) or with opt-in `PRO_TRADER_SHADOW_COMPARE=1`. No manifest change; off is the intended state. Rollback is the flag.
+- With P2 off, the comparison set stays empty. The compare code stores zeros, with no error metric. `st_indexer_pro_compare_*` and `st_indexer_pro_wallets{rule="profitable"}` read 0 from then on.
+- Greptile 5/5, no inline findings. Task CI run 39447092233: fmt and clippy green, the new test passes. Two tests in files this PR does not touch fail (`counters_reconcile::...should_read_watermarks_records_and_cost_from_metadata`, `tracker_strict::...legacy_token_cards_with_labels`, "7.5" vs "7.50"). The same two also fail on an unrelated branch's run (39446963554), so they are INFERRED to already fail on dev.
+- Post-merge: `scripts/ci/task-ci.sh clean traders-p2off`.
