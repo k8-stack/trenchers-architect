@@ -183,7 +183,7 @@ single code repo live here, outside `solana-terminal/`.
   and rollback. **Status: on-demand (~$18/day), PRs st#3703 / fe#9317 open, spot quota blocked.**
 - **[ci-runners-arc.md](ci-runners-arc.md)** — autoscaling PR/CI runners on AKS with ARC (2026-10-21).
   Ephemeral runner pod per job; E4ps_v6 node pool scales 0..8 (cap set by the 65-core quota). Replaces
-  the fixed trenchers-ci-4/5/6 after cut-over via the `CI_RUNNER`/`DEFAULT_RUNNER` variables. **Status: in progress.**
+  the fixed trenchers-ci-1..6 (cut over 2026-10-21 via `CI_RUNNER`/`DEFAULT_RUNNER`). **Status: live; old VMs deleted 2026-10-21.**
 - **[vercel-cost-optimization.md](vercel-cost-optimization.md)** — the 2026-09-03 Vercel
   spend audit (invoices `AIAVVZG0-0017/0018/0019` + 1,765 deployment records). The next
   invoice projects to **$319.62**, up from $143.81, because build usage nearly doubled *and*
