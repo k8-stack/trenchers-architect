@@ -1,0 +1,27 @@
+# Step 1 live check, 2026-10-21 14:48Z (MEASURED, read-only)
+PRs: st#3701 merged dev 10:02:35Z (045802433); st#3710 merged dev 10:02:52Z (7b61df244).
+Prod image st-indexerd/st-api 98d9c5dac (main #3780, 14:08Z) contains both. Staging image 85f7b726c contains both.
+Flag: CH_WALLET_LINKS_RELAYOUT=1 in both deployments.
+
+## prod st-indexerd log
+14:25:47 wallet_links re-layout: starting from=g8192 to=g256
+14:25:50 copied parts=13 copy_ms=3267
+14:25:50 the copy equals the live table, row for row rows=4650042 verify_ms=592
+14:25:50 EXCHANGED elapsed_ms=3929 layout=g256
+14:25:50 done elapsed_ms=3942 kept=wallet_links_prev_g8192
+14:25:51 pro-trader reconciler: profitable-wallet classify not started (router rule on the card ...)
+## staging st-indexerd log
+12:32:10-11 same sequence, rows=865205, elapsed_ms=600; classify not started.
+
+## prod tables
+pulse.wallet_links            granularity 256   4,652,257 rows  375.94 MiB
+pulse.wallet_links_prev_g8192 granularity 8192  4,650,042 rows  384.97 MiB
+
+## funders read (normalized_query_hash 11767490714079191069), query_log
+window  n    avg_rows   max_rows   avg_mb  p50_ms
+before  321  2,261,472  2,772,787  166.23  94     (08:00-14:25Z)
+after   9    101,069    102,842    6.86    109    (14:25-14:48Z)
+
+## all wallet_links SELECTs, 12:30Z on
+before 1159 calls avg 559,660 rows 41.9 MB (48.6 GB in 116 min)
+after   992 calls avg  30,341 rows  2.0 MB (2.0 GB in 22 min; ~1.4 GB of it is one-off full scans: warm-load FINAL, counts)

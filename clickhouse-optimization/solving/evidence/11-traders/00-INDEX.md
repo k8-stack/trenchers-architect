@@ -43,3 +43,4 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `28-step2-rehearsal-and-disk.txt` | projection rehearsal on AggregatingMergeTree (rejected: lightweight DELETE blocked); prod free disk 61 GiB |
 | `28-wallet-links-relayout-rehearsal.txt` | builder 1b rehearsal of the re-layout itself (copy, verify, swap) on a prod copy, with replayed reads |
 | `28-wallet-links-relayout-drive.py` | builder 1b script that drove that rehearsal |
+| `31-step1-live-check.txt` | step 1 live: both PRs in prod and staging, re-layout logs, table granularity, funders read before/after (22x) |

@@ -492,3 +492,9 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - Open: prod copy time against the 300 s pass budget (INFERRED fine; 3-13 s locally for 4.58 M rows). The two-ClickHouse-restarts case was not rehearsed. `mixed_part` / `late_mutation` are settled by hand, per the runbook.
 
 **2026-10-21, flag on** (Anand: "lets switch on both on production and staging", then "into current pr"): commit `b0fca0ed3` on st#3710 sets `CH_WALLET_LINKS_RELAYOUT: "1"` in both manifests, and the PR body is updated. Staging switches on the dev deploy after the merge, and prod on promotion to main. P2 off (st#3701) needs no flag. Both PR branches were updated with dev (after st#3709) to rerun CI. Neither PR is merged; prod image `3c7d1aff8` has neither change.
+
+**2026-10-21 step 1 LIVE** (MEASURED, `31-step1-live-check.txt`):
+- st#3701 and st#3710 merged to dev 10:02Z. Prod image `98d9c5dac` (main #3780, 14:08Z) and staging image `85f7b726c` contain both.
+- Re-layout ran at 14:25:47Z in prod: 13 parts copied, 4,650,042 rows equal row for row, 3.9 s total. The old table is kept as `pulse.wallet_links_prev_g8192`. Staging ran at 12:32Z (865,205 rows, 0.6 s).
+- P2 does not start in either environment (log line).
+- Funders read: 2.26 M → 101 k rows and 166 → 6.9 MB per call (22x). Below the one-part ideal (25 k): new small parts have landed since the switch. ESTIMATE: funders ~0.55 TB/day → ~0.02 TB/day.

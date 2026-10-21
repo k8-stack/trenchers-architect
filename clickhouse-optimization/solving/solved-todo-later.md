@@ -568,3 +568,10 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - [x] (MERGED, dev deploy green 10-12) fe#8484 (TS2345 in realtime-telemetry.test.ts, from 12238d01c): merge, then confirm the dev deploy passes `tsc -b`.
 - [x] (MERGED 10-12) terminal-chart chunk 163,632 B -> 155.30 kB (MEASURED, Vercel preview) via fe#8491 (fix/terminal-chart-chunk-usd, Greptile pre-push 5/5). Merge AFTER fe#8484, rebase on dev. Watch the chunk as chart USD work continues; never raise the ceiling.
 - [x] (10-12 MEASURED: FE prod ff2f7b8a4 has fe#8153/8196/8459/8484/8491, retract handler in prod bundle; backend prod image a61c7c660 has #3235/3237/3239/3316/3328/3150, ST_LIVE_RETRACT=1 on st-indexerd) After both merge: dev deploy green, then I3-M54 (FE `VITE_LIVE_RETRACT` live) can be checked.
+
+## Issue 11 step 1 (TRE-7416): wallet_links re-layout + P2 off, live 2026-10-21 14:25Z (prod 98d9c5dac)
+- [ ] 10-22: funders hash 11767490714079191069 avg read_rows over 24 h stays well under 2.26 M (target ≤ ~200 k); daily wallet_links SELECT bytes ≤ ~0.1 TB.
+- [ ] 10-22: no `profitable` classify reads in query_log; `st_indexer_pro_wallets{rule="profitable"}` is 0; card pro set unchanged.
+- [ ] 10-22: `st_indexer_ch_schema_ok{migration="wallet_links_relayout"}` = 1, no ClickHouseWalletLinksRelayoutHalfFinished alert.
+- [ ] 10-28 (a week): reviewed PR sets CH_WALLET_LINKS_RELAYOUT back to "0" in both manifests and drops pulse.wallet_links_prev_g8192 (385 MiB) in prod and staging (runbook step 6).
+- [ ] Clean CI branches: `scripts/ci/task-ci.sh clean traders-p2off` and `clean wl-relayout`; delete clones st-wt-traders-p2off and st-wt-traders-wlrelayout.
