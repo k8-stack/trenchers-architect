@@ -498,3 +498,10 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - Re-layout ran at 14:25:47Z in prod: 13 parts copied, 4,650,042 rows equal row for row, 3.9 s total. The old table is kept as `pulse.wallet_links_prev_g8192`. Staging ran at 12:32Z (865,205 rows, 0.6 s).
 - P2 does not start in either environment (log line).
 - Funders read: 2.26 M → 101 k rows and 166 → 6.9 MB per call (22x). Below the one-part ideal (25 k): new small parts have landed since the switch. ESTIMATE: funders ~0.55 TB/day → ~0.02 TB/day.
+
+**2026-10-21 step 2 started** (Anand: "meanwhile can we complete other things of this issue"):
+- 2a: R-A rebuild + R-B daily check. Branch `feat/trader-pnl-daily-rebuild`, clone `st-wt-traders-rollup`. Flag "1" staging, "0" prod; the prod flip is a later PR, after the staging run is verified.
+- 2c: R-D KOL frontier increment with a full-pass backstop. Branch `feat/kol-day-increment`, clone `st-wt-traders-kol`. Flag on in staging, off in prod; shadow compare first.
+- 2b: R-C Top Traders + R-F pro P1 read the rollup. Starts after 2a.
+- Rehearsal moved from the scratch server to staging: the local machine has ~1 GB of memory free.
+- Disk (MEASURED): prod `default` 56.26 GiB free, down from 61.33 on 10-20 (~5 GiB/day, not from this work). 2a gets a hard pre-check and pauses below its threshold.
