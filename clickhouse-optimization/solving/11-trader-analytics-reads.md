@@ -505,3 +505,10 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - 2b: R-C Top Traders + R-F pro P1 read the rollup. Starts after 2a.
 - Rehearsal moved from the scratch server to staging: the local machine has ~1 GB of memory free.
 - Disk (MEASURED): prod `default` 56.26 GiB free, down from 61.33 on 10-20 (~5 GiB/day, not from this work). 2a gets a hard pre-check and pauses below its threshold.
+
+**2026-10-22 step 2a PR st#3800 → dev** (R-A rebuild + R-B daily check; branch `feat/trader-pnl-daily-rebuild`, clone `st-wt-traders-rollup`, not merged):
+- `trader_pnl_rebuild.rs` (`CH_TRADER_PNL_REBUILD`): exact boundary `B`, a day-by-day canonical backfill, per-(mint, day) fingerprint verification, then the switch under the PnL rewrite claim. The old table is kept as `trader_pnl_daily_prev`. Forward only.
+- `trader_pnl_check.rs` (`CH_TRADER_PNL_CHECK`): every sealed day of the last 7, plus any day whose partition changed, is compared cell by cell and fenced-rewritten.
+- Staging flags `"1"` (staging disk 179.9 GiB free); prod flags `"0"`. **Prod disk blocks the prod build:** estimate ~34 GiB + 25 GiB margin = 59 GiB, but only 56.6 GiB is free (MEASURED 10-21).
+- Greptile local 5/5 on `35aeeebb5`. Task CI run 39654284165: fmt and clippy green, 21,053 / 21,060 pass. The 7 failures are in files the PR does not touch (st-api fixtures after `landing_tip_lamports`, st-sniper, and terminal marks/room_bars), INFERRED from dev.
+- Not done: the local scratch rehearsal (the machine has 15 GB with ~1 GB available, and the server was reaped twice). Staging's run is the rehearsal.
