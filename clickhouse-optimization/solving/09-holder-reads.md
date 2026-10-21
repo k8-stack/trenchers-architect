@@ -1,7 +1,7 @@
 # Issue 9 · Holder reads: undated transfer scans, a shadow pass nobody reads, and a hydration that never succeeds
 **Linear:** [TRE-7174](https://linear.app/trenchersai/issue/TRE-7174) (related: TRE-6770 issue 6, TRE-7079 issue 7)
 
-**Status:** RESEARCH DONE 2026-10-17; RE-CHECKED and U1/U2/U4 SETTLED 2026-10-18 (§13, read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **2026-10-20: §14 supersedes phase 1 entirely.** The creation-time floor (§5.1, §13.5) is REJECTED by Anand: it only helps young tokens. The ideal fix is to rebuild `pulse.transfers` in the layout ClickHouse needs (month partitions, merged before the cold tier), so every token's read is cheap whatever its age. Paused: "we will come later on this". Read §14 first.
+**Status:** RESEARCH DONE 2026-10-17; RE-CHECKED and U1/U2/U4 SETTLED 2026-10-18 (§13, read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase. **2026-10-20: §14 supersedes phase 1 entirely.** The creation-time floor (§5.1, §13.5) is REJECTED by Anand: it only helps young tokens. The ideal fix is to rebuild `pulse.transfers` in the layout ClickHouse needs (month partitions, merged before the cold tier), so every token's read is cheap whatever its age. Paused: "we will come later on this". Read §14 first. **2026-10-21: the full plan after a review of every ClickHouse feature is `tables/transfers-rebuild-plan.md` (bloom index on mint, month partitions, cold move after merge, mint-range copy, ingest_time delta, EXCHANGE); it supersedes §14.4-§14.8 where they differ. Also found: the issue 5 `cohort_rederive` sweep reads 20-25 TiB/day from this table (plan §7).**
 **Owner:** Anand · **Opened:** 2026-10-17
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/09-holders/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -401,6 +401,8 @@ After all four: ~2.24 → ~0.15-0.2 TB/day (ESTIMATE, 10-17 rates).
 ---
 
 ## 14. The ideal fix: change the table, not the query (2026-10-20, Anand's direction; PROPOSED, discussion only)
+
+> 2026-10-21: superseded in detail by `tables/transfers-rebuild-plan.md` (feature review, evidence 47-51).
 
 **This section replaces phase 1 of §5.1 and §13.5 (the creation-time floor). The floor is REJECTED.** Phases 2, 3 and 4 are unchanged (§13.6, §13.7). Nothing is built; Anand: "we will come later on this".
 

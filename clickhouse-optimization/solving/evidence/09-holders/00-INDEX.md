@@ -32,3 +32,13 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | File | What it shows |
 |---|---|
 | `46-transfers-layout.txt` | `pulse.transfers` layout: 2,985 parts / 911 day partitions / 47.96 GiB; 2,841 parts on blob where `prefer_not_to_merge = 1`; hot disk 66 GiB free of 504; size per month (2026-08 = 33 GiB, 1,318 parts); every reader of the table on 10-19 (F1 1,746 GB, F2 533 GB) |
+
+**2026-10-21 feature review evidence (`tables/transfers-rebuild-plan.md`):**
+
+| File | What it shows |
+|---|---|
+| `47-ch-features-prod.txt` | version 24.8.14.39, DDL, disks and policies, changed settings, per-column sizes, every reader by shape with SelectedParts/Marks, insert pattern (part_log), part size buckets, 7-day trend, caches, month sizes, other tables with many parts |
+| `48-cohort-rederive-live.txt` | the issue 5 sweep: 99,462 lookups, one per token, 91 % empty, day by day to 2026-08-03 |
+| `49-transfers-code-map.md` | every reader and writer of the table at 98d9c5dac, day-partition and type dependencies |
+| `50-ch-features-storage.md` | storage-layer feature catalogue (versions, verdicts, URLs) |
+| `51-ch-features-query.md` | query, ingest, workload and upgrade feature catalogue (versions, verdicts, URLs) |

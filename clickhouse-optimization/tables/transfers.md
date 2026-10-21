@@ -201,6 +201,10 @@ SETTINGS index_granularity = 4096, non_replicated_deduplication_window = 10000,
 
 **How it is proven:** lab run with the real F1/F2 statements (young, 2-year-old, empty and huge tokens; rows read and result hash), then build beside with per-month row count and fingerprint equality, then `EXCHANGE TABLES`. Steps and open questions L1-L7: `solving/09-holder-reads.md` §14.4-§14.8.
 
+## 3b. Update 2026-10-21
+
+The full rebuild plan, after checking every ClickHouse feature against this table, is `tables/transfers-rebuild-plan.md`. It changes §3's target: bloom filter index on `mint` (the biggest lever), granularity 2048, move TTL on `ingest_time` after merge, no TTL DELETE, same version column. Parts were 3,130 on 10-21; 34 months 2023-08 to 2026-05 hold 270 K rows in about 900 parts. Prod TTL is +30 days (migration 0040's 60 days is not applied here).
+
 ## 4. The change
 Stage T.
 

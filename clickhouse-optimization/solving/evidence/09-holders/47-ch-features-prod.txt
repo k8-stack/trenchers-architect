@@ -1,0 +1,637 @@
+-- run 2026-10-21T14:33:48Z prod clickhouse-0 --readonly 1
+SELECT version(), uptime(), getSetting('max_memory_usage'), getSetting('max_threads')
+-- output:
+   ┌─version()──┬─uptime()─┬─getSetting('max_memory_usage')─┬─getSetting('max_threads')─┐
+1. │ 24.8.14.39 │   101911 │                     4000000000 │                         4 │
+   └────────────┴──────────┴────────────────────────────────┴───────────────────────────┘
+
+-- run 2026-10-21T14:33:50Z prod clickhouse-0 --readonly 1
+SHOW CREATE TABLE pulse.transfers FORMAT TSVRaw
+-- output:
+CREATE TABLE pulse.transfers
+(
+    `block_time` DateTime64(3, 'UTC') CODEC(DoubleDelta, ZSTD(1)),
+    `slot` UInt64,
+    `signature` String,
+    `event_index` Int32,
+    `mint` String,
+    `from_owner` String,
+    `to_owner` String,
+    `amount_raw` UInt64,
+    `kind` LowCardinality(String),
+    `ingest_time` DateTime64(3, 'UTC') MATERIALIZED now64(3),
+    `venue` LowCardinality(String) DEFAULT 'pump.fun',
+    `source` LowCardinality(String) DEFAULT ''
+)
+ENGINE = ReplacingMergeTree(block_time)
+PARTITION BY toYYYYMMDD(block_time)
+ORDER BY (mint, slot, signature, event_index)
+TTL toDateTime(block_time) + toIntervalDay(30) TO VOLUME 'cold'
+SETTINGS index_granularity = 8192, storage_policy = 'hot_cold', ttl_only_drop_parts = 1, non_replicated_deduplication_window = 1000
+
+-- run 2026-10-21T14:33:52Z prod clickhouse-0 --readonly 1
+SELECT name, path, type, free_space, total_space, keep_free_space FROM system.disks
+-- output:
+   ┌─name────────┬─path────────────────────────────┬─type──────────┬───────────free_space─┬──────────total_space─┬─keep_free_space─┐
+1. │ blob        │ /var/lib/clickhouse/disks/blob/ │ ObjectStorage │ 18446744073709551615 │ 18446744073709551615 │               0 │
+2. │ blob_cached │ /var/lib/clickhouse/disks/blob/ │ ObjectStorage │ 18446744073709551615 │ 18446744073709551615 │               0 │
+3. │ default     │ /var/lib/clickhouse/            │ Local         │          60647043072 │         540788023296 │               0 │
+   └─────────────┴─────────────────────────────────┴───────────────┴──────────────────────┴──────────────────────┴─────────────────┘
+
+-- run 2026-10-21T14:33:54Z prod clickhouse-0 --readonly 1
+SELECT policy_name, volume_name, volume_priority, disks, volume_type, max_data_part_size, move_factor, prefer_not_to_merge, perform_ttl_move_on_insert, load_balancing FROM system.storage_policies
+-- output:
+   ┌─policy_name─┬─volume_name─┬─volume_priority─┬─disks───────┬─volume_type─┬─max_data_part_size─┬─move_factor─┬─prefer_not_to_merge─┬─perform_ttl_move_on_insert─┬─load_balancing─┐
+1. │ default     │ default     │               1 │ ['default'] │ JBOD        │                  0 │           0 │                   0 │                          1 │ ROUND_ROBIN    │
+2. │ hot_cold    │ default     │               1 │ ['default'] │ JBOD        │                  0 │         0.1 │                   0 │                          1 │ ROUND_ROBIN    │
+3. │ hot_cold    │ cold        │               2 │ ['blob']    │ JBOD        │                  0 │         0.1 │                   1 │                          0 │ ROUND_ROBIN    │
+   └─────────────┴─────────────┴─────────────────┴─────────────┴─────────────┴────────────────────┴─────────────┴─────────────────────┴────────────────────────────┴────────────────┘
+
+-- run 2026-10-21T14:34:04Z prod clickhouse-0 --readonly 1
+SELECT name, value FROM system.merge_tree_settings WHERE changed
+-- output:
+   ┌─name────────────────────────┬─value─┐
+1. │ max_suspicious_broken_parts │ 2000  │
+   └─────────────────────────────┴───────┘
+
+-- run 2026-10-21T14:34:06Z prod clickhouse-0 --readonly 1
+SELECT name, value FROM system.settings WHERE changed
+-- output:
+    ┌─name──────────────────────────────────────┬─value───────┐
+ 1. │ max_concurrent_queries_for_user           │ 56          │
+ 2. │ max_bytes_before_external_group_by        │ 2000000000  │
+ 3. │ max_bytes_before_external_sort            │ 2000000000  │
+ 4. │ max_execution_time                        │ 600         │
+ 5. │ readonly                                  │ 1           │
+ 6. │ max_memory_usage                          │ 4000000000  │
+ 7. │ max_memory_usage_for_user                 │ 12000000000 │
+ 8. │ max_temporary_data_on_disk_size_for_user  │ 17179869184 │
+ 9. │ max_temporary_data_on_disk_size_for_query │ 8589934592  │
+10. │ log_query_threads                         │ 0           │
+    └───────────────────────────────────────────┴─────────────┘
+
+-- run 2026-10-21T14:34:08Z prod clickhouse-0 --readonly 1
+SELECT name, value FROM system.server_settings WHERE changed AND name NOT ILIKE '%password%' AND name NOT ILIKE '%secret%' AND name NOT ILIKE '%key%'
+-- output:
+    ┌─name─────────────────────────────────────────┬─value───────┐
+ 1. │ shutdown_wait_unfinished                     │ 10          │
+ 2. │ max_thread_pool_size                         │ 10000       │
+ 3. │ max_connections                              │ 4096        │
+ 4. │ default_database                             │ default     │
+ 5. │ max_server_memory_usage                      │ 20000000000 │
+ 6. │ max_server_memory_usage_to_ram_ratio         │ 0.9         │
+ 7. │ max_concurrent_queries                       │ 1000        │
+ 8. │ uncompressed_cache_size                      │ 8589934592  │
+ 9. │ mark_cache_size                              │ 2147483648  │
+10. │ concurrent_threads_soft_limit_num            │ 0           │
+11. │ concurrent_threads_soft_limit_ratio_to_cores │ 2           │
+12. │ async_load_databases                         │ 0           │
+13. │ keep_alive_timeout                           │ 10          │
+14. │ total_memory_profiler_step                   │ 4194304     │
+15. │ total_memory_tracker_sample_probability      │ 0           │
+16. │ validate_tcp_client_information              │ 0           │
+    └──────────────────────────────────────────────┴─────────────┘
+
+-- run 2026-10-21T14:34:10Z prod clickhouse-0 --readonly 1
+SELECT column, type, formatReadableSize(sum(column_data_compressed_bytes)) c, formatReadableSize(sum(column_data_uncompressed_bytes)) u, round(sum(column_data_uncompressed_bytes)/sum(column_data_compressed_bytes),1) ratio FROM system.parts_columns WHERE database='pulse' AND table='transfers' AND active GROUP BY column, type ORDER BY sum(column_data_compressed_bytes) DESC
+-- output:
+    ┌─column──────┬─type───────────────────┬─c──────────┬─u──────────┬─ratio─┐
+ 1. │ signature   │ String                 │ 28.97 GiB  │ 39.47 GiB  │   1.4 │
+ 2. │ to_owner    │ String                 │ 7.86 GiB   │ 17.72 GiB  │   2.3 │
+ 3. │ from_owner  │ String                 │ 6.25 GiB   │ 19.93 GiB  │   3.2 │
+ 4. │ amount_raw  │ UInt64                 │ 2.08 GiB   │ 3.56 GiB   │   1.7 │
+ 5. │ slot        │ UInt64                 │ 503.78 MiB │ 3.56 GiB   │   7.2 │
+ 6. │ event_index │ Int32                  │ 272.32 MiB │ 1.76 GiB   │   6.6 │
+ 7. │ block_time  │ DateTime64(3, 'UTC')   │ 159.62 MiB │ 3.56 GiB   │  22.8 │
+ 8. │ mint        │ String                 │ 154.40 MiB │ 19.94 GiB  │ 132.2 │
+ 9. │ ingest_time │ DateTime64(3, 'UTC')   │ 149.86 MiB │ 3.56 GiB   │  24.3 │
+10. │ kind        │ LowCardinality(String) │ 8.39 MiB   │ 456.01 MiB │  54.3 │
+11. │ source      │ LowCardinality(String) │ 2.45 MiB   │ 114.99 MiB │    47 │
+12. │ venue       │ LowCardinality(String) │ 2.15 MiB   │ 455.95 MiB │ 211.6 │
+    └─────────────┴────────────────────────┴────────────┴────────────┴───────┘
+
+-- run 2026-10-21T14:34:22Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, count() calls, formatReadableSize(sum(read_bytes)) rb, round(avg(read_rows)/1e6,2) avg_Mrows, round(quantile(0.5)(query_duration_ms)) p50ms, round(quantile(0.95)(query_duration_ms)) p95ms, any(log_comment) lc, substring(any(query),1,160) q FROM system.query_log WHERE event_date = today()-1 AND type='QueryFinish' AND has(tables,'pulse.transfers') GROUP BY h ORDER BY sum(read_bytes) DESC LIMIT 15 FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:         8437223963684719466
+calls:     43677
+rb:        19.54 TiB
+avg_Mrows: 9.29
+p50ms:     802
+p95ms:     1282
+lc:        shape=cohort_rederive lane=background
+q:         SELECT from_owner, to_owner, slot FROM pulse.transfers WHERE mint = 'VT68winYdddSCpXaoPVdoKqdZJnA6K63yrt93QokXdy' AND kind = 'transfer' AND slot >= 431685617 AN
+
+Row 2:
+──────
+h:         11126847189677113956
+calls:     1824
+rb:        874.75 GiB
+avg_Mrows: 9.65
+p50ms:     419
+p95ms:     730
+lc:        shape=terminal_holder_flows lane=interactive
+q:         SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, c
+
+Row 3:
+──────
+h:         13430390836136567197
+calls:     91
+rb:        516.89 GiB
+avg_Mrows: 112.8
+p50ms:     7237
+p95ms:     13040
+lc:        shape=cohort_rederive lane=background
+q:         SELECT DISTINCT mint FROM pulse.transfers WHERE kind = 'transfer' AND mint IN ('124ApbVQ1eb67Pq713iaNbipciXa7a2HYajGKUHJpump','124Y9G454BLf9sndFZrey258GXzpftJBU
+
+Row 4:
+──────
+h:         1851192226441566715
+calls:     367
+rb:        175.10 GiB
+avg_Mrows: 9.66
+p50ms:     386
+p95ms:     660
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '4tmqPf4ZxNtA8X67KRg42ujC
+
+Row 5:
+──────
+h:         6027267249936502602
+calls:     302
+rb:        144.11 GiB
+avg_Mrows: 9.65
+p50ms:     426
+p95ms:     627
+lc:        shape=terminal_holder_flows lane=interactive
+q:         SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, c
+
+Row 6:
+──────
+h:         16372108177381927646
+calls:     42
+rb:        81.94 GiB
+avg_Mrows: 38.49
+p50ms:     5180
+p95ms:     10963
+lc:        shape=cohort_rederive lane=background
+q:         SELECT DISTINCT mint FROM pulse.transfers WHERE kind = 'transfer' AND mint IN ('5BmUm8UbQHqvvViA17ktE28MXdb1ZimLNTTCPCiupump','7Us2ooBYreaNryGa3BLbaUBcMxUf2k2DG
+
+Row 7:
+──────
+h:         439501652213316568
+calls:     151
+rb:        72.34 GiB
+avg_Mrows: 9.7
+p50ms:     386
+p95ms:     638
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '2CCpnGaykmeRUtPXd5EtozuV
+
+Row 8:
+──────
+h:         11926270581183349596
+calls:     133
+rb:        63.54 GiB
+avg_Mrows: 9.66
+p50ms:     405
+p95ms:     587
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = '6fzp9sPSJtwhTBr6gm2VRrAm
+
+Row 9:
+───────
+h:         12608547156153410092
+calls:     884
+rb:        27.24 GiB
+avg_Mrows: 0.62
+p50ms:     23
+p95ms:     854
+lc:        shape=cohort_backfill lane=background
+q:         SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = '7SLA53amAEFJxaFJ4VLcS8RqxMg7Bmav1HnsCz7vpqhr' AND kind = 'transfer' AND slot >= 455205086 AND slo
+
+Row 10:
+───────
+h:         16017999140175448205
+calls:     271
+rb:        18.19 GiB
+avg_Mrows: 0.99
+p50ms:     91
+p95ms:     1028
+lc:        shape=persist_probe lane=writer
+q:         SELECT mint AS scope, slot, signature, event_index FROM transfers WHERE toYYYYMMDD(block_time) = 20260901 AND mint IN ('4aQtS5J2gasnpe57GC4PtKUS8hficzmv8vHUeYNz
+
+Row 11:
+───────
+h:         7129468123481234332
+calls:     1990
+rb:        11.48 GiB
+avg_Mrows: 0.04
+p50ms:     12
+p95ms:     129
+lc:        shape=consistency_jobs lane=background
+q:         SELECT toUInt64(count()) AS physical, toUInt64(uniqExact((mint, slot, signature, event_index))) AS distinct_rows FROM pulse.transfers WHERE toYYYYMMDD(block_tim
+
+Row 12:
+───────
+h:         10081871713280438883
+calls:     21
+rb:        9.99 GiB
+avg_Mrows: 9.58
+p50ms:     371
+p95ms:     508
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'CicoFLHq5c3n6w61e68Wfnoo
+
+Row 13:
+───────
+h:         3025671507407564469
+calls:     20
+rb:        9.52 GiB
+avg_Mrows: 9.6
+p50ms:     406
+p95ms:     860
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'CJCU1Yw4YA4FAPAuewdPPdoC
+
+Row 14:
+───────
+h:         10698054947441928259
+calls:     2
+rb:        7.66 GiB
+avg_Mrows: 76.7
+p50ms:     4808
+p95ms:     5384
+lc:        shape=cohort_rederive lane=background
+q:         SELECT DISTINCT mint FROM pulse.transfers WHERE kind = 'transfer' AND mint IN ('EVzBSPMG6paFPx175LWFgcWHYhoYt8Py2Zh6x4p1pump','EW2WDzuUGFqzC9wy45SPAV6Tw8hC8SGyc
+
+Row 15:
+───────
+h:         10130033594871087630
+calls:     8
+rb:        3.81 GiB
+avg_Mrows: 9.59
+p50ms:     388
+p95ms:     522
+lc:        shape=terminal_holder_fanout lane=interactive
+q:         SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = 'D42TjMjz5H7toPu5md5KBXre
+
+-- run 2026-10-21T14:34:38Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, any(log_comment) lc, any(Settings) s, replaceRegexpAll(any(query), '\'[1-9A-HJ-NP-Za-km-z]{32,44}\'', '<M>') q FROM system.query_log WHERE event_date = today()-1 AND type='QueryFinish' AND normalized_query_hash IN (8437223963684719466,11126847189677113956,13430390836136567197,1851192226441566715,12608547156153410092,16017999140175448205,7129468123481234332) GROUP BY h FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:  11126847189677113956
+lc: shape=terminal_holder_flows lane=interactive
+s:  {'priority':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'1','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=terminal_holder_flows lane=interactive','cancel_http_readonly_queries_on_client_close':'1'}
+q:  SELECT tupleElement(leg, 1) AS owner, tupleElement(leg, 2) AS side, toString(kind) AS flow_kind, tupleElement(leg, 3) AS counterparty, sum(amount_raw) AS amt, count() AS legs, toInt64(toUnixTimestamp(toDateTime(min(block_time)))) AS first_ts, argMax(slot, amount_raw) AS top_slot FROM ( SELECT slot, block_time, from_owner, to_owner, amount_raw, kind FROM pulse.transfers WHERE mint = <M> AND (to_owner IN (<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>) OR from_owner IN (<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>)) LIMIT 1 BY signature, event_index ) ARRAY JOIN [(to_owner, 'in', from_owner), (from_owner, 'out', to_owner)] AS leg WHERE tupleElement(leg, 1) IN (<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>) GROUP BY owner, side, flow_kind, counterparty LIMIT 257 BY owner, side, flow_kind FORMAT RowBinary
+
+Row 2:
+──────
+h:  1851192226441566715
+lc: shape=terminal_holder_fanout lane=interactive
+s:  {'priority':'1','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=terminal_holder_fanout lane=interactive','cancel_http_readonly_queries_on_client_close':'1'}
+q:  SELECT from_owner AS sender, intDiv(slot, 300) AS bucket, groupUniqArray(16)(to_owner) AS recipients FROM pulse.transfers WHERE mint = <M> AND kind = 'transfer' AND from_owner IN (<M>) AND (slot BETWEEN 459281400 AND 459281999) GROUP BY sender, bucket FORMAT RowBinary
+
+
+Row 3:
+──────
+h:  8437223963684719466
+lc: shape=cohort_rederive lane=background
+s:  {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'500000000','max_bytes_before_external_sort':'500000000','max_execution_time':'60','readonly':'2','max_memory_usage':'1500000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=cohort_rederive lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+q:  SELECT from_owner, to_owner, slot FROM pulse.transfers WHERE mint = <M> AND kind = 'transfer' AND slot >= 431014510 AND slot <= 431014510 AND block_time >= toDateTime64('2026-07-05 00:00:00', 3, 'UTC') - INTERVAL 1 DAY ORDER BY slot, event_index LIMIT 20000 FORMAT RowBinary
+
+
+Row 4:
+──────
+h:  7129468123481234332
+lc: shape=consistency_jobs lane=background
+s:  {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'89478485','max_bytes_before_external_sort':'89478485','max_execution_time':'30','readonly':'2','max_memory_usage':'268435456','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=consistency_jobs lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+q:  SELECT toUInt64(count()) AS physical, toUInt64(uniqExact((mint, slot, signature, event_index))) AS distinct_rows FROM pulse.transfers WHERE toYYYYMMDD(block_time) = 20261018 AND mint >= 'A' AND mint < 'AM' SETTINGS max_threads = 1, max_bytes_before_external_group_by = 89478485, max_bytes_before_external_sort = 89478485, max_memory_usage = 268435456, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 30 FORMAT RowBinary
+
+
+Row 5:
+──────
+h:  16017999140175448205
+lc: shape=persist_probe lane=writer
+s:  {'max_insert_block_size':'100000','max_insert_threads':'1','max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'5','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=persist_probe lane=writer','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+q:  SELECT mint AS scope, slot, signature, event_index FROM transfers WHERE toYYYYMMDD(block_time) = 20260825 AND mint IN (<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>) AND slot IN (441741792,441741793,441741795,441741796,441741797,441741798,441741800,441741801,441741803,441741804,441741805,441741806,441741807,441741809,441741810,441741811,441741813,441741814,441741815,441741816,441741817,441741818,441741819,441741820,441741824,441741825,441741828,441741830,441741831,441741833,441741837,441741838,441741839,441741840,441741841,441741842,441741843,441741844,441741845,441741846,441741847,441741848,441741849,441741850,441741851,441741852,441741855,441741859,441741864,441741868,441741869,441741870,441741874,441741875,441741876,441741877,441741878,441741879,441741880,441741882,441741883,441741884,441741887,441741888,441741889,441741890,441741891,441741892,441741895,441741900,441741902,441741903,441741904,441741906,441741908,441741909,441741913,441741915,441741916,441741918,441741922,441741926,441741927,441741941,441741942,441741943,441741944,441741946,441741952,441741953,441741954,441741955,441741962,441741963,441741965,441741966,441741969,441741972,441741975,441741978,441741979,441741980,441741981,441741982,441741983,441741984,441741985,441741986,441741988,441741989,441741990,441741992,441741994,441741997,441741999,441742000,441742002,441742004,441742010,441742011,441742013,441742014,441742018,441742019,441742020,441742023,441742024,441742026,441742028,441742036,441742037,441742044,441742052,441742054,441742055,441742056,441742062,441742063,441742066,441742067,441742068,441742069,441742070,441742071,441742072,441742073,441742074,441742075,441742079,441742080,441742082,441742084,441742086,441742087,441742088,441742093,441742094,441742095,441742096,441742097,441742100,441742101,441742105,441742107,441742108,441742109,441742110,441742111,441742112,441742114,441742116,441742118,441742121,441742122) FORMAT RowBinary
+
+
+Row 6:
+──────
+h:  12608547156153410092
+lc: shape=cohort_backfill lane=background
+s:  {'max_threads':'1','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'1333333333','max_bytes_before_external_sort':'1333333333','max_execution_time':'60','readonly':'2','max_memory_usage':'4000000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=cohort_backfill lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+q:  SELECT from_owner, to_owner FROM pulse.transfers WHERE mint = <M> AND kind = 'transfer' AND slot >= 458494140 AND slot <= 458494598 AND block_time >= toDateTime(1792195200, 'UTC') AND block_time <= toDateTime(1792454400, 'UTC') ORDER BY slot, event_index LIMIT 20000 SETTINGS max_threads = 1, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 10, read_from_filesystem_cache_if_exists_otherwise_bypass_cache = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 60 FORMAT RowBinary
+
+
+Row 7:
+──────
+h:  13430390836136567197
+lc: shape=cohort_rederive lane=background
+s:  {'max_threads':'1','max_query_size':'67108864','priority':'10','max_concurrent_queries_for_user':'56','max_bytes_before_external_group_by':'500000000','max_bytes_before_external_sort':'500000000','max_execution_time':'60','max_ast_elements':'4000000','max_expanded_ast_elements':'4000000','readonly':'1','max_memory_usage':'1500000000','max_memory_usage_for_user':'12000000000','max_temporary_data_on_disk_size_for_user':'17179869184','max_temporary_data_on_disk_size_for_query':'8589934592','log_query_threads':'0','log_comment':'shape=cohort_rederive lane=background','cancel_http_readonly_queries_on_client_close':'1','read_from_filesystem_cache_if_exists_otherwise_bypass_cache':'1'}
+q:  SELECT DISTINCT mint FROM pulse.transfers WHERE kind = 'transfer' AND mint IN (<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,<M>,'398ncNhayRswSD8HRqpuG... (truncated 839953 characters)
+
+-- run 2026-10-21T14:36:41Z prod clickhouse-0 --readonly 1
+SELECT extract(log_comment,'shape=([a-z_]+)') shape, count() calls, round(avg(ProfileEvents['SelectedParts'])) parts, round(avg(ProfileEvents['SelectedMarks'])) marks, round(avg(ProfileEvents['SelectedRanges'])) ranges, round(avg(read_rows)/1e6,2) Mrows, round(avg(result_rows)) res_rows, round(avg(ProfileEvents['SelectedMarks'])*8192/1e6,2) marks_x8192_M, formatReadableSize(sum(read_bytes)) rb, round(sum(ProfileEvents['RealTimeMicroseconds'])/1e6/3600,1) cpu_h, round(avg(ProfileEvents['CachedReadBufferReadFromSourceBytes'])/1e6,1) blob_src_MB, round(avg(ProfileEvents['ReadBufferFromAzureBytes'])/1e6,1) azure_MB FROM system.query_log WHERE event_date = today()-1 AND type='QueryFinish' AND has(tables,'pulse.transfers') AND query_kind='Select' GROUP BY shape ORDER BY sum(read_bytes) DESC
+-- output:
+   ┌─shape──────────────────┬─calls─┬─parts─┬─marks─┬─ranges─┬─Mrows─┬─res_rows─┬─marks_x8192_M─┬─rb──────────┬─cpu_h─┬─blob_src_MB─┬─azure_MB─┐
+1. │ cohort_rederive        │ 43813 │  1441 │  1471 │   1447 │  9.54 │        1 │         12.05 │ 20.13 TiB   │  19.7 │         0.1 │      0.1 │
+2. │ terminal_holder_flows  │  2126 │  1942 │  1942 │   1942 │  9.65 │        6 │         15.91 │ 1018.86 GiB │   1.1 │         0.1 │      0.1 │
+3. │ terminal_holder_fanout │   719 │  1976 │  1976 │   1976 │  9.67 │        2 │         16.19 │ 344.82 GiB  │   0.3 │           0 │        0 │
+4. │ cohort_backfill        │   884 │   114 │   114 │    114 │  0.62 │       33 │          0.93 │ 27.24 GiB   │   0.1 │           0 │        0 │
+5. │ persist_probe          │   405 │   101 │   118 │    113 │  0.73 │     2070 │          0.97 │ 20.02 GiB   │   0.1 │         0.9 │      0.9 │
+6. │ consistency_jobs       │  2025 │     5 │    11 │      5 │  0.07 │        1 │          0.09 │ 12.58 GiB   │     0 │         0.3 │      0.3 │
+7. │                        │    14 │   634 │  1078 │    728 │  6.64 │        7 │          8.83 │ 3.74 GiB    │     0 │        10.2 │     10.2 │
+   └────────────────────────┴───────┴───────┴───────┴────────┴───────┴──────────┴───────────────┴─────────────┴───────┴─────────────┴──────────┘
+
+-- run 2026-10-21T14:36:55Z prod clickhouse-0 --readonly 1
+SELECT event_type, count() n, round(avg(rows)) avg_rows, quantile(0.5)(rows) p50_rows, max(rows) max_rows, formatReadableSize(sum(size_in_bytes)) bytes, uniqExact(partition_id) partitions FROM system.part_log WHERE event_date = today()-1 AND database='pulse' AND table='transfers' GROUP BY event_type
+-- output:
+   ┌─event_type─┬─────n─┬─avg_rows─┬─p50_rows─┬─max_rows─┬─bytes──────┬─partitions─┐
+1. │ NewPart    │ 17356 │      224 │       65 │    25000 │ 359.11 MiB │         17 │
+2. │ MergeParts │  5222 │    14948 │  11382.5 │  5441529 │ 6.69 GiB   │          4 │
+3. │ RemovePart │ 22475 │     3476 │      119 │  1627283 │ 6.69 GiB   │          4 │
+4. │ MovePart   │   245 │   475692 │    14904 │  6540540 │ 10.16 GiB  │         47 │
+   └────────────┴───────┴──────────┴──────────┴──────────┴────────────┴────────────┘
+
+-- run 2026-10-21T14:36:57Z prod clickhouse-0 --readonly 1
+SELECT toStartOfHour(event_time) h, countIf(log_comment LIKE '%cohort_rederive%') rederive, countIf(log_comment LIKE '%holder_flows%') flows, countIf(log_comment LIKE '%holder_fanout%') fanout FROM system.query_log WHERE event_date >= today()-1 AND type='QueryFinish' AND has(tables,'pulse.transfers') GROUP BY h ORDER BY h
+-- output:
+    ┌───────────────────h─┬─rederive─┬─flows─┬─fanout─┐
+ 1. │ 2026-10-20 00:00:00 │        0 │   189 │     71 │
+ 2. │ 2026-10-20 01:00:00 │        0 │    41 │      9 │
+ 3. │ 2026-10-20 02:00:00 │        0 │     1 │      0 │
+ 4. │ 2026-10-20 03:00:00 │        0 │     0 │      0 │
+ 5. │ 2026-10-20 04:00:00 │        0 │     1 │      0 │
+ 6. │ 2026-10-20 05:00:00 │        0 │    75 │     30 │
+ 7. │ 2026-10-20 06:00:00 │        0 │   148 │     21 │
+ 8. │ 2026-10-20 07:00:00 │        0 │    14 │      9 │
+ 9. │ 2026-10-20 08:00:00 │        0 │    83 │     38 │
+10. │ 2026-10-20 09:00:00 │      246 │   284 │    131 │
+11. │ 2026-10-20 10:00:00 │      221 │    75 │     37 │
+12. │ 2026-10-20 11:00:00 │     3018 │    44 │     23 │
+13. │ 2026-10-20 12:00:00 │     1260 │    29 │      6 │
+14. │ 2026-10-20 13:00:00 │     4016 │     2 │      0 │
+15. │ 2026-10-20 14:00:00 │     4074 │    38 │      6 │
+16. │ 2026-10-20 15:00:00 │     2738 │   107 │     21 │
+17. │ 2026-10-20 16:00:00 │     2744 │   163 │     52 │
+18. │ 2026-10-20 17:00:00 │     4093 │    50 │     13 │
+19. │ 2026-10-20 18:00:00 │     4024 │   114 │     40 │
+20. │ 2026-10-20 19:00:00 │     3652 │   189 │     62 │
+21. │ 2026-10-20 20:00:00 │     3414 │    79 │     16 │
+22. │ 2026-10-20 21:00:00 │     3564 │    78 │     15 │
+23. │ 2026-10-20 22:00:00 │     3563 │    48 │     17 │
+24. │ 2026-10-20 23:00:00 │     3186 │   274 │    102 │
+25. │ 2026-10-21 00:00:00 │     2728 │   410 │    256 │
+26. │ 2026-10-21 01:00:00 │     3613 │    41 │     15 │
+27. │ 2026-10-21 02:00:00 │     4322 │    82 │      5 │
+28. │ 2026-10-21 03:00:00 │     4283 │     0 │      0 │
+29. │ 2026-10-21 04:00:00 │     4295 │     0 │      0 │
+30. │ 2026-10-21 05:00:00 │     4170 │    36 │      6 │
+31. │ 2026-10-21 06:00:00 │     4142 │     0 │      0 │
+32. │ 2026-10-21 07:00:00 │     3758 │    21 │      8 │
+33. │ 2026-10-21 08:00:00 │     3930 │    29 │      2 │
+34. │ 2026-10-21 09:00:00 │     3836 │     0 │      0 │
+35. │ 2026-10-21 10:00:00 │     3650 │    12 │      4 │
+36. │ 2026-10-21 11:00:00 │     4066 │     8 │      1 │
+37. │ 2026-10-21 12:00:00 │     3755 │    50 │      0 │
+38. │ 2026-10-21 13:00:00 │     3756 │    30 │      7 │
+39. │ 2026-10-21 14:00:00 │     1538 │   164 │     26 │
+    └─────────────────────┴──────────┴───────┴────────┘
+
+-- run 2026-10-21T14:36:59Z prod clickhouse-0 --readonly 1
+SELECT disk_name, multiIf(rows<10000,'a <10K',rows<100000,'b 10K-100K',rows<1000000,'c 100K-1M',rows<10000000,'d 1M-10M','e >=10M') bucket, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY disk_name, bucket ORDER BY disk_name, bucket
+-- output:
+Received exception from server (version 24.8.14):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(rows) AS rows is found in GROUP BY in query. (ILLEGAL_AGGREGATION)
+(query: SELECT disk_name, multiIf(rows<10000,'a <10K',rows<100000,'b 10K-100K',rows<1000000,'c 100K-1M',rows<10000000,'d 1M-10M','e >=10M') bucket, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY disk_name, bucket ORDER BY disk_name, bucket)
+command terminated with exit code 184
+-- run 2026-10-21T14:37:11Z prod clickhouse-0 --readonly 1
+SELECT disk_name, multiIf(rows<10000,'a <10K',rows<100000,'b 10K-100K',rows<1000000,'c 100K-1M',rows<10000000,'d 1M-10M','e >=10M') bucket, count() parts, sum(rows) total_rows, formatReadableSize(sum(bytes_on_disk)) size FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY disk_name, bucket ORDER BY disk_name, bucket
+-- output:
+   ┌─disk_name─┬─bucket─────┬─parts─┬─total_rows─┬─size───────┐
+1. │ blob      │ a <10K     │  2053 │    1206352 │ 143.35 MiB │
+2. │ blob      │ b 10K-100K │   821 │   21669844 │ 2.23 GiB   │
+3. │ blob      │ c 100K-1M  │   153 │   58988056 │ 5.77 GiB   │
+4. │ blob      │ d 1M-10M   │    83 │  233411311 │ 22.14 GiB  │
+5. │ blob      │ e >=10M    │    14 │  179487935 │ 17.95 GiB  │
+6. │ default   │ a <10K     │     6 │       8575 │ 780.34 KiB │
+7. │ default   │ b 10K-100K │     2 │      64780 │ 6.77 MiB   │
+8. │ default   │ c 100K-1M  │     6 │    1948516 │ 187.26 MiB │
+   └───────────┴────────────┴───────┴────────────┴────────────┘
+
+-- run 2026-10-21T14:37:12Z prod clickhouse-0 --readonly 1
+SELECT partition_id, disk_name, count() parts FROM system.part_log pl JOIN (SELECT name, disk_name FROM system.parts WHERE database='pulse' AND table='transfers' AND active) p ON p.name = pl.part_name WHERE event_date = today()-1 AND database='pulse' AND table='transfers' AND event_type='NewPart' GROUP BY partition_id, disk_name ORDER BY parts DESC LIMIT 20
+-- output:
+    ┌─partition_id─┬─disk_name─┬─parts─┐
+ 1. │ 20260913     │ default   │    14 │
+ 2. │ 20260912     │ default   │    10 │
+ 3. │ 20260910     │ default   │     9 │
+ 4. │ 20260908     │ default   │     9 │
+ 5. │ 20260909     │ default   │     9 │
+ 6. │ 20260911     │ default   │     9 │
+ 7. │ 20260901     │ default   │     9 │
+ 8. │ 20260907     │ default   │     9 │
+ 9. │ 20260829     │ default   │     7 │
+10. │ 20260827     │ default   │     6 │
+11. │ 20260825     │ default   │     6 │
+12. │ 20261020     │ default   │     3 │
+13. │ 20261019     │ default   │     2 │
+14. │ 20260606     │ default   │     1 │
+15. │ 20260904     │ default   │     1 │
+16. │ 20250601     │ default   │     1 │
+17. │ 20260203     │ default   │     1 │
+    └──────────────┴───────────┴───────┘
+
+-- run 2026-10-21T14:37:14Z prod clickhouse-0 --readonly 1
+SELECT partition_id, count() n, sum(rows) r FROM system.part_log WHERE event_date = today()-1 AND database='pulse' AND table='transfers' AND event_type='NewPart' GROUP BY partition_id ORDER BY partition_id
+-- output:
+    ┌─partition_id─┬─────n─┬───────r─┐
+ 1. │ 20250601     │     1 │     100 │
+ 2. │ 20260203     │     1 │       1 │
+ 3. │ 20260606     │     1 │       6 │
+ 4. │ 20260825     │     6 │      42 │
+ 5. │ 20260827     │     6 │     245 │
+ 6. │ 20260829     │     7 │      17 │
+ 7. │ 20260901     │     9 │     564 │
+ 8. │ 20260904     │     1 │      12 │
+ 9. │ 20260907     │     9 │    5544 │
+10. │ 20260908     │     9 │      34 │
+11. │ 20260909     │     9 │      13 │
+12. │ 20260910     │     9 │      88 │
+13. │ 20260911     │     9 │   10639 │
+14. │ 20260912     │    10 │  142969 │
+15. │ 20260913     │    14 │  217083 │
+16. │ 20261019     │   143 │   16715 │
+17. │ 20261020     │ 17112 │ 3497706 │
+    └──────────────┴───────┴─────────┘
+
+-- run 2026-10-21T14:37:28Z prod clickhouse-0 --readonly 1
+SELECT event_date d, count() calls, formatReadableSize(sum(read_bytes)) rb, round(sum(read_rows)/1e9,1) Grows, round(sum(ProfileEvents['RealTimeMicroseconds'])/1e6/3600,1) thread_h, formatReadableSize(sumIf(read_bytes, log_comment LIKE '%cohort_rederive%')) rederive, formatReadableSize(sumIf(read_bytes, log_comment LIKE '%terminal_holder%')) holder FROM system.query_log WHERE event_date >= today()-7 AND type='QueryFinish' AND has(tables,'pulse.transfers') AND query_kind='Select' GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─calls─┬─rb────────┬─Grows─┬─thread_h─┬─rederive──┬─holder─────┐
+1. │ 2026-10-15 │  5358 │ 3.51 TiB  │  71.9 │      2.7 │ 0.00 B    │ 776.72 GiB │
+2. │ 2026-10-16 │  6504 │ 6.25 TiB  │ 121.6 │      4.1 │ 0.00 B    │ 889.72 GiB │
+3. │ 2026-10-17 │  3480 │ 3.03 TiB  │  58.2 │      1.8 │ 0.00 B    │ 853.66 GiB │
+4. │ 2026-10-18 │  6275 │ 1.98 TiB  │  40.6 │        2 │ 0.00 B    │ 1.88 TiB   │
+5. │ 2026-10-19 │  5920 │ 2.09 TiB  │    43 │      2.1 │ 0.00 B    │ 2.06 TiB   │
+6. │ 2026-10-20 │ 49986 │ 21.53 TiB │ 446.4 │     21.3 │ 20.13 TiB │ 1.33 TiB   │
+7. │ 2026-10-21 │ 58144 │ 25.71 TiB │ 534.8 │     24.4 │ 25.10 TiB │ 588.89 GiB │
+   └────────────┴───────┴───────────┴───────┴──────────┴───────────┴────────────┘
+
+-- run 2026-10-21T14:37:36Z prod clickhouse-0 --readonly 1
+SELECT event_date d, formatReadableSize(sum(read_bytes)) all_rb, round(sum(ProfileEvents['RealTimeMicroseconds'])/1e6/3600,1) all_thread_h FROM system.query_log WHERE event_date >= today()-7 AND type='QueryFinish' AND query_kind='Select' GROUP BY d ORDER BY d
+-- output:
+   ┌──────────d─┬─all_rb────┬─all_thread_h─┐
+1. │ 2026-10-15 │ 32.74 TiB │         59.9 │
+2. │ 2026-10-16 │ 35.11 TiB │         61.8 │
+3. │ 2026-10-17 │ 62.48 TiB │         64.9 │
+4. │ 2026-10-18 │ 47.17 TiB │         63.7 │
+5. │ 2026-10-19 │ 32.54 TiB │         61.5 │
+6. │ 2026-10-20 │ 56.02 TiB │         97.4 │
+7. │ 2026-10-21 │ 48.56 TiB │         78.2 │
+   └────────────┴───────────┴──────────────┘
+
+-- run 2026-10-21T14:37:56Z prod clickhouse-0 --readonly 1
+SELECT metric, value FROM system.asynchronous_metrics WHERE metric IN ('MarkCacheBytes','MarkCacheFiles','UncompressedCacheBytes','PrimaryKeyBytes','OSMemoryAvailable','MemoryResident','NumberOfCPUCores') OR metric LIKE 'FilesystemCache%' ORDER BY metric
+-- output:
+   ┌─metric─────────────────┬───────value─┐
+1. │ FilesystemCacheBytes   │ 48265605033 │
+2. │ FilesystemCacheFiles   │       20280 │
+3. │ MarkCacheBytes         │  2147478352 │
+4. │ MarkCacheFiles         │      629347 │
+5. │ MemoryResident         │  5835517952 │
+6. │ OSMemoryAvailable      │ 25789747200 │
+7. │ UncompressedCacheBytes │           0 │
+   └────────────────────────┴─────────────┘
+
+-- run 2026-10-21T14:37:58Z prod clickhouse-0 --readonly 1
+SELECT event, value FROM system.events WHERE event IN ('MarkCacheHits','MarkCacheMisses','UncompressedCacheHits','UncompressedCacheMisses','CachedReadBufferReadFromCacheBytes','CachedReadBufferReadFromSourceBytes','ReadBufferFromAzureBytes')
+-- output:
+   ┌─event───────────────────────────────┬──────────value─┐
+1. │ UncompressedCacheHits               │            718 │
+2. │ UncompressedCacheMisses             │       15862921 │
+3. │ MarkCacheHits                       │      255100561 │
+4. │ MarkCacheMisses                     │        3273673 │
+5. │ ReadBufferFromAzureBytes            │  2176088799109 │
+6. │ CachedReadBufferReadFromSourceBytes │  2176088799103 │
+7. │ CachedReadBufferReadFromCacheBytes  │ 14897098591296 │
+   └─────────────────────────────────────┴────────────────┘
+
+-- run 2026-10-21T14:52:34Z prod clickhouse-0 --readonly 1
+SELECT name, engine FROM system.databases WHERE name='pulse'
+-- output:
+   ┌─name──┬─engine─┐
+1. │ pulse │ Atomic │
+   └───────┴────────┘
+
+-- run 2026-10-21T14:52:36Z prod clickhouse-0 --readonly 1
+SELECT name, type, cache_path, is_encrypted, is_read_only, is_write_once, is_remote, is_broken FROM system.disks
+-- output:
+   ┌─name────────┬─type──────────┬─cache_path──────────────────────┬─is_encrypted─┬─is_read_only─┬─is_write_once─┬─is_remote─┬─is_broken─┐
+1. │ blob        │ ObjectStorage │                                 │            0 │            0 │             0 │         1 │         0 │
+2. │ blob_cached │ ObjectStorage │ /var/lib/clickhouse/blob_cache/ │            0 │            0 │             0 │         1 │         0 │
+3. │ default     │ Local         │                                 │            0 │            0 │             0 │         0 │         0 │
+   └─────────────┴───────────────┴─────────────────────────────────┴──────────────┴──────────────┴───────────────┴───────────┴───────────┘
+
+-- run 2026-10-21T14:52:38Z prod clickhouse-0 --readonly 1
+SELECT default_compression_codec, disk_name, count() FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY 1,2
+-- output:
+   ┌─default_compression_codec─┬─disk_name─┬─count()─┐
+1. │ LZ4                       │ default   │      10 │
+2. │ LZ4                       │ blob      │    3124 │
+   └───────────────────────────┴───────────┴─────────┘
+
+-- run 2026-10-21T14:52:39Z prod clickhouse-0 --readonly 1
+SELECT name, value, changed FROM system.merge_tree_settings WHERE name IN ('min_age_to_force_merge_seconds','min_age_to_force_merge_on_partition_only','max_bytes_to_merge_at_max_space_in_pool','number_of_free_entries_in_pool_to_execute_optimize_entire_partition','parts_to_throw_insert','max_parts_in_total','index_granularity_bytes','min_bytes_for_wide_part','deduplicate_merge_projection_mode','merge_with_ttl_timeout')
+-- output:
+    ┌─name────────────────────────────────────────────────────────────────┬─value────────┬─changed─┐
+ 1. │ min_bytes_for_wide_part                                             │ 10485760     │       0 │
+ 2. │ max_bytes_to_merge_at_max_space_in_pool                             │ 161061273600 │       0 │
+ 3. │ min_age_to_force_merge_seconds                                      │ 0            │       0 │
+ 4. │ min_age_to_force_merge_on_partition_only                            │ 0            │       0 │
+ 5. │ number_of_free_entries_in_pool_to_execute_optimize_entire_partition │ 25           │       0 │
+ 6. │ parts_to_throw_insert                                               │ 3000         │       0 │
+ 7. │ max_parts_in_total                                                  │ 100000       │       0 │
+ 8. │ index_granularity_bytes                                             │ 10485760     │       0 │
+ 9. │ merge_with_ttl_timeout                                              │ 14400        │       0 │
+10. │ deduplicate_merge_projection_mode                                   │ throw        │       0 │
+    └─────────────────────────────────────────────────────────────────────┴──────────────┴─────────┘
+
+-- run 2026-10-21T14:52:41Z prod clickhouse-0 --readonly 1
+SELECT name, value FROM system.settings WHERE name IN ('use_skip_indexes_if_final','do_not_merge_across_partitions_select_final','use_query_cache','use_uncompressed_cache','optimize_move_to_prewhere','allow_experimental_analyzer','max_query_size','enable_filesystem_cache','max_insert_threads')
+-- output:
+   ┌─name────────────────────────────────────────┬─value──┐
+1. │ max_insert_threads                          │ 0      │
+2. │ max_query_size                              │ 262144 │
+3. │ use_uncompressed_cache                      │ 0      │
+4. │ optimize_move_to_prewhere                   │ 1      │
+5. │ do_not_merge_across_partitions_select_final │ 0      │
+6. │ use_skip_indexes_if_final                   │ 0      │
+7. │ use_query_cache                             │ 0      │
+8. │ enable_filesystem_cache                     │ 1      │
+9. │ allow_experimental_analyzer                 │ 1      │
+   └─────────────────────────────────────────────┴────────┘
+
+-- run 2026-10-21T14:54:16Z prod clickhouse-0 --readonly 1
+SELECT database||'.'||table t, any(partition_key) pk, count() parts, countIf(rows<100000) small, countIf(disk_name='blob') on_blob, uniqExact(partition) partitions, formatReadableSize(sum(bytes_on_disk)) size, sum(rows) rows FROM system.parts WHERE active GROUP BY t HAVING parts > 300 ORDER BY parts DESC
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression or function identifier 'partition_key' in scope SELECT concat(database, '.', `table`) AS t, any(partition_key) AS pk, count() AS parts, countIf(rows < 100000) AS small, countIf(disk_name = 'blob') AS on_blob, uniqExact(partition) AS partitions, formatReadableSize(sum(bytes_on_disk)) AS size, sum(rows) AS rows FROM system.parts WHERE active GROUP BY t HAVING parts > 300 ORDER BY parts DESC. Maybe you meant: ['partition_id']. (UNKNOWN_IDENTIFIER)
+(query: SELECT database||'.'||table t, any(partition_key) pk, count() parts, countIf(rows<100000) small, countIf(disk_name='blob') on_blob, uniqExact(partition) partitions, formatReadableSize(sum(bytes_on_disk)) size, sum(rows) rows FROM system.parts WHERE active GROUP BY t HAVING parts > 300 ORDER BY parts DESC)
+command terminated with exit code 47
+-- run 2026-10-21T14:54:18Z prod clickhouse-0 --readonly 1
+SELECT toYYYYMM(toDate(substring(partition,1,8))) m, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) size FROM system.parts WHERE database='pulse' AND table='transfers' AND active GROUP BY m ORDER BY m
+-- output:
+    ┌──────m─┬─parts─┬──────rows─┬─size───────┐
+ 1. │ 202308 │     1 │        97 │ 15.36 KiB  │
+ 2. │ 202401 │     1 │         3 │ 2.11 KiB   │
+ 3. │ 202402 │    10 │        61 │ 25.03 KiB  │
+ 4. │ 202403 │    31 │       836 │ 174.83 KiB │
+ 5. │ 202404 │    29 │       971 │ 191.76 KiB │
+ 6. │ 202405 │    25 │       340 │ 92.57 KiB  │
+ 7. │ 202406 │    24 │       312 │ 84.25 KiB  │
+ 8. │ 202407 │    25 │       517 │ 115.87 KiB │
+ 9. │ 202408 │    25 │      1016 │ 152.02 KiB │
+10. │ 202409 │    19 │       421 │ 92.61 KiB  │
+11. │ 202410 │    33 │      1403 │ 254.91 KiB │
+12. │ 202411 │    35 │      4194 │ 645.91 KiB │
+13. │ 202412 │    33 │      3436 │ 516.34 KiB │
+14. │ 202501 │    36 │      3130 │ 515.36 KiB │
+15. │ 202502 │    27 │       753 │ 156.96 KiB │
+16. │ 202503 │    30 │       397 │ 110.23 KiB │
+17. │ 202504 │    29 │      1808 │ 289.12 KiB │
+18. │ 202505 │    31 │       902 │ 182.18 KiB │
+19. │ 202506 │    28 │      1085 │ 196.90 KiB │
+20. │ 202507 │    39 │     17000 │ 1.88 MiB   │
+21. │ 202508 │    40 │     12215 │ 1.51 MiB   │
+22. │ 202509 │    34 │      8642 │ 1.15 MiB   │
+23. │ 202510 │    35 │      4151 │ 649.29 KiB │
+24. │ 202511 │    32 │      4048 │ 621.39 KiB │
+25. │ 202512 │    34 │      8950 │ 1.13 MiB   │
+26. │ 202601 │    33 │      8659 │ 1.10 MiB   │
+27. │ 202602 │    35 │     25378 │ 2.99 MiB   │
+28. │ 202603 │    48 │     31727 │ 3.87 MiB   │
+29. │ 202604 │    49 │     34367 │ 4.43 MiB   │
+30. │ 202605 │    51 │     23072 │ 2.61 MiB   │
+31. │ 202606 │    67 │  19109843 │ 1.80 GiB   │
+32. │ 202607 │   252 │  25937338 │ 2.62 GiB   │
+33. │ 202608 │  1342 │ 327613427 │ 33.03 GiB  │
+34. │ 202609 │   452 │  24907614 │ 2.28 GiB   │
+35. │ 202610 │   118 │  99047872 │ 8.66 GiB   │
+    └────────┴───────┴───────────┴────────────┘
+
+-- run 2026-10-21T14:54:26Z prod clickhouse-0 --readonly 1
+SELECT database||'.'||table t, count() parts, countIf(rows<100000) small, countIf(disk_name='blob') on_blob, uniqExact(partition) partitions, formatReadableSize(sum(bytes_on_disk)) size, sum(rows) total_rows FROM system.parts WHERE active GROUP BY t HAVING parts > 300 ORDER BY parts DESC
+-- output:
+   ┌─t────────────────┬─parts─┬─small─┬─on_blob─┬─partitions─┬─size───────┬─total_rows─┐
+1. │ pulse.transfers  │  3130 │  2877 │    3124 │        912 │ 48.41 GiB  │  496816122 │
+2. │ wt.fills         │  2071 │  2071 │       0 │       1335 │ 871.30 MiB │    9308052 │
+3. │ pulse.trades     │  1434 │   932 │    1077 │        517 │ 370.85 GiB │ 2185974354 │
+4. │ pulse.candles_1m │   714 │   490 │       0 │        366 │ 7.08 GiB   │  101832610 │
+   └──────────────────┴───────┴───────┴─────────┴────────────┴────────────┴────────────┘
+
