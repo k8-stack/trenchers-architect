@@ -1,0 +1,31 @@
+-- run 2026-10-21T14:27:33Z prod clickhouse-0 --readonly 1
+SELECT count() rows, uniqExact(wallet) wallets, countIf(funder != '') with_funder, min(first_seen), max(first_seen) FROM pulse.wallet_links;
+SELECT toDate(first_seen) d, count() rows, uniqExact(wallet) wallets FROM pulse.wallet_links WHERE first_seen >= now() - INTERVAL 7 DAY GROUP BY d ORDER BY d
+-- output:
+   ┌────rows─┬─wallets─┬─with_funder─┬─────────min(first_seen)─┬─────────max(first_seen)─┐
+1. │ 4650193 │ 3648219 │     4650193 │ 2026-06-12 19:22:31.729 │ 2026-10-21 14:27:33.999 │
+   └─────────┴─────────┴─────────────┴─────────────────────────┴─────────────────────────┘
+   ┌──────────d─┬──rows─┬─wallets─┐
+1. │ 2026-10-14 │ 30789 │   30789 │
+2. │ 2026-10-15 │ 59916 │   59916 │
+3. │ 2026-10-16 │ 68311 │   68311 │
+4. │ 2026-10-17 │ 47624 │   47624 │
+5. │ 2026-10-18 │ 43776 │   43776 │
+6. │ 2026-10-19 │ 66295 │   66295 │
+7. │ 2026-10-20 │ 70572 │   70572 │
+8. │ 2026-10-21 │ 27451 │   27451 │
+   └────────────┴───────┴─────────┘
+
+-- run 2026-10-21T14:27:48Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-20 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-21 00:00:00',3,'UTC');
+WITH day AS (SELECT wallet, funder, funded_lamports FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-20 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-21 00:00:00',3,'UTC')),
+prev AS (SELECT wallet, argMax(funder, first_seen) pf, argMax(funded_lamports, first_seen) pl FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM day) AND first_seen < toDateTime64('2026-10-20 00:00:00',3,'UTC') GROUP BY wallet)
+SELECT count() rows_written_1020, countIf(p.wallet != '') wallet_known_before, countIf(p.wallet != '' AND p.pf = d.funder) same_funder, countIf(p.wallet != '' AND p.pf != d.funder) funder_changed, countIf(p.wallet != '' AND p.pf = d.funder AND p.pl = d.funded_lamports) identical FROM day d LEFT JOIN prev p ON p.wallet = d.wallet
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     8 │ 4650205 │ 18169 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+   ┌─rows_written_1020─┬─wallet_known_before─┬─same_funder─┬─funder_changed─┬─identical─┐
+1. │             70572 │               37581 │       29728 │           7853 │     19758 │
+   └───────────────────┴─────────────────────┴─────────────┴────────────────┴───────────┘
+

@@ -1,0 +1,88 @@
+== helius_credits_estimated_total by (lane,method)
+-- promql 2026-10-21T14:26:48Z at 2026-10-21T00:00:00Z: topk(25, sum by (lane,method) (increase(helius_credits_estimated_total{namespace="trenchers"}[1d])))
+lane=alt_fleetd,method=getSignatureStatuses 164731.6306608827
+lane=chain_catchup,method=getTransaction 28387.443950045683
+lane=cohort_backfill,method=getProgramAccountsV2 42687.59785492062
+lane=cohort_backfill,method=getSignaturesForAddress 61581.05020986511
+lane=cohort_backfill,method=getTokenAccountsByOwner 82705.94859617623
+lane=deposit_ledger,method=getSignaturesForAddress 101605.64077975994
+lane=holder_book,method=getProgramAccountsV2 412701.82495550974
+lane=holder_book,method=getSlot 196626.73223972708
+lane=holder_reconciler,method=getProgramAccountsV2 43923.07642760328
+lane=hot_transfers,method=getTransactionsForAddress 57492.33666666666
+lane=insider_graph,method=getSignaturesForAddress 169055.300271459
+lane=insider_graph,method=getTransaction 110858.57343478745
+lane=portfolio,method=enhancedTransactions 53306.066625985455
+lane=quote_price_das,method=getAssetBatch 28645.847924542293
+lane=registry_metadata,method=getAssetBatch 58103.64743596273
+lane=st-api,method=getBalance 82703.49167830692
+lane=st-api,method=getPriorityFeeEstimate 106495.52753117385
+lane=st-api,method=getTokenAccountsByOwner 120243.53651708951
+lane=st-api,method=getTransactionsForAddress 71242.39294240173
+lane=st-botd,method=getMultipleAccounts 32338.44836107365
+lane=st-botd,method=getTokenAccountsByOwner 83315.49290576497
+lane=transfers_backfill,method=getTransactionsForAddress 463178.3211340643
+lane=venue_reconciler,method=getAccountInfo 32420.997698010084
+lane=venue_reconciler,method=getProgramAccounts 25389.278059743097
+lane=wt_walk,method=getTransactionsForAddress 2500299.15804065
+
+== helius_rpc_calls_total by (lane,method)
+-- promql 2026-10-21T14:26:50Z at 2026-10-21T00:00:00Z: topk(25, sum by (lane,method) (increase(helius_rpc_calls_total{namespace="trenchers"}[1d])))
+lane=alt_fleetd,method=getAccountInfo 22239.35764123344
+lane=alt_fleetd,method=getSignatureStatuses 164731.6306608827
+lane=chain_catchup,method=getSignaturesForAddress 23898.438083816276
+lane=chain_catchup,method=getTransaction 28387.443950045683
+lane=cohort_backfill,method=getProgramAccountsV2 42687.59785492062
+lane=cohort_backfill,method=getSignaturesForAddress 61581.05020986511
+lane=cohort_backfill,method=getSlot 18940.554634476783
+lane=cohort_backfill,method=getTokenAccountsByOwner 82705.94859617623
+lane=cohort_backfill,method=getTransaction 17673.967980755606
+lane=creator_repair_curve,method=getSignaturesForAddress 16318.540216469777
+lane=deposit_ledger,method=getSignaturesForAddress 101605.64077975994
+lane=holder_book,method=getProgramAccountsV2 412701.82495550974
+lane=holder_book,method=getSlot 196626.73223972708
+lane=holder_reconciler,method=getProgramAccountsV2 43923.07642760328
+lane=holder_reconciler,method=getSlot 21959.53400638448
+lane=insider_graph,method=getSignaturesForAddress 169055.300271459
+lane=insider_graph,method=getTransaction 110858.57343478745
+lane=st-api,method=getBalance 82703.49167830692
+lane=st-api,method=getPriorityFeeEstimate 106495.52753117385
+lane=st-api,method=getTokenAccountsByOwner 120243.53651708951
+lane=st-botd,method=getMultipleAccounts 32338.44836107365
+lane=st-botd,method=getTokenAccountsByOwner 83315.49290576497
+lane=transfers_backfill,method=getTransactionsForAddress 46317.83211340643
+lane=venue_reconciler,method=getAccountInfo 32420.997698010084
+lane=wt_walk,method=getTransactionsForAddress 26907.678940650407
+
+== st_indexer_insider_graph_walks_total by (outcome)
+-- promql 2026-10-21T14:26:52Z at 2026-10-21T00:00:00Z: topk(25, sum by (outcome) (increase(st_indexer_insider_graph_walks_total{namespace="trenchers"}[1d])))
+outcome=complete 56485.662056434514
+outcome=incomplete 3.005936275045641
+
+== st_indexer_insider_rule_wallets_total by (rule)
+-- promql 2026-10-21T14:26:53Z at 2026-10-21T00:00:00Z: topk(25, sum by (rule) (increase(st_indexer_insider_rule_wallets_total{namespace="trenchers"}[1d])))
+rule=both 16861.810604795126
+rule=legacy_only 8987.586422683597
+rule=shape_only 445860.2497863988
+
+== st_indexer_insider_shape_total by (event)
+-- promql 2026-10-21T14:26:54Z at 2026-10-21T00:00:00Z: topk(25, sum by (event) (increase(st_indexer_insider_shape_total{namespace="trenchers"}[1d])))
+event=cap_hit 58151.83113322916
+event=set_changed 217338.3699782819
+event=tx_applied 25977709.31426989
+
+== st_indexer_insider_cap_markers_recorded_total by ()
+-- promql 2026-10-21T14:26:55Z at 2026-10-21T00:00:00Z: topk(25, sum by () (increase(st_indexer_insider_cap_markers_recorded_total{namespace="trenchers"}[1d])))
+ 43.07102826813639
+
+== st_indexer_insider_cap_markers_taken_total by ()
+-- promql 2026-10-21T14:26:57Z at 2026-10-21T00:00:00Z: topk(25, sum by () (increase(st_indexer_insider_cap_markers_taken_total{namespace="trenchers"}[1d])))
+ 5.00806523803354
+
+== st_indexer_cohort_insider_blank_total by (outcome)
+-- promql 2026-10-21T14:26:58Z at 2026-10-21T00:00:00Z: topk(25, sum by (outcome) (increase(st_indexer_cohort_insider_blank_total{namespace="trenchers"}[1d])))
+outcome=guarded 2570.8981551911
+outcome=held_back 37.05461554607616
+outcome=resolved 5341.648596300676
+outcome=undecodable 0
+
