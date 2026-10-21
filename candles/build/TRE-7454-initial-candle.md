@@ -39,3 +39,17 @@ Reported by Prakhar (FE issue fe#9333): a 52 s old pump.fun token with only the 
 ## Greptile / CI
 
 (updated below as rounds complete)
+
+## Live check on prod, 2026-10-21 14:50 UTC
+
+Merged as st#3714 (89e49bbc1, 09:15Z); on prod in 98d9c5dac (st-indexerd restarted 14:22:57Z).
+
+| Check | Result | Label |
+| --- | --- | --- |
+| Untraded native SOL pump.fun token `8RzRhbE1kperb5j8iQmacevTAYE49k6sgaruUUtyLm54` (created 14:48:03) | one flat bar at the create bucket, SOL 2.7959e-8, at 1S / 15S / 1m; USD 3.0028e-6 (rate 107.40, create minute; live rate was 107.71); zero volume, 0 trades | MEASURED (`/terminal/{mint}/candles` in the pod) |
+| Bar ts vs `pulse.creates.block_time` | equal (1792594083) | MEASURED |
+| `st_indexer_candle_genesis_bars_total` | sol 4, usd 78 since restart | MEASURED |
+| `..._api_bar_rejected_total{reason="no_trades"}` and room equivalent | 0 | MEASURED |
+| Paired pump.fun launches (quote not native SOL) | no bar, by design | MEASURED |
+
+**Gap found:** of 25 untraded pump.fun creates 14:25-14:48, **24 were paired launches** (22 quoted in PUMP `pumpCmXq...`, others in MET, `A7bdiYdS...`, `4k3Dyjzv...`) and only 1 native SOL (decoded from each token's CreateEvent via public RPC). So today most untraded pump.fun charts still show nothing. Drawing them needs a quote-unit genesis price (seed reserve in the quote's units) and a quote-to-SOL/USD rate at create time. Belongs with the "all launchpads" part of TRE-7464.
