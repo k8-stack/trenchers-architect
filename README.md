@@ -175,6 +175,15 @@ single code repo live here, outside `solana-terminal/`.
   sites. **Status: diagnosis only, nothing applied.**
 
 ### Cost
+- **[ci-runners.md](ci-runners.md)** — self-hosted GitHub Actions runners (2026-10-20).
+  GitHub-hosted minutes were ~$79/day of Azure spend (~$1,073 for 1–20 Oct). Five ARM64 VMs in
+  Prakhar's subscription (UAE North, no inbound), one runner per VM, three pools by trust: PR/CI
+  (3 × D4ps_v6, no secrets), deploy (D8ps_v6), ops (D2ps_v6); a job hook wipes credentials around
+  every job. Records the first shared-VM attempt and why it was replaced, the cut-over checklist
+  and rollback. **Status: on-demand (~$18/day), PRs st#3703 / fe#9317 open, spot quota blocked.**
+- **[ci-runners-arc.md](ci-runners-arc.md)** — autoscaling PR/CI runners on AKS with ARC (2026-10-21).
+  Ephemeral runner pod per job; E4ps_v6 node pool scales 0..8 (cap set by the 65-core quota). Replaces
+  the fixed trenchers-ci-4/5/6 after cut-over via the `CI_RUNNER`/`DEFAULT_RUNNER` variables. **Status: in progress.**
 - **[vercel-cost-optimization.md](vercel-cost-optimization.md)** — the 2026-09-03 Vercel
   spend audit (invoices `AIAVVZG0-0017/0018/0019` + 1,765 deployment records). The next
   invoice projects to **$319.62**, up from $143.81, because build usage nearly doubled *and*
