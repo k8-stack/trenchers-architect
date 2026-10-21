@@ -575,3 +575,10 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - [ ] 10-22: `st_indexer_ch_schema_ok{migration="wallet_links_relayout"}` = 1, no ClickHouseWalletLinksRelayoutHalfFinished alert.
 - [ ] 10-28 (a week): reviewed PR sets CH_WALLET_LINKS_RELAYOUT back to "0" in both manifests and drops pulse.wallet_links_prev_g8192 (385 MiB) in prod and staging (runbook step 6).
 - [ ] Clean CI branches: `scripts/ci/task-ci.sh clean traders-p2off` and `clean wl-relayout`; delete clones st-wt-traders-p2off and st-wt-traders-wlrelayout.
+
+## TRE-7454 genesis (launch) candle: st#3714, live 2026-10-21 14:22Z (prod 98d9c5dac)
+- [x] (14:50Z MEASURED) untraded native SOL pump.fun token 8RzRhb... draws one flat launch bar at its create bucket, SOL and USD (create-minute rate 107.40), at 1S/15S/1m; `no_trades` rejections 0. Evidence: candles/build/TRE-7454-initial-candle.md.
+- [ ] 10-22: `st_indexer_candle_genesis_bars_total{unit="sol"}` keeps rising; `st_indexer_candle_api_bar_rejected_total{reason="no_trades"}` stays 0.
+- [ ] Deferred (TRE-7464): paired pump.fun launches get no bar. 24 of 25 untraded creates 14:25-14:48 were paired (mostly PUMP-quoted). Needs quote-unit genesis + quote->SOL/USD at create.
+- [ ] Deferred: stored `pre_price_sol` 5-50 % low on large first buys (own issue).
+- [ ] Delete clone st-wt-initial-candle and branch fix/tre-7454-initial-candle.
