@@ -96,7 +96,7 @@ All clones live in `/home/anand/TrenchersAI/`.
 7. Close the 3 open J5 `pg_pulse_parity` rows (N4).
 8. fe#9326 bundle cap raise: keep or trim.
 
-## 5. TRE-7454 "Add the initial candle to manual trading charts": BUILT, PR st#3714
+## 5. TRE-7454 "Add the initial candle to manual trading charts": LIVE 10-21 14:22Z (98d9c5dac), Linear Done 10-22
 
 Anand approved ("yeah lets go", 10-21). Record: `build/TRE-7454-initial-candle.md`.
 
@@ -105,6 +105,13 @@ Anand approved ("yeah lets go", 10-21). Record: `build/TRE-7454-initial-candle.m
 - Create from the registry (`seen_create`) or one `pulse.creates` primary-key lookup beside the read. Never stored or cached as a candle. Metric `st_indexer_candle_genesis_bars_total{unit}`.
 - MEASURED: 21 % of pump.fun creates stay untraded 5+ min. Separate bug found: stored `pre_price_sol` on large first buys (first opens 5-50 % low); needs its own issue.
 - Greptile / CI state: see the record file.
+
+## 5b. TRE-7464 room coverage + initial candle for all launchpads (go 10-22)
+
+- Reported token `2gE8Mzat4uCtkPGQUN9UYrm91qktRaVTmChwpZ8JHUjA`: Meteora DBC "Virtual Curve", USDC quote, 1 % tax. Prod has no `pulse.creates` row, 0 trades, indexer says `unknown mint` (MEASURED 10-22). The create was never recognized.
+- Part 1 (coverage): agent in clone `st-wt-room-coverage`, branch `fix/tre-7464-room-coverage`, record `build/TRE-7464-room-coverage.md`.
+- Part 2 (genesis bar for paired pump.fun launches + other launchpads, launch price from each create's own data): agent in clone `st-wt-genesis-paired`, branch `feat/tre-7464-genesis-all-launchpads`, record `build/TRE-7464-genesis-all-launchpads.md`.
+- Backfill of missed tokens is NOT approved.
 
 ## 6. Housekeeping after merges
 
