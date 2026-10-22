@@ -519,3 +519,8 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - Late and removed rows: st-indexerd marks late, unchecked and WAL-replayed days, and st-api marks days from system.part_log. A marked day is re-read in full, which fixes Q5.
 - Hosted Greptile found 2 P1s (overlapping sweeps), fixed in `3f84013a8`. The push is pending: the builder's push was killed by low memory, and I am retrying.
 - Unrelated test failures, INFERRED to come from dev: st-api bots/arena/MCP fixtures, st-sniper bot_engine, st-indexer marks/room_bars.
+
+**2a hosted review round 1** (st#3800, head `479d42bdb`): hosted Greptile 3/5 → 5/5.
+- Fixed: the stranded switch after ADD COLUMN (finish it, refuse abandon); every cell check and rewrite bounded by `settle::PNL_BOUNDED_OPTIONS` (2 GB, 2 threads, spill at 0.5 GB); a fourth new column `trade_time_sum`, so per-trader time errors fail the fingerprint (+40 % size).
+- Gate blocked only by open threads, which Anand resolves.
+- 7 task-CI failures outside the PR. INFERRED from dev: they fail identically on 3 unrelated branches.
