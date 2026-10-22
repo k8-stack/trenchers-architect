@@ -512,3 +512,10 @@ Cost of delay: ~2.0 TB/day once both steps ship; ~0.7 TB/day of that is step 1.
 - Staging flags `"1"` (staging disk 179.9 GiB free); prod flags `"0"`. **Prod disk blocks the prod build:** estimate ~34 GiB + 25 GiB margin = 59 GiB, but only 56.6 GiB is free (MEASURED 10-21).
 - Greptile local 5/5 on `35aeeebb5`. Task CI run 39654284165: fmt and clippy green, 21,053 / 21,060 pass. The 7 failures are in files the PR does not touch (st-api fixtures after `landing_tip_lamports`, st-sniper, and terminal marks/room_bars), INFERRED from dev.
 - Not done: the local scratch rehearsal (the machine has 15 GB with ~1 GB available, and the server was reaped twice). Staging's run is the rehearsal.
+
+**2c PR st#3803** (KOL day increment, `KOL_DAY_INCREMENT`: staging "1", prod "0"):
+- Per sweep (MEASURED 10-21): 10.5 M rows / 1.98 GiB today → 220 k rows / 42 MiB increment, plus small newest-slot and part_log reads.
+- ESTIMATE 294 → ~45-55 GiB/day with hourly full checks.
+- Late and removed rows: st-indexerd marks late, unchecked and WAL-replayed days, and st-api marks days from system.part_log. A marked day is re-read in full, which fixes Q5.
+- Hosted Greptile found 2 P1s (overlapping sweeps), fixed in `3f84013a8`. The push is pending: the builder's push was killed by low memory, and I am retrying.
+- Unrelated test failures, INFERRED to come from dev: st-api bots/arena/MCP fixtures, st-sniper bot_engine, st-indexer marks/room_bars.

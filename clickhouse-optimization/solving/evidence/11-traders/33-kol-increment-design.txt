@@ -1,0 +1,60 @@
+# Issue 11 R-D: KOL day totals by increment plus late marks (builder 2c, 2026-10-21)
+# All MEASURED on prod clickhouse-0 --readonly 1 unless labelled; raw probes in 33-kol-increment-probes.txt.
+
+## Today (KOL_DAY_INCREMENT off), query_log 24 h to 2026-10-21 ~15:10Z
+api_kol_day_chunk  149 reads  avg 10,522,565 rows  1.98 GiB  sum 294.38 GiB  p50 3,988 ms
+api_kol_frontier   142 reads  avg 1,436 rows       48 KiB    sum 6.6 MiB
+
+## Candidate sources for the per-sweep read of today (109 KOL wallets)
+increment (ingest window 10 min, slot > max - 3,500)   219,935 rows  41.7 MiB  48 ms   (adhoc_issue11_kol_inc_v2)
+newest-slot read, block_time 10-min bound               247,653 rows   4.6 MiB  18 ms   (adhoc_issue11_kol_maxslot_bt)
+system.part_log scan, 12-min window                      24,904 rows   1.5 MiB   9 ms   (adhoc_issue11_kol_partlog)
+pulse.trader_pnl_daily, trader IN (109) AND day=today 3,739,543 rows 432.1 MiB 1,327 ms (adhoc_issue11_kol_rollup)
+=> increment chosen. The rollup (2a's table) is ORDER BY (mint, trader, day): a per-wallet read
+   scans the day's cells, 432 MiB per sweep (~61 GiB/day at 144 sweeps), ~9x the increment, and
+   it is exact only once 2a's rebuild and daily check exist. The increment is ~47 MiB per sweep
+   and independent of 2a.
+
+## Writes the marks must cover (part_log, 7 days)
+MutatePart on pulse.trades: 0 events in 7 days (no deletes or updates).
+NewPart into an older day inside the 30-day window, per day:
+  10-15: 87 parts / 6 days   10-16: 149 / 5   10-17: 68 / 2   10-18: 267 / 2
+  10-19: 314 / 3             10-20: 6 / 1     10-21 (to 15:10Z): 9 / 1
+  => at most ~6 extra full day reads a day from part_log marks (most are yesterday's grace hour,
+     re-read anyway).
+
+## ESTIMATE, KOL_DAY_INCREMENT=1
+~144 increments x ~47 MiB (+ part_log 1.5 MiB)     ~7 GiB/day
+24 hourly checks of today (full pass, avg ~1 GiB)   ~24 GiB/day
+yesterday until sealed (~6 full passes x 2 GiB)     ~12 GiB/day
+part_log-marked older days (<= ~6 x 2 GiB)          <= ~12 GiB/day
+total ~45-55 GiB/day against 294 GiB/day now; one-time ~60 GiB window fill on switch-on (paced).
+
+## Correctness argument (the three rules)
+- Frontier increment: ingest_time windows (prev, new] are disjoint; new = CH now64 - 30 s
+  (4.7x the longest trade insert, 6.4 s); keys are deduped; a key with an older copy (dup_keys)
+  forces a full pass.
+- Periodic full-pass backstop: every KOL_DAY_FULL_PASS_SECS (1 h) and at seal, a full pass at
+  the SAME frontier is compared with the carry (st_api_kol_day_carry_check_total) and replaces it;
+  shadow mode does it every sweep.
+- Late rows and retraction: a row stored after the last read below the 2,000-slot prune is
+  >= 600 s late; st-indexerd marks every row committed >= 300 s late (all lanes, both commit arms),
+  every row of a batch inserted without a pre-existence verdict (it may repeat counted rows), and
+  every replayed record's days, in the ZSET kols:pnl:late:{day} (score = ack time, ZADD GT);
+  system.part_log turns any INSERT into an older day and any mutation (DELETE/UPDATE) of any day
+  into a whole-day mark, whatever wrote it. A day with any relevant mark is read in full, sealed
+  or not (fixes Q5); after that read is stored, marks scored <= frontier - 10 s are removed, newer
+  ones force the next sweep's read too.
+- Overlapping leaders: v3 chunks carry a revision (kols:pnl:v3:rev:{day}); a store is refused if
+  it changed since the read (Lua CAS), and marks are removed only after this sweep's own store.
+- Residual (documented): a JUDGED duplicate cannot occur (the probe found the key absent); the
+  hourly check at the same frontier counts any defect as carry_check{differ} and replaces the carry.
+
+## Review loop (local greptile review, committed HEAD)
+1st 2/5: compile (DayChunk.carry), save-failure cleared marks, mark cleared before its row was
+     inside the frontier -> fixed (scored marks, remove only <= F - skew after a stored read).
+2nd 3/5: unjudged re-insert counted twice after merge; overlapping leaders overwrite a repair
+     -> fixed (unjudged batches mark every row; revision CAS on chunk store).
+3rd 4/5: steady backfill kept a GT-scored mark fresh, postponing repair -> fixed (any relevant
+     mark forces the full read now; newer marks survive it).
+4th 5/5, no findings.
