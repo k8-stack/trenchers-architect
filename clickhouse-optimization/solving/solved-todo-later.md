@@ -582,3 +582,8 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - [ ] Deferred (TRE-7464): paired pump.fun launches get no bar. 24 of 25 untraded creates 14:25-14:48 were paired (mostly PUMP-quoted). Needs quote-unit genesis + quote->SOL/USD at create.
 - [ ] Deferred: stored `pre_price_sol` 5-50 % low on large first buys (own issue).
 - [ ] Delete clone st-wt-initial-candle and branch fix/tre-7454-initial-candle.
+
+## Issue 10: wt.token_identity log width fix (st#3827, 10-22)
+- [ ] After deploy: the `/var/lib/st-indexerd/chlog/quarantine` count stops growing (4,627 at 10-22 10:00Z), and `query_log` shows `wt.token_identity` RowBinary inserts finishing with 0 `ATTEMPT_TO_READ_AFTER_EOF`.
+- [ ] Deferred: production `wt.token_identity` still has the pre-0050 shape (`ORDER BY mint`, `supply_raw UInt64`). Decide whether to re-key it, or record the drift in the DDL guard.
+- [ ] Optional: delete the quarantined `.rec` files once the fix is live. They are cache rows the next DAS lookup rewrites, so they don't need replaying.

@@ -396,3 +396,16 @@ Manifest `CH_DURABLE_LOG` "0" -> "1" in `k8s/frankfurt/apps/st-indexerd.yaml` pl
 | S4 | End to end on STAGING: dev now holds 2a + 2b + 3, so staging runs dev (`dcfb46502` or later) with the log on; tests per scratchpad staging-procedure.md: ClickHouse outage 9 min, SIGKILL during it, deploy roll; exactly-once proof, completeness vs prod (25% tee), memory | needs staging on `dcfb46502`+ | not started; warn Anand first (stops staging CH ~9 min) |
 
 Order to production (Anand's hand steps): #3689 enable (MERGED dev 10-20 11:04Z, k8-stack) -> S1 and S2 merges -> S3 merge -> promotion. Each step = one PR to dev; none merged by us.
+
+## 10-22 production check: everything live, one defect found and fixed (PR st#3827)
+
+- **Live (MEASURED 10-22):** #3597, #3622, #3689, #3698, #3702, #3756, #3758 and #3769 are all in the production image `689fc5e17` (promotion #3792). The log volume is mounted and 2 % full. #3694 (TRE-6190 lane check) is live too.
+- **Defect (MEASURED):** every `wt.token_identity` insert through the log has failed since 10-21 14:25Z, the #3698 deploy:
+  - error `ATTEMPT_TO_READ_AFTER_EOF`;
+  - 5,615 failed inserts in `query_log` against 2 successes;
+  - 4,627 batches quarantined.
+- **Other tables (MEASURED):** 50 other logged tables, 0 errors. The one logged writer that hasn't written yet, `pulse.creator_launch_history`, matches the live schema.
+- **Cause:** the logged row sends `supply_raw` as `u128`, per the repo DDL 0050. Production's table predates 0050, which refuses a non-empty table, so the live column is `UInt64` and the key is `ORDER BY mint`.
+- **Effect:** DAS identity answers are not cached, so DAS is asked again. No displayed data is wrong.
+- **Fix, st#3827:** read the live type once and send a `UInt128` or `UInt64` row; anything else goes as a JSON insert. Pre-push Greptile 5/5. Awaiting CI and merge.
+- **Lesson:** `assert_logged_columns` checks the repo DDL, not the live table. Production `wt` has not converged with the repo DDL (0050 was never applied).
