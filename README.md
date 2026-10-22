@@ -182,8 +182,10 @@ single code repo live here, outside `solana-terminal/`.
   every job. Records the first shared-VM attempt and why it was replaced, the cut-over checklist
   and rollback. **Status: on-demand (~$18/day), PRs st#3703 / fe#9317 open, spot quota blocked.**
 - **[ci-runners-arc.md](ci-runners-arc.md)** — autoscaling PR/CI runners on AKS with ARC (2026-10-21).
-  Ephemeral runner pod per job; E4ps_v6 node pool scales 0..8 (cap set by the 65-core quota). Replaces
+  Ephemeral runner pod per job; E4ps_v6 node pool scales 0..11, plus a warm light pool (D2ps_v6) for small jobs; sccache on Blob. Replaces
   the fixed trenchers-ci-1..6 (cut over 2026-10-21 via `CI_RUNNER`/`DEFAULT_RUNNER`). **Status: live; old VMs deleted 2026-10-21.**
+- **[ci-deploy-environments.md](ci-deploy-environments.md)** — deploy credentials moved into GitHub Environments: prod main-only, staging scoped to its namespace + pod guard (2026-10-21). Script `ci-phase3.sh`.
+- **[azure-cost-cleanup.md](azure-cost-cleanup.md)** — Azure resources removed to cut cost, with what each cost (2026-10-21: `trenchers-autofix` VM; 2026-10-22: coroot, Phoenix).
 - **[vercel-cost-optimization.md](vercel-cost-optimization.md)** — the 2026-09-03 Vercel
   spend audit (invoices `AIAVVZG0-0017/0018/0019` + 1,765 deployment records). The next
   invoice projects to **$319.62**, up from $143.81, because build usage nearly doubled *and*
