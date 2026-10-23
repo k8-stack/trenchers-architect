@@ -40,11 +40,11 @@ solved": comment the evidence, assign to Anand, do not build.
 ## Batch 03
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
 |---|---|---|---|---|---|---|
-| 1 | F-040 duplicate trade keys reach the writer (~36/h residual, live/live ~13/h unexplained) | TRE-5313 | S2 | T9 lane pairs, `st_indexer_trade_duplicate_keys_total` | band cutover (pin 452000000) fixed the bulk; issue 3 gate | [ ] |
-| 2 | F-047 chain catch-up exhausts its budget every sweep; overdue set never empties | TRE-5320 | S3 | T24 `st_indexer_catchup_overdue_cards{set}`, sweep budget counters | none | [ ] |
-| 3 | F-010 no LaserStream failover provider in prod | TRE-5283 | S2 | existing `st_indexer_stream_provider_active` | none (config + Helius spend: likely Anand decision) | [ ] |
-| 4 | F-180 alert rules reference metrics that do not exist | TRE-5791 | S3 | T54 metric-exists check (PROPOSED) + `ALERTS` vs scraped names | none | [ ] |
-| 5 | F-184 transfers backfill writes into old partitions frozen on Blob, never merged | TRE-5800 | S4 | existing `ClickHouseAsyncMetrics_MaxPartCountForPartition`, `system.parts` on `blob` | issue 6 DONE (receipts); **issue 9 owns the fix**: `tables/transfers-rebuild-plan.md` (month partitions, merge before cold). Do NOT build a competing fix | [ ] |
+| 1 | F-040 duplicate trade keys reach the writer (~36/h residual, live/live ~13/h unexplained) | TRE-5313 | S2 | T9 lane pairs, `st_indexer_trade_duplicate_keys_total` | band cutover (pin 452000000) fixed the bulk; issue 3 gate | [~] 9d5c4b54 2026-10-23 13:58Z |
+| 2 | F-047 chain catch-up exhausts its budget every sweep; overdue set never empties | TRE-5320 | S3 | T24 `st_indexer_catchup_overdue_cards{set}`, sweep budget counters | none | [~] 9d5c4b54 2026-10-23 13:58Z |
+| 3 | F-010 no LaserStream failover provider in prod | TRE-5283 | S2 | existing `st_indexer_stream_provider_active` | none (config + Helius spend: likely Anand decision) | [~] 9d5c4b54 2026-10-23 13:58Z |
+| 4 | F-180 alert rules reference metrics that do not exist | TRE-5791 | S3 | T54 metric-exists check (PROPOSED) + `ALERTS` vs scraped names | none | [~] 9d5c4b54 2026-10-23 13:58Z |
+| 5 | F-184 transfers backfill writes into old partitions frozen on Blob, never merged | TRE-5800 | S4 | existing `ClickHouseAsyncMetrics_MaxPartCountForPartition`, `system.parts` on `blob` | issue 6 DONE (receipts); **issue 9 owns the fix**: `tables/transfers-rebuild-plan.md` (month partitions, merge before cold). Do NOT build a competing fix | [~] 9d5c4b54 2026-10-23 13:58Z |
 
 ## Batch 04
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
@@ -141,3 +141,4 @@ solved": comment the evidence, assign to Anand, do not build.
 | 2026-10-23 | 01 | session 9c49bbbb claimed all five rows at 2026-10-23 13:55Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 02 | session 46c1c024 claimed all five rows at 2026-10-23 13:53Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 04 | session 39c472f5 claimed all five rows at 2026-10-23 13:54Z; re-measuring on prod image 1fbc17121 |
+| 2026-10-23 | 03 | session 9d5c4b54 claimed all five rows at 2026-10-23 13:58Z; re-measuring on prod image 1fbc17121 |
