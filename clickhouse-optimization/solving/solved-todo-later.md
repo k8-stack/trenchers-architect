@@ -589,3 +589,8 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - [ ] After deploy: the `/var/lib/st-indexerd/chlog/quarantine` count stops growing (4,627 at 10-22 10:00Z), and `query_log` shows `wt.token_identity` RowBinary inserts finishing with 0 `ATTEMPT_TO_READ_AFTER_EOF`.
 - [ ] Deferred: production `wt.token_identity` still has the pre-0050 shape (`ORDER BY mint`, `supply_raw UInt64`). Decide whether to re-key it, or record the drift in the DDL guard.
 - [ ] Optional: delete the quarantined `.rec` files once the fix is live. They are cache rows the next DAS lookup rewrites, so they don't need replaying.
+
+- Issue 11 (TRE-7416), st#3853 prod rebuild + daily check ON (opened 2026-10-23). After it reaches prod:
+  watch st-indexerd logs for the rebuild phases building -> verifying -> switching -> done; keep the ClickHouse
+  default disk above 25 GiB free during the build (69.4 GiB at start); after "done", compare pulse.trader_pnl_daily
+  with raw trades for a few bounded mints; the daily check must report no differences.
