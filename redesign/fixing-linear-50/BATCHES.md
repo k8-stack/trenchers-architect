@@ -31,11 +31,11 @@ solved": comment the evidence, assign to Anand, do not build.
 ## Batch 02
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
 |---|---|---|---|---|---|---|
-| 1 | F-039 registry has no signature dedup: duplicate delivery double-counts card, users, bots | TRE-5312 | S2 | T9 `st_indexer_trade_duplicate_lane_pairs_total{scope,kept_lane,dropped_lane}` | issue 1 exact card suppresses duplicate live fills on the CARD (`duplicates_suppressed_total`, ~321/14 h); users/bots path unchanged | [ ] |
-| 2 | F-045 live misses real trades (~0.04 % residual; ~3 % PumpSwap on 10-03) | TRE-5318 | S2 | T17 `st_indexer_heal_inserted_rows_total{lane,size_bucket}` | issue 3 gate changes what is stored; F-216/217 (TRE-5810/5812) closed 10-12 by Sahil | [ ] |
-| 3 | F-016 stream A re-subscribed every ~2-7 s (filter flaps) | TRE-5289 | S2 | T5 BlockMeta gaps, T11 `st_indexer_stream_filter_writes_total{stream}` | none | [ ] |
-| 4 | F-082 X API 402 for 30+ days; alert routes to GlitchTip only | TRE-5355 | S3 | existing `x_api_breaker_open{lane}`, `ALERTS{alertname="XApiBreakerOpen"}` | none (billing + routing; likely Anand decision) | [ ] |
-| 5 | F-188 promtail dropped 1,414 lines/24 h; Loki at 71 % of 1Gi | TRE-5808 | S4 | existing `promtail_dropped_entries_total`, Loki container memory | none | [ ] |
+| 1 | F-039 registry has no signature dedup: duplicate delivery double-counts card, users, bots | TRE-5312 | S2 | T9 `st_indexer_trade_duplicate_lane_pairs_total{scope,kept_lane,dropped_lane}` | issue 1 exact card suppresses duplicate live fills on the CARD (`duplicates_suppressed_total`, ~321/14 h); users/bots path unchanged | [~] 46c1c024 2026-10-23T13:53Z |
+| 2 | F-045 live misses real trades (~0.04 % residual; ~3 % PumpSwap on 10-03) | TRE-5318 | S2 | T17 `st_indexer_heal_inserted_rows_total{lane,size_bucket}` | issue 3 gate changes what is stored; F-216/217 (TRE-5810/5812) closed 10-12 by Sahil | [~] 46c1c024 2026-10-23T13:53Z |
+| 3 | F-016 stream A re-subscribed every ~2-7 s (filter flaps) | TRE-5289 | S2 | T5 BlockMeta gaps, T11 `st_indexer_stream_filter_writes_total{stream}` | none | [~] 46c1c024 2026-10-23T13:53Z |
+| 4 | F-082 X API 402 for 30+ days; alert routes to GlitchTip only | TRE-5355 | S3 | existing `x_api_breaker_open{lane}`, `ALERTS{alertname="XApiBreakerOpen"}` | none (billing + routing; likely Anand decision) | [~] 46c1c024 2026-10-23T13:53Z |
+| 5 | F-188 promtail dropped 1,414 lines/24 h; Loki at 71 % of 1Gi | TRE-5808 | S4 | existing `promtail_dropped_entries_total`, Loki container memory | none | [~] 46c1c024 2026-10-23T13:53Z |
 
 ## Batch 03
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
@@ -139,3 +139,4 @@ solved": comment the evidence, assign to Anand, do not build.
 |---|---|---|
 | 2026-10-23 | all | Plan created; 63 issues; nothing started |
 | 2026-10-23 | 01 | session 9c49bbbb claimed all five rows at 2026-10-23 13:55Z; re-measuring on prod image 1fbc17121 |
+| 2026-10-23 | 02 | session 46c1c024 claimed all five rows at 2026-10-23 13:53Z; re-measuring on prod image 1fbc17121 |
