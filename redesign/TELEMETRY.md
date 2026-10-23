@@ -535,6 +535,12 @@ waited out the 30s lease.
 | T25 | `sum by (stage) (st_indexer_decode_funnel_total{namespace="trenchers", stage=~"writer_.*\|stored"})` | writer_sent 5,942,014 · stored 5,941,404 · writer_send_failed 0 · writer_refused 0 · writer_deduped 0 | F-156: live channel never full on this pod |
 | (existing) | `st_indexer_ch_inserts_total{outcome="failed"}`, `st_indexer_ch_flush_errors_total`, `st_indexer_ch_dedup_probe_failures_total`, `st_indexer_ch_old_lane_dropped_total`, `st_indexer_trade_key_breaks_lost_total` | all 0; `st_indexer_trade_key_collisions_total` 270 (F-153 band collisions) | F-041, F-153 |
 
+### Results 2026-10-23 batch 03 prod check (`1fbc17121`, pod `st-indexerd-c4b764d49-8gqbb` up 12:39Z; fixing-linear-50 batch 03, session 9d5c4b54)
+
+| Series | Reading | Finding |
+|---|---|---|
+| `st_indexer_stream_provider_active{namespace="trenchers"}` | 0 at 14:00Z; `max_over_time[30d]` = 0 on every pod. `st_indexer_stream_provider_failovers_total` ABSENT (lazy, not materialised at boot: gap). `helius_stream_bytes_total` streams today: a, b, t, wt_w1, wt_w2 (+ recount, replay in 24 h); stream a 377 GB/day (7 d avg) | F-010 |
+
 ### Results 2026-10-23 batch 01 prod check (`1fbc17121`, pod `st-indexerd-c4b764d49-8gqbb` up 12:39Z; fixing-linear-50 batch 01, session 9c49bbbb)
 
 Read-only re-measurement of the five batch 01 findings (F-099, F-001, F-194, F-182, F-061) on prod before deciding already-solved / not-solvable / build. Rows are appended per issue as each agent reports.
