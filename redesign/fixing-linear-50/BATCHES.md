@@ -1,0 +1,141 @@
+# Metric-backed open findings: 63 issues in 13 batches
+
+**Created 2026-10-23.** Source: `../FINDINGS.md` (rows + "Linear tracking"), `../TELEMETRY.md` (catalogue + measurement
+map), Linear (assignee Sahil Gill, read 2026-10-23). Of the 191 program tickets, 142 are open; **63 of those have a metric
+that is live in prod** (T-id in the catalogue with status LIVE, or an `existing` series). Those 63 are the ones a session
+can solve with a before/after number. The other 79 open tickets (metric only proposed, SQL-query-only, check-only, or
+nothing) are NOT in this plan.
+
+**One session = one batch = 5 issues, worked in parallel (one agent per issue).** Each batch mixes code areas so its five
+fixes do not touch the same files. Prompt: `PROMPT-BATCH-TEMPLATE.md` + the batch table below. Rendered prompts:
+`PROMPT-BATCH-NN.md`.
+
+**Claim protocol** (also in every prompt): a session owns an issue only after it has (1) found no claim on the Linear issue, in this file, as a worktree `st-wt-<tre-id>` or as an open PR titled with the TRE id, and (2) written its claim in Linear (comment + In Progress), in this file (`[~] <session id> <UTC>`, committed), and only then created the worktree. A row held by another session is skipped, never taken over.
+
+**Status column** is this plan's ledger (Linear stays the source of truth). Keys: `[ ]` not started · `[~]` in progress
+(session id + PR) · `[A]` handed to Anand (already solved / not solvable / needs decision) · `[x]` Anand marked Done.
+
+**"CH program" column** = caveat 1: a ClickHouse redesign issue (`../../clickhouse-optimization/solving/`) that may already
+have fixed this in prod. The session MUST re-measure before deciding; if the metric already reads clean, it is "already
+solved": comment the evidence, assign to Anand, do not build.
+
+## Batch 01
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-099 pump.fun/PumpSwap trades lost on log-truncated txs (~70k-164k/day) | TRE-5372 | S2 | T46 `st_indexer_log_truncated_events_total{venue,channel}`, `st_indexer_log_truncated_lossy_txs_total` | issue 2 X9: st#3155 `emit_cpi` recovery live since 10-09 (cutover slot 454906857); `TRUNCATION_REFILL=0` permanent (Anand 10-16) | [~] 9c49bbbb 2026-10-23 13:55Z |
+| 2 | F-001 ~370 phantom trades/day stored from skipped slots | TRE-5274 | S1 | T7 `st_indexer_phantom_skipped_slot_rows_total` | issue 3 (TRE-6086): confirmation gate on every table live since 10-08; T7 0 rows after the gate (I3-M10) | [~] 9c49bbbb 2026-10-23 13:55Z |
+| 3 | F-194 `/internal/ai/market/guardrails` 503 on every probe: `ST_AI_CH_RO_PASSWORD` unset on prod st-api | TRE-5819 | S2 | existing `http_requests_total{path="/internal/ai/market/guardrails",status="503"}` | none (secret = hand step for Anand) | [~] 9c49bbbb 2026-10-23 13:55Z |
+| 4 | F-182 ClickHouse local disk fills in ~40-50 days; only alert at 15 % free | TRE-5796 | S3 | existing `kubelet_volume_stats_available_bytes{pvc="clickhouse-data-clickhouse-0"}` (predict_linear) | CH program: prod `default` disk 56.6 GiB free on 10-21 (was 176.6 on 10-12), issue 11 blocked on it; TRE-7075 OOM done | [~] 9c49bbbb 2026-10-23 13:55Z |
+| 5 | F-061 silent-but-open LaserStream never resubscribed (stream B still alert-only) | TRE-5334 | S2 | T19 (`HeliusStreamASilent`/`BSilent` alerts), `helius_stream_bytes_total{stream}` | none | [~] 9c49bbbb 2026-10-23 13:55Z |
+
+## Batch 02
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-039 registry has no signature dedup: duplicate delivery double-counts card, users, bots | TRE-5312 | S2 | T9 `st_indexer_trade_duplicate_lane_pairs_total{scope,kept_lane,dropped_lane}` | issue 1 exact card suppresses duplicate live fills on the CARD (`duplicates_suppressed_total`, ~321/14 h); users/bots path unchanged | [ ] |
+| 2 | F-045 live misses real trades (~0.04 % residual; ~3 % PumpSwap on 10-03) | TRE-5318 | S2 | T17 `st_indexer_heal_inserted_rows_total{lane,size_bucket}` | issue 3 gate changes what is stored; F-216/217 (TRE-5810/5812) closed 10-12 by Sahil | [ ] |
+| 3 | F-016 stream A re-subscribed every ~2-7 s (filter flaps) | TRE-5289 | S2 | T5 BlockMeta gaps, T11 `st_indexer_stream_filter_writes_total{stream}` | none | [ ] |
+| 4 | F-082 X API 402 for 30+ days; alert routes to GlitchTip only | TRE-5355 | S3 | existing `x_api_breaker_open{lane}`, `ALERTS{alertname="XApiBreakerOpen"}` | none (billing + routing; likely Anand decision) | [ ] |
+| 5 | F-188 promtail dropped 1,414 lines/24 h; Loki at 71 % of 1Gi | TRE-5808 | S4 | existing `promtail_dropped_entries_total`, Loki container memory | none | [ ] |
+
+## Batch 03
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-040 duplicate trade keys reach the writer (~36/h residual, live/live ~13/h unexplained) | TRE-5313 | S2 | T9 lane pairs, `st_indexer_trade_duplicate_keys_total` | band cutover (pin 452000000) fixed the bulk; issue 3 gate | [ ] |
+| 2 | F-047 chain catch-up exhausts its budget every sweep; overdue set never empties | TRE-5320 | S3 | T24 `st_indexer_catchup_overdue_cards{set}`, sweep budget counters | none | [ ] |
+| 3 | F-010 no LaserStream failover provider in prod | TRE-5283 | S2 | existing `st_indexer_stream_provider_active` | none (config + Helius spend: likely Anand decision) | [ ] |
+| 4 | F-180 alert rules reference metrics that do not exist | TRE-5791 | S3 | T54 metric-exists check (PROPOSED) + `ALERTS` vs scraped names | none | [ ] |
+| 5 | F-184 transfers backfill writes into old partitions frozen on Blob, never merged | TRE-5800 | S4 | existing `ClickHouseAsyncMetrics_MaxPartCountForPartition`, `system.parts` on `blob` | issue 6 DONE (receipts); **issue 9 owns the fix**: `tables/transfers-rebuild-plan.md` (month partitions, merge before cold). Do NOT build a competing fix | [ ] |
+
+## Batch 04
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-041 writer dedup window lost on restart; heal replays can double-fold MVs | TRE-5314 | S3 | T13 `st_indexer_heal_rows_unjudged_total`, `heal_rows_already_in_table_total`, `ch_dedup_probe_failures_total` | issue 10 durable write log (TRE-7388) replays with the original dedup token; issue 1 daily reconcile repairs `mint_daily` | [ ] |
+| 2 | F-048 gap-heal counter-rebuild breaker flapping | TRE-5321 | S3 | T24 `st_indexer_gap_heal_rebuild_breaker_open`, rebuild failures | issue 1 (TRE-6074) turned the lifetime re-check OFF 10-12 and deleted it 10-16; re-measure first | [ ] |
+| 3 | F-063 venue-flatline alert cannot fire when every venue is silent | TRE-5336 | S3 | T19 alerts + T5 BlockMeta continuity | none | [ ] |
+| 4 | F-005 live bot trades: ~5 % still record no trigger | TRE-5278 | S3 | T8 `bot_trades.trigger_slot/trigger_signature` fill rate | none | [ ] |
+| 5 | F-032 staging loses tee frames (channel_full drops at the source) | TRE-5305 | S2 | T10 `tee_frames_dropped_total{consumer,reason}`, `tee_sink_seq_gap_frames_total` | none | [ ] |
+
+## Batch 05
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-046 live vs heal dust rules: historic healed hours still carry extra dust (cleanup never run) | TRE-5319 | S2 | T17, T23 `store_rule_refused_total` | store rule live; cleanup doc `docs/architecture/dust-cleanup-2026-09.md`; issue 1 reconcile repairs counts | [ ] |
+| 2 | F-122 re-adopted cards come back with counters/volume/ATH at zero | TRE-5393 | S3 | T49 `readopted_card_outcome`, `history_rebuild` | issue 1 exact card (card = `mint_daily` base read + deltas) LIVE 10-08; issue 7 ATH column; re-measure T49 first | [ ] |
+| 3 | F-022 every tx runs all 17 parsers; 96 % find nothing | TRE-5295 | S4 | T6 `st_indexer_parser_calls_total{outcome}` | none | [ ] |
+| 4 | F-033 tee sink gap/restart counters have no alert | TRE-5306 | S3 | T10 sink metrics (emit from staging) | none | [ ] |
+| 5 | F-029 1.75 M pre-fix rows with USDC/USDT as the token still in `pulse.trades` (cleanup decision) | TRE-5302 | S2 | T28 `st_indexer_trade_mint_is_quote_total` (0 since fix) | data cleanup = Anand decision; issue 1 reconcile would re-check touched cells | [ ] |
+
+## Batch 06
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-078 gap-queue read-back vs cached dust refusal (fix in prod, unproven) | TRE-5351 | S3 | T22 gap-queue results, T23 refusals | none | [ ] |
+| 2 | F-126 multi-writer card fields resolve last-commit-wins (~54k stale-price commits/15 h from "other") | TRE-5397 | S3 | T50 `commit_stale_price{writer}` | issue 1 exact card changed counters/fees/ATH merge; price group unchanged | [ ] |
+| 3 | F-071 old mints' full-history reads cannot finish | TRE-5344 | S3 | T30 `st_indexer_history_rebuild_total{lane,outcome}` | issue 1 replaced the lifetime read with daily reconcile + exact card; `counters_rebuild` residual ~1-2 TB/day reopened 10-20; re-measure first | [ ] |
+| 4 | F-021 lane 0 hotspot | TRE-5294 | S4 | T2 `st_indexer_ingest_handler_busy_seconds_lane_total{lane}`, queue depth per lane | none | [ ] |
+| 5 | F-034 tee has no replay: every reconnect is a permanent hole in staging | TRE-5307 | S2 | T15 `tee_sink_connects_total`, `tee_sink_seq_gap_frames_total` | none | [ ] |
+
+## Batch 07
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-100 indexer at ~90 % of memory limit with cards at cap; cause unattributed | TRE-5373 | S3 | T47 `st_indexer_registry_side_map_entries{map}`, window tracker gauges, `st_indexer_memory_current_bytes` | issue 3 noted memory steps on holder walks (I3-M36); F-230 trackers = ~20 % | [ ] |
+| 2 | F-072 rollup disagrees with raw for ~2-3.6 % of mints | TRE-5345 | S3 | T31 (`st_indexer_rollup_shadow_total`), issue 1 `counters_reconcile_cells_total{outcome}` | issue 1 daily reconcile + repair LIVE: 80,556 cells repaired, 0 pending (10-18); re-measure first | [ ] |
+| 3 | F-020 cross-lane reorder (~700 out-of-order fills/day) | TRE-5293 | S3 | T3 `st_indexer_registry_out_of_order_fills_total{path,source,route}` | none | [ ] |
+| 4 | F-035 tee sampler forwards router txs whole (dormant at 100 %) | TRE-5308 | S2 | T35 `tee_sampler_forwarded_total{kind}` | staging now samples 25 % (`ST_TEE_SAMPLE_BPS=2500`, 10-12): NO LONGER dormant | [ ] |
+| 5 | F-019 `pulse.trades.venue` is a brand, not a program | TRE-5292 | S3 | T25 funnel `venue` label | none (schema/semantics; may be a decision) | [ ] |
+
+## Batch 08
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-095 parked PumpSwap fills vs standby join point C (card divergence 99-123/180 at cutovers) | TRE-5368 | S4 | T38 `st_indexer_cutover_card_divergence`, `shadow_fallback_delta_rows` | none | [ ] |
+| 2 | F-073 requeued touched mint re-stamped "written recently" every sweep | TRE-5346 | S4 | T30 requeue count | issue 1 deleted the post-write lifetime check; the stamp may now be inert; re-measure | [ ] |
+| 3 | F-023 recurring ~500 ms runtime stalls | TRE-5296 | S3 | T4, T16 `st_indexer_runtime_tick_overshoot_total` | none | [ ] |
+| 4 | F-038 both tee sinks disconnected at the same instant with no prod restart | TRE-5311 | S3 | T15 `tee_sink_disconnects_total{reason}` | none | [ ] |
+| 5 | F-081 decode-drift monitor excludes every DEX venue | TRE-5354 | S3 | T25 `decode_funnel_total{venue,stage}` | none (decoder-drift plan in FINDINGS.md, "we will come later") | [ ] |
+
+## Batch 09
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-113 shadow keys trades without the leader's slot pins (fix in prod, divergence unexplained) | TRE-5386 | S4 | T38 card divergence | none | [ ] |
+| 2 | F-077 reconciler verdict vs migration race (fix in prod, counter 0 for 14 d) | TRE-5350 | S3 | T32 `st_indexer_venue_verdict_superseded_total` | none | [ ] |
+| 3 | F-025 protobuf decode on one recv task per stream | TRE-5298 | S4 | T14 `st_indexer_stream_recv_busy_seconds_total{stream}` | none | [ ] |
+| 4 | F-049 staging indexer instability (cause never found) | TRE-5322 | S3 | existing `kube_pod_container_status_restarts_total{namespace="staging"}` + T15 | staging OOM fixed by tee 25 % sample (st#3429, 10-12) | [ ] |
+| 5 | F-084 program-upgrade watcher covers 10 of 18 programs; critical alert routes to null | TRE-5357 | S2 | T44 `st_indexer_program_deployed_slot{venue}`, `program_upgrades_total` | venue-idl-watch program (TRE-6346, TRE-7531/7532) covers pump/Meteora/Raydium CLMM since 10-21: check overlap first | [ ] |
+
+## Batch 10
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-112 canary finds rows a new subscriber never receives (610/24 h) | TRE-5385 | S3 | T48, `rt_canary_tape_rows_total{missing}` | none (realtime; architect/ws owns live-terminal work) | [ ] |
+| 2 | F-058 historic holes "healed" by backfill_scan lack ~90-95 % of PumpSwap fills (see F-229) | TRE-5331 | S2 | T20, T22 gap-queue results; F-229 query | F-229 (TRE-5778) is In Review by Sahil: coordinate, do not duplicate | [ ] |
+| 3 | F-027 `trades.ingest_time` is batch-insert time | TRE-5300 | S3 | T1 queue wait + delivery lag | issue 11 uses `ingest_time` as its increment frontier (step 2c, st#3803): any change here breaks it. Likely "not solvable as filed" | [ ] |
+| 4 | F-050 tee "one subscription" premise still in the module doc | TRE-5323 | S4 | existing `helius_stream_bytes_total{stream}` (3 concurrent) | none | [ ] |
+| 5 | F-085 assumed-width decimals (`venue_model`) ~1.7 % of live rows; brand-keyed fallback table | TRE-5358 | S3 | T43 `st_indexer_trade_decimals_source_total{venue,source}` | issue 11 §14.2: 834 of 28,425 tokens on 08-20 mix decimals; needs per-row normalisation (R-A) | [ ] |
+
+## Batch 11
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-120 old pod's cutover outcome counters never reach Prometheus | TRE-5391 | S3 | T36 `st_indexer_handover_freeze_ms`, cutover phase timings | none | [ ] |
+| 2 | F-067 ~48k healer rows still misdated (09-24 partition holds 09-23 slots) | TRE-5340 | S2 | T22, T23 `st_indexer_gap_replay_block_time_total{source}` | issue 1 reconcile day 20260924 may already have repaired cells; `candle_repair` rewrites per day: check before re-dating | [ ] |
+| 3 | F-037 board publisher busy-spin on dropped shutdown sender | TRE-5310 | S3 | T16 `st_indexer_board_publisher_refused_term_total` | none | [ ] |
+| 4 | F-064 tee consumer keepalive (fix in prod, unproven) | TRE-5337 | S3 | T15 `tee_sink_connects_total{outcome}` | none | [ ] |
+| 5 | F-091 pump.fun v1 graduations stored `target_dex=raydium` (all on PumpSwap) | TRE-5364 | S4 | T41 graduation correction counter | kept deliberately in code (`wire_target_dex`); likely a decision | [ ] |
+
+## Batch 12
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-006 J7 phantom recount blind to skipped slots (and flags ~280/300 slots falsely) | TRE-5279 | S3 | T7, `st_indexer_recount_phantom_rows_total` | issue 3 U4 + issue 12 §13.1: J7 false flags feed ~1 TB/day of no-op candle rebuilds; issue 12 D0 proposes removing the J7 source. Coordinate | [ ] |
+| 2 | F-057 handover band refused CPMM card edges (fix in prod, unproven) | TRE-5330 | S3 | T25 `raydium_cpmm` parsed vs registry across a deploy | issue 10 handovers (5 clean 10-21..23) | [ ] |
+| 3 | F-014 staging and ft-1 depend on the prod tee | TRE-5287 | S3 | T15 `tee_sink_connects_total{source}` | none (environment design: likely Anand decision) | [ ] |
+| 4 | F-051 Helius credits over pace (RPC is the spender) | TRE-5324 | S4 | T34 `helius_rpc_requests_billed_total`, `helius_credits_*` | issues 6, 14 cut credits; `wt_walk` 2.5 M/day is the big lane (issue 14 U4) | [ ] |
+| 5 | F-030 whole-DEX firehoses mostly discarded (~29 % of Helius bill) | TRE-5303 | S4 | existing `st_stream_a_venue_bytes_total` vs T25 parsed | none (product decision) | [ ] |
+
+## Batch 13
+| # | Finding | Linear | Sev | Metric (live) | CH program | Status |
+|---|---|---|---|---|---|---|
+| 1 | F-007 J1 slot audit reports forked slots as missing rows | TRE-5280 | S3 | T26 `st_indexer_slot_audit_missing_slots_total{chain_verdict}` | issue 3 gate + slot-status feed give the verdict per slot | [ ] |
+| 2 | F-008 `ingest_breaks` rows never closed (phantom_finalized, recount_delta, parity 100 % open) | TRE-5281 | S3 | T27 `st_indexer_ingest_breaks{kind,status}` | issue 12 D0 (J7 source) | [ ] |
+| 3 | F-043 the 09-22 deploy hole: PumpSwap fills still missing (762 vs ~8,000) | TRE-5316 | S2 | T12, T18; F-229 query | same as F-058/F-229 (Sahil In Review) | [ ] |
+
+## Log
+| Date | Batch | Change |
+|---|---|---|
+| 2026-10-23 | all | Plan created; 63 issues; nothing started |
+| 2026-10-23 | 01 | session 9c49bbbb claimed all five rows at 2026-10-23 13:55Z; re-measuring on prod image 1fbc17121 |
