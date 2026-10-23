@@ -586,6 +586,7 @@ Read-only, 2026-10-03 ~09:15-09:30Z, prod `200010ba4`; live indexer pod `st-inde
 | T13 | `st_indexer_heal_rows_unjudged_total`, dedup probe failures | heal lanes 0; live/before_first_flush 1,291; probe failures 0 | F-041 |
 | T31 | `st_indexer_rollup_shadow_total{check="rollup_vs_raw"}` 15h | agree 7,611 / disagree 283 (3.6%) / error 200 | F-072 |
 | — | `x_api_breaker_open` | 1 on all 3 prod series (2 st-api, 1 indexer) | F-082 |
+| — | `x_api_breaker_open{lane}` (2026-10-23 13:57Z, prod `1fbc17121`) | 1 on all 3 prod series (st-api ×2 `api_x_tracker`, indexer ×1 `indexer_x_stats`); `min_over_time(max by (lane)(…)[7d:1h])` = 1 both lanes, 18 d retention window all 1; `ALERTS{alertname="XApiBreakerOpen"}` firing 3 prod + 2 staging, live receivers `ops-webhook, glitchtip-bridge, slack-thread-bridge` | F-082 |
 | T46 | `st_indexer_log_truncated_events_total{venue,channel}` 15h to 09:18Z | pump_fun cpi 75,572 vs log 44,991 (30,581 lost); pumpswap cpi 313,433 vs log 179,588 (133,845 lost), ~29x the 09-30 PumpSwap reading | F-099 |
 | T47 | `st_indexer_window_tracker_points`, `_capacity_points`, `st_indexer_memory_current_bytes` (09:25Z, pod `…xnq7j`, 15.7h) | points 20,866,105 · capacity 42,875,840 (ratio 2.05); points flat 20.87-21.08M from 21:25Z while capacity 29.8M → 42.9M and memory 15.12 → 17.19 GB; every pod starts at ~1.44 | F-230, F-100 |
 | T47 | `st_indexer_registry_side_map_entries{map}`, `st_indexer_column_entries{column}` | bc_pda_cache 653,287, pumpswap_pools 41,572, orientation 38,800, canonical 16,325, proven 14,340, closed_mints 2, windows 116,068; columns new 355,249 / final_stretch 12,948 (13,063 at 09:29Z, from 1,315 at 19:29Z) / migrated 49,411 | F-124, F-125, F-145 |
@@ -714,7 +715,7 @@ joining metrics/tables we have; `check` = cannot be a runtime metric (code, conf
 | F-076 | S2 | T20 | `st_indexer_watermark_loss_floor_total{outcome}` |
 | F-077 | S3 | NEW T32 | `st_indexer_venue_verdict_superseded_total`: a reconciler verdict dropped because a migration landed after it was read |
 | F-078 | S3 | T22 + T23 | gap-queue results vs store-rule refusals |
-| F-082 | S3 | existing | `x_api_breaker_open{lane}` (works); the defect is routing: `XApiBreakerOpen` is `tier: app` → `null` |
+| F-082 | S3 | existing | `x_api_breaker_open{lane}` (works); routing fixed 10-09 (st#3257: `tier: app` → `slack-thread-bridge` → `#alert-and-monitering`); remaining defect is the X plan 402 (billing decision) |
 | F-083 | S3 | T33 | add `txs_undecodable` to `CH_WRITER_TABLES` so `st_indexer_ch_last_insert_timestamp_seconds{table="txs_undecodable"}` and `st_indexer_ch_inserts_total` exist; + `st_indexer_undecodable_buffered_rows` gauge |
 | F-081 | S3 | T25 | catalogue |
 | F-084 | S2 | existing + T44 | `program_watch` upgrade edge exists for the 10 launchpads only; proposed: same series for every decoded program (decoder-drift plan layer 1) + a delivering alert route. NOT built |
