@@ -475,7 +475,7 @@ sort_desc(sum by (scope, kept_lane, dropped_lane) (increase(st_indexer_trade_dup
 # T10 tee loss, source side (prod) and sink side (where scraped)
 sum by (consumer, reason) (increase(tee_frames_dropped_total{namespace="trenchers"}[24h]))
 sum by (source) (increase(tee_sink_seq_gap_frames_total[24h]))
-sum(increase(tee_frames_dropped_total{namespace="trenchers",consumer="staging-indexer"}[7d]))  # F-032 post-fix check, expected 0; the sink gap series is blind while staging is sampled (OQ-S30)
+sum(increase(tee_frames_dropped_total{namespace="trenchers",consumer="staging-indexer"}[7d]))  # F-032 post-fix check, expected 0; the sink gap series is blind while staging is sampled (OQ-S31)
 
 ```
 
