@@ -551,6 +551,7 @@ Read-only re-measurement of the five batch 01 findings (F-099, F-001, F-194, F-1
 | T46 | `st_indexer_log_truncated_lossy_txs_total{venue}`, `st_indexer_log_truncated_total{venue}` 24h | lossy txs pump_fun 24,530, pumpswap 16,633, launchlab 125; truncated txs pump_fun 38,372, pumpswap 29,139, launchlab 295, boop 0 (tallied before recovery; not a loss count any more) | F-099 |
 | T77 | `st_indexer_truncated_trades_recovered_total{venue,lane}` 24h / 1h | live pump_fun 48,089 / 3,001, pumpswap 20,015 / 751 = T46 cpi − log to the unit; gap_heal 151 / 113; chain_catchup 80 / 0; trade_backfill 0; truncation_refill 0 (OFF since 10-16). Per day 10-11..10-23: lost − recovered within ±7 both venues | F-099 |
 | T77 | `st_indexer_truncated_recovery_mismatch_total{venue,lane}` 24h and 14d; `st_indexer_truncation_recovery_from_slot` | 0 on every venue x lane in both windows; cutover gauge 454906857. Live loss on F-099 = 0 | F-099 |
+| — | `http_requests_total{path="/internal/ai/market/guardrails",status="503"}` 24h | 272.4 (2026-10-23 14:00Z, prod `1fbc17121`; 10-03 baseline 642.7; every hit now `st_ai_ro: Authentication failed`, CH user absent; secret key present on st-api since 10-13) | F-194 |
 
 ### Results 2026-10-03 prod re-verification sweep
 
@@ -763,7 +764,7 @@ joining metrics/tables we have; `check` = cannot be a runtime metric (code, conf
 | F-191 | S2 | query | `bot_trade_failures` reason=insufficient_balance side=buy paper=false per bot per day joined to `bots.run_state='running'` and `observed_at` age |
 | F-192 | S1 | query + NEW T60 | `trade_audit` `error_detail LIKE 'record not found: privy_wallet_mapping%'` per day (103 on 09-26); per-pod misses = T60 |
 | F-193 | S2 | query + NEW T61 | `bot_tuners` due-but-unrun count (96 of 162 on 2026-10-03); `ALERTS{alertname=~"Tuner.*"}`; provider 400 body = T61 |
-| F-194 | S2 | existing | `increase(http_requests_total{path="/internal/ai/market/guardrails",status="503"}[24h])` (642.7 on 2026-10-03); 0 after the secret is set |
+| F-194 | S2 | existing | `increase(http_requests_total{path="/internal/ai/market/guardrails",status="503"}[24h])` (642.7 on 2026-10-03; 272.4 on 2026-10-23, every hit `st_ai_ro: Authentication failed`); 0 after the `st_ai_ro` SQL role exists on prod ClickHouse (secret already set 10-13) |
 | F-195 | S4 | query | PostHog `trade:fail` by `reason` vs `trade:execute` per 7 d; `/trade/swap/prepare` 400 share (14.5%) |
 | F-196 | S1 | query + NEW T62/T69 | same-pool window query: PumpSwap rows with `virtual_sol_reserves = 0` between V-carrying neighbours per 2 h (62 on 2026-10-03), `post/next_pre` quantiles; 0 after the fix |
 | F-197 | S2 | query | `mint_price_summary.max(ath_high)` vs `candles_1m.max(high)` per active mint (66 above / 719 below / 12 sentinel on 2026-10-03) |
