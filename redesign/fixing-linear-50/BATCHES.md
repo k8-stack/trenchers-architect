@@ -49,11 +49,11 @@ solved": comment the evidence, assign to Anand, do not build.
 ## Batch 04
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
 |---|---|---|---|---|---|---|
-| 1 | F-041 writer dedup window lost on restart; heal replays can double-fold MVs | TRE-5314 | S3 | T13 `st_indexer_heal_rows_unjudged_total`, `heal_rows_already_in_table_total`, `ch_dedup_probe_failures_total` | issue 10 durable write log (TRE-7388) replays with the original dedup token; issue 1 daily reconcile repairs `mint_daily` | [ ] |
-| 2 | F-048 gap-heal counter-rebuild breaker flapping | TRE-5321 | S3 | T24 `st_indexer_gap_heal_rebuild_breaker_open`, rebuild failures | issue 1 (TRE-6074) turned the lifetime re-check OFF 10-12 and deleted it 10-16; re-measure first | [ ] |
-| 3 | F-063 venue-flatline alert cannot fire when every venue is silent | TRE-5336 | S3 | T19 alerts + T5 BlockMeta continuity | none | [ ] |
-| 4 | F-005 live bot trades: ~5 % still record no trigger | TRE-5278 | S3 | T8 `bot_trades.trigger_slot/trigger_signature` fill rate | none | [ ] |
-| 5 | F-032 staging loses tee frames (channel_full drops at the source) | TRE-5305 | S2 | T10 `tee_frames_dropped_total{consumer,reason}`, `tee_sink_seq_gap_frames_total` | none | [ ] |
+| 1 | F-041 writer dedup window lost on restart; heal replays can double-fold MVs | TRE-5314 | S3 | T13 `st_indexer_heal_rows_unjudged_total`, `heal_rows_already_in_table_total`, `ch_dedup_probe_failures_total` | issue 10 durable write log (TRE-7388) replays with the original dedup token; issue 1 daily reconcile repairs `mint_daily` | [~] 39c472f5 2026-10-23 13:54Z |
+| 2 | F-048 gap-heal counter-rebuild breaker flapping | TRE-5321 | S3 | T24 `st_indexer_gap_heal_rebuild_breaker_open`, rebuild failures | issue 1 (TRE-6074) turned the lifetime re-check OFF 10-12 and deleted it 10-16; re-measure first | [~] 39c472f5 2026-10-23 13:54Z |
+| 3 | F-063 venue-flatline alert cannot fire when every venue is silent | TRE-5336 | S3 | T19 alerts + T5 BlockMeta continuity | none | [~] 39c472f5 2026-10-23 13:54Z |
+| 4 | F-005 live bot trades: ~5 % still record no trigger | TRE-5278 | S3 | T8 `bot_trades.trigger_slot/trigger_signature` fill rate | none | [~] 39c472f5 2026-10-23 13:54Z |
+| 5 | F-032 staging loses tee frames (channel_full drops at the source) | TRE-5305 | S2 | T10 `tee_frames_dropped_total{consumer,reason}`, `tee_sink_seq_gap_frames_total` | none | [~] 39c472f5 2026-10-23 13:54Z |
 
 ## Batch 05
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
@@ -140,3 +140,4 @@ solved": comment the evidence, assign to Anand, do not build.
 | 2026-10-23 | all | Plan created; 63 issues; nothing started |
 | 2026-10-23 | 01 | session 9c49bbbb claimed all five rows at 2026-10-23 13:55Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 02 | session 46c1c024 claimed all five rows at 2026-10-23 13:53Z; re-measuring on prod image 1fbc17121 |
+| 2026-10-23 | 04 | session 39c472f5 claimed all five rows at 2026-10-23 13:54Z; re-measuring on prod image 1fbc17121 |
