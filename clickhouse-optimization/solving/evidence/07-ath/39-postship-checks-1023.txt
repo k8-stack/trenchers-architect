@@ -1,0 +1,23 @@
+# Post-ship checks 2026-10-23 ~13:30Z (prod clickhouse-0 --readonly 1)
+## I7-M04 B over a full day (2026-10-22, system.query_log, is_initial_query, log_comment LIKE '%ath_%')
+ath_candle_floor C_full   12,813 calls 6.114 TB 64 exc
+ath_candle_floor A_candle  1,435 calls 5.627 TB 82 exc   (A still on candles then; READ_A=1 live from 10-23 ~08-09Z)
+ath_seed         C_full   10,541 calls 2.138 TB 0 exc
+ath_candle_floor D          15,657 0.343 TB; ath_seed D 28,736 0.094 TB
+ath_daily_high_read column 12,479 calls 0.008 TB 0 exc; fold 0.002 TB
+B raw (hashes 9480174148571272535/10370276793281573003/13571959721480733786): 0 calls. => PASS (7.88 TB/day -> 8 GB/day)
+Day total 10-22: 14.3 TB (vs 18.5 on 10-20).
+## I7-M06 candles_1m_day_high is a true bound: whole days, per (mint, day) max kept 1m high vs bound
+day         token_days above_bound missing_bound below_bound
+2025-11-15  5          0 0 0
+2026-06-15  37,223     0 0 0
+2026-09-01  68,386     0 0 0
+2026-10-01  94,820     0 0 0
+2026-10-15  80,598     0 0 0
+2026-10-21  78,980     0 0 0
+2026-10-22  92,831     0 0 0
+=> PASS (457,843 token-days, all equal). EXPLAIN ESTIMATE per day ~3.4 M rows.
+## I7-M05 A answer, column vs candles_1m, 638 A-lane mints from today's A column statements (script acheck.py, candle reads 214 M rows est. in <=20 M chunks)
+max high: equal 518, column higher 3, column lower 0, only candle 0, only column 0, neither 117
+first time: column later <= 1 h 510, column same/earlier 11, column later > 1 h 0  (coverage verdict unchanged for all)
+column higher: 3tChUe... 3.26917e-06 vs 3.26958e-06; 7rkkR4... 0.00163100 vs 0.00163101; Ai66LH... 31.815 vs 35.204 (day 2026-09-20: candles 1,435 bars max 0.0011452; mint_daily 35.204; earlier days candles 21-31 = wrong-scale prices). Being explained (evidence 38).
