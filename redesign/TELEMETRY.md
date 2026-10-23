@@ -587,6 +587,8 @@ Read-only, 2026-10-03 ~09:15-09:30Z, prod `200010ba4`; live indexer pod `st-inde
 | — | J7 `recount_delta` replay vs landed (10-02) | 209,058 / 208,109 (~99.5%, was 67%) | F-009 |
 | T11 | `st_indexer_stream_filter_writes_total{stream,outcome}` | a 517/h, b 1,210/h, failed 0 | F-016 |
 | T5 | BlockMeta gaps vs frames, ms since filter write | 97 gaps / 209,609 frames (~15h); ≤500 ms after a write: gaps 1/24 vs frames 17,214/209,608 | F-017 |
+| T11 | `st_indexer_stream_filter_writes_total{stream,outcome}` · **2026-10-23 13:58Z, `1fbc17121`** | a 1,067/h (24h 19,722 over 5 pods), b 1,354/h, failed 0; quote set pinned at cap (`quote_price_subscribed_assets` 256, `quote_price_wanted_assets` 473-913); `quote_price_demand_kick_total{cause="rewant_priced"}` 15,770/h | F-016 |
+| T5 | BlockMeta gaps vs frames, ms since filter write · **2026-10-23, `1fbc17121`** | 1,453 gaps / 406,332 frames (24h, 5 pods); ≤500 ms after a write: gaps 37/466 (7.9 %) vs frames 46,642/406,332 (11.5 %) | F-017 |
 | T3 | live out-of-order fills (24h rate) | multi_mint ~393/day, single_mint ~303/day | F-020 |
 | T2 | per-lane queue depth (24h max) | lane0 614; lanes 1-3 31 / 23 / 20 | F-021 |
 | T6 | `st_indexer_parser_calls_total{outcome}` (1h) | empty 8,946/s vs matched 353/s (96.2% empty) | F-022 |

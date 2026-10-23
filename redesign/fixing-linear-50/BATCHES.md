@@ -33,7 +33,7 @@ solved": comment the evidence, assign to Anand, do not build.
 |---|---|---|---|---|---|---|
 | 1 | F-039 registry has no signature dedup: duplicate delivery double-counts card, users, bots | TRE-5312 | S2 | T9 `st_indexer_trade_duplicate_lane_pairs_total{scope,kept_lane,dropped_lane}` | issue 1 exact card suppresses duplicate live fills on the CARD (`duplicates_suppressed_total`, ~321/14 h); users/bots path unchanged | [~] 46c1c024 2026-10-23T13:53Z |
 | 2 | F-045 live misses real trades (~0.04 % residual; ~3 % PumpSwap on 10-03) | TRE-5318 | S2 | T17 `st_indexer_heal_inserted_rows_total{lane,size_bucket}` | issue 3 gate changes what is stored; F-216/217 (TRE-5810/5812) closed 10-12 by Sahil | [~] 46c1c024 2026-10-23T13:53Z |
-| 3 | F-016 stream A re-subscribed every ~2-7 s (filter flaps) | TRE-5289 | S2 | T5 BlockMeta gaps, T11 `st_indexer_stream_filter_writes_total{stream}` | none | [~] 46c1c024 2026-10-23T13:53Z |
+| 3 | F-016 stream A re-subscribed every ~2-7 s (filter flaps) | TRE-5289 | S2 | T5 BlockMeta gaps, T11 `st_indexer_stream_filter_writes_total{stream}` | none | [A] 46c1c024 2026-10-23T14:12Z design handed to Anand (A re-rank ≤1/30 s recommended, B cap 1024, C retain demand); a 1,067/h now; no PR |
 | 4 | F-082 X API 402 for 30+ days; alert routes to GlitchTip only | TRE-5355 | S3 | existing `x_api_breaker_open{lane}`, `ALERTS{alertname="XApiBreakerOpen"}` | none (billing + routing; likely Anand decision) | [A] 46c1c024 2026-10-23T14:10Z routing already solved (st#3257), 402 = Anand billing decision, no PR |
 | 5 | F-188 promtail dropped 1,414 lines/24 h; Loki at 71 % of 1Gi | TRE-5808 | S4 | existing `promtail_dropped_entries_total`, Loki container memory | none | [~] 46c1c024 2026-10-23T13:53Z |
 
@@ -141,6 +141,7 @@ solved": comment the evidence, assign to Anand, do not build.
 | 2026-10-23 | 01 | session 9c49bbbb claimed all five rows at 2026-10-23 13:55Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 02 | session 46c1c024 claimed all five rows at 2026-10-23 13:53Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 02 | 14:10Z 46c1c024 TRE-5355/F-082: routing ALREADY SOLVED (st#3257 live 10-09, receiver slack-thread-bridge → #alert-and-monitering, verified on live Alertmanager); 402 still open ≥ 58 d on 3 prod pods, NOT SOLVABLE (X billing / retire = Anand); no PR; → [A] |
+| 2026-10-23 | 02 | 14:12Z 46c1c024 TRE-5289/F-016: re-measured on 1fbc17121, stream a 1,067 writes/h (worse than 517 on 10-03); trigger = saturated quote-mint set (priced→removed→expired→re-wanted, rewant_priced 15.7k/h); fix needs a design decision (A re-rank ≤1/30 s recommended, B cap 1024, C retain demand); nothing built; → [A] |
 | 2026-10-23 | 04 | session 39c472f5 claimed all five rows at 2026-10-23 13:54Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 03 | session 9d5c4b54 claimed all five rows at 2026-10-23 13:58Z; re-measuring on prod image 1fbc17121 |
 | 2026-10-23 | 01 | TRE-5372 / F-099 re-measured on 1fbc17121 at 13:59Z: already solved by st#3155 (recovered{lane="live"} = cpi − log to the unit, 48,089 pf + 20,015 ps / 24 h, mismatch 0, 12 days ±7); no PR; T77 added for the st#3155 counters; DoD bullet 3 (lossy_txs ~0) unmeasurable as written, replaced by recovered = cpi − log; assigned to Anand |

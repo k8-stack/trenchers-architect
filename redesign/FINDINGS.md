@@ -58,7 +58,7 @@ touches is re-checked on `dev` first (done for F-016, F-020, F-021, F-031, F-037
 | F-013 | S2 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE**: ft-1 `ST_TEE_ENDPOINT` still `http://10.224.0.100:50052` while the prod pod is now 10.224.0.101 (stale); ft-1 st-indexerd scaled to 0 (dormant); the Linear Cancel is not a fix | 1 | ft-1 consumes the prod tee through a hard-coded prod pod IP |
 | F-014 | S3 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | Staging (other image) and ft-1 depend on the prod tee; one prod rollout takes down all three |
 | F-015 | S4 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE**: exposure answered: svc `st-indexerd` `loadBalancerSourceRanges` = Cloudflare IPv4 ranges only (15 CIDRs); still type LoadBalancer with public IP 4.182.101.29 | 1 | `st-indexerd` exposed on a public Azure LoadBalancer; lockdown UNKNOWN |
-| F-016 | S2 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | Stream A is fully re-subscribed every 2s (~43k/day); the code claims the set "never flaps" |
+| F-016 | S2 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** · **prod re-check 2026-10-23 (`1fbc17121`): NOT_DONE, worse (a 1,067/h); needs Anand: design A/B/C in TRE-5289** | 1 | Stream A is fully re-subscribed every 2s (~43k/day); the code claims the set "never flaps" |
 | F-017 | S2 | UNKNOWN · **prod check 2026-10-03 (`200010ba4`): DONE**: settled: T5 shows no swap-loss signal (gaps ≤500 ms after a filter write 1/24 vs frames 17,214/209,608) | 1 | Whether a full-replacement filter swap drops or duplicates frames |
 | F-018 | S2 | INFERRED · **prod check 2026-10-03 (`200010ba4`): CANCEL** | 1→2 | DLMM (12.6M tx/day delivered) and DAMM v1 have stored zero trades since 2026-09-21 |
 | F-019 | S3 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | `pulse.trades.venue` is the token's brand, not the executing program |
@@ -504,6 +504,8 @@ zero and re-adds them on the next trade. The doc comment on that function claims
 Loki, 2026-09-23 13:43:53 → 13:49:49: **178 `LaserStream filter update written` in 356s = every 2.0s ≈ 43k/day.**
 
 **Prod check 2026-10-03 (`200010ba4`, verdict NOT_DONE):** T11 ~09:20Z: stream a 517 filter writes/h (~every 7s), stream b 1,210/h, 0 failed.
+
+**Prod check 2026-10-23 (`1fbc17121`, batch 02 session 46c1c024, verdict NOT_DONE, worse):** T11 13:58Z: stream a **1,067 writes/h** (one per 3.4 s, 57 % of 2 s ticks; 19,722/24h), b 1,354/h, failed 0; Loki 151 writes in 10 min, median gap 2.004 s. The trigger is the quote-mint set (INFERRED: `pools=647 tracked_wallets=4689 bot_wallets=397 quote_mints=256 retired=0 resubscribed=false write_failed=false` on every write line; no CPMM/wallet transitions in 30 min). The mechanism has moved since 09-23: the set is pinned at the cap (`quote_price_subscribed_assets` 256 min/max/avg 1h) with 473-913 wanted (`quote_price_wanted_assets`), so the sticky-at-0 rule (st#2728, `quote_prices.rs:2826-2850`) never wins a slot; a mint is removed from `wanted` when priced (`:4880-4899`, `:5377-5380`), loses its slot, expires after `ttl()` 300 s (`:254`) with no renewal (DAS `backed_off` 75,574/h vs `resolved` 12,881/h), is re-wanted on the next trade (`quote_price_demand_kick_total{cause="rewant_priced"}` 15,770/h = 4.4/s) and at demand ≥1 displaces the weakest incumbent (`:2855`, `:3074`). The "never flaps" comment (`:2778`) is still false. T5: 1,453 gaps / 406,332 frames; ≤500 ms after a write 7.9 % of gaps vs 11.5 % of frames (F-017 unchanged). **Needs Anand:** every change at the cut line is a real-demand displacement, so the fix is a design choice: A re-rank a full set at most every 30 s (expect ≤120/h; newcomers wait ≤30 s for a slot), B cap 256→1024 (expect ~400-565/h; stream-volume spend), C retain demand on pricing (breaks the DAS work-queue contract `:4881`). Recommendation A; handed over in TRE-5289. Found on the way: priced quote assets outside the 256 lose their only renewal path and blink out every 300 s (15.7k/h re-wants); one pod (`npzd2`) produced 12,938 of the 19,722 writes and 1,379 of the 1,453 gaps in 24 h.
 
 ### F-017 · Filter-swap safety unknown · S2 · UNKNOWN
 
@@ -2048,7 +2050,7 @@ Affects F-043 and F-058 (both PARTIAL in the 2026-10-03 re-verification).
 | F-013 | NOT_DONE | high | Still present in config: ft-1 points at a hard-coded prod pod IP that is already stale (prod pod is now .101). ft-1's indexer is scaled to 0, so it is dormant; the Linear Cancel is a product call, not a fix. |
 | F-014 | NOT_DONE | high | Still open. Staging still consumes the prod tee, on a different image (d64fa25 vs prod 200010ba4), so a prod indexer restart still cuts staging. |
 | F-015 | NOT_DONE | medium | Still a public LoadBalancer, but the exposure question is now answered: the service only accepts Cloudflare IP ranges. Low severity; leave open or downgrade. |
-| F-016 | NOT_DONE | high | Still open. Stream A is still fully re-subscribed about every 7 seconds (517 per hour), and stream B about every 3 seconds. |
+| F-016 | NOT_DONE | high | Still open. Stream A is still fully re-subscribed about every 7 seconds (517 per hour), and stream B about every 3 seconds. **10-23 (`1fbc17121`): still NOT_DONE and worse, a 1,067/h; design A/B/C handed to Anand (TRE-5289).** |
 | F-017 | DONE | medium | The measurement now exists and emits. On the current pod, gaps are not concentrated after filter swaps (4% of gaps vs 8% of frames within 500ms), so swaps do not appear to drop frames. |
 | F-018 | CANCEL | medium | Proven by design in Phase 2 (R-003): DLMM deliveries are refused by the store rule, not lost. The leftover cost question lives in F-030. (Agent verdict only; Anand chose not to cancel in Linear.) |
 | F-019 | NOT_DONE | high | Still open. trades.venue still holds the brand (PumpSwap fills labelled pump.fun) and there is no program column. |
@@ -2203,7 +2205,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-013 | [TRE-5286](https://linear.app/trenchersai/issue/TRE-5286) | Sahil Gill | Canceled |
 | F-014 | [TRE-5287](https://linear.app/trenchersai/issue/TRE-5287) | Sahil Gill | Todo |
 | F-015 | [TRE-5288](https://linear.app/trenchersai/issue/TRE-5288) | Sahil Gill | Todo |
-| F-016 | [TRE-5289](https://linear.app/trenchersai/issue/TRE-5289) | Sahil Gill | Todo |
+| F-016 | [TRE-5289](https://linear.app/trenchersai/issue/TRE-5289) | Anand (handed 2026-10-23 by batch 02: design A/B/C, recommend A) | In Progress |
 | F-017 | [TRE-5290](https://linear.app/trenchersai/issue/TRE-5290) | Sahil Gill | Done |
 | F-018 | [TRE-5291](https://linear.app/trenchersai/issue/TRE-5291) | Sahil Gill | Todo |
 | F-019 | [TRE-5292](https://linear.app/trenchersai/issue/TRE-5292) | Sahil Gill | Todo |
