@@ -1,5 +1,7 @@
 # Redesign backlog: approved work not yet started
 
+**Note (2026-10-23):** still accurate; U1, U2 and U3 are not started. T1 (table organization) is being answered in practice by issue 9's `pulse.transfers` rebuild plan and the issue 7 day-high table.
+
 Units Anand has approved but asked to start later. Each has what is known so far, so it can be picked up without re-investigation. Nothing here is built. Code references are at `origin/dev` as read on 2026-10-05.
 
 ---

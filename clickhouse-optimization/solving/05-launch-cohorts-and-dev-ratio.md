@@ -1,7 +1,8 @@
 # Issue 5 · Launch cohorts (snipers, bundlers, insiders) and the dev ratio
 **Linear:** [TRE-6288](https://linear.app/trenchersai/issue/TRE-6288) (related: TRE-6190, TRE-6086, TRE-6074) 
 
-**Status:** RESEARCH DONE 2026-10-08 (read-only); reviewed 2026-10-08 19:05Z (state check `31-…`: image still `d40111e62`, promotion st#3249 still open, so `CH_ZERO_EXACT` is not in production; U14 answered; phase 4 adjusted for issue 3's 10-09 decision). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** **LIVE 2026-10-20** (prod `a9494336b`): Part 1 (trust a stored cohort, `COHORT_TRUST_STORED=on`) and Part 2 (one-time re-derivation, `COHORT_REDERIVE=on`) both on directly per Anand 10-10 (§14). Part 2 is RUNNING: 78 of 130 creation days on 10-23; stall fix PR st#3840 (pruned stamps overflow); venue-trust fix st#3685 (epoch 3). The bot unknown-cohort block (Decision 12 point 5) is still OFF in prod. Insiders were left untouched by design: the cleanup copies `insiders` unchanged (see issue 14, TRE-7536). The line below is the original 10-08 status, kept for history.
+**Status (2026-10-08):** RESEARCH DONE (read-only); reviewed 2026-10-08 19:05Z. Nothing built, nothing changed in production.
 **Owner:** Anand · **Opened:** 2026-10-08
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/05-cohorts/`. Start at `evidence/05-cohorts/00-INDEX.md`, which lists every query, script, code line and source. §12 holds the rules for working on this issue.
 

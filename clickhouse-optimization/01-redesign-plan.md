@@ -1,6 +1,7 @@
 # ClickHouse query + schema redesign: the plan
 
 **Written:** 2026-10-05 · **Revised:** 2026-10-05 (order of work, §4) · **Owner:** Anand · **Status:** PLAN (analysis is read-only; nothing here changes production)
+**Note (2026-10-23):** steps 2 to 8 below were in effect replaced from 2026-10-06 by solving the workload one issue at a time (`solving/`, 14 issues; state in `CONTEXT.md` §5). The schema questions of steps 4 and 5 survive as backlog T1 and issue 9's `tables/transfers-rebuild-plan.md`. This file is kept as the original plan.
 **Brief this plan answers:** `redesign/00-BRIEF.md` (Anand, 2026-10-05, verbatim)
 **Program this belongs to:** `00-plan.md` (stages, unit method, ledger). This file is the plan for the redesign itself: what we analyse, in what order, what each step produces, and how the result is judged.
 

@@ -6,11 +6,23 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 
 ## Open
 
-### Issue 9 · Durable ClickHouse write log (PR st#3597 into dev, flag `CH_DURABLE_LOG` default OFF)
-- [ ] Review and merge st#3597 into `dev` (code-owner review; agent never merges). Staging turns the log ON at the next staging deploy (manifest `CH_DURABLE_LOG=1`, 16 Gi PVC).
-- [ ] Promote to `main` as usual: production gets the 64 Gi PVC `st-indexerd-chlog` (managed-csi-premium) mounted at `/var/lib/st-indexerd/chlog` with the flag OFF (nothing written).
-- [ ] Your go for production: manifest PR `CH_DURABLE_LOG: "1"` in `k8s/frankfurt/apps/st-indexerd.yaml`. Runbook and checks: `docs/architecture/st-chlog.md` "Production enable" (appended == acked, oldest unacked < 10 s, bytes flat, memory unchanged; next deploy shows the adoption line). Rollback: `CH_DURABLE_LOG=0`.
-- [ ] Decide phase 3 (spool the writer channel to disk during long outages; ft-1 measured 25,034 rows in an 8-min outage at a 25% sample never reaching a sealed batch) and phase 2b (inserts outside the writer task).
+### Issue 10 · Durable ClickHouse write log (was numbered 9 here; file `solving/10-durable-writes.md`, TRE-7388)
+- [x] (done 10-18) Review and merge st#3597 into `dev` (code-owner review; agent never merges). Staging turns the log ON at the next staging deploy (manifest `CH_DURABLE_LOG=1`, 16 Gi PVC).
+- [x] (done 10-20, prod `ff3b8dc23`) Promote to `main` as usual: production gets the 64 Gi PVC `st-indexerd-chlog` (managed-csi-premium) mounted at `/var/lib/st-indexerd/chlog` with the flag OFF (nothing written).
+- [x] (done 10-20 via st#3689; flag removed 10-23, log always on, prod `515ee6e1d`) Your go for production: manifest PR `CH_DURABLE_LOG: "1"` in `k8s/frankfurt/apps/st-indexerd.yaml`. Runbook and checks: `docs/architecture/st-chlog.md` "Production enable" (appended == acked, oldest unacked < 10 s, bytes flat, memory unchanged; next deploy shows the adoption line). Rollback: `CH_DURABLE_LOG=0`.
+- [x] (2b + 3 merged to dev 10-21, live 10-23) Decide phase 3 (spool the writer channel to disk during long outages; ft-1 measured 25,034 rows in an 8-min outage at a 25% sample never reaching a sealed batch) and phase 2b (inserts outside the writer task).
+
+- [ ] Review and merge close-out PR st#3859 (branches, worktrees, task-ci topics deleted; prod status in `docs/architecture/st-chlog.md`).
+- [ ] Say go for S4, the staging outage test (blocked on a classifier). P06 7-day check is due 10-27 (agent runs it).
+
+### Open across issues (2026-10-23; details in each issue file and `CONTEXT.md` §6)
+- [ ] **Decision 14** (all-time high): approve or amend (`redesign/DECISIONS.md`); issue 7 phase 3 waits on it.
+- [ ] Issue 7: merge the pruned-C rollback st#3865, then the fix round.
+- [ ] Issue 5: merge st#3840 (Part 2 stall fix) and st#3685 (venue trust); decide when the bot unknown-cohort block goes ON.
+- [ ] Issue 4: step C via st#3686, then close TRE-6190.
+- [ ] Issue 11: st#3800 step 2a (prod disk 56.6 GiB < 59 GiB needed first).
+- [ ] Go for issues 8, 9 (phases 2+3 are two manifest flips), 12 (and who builds it), 13, 14 (D1 wording only).
+- [ ] Prod env drift left by issues 1 and 3 (live env lines not in the manifest).
 
 ### P1 · Backups (blocks every unit that changes a table)
 - [ ] Set the two sidecar secrets in SOPS (`scripts/sops/set-prod.sh CH_BACKUP_API_USER chbackup`, `scripts/sops/set-prod.sh CH_BACKUP_API_PASSWORD "$(openssl rand -base64 32)"`) and add the same values as Secret `ch-backup-api-auth` in `k8s/frankfurt/secrets/monitoring-secrets.enc.yaml`; merge to `dev`, promote to `main`. Details: `ops/P1-backups.md` §4b.1.

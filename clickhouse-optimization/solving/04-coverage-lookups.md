@@ -1,7 +1,8 @@
 # Issue 4 · Coverage and completeness lookups
 **Linear:** [TRE-6190](https://linear.app/trenchersai/issue/TRE-6190) (related: TRE-6074, TRE-6086)
 
-**Status:** RESEARCH DONE 2026-10-07 (read-only). **10-08: D1 re-triggered in production by the d40111e62 deploy (§12), phase 1 is now urgent.** Nothing built, nothing changed in production. Linear TRE-6190. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** **LIVE, ~0.3 TB/day** (from 9.4). All parts in production since 2026-10-12 (§19); flags cleaned 10-16 (st#3534). 10-17 zero trip (CH OOM x17 + async table load skipped views) acked via #3588 (live 10-18); zero-guard self-heal #3594 and fold proof #3595 merged 10-18; #3595 prod steps A and B done 10-20, step C via st#3686, then close TRE-6190. Linear TRE-6190. The line below is the original 10-07 status, kept for history.
+**Status (2026-10-07):** RESEARCH DONE (read-only). 10-08: D1 re-triggered in production by the d40111e62 deploy (§12).
 **Owner:** Anand · **Opened:** 2026-10-07
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/04-coverage/`. Start at `00-INDEX.md`, which lists every query, script, code line and source. §11 holds the rules for working on this issue.
 

@@ -1,6 +1,7 @@
 # Issue 1 · Token lifetime counters: exact, without lifetime re-verification
 
-**Status:** IMPLEMENTATION IN PROGRESS on branch `feat/counters-exact` (from 2026-10-06). Nothing changed in production.
+**Status:** **CLOSED 2026-10-18** (all parts live in prod `a015b61d0`, flags removed; `counters_rebuild` 25.4 → ~0.8 TB/day; see the closing row in §11). **Reopened 2026-10-20** for a residual `counters_rebuild` ~1-2 TB/day that the T-CLEAN pass missed (§11, last rows); handled by this issue's session. The line below is the original 10-06 status, kept for history.
+**Status (2026-10-06):** IMPLEMENTATION IN PROGRESS on branch `feat/counters-exact`. Nothing changed in production.
 **Opened:** 2026-10-06 · **Owner:** Anand · **Linear:** [TRE-6074](https://linear.app/trenchersai/issue/TRE-6074/clickhouse-redesign-issue-1-exact-token-counters-without-the-23-tbday)
 **This file is self-contained.** A new session needs only this file and its evidence folder `evidence/01-counters/` (raw SQL, PromQL, code references, sources). The rules for working on it are at the end.
 

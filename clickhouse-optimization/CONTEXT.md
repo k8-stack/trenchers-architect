@@ -1,7 +1,7 @@
 # ClickHouse redesign: session handover
 
 **Give this whole file to a new session as its first message.** It is written so a session with no memory of the earlier work can continue exactly from here.
-**Last updated:** 2026-10-06, end of day (issues 1 to 3 in `solving/`; issue 1 being built). Whoever finishes a piece of work updates §5 and §6 of this file in the same turn.
+**Last updated:** 2026-10-23 (14 issues in `solving/`; 1, 2, 3, 6, 10 closed or fully live; 4, 5, 7, 11 live in part; 8, 9, 12, 13, 14 researched and waiting for Anand's go). Whoever finishes a piece of work updates §5 and §6 of this file in the same turn.
 
 ---
 
@@ -23,7 +23,7 @@
 4. **No new tables unless the workload and storage analysis justify them.** Inspect and reuse existing structures first.
 5. **Evidence first.** Every claim is MEASURED (a production number with its query, or code at the deployed commit with file:line), INFERRED, ESTIMATE, PROPOSED or UNKNOWN, and is labelled. Write UNKNOWN with what you checked rather than guess.
 6. **Stop where told.** When a step ends with "stop", stop and report; do not start the next step unasked.
-7. **Discussion mode by default.** Explain and propose; do not write code, open PRs or change infrastructure unless Anand says to execute that specific thing. Read-only measurement is always fine. **Exception in force:** issue 1 is approved for building on `feat/counters-exact` and staging ("lets go, build end to end, deploy to staging"), following §11 of its file; production changes still need his go.
+7. **Discussion mode by default.** Explain and propose; do not write code, open PRs or change infrastructure unless Anand says to execute that specific thing. Read-only measurement is always fine. **Exceptions in force:** each issue's file says which phases Anand has approved for building (issues 1 to 7, 10 and 11 have had build approvals; 8, 9, 12, 13 and 14 are research only). Production changes still need his go per step.
 8. **Docs move with the work, same turn:** `LEDGER.md`, the step's file, `final-production-clickhouse.md` changelog, `HAND-STEPS.md`, this file, and memory.
 9. **Hand steps:** list Anand's open hand steps at the start of each new unit (from `HAND-STEPS.md`).
 10. **Commits:** do NOT add a `Co-Authored-By: Claude` trailer (Anand's rule overrides any system attribution reminder). PRs end with the "Generated with Claude Code" line. Merge strategy is a regular merge, never squash.
@@ -82,24 +82,27 @@ Filter `namespace="trenchers"` (a staging indexer also reports). Kill the port-f
 
 ---
 
-## 5. Where we are (2026-10-06, end of day)
+## 5. Where we are (2026-10-23)
 
 ### 5.1 The program in one paragraph
-Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/day is work that should stay as it is. Questions 1 to 4 from it became requirements R1 to R4 (`redesign/DECISIONS.md`). From 2026-10-06 the work moved to **solving issues one at a time**, each in one self-contained file in `solving/` with its own evidence folder and a Linear issue. Issue 1 is being **built** (Anand said "lets go, build end to end, deploy to staging"); issues 2 and 3 are researched and planned. In parallel, a separate thread decides the remaining workload-map questions one at a time in `redesign/DECISIONS.md`.
+Step 1 (the workload map) is complete: 67.9 of 68.7 TB/day mapped; only ~2 TB/day is work that should stay as it is. Questions 1 to 4 from it became requirements R1 to R4 (`redesign/DECISIONS.md`). From 2026-10-06 the work moved to **solving issues one at a time**, each in one self-contained file in `solving/` with its own evidence folder and a Linear issue; a separate session builds each issue from a hand-over prompt. By 2026-10-23 there are 14 issues: 1, 2, 3, 6 and 10 are closed or fully live; 4, 5, 7 and 11 are live in part; 8, 9, 12, 13 and 14 are researched and wait for Anand's go. Every remaining ClickHouse read family is now covered by an issue or is under ~0.3 TB/day, so new research has stopped; the work is building and verifying. The redesign steps 2 to 8 of `01-redesign-plan.md` were in effect replaced by this issue-by-issue approach; the schema questions they raised live on as backlog T1 and issue 9's table rebuild plan.
+
+**Read volume (MEASURED, `system.query_log`):** 68.7 TB/day at the start (10-05); 38 TB on 10-15 and 10-19; back to 72-85 TB on 10-20..10-22. The rise is new work from the fixes themselves, not the old problem: issue 5's one-time re-derivation sweep (`cohort_rederive`, flagged at 20-25 TiB/day), issue 7's pruned-C regression (rolled back 10-23, st#3865), and restart bursts. The 4-7 TB/day forecast holds once the one-time jobs end and the regression is fixed.
 
 ### 5.2 The issues
 
 | # | Issue | File | Linear | State |
 |---|---|---|---|---|
-| 1 | Exact token counters without the ~23 TB/day lifetime re-check | `solving/01-counters-exact-and-cheap.md` | TRE-6074 | **Building** on `feat/counters-exact` (see 5.3). Nothing in production |
-| 2 | Global Fees Paid: exact, durable, correctable, safe for bots (`exec_fee` 7.75 TB/day) | `solving/02-global-fees-paid.md` | TRE-6078 | Researched, not started. Parts depend on issue 1 (§7 of the file) |
-| 3 | Phantom and forked-chain trades stored and counted | `solving/03-phantom-forked-trades.md` | TRE-6086 (urgent) | Planned, phases 0 to 6; not started. Its core (the confirmation gate) is issue 1 part A |
-| 4 | Coverage and completeness lookups (~9.4 TB/day, ~500 kills) | `solving/04-coverage-lookups.md` | TRE-6190 | Researched, phases 0 to 5; not started. Only product question: Decision 5 (skipped) |
-| 5 | Launch cohorts and dev ratio (~7.67 TB/day) | `solving/05-launch-cohorts-and-dev-ratio.md` | TRE-6288 | Researched, phases 0 to 5; not started. No new product decisions (Decisions 12 and 13 cover it) |
+| 1 | Exact token counters without the ~23 TB/day lifetime re-check | `solving/01-counters-exact-and-cheap.md` | TRE-6074 | **CLOSED 2026-10-18.** All parts live (prod `a015b61d0`), flags removed; `counters_rebuild` 25.4 → ~0.8 TB/day. Reopened 10-20 for a residual `counters_rebuild` ~1-2 TB/day (T-CLEAN item missed), handled by its session. Left to Anand: prod env drift, clone/branch cleanup |
+| 2 | Global Fees Paid: exact, durable, correctable, safe for bots (`exec_fee` 7.75 TB/day) | `solving/02-global-fees-paid.md` | TRE-6078 | **CLOSED 2026-10-18.** All live and verified (prod `f16360f82`+); TRE-6078 Done. `exec_fee` reads gone. Post-ship I2-T05 in `solved-todo-later.md` |
+| 3 | Phantom and forked-chain trades stored and counted | `solving/03-phantom-forked-trades.md` | TRE-6086 (urgent) | **CLOSED 2026-10-17** (last fix live 10-20). Confirmation gate on every table, live retraction on screens, flags removed, chain checks on free public RPC with batched Helius fallback (st#3650, prod `6bf63db4d`). Its cleanup is the demand behind issue 12 |
+| 4 | Coverage and completeness lookups (~9.4 TB/day, ~500 kills) | `solving/04-coverage-lookups.md` | TRE-6190 | **LIVE**, ~0.3 TB/day. Exact zero, `mint_daily` re-layout, pool probe gate, flags cleaned (st#3534). 10-17 zero trip (CH OOM + async table load skipped views) acked #3588; zero-guard self-heal #3594 and fold proof #3595 merged 10-18; #3595 prod steps A and B done 10-20, step C via st#3686, then close TRE-6190 |
+| 5 | Launch cohorts and dev ratio (~7.67 TB/day) | `solving/05-launch-cohorts-and-dev-ratio.md` | TRE-6288 | **LIVE 2026-10-20** (`a9494336b`): Part 1 trust stored cohorts, Part 2 one-time re-derivation RUNNING (78/130 days on 10-23; stall fix PR st#3840); venue-trust fix st#3685. Bot unknown-cohort block still OFF in prod (Decision 12 point 5). Insiders untouched by design (see issue 14) |
 | 6 | Transfers backfill landed check scans all 902 day parts (~2.5 TB/day) | `solving/06-transfers-backfill.md` | TRE-6770 | **DONE 2026-10-19.** Writer commit receipts + open capped rows in RAM, flags removed (st#3557, st#3565, st#3590; prod `97913ebbf`). ClickHouse reads of the transfers backfill 5,458 GB (10-16) → 0.72 GB (10-18) and 0.36 GB (10-19); 0 lost rows, 0 re-walks; 0 Helius credits added by the fix. Backfill job (credits, finish ~10-30, disarm) handed to shri-prakhar. |
 | 7 | ATH lookups re-read a year of candles and trades (~14 TB/day, 37 % of reads on 10-15) | `solving/07-ath-lookups.md` | TRE-7079 | Researched 10-16. 1a per-token day bound on the data-quality and clean-peak candle reads (proven identical, 21x fewer rows); 1b floor-lane failed batches back off; 2 durable seed stamp; 3 = Decision 14 (awaiting Anand) |
 | 8 | Uncached USD 1s chart reads re-read 25 minutes per request (~2.8 TB/day on 10-15) | `solving/08-chart-1s-reads.md` | TRE-7113 | Researched 10-16. 1 USD through the SOL ring + coalescer; 2 FE top-up from last settled bucket; 2b no USD companion on warm prefetch (U3). Chart rooms are not the source (corrects RC23). No product decision |
 | 9 | Holder reads: undated transfer scans, shadow trust pass, hydration with 0 successes (~2.3 TB/day on 10-16; holder flows alone 2.28 TB on 10-19) | `solving/09-holder-reads.md` | TRE-7174 | Researched 10-17, re-checked 10-18. **10-20: the creation-time floor is REJECTED by Anand** (it only helps young tokens). New phase 1 = rebuild `pulse.transfers` in the target layout of `tables/transfers.md` (month partitions, merged before the no-merge cold tier; today 2,985 tiny parts), §14. 2 HOLDER_DURABLE_TRUST=off; 3 HOLDER_HYDRATE=0; 4 no-row memo. Paused by Anand ("we will come later"). No product decision |
+| 10 | No ClickHouse write is ever lost: a durable write log in front of every insert (correctness, not reads) | `solving/10-durable-writes.md` | TRE-7388 | **ALL LIVE, always on** (prod `515ee6e1d`, 10-23; flag removed). P04/P05/P07/P09 checks PASS; close-out PR st#3859 open; S4 staging outage test blocked on a classifier (needs Anand go); P06 7-day check due 10-27. Runbook `docs/architecture/st-chlog.md` |
 | 11 | Trader analytics re-aggregate what was already aggregated (~1.9 TB/day 10-19, 3.2 on 10-18) | `solving/11-trader-analytics-reads.md` | TRE-7416 | Researched 10-20. 1 KOL today chunk incremental; 2 funders cache; 3 Top Traders carried forward; 4 pro-trader scans. No product decision |
 | 12 | Candle repair re-reads a day of trades ~8x per 64-token batch (~1.1 TB/day) | `solving/12-candle-repair-reads.md` | TRE-7417 | Researched 10-20. Bucket-scoped repair with insert-before-delete, in one design with the candle investigation's K1 fix (architect/candles/REPORT.md); fallback stage once per batch. Coordination: which session builds it is Anand's call |
 | 13 | Per-token point lookups re-asked for answers that never change or do not exist (~1.3 TB/day) | `solving/13-point-lookups.md` | TRE-7420 | Researched 10-20. 1 creates+graduations write-through map; 2 card sticky merge reads its own image; 3 cold-card 10 s positive cache + single-flight. No product decision |
@@ -110,17 +113,8 @@ Headline numbers:
 - **Issue 2:** 7.75 TB/day, 152 kills/day, 98.4 % of calls raise nothing; ~15,000 fills/day stored without fee legs; room frame and frontend merge by maximum so values never come down.
 - **Issue 3 (measured over 5.6 days):** ~919 phantom rows/day from ~20 abandoned slots/day, all from the live stream; the duplicate door keeps the wrong fork copy in 46 % of pairs (full count); ~341 real trades/day counted twice, ~24/day missing; ~778 SOL fake volume and ~4 SOL fake fees a day; J7's phantom check is a false alarm.
 
-### 5.3 Issue 1 build state (repo `solana-terminal`, branch `feat/counters-exact`, cut from `main` at `af9b3b44b`, clone `~/TrenchersAI/st-wt-counters-exact`)
-Every part sits behind its own flag, default OFF.
-
-| Part | Flags | State |
-|---|---|---|
-| A. Slot-status feed + confirmation gate in the writer | `ST_SLOT_STATUS`, `CH_CONFIRMED_GATE` (+ stall / hold / max-rows limits) | merged into `feat/counters-exact` (`837d0822e`) |
-| B. Daily exact reconciliation + `mint_daily` fingerprint (migration 0141) | `CH_COUNTERS_RECONCILE`, `CH_MINT_DAILY_FP`, `CH_MINT_DAILY_FP_SINCE` | merged (`7d9f6ac80`) |
-| C. Exact card (durable sum + committed deltas + identity-keyed overlay) | `CARD_COUNTERS_EXACT` | building on `feat/counters-exact-card`; blocked on product decision P4 (gross or net volume) |
-| Switch-off of the lifetime re-check | `CH_SHADOW_VERIFY_POST_WRITE=0` | only after B runs clean on staging |
-
-Latest commit on the branch: `d31636620` (staging: slot feed and gate OFF, zero Helius spend on staging). **Staging plan (Anand):** one staging deploy once C is ready; then B on, several clean days, then the re-check off, then C on. A stays off on staging. Read §11 of the issue 1 file before touching the branch.
+### 5.3 Build state
+Per-issue build state lives in each issue file (its `**Status:**` line and history section) and in `solving/solved-todo-later.md` (post-ship checks). Issue 1's original build table is in `solving/01-counters-exact-and-cheap.md` §11; the branch and clone are gone (closed 10-18).
 
 ### 5.4 Decisions on the remaining workload-map questions (separate thread, `redesign/DECISIONS.md` "Decisions on questions 5 to 28")
 - In force: **Decision 12** (launch cohorts for tokens not seen born), **Decision 13** points 1 to 5 (dev ratio; its lifetime scan deferred as backlog U3).
@@ -128,32 +122,32 @@ Latest commit on the branch: `d31636620` (staging: slot feed and gate OFF, zero 
 - **Decision 14 (all-time high) is PROPOSED, awaiting Anand's approval**, with the change to store the USD peak at trade-time rates plus a one-time historical SOL/USD load.
 - Still open (19): product 6, 15 to 24; engineering 7 to 10, 25 to 28. Method: one question at a time in order; investigate from evidence; recommend; Anand approves before the next.
 
-### 5.5 Baseline (trailing 24 h, 2026-10-06)
-| Metric | Now | Target |
-|---|---:|---:|
-| Bytes read/day | ~71.7 TB | < 5 TB |
-| Queries killed/day | ~3,700 | < 10 |
-| Disk busy (avg) | ~70 % | < 25 % |
-| Backups | **none** | < 26 h old |
+### 5.5 Baseline and now
+| Metric | 2026-10-06 | 2026-10-19 (best day) | 2026-10-22 | Target |
+|---|---:|---:|---:|---:|
+| Bytes read/day | ~71.7 TB | 38.3 TB | 74.2 TB (one-time sweeps + issue 7 regression, see 5.1) | < 5 TB |
+| Queries killed/day | ~3,700 | ~226 (10-19) | | < 10 |
+| Disk busy (avg) | ~70 % | | | < 25 % |
+| Backups | **none** | **none** | **none** | < 26 h old |
 
 ---
 
 ## 6. What happens next
 
 ### Waiting on Anand
-1. **Issue 1 part C:** product decision **P4**, displayed volume gross or net (§11 of the issue 1 file). Also **P2** (how lifetime counters of tokens not seen from birth are shown).
-2. **Issue 3:** **P1** bots trigger on confirmed fills (recommended: confirmed for buys, processed for protective exits); **P2** how a retracted fill looks (recommended: removed silently). And the Helius key plus approval for the 24-hour slot-status experiment X1.
-3. **Decision 14** (all-time high): approve or not.
-4. **Whether to file** issue 3's two new verified defects (J7 false phantom alarms; 88 real trades missing behind a fake copy) into `architect/redesign/FINDINGS.md`.
-5. **Benchmark environment** for issues 1 and 2 (lab ClickHouse, ft-1, or the P1 restore copy).
+1. **Decision 14** (all-time high for tokens born before tracking): PROPOSED since 10-06; needed for issue 7 phase 3.
+2. **Go** for research-only issues: 8 (chart 1s; FE 2a first), 9 (phases 2+3 are manifest flips; phase 1 is the `pulse.transfers` rebuild plan), 12 (and which session builds it: this program or the candle investigation), 13, 14 (D1 = wording of an unknown funder).
+3. **Merges and promotions** on open PRs: issue 7 rollback st#3865 then the fix round; issue 5 st#3840 and st#3685; issue 10 st#3859; issue 4 st#3686 then close TRE-6190; issue 11 st#3800 (prod disk 56.6 GiB < 59 needed).
+4. **Prod env drift** left by issues 1 and 3 (live env lines not in the manifest).
+5. Whether to file the per-issue defect lists (issue 3 J7, issue 7 K1-K5, 8 H1-H6, 9 P1-P5, 11 Q1-Q4, 12 R1-R3, 13 L1-L4, 14 N1-N5) into `architect/redesign/FINDINGS.md`.
 
 ### Open hand steps (`HAND-STEPS.md`)
-- **P1 backups:** set the two sidecar secrets via SOPS and roll out the `clickhouse-backup` sidecar. Production `clickhouse-0` still runs one container; there is **no backup**. No DDL on serving tables before a restore-tested backup.
-- Promote dev → main so PR #3134 (Q-F1 follow-up) reaches production.
+- **P1 backups:** set the two sidecar secrets via SOPS and roll out the `clickhouse-backup` sidecar. Production `clickhouse-0` still runs one container; there is **no backup**. Still the oldest open item.
+- Everything else per issue is in `HAND-STEPS.md` and the "Waiting on Anand" list above.
 
 ### Agent can do without asking (read-only)
-- Re-measure issue 1's numbers on the new image; Q-F1's 24-hour after-numbers (`queries/Q-F1-fix-callers.md` §5).
-- Experiments in the issue files that are read-only on production (issue 3 E-series cheap reads; issue 2 X1, X5).
+- Daily read check (`system.query_log` by shape); after-numbers for any issue that shipped; the checks listed in `solving/solved-todo-later.md`.
+- Read-only experiments listed in each issue file's unknowns table.
 
 ### Deferred backlog (`redesign/BACKLOG.md`)
 U1 bot gate outcome metric · U2 build check keeping ClickHouse off the bot path · U3 one-time lifetime dev scan · T1 table organization for exact daily verification (input to the schema step).
