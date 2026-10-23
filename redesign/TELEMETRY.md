@@ -545,6 +545,7 @@ waited out the 30s lease.
 | T11 | `sum by (stream,outcome) (increase(st_indexer_stream_filter_writes_total{namespace="trenchers"}[1h]))` 13:58Z | a 1,067/h (24h 19,722 over 5 pods), b 1,354/h, failed 0; quote set pinned at cap (`quote_price_subscribed_assets` 256, `quote_price_wanted_assets` 473-913); `quote_price_demand_kick_total{cause="rewant_priced"}` 15,770/h | F-016 NOT_DONE, worse |
 | T5 | BlockMeta gaps vs frames, ms since filter write, 24 h | 1,453 gaps / 406,332 frames (5 pods); ≤500 ms after a write: gaps 37/466 (7.9 %) vs frames 46,642/406,332 (11.5 %) | F-017 unchanged |
 | — | `x_api_breaker_open{lane}` 13:57Z | 1 on all 3 prod series; `min_over_time(max by (lane)(…)[7d:1h])` = 1 both lanes; `ALERTS{alertname="XApiBreakerOpen"}` firing 3 prod + 2 staging, live receivers `ops-webhook, glitchtip-bridge, slack-thread-bridge` | F-082 routing solved, 402 open |
+| — | F-188 `sum by (reason) (increase(promtail_dropped_entries_total[24h]))` 13:57Z (Loki 3.6.7) | 24h = 0, 7d = 108 (`ingester_error`, promtail-mgss7, staging node); Loki push 400 per day 2/3/2/13/2 on 10-06/07/09/10/20; `loki_discarded_samples_total{reason="line_too_long"}` same days; Loki mem 749 MiB (73.1 % of 1Gi), 30d max 987.5 MiB (96.4 %), OOM kills 3 lifetime (last 10-04T07:35Z) | F-188, fix st#3871 open |
 
 ### Results 2026-10-23 batch 03 prod check (`1fbc17121`, pod `st-indexerd-c4b764d49-8gqbb` up 12:39Z; fixing-linear-50 batch 03, session 9d5c4b54)
 
@@ -793,7 +794,7 @@ joining metrics/tables we have; `check` = cannot be a runtime metric (code, conf
 | F-185 | S4 | query | `system.parts WHERE table='candles_1s' AND delete_ttl_info_max < now() AND active` |
 | F-186 | S3 | check | `gh run list -w k8s-drift-check.yml` success rate (3 of 25 on 2026-10-03) and the `EXCLUDE_BASENAMES` list |
 | F-187 | S4 | check | ops MCP `ops_overview` returns no ENOTFOUND |
-| F-188 | S4 | existing | `sum(increase(promtail_dropped_entries_total[24h]))` (1,414 on 2026-10-03) by `reason` |
+| F-188 | S4 | existing | `sum by (reason) (increase(promtail_dropped_entries_total[24h]))` (1,414 on 2026-10-03; 0 on 2026-10-23, 7d = 108 all `ingester_error`); the reason is promtail's generic label for any non-429 4xx; the real cause shows in `loki_request_duration_seconds_count{route="loki_api_v1_push",status_code="400"}` and `loki_discarded_samples_total{reason}`; after st#3871 truncations appear in `loki_mutated_samples_total{reason="line_too_long",truncated="true"}` |
 | F-189 | S2 | existing + NEW T58 | `botd_events_lagged_total` (26.34 M/24 h), `ws_useq_anomaly_total{kind="burned"}`, `ws_user_resync_total` (442k/24 h), `http_requests_total{path="/portfolio/holdings"}` (1.13 M/24 h); facts-dropped = T58 |
 | F-190 | S2 | query | `bot_trade_failures` reason=insufficient_balance side=sell paper=true per bot per day (71,311/7 d); `bot_trades` with `token_amount = 0` |
 | F-191 | S2 | query | `bot_trade_failures` reason=insufficient_balance side=buy paper=false per bot per day joined to `bots.run_state='running'` and `observed_at` age |
