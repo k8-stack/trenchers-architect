@@ -540,6 +540,7 @@ waited out the 30s lease.
 | Series | Reading | Finding |
 |---|---|---|
 | T24 catch-up, 7 d all pods | sweeps exhausted 2,873-2,879/day, left 0-1; walks scope 4.02/sweep (1.99 calls/walk) / visible 4.6 (2.24); calls/day scope 22,972-23,038 (= 8 x sweeps) / visible 28,863-30,361; overdue scope p50 192 p90 298 max 793 (boot) mean 212, 0 in 0.05%; overdue visible p50 7 max 54; stale scope mean 665, visible 70; alert 2 h-min max 276, never fired | F-047 |
+| `ClickHouseAsyncMetrics_MaxPartCountForPartition` | 565 (10-23 14:00Z; 357 on 10-03; +~10/day), `system.parts` transfers/20260825 on blob 565 parts / 1.32 GiB; table 3,437 parts, 3,410 on blob | F-184 |
 | `st_indexer_stream_provider_active{namespace="trenchers"}` | 0 at 14:00Z; `max_over_time[30d]` = 0 on every pod. `st_indexer_stream_provider_failovers_total` ABSENT (lazy, not materialised at boot: gap). `helius_stream_bytes_total` streams today: a, b, t, wt_w1, wt_w2 (+ recount, replay in 24 h); stream a 377 GB/day (7 d avg) | F-010 |
 
 ### Results 2026-10-23 batch 01 prod check (`1fbc17121`, pod `st-indexerd-c4b764d49-8gqbb` up 12:39Z; fixing-linear-50 batch 01, session 9c49bbbb)
