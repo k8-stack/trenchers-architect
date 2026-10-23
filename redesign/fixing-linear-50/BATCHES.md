@@ -49,11 +49,11 @@ solved": comment the evidence, assign to Anand, do not build.
 ## Batch 04
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
 |---|---|---|---|---|---|---|
-| 1 | F-041 writer dedup window lost on restart; heal replays can double-fold MVs | TRE-5314 | S3 | T13 `st_indexer_heal_rows_unjudged_total`, `heal_rows_already_in_table_total`, `ch_dedup_probe_failures_total` | issue 10 durable write log (TRE-7388) replays with the original dedup token; issue 1 daily reconcile repairs `mint_daily` | [~] 39c472f5 2026-10-23 13:54Z |
+| 1 | F-041 writer dedup window lost on restart; heal replays can double-fold MVs | TRE-5314 | S3 | T13 `st_indexer_heal_rows_unjudged_total`, `heal_rows_already_in_table_total`, `ch_dedup_probe_failures_total` | issue 10 durable write log (TRE-7388) replays with the original dedup token; issue 1 daily reconcile repairs `mint_daily` | [A] 39c472f5 2026-10-23 14:22Z already solved in effect (band + probe + issue 10 + issue 1; residual OQ-S31); assigned to Anand |
 | 2 | F-048 gap-heal counter-rebuild breaker flapping | TRE-5321 | S3 | T24 `st_indexer_gap_heal_rebuild_breaker_open`, rebuild failures | issue 1 (TRE-6074) turned the lifetime re-check OFF 10-12 and deleted it 10-16; re-measure first | [A] 39c472f5 2026-10-23 14:15Z already solved (0 opens/24h; TRE-6074 deleted the lifetime read); assigned to Anand |
 | 3 | F-063 venue-flatline alert cannot fire when every venue is silent | TRE-5336 | S3 | T19 alerts + T5 BlockMeta continuity | none | [~] 39c472f5 2026-10-23 13:54Z |
 | 4 | F-005 live bot trades: ~5 % still record no trigger | TRE-5278 | S3 | T8 `bot_trades.trigger_slot/trigger_signature` fill rate | none | [~] 39c472f5 2026-10-23 13:54Z |
-| 5 | F-032 staging loses tee frames (channel_full drops at the source) | TRE-5305 | S2 | T10 `tee_frames_dropped_total{consumer,reason}`, `tee_sink_seq_gap_frames_total` | none | [~] 39c472f5 2026-10-23 13:54Z |
+| 5 | F-032 staging loses tee frames (channel_full drops at the source) | TRE-5305 | S2 | T10 `tee_frames_dropped_total{consumer,reason}`, `tee_sink_seq_gap_frames_total` | none | [A] 39c472f5 2026-10-23 14:22Z already solved (st#3429 sampling; channel_full 0 for 11 d; OQ-S30); assigned to Anand |
 
 ## Batch 05
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
@@ -153,3 +153,5 @@ solved": comment the evidence, assign to Anand, do not build.
 | 2026-10-23 | 01 | TRE-5334 / F-061 re-measured on 1fbc17121 at 14:00Z: already solved as filed + design handed over: DoD met (watchdog 15 s on by default, enabled a/b/t=1, 5 rules ok); 14 d silence stops 0, silent-but-open stalls 0 on A/B/T (one 10-18 Helius suspension, error-ended, alerted); B watchdog arrives in open st#3845 (recommend take it, fix 2 rule texts + T19 labels on landing); no PR; assigned to Anand |
 | 2026-10-23 | 03 | TRE-5800 F-184 [A] 9d5c4b54 14:10Z: not solvable here (issue 9 owns the fix, transfers-rebuild-plan.md); re-measured 565 parts on 20260825 (357 on 10-03), MaxPartCountForPartition 565, backfill still adds ~100 cold parts/day until ~11-03; Linear comment + options posted, assigned Anand; nothing built, worktree removed |
 | 2026-10-23 | 04 | TRE-5321 (F-048) already solved: 0 breaker opens/24h on 1fbc17121 (was 39 -> 9), deadline cuts 60/day; evidence on Linear, assigned to Anand; no PR |
+| 2026-10-23 | 04 | TRE-5314 (F-041) already solved in effect on 1fbc17121: 0 non-live unjudged over 5 boots, 0 dup keys, mint_daily = raw in both restart windows; residual OQ-S31; assigned to Anand; no PR |
+| 2026-10-23 | 04 | TRE-5305 (F-032) already solved by st#3429 (staging tee 25 % sample, 10-12): prod channel_full 0 for 11 d; sink gap series blind under sampling (OQ-S30); assigned to Anand; no PR |
