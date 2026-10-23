@@ -40,7 +40,7 @@ solved": comment the evidence, assign to Anand, do not build.
 ## Batch 03
 | # | Finding | Linear | Sev | Metric (live) | CH program | Status |
 |---|---|---|---|---|---|---|
-| 1 | F-040 duplicate trade keys reach the writer (~36/h residual, live/live ~13/h unexplained) | TRE-5313 | S2 | T9 lane pairs, `st_indexer_trade_duplicate_keys_total` | band cutover (pin 452000000) fixed the bulk; issue 3 gate | [~] 9d5c4b54 2026-10-23 13:58Z |
+| 1 | F-040 duplicate trade keys reach the writer (~36/h residual, live/live ~13/h unexplained) | TRE-5313 | S2 | T9 lane pairs, `st_indexer_trade_duplicate_keys_total` | band cutover (pin 452000000) fixed the bulk; issue 3 gate | [A] 9d5c4b54 2026-10-23 14:13Z explained: live/live 0/24 h, drops = gap_heal fork re-inclusions; residual defects routed to issue 3 + F-039; no PR |
 | 2 | F-047 chain catch-up exhausts its budget every sweep; overdue set never empties | TRE-5320 | S3 | T24 `st_indexer_catchup_overdue_cards{set}`, sweep budget counters | none | [A] 9d5c4b54 2026-10-23 14:08Z design cap met, overdue bounded; accept / budget / cooldown decision to Anand, no PR |
 | 3 | F-010 no LaserStream failover provider in prod | TRE-5283 | S2 | existing `st_indexer_stream_provider_active` | none (config + Helius spend: likely Anand decision) | [A] 9d5c4b54 2026-10-23 14:07Z not solvable: manifest + secret + spend decision, no PR |
 | 4 | F-180 alert rules reference metrics that do not exist | TRE-5791 | S3 | T54 metric-exists check (PROPOSED) + `ALERTS` vs scraped names | none | [~] 9d5c4b54 2026-10-23 13:58Z |
@@ -155,3 +155,4 @@ solved": comment the evidence, assign to Anand, do not build.
 | 2026-10-23 | 04 | TRE-5321 (F-048) already solved: 0 breaker opens/24h on 1fbc17121 (was 39 -> 9), deadline cuts 60/day; evidence on Linear, assigned to Anand; no PR |
 | 2026-10-23 | 04 | TRE-5314 (F-041) already solved in effect on 1fbc17121: 0 non-live unjudged over 5 boots, 0 dup keys, mint_daily = raw in both restart windows; residual OQ-S32; assigned to Anand; no PR |
 | 2026-10-23 | 04 | TRE-5305 (F-032) already solved by st#3429 (staging tee 25 % sample, 10-12): prod channel_full 0 for 11 d; sink gap series blind under sampling (OQ-S31); assigned to Anand; no PR |
+| 2026-10-23 | 03 | TRE-5313 F-040 [A] 9d5c4b54 14:13Z: explained, no PR: 24 h live/live 0, all drops gap_heal fork re-inclusions of one 10-22 gate-release event; collisions 0/30 d; routed door-rule + 97 phantoms (slots 460001452-455) to issue 3, redelivery WS/bot side to TRE-5312; assigned Anand; worktree removed |
