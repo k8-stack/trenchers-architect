@@ -1,0 +1,32 @@
+# Helm values for gha-runner-scale-set "trenchers-arm64-light" (see ../ci-runners-arc.md).
+# Jobs that need no compiler, no docker and no services: aggregators (gate-check, test-check),
+# script/policy checks. Small pods packed onto the one D2ps_v6 light node; two stay registered
+# and idle so a job starts in seconds instead of waiting for a 32 GB runner node.
+# No secrets: the ci-cache secret is NOT mounted here.
+githubConfigUrl: https://github.com/TrenchersAI
+githubConfigSecret: arc-github-app
+runnerScaleSetName: trenchers-arm64-light
+minRunners: 2
+maxRunners: 6
+listenerTemplate:
+  spec:
+    containers:
+      - name: listener
+    nodeSelector:
+      kubernetes.azure.com/mode: system
+template:
+  spec:
+    nodeSelector:
+      agentpool: light
+    tolerations:
+      - key: ci
+        operator: Equal
+        value: light
+        effect: NoSchedule
+    containers:
+      - name: runner
+        image: trenchersci.azurecr.io/actions-runner:RUNNER_TAG
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {memory: 1536Mi}

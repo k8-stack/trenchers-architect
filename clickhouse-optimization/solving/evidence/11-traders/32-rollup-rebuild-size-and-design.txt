@@ -1,0 +1,54 @@
+# Issue 11 step 2 (R-A rebuild + R-B daily check): size estimate, disk, design. 2026-10-21, builder 2a.
+# Prod reads: metadata only (system.parts, system.parts_columns, system.disks, system.tables), read-only client.
+
+## MEASURED: pulse.trader_pnl_daily (system.parts, active)
+partition  rows        GiB    parts
+202608     64,188,227  4.496  7
+202609     84,385,288  5.870  6
+202610     88,313,620  6.050  13
+total     236,887,135 16.42
+
+## MEASURED: column sizes of pulse.trader_pnl_daily (compressed GiB, system.parts_columns)
+trader 9.346 | buy_tokens_raw 1.358 | sell_tokens_raw 1.232 | sell_lamports 1.083 | buy_lamports 1.006
+last_trade 0.698 | first_trade 0.692 | buys 0.352 | sells 0.342 | mint 0.224 | day 0.075
+=> ~74.4 B per cell.
+
+## MEASURED: pulse.trades rows per month (system.parts), oldest partition 20240820, newest 20261021
+202408..202605: 156,339 rows in total (tiny)
+202606  76,272,231
+202607 496,076,941
+202608 649,322,018 (470,514,763 from 08-08, the 0019 cutover)
+202609 546,702,135
+202610 417,613,483 (to 10-21)
+Cells per raw row on days the rollup covers: Aug 0.136, Sep 0.154, Oct 0.211 (whole: 0.165).
+
+## ESTIMATE: new table size (trader_pnl_rebuild::estimate_bytes, the code's own formula)
+cells = 236.9 M + 751.4 M uncovered raw rows x 0.165 = ~361 M
+bytes = cells x 74.4 B x 1.35 (three new columns: two UInt128 sums, one mostly-zero count) = ~33.8 GiB
+Growth while it builds: ~4.2 M cells/day x ~100 B = ~0.4 GiB/day.
+
+## MEASURED: disk (system.disks, 2026-10-21 ~15:00Z)
+default: 56.63 GiB free of 503.65 GiB (61.33 on 10-20: ~5 GiB/day)
+=> the build REFUSES to start in prod today: needs estimate + margin = 33.8 + 25 = 58.8 GiB free.
+   Thresholds: start only if free >= estimate + 25 GiB (CH_TRADER_PNL_REBUILD_MARGIN_GIB, 5..200);
+   before every day: pause (phase paused_disk, alert after 1h) while free < (estimate - bytes written) + margin.
+   Prod manifest ships "0"; staging "1".
+
+## MEASURED: storage policies
+pulse.trader_pnl_daily: default (one volume, disk default). pulse.trades: hot_cold (default, then blob after 60 d).
+The new and staging tables take the live table's policy (MOVE PARTITION needs the same policy).
+
+## Design (code: crates/st-indexer/src/trader_pnl_rebuild.rs, trader_pnl_check.rs)
+Cutover, 5 lines:
+1. Create the new table + staging; when no INSERT into pulse.trades runs, read T1, create the build view (final body) into the new table, read T2.
+2. Prove from system.query_log + system.processes that no INSERT into pulse.trades ran in [T1, T2] (else drop and retry): rows ingest_time < T2 = backfill, later rows = view. B = T2 goes to the new table's COMMENT.
+3. Backfill days 2024-08-20..day(B), ingest_time < B, canonical slot-chunk dedup, into staging; MOVE PARTITION per month. Verify every sealed day vs raw (per-trader fingerprints, then exact check + rewrite of differing cells).
+4. Switch under the PnL rewrite claim: ADD COLUMN on the live table; rename live view -> _prev, create final live view, drop old; EXCHANGE TABLES live AND rebuild (no insert running); drop the build view; rename old -> trader_pnl_daily_prev.
+5. Views resolve TO by name per insert (R5, measured on 24.8/25.3): exactly one view feeds the new table at every instant. Forward only; the schema pass finishes a started switch before the 0019 DDL.
+
+Why not an ingest_time predicate in the view: no MV in this repo reads a MATERIALIZED column of pulse.trades, and
+`SELECT *` (the 0165 wrapper) excludes MATERIALIZED columns; the empty creation window gives the same split without it.
+
+## ESTIMATE: costs
+One-time: backfill ~0.2-0.3 TB (needed columns of every raw day once) + verification ~0.2-0.3 TB (again) + rollup month reads (~35 GiB).
+Daily check (R-B): per day ~3-4 GB raw (one pass, slot chunks) + one rollup month partition (~6-9 GiB) = ~0.01 TB/day. U-R4: measured from query_log after the first runs (shape trader_pnl_check).

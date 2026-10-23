@@ -1,0 +1,987 @@
+<title>Realtime WS Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg:#EEF1F4; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#172029; --ink-2:#3A4752; --muted:#5A6772;
+  --line:#D5DBE1; --line-2:#E4E9ED; --accent:#0E6F6B; --accent-soft:#DDEFEC; --accent-ink:#0B5551;
+  --crit:#B23A3A; --crit-soft:#F6E1E1; --warn:#B7791F; --warn-soft:#F8ECD6; --ok:#2F7D4F; --ok-soft:#DFF0E5;
+  --code-bg:#EAF0F2; --shadow:0 1px 0 rgba(23,32,41,.04), 0 8px 24px -16px rgba(23,32,41,.25);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#0F1418; --surface:#161C22; --surface-2:#1B232B; --ink:#E6EBEF; --ink-2:#C4CDD5; --muted:#93A0AB;
+    --line:#2A343D; --line-2:#222B33; --accent:#4FB8B2; --accent-soft:#12302F; --accent-ink:#7FD3CD;
+    --crit:#E07A7A; --crit-soft:#3A1F1F; --warn:#E0A94A; --warn-soft:#3A2E17; --ok:#6CC38C; --ok-soft:#173023;
+    --code-bg:#0F171C; --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0F1418; --surface:#161C22; --surface-2:#1B232B; --ink:#E6EBEF; --ink-2:#C4CDD5; --muted:#93A0AB;
+  --line:#2A343D; --line-2:#222B33; --accent:#4FB8B2; --accent-soft:#12302F; --accent-ink:#7FD3CD;
+  --crit:#E07A7A; --crit-soft:#3A1F1F; --warn:#E0A94A; --warn-soft:#3A2E17; --ok:#6CC38C; --ok-soft:#173023;
+  --code-bg:#0F171C; --shadow:0 1px 0 rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.6);
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Source Sans 3", "Segoe UI", system-ui, sans-serif; font-size:17px; line-height:1.55; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent-ink); text-decoration-thickness:1px; text-underline-offset:2px; }
+a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+code, pre, .mono { font-family:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+code { font-size:.82em; background:var(--code-bg); padding:.1em .35em; border-radius:3px; color:var(--ink-2); }
+pre { background:var(--code-bg); padding:14px 16px; overflow-x:auto; border-radius:4px; font-size:.82rem; line-height:1.5; }
+pre code { background:none; padding:0; }
+
+header.masthead { background:var(--surface); border-bottom:1px solid var(--line); }
+.wrap { max-width:1180px; margin:0 auto; padding:0 28px; }
+.masthead .wrap { padding-top:44px; padding-bottom:36px; display:grid; gap:18px; }
+.eyebrow { font-family:Archivo, sans-serif; font-size:.74rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+h1 { font-family:Archivo, sans-serif; font-weight:700; font-size:clamp(1.9rem, 3.4vw, 2.8rem); line-height:1.08; margin:0; letter-spacing:-.01em; text-wrap:balance; max-width:22ch; }
+.meta { display:flex; flex-wrap:wrap; gap:8px 22px; color:var(--muted); font-size:.92rem; }
+.meta b { color:var(--ink-2); font-weight:600; }
+.verdict-card { display:grid; grid-template-columns:auto 1fr; gap:0 22px; align-items:start; background:var(--surface-2); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:4px; padding:16px 20px; margin-top:6px; }
+.verdict-card .tag { font-family:Archivo, sans-serif; font-weight:700; font-size:1.05rem; color:var(--warn); text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; padding-top:2px; }
+.verdict-card p { margin:0; color:var(--ink-2); max-width:70ch; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 10px; font-size:.78rem; color:var(--muted); }
+.legend span { font-family:"JetBrains Mono", monospace; border:1px solid var(--line); padding:1px 7px; border-radius:3px; }
+
+.layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:44px; padding-top:36px; padding-bottom:80px; }
+nav.rail { position:sticky; top:20px; align-self:start; max-height:calc(100vh - 40px); overflow:auto; font-size:.86rem; }
+nav.rail ol { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+nav.rail a { display:grid; grid-template-columns:2.2em 1fr; gap:6px; color:var(--muted); text-decoration:none; padding:5px 8px; border-radius:3px; line-height:1.25; }
+nav.rail a:hover { background:var(--surface); color:var(--ink); }
+nav.rail a .n { font-family:"JetBrains Mono", monospace; font-size:.76rem; color:var(--accent); padding-top:1px; }
+nav.rail .rail-title { font-family:Archivo, sans-serif; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:0 8px 10px; }
+
+main { min-width:0; }
+main > * { max-width:72ch; }
+main > .tbl, main > pre { max-width:100%; }
+main h2 { font-family:Archivo, sans-serif; font-weight:700; font-size:1.42rem; line-height:1.2; margin:56px 0 14px; padding-top:18px; border-top:1px solid var(--line); letter-spacing:-.005em; text-wrap:balance; }
+main h2:first-child { margin-top:0; border-top:0; padding-top:0; }
+main h3 { font-family:Archivo, sans-serif; font-weight:600; font-size:1.05rem; margin:30px 0 8px; color:var(--ink); }
+main p { margin:0 0 14px; }
+main ul, main ol { margin:0 0 16px; padding-left:1.35em; }
+main li { margin:4px 0; }
+main li p { margin:0; }
+main blockquote { margin:0 0 16px; padding:2px 0 2px 16px; border-left:3px solid var(--accent); color:var(--ink-2); }
+main hr { border:0; border-top:1px solid var(--line); margin:40px 0; }
+main strong { font-weight:600; color:var(--ink); }
+.verdict-line { font-size:1.05rem; }
+.verdict { display:inline-block; font-family:Archivo, sans-serif; font-weight:700; color:var(--warn); background:var(--warn-soft); padding:2px 10px; border-radius:3px; letter-spacing:.02em; text-transform:uppercase; font-size:.92rem; margin-right:6px; }
+
+.tbl { overflow-x:auto; margin:0 0 20px; border:1px solid var(--line); border-radius:4px; background:var(--surface); box-shadow:var(--shadow); }
+table { border-collapse:collapse; width:100%; font-size:.86rem; line-height:1.4; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; vertical-align:top; padding:9px 12px; border-bottom:1px solid var(--line-2); }
+th { font-family:Archivo, sans-serif; font-weight:600; font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); background:var(--surface-2); position:sticky; top:0; }
+tr:last-child td { border-bottom:0; }
+td:first-child { font-weight:600; color:var(--ink); white-space:nowrap; }
+td code { white-space:nowrap; }
+
+.sev { font-family:"JetBrains Mono", monospace; font-size:.74rem; font-weight:500; padding:1px 6px; border-radius:3px; }
+footer { border-top:1px solid var(--line); color:var(--muted); font-size:.84rem; }
+footer .wrap { padding:22px 28px 40px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns:1fr; gap:24px; }
+  nav.rail { position:static; max-height:none; border:1px solid var(--line); border-radius:4px; padding:12px 8px; background:var(--surface); }
+  nav.rail ol { grid-template-columns:1fr 1fr; }
+  .verdict-card { grid-template-columns:1fr; gap:8px; }
+  main > * { max-width:100%; }
+  body { font-size:16px; }
+}
+</style>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Independent architecture review · realtime delivery · 2026-08-29</div>
+    <h1>Realtime WS Architecture — Independent Review</h1>
+    <div class="meta">
+      <span><b>Reviews</b> architect/realtime-ws-architecture.md</span>
+      <span><b>Code</b> solana-terminal origin/main 9c91a1db · trenchers_fe</span>
+      <span><b>Data</b> franktrench-production, 24 h / 7 d</span>
+      <span><b>Method</b> 4 code traces · ~60 Prometheus/Loki queries · verbatim spot-checks</span>
+    </div>
+    <div class="verdict-card">
+      <div class="tag">Approve with required changes</div>
+      <p>The state-replica + per-session dirty set + <code>sync{have} → patch</code> primitive is right for a current-state board and beats both the minimal fix and the event-log family. It must not ship as written: board membership needs one owner (the indexer), cards need a real per-card version, pods must gate readiness on cache warmth and expose staleness, and the frontend must apply latest-wins by version.</p>
+    </div>
+    <div class="legend"><span>CODE</span><span>PROD</span><span>TEST</span><span>DOC</span><span>INFERENCE</span><span>UNKNOWN</span> evidence tags used throughout · no code was modified</div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="rail" aria-label="Sections">
+    <div class="rail-title">Sections</div>
+    <ol><li><a href="#s1"><span class="n">1</span><span>Executive Verdict</span></a></li><li><a href="#s2"><span class="n">2</span><span>What the architecture is trying to solve</span></a></li><li><a href="#s3"><span class="n">3</span><span>Current production problem (as measured by this review)</span></a></li><li><a href="#s4"><span class="n">4</span><span>Evidence validation</span></a></li><li><a href="#s5"><span class="n">5</span><span>Current architecture validation (root cause)</span></a></li><li><a href="#s6"><span class="n">6</span><span>Data-semantic review</span></a></li><li><a href="#s7"><span class="n">7</span><span>MarketStateCache review</span></a></li><li><a href="#s8"><span class="n">8</span><span>Dirty-set review</span></a></li><li><a href="#s9"><span class="n">9</span><span>Sync/patch review</span></a></li><li><a href="#s10"><span class="n">10</span><span>Slow-client review</span></a></li><li><a href="#s11"><span class="n">11</span><span>Reconnect review</span></a></li><li><a href="#s12"><span class="n">12</span><span>Browser review</span></a></li><li><a href="#s13"><span class="n">13</span><span>Terminal / trade review</span></a></li><li><a href="#s14"><span class="n">14</span><span>Redis review</span></a></li><li><a href="#s15"><span class="n">15</span><span>Multi-pod review</span></a></li><li><a href="#s16"><span class="n">16</span><span>Failure analysis</span></a></li><li><a href="#s17"><span class="n">17</span><span>Race-condition analysis</span></a></li><li><a href="#s18"><span class="n">18</span><span>Security review</span></a></li><li><a href="#s19"><span class="n">19</span><span>Capacity analysis</span></a></li><li><a href="#s20"><span class="n">20</span><span>Observability review</span></a></li><li><a href="#s21"><span class="n">21</span><span>Red-team findings</span></a></li><li><a href="#s22"><span class="n">22</span><span>Old vs proposed</span></a></li><li><a href="#s23"><span class="n">23</span><span>Required changes</span></a></li><li><a href="#s24"><span class="n">24</span><span>Recommended implementation order</span></a></li><li><a href="#s25"><span class="n">25</span><span>Final verdict</span></a></li></ol>
+  </nav>
+  <main>
+<h2 id="s1">1. Executive Verdict</h2>
+<p class="verdict-line"><span class="verdict">Approve with required changes</span></p>
+<p>The central idea — <em>replicate current market state per pod, keep a bounded per-session dirty set instead of an event queue, reconcile a returning client with a stateless <code>sync{have} → patch</code> diff</em> — is the right architecture for this product. It matches the data semantics (every board datum is state), it eliminates the overflow class rather than racing it, it is contained in <code>st-ws</code>, and it is strictly better than both the &quot;minimal fix&quot; (A) and the event-log family (C, including the withdrawn ring). The root-cause narrative is confirmed by code and production data.</p>
+<p>It should <strong>not be implemented as written</strong>. Four correctness holes must be closed first:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Blocker</th>
+<th>Why it breaks the design</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0-1</td>
+<td><strong>Board membership has no single owner.</strong> The doc has the WS pod derive <code>new</code>/<code>final_stretch</code>/<code>migrated</code> membership by applying <code>new/evict/migrated/final_stretch_entry</code> events. In code, membership is <em>not</em> those events: it is the output of <code>page_new_fresh_in_sources</code>, <code>page_about_to_migrate_in_sources</code>, <code>page_migrated_served</code> (quality floor, metadata gate, liveness windows, <code>migration_anchored</code>, 7-day age-off, silent final-stretch <em>demotion</em> that emits no event). The FE additionally decides a live card's column client-side from <code>phase</code>. A third derivation in <code>st-ws</code> will drift from both.</td>
+<td>wrong board membership, &quot;duplicate&quot;/&quot;missing&quot; tokens after <code>sync</code></td>
+</tr>
+<tr>
+<td>P0-2</td>
+<td><strong><code>v = seq</code> is not a per-card version.</strong> <code>seq</code> is one process-global counter taken <em>before</em> the card is re-read (<code>seq_and_fresh</code>), on a multi-worker ingest runtime; the code itself documents that a newer card can carry an older seq. Downsampled <code>price_update</code> frames reuse the parent trade's seq. Latest-wins-by-seq will keep stale state until the next 10 s keyframe.</td>
+<td>stale price/MC after reconnect; <code>sync</code> diff computes wrong direction</td>
+</tr>
+<tr>
+<td>P0-3</td>
+<td><strong>Readiness / staleness are not designed.</strong> Readiness today is a TCP probe and <code>/ready → &quot;ok&quot;</code>; Redis reconnects (90 in 7 d) produce <em>no</em> gap signal; a pod can be Ready with a cold or stale cache. The design says &quot;warm before readiness&quot; and &quot;re-warm on reconnect&quot; but neither exists and neither is specified (what is &quot;stale&quot;? who tells the client?).</td>
+<td>clients converge to a stale replica and believe they are current</td>
+</tr>
+<tr>
+<td>P0-4</td>
+<td><strong>The FE has no version discipline.</strong> Hydrate overwrites newer live values field-wise (<code>{...prev, ...r}</code>, <code>applyRowToLiveStore</code> with no monotonicity check). <code>sync/patch</code> racing an in-flight drain needs latest-wins by version on the client or it reintroduces reverts.</td>
+<td>visible price rewinds; patch/live ordering races</td>
+</tr>
+</tbody>
+</table></div>
+<p>And three things the document does not see:</p>
+<ol>
+<li><strong>The pod's ingest is dominated by <code>bots:events</code>, not pulse.</strong> Per pod: ~5.8k msg/s and <strong>13.2 MB/s</strong> from Redis, of which <code>bots:events</code> is ~5k msg/s (85 %); <code>pulse:events</code> is ~400/s. ~25 % of frames sent to a session are bot/position ticks. These share the same 256-slot buffer and are outside the doc's model (&quot;user facts, out of scope&quot;). <code>OrderFilled</code> has <em>no</em> durable backstop (<code>render_notification</code> returns <code>None</code> for it) and is dropped as &quot;volatile&quot;.</li>
+<li><strong><code>terminal_trade</code> is a global frame.</strong> The FE tape is fed by per-trade <code>terminal_trade</code> <em>pulse</em> frames, which <code>st-ws</code> routes to <strong>every session</strong> (never viewport-filtered). The room <code>Trades</code> frames the doc's &quot;TapeBuffer&quot; lane assumes are decoded by the browser and discarded. Every session pays for the tape of every token anyone is viewing (10-minute interest TTL).</li>
+<li><strong>The indexer restarts ~4×/day</strong> (26 leader-epoch changes in 7 d, 33 pods) and its registry was rebuilt from ~0 cards at the 08-28 migration (13k → 47k over 12 h; it had been at the 600k cap). &quot;Indexer restart → re-warm → full patch&quot; will faithfully converge every client to a near-empty board. Today's hydrate does the same, so it is not a regression, but a design whose only truth is &quot;whatever the registry says right now&quot; must gate on the registry's own readiness.</li>
+</ol>
+<p>Ranked required changes are in §23; the recommended build order in §24. The single most valuable amendment is to <strong>move board membership to the indexer</strong> as a published, diffed board snapshot (exactly how <code>discover_top</code> already works) so that <code>st-ws</code> stores membership instead of deriving it.</p>
+<hr />
+<h2 id="s2">2. What the architecture is trying to solve</h2>
+<p>A user watching the New-Token board sees a launch late (10–30 s, sometimes never until refresh) while another user on the same pod sees it instantly. The board is a <em>current state view</em>: the correct fix is to make every client converge to the server's current board as fast as its own link allows, independently of other clients, without replaying history. The doc proposes: per-pod <code>MarketStateCache</code> replica → per-session <code>DirtySet</code> + drainer → <code>sync{have}</code> ⇒ <code>patch</code> on (re)connect.</p>
+<h2 id="s3">3. Current production problem (as measured by this review)</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Doc</th>
+<th>Measured (this review, 24 h to 2026-08-29 11:15 UTC unless noted)</th>
+<th>Tag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Concurrent sessions</td>
+<td>avg ~14, peak 24</td>
+<td>avg 12.7, peak 19 (24 h), 31 (7 d)</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Firehose sessions</td>
+<td>peak 1</td>
+<td>peak 1, currently 0</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Structural frames dropped</td>
+<td>9,261 / 24 h, peak 271/min</td>
+<td><strong>11,694 / 24 h</strong>, peak <strong>1,246/min</strong> at 1-min resolution; 0 for the 8 low-traffic night hours</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Volatile frames dropped</td>
+<td>46,899</td>
+<td>63,259</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Queue depth (of 256)</td>
+<td>p50 0 / p95 3.7 / p99 10; peak p99 255</td>
+<td>p50 0 / p95 3.5 / p99 4.6 (1 h); peak p99 <strong>255</strong>. Note: sampled per session only in <code>ping_all</code> every 30 s (<code>manager.rs:2298</code>) — &quot;p99 = 255&quot; means ≥1 % of 30-second samples caught a session full</td>
+<td>PROD + CODE</td>
+</tr>
+<tr>
+<td>Slow-consumer kicks</td>
+<td>104 / 24 h</td>
+<td>96 / 24 h (<code>slow_consumer</code>), plus 224 <code>session_expired</code></td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Publish→WS hop</td>
+<td>p95 22 ms</td>
+<td>p95 21.8 ms; indexer create→publish p95 25 ms, <strong>p99 373 ms</strong></td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Per-session delivery</td>
+<td>~130 frames/s, 100 KB/s</td>
+<td>931 frames/s fleet ÷ ~9 sessions ≈ 105/s (pulse 671/s + <strong>bot 213/s</strong>); 107 KB/s/session</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>WS CPU</td>
+<td>~22 % of 1 core</td>
+<td>0.24 core/pod, 0 throttling, 22 MB RSS; 3 pods on one node (<code>aks-apparm-…-vmss000004</code>)</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>WS event-loop lag</td>
+<td>0</td>
+<td>0 on <code>st-ws-server</code> (no series). The 3.4 M/7 d on this metric is from <strong>st-api's embedded <code>WsManager</code></strong> (<code>st-api/src/main.rs:1533</code>), a separate finding</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>~1 GB, 292k keys, 4.5k cmd/s</td>
+<td><strong>Stale.</strong> Redis pod was replaced ~2026-08-28 22:00 UTC (dataarm8 migration): now 173 MB, 17.6k keys and growing; 6.3k cmd/s (5.7k <code>PUBLISH</code>/s); 79 MB/s output to 117 clients</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Tracked tokens</td>
+<td>~380k</td>
+<td><strong>Stale.</strong> Prod registry rebuilt from ~0 at the same time: 46.7k cards at review time, was at the 600k cap before (<code>DEFAULT_CARD_STORE_MAX</code>, <code>registry/mod.rs:2185</code>)</td>
+<td>PROD + CODE</td>
+</tr>
+<tr>
+<td>Indexer restarts</td>
+<td>&quot;indexer restart&quot; treated as rare</td>
+<td>13 container restarts, 26 leader-epoch changes, 33 distinct pods in 7 d</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Bridge lag resyncs</td>
+<td>not quantified</td>
+<td>~1–3/day, each <code>skipped</code> 14k–256k events → a <strong>fleet-wide</strong> <code>resync</code> → every client does a 3-column hydrate (Loki: <code>pulse bridge: receiver lagged</code>)</td>
+<td>PROD</td>
+</tr>
+<tr>
+<td>Redis subscription reconnects</td>
+<td>not quantified</td>
+<td>90 in 7 d (55 clustered at 08-23 03:18), <strong>no gap signal emitted on any of them</strong></td>
+<td>PROD + CODE</td>
+</tr>
+</tbody>
+</table></div>
+<p>What a dropping session looks like in prod (Loki, <code>st_ws::manager</code> WARN, 24 h): mostly <code>class=volatile</code>, <code>queue_depth=256</code>, <code>subscription_mode=viewport</code>; several sessions pinned at 256 for 20+ minutes with 1,000–2,550 drops/min (e.g. session <code>9d017917…</code>, user <code>9854490b…</code>, 00:45–01:05 UTC) — <strong>never kicked</strong> because they drain just enough to reset the 10 s streak. Also structural drops at <code>connection_age_secs: 0</code> — the boot burst (hydrate + first render) stalls the main thread while the buffer fills.</p>
+<p>So the doc's characterisation — a per-connection convergence problem, not fleet throughput — is <strong>confirmed</strong>. Two refinements: (a) &quot;stall&quot; is not only a 0.5–2 s hiccup; steadily-slow sessions exist and are the worst case for the current design (continuous resync → hydrate loop); (b) fleet-wide holes also exist (bridge lag 1–3×/day, silent Redis reconnects) and are currently repaired only by the same per-client full hydrate.</p>
+<h2 id="s4">4. Evidence validation</h2>
+<p>Every claim in the doc's &quot;Verified facts&quot; table (§3) was checked against code. All hold, with these corrections and additions:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verdict</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One <code>mpsc(256)</code> for pulse + room + control</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>main.rs:77</code> → <code>manager.rs:1507</code>; pulse <code>:2245</code>/<code>:1972</code>, room <code>:1891</code>, ping <code>:2310</code>, acks, <code>resync</code> <code>:1347</code>, <code>Connected</code> <code>:1512</code> all share it. The struct doc-comment at <code>manager.rs:1000</code> (&quot;drop oldest&quot;) is <strong>wrong</strong>; the code drops the incoming (newest) frame</td>
+</tr>
+<tr>
+<td><code>resync</code> re-owed if refused; backstop <code>ping_all</code> 30 s</td>
+<td><strong>CODE ✅</strong> with caveat</td>
+<td><code>flush_resync</code> <code>manager.rs:1333-1377</code>; retried at <code>:1988</code>, <code>:2258</code>, <code>:2309</code>. A successful <strong>room</strong> send does not flush; <code>ping_all</code> skipped when 0 sessions</td>
+</tr>
+<tr>
+<td>Kick ≥10 s continuously full, 4008</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>SLOW_CLIENT_DISCONNECT_AFTER</code> <code>:80</code>, <code>note_drop</code> <code>:855-863</code>, <code>CLOSE_CODE_SLOW_CONSUMER</code> <code>:56</code></td>
+</tr>
+<tr>
+<td>FE poll off when open + visible + proto ≥ 2</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>trenches-store.ts:935-936</code>, <code>gap-detector.ts:119-133</code>, <code>env.ts:275/300</code>; prod Vercel does not set <code>VITE_FEED_POLL_MS</code>/<code>VITE_WS_TRUST_RESYNC</code> → defaults (2000 / &quot;1&quot;). Resolves the doc's UNKNOWN</td>
+</tr>
+<tr>
+<td>Gap detector disabled in viewport mode</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>trenches-store.ts:630-632</code>; <code>prime()</code> is dead in the shipping config</td>
+</tr>
+<tr>
+<td>Structural global, volatile viewport-scoped; full card on <code>new</code>/<code>metadata_update</code>/keyframes</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>manager.rs:501-503</code>, <code>:2116</code>; <code>broadcast.rs:71-229</code>. <strong>Addition:</strong> <code>terminal_trade</code> and <code>discover_top</code> are also global-routed (<code>discover_top</code> board-filtered)</td>
+</tr>
+<tr>
+<td><code>/pulse/*</code> watermark before page</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>http_server.rs:291-302</code> and all 8 other call sites</td>
+</tr>
+<tr>
+<td>FE upserts by mint, evicts by mint, 30 rows/column</td>
+<td><strong>CODE ✅</strong></td>
+<td><code>MAX_ROWS=60</code> kept, <code>DISPLAY_ROWS=30</code> rendered (<code>trenches-store.ts:130,139</code>); virtualised (<code>virtual-token-rows.tsx:80-102</code>, overscan 10). <strong>Addition:</strong> membership for live frames is decided client-side by <code>feedForState(phase)</code> (<code>pulse.ts:17-61</code>); New and About-to-Migrate overlap by design</td>
+</tr>
+<tr>
+<td>No connection caps; one socket per tab; no Worker</td>
+<td><strong>CODE ✅</strong> and understated</td>
+<td>no per-IP/user/total cap, no inbound rate limit, no frame-size limit, no middleware (<code>main.rs:226-237</code>); per-token subs uncapped (<code>manager.rs:1660,1674,1691</code>)</td>
+</tr>
+<tr>
+<td>Registry ~380k, cap 600k</td>
+<td>cap <strong>CODE ✅</strong>; 380k <strong>stale PROD</strong></td>
+<td>see §3</td>
+</tr>
+<tr>
+<td>seq process-local monotonic; epoch boot-millis</td>
+<td><strong>CODE ✅</strong> with the caveat in P0-2</td>
+<td><code>registry/mod.rs:2477-2479</code>, <code>:2447</code>; send order ≠ seq order acknowledged at <code>registry/mod.rs:4944-4948</code></td>
+</tr>
+<tr>
+<td><code>~85 %</code> of trades → <code>price_update</code></td>
+<td><strong>DOC</strong>, not a constant</td>
+<td>emergent from <code>1/(10 s × trade rate)</code>; hot mints ≫ 85 %, mints trading &lt; 0.1/s get 0 % (<code>redis_bridge.rs:118-124</code>)</td>
+</tr>
+<tr>
+<td>&quot;Indexer, Redis, pods ruled out&quot;</td>
+<td><strong>partly</strong></td>
+<td>for the per-session symptom yes; but fleet-wide bridge-lag resyncs (1–3/day) and silent Redis reconnects are real, separate loss sources</td>
+</tr>
+<tr>
+<td>Cloudflare part of the drain pipe</td>
+<td><strong>INFERENCE</strong></td>
+<td>no measurement exists; needs the send-vs-receive delta beacon the doc proposes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Contradictions inside the current code/doc base that the design should not inherit:</p>
+<ul>
+<li><code>gap-detector.ts:114-117</code> and <code>docs/trenches-feed.md:583</code> promise a hidden-tab backstop poll; <code>trenches-store.ts:900-906</code> returns before it runs. <strong>A hidden tab has no repair path</strong> until it becomes visible.</li>
+<li><code>rooms.rs:948-951</code> describes FE gap-rehydrate &quot;via seq/epoch&quot; for room frames; <code>RoomFrame</code> carries neither (<code>rooms.rs:704-741</code>).</li>
+<li><code>broadcast.rs:51-55</code> says the FE detects seq gaps and rehydrates; the bridge's quality-floor filter (<code>redis_bridge.rs:427-429</code>) silently drops frames <em>with their seq</em> in normal operation, and the FE does not gap-detect anyway.</li>
+<li><code>fanout/trenches_row_bridge.rs</code> (464 lines) is never started; <code>st-ws-server</code> and <code>st-api</code> still subscribe to its channels.</li>
+</ul>
+<h2 id="s5">5. Current architecture validation (root cause)</h2>
+<p>The mechanism the doc describes is real (CODE, verbatim at <code>manager.rs:2241-2275</code> and <code>:1333-1377</code>). The <em>timing</em> attribution is partly INFERENCE and should be restated:</p>
+<ul>
+<li><code>resync</code> is retried on the <strong>next successful pulse send</strong>, i.e. the moment the client frees one slot — not &quot;when it drains&quot;. It is then appended <strong>behind up to 255 queued (stale) frames</strong>. Repair latency for a recovering client ≈ stall + (256 ÷ client drain rate ≈ 2–3 s at ~100 f/s) + 3 parallel <code>GET /pulse/*</code> + a 200 ms flush ≈ <strong>3–6 s</strong>.</li>
+<li>For a client fully stalled ≥10 s: kick (4008) + 1.5–15 s jittered redial (<code>ws.ts:788-806</code>; 4008 gets no special handling, <code>ws.ts:1556-1560</code>) + forced 3-column hydrate ≈ <strong>12–25 s</strong>. This, not the 30 s <code>ping_all</code> sweep, is the 10–30 s tail. The sweep is only reachable if no pulse frame succeeds for 30 s, which the 10 s kick pre-empts.</li>
+<li>For a <em>steadily</em> slow client (drains at, say, 60 % of arrival rate — observed), the loop is continuous: full → structural drop → resync behind 256 frames → hydrate (3 HTTP, ~144 kB, 180 full-card applies on the main thread) → main thread busier → still full → repeat. The board is a stale mixture the whole time. This is the case the proposed design fixes most convincingly.</li>
+<li>The <code>drop newest</code> policy is the real defect: a stalled client works through 256 obsolete frames while the launch it needed was discarded.</li>
+<li>Why clients stall is <strong>UNKNOWN</strong> (no client telemetry, <code>ws.ts</code> has no <code>performance.now</code>). Code evidence points at the main thread: <code>trenches-store.ts:369-378</code> cites &quot;[Violation] 'message' handler took 2306ms&quot;; decode (<code>JSON.parse</code>/msgpack/<code>inflateSync</code>) runs synchronously in <code>onmessage</code> (<code>ws.ts:1492-1544</code>); the hydrate applies 180 ~70-field cards; hidden tabs are timer-throttled and never repair.</li>
+</ul>
+<p>Verdict on §6 of the doc: root cause <strong>confirmed</strong>; replace &quot;imprisoned behind the very congestion it is meant to repair&quot; with the concrete latencies above.</p>
+<h2 id="s6">6. Data-semantic review</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Needs every event?</th>
+<th>Needs latest?</th>
+<th>Reconstructible?</th>
+<th>Coalescable?</th>
+<th>Authoritative store</th>
+<th>Miss ⇒</th>
+<th>Notes from code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board membership (<code>new</code>/<code>final_stretch</code>/<code>migrated</code>)</td>
+<td>no</td>
+<td><strong>yes</strong></td>
+<td>yes, from the indexer's page functions</td>
+<td>set op</td>
+<td>indexer registry <strong>pages</strong>, not the event stream</td>
+<td>client must add/remove to match current page</td>
+<td>membership = <code>page_*_in_sources</code> output incl. quality floor, metadata gate, liveness, <code>migration_anchored</code>, 7 d age-off, <code>about_to_migrate</code> sorted by bonding %, <strong>silent demotion</strong> with no event (<code>registry/mod.rs:4088-4141</code>). Not derivable from events alone</td>
+</tr>
+<tr>
+<td>Token card (<code>new</code>, <code>metadata_update</code>, keyframe <code>trade</code>, <code>migrated</code>, <code>final_stretch_entry</code>)</td>
+<td>no</td>
+<td>yes</td>
+<td>yes (<code>/pulse/*</code>, <code>registry:snapshot</code> HGET)</td>
+<td>latest per mint</td>
+<td>registry <code>by_mint</code></td>
+<td>resend current</td>
+<td>needs a <strong>per-mint version</strong>; today there is none (<code>last_updated</code> is not on the wire)</td>
+</tr>
+<tr>
+<td>Price / MC / liquidity / counters / volumes</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>latest per mint</td>
+<td>registry</td>
+<td>resend current cells</td>
+<td><code>price_update</code> reuses the trade's seq (<code>redis_bridge.rs:146-147</code>); volatile, viewport-filtered per session but the pod receives all</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>latest</td>
+<td>registry</td>
+<td>resend</td>
+<td>full card frame, global</td>
+</tr>
+<tr>
+<td>New-token event</td>
+<td>no (it is a membership add + card)</td>
+<td>yes</td>
+<td>yes</td>
+<td>set op</td>
+<td>registry page</td>
+<td>add if still on the board</td>
+<td></td>
+</tr>
+<tr>
+<td>Migration / final stretch</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>set op</td>
+<td>registry page</td>
+<td>move column</td>
+<td>FE decides column from <code>phase</code> today; overlap New/ATM is intended</td>
+</tr>
+<tr>
+<td>Eviction</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>set op</td>
+<td>registry page</td>
+<td>remove</td>
+<td><code>evict</code> is one of <strong>four</strong> removal paths (evict frame, 7 d age-off, rank overflow &gt; 60, reconcile non-membership) — <code>trenches-store.ts:432-445, 527-535</code></td>
+</tr>
+<tr>
+<td>Discover ranked boards</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>latest list</td>
+<td>ranker (1 Hz diff, publish on change, 20 boards × 200)</td>
+<td>resend list</td>
+<td>already modelled as state — the template for P0-1</td>
+</tr>
+<tr>
+<td>Terminal tape</td>
+<td><strong>bounded window</strong></td>
+<td>n/a</td>
+<td>yes: RAM <code>TAPE_SNAPSHOT_CAP=200</code> then ClickHouse <code>pulse.trades</code> (72 h window, ≤200)</td>
+<td>no</td>
+<td>ClickHouse (≤1 s flush lag)</td>
+<td>rehydrate window</td>
+<td>FE keeps 200 rows, arrival order, dedupe by signature, <strong>no rehydrate on reconnect</strong> (<code>use-trades.ts:87-89</code>), <code>dropped_n</code> never read. Display-only by design (<code>http_server.rs:760-761</code>)</td>
+</tr>
+<tr>
+<td>Candles</td>
+<td>no</td>
+<td>latest bar</td>
+<td>yes</td>
+<td>per bar</td>
+<td>ClickHouse MVs + ring</td>
+<td>2 s poll heals</td>
+<td><code>trenchers-datafeed.ts:1342, 2992-3010</code> — chart is self-healing already</td>
+</tr>
+<tr>
+<td>Position ticks (<code>BotPositionTick</code>, <code>UserPositionTick</code>, <code>BotWatchUpdate</code>)</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>latest per position</td>
+<td>st-botd / st-api</td>
+<td>resend</td>
+<td>shed-first at source (<code>st-botd/src/events.rs:157-160</code>); <strong>state, not events</strong> — belong in the same model</td>
+</tr>
+<tr>
+<td>Money facts (<code>OrderFilled/Failed</code>, <code>BotTradeOpened/Closed</code>, balances)</td>
+<td><strong>yes</strong> (each is a fact)</td>
+<td>—</td>
+<td>from Postgres</td>
+<td>no</td>
+<td>Postgres (<code>bot_notifications</code> for bot events; <strong>nothing</strong> for <code>OrderFilled</code>, <code>types.rs:3883</code>)</td>
+<td>rehydrate</td>
+<td>dropped as <code>volatile</code> today (<code>manager.rs:1936</code>); orders list polls 15 s, toast + chart order-line lost</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conclusion: the doc's &quot;everything on the board is state&quot; is <strong>correct</strong>. Its &quot;user facts have their own contracts&quot; is <strong>DOCUMENTATION</strong> that the code does not honour for <code>OrderFilled</code>. And &quot;terminal tape rides the room lane&quot; is <strong>wrong today</strong>: it rides global <code>terminal_trade</code> pulse frames.</p>
+<h2 id="s7">7. MarketStateCache review</h2>
+<p><strong>Ownership.</strong> Authoritative = indexer registry. The cache must be a replica of <em>what the registry serves</em> (pages), not of what it emits. See P0-1.</p>
+<p><strong>What must it hold?</strong> Boards (3 × ≤200 mints, order) + cards for board mints + discover lists (20 × 200 ids) + per-room latest bars/stats. Today the FE viewport is the union of the three column snapshots (≤90 mints, <code>trenches-store.ts:326-336</code>), i.e. <strong>viewport ⊆ boards</strong>. Make that a server rule (ignore viewport mints not in the cache) and the cache is bounded by boards alone: ~600 cards × ~2 kB ≈ <strong>1–2 MB per pod</strong>, independent of session count. The doc's &quot;5 GB if all viewports disjoint&quot; scenario is eliminated by construction; do not build LRU-of-non-board-mints.</p>
+<p><strong>Consistency model.</strong> Per-pod eventual consistency, freshness = hop latency (p95 22 ms) while healthy. Cross-pod divergence is bounded by hop latency + warm-up skew unless one pod's subscription is down — then unbounded until it reconnects (backoff up to 30 s, <code>redis_bridge.rs:28-34</code>) and re-warms. Requires a <strong>cache age</strong> signal (seconds since last applied pulse event) exported as a metric, included in <code>sync</code> replies, and used for readiness.</p>
+<p><strong>Versioning.</strong> Do not use <code>seq</code> (P0-2). Options, in order of preference: (1) registry-assigned per-mint monotonic <code>v</code> incremented under the card write and carried on every card/cells frame and in <code>PageResponse</code>; (2) <code>last_updated</code> micros from the registry, same placement. Either also fixes the FE hydrate-revert race (P0-4). Keep <code>(epoch, seq)</code> only as a stream identity/gap hint.</p>
+<p><strong>Recovery / warm-up.</strong> <code>GET /pulse/{new,final_stretch,migrated}?limit=200</code> (server max, <code>http_server.rs:266-268</code>) + discover boards + apply every buffered live frame received during the fetch (idempotent with versions). Warm-up is sub-second; it must precede Ready. Also re-warm on: Redis subscription reconnect (today: nothing), <code>bridge_lag</code> resync, epoch change, and periodically (30–60 s) as long as membership is derived in the pod (unnecessary once P0-1 is done).</p>
+<p><strong>Drift detection.</strong> Compare pod board membership with the indexer page every N s (the periodic re-warm <em>is</em> the detector); export <code>ws_cache_board_drift_total</code>. Cells drift is bounded by the 10 s keyframe.</p>
+<p><strong>Cold start / serving wrong state.</strong> Today's <code>/ready</code> is <code>&quot;ok&quot;</code> from bind (<code>main.rs:227</code>) and k8s uses a TCP probe. A cold pod under the doc would serve empty boards and answer <code>sync</code> with &quot;remove everything&quot;. <strong>Blocker</strong> until readiness = subscribed + warm + age &lt; threshold.</p>
+<p><strong>Multi-pod.</strong> Independent replicas are fine because recovery is a diff against a <em>fresh</em> replica; the design must make &quot;fresh&quot; observable (age) and refuse <code>sync</code> (or answer with <code>stale: true</code>) when it is not.</p>
+<p><strong>Indexer restart with a cold registry.</strong> <code>st_indexer_card_count</code> went 401k → 13k on 08-28 22:00 and the leader epoch changed 26 times in 7 d. On epoch change the design re-warms and patches every client toward the new registry's boards. If the registry restored its snapshot (<code>persistence/snapshot.rs</code>, 1 s cadence) the boards are intact; if it did not (as on 08-28), clients lose their board. Gate re-warm on an indexer readiness signal (snapshot-restore-complete / <code>card_count</code> above a floor / a <code>ready</code> field on <code>/pulse/*</code>), and rate-limit re-warms (split-brain, §16).</p>
+<h2 id="s8">8. Dirty-set review</h2>
+<p>Bounds (CODE caps): viewport ≤ 256 (<code>MAX_PULSE_MINTS_PER_SESSION</code>), discover boards ≤ 32, rooms ≤ 5, plus 3 pulse boards ⇒ <strong>≤ ~300 keys per session</strong>, a few KB. With viewport ⊆ boards the practical size is ≤ 90 mints.</p>
+<ol>
+<li>Bounded: yes, by subscription cardinality, provided marks are only recorded for keys the session subscribes to and un-subscribed keys are dropped on subscription change.</li>
+<li>Worst case: all ~300 keys dirty ⇒ one drain of ≤300 current frames (~250 kB at today's ~800 B/frame; less with cell deltas).</li>
+<li>Many tokens subscribed: capped at 256; enforce viewport ⊆ boards.</li>
+<li>Launch burst (100 <code>new</code>/s): 100 membership marks + ≤100 card marks per subscribed session; board membership is itself capped, so a slow client receives at most the board, never the burst.</li>
+<li>One token changing 100,000×: one dirty bit; the drainer sends the current card once per drain cycle.</li>
+<li>10,000 tokens simultaneously: only board/viewport members mark; off-board changes are applied to the cache (or ignored if not retained) and mark nobody.</li>
+<li>Bottleneck: <strong>marking cost</strong>, not dirty-set size. Structural events must mark every subscribed session: 10 structural/s × N sessions — trivial. Volatile events must find interested sessions: without an index this is O(sessions) per event (as today's scan): 400 <code>price_update</code>/s × 1,000 sessions = 400k checks/s per pod — fine; ×10k = 4M/s — the doc's SubscriptionIndex gate at ~300–1k is right.</li>
+<li>Malicious client: 256-mint viewport, 32 boards, 5 rooms = bounded; <code>sync</code> rate-limit + <code>have</code> cap as the doc says. Add per-token-sub caps (uncapped today) and viewport ⊆ boards.</li>
+<li>Offline for hours: dirty set saturates at the subscription size; TCP window fills; the drainer waits; pong timeout (90 s) reaps. No growth.</li>
+<li>Stuck dirty state: possible only by bug (drainer not woken on mark or on socket readiness). Require <code>ws_dirty_age_seconds</code> max gauge + alert; a session with dirty age &gt; 30 s while its socket is writable is a defect.</li>
+</ol>
+<p><strong>Hidden cost the doc omits:</strong> frames today are encoded once per event and shared by <code>Arc</code> across sessions (<code>manager.rs:349-362</code>, test at <code>:3443</code>). A drainer that emits &quot;current state per session at drain time&quot; must not re-serialize per session. Cache the encoded frame per <code>(card, version, encoding)</code> and share it; invalidate on version bump. Otherwise CPU per session rises ~10× at 1k sessions.</p>
+<h2 id="s9">9. Sync/patch review</h2>
+<p><code>sync{boards, viewport, rooms, have:{mint→v}}</code> → <code>patch{add[], update[], remove[]}</code> computed under the cache lock with the dirty set cleared atomically. With <strong>per-card versions</strong> and <strong>server-owned membership</strong> this is correct for every gap length; cost O(|have| + |board|) ≈ 200–400 set ops; bytes = the diff.</p>
+<p>Scenario test:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Result</th>
+<th>Correct?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 s / 30 s</td>
+<td>small add/update/remove diff</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>5 min / 30 min / 2 h</td>
+<td>≈ full board add + ≈ full <code>have</code> remove; ≤ 200 cards</td>
+<td>yes; never replays launches that aged off</td>
+</tr>
+<tr>
+<td>Pod restart</td>
+<td>client lands on a warm pod (readiness gated) → diff</td>
+<td>yes if P0-3</td>
+</tr>
+<tr>
+<td>Indexer restart</td>
+<td>epoch differs → versions incomparable → full patch</td>
+<td>yes, but see cold-registry caveat (§7)</td>
+</tr>
+<tr>
+<td>Split-brain (two epochs interleaved)</td>
+<td>cache flip-flops → repeated full patches</td>
+<td><strong>needs</strong> epoch monotonicity in the pod (§16)</td>
+</tr>
+<tr>
+<td>Redis outage</td>
+<td><code>sync</code> against a stale cache returns a stale-consistent board</td>
+<td>acceptable <strong>only if</strong> the reply carries <code>cache_age</code> and the FE shows &quot;delayed&quot;</td>
+</tr>
+<tr>
+<td>Mixed FE/BE versions</td>
+<td>old FE ignores <code>patch</code>; keeps hydrate path</td>
+<td>yes (additive frames)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Races that can produce wrong boards under the doc as written (all closed by P0-1/P0-2/P0-4): a card with newer state under an older seq is rejected as stale; a client-side <code>feedForState</code> placing a card in a column the server page excludes (quality floor / metadata gate) yields a &quot;phantom&quot; card the patch will not remove because the server never had it; a <code>sync</code> answered while a previous drain's frames are still in flight without version checks on the FE reorders updates.</p>
+<p>Duplicate token: impossible if the FE upserts by mint (it does). Wrong ranking: ranking is client-side sort (<code>trenches-store.ts:205-228</code>) over server-provided fields — unchanged by the design.</p>
+<h2 id="s10">10. Slow-client review</h2>
+<p>Under the design a slow client costs a bounded dirty set, receives membership ops then latest cards on each drain, and converges at its own rate. This removes the resync→hydrate loop that today's steadily-slow sessions sit in (§5), which is the single biggest user-visible win. The 10 s correctness kick is rightly retired; keep the 90 s pong reap (pong is a JSON control frame answered from JS, so a blocked main thread is reaped — good).</p>
+<p>Two requirements: (a) the drainer must be woken by socket writability, not by a timer, or &quot;one drain per tick&quot; becomes latency for healthy clients; (b) cell-level coalescing needs the drainer to send <em>cells</em> for dirty viewport mints, not full cards, or the per-session byte rate does not fall.</p>
+<h2 id="s11">11. Reconnect review</h2>
+<p>Today: every reconnect = forced 3-column hydrate (<code>trenches-store.ts:1000-1012</code>); ~45 connects/h fleet; 4008/4009 are treated as ordinary closes. Under the design: <code>sync</code> on open, no HTTP. The FE already replays subscriptions on open (<code>ws.ts:1453-1489</code>); <code>have</code> is the union of the three column maps (≤180 mints).</p>
+<p>Reconnect storm (deploy, CF reset): N × <code>sync</code> on the WS pods, each a set diff — cheap; egress ≈ N × diff bytes, small unless the boards changed. Keep client jitter. The indexer sees <strong>zero</strong> HTTP from reconnects — a large win versus today (3 GETs per reconnect per tab, plus 2.5 s launchpad-filter polls while <code>liveRows.length === 0</code>, <code>use-launchpad-filtered-feed.ts:149-191</code>).</p>
+<p>Hidden tab: no repair today. Under the design the socket stays open; the browser throttles JS but the kernel buffer fills, the drainer waits, and on visibility the client drains current state. Add: on <code>visibilitychange → visible</code>, send <code>sync</code> if <code>lastDecodedFrameAt</code> is older than a threshold (cheap belt-and-braces).</p>
+<h2 id="s12">12. Browser review</h2>
+<p>Facts (CODE): one socket per tab, main thread; msgpack (+ optional inflate) decoded synchronously in <code>onmessage</code>; store applies batched at 200 ms (<code>TRENCHES_FLUSH_MS</code>, <code>LIVE_MINTS_FLUSH_MS</code>), tape 150 ms; per-cell <code>useSyncExternalStore</code> so a price tick re-renders one cell (<code>live-mints-store.ts:203-231</code>, <code>live-cells.tsx</code>); columns virtualised (<code>@tanstack/react-virtual</code>, overscan 10, ≤30 items, ~12–18 mounted); viewport ≤90 mints regardless of scroll. Message rate ≈ 105 frames/s per session (~80 pulse, ~25 bot), ~107 kB/s. No frames/s, decode-time or apply-time telemetry exists.</p>
+<p>Assessment: the render path is already good. The expensive path is <strong>hydrate</strong>: 180 full cards → <code>reconcileAll</code> → 180 <code>applyRowToLiveStore</code> → column rebuild, executed on boot, every reconnect, every <code>resync</code>, and by the launchpad-filter poller — exactly when the client is already behind. The design removes it. rAF batching of applies is a fine P3; a Worker is not justified by evidence; a SharedWorker is gated on tab telemetry that does not exist — agree with the doc. What <em>is</em> justified now: sampled client beacons (receive/apply/render per launch keyed by <code>(epoch, seq)</code>, <code>visibilityState</code>, long-task count).</p>
+<p>One FE correctness item is required regardless (P0-4): latest-wins by version in <code>trenches-store</code>/<code>live-mints-store</code>.</p>
+<h2 id="s13">13. Terminal / trade review</h2>
+<p>Product semantics from code: the tape is <strong>display-only, bounded (200 rows), best-effort</strong>, and the chart heals itself from <code>/candles</code> every 2 s. Nothing accumulates trades client-side; volumes/PnL come from server stats. So the terminal user needs the <em>latest state</em> plus a <em>complete recent window</em>, not every trade. The doc's &quot;TapeBuffer + <code>room_sync</code> → rehydrate window&quot; is the right model.</p>
+<p>But the doc's assumptions about the current path are wrong and the fix is cheap:</p>
+<ul>
+<li>The tape is fed by <code>terminal_trade</code> <strong>pulse</strong> frames (<code>use-trades.ts:123-137</code>), which are per-trade, un-coalesced, and <strong>global-routed</strong> to every session (<code>manager.rs:2116</code>, <code>docs/trenches-feed.md:563-566</code>). The indexer emits them for any mint with <code>interest</code> in the last 600 s (<code>interest.rs:19</code>). Cost per session = Σ trade rate of every viewed token. This is the one fan-out that scales with <em>what other users are doing</em>. <strong>Route <code>terminal_trade</code> per mint (room or viewport).</strong> The design's <code>SubscriptionIndex</code> cannot help while the frame is global.</li>
+<li>Room <code>Trades</code>/<code>Bar</code> frames are published, forwarded, decoded and discarded (<code>use-terminal-fast-paint.ts:23, 54-105</code>); <code>dropped_n</code> is never read. Either the tape moves to the room lane (coalesced 250 ms, ≤25 rows/frame, <code>dropped_n</code> → rehydrate) or the room lane stops sending them.</li>
+<li>Tape rows carry <code>ts</code> + <code>signature</code>, no slot; FE keeps arrival order. Order by <code>(ts, slot?, signature)</code> on insert.</li>
+<li>No tape rehydrate on reconnect (<code>use-trades.ts:87-89</code>): trades during a disconnect are permanently missing. Add rehydrate on open (100-row GET) — the RAM path serves it without ClickHouse when ≥ limit rows are warm (<code>http_server.rs:787-796</code>).</li>
+<li>Room frames have no sequence (<code>rooms.rs:704-741</code>) and three uninstrumented drop points (<code>rooms.rs:1065, 1113</code>, <code>drain_frames</code>). Add a per-room counter so the FE can detect a hole.</li>
+</ul>
+<p>None of this breaks the board work; it must simply be scheduled (P1) rather than assumed.</p>
+<h2 id="s14">14. Redis review</h2>
+<p>Pub/Sub only for the realtime path (<code>PUBLISH</code> 5.7k/s, <code>XADD</code> ≈ 0) — confirmed; keep it. Facts the doc should carry:</p>
+<ul>
+<li>Redis fan-out output is <strong>79 MB/s</strong> to 117 clients; each WS pod pulls <strong>13.2 MB/s</strong>, of which <code>bots:events</code> ≈ 85 % by message count. Every additional WS pod adds ~13 MB/s of Redis egress and ~5.8k deserialisations/s of mostly-irrelevant bot ticks. The doc's &quot;≈4.6 MB/s × pods&quot; undercounts by ~3×, and the sharding gate (&quot;≥20–30 pods&quot;) should be re-derived from 13 MB/s/pod and, more importantly, from <strong>routing <code>bots:events</code> per user</strong> (or at least per shard) before pods scale.</li>
+<li><code>client-output-buffer-limit pubsub</code> (Redis default 32 MB hard / 8 MB-60 s soft) will disconnect a slow subscriber; the subscriber loops reconnect silently (<code>redis_bridge.rs</code> all loops) with <strong>no re-warm and no client signal</strong>. 90 reconnects/7 d. The design's &quot;re-warm on reconnect&quot; must be built; it does not exist.</li>
+<li>Redis is a SPOF with a warm replica and manual promotion (memory: not yet applied). Under the design an outage freezes updates but clients converge on recovery; the stale window must be visible (cache age).</li>
+<li><code>registry:snapshot</code> (HASH, gzip JSON per mint, 1 s cadence, <code>persistence/snapshot.rs:69</code>) is a viable <strong>card</strong> source for warm-up (<code>HGET</code> per mint) but has no board order and no watermark; use it only if <code>/pulse/*</code> is unavailable.</li>
+</ul>
+<h2 id="s15">15. Multi-pod review</h2>
+<p>Per-pod replicas of the same stream, stateless <code>sync</code>: correct and simplest. Conditions: readiness gated on warmth; cache age exported and compared across pods (alert on skew &gt; 5 s); epoch monotonic per pod; re-warm rate-limited. LB <code>sessionAffinity: ClientIP</code> keys on Cloudflare edge IPs (<code>services.yaml:98</code>), so affinity is weak and uneven — irrelevant to correctness under stateless <code>sync</code>, relevant to load balance. HPA max 3, all on one node: add topology spread (doc agrees). <code>st-api</code> also runs a <code>WsManager</code> that lags millions of events/week (<code>ws_event_loop_lagged_total</code> on <code>st-api-*</code> pods) — confirm it serves no clients and remove it, or it will mislead every future investigation.</p>
+<h2 id="s16">16. Failure analysis</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Today</th>
+<th>Under the design (with required changes)</th>
+<th>Residual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slow browser / stall</td>
+<td>structural drop → resync behind 256 → hydrate; steady-slow = loop</td>
+<td>dirty set; converges on drain</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Slow network</td>
+<td>same</td>
+<td>same</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Hidden tab</td>
+<td>socket open, no repair until visible</td>
+<td>drainer waits; <code>sync</code> on visible</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Mobile suspension</td>
+<td>90 s reap, reconnect + hydrate</td>
+<td>reap, reconnect + <code>sync</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>WS disconnect / CF reset</td>
+<td>reconnect + 3 HTTP</td>
+<td><code>sync</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>WS pod crash</td>
+<td>reconnect elsewhere + 3 HTTP</td>
+<td><code>sync</code> on a warm pod</td>
+<td>new pod must be gated Ready</td>
+</tr>
+<tr>
+<td>Deploy (4009)</td>
+<td>reconnect + hydrate storm on indexer</td>
+<td><code>sync</code> storm on WS pods (cheap)</td>
+<td>jitter</td>
+</tr>
+<tr>
+<td>Redis outage</td>
+<td>feed frozen, <strong>no signal</strong>; reconnect silent</td>
+<td>cache age ↑ → <code>stale</code> in <code>sync</code>, FE indicator; re-warm + dirty-all on recovery</td>
+<td>stale window visible</td>
+</tr>
+<tr>
+<td>Redis slow</td>
+<td>hop ↑</td>
+<td>hop ↑</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Redis pubsub buffer disconnect</td>
+<td>silent hole</td>
+<td>re-warm on reconnect</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Indexer restart (~4×/day)</td>
+<td>epoch change ignored by WS; FE hydrates on next resync/reconnect</td>
+<td>re-warm + full patch; gate on registry readiness</td>
+<td>cold-registry boards</td>
+</tr>
+<tr>
+<td>Indexer split-brain</td>
+<td>two epochs interleaved, unfenced publish</td>
+<td>epoch-monotonic pod + re-warm rate limit</td>
+<td>brief flip</td>
+</tr>
+<tr>
+<td>Bridge lag (1–3/day, 14k–256k skipped)</td>
+<td>fleet-wide resync → every client hydrates</td>
+<td>pod re-warm; sessions marked dirty; no client HTTP</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Launch burst</td>
+<td>peak 1,246 structural drops/min</td>
+<td>bounded by board size; coalesced</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Reconnect storm</td>
+<td>indexer HTTP spike</td>
+<td>WS set-diffs</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Mixed versions</td>
+<td>—</td>
+<td>additive frames</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Cache drift</td>
+<td>n/a</td>
+<td>periodic re-warm + drift metric; or eliminated by indexer-published boards</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Out-of-order / duplicate updates</td>
+<td>FE has no version check; hydrate reverts</td>
+<td>per-card version, latest-wins</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Lost Redis messages</td>
+<td>invisible</td>
+<td>invisible until re-warm (≤60 s) or keyframe (10 s)</td>
+<td>bounded staleness</td>
+</tr>
+<tr>
+<td>Malicious subscription</td>
+<td>uncapped per-token subs; no conn caps</td>
+<td>caps + viewport ⊆ boards + <code>sync</code> rate limit</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>bots:events</code> overload</td>
+<td>st-botd sheds 94 M/7 d at source; WS drops as volatile</td>
+<td>out of the doc's scope — <strong>must be included</strong> (§23 P1-6)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s17">17. Race-condition analysis</h2>
+<ol>
+<li><strong>Seq vs state order</strong> (<code>registry/mod.rs:4944-4948</code>): newer card under older seq. Any &quot;newer if seq greater&quot; rule keeps stale state until the next keyframe. Fix: per-card version (P0-2).</li>
+<li><strong>Warm-up vs live</strong>: frames arriving during the <code>/pulse/*</code> fetch must be buffered and applied after the page with latest-wins by version; with <code>seq</code> alone the watermark-before-page ordering is insufficient because of (1).</li>
+<li><strong><code>sync</code> during an in-flight drain</strong>: frames from the previous dirty set are already in the socket buffer; the patch follows them. Safe only with client-side latest-wins (P0-4). Alternatively, the server must drop the session's undelivered frames before answering <code>sync</code> — impossible with an mpsc already handed to the writer task; so the FE rule is the fix.</li>
+<li><strong>Silent membership changes</strong>: final-stretch demotion emits no event (<code>registry/mod.rs:4088-4141</code>); quality/metadata gating flips membership without an event; 7-day age-off is time-driven. A pod deriving membership from events is wrong until re-warm. Fix: indexer-published board snapshots (P0-1) or periodic re-warm.</li>
+<li><strong>Epoch flip-flop</strong>: split-brain publishers interleave epochs (<code>leader.rs:17-24</code>, publish unfenced). Fix: pod accepts only epoch ≥ current; re-warm at most once per 10 s; ignore frames from a lower epoch.</li>
+<li><strong>Subscription change mid-drain</strong>: viewport shrink while dirty keys reference removed mints → drop those keys under the same lock as the subscription update.</li>
+<li><strong>Evict then re-add</strong> (mint recycled, <code>evict_terminal_card</code>): a <code>remove</code> followed by <code>add</code> of the same mint with a <em>lower</em> version (new registry entry) — version must be per (mint, generation) or the registry must never restart a mint's version below its last value; simplest: version = registry-wide monotonic counter assigned per card write (not per event), which is unique and monotonic across cards too.</li>
+</ol>
+<h2 id="s18">18. Security review</h2>
+<p>Existing surface (CODE): no per-IP/user/total connection cap; no inbound rate limit; no inbound frame-size limit; guest downgrade on any auth failure (<code>ws_route.rs:120-141</code>); <code>SubscribePrice/Wallet/TokenData</code> uncapped with a Redis <code>PUBLISH</code> per first <code>SubscribeTokenData</code> (<code>manager.rs:1693</code>); viewport whole-set replace at any rate.</p>
+<p>Under the design the new abuse levers are <code>sync</code> (O(have + board)) and viewport-driven dirty marking. Both bounded by: <code>sync</code> rate limit (1/s burst 3), <code>have</code> ≤ viewport cap, viewport ⊆ boards (reject others), 256/32/5 caps kept, plus the missing generic caps (per-IP ≤ N, per-user ≤ M, inbound ≤ 64 kB, inbound ≤ 20 msg/s). A slow or malicious client then costs one dirty set and one socket. Cloudflare origin lockdown exists at the LB; keep it.</p>
+<h2 id="s19">19. Capacity analysis</h2>
+<p>Measured base (PROD): per session ≈ 105 frames/s ≈ 107 kB/s (~80 pulse + ~25 bot); per pod ingest 5.8k msg/s ≈ 13.2 MB/s; fan-out O(sessions) per event; WS CPU 0.24 core at ~4 sessions/pod.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Clients</th>
+<th>Egress (today's 107 kB/s)</th>
+<th>Pod ingest (today's model)</th>
+<th>Fan-out checks/s per pod (no index, 3 pods)</th>
+<th>First bottleneck</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25</td>
+<td>2.7 MB/s</td>
+<td>3 × 13 MB/s</td>
+<td>5.8k × 8 ≈ 46k</td>
+<td>none</td>
+</tr>
+<tr>
+<td>100</td>
+<td>10.7 MB/s</td>
+<td>3 × 13 MB/s</td>
+<td>5.8k × 33 ≈ 190k</td>
+<td>none</td>
+</tr>
+<tr>
+<td>1,000</td>
+<td><strong>107 MB/s ≈ 0.86 Gbit/s</strong></td>
+<td>6 pods × 13 MB/s = 78 MB/s Redis egress</td>
+<td>5.8k × 170 ≈ 1M</td>
+<td><strong>node NIC + Azure egress cost</strong> (~9 TB/day ≈ $450–800/day at list rates); SubscriptionIndex needed</td>
+</tr>
+<tr>
+<td>10,000</td>
+<td>1.07 GB/s</td>
+<td>30 pods × 13 MB/s = 390 MB/s Redis egress — Redis single-thread pubsub saturates</td>
+<td>—</td>
+<td><strong>bytes per session</strong> and <strong><code>bots:events</code> full-bus ingest</strong></td>
+</tr>
+<tr>
+<td>100,000</td>
+<td>10 GB/s</td>
+<td>—</td>
+<td>—</td>
+<td>requires a different byte model (cells-only deltas, tick batching, per-user bot routing) before any fan-out tier</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consequences for the design:</p>
+<ul>
+<li>The dirty-set drainer only lowers bytes if it emits <strong>cell deltas</strong> for volatile keys and coalesces per tick; full-card resends would raise them. Make cell-delta frames part of Phase 2, not a later gate.</li>
+<li><code>terminal_trade</code> global routing and <code>bots:events</code> full-bus ingest are the two scaling defects the doc does not list; fix both before 1k.</li>
+<li>Cache memory is trivial (§7). Dirty sets are trivial. Reconnect-storm <code>sync</code> cost at 10k ≈ 10k × diff; after a real indexer restart the diff is the whole board (≈ 90 cards × 800 B × 10k ≈ 720 MB burst), ~4×/day at today's restart rate — spread with jitter and gate on registry readiness.</li>
+<li>Indexer HTTP load drops to pod warm-ups only.</li>
+</ul>
+<h2 id="s20">20. Observability review</h2>
+<p>The proposed metric set is right and low-cardinality. Add, because they are missing today:</p>
+<ul>
+<li><code>ws_resync_sent_total{reason}</code> — <strong>no counter exists</strong> for the legacy resync path; <code>ws_sessions_behind</code> is a 30 s gauge sampled after the debt is usually discharged.</li>
+<li><code>ws_cache_age_seconds</code> (per pod), <code>ws_cache_epoch</code>, <code>ws_cache_warmups_total{reason}</code>, <code>ws_cache_board_drift_total{board}</code>.</li>
+<li><code>ws_dirty_age_seconds</code> max gauge and <code>ws_drain_latency_seconds</code> histogram (mark → sent).</li>
+<li>Indexer: <code>st_indexer_pulse_published_total{kind}</code> and <code>st_indexer_pulse_bridge_lagged_total</code> — today tracing-only (<code>redis_bridge.rs:354, 484</code>), so &quot;the bridge is dropping events&quot; cannot be alerted on.</li>
+<li>Room lane: counters at the three silent drop points.</li>
+<li>Keep <code>session_id</code>/<code>user_id</code>/<code>mint</code> out of Prometheus; they belong in the throttled WARN logs (already present) and in sampled client beacons joined by <code>(epoch, seq)</code>.</li>
+</ul>
+<p>With those, &quot;why did this user see this token late&quot; decomposes as: indexer <code>publish_lag</code> → hop (<code>structural_delivery_latency</code>) → <code>drain_latency</code> (server-side stall) → beacon receive/apply/render (client-side stall) → Cloudflare = beacon receive − server send. The doc's attribution model then works.</p>
+<h2 id="s21">21. Red-team findings</h2>
+<p><strong>Correctness (5)</strong>: (1) membership derived from events ≠ page membership; (2) <code>v = seq</code> keeps stale state; (3) <code>sync</code> against a cold/stale cache removes the user's board; (4) FE field-wise hydrate/patch application reverts newer data; (5) evict/re-add with version reset.</p>
+<p><strong>Scalability (5)</strong>: (1) per-session bytes (107 kB/s) — the drainer must send cell deltas; (2) <code>terminal_trade</code> global fan-out grows with viewed tokens; (3) <code>bots:events</code> full-bus ingest per pod (13 MB/s, 85 % of messages); (4) per-session serialization in the drainer unless encoded frames are shared per <code>(card, version, encoding)</code>; (5) marking cost without an index above ~1k sessions.</p>
+<p><strong>Operational (5)</strong>: (1) readiness = TCP probe; (2) Redis reconnect with no re-warm/no signal; (3) indexer restarts 4×/day with a possibly cold registry; (4) <code>st-api</code>'s embedded <code>WsManager</code> lagging millions/week and polluting the <code>ws_*</code> metric namespace; (5) three WS pods on one node, HPA at max.</p>
+<p><strong>Races (5)</strong>: §17 items 1, 3, 4, 5, 7.</p>
+<p><strong>Assumptions needing proof (5)</strong>: (1) that clients stall mainly on the main thread (no telemetry); (2) that a 1-tick drain keeps p95 &lt; 100 ms at 1k sessions (needs a load test); (3) that Cloudflare adds no material stall (no measurement); (4) that boards from <code>/pulse/*</code> at <code>limit=200</code> are sufficient for <code>sync</code> at any viewport (FE keeps 60/col, displays 30 — yes, but discover boards are 200 each); (5) that Redis pubsub output at 30 pods × 13 MB/s is within a single Redis's capacity (it is not — shard or route first).</p>
+<h2 id="s22">22. Old vs proposed</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>OLD (prod today)</th>
+<th>PROPOSED (with required changes)</th>
+<th>Failure mechanism removed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normal client</td>
+<td>frame per event, ~105/s</td>
+<td>≤ one current frame per dirty key per tick</td>
+<td>none needed</td>
+</tr>
+<tr>
+<td>Slow client (stall 1–3 s)</td>
+<td>newest frames dropped; resync behind 256 stale frames; 3 HTTP; 3–6 s stale</td>
+<td>dirty marks; converges on drain; 0 HTTP</td>
+<td>drop-newest + repair-behind-congestion</td>
+</tr>
+<tr>
+<td>Steadily slow client</td>
+<td>continuous drop/resync/hydrate loop; board a stale mixture</td>
+<td>converges continuously at own rate</td>
+<td>resync storm</td>
+</tr>
+<tr>
+<td>Launch burst</td>
+<td>peak 1,246 structural drops/min</td>
+<td>bounded by board; coalesced</td>
+<td>overflow</td>
+</tr>
+<tr>
+<td>Reconnect (any)</td>
+<td>3 HTTP + full apply</td>
+<td><code>sync</code> diff</td>
+<td>indexer HTTP per reconnect</td>
+</tr>
+<tr>
+<td>30-min absence</td>
+<td>3 HTTP, replace board</td>
+<td>patch ≈ board</td>
+<td>same result, cheaper, no history</td>
+</tr>
+<tr>
+<td>WS pod restart</td>
+<td>hydrate storm on indexer</td>
+<td><code>sync</code> on warm pods (readiness-gated)</td>
+<td>indexer spike</td>
+</tr>
+<tr>
+<td>Redis outage</td>
+<td>frozen, silent, no repair on reconnect</td>
+<td>frozen with visible staleness; re-warm on recovery</td>
+<td>silent gap</td>
+</tr>
+<tr>
+<td>Bridge lag</td>
+<td>fleet-wide client hydrate</td>
+<td>pod re-warm only</td>
+<td>client HTTP storm</td>
+</tr>
+<tr>
+<td>Browser stall / hidden tab</td>
+<td>no repair while hidden</td>
+<td>drain on wake</td>
+<td>hidden-tab hole</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td>global <code>terminal_trade</code> to all; no tape rehydrate</td>
+<td>per-mint tape lane; <code>room_sync</code>/rehydrate</td>
+<td>unbounded tape fan-out (once P1-5 is done)</td>
+</tr>
+<tr>
+<td>Multi-pod</td>
+<td>stateless relay</td>
+<td>stateless replica</td>
+<td>none; adds readiness/age</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>O(sessions) fan-out; 107 kB/s/session</td>
+<td>index at ~300; cell deltas cut bytes</td>
+<td>needs the byte work to matter</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s23">23. Required changes</h2>
+<p><strong>P0 — correctness blockers</strong></p>
+<ol>
+<li><strong>Board membership owned by the indexer.</strong> Publish <code>board_snapshot{board, epoch, v, mints[]}</code> for <code>new</code>/<code>final_stretch</code>/<code>migrated</code> on change (1 Hz diff, like <code>discover_top</code>, <code>registry/mod.rs:10059-10088</code>), computed with the same page functions <code>/pulse/*</code> uses. <code>st-ws</code> stores it; never derives it. Also send the ordered list in <code>PageResponse</code> (already is) so warm-up and stream agree.</li>
+<li><strong>Per-card version</strong> assigned by the registry on every card write; carried on every card/cells frame, <code>board_snapshot</code>, and <code>PageResponse</code>. Replace &quot;v = seq&quot; throughout the design. Keep <code>(epoch, seq)</code> as stream identity only.</li>
+<li><strong>Readiness and staleness.</strong> Pod Ready ⇔ all realtime subscriptions connected ∧ cache warm ∧ <code>cache_age &lt; T</code>. Re-warm on every subscription reconnect, on <code>bridge_lag</code>, on epoch change (gated on an indexer-ready signal, rate-limited), and periodically until (1) lands. <code>sync</code> reply carries <code>cache_age</code>; FE renders a &quot;delayed&quot; state above a threshold.</li>
+<li><strong>FE latest-wins by version</strong> in <code>trenches-store</code>/<code>live-mints-store</code> for hydrate, patch and live frames; membership taken from server ops in patch, <code>feedForState</code> retained only as the pre-patch fallback for old servers.</li>
+</ol>
+<p><strong>P1 — production reliability</strong>
+5. Route <code>terminal_trade</code> per mint (room subscription or viewport), never global; make the tape ride one lane (room <code>Trades</code> with <code>dropped_n</code> → rehydrate, or <code>terminal_trade</code> scoped), add tape rehydrate on reconnect and <code>(ts, signature)</code> ordering.
+6. Bring user-scoped events into the model: position/watch ticks are state keys (latest per position) in the dirty set; money facts (<code>OrderFilled/Failed</code>, <code>BotTrade*</code>, balances) go in a small per-session never-dropped FIFO whose overflow emits <code>user_resync</code> (FE rehydrates orders/positions), and <code>OrderFilled</code> gets a <code>bot_notifications</code> row (today <code>render_notification → None</code>).
+7. Epoch monotonicity in the pod + re-warm rate limit (split-brain), and the &quot;cold registry&quot; gate.
+8. Caps: per-IP, per-user, inbound frame size, inbound message rate, <code>sync</code> rate, <code>have</code> size, viewport ⊆ boards, per-token subs.
+9. Metrics in §20, especially <code>ws_resync_sent_total</code>, cache age, dirty age, indexer pulse counters.
+10. A Phase-1 &quot;priority control slot&quot; is fine but throttle per-session resyncs to ≥ 5 s apart, or unblocking the repair simply raises the hydrate rate for steadily-slow clients.</p>
+<p><strong>P2 — scalability</strong>
+11. Cell-delta frames + tick coalescing in the drainer (not a later gate); shared encoded frames per <code>(card, version, encoding)</code>.
+12. <code>bots:events</code> per-user (or per-shard) routing so WS pods stop ingesting the full bus; SubscriptionIndex at ~300 sessions; topology spread; remove <code>st-api</code>'s idle <code>WsManager</code>.</p>
+<p><strong>P3 — optimisation</strong>
+13. rAF/idle batching of store applies; sampled client beacons; Worker/SharedWorker only on measured triggers (agree with the doc).</p>
+<h2 id="s24">24. Recommended implementation order</h2>
+<ol start="0">
+<li><strong>Instrument (1–2 days):</strong> <code>ws_resync_sent_total</code>, indexer pulse counters, cache-age scaffolding, sampled FE beacons. Establish the baseline the SLOs will be judged against.</li>
+<li><strong>Indexer contract (small, contained):</strong> per-card version on all card frames and pages; <code>board_snapshot</code> publishing. Backward compatible (additive fields, new kind ignored by old WS).</li>
+<li><strong><code>st-ws</code> Phase 2 behind <code>WS_STATE_SYNC</code>:</strong> <code>MarketStateCache</code> (boards from snapshots, cards from stream, warm from <code>/pulse/*</code>), dirty-set drainer emitting today's frame shapes (so an unchanged FE keeps working), readiness gating, re-warm on reconnect/epoch/bridge-lag, epoch monotonicity. Parity harness old-vs-new as the doc proposes. Success: structural drops → 0, dirty-age p99 bounded in bursts, cache age flat.</li>
+<li><strong>FE version discipline + <code>sync/patch</code>:</strong> latest-wins store; <code>sync</code> on open and on visibility; hydrate HTTP → ~0.</li>
+<li><strong>Terminal lane (P1-5) and user-event lanes (P1-6).</strong></li>
+<li><strong>Caps and remaining metrics (P1-8/9).</strong></li>
+<li><strong>Retire legacy:</strong> ring/cursor/<code>Resume</code>, 10 s kick, full-hydrate-on-resync, per-reconnect hydrate; keep the hidden-tab <code>sync</code>.</li>
+<li><strong>Gated:</strong> cell deltas + SubscriptionIndex at ~300 sessions; <code>bots:events</code> routing before ~10 pods; sharding/fan-out tier on measured Redis egress.</li>
+</ol>
+<p>Defer: Streams/rings/cursors (rejected, agree), Worker/SharedWorker, second socket, snapshot-on-reconnect from the indexer.</p>
+<h2 id="s25">25. Final verdict</h2>
+<p class="verdict-line"><span class="verdict">Approve with required changes</span> The architecture selects the correct primitive — state replication with bounded per-session dirty sets and stateless diff reconciliation — for a product whose board is a current-state view, and the production evidence (11.7k structural drops/day concentrated in a few pinned sessions, hop p95 22 ms, firehose ≈ 0) supports both its diagnosis and its choice over A and C. It must not ship until board membership has one owner (the indexer), cards carry a real per-card version, pods gate readiness on cache warmth and expose staleness, and the FE applies latest-wins by version. Independently of the board design, <code>terminal_trade</code> global routing and the <code>bots:events</code> full-bus ingest are the two scaling defects to fix before the first real growth step, and <code>OrderFilled</code> needs a durable path today.</p>
+<hr />
+<h3 id="appendix-a-key-code-citations">Appendix A — key code citations</h3>
+<ul>
+<li>Session buffer and drop: <code>crates/st-ws-server/src/main.rs:77,191</code>; <code>crates/st-ws/src/manager.rs:1507, 2241-2275, 1971-2005, 1333-1377, 1386-1422, 2297-2330, 2392-2409</code></li>
+<li>Classification: <code>manager.rs:501-503, 523-528, 2116</code>; <code>crates/st-indexer/src/fanout/broadcast.rs:382-391</code></li>
+<li>Caps and absence of caps: <code>manager.rs:27,35,41,1660,1674,1691,1714-1723</code>; <code>main.rs:226-237</code>; <code>ws_route.rs:120-145</code></li>
+<li>Redis ingest and reconnect: <code>crates/st-ws-server/src/redis_bridge.rs:19,28-34,77-82,96,184,248-265,341-375,871-931</code></li>
+<li>Readiness: <code>main.rs:226-227</code>; <code>k8s/frankfurt/apps/st-ws-server.yaml</code> (tcpSocket probes)</li>
+<li>Indexer seq/epoch/version: <code>crates/st-indexer/src/registry/mod.rs:2077,2446-2447,2472-2503,4944-4948</code>; bridge <code>fanout/redis_bridge.rs:66,71,118-124,146-147,222,241-248,352-402,427-437</code></li>
+<li>Boards/pages: <code>registry/mod.rs:1998-2015,4081-4141,4448-4476,9145-9273,9396,9575,9704,10059-10088</code>; <code>http_server.rs:266-268,291-317,343-376</code></li>
+<li>Leader/split-brain: <code>crates/st-indexer/src/leader.rs:10-52</code>; <code>bin/st-indexerd.rs:1242-1305</code></li>
+<li>Rooms/tape: <code>crates/st-indexer/src/terminal/rooms.rs:50,704-741,892-942,947-962,1046-1085,1109-1114</code>; <code>terminal/interest.rs:19</code>; <code>terminal/trades.rs:26-28,62-68,113-144</code></li>
+<li>FE socket/store: <code>trenchers_fe/src/lib/ws.ts:755-806,1252-1256,1359-1489,1492-1544,1556-1565,1761-1798,1833</code>; <code>src/store/trenches-store.ts:130-197,205-228,303-336,385-475,504-549,562-586,630-677,755-775,894-1012</code>; <code>src/store/live-mints-store.ts:83-231</code>; <code>src/lib/pulse.ts:17-61,383-408</code>; <code>src/lib/gap-detector.ts:42-133</code>; <code>src/lib/env.ts:230,275,300-303</code></li>
+<li>FE terminal: <code>src/hooks/use-trades.ts:20,56-137</code>; <code>src/lib/terminal-trade.ts:271-321,393</code>; <code>src/hooks/use-terminal-fast-paint.ts:23,54-105</code>; <code>src/lib/tradingview/trenchers-datafeed.ts:1342,2948-3010</code></li>
+<li>User events: <code>manager.rs:433-517,1927-1936</code>; <code>st-botd/src/events.rs:140-175</code>; <code>st-common/src/types.rs:3251-3884</code>; <code>st-api/src/main.rs:233-236,1533,1611-1640</code></li>
+</ul>
+<h3 id="appendix-b-production-queries-used-franktrench-production-2026-08-29-11-15-utc">Appendix B — production queries used (franktrench-production, 2026-08-29 ~11:15 UTC)</h3>
+<p><code>sum(increase(ws_frames_dropped_total[24h])) by (class)</code> · <code>max_over_time(sum(rate(ws_frames_dropped_total{class=&quot;structural&quot;}[1m]))[24h:1m])*60</code> · <code>histogram_quantile(0.5|0.95|0.99, sum(rate(ws_session_queue_depth_bucket[24h|1h])) by (le))</code> · <code>max_over_time(histogram_quantile(0.99, sum(rate(ws_session_queue_depth_bucket[5m])) by (le))[24h:1m])</code> · <code>histogram_quantile(0.95, sum(rate(ws_structural_delivery_latency_seconds_bucket[24h])) by (le))</code> · <code>sum(increase(ws_forced_disconnects_total[24h])) by (reason)</code> · <code>max_over_time(sum(ws_sessions_by_subscription_mode) by (mode)[24h:1m])</code> · <code>sum(rate(ws_bus_messages_total[1h])) by (channel)</code> (and <code>{pod=~&quot;st-api.*&quot;}</code>) · <code>sum(rate(ws_frames_sent_total[1h])) by (kind)</code> · <code>sum(rate(ws_egress_bytes_total[1h])) / sum(ws_active_connections)</code> · <code>sum(rate(ws_event_loop_lagged_total[30m])) by (pod)</code> (7 d) · <code>sum(increase(ws_redis_sub_reconnects_total[10m]))</code> (7 d) · <code>sum(rate(container_cpu_usage_seconds_total{container=~&quot;st-ws.*&quot;}[1h])) by (pod)</code> · <code>container_network_receive_bytes_total{pod=~&quot;st-ws-server.*&quot;}</code> · <code>redis_memory_used_bytes</code>, <code>redis_db_keys</code>, <code>redis_commands_total by (cmd)</code>, <code>redis_net_output_bytes_total</code>, <code>redis_connected_clients</code> · <code>st_indexer_card_count{namespace=&quot;trenchers&quot;}</code> (7 d) · <code>changes(st_indexer_leader_epoch[7d])</code>, <code>kube_pod_container_status_restarts_total{container=&quot;st-indexerd&quot;}</code> · <code>st_indexer_publish_lag_ms</code> p95/p99 · <code>botd_events_published_total</code>, <code>botd_events_dropped_total by (reason)</code>, <code>botd_events_lagged_total</code> · Loki: <code>{pod=~&quot;st-ws-server.*&quot;} |= &quot;dropped&quot; |= &quot;queue_depth&quot;</code>, <code>|~ &quot;lagged|resync&quot;</code>, <code>{pod=~&quot;st-indexerd.*&quot;} |~ &quot;pulse bridge: (receiver lagged|published resync)&quot;</code>.</p>
+
+  </main>
+</div>
+<footer><div class="wrap">Source: <code>~/TrenchersAI/architect/realtime-ws-architecture-review.md</code>. Metrics captured 2026-08-29 ~11:15 UTC; Redis and registry figures reflect the post-2026-08-28 dataarm8 migration state.</div></footer>

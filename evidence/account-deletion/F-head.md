@@ -1,0 +1,17 @@
+# F. Account deletion (TRE-3503): frontend, mobile, compliance evidence base
+
+Researched 2026-09-12. Read-only. Sources: FE `/home/anand/TrenchersAI/fe-wt-deldesign` (origin/dev ca4cb0ce), backend `/home/anand/TrenchersAI/st-wt-deldesign` (49d07600f, API conventions only), mobile `TrenchersAI/trenchers-mobile` (shallow clone in scratchpad), `TrenchersAI/waitlist-v3` (serves docs.trenchers.ai), `early-access-page`, `waitlist-v2`. Excluded branch `claude/pensive-darwin-598ovk` and PRs st#2150 / fe#4751 were not looked at.
+
+Tags: VERIFIED = read in source at the cited line, or fetched live. INFERRED = reasoned, not proven. SECONDARY = quoted from a non-primary source. COUNSEL = a question for lawyers.
+
+Layout: s0 summary. Part 1 frontend. Part 2 mobile, legal pages, jurisdiction. Part 3 requirements checklist, risks, open questions. Appendix A has the raw mobile, legal and jurisdiction findings. Appendix B has the raw compliance findings with verbatim policy quotes and URLs.
+
+## 0. Summary
+
+1. **Where it goes in the web app.** "Settings" in the account menu opens the Base UI **Platform Settings dialog**. It has 19 tabs and no Account group, and it has no URL. The `/settings` page exists but nothing in the nav links to it. **Put the flow in both places:** an "Account" group in the dialog for the in-app path, and `/settings/...` as the canonical URL. That URL already shows a sign-in card to signed-out users.
+2. **Reuse:** the live-bot type-to-confirm gate (`lib/live-confirm-ceremony.ts`), the server-minted single-use confirm token (`POST /bots/live-confirm`), idempotency keys, and the migration wizard (`wallet-migration-modal.tsx` + `lib/wallet-migration-flow.ts`) as the model for a funds preflight. The wizard derives steps from server reads and treats "unknown is not zero". Base UI Dialog handles a11y. There is no danger button variant.
+3. **Funds are spread over up to 6 wallet kinds:** main, managed, imported, legacy agents, per-bot, and the browser session wallet (IndexedDB, not server-signable). Only the main wallet can withdraw externally (SOL/USDC only), and only the main wallet's key is exportable. The withdraw drawer, Manage wallets and the rewards tab cannot be opened from a link. Portfolio wallets, bot dashboards and the terminal can.
+4. **Re-creation hazard (backend, VERIFIED).** `/auth/privy` auto-creates a new user for a known Privy DID when no row exists. If the Privy user or any device's Privy session survives deletion, the account silently comes back.
+5. **Mobile.** Expo/React Native with Privy, never shipped. It already has Profile > Account > Delete account (warn-not-block, type "DELETE") calling `DELETE /me`, which **does not exist**. **iOS offers Sign in with Apple, but the web does not.** Apple token revocation is therefore in scope, and Privy documents no revocation on user delete.
+6. **Public page.** docs.trenchers.ai/delete-account is live (Play web resource, "Developer: Trenchers (TRENCHERS INC.)"). It contradicts Privy's soft-delete behaviour ("destroys the keys"), covers only email/Google users, and claims no trade history is kept. The privacy policy is a waitlist placeholder with no retention section. The web app never links it.
+7. **Jurisdiction.** The self-declared entity is "TRENCHERS INC.". Where it is incorporated is UNKNOWN. The team is in IST (INFERRED, strong), and the backend computes Indian VDA tax (VERIFIED). So DPDP very likely applies. Whether PMLA/FIU-IND applies is a COUNSEL question. If it does, 5-year retention overrides erasure for the relevant records.

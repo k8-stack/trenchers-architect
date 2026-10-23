@@ -1,0 +1,212 @@
+## M1 rt_viewer_open_total
+    outcome=created                                    117
+    outcome=existing                                   7609
+    outcome=no_room                                    0
+    outcome=unknown_mint                               60.056
+## M2 rt_room_first_publish_seconds
+    p50 trigger=explicit                               -
+    p50 trigger=interest                               0.028
+    p50 trigger=prewarm                                2.159
+    p50 trigger=route_activate                         0.026
+    p99 trigger=explicit                               -
+    p99 trigger=interest                               4.244
+    p99 trigger=prewarm                                120
+    p99 trigger=route_activate                         1.000
+    n trigger=explicit                                 0
+    n trigger=interest                                 1204
+    n trigger=prewarm                                  125226
+    n trigger=route_activate                           200
+## M3 rt_room_seed_rows
+    p50 kind=tape                                      0.627
+    p50 kind=traders                                   0.618
+    p99 kind=tape                                      8.001
+    p99 kind=traders                                   7.666
+    n kind=tape                                        125614
+    n kind=traders                                     125614
+## M4 rt_room_burst_dropped_rows_total
+    (total)                                            1862
+## M5 rt_interest_mark_total
+    source=candles                                     7617
+    source=holders                                     1476
+    source=open                                        178
+    source=other                                       90426
+    source=snapshot                                    30918
+    source=ws                                          12591
+## M6 ws_subscribe_room_activity_total (at subscribe)
+    activity=never                                     17.023
+    activity=producing                                 1010
+    activity=quiet                                     36.032
+## T48 ws_subscribe_outcome_total (at settle)
+    activity=never,outcome=ended_silent                4.002
+    activity=producing,outcome=ended_hidden            32.019
+    activity=producing,outcome=first_frame             972
+    activity=quiet,outcome=ended_silent                19.007
+## T48 ws_subscribe_to_first_frame_seconds room_bar/room_trades
+    p50 activity=never,event_type=room_bar             0.250
+    p50 activity=quiet,event_type=room_refresh         -
+    p50 activity=quiet,event_type=room_stats           10.834
+    p50 activity=never,event_type=other                -
+    p50 activity=never,event_type=room_refresh         -
+    p50 activity=never,event_type=room_stats           1.751
+    p50 activity=producing,event_type=other            -
+    p50 activity=producing,event_type=room_status      0.043
+    p50 activity=producing,event_type=room_trades      0.470
+    p50 activity=never,event_type=room_cohorts         1.249
+    p50 activity=never,event_type=room_status          0.750
+    p50 activity=never,event_type=room_trades          1.751
+    p50 activity=producing,event_type=room_bar         0.272
+    p50 activity=producing,event_type=room_cohorts     0.376
+    p50 activity=producing,event_type=room_refresh     120
+    p50 activity=producing,event_type=room_stats       0.470
+    p50 activity=quiet,event_type=room_bar             0.044
+    p50 activity=quiet,event_type=other                -
+    p50 activity=quiet,event_type=room_cohorts         0.987
+    p50 activity=quiet,event_type=room_status          0.100
+    p50 activity=quiet,event_type=room_trades          10.834
+    p99 activity=producing,event_type=other            -
+    p99 activity=producing,event_type=room_bar         1.942
+    p99 activity=producing,event_type=room_cohorts     16.108
+    p99 activity=producing,event_type=room_status      120
+    p99 activity=never,event_type=room_stats           118
+    p99 activity=producing,event_type=room_refresh     120
+    p99 activity=producing,event_type=room_stats       25.327
+    p99 activity=quiet,event_type=other                -
+    p99 activity=quiet,event_type=room_bar             14.500
+    p99 activity=quiet,event_type=room_stats           120
+    p99 activity=quiet,event_type=room_status          14.200
+    p99 activity=quiet,event_type=room_trades          120
+    p99 activity=never,event_type=other                -
+    p99 activity=never,event_type=room_refresh         -
+    p99 activity=never,event_type=room_status          120
+    p99 activity=never,event_type=room_trades          118
+    p99 activity=quiet,event_type=room_refresh         -
+    p99 activity=never,event_type=room_bar             120
+    p99 activity=never,event_type=room_cohorts         116
+    p99 activity=producing,event_type=room_trades      25.327
+    p99 activity=quiet,event_type=room_cohorts         120
+    n activity=never,event_type=other                  0
+    n activity=never,event_type=room_bar               14.022
+    n activity=never,event_type=room_cohorts           7.016
+    n activity=never,event_type=room_refresh           0
+    n activity=never,event_type=room_stats             7.016
+    n activity=never,event_type=room_status            10.016
+    n activity=never,event_type=room_trades            7.016
+    n activity=producing,event_type=other              0
+    n activity=producing,event_type=room_bar           928
+    n activity=producing,event_type=room_cohorts       763
+    n activity=producing,event_type=room_refresh       181
+    n activity=producing,event_type=room_stats         818
+    n activity=producing,event_type=room_status        394
+    n activity=producing,event_type=room_trades        818
+    n activity=quiet,event_type=other                  0
+    n activity=quiet,event_type=room_bar               30.024
+    n activity=quiet,event_type=room_cohorts           73.043
+    n activity=quiet,event_type=room_refresh           0
+    n activity=quiet,event_type=room_stats             11.004
+    n activity=quiet,event_type=room_status            16.008
+    n activity=quiet,event_type=room_trades            11.004
+## M8 ws_room_first_frame_rows_total
+    signed=no                                          0
+    signed=yes                                         1729
+## M9 ws_room_subscribe_total
+    outcome=accepted                                   1062
+    outcome=duplicate                                  0
+    outcome=rejected_cap                               0
+## M10 rt_canary_first_frames_rows_total
+    signed=no                                          0
+    signed=yes                                         1988
+## G4 rt_canary_tape_rows_total
+    result=checked                                     941667
+    result=missing                                     241
+## M11 rt_canary_tape_rows_phase_total
+    phase=post_rotation,result=checked                 27421
+    phase=post_rotation,result=missing                 29.006
+    phase=steady,result=checked                        914258
+    phase=steady,result=missing                        212
+## M12 rt_canary_subscribe_to_first_trades_seconds
+    p50                                                0.672
+    p90                                                4.604
+    p99                                                27.149
+    n                                                  257
+## M13 rt_client_room_subscribe_total
+    outcome=acked                                      561
+    outcome=lost                                       3.001
+    outcome=rejected                                   2.001
+## M13 rt_client_room_ack_latency_seconds
+    p50                                                0.243
+    p90                                                1.137
+    p99                                                8.529
+    n                                                  547
+## M13 rt_client_room_first_frame_seconds
+    p50 kind=bar                                       0.232
+    p50 kind=stats                                     0.358
+    p50 kind=trades                                    0.355
+    p95 kind=bar                                       1.069
+    p95 kind=stats                                     5.731
+    p95 kind=trades                                    5.731
+    n kind=bar                                         435
+    n kind=stats                                       362
+    n kind=trades                                      362
+## M13 rt_client_room_state_seconds_total
+    state=dead                                         4858
+    state=idle                                         170017
+    state=live                                         18187
+## M13 rt_client_terminal_open_total
+    result=failed                                      0
+    result=none                                        2.001
+    result=ok                                          107
+    result=skipped                                     365
+## P2 ws_room_interest_published_total
+    action=refresh,outcome=ok                          11654
+    action=subscribe,outcome=ok                        1063
+    action=unsubscribe,outcome=ok                      1028
+## P2 rt_room_interest_received_total
+    action=refresh,outcome=created                     16.013
+    action=refresh,outcome=existing                    11516
+    action=refresh,outcome=unknown_mint                1.000
+    action=subscribe,outcome=created                   35.094
+    action=subscribe,outcome=existing                  1025
+    action=subscribe,outcome=unknown_mint              5.002
+    action=unsubscribe,outcome=existing                1027
+    action=unsubscribe,outcome=expired_key             5.002
+## P2 rt_room_viewers / viewer_keys (now)
+    (total)                                            19
+    (total)                                            19
+## P2 keys_expired / spared / sub_exits / evict_attempts / slot_stolen / over_cap
+    (total)                                            0
+    (total)                                            0
+    (total)                                            0
+    (total)                                            0
+    (total)                                            0
+    (total)                                            0
+## P2 rt_rooms_evicted_total
+    reason=explicit                                    0
+    reason=lru                                         114576
+    reason=lru_viewed                                  0
+## ctx rt_events_dropped_total (>100)
+    hop=published,reason=lagged                        2808462
+    hop=published,reason=quality_floor                 2252347
+    hop=ingest,reason=not_viewed                       4492148
+    hop=ingest,reason=room_evicted                     3371
+    hop=ws_sent,reason=conflated                       1218987
+    hop=ws_sent,reason=evicted                         7702
+## ctx ws_room_frames_total by verdict,kind
+    verdict=dropped_n                                  145
+    verdict=ok                                         148068248
+    verdict=reset                                      32626
+    verdict=unsequenced                                79303914
+## ctx rooms now / cap
+    (total)                                            2000
+    (total)                                            2000
+## M14 alerts firing samples 24h
+    alertname=RealtimeBotPerUserIngestSilent           5
+    alertname=RealtimeClientReconnectSpike             145
+    alertname=RealtimeClientsBehindRising              20
+    alertname=RealtimeEventsDropped                    58
+    alertname=RealtimeIndexerMemoryGrowing             754
+    alertname=RealtimeRoomFramesUnsequenced            2880
+    alertname=RealtimeRoomsAtCapacity                  2420
+    alertname=RealtimeRoomsEvictedUnderWatch           2848
+    alertname=RealtimeUsersSlowerThanCanary            904
+    alertname=RealtimeWsSessionsDyingAbnormally        588
+    alertname=RtCanaryTapeLoss                         120

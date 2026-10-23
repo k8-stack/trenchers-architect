@@ -1,0 +1,87 @@
+# Helm values for gha-runner-scale-set "trenchers-arm64-k8s" (PR/CI pool, no secrets).
+# dind is spelled out (not containerMode: dind) so the docker sidecar gets its own requests
+# and /var/lib/docker is an emptyDir. One runner pod per E4ps_v6 node.
+githubConfigUrl: https://github.com/TrenchersAI
+githubConfigSecret: arc-github-app
+runnerScaleSetName: trenchers-arm64-k8s
+minRunners: 0
+maxRunners: 11  # = runners node pool max-count
+listenerTemplate:
+  spec:
+    containers:
+      - name: listener
+    nodeSelector:
+      kubernetes.azure.com/mode: system
+template:
+  spec:
+    nodeSelector:
+      agentpool: runners
+    tolerations:
+      - key: ci
+        operator: Equal
+        value: runner
+        effect: NoSchedule
+    initContainers:
+      - name: init-dind-externals
+        image: trenchersci.azurecr.io/actions-runner:RUNNER_TAG
+        command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+        volumeMounts:
+          - name: dind-externals
+            mountPath: /home/runner/tmpDir
+      - name: dind
+        image: docker:29-dind
+        restartPolicy: Always
+        # mirror.gcr.io: anonymous Docker Hub pulls from one AKS egress IP hit 429 (2026-10-21).
+        args: ["dockerd", "--host=unix:///var/run/docker.sock", "--group=$(DOCKER_GROUP_GID)", "--registry-mirror=https://mirror.gcr.io"]
+        env:
+          - name: DOCKER_GROUP_GID
+            value: "123"
+        securityContext:
+          privileged: true
+        startupProbe:
+          exec:
+            command: ["docker", "info"]
+          periodSeconds: 2
+          failureThreshold: 60
+        resources:
+          requests: {cpu: "1", memory: 4Gi}
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+          - name: dind-externals
+            mountPath: /home/runner/externals
+          - name: docker-data
+            mountPath: /var/lib/docker
+    containers:
+      - name: runner
+        image: trenchersci.azurecr.io/actions-runner:RUNNER_TAG
+        command: ["/home/runner/run.sh"]
+        env:
+          - name: DOCKER_HOST
+            value: unix:///var/run/docker.sock
+          - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+            value: "120"
+        # sccache + nextest-archive Blob credentials (ci-arc-setup.sh cache). Optional: without
+        # the secret, ci.yml falls back to the GitHub Actions cache and artifacts.
+        envFrom:
+          - secretRef:
+              name: ci-cache
+              optional: true
+        resources:
+          requests: {cpu: "2", memory: 20Gi}
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+    volumes:
+      - name: work
+        emptyDir: {}
+      - name: dind-sock
+        emptyDir: {}
+      - name: dind-externals
+        emptyDir: {}
+      - name: docker-data
+        emptyDir: {}
