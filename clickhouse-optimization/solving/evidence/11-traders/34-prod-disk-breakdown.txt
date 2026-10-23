@@ -1,0 +1,35 @@
+Prod ClickHouse disk breakdown, 2026-10-23 ~11:05Z (MEASURED, system.parts / part_log / df, read-only)
+
+df /var/lib/clickhouse: 504G size, 448G used, 57G avail (89%). system.disks default free 58.29 GiB.
+  store/ 402G (table parts), blob_cache/ 46G (local cache of the cold blob disk, max_size 45Gi).
+
+Biggest tables on the default (hot) disk:
+  pulse.trades           192.3 GiB  (60-day hot window, TTL +60d TO VOLUME cold, since 0040 on 2026-08-26)
+  wallet_tracker.raw_tx   45.2 GiB  no TTL
+  pulse.candles_1s        17.3 GiB  TTL 30d
+  pulse.trader_pnl_daily  16.9 GiB  (old rollup; replaced by the issue-11 rebuild)
+  pulse.holder_state      16.6 GiB  no TTL
+  pulse.trades_marks      15.8 GiB  TTL 30d
+  wallet_tracker.wallet_tx 13.3 GiB no TTL
+  pulse.candles_usd_1s    11.5 GiB  TTL 30d
+  system.processors_profile_log 11.5 GiB (TTL 3d)
+  wallet_tracker.legs     10.3 GiB  no TTL
+  system.query_log        10.1 GiB  (TTL 7d)
+  pulse.cohorts            7.2 GiB  no TTL
+  inactive parts 3.4 GiB; detached broken-on-start parts ~1,144 (0 bytes reported)
+
+Why it filled (INFERRED from the 0040 date + move history):
+  0040 widened trades hot window 30 -> 60 days on 2026-08-26. Parts written after that
+  stay hot 60 days, so from ~09-25 to ~10-24 almost nothing left the hot disk while
+  ~3-4.5 GiB/day of trades arrived: ~100-120 GiB. Matches free 177 GiB (10-12) -> 61 (10-20).
+  The window is now full; moves resumed (MovePart 13 GiB 10-20, 31 GiB 10-21, ~3 GiB/day after).
+  Free went 56.6 (10-21) -> 58.3 GiB (10-23): roughly flat now, not falling 5 GiB/day.
+
+Stuck parts (MEASURED): 27 pulse.trades parts, 11.18 GiB, partitions 20260731..20260824, still on
+  default. They carry the OLD move rule 'block_time + 30d' (rewritten 2026-10-11 14:44, likely a
+  backfill/replace carrying old TTL info). Their move TTL expired 2026-08-30..09-23 but they do not move.
+  No pending mutations on pulse.trades. Fix (prod write, Anand): ALTER TABLE pulse.trades
+  MOVE PARTITION <p> TO VOLUME 'cold' for the 8 partitions, or MATERIALIZE TTL on them.
+
+Side finding: user 'trenchers' runs a pulse.holder_book_* query that fails with Code 62 syntax error
+  ('max_threads' at pos 348, SETTINGS appended twice) every 5 min, 12/hour. Not issue 11.
