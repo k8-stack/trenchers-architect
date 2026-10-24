@@ -625,5 +625,5 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 | I15-T01 | Phase 1: give up after N failed base reads + counters (`base reads by outcome`, `re-read reason`) | code, by the feature's author (st#3738) or this program | retry storm impossible even with the switch on | Anand's say | OPEN |
 | I15-T02 | Phase 2: carried-forward per-maker counts; then prod switch back to `1` | design + D1 (lifetime vs 72 h count) | base read ≤ a few thousand rows per room | after D1 | OPEN |
 | I15-T03 | S4: the 72 h page read must not fall through to the full window after a first-stage timeout on mega-tokens | `terminal/trades.rs:793` | no 31-51 M row page reads | Anand's say | OPEN |
-| I15-T04 | Restart fix st#3915 merged into dev before promotion (else the prod switch is only partial) | `gh pr view 3915` | merged | before st#3906 | WAITING |
+| I15-T04 | Restart fix st#3915 merged into dev before promotion (else the prod switch is only partial) | `gh pr view 3915` | merged | before st#3906 | DONE 10-24 13:06Z (st#3906 promoted 13:06:51Z, main `efe2d7a56`) |
 | I15-C01 | `scripts/ci/task-ci.sh clean tape-txcount-flag`; delete branches `fix/tape-tx-count-kill-flag`, `fix/tape-tx-count-kill-flag-restart` and clone `~/TrenchersAI/st-wt-tape-txcount` | after both merges | | after merge | OPEN |
