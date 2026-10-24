@@ -607,3 +607,9 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
   NEW BUG: DBC PoolConfig accounts of 1,128 bytes (e.g. BqKXYi3U..) are refused by the exact-length check
   dbc_curve_params.rs:908 (POOL_CONFIG_LEN 1048), so the shell is never seeded and the fetch repeats every pass.
   Needs a decoder for the longer layout (verify offsets on real bytes first), then re-check the 27.
+- TRE-7464 st#3815 (genesis bar for all launchpads, merged dev 2026-10-24 12:14Z, a459184c4) + st#3814 (tests only,
+  c69f0aac5). After the next prod promotion: st_indexer_candle_genesis_bars_total must rise for paired pump.fun,
+  LaunchLab/bonk/stonkfun, meteora_dbc and moonshot creates (jupiter_studio + bags stay off); bar_rejected counters 0;
+  pick one untraded PUMP-quoted create and one untraded DBC create and check /terminal/{mint}/candles?res=1S shows one
+  flat bar at the create second, SOL and USD both at the create-time rate; when the first fill lands, its open must
+  match the genesis bar (494/494 paired, 46/52 DBC within 0.1% on the build sample).
