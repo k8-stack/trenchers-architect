@@ -771,3 +771,14 @@ Anand: "make it really really great". One PR into dev; never merged by the agent
 - **B done 10:16Z:** dry run 2,166 keys (matches the PR); 2,166 rows `reason='operator'` queued in `pulse.candle_repair_queue` for 20261016; the leader's candle worker rebuilds and verifies.
 - **C pending:** `fold_settle` is not in the image and the laptop had 0 GB free (building would risk other sessions). PR **st#3686** ships the binary in the st-indexerd image; after deploy run it in the pod (dry run, then `APPLY=1`, day 20261016).
 - **2026-10-20 step C:** `fold_settle` shipped (#3686) and write log on (#3689), live in prod `8762a1ee6` (12:10Z). Nomination exceeded the per-query 3.73 GiB limit, so it ran read-only in 8 hash buckets: 881 mints / 7,655 trader rows (equals #3595's figure) passed as `FOLD_SETTLE_MINTS`. Dry run: 881 checked, 881 stale (880 pnl<raw, 1 pnl>raw). APPLY stopped twice with nothing written: the lane holder check `settle::pnl_owner_is_sql` is `Nullable(UInt8)` (scalar subquery) and its readers decode a plain u8, reading the null-marker byte as "not held". Fix PR **st#3694** (`ifNull(.., 0)`), also fixes the T7 phantom repair's holder check. Step B verified: 1 mint differs on 10-16 after 2,166 repairs (baseline ~4).
+
+## 2026-10-24 close-out check (MEASURED)
+
+- **Live:** every issue-4 PR is in the production image `b0aa816e5` (promotion #3879), including #3694 (lane holder check) and the follow-ups #3827 and #3859. All deployments are at full replicas.
+- **Step C no longer needed.** A read-only re-run of the 8-bucket nomination for 20261016 finds 0 (mint, trader) rows where `pulse.trader_pnl_daily` differs from raw `pulse.trades`. That covers 103,292 mints and 4,243,172 PnL rows, with all buckets succeeding. Something else rewrote the day after 10-20 (INFERRED: the issue 11 rebuild or a fold-proof settle), so `fold_settle APPLY` was never run and does not need to be.
+- **Zero answers (prod metrics):**
+  - `zero_exact_on` 1, `trip_latched` 0;
+  - last reconcile day 20261022, result 1; last verify day 20261023;
+  - undercount 0 over 3 days, autocleared 0;
+  - `card_conflict` 467 over 3 days. That is the guard refusing a zero when the live card shows fills (the safe direction); 10-09 had 4,666 in 10 h.
+- **Verdict:** issue 4 can close. Left: Linear TRE-6190 to Done, memory, and clone cleanup.
