@@ -598,3 +598,12 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
   watch st-indexerd logs for the rebuild phases building -> verifying -> switching -> done; keep the ClickHouse
   default disk above 25 GiB free during the build (69.4 GiB at start); after "done", compare pulse.trader_pnl_daily
   with raw trades for a few bounded mints; the daily check must report no differences.
+- Candles + TRE-7464 live check 2026-10-24 (prod b0aa816e5, st-indexerd up 09:20Z; fe 1cb860d5d). MEASURED:
+  complete_to lag 3 s (one sample, was ~41 s; P3 st#3708 not shipped, so re-check over 24 h before deciding P3);
+  repair queue 799 queued all day 20261024 (repairs wait for the day to close, candle_repair.rs:565), 3,228 failed
+  keys are old (09-22..10-10) and wait on the candle-recover.sh runs; genesis bars sol 20 / usd 74.
+  TRE-7464 rooms: 682 untraded DBC-family shells (5 d): 642 priced, 40 at $0 (was 220/1,137). Of the stuck stash
+  (54): 27 "quote unpriced" = exotic quote with no price (correct, never fake a price); 27 "config unresolved" =
+  NEW BUG: DBC PoolConfig accounts of 1,128 bytes (e.g. BqKXYi3U..) are refused by the exact-length check
+  dbc_curve_params.rs:908 (POOL_CONFIG_LEN 1048), so the shell is never seeded and the fetch repeats every pass.
+  Needs a decoder for the longer layout (verify offsets on real bytes first), then re-check the 27.

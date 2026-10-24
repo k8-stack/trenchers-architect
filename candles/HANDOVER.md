@@ -113,6 +113,12 @@ Anand approved ("yeah lets go", 10-21). Record: `build/TRE-7454-initial-candle.m
 - Part 2 (genesis bar for paired pump.fun launches + other launchpads, launch price from each create's own data): agent in clone `st-wt-genesis-paired`, branch `feat/tre-7464-genesis-all-launchpads`, record `build/TRE-7464-genesis-all-launchpads.md`.
 - Backfill of missed tokens is NOT approved.
 
+## 5c. Live check 2026-10-24 (prod b0aa816e5): everything merged except st#3708 (draft), st#3814, st#3815
+
+- All of P1, P2, P4a, P4b, P5, P6, st#3732 and fe#9736 (chart chunk ceiling 220,000) are on prod. MEASURED.
+- Left: candle-recover.sh runs (10-10, 10-18; need go), st#3814 + st#3815 merge, P3 decision (lag now 3 s),
+  DBC 1,128-byte config bug (27 shells at $0, see solved-todo-later 10-24), issue 8 read cuts not started.
+
 ## 6. Housekeeping after merges
 
 - `scripts/ci/task-ci.sh clean <topic>` for: `candle-repair-staged-swap`, `candle-complete-to`, `tails`, `candle-obs` (each from its clone).
