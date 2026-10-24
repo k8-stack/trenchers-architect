@@ -43,7 +43,7 @@ touches is re-checked on `dev` first (done for F-016, F-020, F-021, F-031, F-037
 
 | ID | Sev | Status | Phase | Finding |
 |---|---|---|---|---|
-| F-001 | S1 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | ~370 phantom trades/day stored from forked-out (skipped) slots · **Re-observed 2026-10-03:** 100 consecutive stored slots 452,876,500-599 vs `getBlocks`: 100/100 on chain, 0 phantom; 10-min window chain 2,266 blocks (no skipped slots), ours 2,261 slots, the 5 empty ones had no trades on our venues; `ingest_breaks`/`shed_ranges` 0 rows |
+| F-001 | S1 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** · **FIXED by the confirmation gate (TRE-6086, live 2026-10-08, flagless since 2026-10-16); prod check 2026-10-23 (`1fbc17121`): T7 0 rows on each of 7 days, SQL re-check 1,548 skipped slots / 25.1 h → 0 rows; pre-2026-10-08 rows remain (issue 3 phase 5 / issue 12)** | 1 | ~370 phantom trades/day stored from forked-out (skipped) slots · **Re-observed 2026-10-03:** 100 consecutive stored slots 452,876,500-599 vs `getBlocks`: 100/100 on chain, 0 phantom; 10-min window chain 2,266 blocks (no skipped slots), ours 2,261 slots, the 5 empty ones had no trades on our venues; `ingest_breaks`/`shed_ranges` 0 rows |
 | F-002 | S1 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | Phantom trades reach users live, bots, candles, daily stats and trader PnL; no commitment gate anywhere |
 | F-003 | S1 | CONFIRMED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | Paper bots opened positions on a trade that never happened (slot 449693763) |
 | F-004 | S2 | INFERRED · **prod check 2026-10-03 (`200010ba4`): NOT_DONE** | 1 | Cluster of paper-bot exits in the 10s after phantom trades (22 vs 5 baseline) |
@@ -310,6 +310,8 @@ See F-002 and F-003 for where it propagates.
 ---
 
 **Prod check 2026-10-03 (`200010ba4`, verdict NOT_DONE):** T7 reading ~09:20Z: 790 + 246 phantom rows across the two indexer pods that ran in the last 24h (per-pod counter delta); fix not started.
+
+**Prod check 2026-10-23 (`1fbc17121`, verdict FIXED by TRE-6086, batch 01 session 9c49bbbb):** the ClickHouse writer's first door is the confirmation gate (`persistence/clickhouse.rs:24021-24052`), always on (`confirmed_gate.rs:171-173` → `ST_SLOT_STATUS=1` in prod; flags removed st#3547, 2026-10-16), while Stream A still subscribes at Processed (`laser.rs:1079`, boot log 12:42:35Z): the gate, not the commitment, is the fix. T7 `increase(st_indexer_phantom_skipped_slot_rows_total[1d])` = 0 on 10-17..10-23 (audit ok windows 256-262/day, every 5 min since st#3145); gate `dropped_abandoned` trade rows 16,978 / 7 d (≈2,425/day). One-off re-check: public `getBlocks` (finalized) over slots 460,033,738..460,459,738 (426,001 slots, 2026-10-22 12:22:41Z → 10-23 13:27:19Z, ~212 ms/slot) → 1,548 skipped (0.36 %); `pulse.trades` rows in those slots (partitions 20261022/23, slot-bounded) = 0 (0 slots, 0 mints, 0 keys), read 2026-10-24 09:18Z/09:44Z; the same bounds without the IN hold 21.1 M rows. Residuals: rows stored before 2026-10-08 are not removed (issue 3 phase 5 / issue 12, Anand's call); counted fail-open writes `released_cap` 84,385 + `released_rpc_failed` 563 trade rows / 7 d in two writer-boot bursts (10-22 12:28Z, 10-23 08:53Z), none of them phantom per T7 and `phantom_exposure_total{surface="ch_row"}` = 0 (I3-T01, deferred 2026-10-09). The DoD gauge wording ("0, not -1, for 7 days") cannot hold under rollouts (gauge is -1 for the first minutes after each of 22 pod starts); the counter and `max_over_time` are the right reads. TRE-5274 assigned to Anand 2026-10-24.
 
 ### F-002 · Phantom trades reach users, bots and history · S1 · CONFIRMED (code)
 
@@ -2057,7 +2059,7 @@ Affects F-043 and F-058 (both PARTIAL in the 2026-10-03 re-verification).
 
 | Finding | Verdict | Confidence | One-line evidence |
 |---|---|---|---|
-| F-001 | NOT_DONE | high | Still open. Prod still subscribes at Processed commitment and the hourly T7 audit keeps finding stored trades in slots the chain skipped (hundreds per day). |
+| F-001 | NOT_DONE | high | Still open. Prod still subscribes at Processed commitment and the hourly T7 audit keeps finding stored trades in slots the chain skipped (hundreds per day). · 2026-10-23: FIXED by the confirmation gate (TRE-6086); T7 0/day for 7 days |
 | F-002 | NOT_DONE | high | Still open. Phantom trades are still stored (F-001) and nothing between ingest and users, bots, candles or PnL checks commitment. |
 | F-003 | NOT_DONE | medium | Still open. The cause (phantom trades reaching the bot signal stream) is unchanged, so paper bots can still open on a trade that never happened. |
 | F-004 | NOT_DONE | medium | Still open. Paper exits can still react to phantom trades since phantoms still reach bots; not re-measured. |
@@ -2212,7 +2214,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 
 | Finding | Linear | Assignee | State |
 |---|---|---|---|
-| F-001 | [TRE-5274](https://linear.app/trenchersai/issue/TRE-5274) | Sahil Gill | Todo |
+| F-001 | [TRE-5274](https://linear.app/trenchersai/issue/TRE-5274) | Anand (assigned 2026-10-24, already solved by TRE-6086) | In Progress, Done recommended |
 | F-002 | [TRE-5275](https://linear.app/trenchersai/issue/TRE-5275) | Sahil Gill | Todo |
 | F-003 | [TRE-5276](https://linear.app/trenchersai/issue/TRE-5276) | Sahil Gill | Todo |
 | F-004 | [TRE-5277](https://linear.app/trenchersai/issue/TRE-5277) | Sahil Gill | Todo |
