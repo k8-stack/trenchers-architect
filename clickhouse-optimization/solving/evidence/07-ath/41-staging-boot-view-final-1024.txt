@@ -1,0 +1,6 @@
+# Staging boot with CH_BOOT_VIEW_FINAL_ONLY=1 (st#3866 merged dev 11:57Z), 2026-10-24
+staging st-indexerd 57019bba5, pod start 12:32:12Z, 0 restarts, ready.
+indexer log 12:32:46Z, boot view final: candles_1s_mv current superseded=11 ran=0; candles_q_1s_mv current superseded=1 ran=0; candles_usd_1s_mv, mint_daily_mv, mint_daily_gfee_mv, trader_pnl_daily_mv current ran=0. (trade_rollup_5m_mv: no line; it is not in staging's MODIFY QUERY lists on earlier boots either.)
+staging clickhouse-0 system.query_log, ALTER TABLE ... MODIFY QUERY per boot minute (QueryFinish + exceptions):
+  10-23 19:26 25 | 10-24 05:15 25 | 07:00-07:01 25 | 08:33 25 | 10:05 25 | 12:32 (flag on): 0
+=> PASS: 0 replayed formulas, 0 exceptions, indexer up.
