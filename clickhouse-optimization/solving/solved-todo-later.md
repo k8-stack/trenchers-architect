@@ -613,3 +613,16 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
   pick one untraded PUMP-quoted create and one untraded DBC create and check /terminal/{mint}/candles?res=1S shows one
   flat bar at the create second, SOL and USD both at the create-time rate; when the first fill lands, its open must
   match the genesis bar (494/494 paired, 46/52 DBC within 0.1% on the build sample).
+
+## Issue 15 · Tape fill-count kill switch (st#3911, TRE-7913)
+
+| ID | Check | How | Expected | When | State |
+|---|---|---|---|---|---|
+| I15-P01 | `tape_page` base reads stop | `system.query_log`: hash `6248679897541868884` and the other `uniqExact(signature, event_index)` forms, calls and TB per hour | 0 calls after the prod pod with `TERMINAL_TRADER_TX_COUNT=0` is up; `tape_page` back under ~0.3 TB/day (the 72 h mega-token page read, S4, is separate) | first hour after promotion | WAITING |
+| I15-P02 | Tape still serves, counts unknown | open a busy token's tape: rows render, `trader_tx_count` is `null` on hydrate and absent on room frames; FE shows `-` | no 5xx, no empty tape caused by the switch | same hour | WAITING |
+| I15-P03 | Staging still exercises the feature | staging `TERMINAL_TRADER_TX_COUNT=1`; a tape row on staging carries a count | counts present | after the dev deploy | WAITING |
+| I15-P04 | No other `tape_page` regression hides behind the switch | daily shape check for 3 days | `tape_page` ≤ 0.5 TB/day except mega-token days | 10-25..10-27 | WAITING |
+| I15-T01 | Phase 1: give up after N failed base reads + counters (`base reads by outcome`, `re-read reason`) | code, by the feature's author (st#3738) or this program | retry storm impossible even with the switch on | Anand's say | OPEN |
+| I15-T02 | Phase 2: carried-forward per-maker counts; then prod switch back to `1` | design + D1 (lifetime vs 72 h count) | base read ≤ a few thousand rows per room | after D1 | OPEN |
+| I15-T03 | S4: the 72 h page read must not fall through to the full window after a first-stage timeout on mega-tokens | `terminal/trades.rs:793` | no 31-51 M row page reads | Anand's say | OPEN |
+| I15-C01 | `scripts/ci/task-ci.sh clean tape-txcount-flag`; delete branch and clone `~/TrenchersAI/st-wt-tape-txcount` | after merge | | after merge | OPEN |

@@ -1,7 +1,7 @@
 # Issue 15 · Tape page reads: a new per-wallet fill count re-scans a token's lifetime every 35 s, and the tape's own page read scans 30-50 M rows on mega-tokens
 **Linear:** [TRE-7913](https://linear.app/trenchersai/issue/TRE-7913) (urgent) (related: TRE-6086 issue 3 (retraction is what the count must track), TRE-7416 issue 11 (same "carry forward, don't re-aggregate" pattern))
 
-**Status:** RESEARCH DONE 2026-10-24 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** **KILL SWITCH BUILT 2026-10-24** (Anand: "you do it", the flag option). PR **st#3911** into dev (branch `fix/tape-tx-count-kill-flag`, clone `~/TrenchersAI/st-wt-tape-txcount`, commit `bbda7553d`): `TERMINAL_TRADER_TX_COUNT` (default on; `0`/`false`/`off` = off), prod manifest `0`, staging `1`; task CI topic `tape-txcount-flag`. Nothing in production until merged and promoted. Phases 1 (give up after N failures + counters) and 2 (carried-forward counts, needs D1) remain for the feature's author or this program on Anand's say.
 **Owner:** Anand · **Opened:** 2026-10-24
 **This file is self-contained.** Evidence: `evidence/15-tape-page/` (start at `00-INDEX.md`). §11 holds the rules.
 
@@ -172,5 +172,7 @@ The base is "all makers' counts up to slot S", and the tape already keeps per-to
 ---
 
 ## 12. History
+
+- 2026-10-24 (later): kill switch built and PR st#3911 opened into dev. Design: a per-room `off` flag set at room creation from a process-cached env read; `base_request`, `apply`, `count_fill` and `count` short-circuit; `fetch_page_counts` answers empty. Two tests. Manifests: prod `0`, staging `1`. Docs: env table row + feature paragraph in `st-indexerd.md`.
 
 - 2026-10-24: research (read-only) after the daily read check showed `tape_page` at ~1 TB/hour. Two causes separated: the new fill-count base read (st#3738, live 09:20Z) with its 30 s retry on 5 s timeouts, and the pre-existing 72 h page read on three mega-tokens from 10-22.
