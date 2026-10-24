@@ -1,0 +1,30 @@
+-- run 2026-10-24T11:54:59Z prod clickhouse-0 --readonly 1
+SELECT exception_code, substring(exception, 1, 120) e, count() n FROM system.query_log WHERE event_date = today() AND type='ExceptionWhileProcessing' AND log_comment LIKE '%tape_page%' GROUP BY exception_code, e ORDER BY n DESC LIMIT 5;
+SELECT extract(query, 'mint = \'([^\']+)\'') m, count() calls, min(event_time) first, max(event_time) last, round(sum(read_bytes)/1e9,1) GB, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_date = today() AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND normalized_query_hash = 6248679897541868884 GROUP BY m ORDER BY calls DESC LIMIT 8;
+SELECT quantiles(0.5,0.9)(gap) gap_s FROM (SELECT m, arrayPopFront(arrayDifference(arraySort(groupArray(toUnixTimestamp(event_time))))) gaps FROM (SELECT extract(query, 'mint = \'([^\']+)\'') m, event_time FROM system.query_log WHERE event_date = today() AND type IN ('QueryFinish','ExceptionWhileProcessing') AND normalized_query_hash = 6248679897541868884) GROUP BY m) ARRAY JOIN gaps AS gap;
+EXPLAIN ESTIMATE SELECT trader, toUInt32(uniqExact(signature, event_index)) AS n FROM pulse.trades WHERE mint = 'BTaJ4nrMRuF3i4SuLBgdWKFQwRZqY3qxu6hPJH7v6cGb' AND slot <= toUInt64(460797937) AND trader != '' AND ohlc_side_pool = 0 GROUP BY trader
+-- output:
+   ┌─exception_code─┬─e────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─n─┐
+1. │            394 │ Code: 394. DB::Exception: Query was cancelled. (QUERY_WAS_CANCELLED) (version 24.8.14.39 (official build))               │ 4 │
+2. │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.007306891 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │
+3. │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.019463745 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │
+4. │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.032947394 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │
+5. │            159 │ Code: 159. DB::Exception: Timeout exceeded: elapsed 5.084881756 seconds, maximum: 5. (TIMEOUT_EXCEEDED) (version 24.8.14 │ 1 │
+   └────────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴───┘
+   ┌─m────────────────────────────────────────────┬─calls─┬───────────────first─┬────────────────last─┬────GB─┬─exc─┐
+1. │ nxPqZ4F7ux8Vph5NFu25rEP6Kx9Gr1U6Fmj36Rjpump  │   132 │ 2026-10-24 09:24:34 │ 2026-10-24 11:21:16 │ 386.2 │ 132 │
+2. │ Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump │   130 │ 2026-10-24 09:24:37 │ 2026-10-24 11:31:55 │   352 │ 130 │
+3. │ DKYcjobF7HPtL9RyQBRdeRQ2iWvizpfbgWwPWNXdpump │   113 │ 2026-10-24 09:24:34 │ 2026-10-24 10:30:22 │ 307.1 │ 113 │
+4. │ MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump  │    97 │ 2026-10-24 09:32:19 │ 2026-10-24 11:21:50 │   183 │  97 │
+5. │ HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump │    73 │ 2026-10-24 11:11:48 │ 2026-10-24 11:54:23 │ 292.7 │  73 │
+6. │ BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump │    59 │ 2026-10-24 09:38:21 │ 2026-10-24 11:21:17 │  57.3 │  59 │
+7. │ t9bnCGiZVUYsRKvx4d5dPcoDCSyuBM9C33ZNGNULARP  │    58 │ 2026-10-24 11:20:57 │ 2026-10-24 11:54:25 │ 368.6 │  58 │
+8. │ 8CYyivwMZPg6Edaofxo3eHiveZkDrU6TtUDwtMjTpump │    40 │ 2026-10-24 11:31:35 │ 2026-10-24 11:54:31 │ 273.2 │  40 │
+   └──────────────────────────────────────────────┴───────┴─────────────────────┴─────────────────────┴───────┴─────┘
+   ┌─gap_s───┐
+1. │ [35,36] │
+   └─────────┘
+   ┌─database─┬─table──┬─parts─┬─────rows─┬─marks─┐
+1. │ pulse    │ trades │   265 │ 21263683 │  2702 │
+   └──────────┴────────┴───────┴──────────┴───────┘
+

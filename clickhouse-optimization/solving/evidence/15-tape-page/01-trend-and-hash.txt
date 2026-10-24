@@ -1,0 +1,120 @@
+-- run 2026-10-24T11:53:41Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, count() q, round(sum(read_bytes)/1e12,2) TB, round(avg(read_rows)/1e6,1) Mrows, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints FROM system.query_log WHERE event_date >= '2026-10-10' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%' GROUP BY d ORDER BY d;
+SELECT toStartOfHour(event_time) h, count() q, round(sum(read_bytes)/1e12,2) TB, round(avg(read_rows)/1e6,1) Mrows, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, groupUniqArray(toString(initial_address)) a FROM system.query_log WHERE event_time >= '2026-10-23 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%' GROUP BY h ORDER BY h;
+SELECT normalized_query_hash h, count() q, round(sum(read_bytes)/1e9,1) GB, round(avg(read_rows)/1e6,1) Mrows, round(avg(result_rows),1) res, round(countIf(result_rows=0)/count(),3) zero, quantile(0.5)(query_duration_ms) p50, countIf(type='ExceptionWhileProcessing') exc, uniqExact(extract(query, 'mint = \'([^\']+)\'')) mints, any(log_comment) lc, any(substring(replaceRegexpAll(query,'\\s+',' '),1,900)) sql_sample FROM system.query_log WHERE event_time >= '2026-10-24 00:00:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%' GROUP BY h ORDER BY GB DESC LIMIT 5 FORMAT Vertical
+-- output:
+   ┌──────────d─┬────q─┬───TB─┬─Mrows─┬──exc─┬─mints─┐
+1. │ 2026-10-18 │ 1642 │ 0.27 │   1.4 │    0 │   102 │
+2. │ 2026-10-19 │  694 │ 0.06 │   0.4 │    0 │   100 │
+3. │ 2026-10-20 │ 2121 │ 0.28 │   0.7 │    6 │    95 │
+4. │ 2026-10-21 │  488 │ 0.07 │   0.7 │    5 │    89 │
+5. │ 2026-10-22 │  661 │ 1.13 │   7.8 │  121 │    57 │
+6. │ 2026-10-23 │ 3391 │ 4.83 │   9.5 │  114 │   114 │
+7. │ 2026-10-24 │ 4346 │ 7.18 │  16.9 │ 3102 │   460 │
+   └────────────┴──────┴──────┴───────┴──────┴───────┘
+    ┌───────────────────h─┬────q─┬───TB─┬─Mrows─┬─mints─┬─a──────────────────────────────────────────────────────────────────┐
+ 1. │ 2026-10-23 00:00:00 │    5 │    0 │   0.1 │     3 │ ['::ffff:10.224.0.100']                                            │
+ 2. │ 2026-10-23 02:00:00 │   12 │    0 │   0.1 │     5 │ ['::ffff:10.224.0.100']                                            │
+ 3. │ 2026-10-23 03:00:00 │   28 │    0 │   0.1 │     7 │ ['::ffff:10.224.0.100']                                            │
+ 4. │ 2026-10-23 04:00:00 │   13 │    0 │   0.1 │     3 │ ['::ffff:10.224.0.100']                                            │
+ 5. │ 2026-10-23 05:00:00 │   12 │    0 │   0.1 │     2 │ ['::ffff:10.224.0.100']                                            │
+ 6. │ 2026-10-23 06:00:00 │  627 │ 0.14 │   1.2 │    19 │ ['::ffff:10.224.0.105','::ffff:10.224.0.11','::ffff:10.224.0.100'] │
+ 7. │ 2026-10-23 07:00:00 │   91 │ 0.01 │   0.6 │     3 │ ['::ffff:10.224.0.105']                                            │
+ 8. │ 2026-10-23 08:00:00 │ 1002 │ 1.23 │   9.1 │    22 │ ['::ffff:10.224.0.105','::ffff:10.224.0.100']                      │
+ 9. │ 2026-10-23 09:00:00 │  306 │  0.5 │  12.7 │    20 │ ['::ffff:10.224.0.100']                                            │
+10. │ 2026-10-23 10:00:00 │    8 │    0 │   0.3 │     4 │ ['::ffff:10.224.0.100']                                            │
+11. │ 2026-10-23 11:00:00 │    6 │    0 │   0.6 │     3 │ ['::ffff:10.224.0.100']                                            │
+12. │ 2026-10-23 12:00:00 │  271 │ 0.06 │   0.9 │    11 │ ['::ffff:10.224.0.121']                                            │
+13. │ 2026-10-23 13:00:00 │  531 │ 1.43 │  14.8 │     5 │ ['::ffff:10.224.0.121']                                            │
+14. │ 2026-10-23 14:00:00 │  335 │ 1.45 │    31 │     9 │ ['::ffff:10.224.0.121']                                            │
+15. │ 2026-10-23 15:00:00 │    7 │    0 │   0.8 │     3 │ ['::ffff:10.224.0.121']                                            │
+16. │ 2026-10-23 17:00:00 │   22 │    0 │   0.1 │     4 │ ['::ffff:10.224.0.121']                                            │
+17. │ 2026-10-23 18:00:00 │   21 │    0 │   0.1 │     7 │ ['::ffff:10.224.0.121']                                            │
+18. │ 2026-10-23 19:00:00 │   10 │    0 │   2.5 │     3 │ ['::ffff:10.224.0.121']                                            │
+19. │ 2026-10-23 20:00:00 │   27 │    0 │     0 │     1 │ ['::ffff:10.224.0.121']                                            │
+20. │ 2026-10-23 21:00:00 │    6 │    0 │   0.1 │     2 │ ['::ffff:10.224.0.121']                                            │
+21. │ 2026-10-23 22:00:00 │    4 │    0 │     0 │     1 │ ['::ffff:10.224.0.121']                                            │
+22. │ 2026-10-23 23:00:00 │   47 │    0 │   0.1 │     5 │ ['::ffff:10.224.0.121']                                            │
+23. │ 2026-10-24 00:00:00 │   16 │    0 │   0.2 │     3 │ ['::ffff:10.224.0.121']                                            │
+24. │ 2026-10-24 01:00:00 │  174 │ 0.01 │   0.4 │    67 │ ['::ffff:10.224.0.121']                                            │
+25. │ 2026-10-24 02:00:00 │   94 │ 0.01 │   0.7 │    27 │ ['::ffff:10.224.0.121']                                            │
+26. │ 2026-10-24 03:00:00 │    1 │    0 │     0 │     1 │ ['::ffff:10.224.0.121']                                            │
+27. │ 2026-10-24 04:00:00 │    6 │    0 │   0.1 │     3 │ ['::ffff:10.224.0.121']                                            │
+28. │ 2026-10-24 05:00:00 │   10 │    0 │   0.3 │     3 │ ['::ffff:10.224.0.121']                                            │
+29. │ 2026-10-24 06:00:00 │    9 │    0 │   0.1 │     3 │ ['::ffff:10.224.0.121']                                            │
+30. │ 2026-10-24 07:00:00 │   62 │    0 │   0.1 │    10 │ ['::ffff:10.224.0.121']                                            │
+31. │ 2026-10-24 08:00:00 │   20 │    0 │   0.5 │     4 │ ['::ffff:10.224.0.121']                                            │
+32. │ 2026-10-24 09:00:00 │ 2301 │ 3.06 │  15.5 │   162 │ ['::ffff:10.224.0.114']                                            │
+33. │ 2026-10-24 10:00:00 │ 1074 │ 2.02 │  18.6 │   181 │ ['::ffff:10.224.0.114']                                            │
+34. │ 2026-10-24 11:00:00 │  580 │ 2.09 │  30.5 │    54 │ ['::ffff:10.224.0.114']                                            │
+    └─────────────────────┴──────┴──────┴───────┴───────┴────────────────────────────────────────────────────────────────────┘
+Row 1:
+──────
+h:          6248679897541868884
+q:          2672
+GB:         4235.9
+Mrows:      18.9
+res:        20.1
+zero:       0.899
+p50:        5042.5
+exc:        2401
+mints:      326
+lc:         shape=tape_page lane=interactive
+sql_sample: SELECT trader, toUInt32(uniqExact(signature, event_index)) AS n FROM pulse.trades WHERE mint = 'BTaJ4nrMRuF3i4SuLBgdWKFQwRZqY3qxu6hPJH7v6cGb' AND (slot <= toUInt64(460797937) OR toInt64(toUnixTimestamp(block_time)) <= toInt64(-1)) AND NOT has([], slot) AND trader != '' AND ohlc_side_pool = 0 GROUP BY trader LIMIT 50001 FORMAT RowBinary 
+
+Row 2:
+──────
+h:          18298249305530730188
+q:          461
+GB:         1753.1
+Mrows:      18.6
+res:        8.3
+zero:       0.861
+p50:        5014
+exc:        331
+mints:      98
+lc:         shape=tape_page lane=interactive
+sql_sample: SELECT signature, ts, side_is_buy, trader, sol_amount, token_amount, price_sol, is_dev, slot, event_index, quote_mint, quote_amount_raw, quote_decimals, fill_sol_usd, pool_price_after_sol, is_wash_dust, execution_provider, execution_route_program, execution_liquidity_dex, execution_attribution_status, execution_evidence_version, execution_evidence_kind, execution_attribution_reason FROM ( SELECT signature, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, slot, event_index, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, token_amount_raw / pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) AS token_amount, if(is_wash_dust = 1 AND token_amount > 0, sol_amount / token_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserv
+
+Row 3:
+──────
+h:          2005403691339517803
+q:          187
+GB:         830.6
+Mrows:      55
+res:        17.4
+zero:       0.861
+p50:        5042
+exc:        161
+mints:      13
+lc:         shape=tape_page lane=interactive
+sql_sample: SELECT trader, toUInt32(uniqExact(signature, event_index)) AS n FROM pulse.trades WHERE mint = 'HbPtATVf91aPNmmHrC24MqM12dtemZXvjGb1QHxRpump' AND trader IN ['oFdsAaMt5t9AMtWDZsqhshTrfYEBq5MxM1huAZ6NWc6','4gAxd7PBeL3wNeiEXaE49i8cNQRMnKbs5AwFRZMWMHbv','8F3x5CvpPzZHoStDFAy4UQar6rqHQ8pme1kvMaZpV4sv','DJwgRBGPFnBCaZFrzMJzFgGrbv8zASoHiNyKdXaXPnQv','7ER6Ks9EHKbhu3oMTQajVySBqJX7YoJJFTiA4aKuKd7x','9pwpsNRXQtmFUxeeQSUcBmkLL8pwAkDsj3EdG2xPRsLK','DfiYTUhvBEkxg1ED8xqh9KVdLDnjYdvcznD7UKkSwozF','GeZdBZ1g3nkhavrsirjj4Z3QVzwEHamZtdENUgF8y6ih','378ir8fgb6qCMRVVVHJ3Qq49Pjid6RrgeCHqwnt68pj1','9ZsrMiZahzWgWNwNjvywF6XEDFigGkoM1gTMVcivpCWA','HghmVWjaGehxqbAbSMy5dm2TU4TWqxrcuGo1K8hfLMjA','6pqkNys1d17B6F6CKYSn8LJFrPNQfeoRc3rASEVeomAn','2i4EggT1E1JnvxJNX2dwTYZLoTxwfhsqXeiaupvuoxUa','6Pp4TqNgND7pJeCnoX7rVfCNzwdRz2uf4MTnQuujoxP6','8edXUSXX4Fu2V9xxj7DApjqsegxu2TP4NUpbjDDc7MEh','E63PXAQYoFZ2DtFhcQYbtULzv36NfoayBpd7kT
+
+Row 4:
+──────
+h:          7494249627273459178
+q:          141
+GB:         214.4
+Mrows:      17.6
+res:        39.4
+zero:       0.936
+p50:        5065
+exc:        132
+mints:      15
+lc:         shape=tape_page lane=interactive
+sql_sample: SELECT trader, toUInt32(uniqExact(signature, event_index)) AS n FROM pulse.trades WHERE mint = 'DEL3KmMovmE57YmwzFYFkMuNDs3PZyi3qMvP9Jyfpump' AND (slot <= toUInt64(460798113) OR toInt64(toUnixTimestamp(block_time)) <= toInt64(-1)) AND NOT has([460800111], slot) AND trader != '' AND ohlc_side_pool = 0 GROUP BY trader LIMIT 50001 FORMAT RowBinary 
+
+Row 5:
+──────
+h:          16780026079822039780
+q:          637
+GB:         88.5
+Mrows:      0.8
+res:        124.1
+zero:       0.188
+p50:        214
+exc:        0
+mints:      108
+lc:         shape=tape_page lane=interactive
+sql_sample: SELECT signature, ts, side_is_buy, trader, sol_amount, token_amount, price_sol, is_dev, slot, event_index, quote_mint, quote_amount_raw, quote_decimals, fill_sol_usd, pool_price_after_sol, is_wash_dust, execution_provider, execution_route_program, execution_liquidity_dex, execution_attribution_status, execution_evidence_version, execution_evidence_kind, execution_attribution_reason FROM ( SELECT signature, toInt64(toUnixTimestamp(toDateTime(block_time))) AS ts, slot, event_index, toUInt8(side = 'buy') AS side_is_buy, trader, sol_amount_lamports / 1e9 AS sol_amount, token_amount_raw / pow(10, if(token_decimals = 0 AND token_decimals_known = 0, if(venue IN ('boop', 'daos_fun', 'printr', 'moonit', 'heaven'), 9, 6), token_decimals)) AS token_amount, if(is_wash_dust = 1 AND token_amount > 0, sol_amount / token_amount, if(virtual_token_reserves > 0, virtual_sol_reserves / (virtual_token_reserv
+
