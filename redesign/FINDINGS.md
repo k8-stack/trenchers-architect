@@ -2218,7 +2218,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-002 | [TRE-5275](https://linear.app/trenchersai/issue/TRE-5275) | Sahil Gill | Todo |
 | F-003 | [TRE-5276](https://linear.app/trenchersai/issue/TRE-5276) | Sahil Gill | Todo |
 | F-004 | [TRE-5277](https://linear.app/trenchersai/issue/TRE-5277) | Sahil Gill | Todo |
-| F-005 | [TRE-5278](https://linear.app/trenchersai/issue/TRE-5278) | Anand (handed 2026-10-23, done for frame-driven legs; heartbeat decision) | In Progress |
+| F-005 | [TRE-5278](https://linear.app/trenchersai/issue/TRE-5278) | Anand (handed 2026-10-23, done for frame-driven legs; heartbeat decision) |  Done (2026-10-24, closed by Anand) |
 | F-006 | [TRE-5279](https://linear.app/trenchersai/issue/TRE-5279) | Sahil Gill | Todo |
 | F-007 | [TRE-5280](https://linear.app/trenchersai/issue/TRE-5280) | Sahil Gill | Todo |
 | F-008 | [TRE-5281](https://linear.app/trenchersai/issue/TRE-5281) | Sahil Gill | Todo |
@@ -2245,7 +2245,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-029 | [TRE-5302](https://linear.app/trenchersai/issue/TRE-5302) | Sahil Gill | Todo |
 | F-030 | [TRE-5303](https://linear.app/trenchersai/issue/TRE-5303) | Sahil Gill | Todo |
 | F-031 | [TRE-5304](https://linear.app/trenchersai/issue/TRE-5304) | Sahil Gill | Done |
-| F-032 | [TRE-5305](https://linear.app/trenchersai/issue/TRE-5305) | Anand (handed 2026-10-23, already solved) | In Progress |
+| F-032 | [TRE-5305](https://linear.app/trenchersai/issue/TRE-5305) | Anand (handed 2026-10-23, already solved) |  Done (2026-10-24, closed by Anand) |
 | F-033 | [TRE-5306](https://linear.app/trenchersai/issue/TRE-5306) | Sahil Gill | Todo |
 | F-034 | [TRE-5307](https://linear.app/trenchersai/issue/TRE-5307) | Sahil Gill | Todo |
 | F-035 | [TRE-5308](https://linear.app/trenchersai/issue/TRE-5308) | Sahil Gill | Todo |
@@ -2254,14 +2254,14 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-038 | [TRE-5311](https://linear.app/trenchersai/issue/TRE-5311) | Sahil Gill | Todo |
 | F-039 | [TRE-5312](https://linear.app/trenchersai/issue/TRE-5312) | Anand (handed 2026-10-23 by batch 02: slot-aware dedup design B/C) | In Progress |
 | F-040 | [TRE-5313](https://linear.app/trenchersai/issue/TRE-5313) | Sahil Gill | Todo |
-| F-041 | [TRE-5314](https://linear.app/trenchersai/issue/TRE-5314) | Anand (handed 2026-10-23, already solved) | In Progress |
+| F-041 | [TRE-5314](https://linear.app/trenchersai/issue/TRE-5314) | Anand (handed 2026-10-23, already solved) |  Done (2026-10-24, closed by Anand) |
 | F-042 | [TRE-5315](https://linear.app/trenchersai/issue/TRE-5315) | Sahil Gill | Todo |
 | F-043 | [TRE-5316](https://linear.app/trenchersai/issue/TRE-5316) | Sahil Gill | Todo |
 | F-044 | [TRE-5317](https://linear.app/trenchersai/issue/TRE-5317) | Sahil Gill | Done |
 | F-045 | [TRE-5318](https://linear.app/trenchersai/issue/TRE-5318) | Anand (handed 2026-10-23 by batch 02: already solved, awaiting Done) | In Progress |
 | F-046 | [TRE-5319](https://linear.app/trenchersai/issue/TRE-5319) | Sahil Gill | Todo |
 | F-047 | [TRE-5320](https://linear.app/trenchersai/issue/TRE-5320) | Sahil Gill | Todo |
-| F-048 | [TRE-5321](https://linear.app/trenchersai/issue/TRE-5321) | Anand (handed 2026-10-23, already solved) | In Progress |
+| F-048 | [TRE-5321](https://linear.app/trenchersai/issue/TRE-5321) | Anand (handed 2026-10-23, already solved) |  Done (2026-10-24, closed by Anand) |
 | F-049 | [TRE-5322](https://linear.app/trenchersai/issue/TRE-5322) | Sahil Gill | Todo |
 | F-050 | [TRE-5323](https://linear.app/trenchersai/issue/TRE-5323) | Sahil Gill | Todo |
 | F-051 | [TRE-5324](https://linear.app/trenchersai/issue/TRE-5324) | Sahil Gill | Todo |
@@ -2276,7 +2276,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-060 | [TRE-5333](https://linear.app/trenchersai/issue/TRE-5333) | Sahil Gill | Done |
 | F-061 | [TRE-5334](https://linear.app/trenchersai/issue/TRE-5334) | Anand (assigned 2026-10-23: solved as filed, B residual in st#3845) | In Progress |
 | F-062 | [TRE-5335](https://linear.app/trenchersai/issue/TRE-5335) | Sahil Gill | Done |
-| F-063 | [TRE-5336](https://linear.app/trenchersai/issue/TRE-5336) | Anand (handed 2026-10-23; PR st#3876 merged to dev 2026-10-24 13:08:50Z (6f1b43d96, merged by Anand); deployed by hand 2026-10-24 ~13:20Z, rule health ok 13:25Z, 0 fires; FIXED) | In Progress → Done (Anand) |
+| F-063 | [TRE-5336](https://linear.app/trenchersai/issue/TRE-5336) | Anand (handed 2026-10-23; PR st#3876 merged to dev 2026-10-24 13:08:50Z (6f1b43d96, merged by Anand); deployed by hand 2026-10-24 ~13:20Z, rule health ok 13:25Z, 0 fires; FIXED) |  Done (2026-10-24, closed by Anand) |
 | F-064 | [TRE-5337](https://linear.app/trenchersai/issue/TRE-5337) | Sahil Gill | Todo |
 | F-065 | [TRE-5338](https://linear.app/trenchersai/issue/TRE-5338) | Sahil Gill | Done |
 | F-066 | [TRE-5339](https://linear.app/trenchersai/issue/TRE-5339) | Sahil Gill | Done |
