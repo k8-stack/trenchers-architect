@@ -1,0 +1,41 @@
+-- run 2026-10-24T13:29:06Z prod clickhouse-0 --readonly 1
+SELECT toStartOfInterval(event_time, INTERVAL 10 MINUTE) t, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%') base_reads, countIf(query NOT LIKE '%uniqExact(signature, event_index)) AS n%') page_reads, round(sum(read_bytes)/1e9,1) GB, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_time >= now() - INTERVAL 100 MINUTE AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%' GROUP BY t ORDER BY t;
+SELECT 'since_ready' w, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%') base_reads, count() all_tape_page, round(sum(read_bytes)/1e9,2) GB FROM system.query_log WHERE event_time >= toDateTime('2026-10-24T09:23:08Z') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%'
+-- output:
+    ┌───────────────────t─┬─base_reads─┬─page_reads─┬────GB─┬─exc─┐
+ 1. │ 2026-10-24 11:40:00 │          5 │          0 │  39.4 │   5 │
+ 2. │ 2026-10-24 11:50:00 │        184 │          0 │ 451.6 │ 157 │
+ 3. │ 2026-10-24 12:00:00 │        880 │          7 │ 833.6 │ 749 │
+ 4. │ 2026-10-24 12:10:00 │        442 │          4 │ 625.5 │ 391 │
+ 5. │ 2026-10-24 12:20:00 │        586 │          1 │ 708.8 │ 524 │
+ 6. │ 2026-10-24 12:30:00 │        169 │          0 │ 451.4 │ 157 │
+ 7. │ 2026-10-24 12:40:00 │        158 │         11 │ 607.8 │ 138 │
+ 8. │ 2026-10-24 12:50:00 │        116 │          0 │ 504.5 │  97 │
+ 9. │ 2026-10-24 13:00:00 │        146 │          0 │ 579.9 │ 134 │
+10. │ 2026-10-24 13:10:00 │        111 │          0 │ 593.3 │ 110 │
+11. │ 2026-10-24 13:20:00 │        145 │          0 │ 501.9 │ 126 │
+    └─────────────────────┴────────────┴────────────┴───────┴─────┘
+Received exception from server (version 24.8.14):
+Code: 6. DB::Exception: Received from localhost:9000. DB::Exception: Cannot parse string '2026-10-24T09:23:08Z' as DateTime: syntax error at position 19 (parsed just '2026-10-24T09:23:08'): In scope SELECT 'since_ready' AS w, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%') AS base_reads, count() AS all_tape_page, round(sum(read_bytes) / 1000000000., 2) AS GB FROM system.query_log WHERE (event_time >= toDateTime('2026-10-24T09:23:08Z')) AND (type IN ('QueryFinish', 'ExceptionWhileProcessing')) AND is_initial_query AND (log_comment LIKE '%tape_page%'). (CANNOT_PARSE_TEXT)
+(query: SELECT 'since_ready' w, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%') base_reads, count() all_tape_page, round(sum(read_bytes)/1e9,2) GB FROM system.query_log WHERE event_time >= toDateTime('2026-10-24T09:23:08Z') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%')
+command terminated with exit code 6
+-- run 2026-10-24T13:31:44Z prod clickhouse-0 --readonly 1
+SELECT toStartOfInterval(event_time, INTERVAL 5 MINUTE) t, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%' AND query NOT LIKE '%trader IN%') base_reads, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%' AND query LIKE '%trader IN%') page_count_reads, countIf(query NOT LIKE '%uniqExact(signature, event_index)) AS n%') page_reads, round(sum(read_bytes)/1e9,1) GB, countIf(type='ExceptionWhileProcessing') exc FROM system.query_log WHERE event_time >= now() - INTERVAL 45 MINUTE AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%' GROUP BY t ORDER BY t;
+SELECT 'since handover 13:31:41Z' w, countIf(query LIKE '%uniqExact(signature, event_index)) AS n%') any_count_read, count() all_tape_page, round(sum(read_bytes)/1e9,2) GB, now() AS at FROM system.query_log WHERE event_time >= toDateTime('2026-10-24 13:31:41', 'UTC') AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND log_comment LIKE '%tape_page%'
+-- output:
+    ┌───────────────────t─┬─base_reads─┬─page_count_reads─┬─page_reads─┬────GB─┬─exc─┐
+ 1. │ 2026-10-24 12:45:00 │         31 │                0 │          1 │ 140.9 │  27 │
+ 2. │ 2026-10-24 12:50:00 │         50 │                0 │          0 │ 243.1 │  43 │
+ 3. │ 2026-10-24 12:55:00 │         66 │                0 │          0 │ 261.4 │  54 │
+ 4. │ 2026-10-24 13:00:00 │         70 │                0 │          0 │ 282.4 │  64 │
+ 5. │ 2026-10-24 13:05:00 │         76 │                0 │          0 │ 297.6 │  70 │
+ 6. │ 2026-10-24 13:10:00 │         59 │                0 │          0 │ 285.2 │  58 │
+ 7. │ 2026-10-24 13:15:00 │         52 │                0 │          0 │ 308.2 │  52 │
+ 8. │ 2026-10-24 13:20:00 │         67 │                0 │          0 │ 271.3 │  64 │
+ 9. │ 2026-10-24 13:25:00 │         94 │                0 │          0 │ 286.8 │  78 │
+10. │ 2026-10-24 13:30:00 │         22 │                0 │         42 │  83.8 │  22 │
+    └─────────────────────┴────────────┴──────────────────┴────────────┴───────┴─────┘
+   ┌─w────────────────────────┬─any_count_read─┬─all_tape_page─┬───GB─┬──────────────────at─┐
+1. │ since handover 13:31:41Z │              0 │             1 │ 0.27 │ 2026-10-24 13:31:46 │
+   └──────────────────────────┴────────────────┴───────────────┴──────┴─────────────────────┘
+

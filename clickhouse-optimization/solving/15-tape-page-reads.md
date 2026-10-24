@@ -1,7 +1,7 @@
 # Issue 15 · Tape page reads: a new per-wallet fill count re-scans a token's lifetime every 35 s, and the tape's own page read scans 30-50 M rows on mega-tokens
 **Linear:** [TRE-7913](https://linear.app/trenchersai/issue/TRE-7913) (urgent) (related: TRE-6086 issue 3 (retraction is what the count must track), TRE-7416 issue 11 (same "carry forward, don't re-aggregate" pattern))
 
-**Status:** **KILL SWITCH IN MAIN 2026-10-24 13:07Z, rollout pending.** st#3911 (switch, prod manifest `0`, staging `1`) merged to dev 12:18Z; st#3915 (Greptile P1: `off` survives `restart()`, tests for all three restart paths, doc line) merged to dev 13:06:36Z; promotion st#3906 merged to main 13:06:51Z (`efe2d7a56`), all by Anand's account. Production: image `b0aa816e5` without the switch at 13:08Z; main pipeline queued. Post-ship checks I15-P01..P04 run once the prod pod carries `TERMINAL_TRADER_TX_COUNT=0`. Clone `~/TrenchersAI/st-wt-tape-txcount`; task CI topic `tape-txcount-flag` (tests still running at merge time; the merges were Anand's call).
+**Status:** **KILL SWITCH LIVE IN PRODUCTION 2026-10-24 13:31:41Z** (pod `st-indexerd-66d5649f45-qrjvx`, image `77c133bc2`, `TERMINAL_TRADER_TX_COUNT=0`). First checks: base reads 0 since handover (52-94 per 5 min before), tape serves 200 with `null` counts on busy tokens. Timeline: st#3911 (switch, prod manifest `0`, staging `1`) merged to dev 12:18Z; st#3915 (Greptile P1: `off` survives `restart()`, tests for all three restart paths, doc line) merged to dev 13:06:36Z; promotion st#3906 merged to main 13:06:51Z (`efe2d7a56`), all by Anand's account. Production: image `b0aa816e5` without the switch at 13:08Z; main pipeline queued. Post-ship checks I15-P01..P04 run once the prod pod carries `TERMINAL_TRADER_TX_COUNT=0`. Clone `~/TrenchersAI/st-wt-tape-txcount`; task CI topic `tape-txcount-flag` (tests still running at merge time; the merges were Anand's call).
 **Owner:** Anand · **Opened:** 2026-10-24
 **This file is self-contained.** Evidence: `evidence/15-tape-page/` (start at `00-INDEX.md`). §11 holds the rules.
 
@@ -173,6 +173,7 @@ The base is "all makers' counts up to slot S", and the tape already keeps per-to
 
 ## 12. History
 
+- 2026-10-24 13:31Z: prod handover to `77c133bc2`; I15-P01 preliminary pass (0 base reads), I15-P02 pass. Base reads before the switch over the day: 2,686 + 328, 5.4 TB.
 - 2026-10-24 13:06Z: st#3915 (three Greptile rounds: restart drops `off`; docs line; test's expected count) merged to dev, then st#3906 promoted to main `efe2d7a56`. Prod rollout pending.
 - 2026-10-24 12:18Z: st#3911 merged into dev by Anand's account (k8-stack) with the first commit only; Greptile's P1 (restart drops `off`) arrived at 12:18:23Z; fix pushed 12:19Z, re-opened as st#3915 into dev. Promotion st#3906 pending; prod still `b0aa816e5` with no switch.
 - 2026-10-24 (later): kill switch built and PR st#3911 opened into dev. Design: a per-room `off` flag set at room creation from a process-cached env read; `base_request`, `apply`, `count_fill` and `count` short-circuit; `fetch_page_counts` answers empty. Two tests. Manifests: prod `0`, staging `1`. Docs: env table row + feature paragraph in `st-indexerd.md`.
