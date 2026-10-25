@@ -782,3 +782,15 @@ Anand: "make it really really great". One PR into dev; never merged by the agent
   - undercount 0 over 3 days, autocleared 0;
   - `card_conflict` 467 over 3 days. That is the guard refusing a zero when the live card shows fills (the safe direction); 10-09 had 4,666 in 10 h.
 - **Verdict:** issue 4 can close. Left: Linear TRE-6190 to Done, memory, and clone cleanup.
+
+## 2026-10-25 re-check: close BLOCKED on the daily reconcile (MEASURED)
+
+- **Still live.** Prod is `77c133bc2` (#3918). Every issue-4, #3694, #3827 and #3859 commit is in it, and all replicas are ready. `wt.token_identity`: 5,197 inserts in 24 h, 0 errors.
+- **Reconcile stopped after 20261022.** `pulse.mint_daily_repair_pending` has `~reconcile` records through 20261022 only; 10-22 is `mismatch`, gauge result 1 = over-count only. 20261023 and 20261024 are sealed and have no record. `st_indexer_counters_reconcile_days_total{outcome="error"}` is 199 since the 10-24 13:27Z pod start, all `high="tracked"`, 0 ok.
+- **Cause.** ClickHouse returns code 47 `Unknown identifier 'ingest_time'`. The `ATH_DAILY_HIGH` leg (issue 7, live 10-23) reads `(SELECT *, <priced> FROM pulse.trades ...)`, and `*` omits the MATERIALIZED `ingest_time` that the copy key needs. I reproduced it with `EXPLAIN` on production; the fixed statement plans.
+- **Why it blocks the close.** The reconcile is the check that catches a rollup under-count, which is what a wrong "zero trades" would come from. Since 10-23 it has been blind; only the sampled served-zero verify ran (verify day 20261024, undercount counter 0).
+- **Fix: already merged by another session.** st#3909 (TRE-6074) merged to dev 10-25 05:54Z. Not in prod yet; promotion st#3941 (dev -> main) is open. My duplicate branch was deleted unpushed.
+- **To close:**
+  1. #3941 merged and deployed.
+  2. `~reconcile` records for 20261023 and 20261024 appear, with `undercount` 0 and no trip.
+  3. Then TRE-6190 to Done.

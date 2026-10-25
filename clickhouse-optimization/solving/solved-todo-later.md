@@ -627,3 +627,6 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 | I15-T03 | S4: the 72 h page read must not fall through to the full window after a first-stage timeout on mega-tokens | `terminal/trades.rs:793` | no 31-51 M row page reads | Anand's say | OPEN |
 | I15-T04 | Restart fix st#3915 merged into dev before promotion (else the prod switch is only partial) | `gh pr view 3915` | merged | before st#3906 | DONE 10-24 13:06Z (st#3906 promoted 13:06:51Z, main `efe2d7a56`) |
 | I15-C01 | `scripts/ci/task-ci.sh clean tape-txcount-flag`; delete branches `fix/tape-tx-count-kill-flag`, `fix/tape-tx-count-kill-flag-restart` and clone `~/TrenchersAI/st-wt-tape-txcount` | after both merges | | after merge | DONE 10-25 (task CI on the merged head: tests passed) |
+
+## Issue 4 close gate (10-25)
+- [ ] After st#3941 (carries #3909) deploys: `~reconcile` rows for 20261023 and 20261024 in `pulse.mint_daily_repair_pending`; `counters_reconcile_days_total{outcome="error"}` stops rising; `zero_exact_reconcile_undercount_total` 0; `trip_latched` 0. Then close TRE-6190.
