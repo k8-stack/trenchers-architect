@@ -1,0 +1,227 @@
+# 42 prod after #3912 (e33aaefad, deployed 2026-10-25 07:39Z)
+-- promql 2026-10-25T09:00:14Z: st_indexer_ch_schema_ok{namespace="trenchers",migration=~"boot_view_final.*"}
+
+-- promql 2026-10-25T09:00:15Z: min(st_indexer_ch_schema_ok{namespace="trenchers"})
+ 0
+
+-- promql 2026-10-25T09:00:15Z: count(st_indexer_ch_schema_ok{namespace="trenchers"} == 0)
+ 1
+
+-- promql 2026-10-25T09:00:26Z: st_indexer_ch_schema_ok{namespace="trenchers"} == 0
+migration=wallet_transfers_cold_skipped_no_policy 0
+
+-- promql 2026-10-25T09:00:27Z: count by (migration) (st_indexer_ch_schema_ok{namespace="trenchers",migration=~".*(view|final|boot).*"})
+migration=wt_views_0026 1
+
+-- promql 2026-10-25T09:00:27Z: max_over_time((st_indexer_ch_schema_ok{namespace="trenchers"} == 0)[2d:10m])
+migration=wallet_transfers_cold_skipped_no_policy 0
+migration=wallet_transfers_cold_skipped_no_policy 0
+migration=wallet_transfers_cold_skipped_no_policy 0
+migration=wallet_transfers_cold_skipped_no_policy 0
+migration=wallet_transfers_cold_skipped_no_policy 0
+
+-- SELECT extract(log_comment,'shape=([a-z0-9_]+)') s, countIf(type='QueryFinish') ok, countIf(type!='QueryFinish') err, round(sum(read_bytes)/1e9,1) gb, round(sum(read_bytes)/1e12/(dateDiff('second', toDateTime('2026-10-25 07:45:00'), now())/86400),2) tb_day, round(avg(read_rows)/1e6,1) avg_mrows, countIf(query LIKE '%seg, part%') rounds FROM system.query_log WHERE event_date='2026-10-25' AND event_time >= '2026-10-25 07:45:00' AND type!='QueryStart' AND log_comment ILIKE '%ath%' GROUP BY s ORDER BY gb DESC FORMAT PrettyCompactMonoBlock
+   ┌─s───────────────────┬───ok─┬─err─┬────gb─┬─tb_day─┬─avg_mrows─┬─rounds─┐
+1. │ ath_candle_floor    │ 4337 │  77 │ 495.5 │   9.39 │       2.1 │    856 │
+2. │ ath_seed            │ 4645 │   0 │  54.8 │   1.04 │       0.2 │    469 │
+3. │ ath_daily_high_read │  628 │   0 │   0.9 │   0.02 │         0 │      0 │
+4. │ ath_daily_high_fold │  333 │   0 │   0.1 │      0 │         0 │      0 │
+5. │ ath_candle_day_high │ 1411 │   0 │     0 │      0 │         0 │      0 │
+   └─────────────────────┴──────┴─────┴───────┴────────┴───────────┴────────┘
+-- SELECT toStartOfFifteenMinutes(event_time) t, if(query LIKE '%seg, part%','round','other') k, count() n, countIf(type!='QueryFinish') err, round(sum(read_bytes)/1e9,1) gb, round(quantile(0.5)(read_rows)/1e6,2) p50_mrows, round(max(read_rows)/1e6,1) max_mrows FROM system.query_log WHERE event_date='2026-10-25' AND event_time >= '2026-10-25 07:00:00' AND type!='QueryStart' AND log_comment ILIKE '%shape=ath_candle_floor%' GROUP BY t,k ORDER BY t,k FORMAT PrettyCompactMonoBlock
+    ┌───────────────────t─┬─k─────┬───n─┬─err─┬────gb─┬─p50_mrows─┬─max_mrows─┐
+ 1. │ 2026-10-25 07:00:00 │ other │ 310 │   0 │ 108.7 │      0.34 │        77 │
+ 2. │ 2026-10-25 07:15:00 │ other │ 224 │  52 │  73.8 │      2.93 │      75.7 │
+ 3. │ 2026-10-25 07:30:00 │ other │ 277 │  13 │ 119.6 │      3.11 │     106.9 │
+ 4. │ 2026-10-25 07:45:00 │ other │ 271 │   3 │    83 │      0.27 │      90.2 │
+ 5. │ 2026-10-25 07:45:00 │ round │  15 │   6 │   4.8 │      5.83 │       9.4 │
+ 6. │ 2026-10-25 08:00:00 │ other │ 698 │  19 │  84.2 │         0 │     106.4 │
+ 7. │ 2026-10-25 08:00:00 │ round │ 205 │   6 │  31.9 │      0.78 │      24.5 │
+ 8. │ 2026-10-25 08:15:00 │ other │ 971 │  15 │ 109.8 │         0 │     102.6 │
+ 9. │ 2026-10-25 08:15:00 │ round │ 254 │   0 │  11.8 │      0.55 │       5.5 │
+10. │ 2026-10-25 08:30:00 │ other │ 820 │   4 │  61.9 │         0 │      95.3 │
+11. │ 2026-10-25 08:30:00 │ round │ 190 │   0 │   9.1 │      0.53 │       4.3 │
+12. │ 2026-10-25 08:45:00 │ other │ 758 │  23 │  88.1 │      0.04 │     103.5 │
+13. │ 2026-10-25 08:45:00 │ round │ 183 │   0 │   8.1 │      0.52 │       3.7 │
+14. │ 2026-10-25 09:00:00 │ other │  48 │   1 │   2.4 │      0.03 │      26.3 │
+15. │ 2026-10-25 09:00:00 │ round │  11 │   0 │   0.4 │      0.46 │       2.3 │
+    └─────────────────────┴───────┴─────┴─────┴───────┴───────────┴───────────┘
+-- promql 2026-10-25T09:01:36Z: sum by (reason,outcome,lane,result) (increase(st_indexer_ath_clean_pruned_fallback_total{namespace="trenchers"}[75m]))
+reason=bad_row 0
+reason=bound_short 0
+reason=first_bar 0
+reason=incomplete 0
+reason=moved 147.11756201550386
+reason=no_clean 0
+reason=no_days 0
+reason=rounds 0
+
+-- promql 2026-10-25T09:01:37Z: sum by (reason,outcome,lane,result) (increase(st_indexer_ath_clean_pruned_tokens_total{namespace="trenchers"}[75m]))
+ 1196.1391098191214
+
+-- promql 2026-10-25T09:01:37Z: sum by (reason,outcome,lane,result) (increase(st_indexer_ath_clean_pruned_rounds_total{namespace="trenchers"}[75m]))
+ 1336.4764341085274
+
+-- promql 2026-10-25T09:01:39Z: st_indexer_ath_daily_high_complete{namespace="trenchers"}
+ 1
+
+-- SELECT normalized_query_hash h, log_comment lc, count() n, round(sum(read_bytes)/1e9,1) gb, round(avg(read_rows)/1e6,2) avg_mrows, countIf(type!='QueryFinish') err, substring(any(replaceRegexpAll(query,'\'[1-9A-HJ-NP-Za-km-z]{32,44}\'','M')),1,400) q FROM system.query_log WHERE event_date='2026-10-25' AND event_time >= '2026-10-25 07:45:00' AND type!='QueryStart' AND log_comment ILIKE '%shape=ath_candle_floor%' AND query NOT LIKE '%seg, part%' GROUP BY h, lc ORDER BY gb DESC LIMIT 8 FORMAT Vertical
+Row 1:
+──────
+h:         13633684539976725562
+lc:        shape=ath_candle_floor lane=background
+n:         111
+gb:        343.8
+avg_mrows: 57.56
+err:       68
+q:         SELECT mint, max(h) AS max_high, min(t) AS first_ts FROM (SELECT mint, maxIf(high, isFinite(high) AND high > 0 AND abs(high - 18.446744073709553) > 18.446744073709553 * 1e-12) AS h, toInt64(min(ts)) AS t FROM pulse.candles_1m WHERE mint IN (M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M,M
+
+Row 2:
+──────
+h:         9948451215691862526
+lc:        shape=ath_candle_floor lane=background
+n:         89
+gb:        47.9
+avg_mrows: 9.83
+err:       0
+q:         SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summa
+
+Row 3:
+──────
+h:         17936828721999744067
+lc:        shape=ath_candle_floor lane=background
+n:         532
+gb:        16.1
+avg_mrows: 0.52
+err:       0
+q:         SELECT mint, toUInt32(toYYYYMMDD(day)) AS d, toFloat64(max(high)) AS h, toUInt64(sum(n_rows)) AS n FROM pulse.candles_1m_day_high WHERE mint IN (M,M) GROUP BY mint, day FORMAT RowBinary
+
+
+Row 4:
+──────
+h:         10069850113691833875
+lc:        shape=ath_candle_floor lane=background
+n:         65
+gb:        13.6
+avg_mrows: 3.81
+err:       0
+q:         SELECT mint, max(if((supply <= 0 OR high * supply <= 1000000000.0) AND (ts < first_ts + 3600 OR ((nb = 0 OR high <= 10.0 * nb) AND high <= 100.0 * mh)), high, 0.)) AS clean_high, max(high) AS raw_high, toInt64(toUnixTimestamp(min(ts))) AS first_bar, max(supply) AS supply_ui FROM (SELECT mint, ts, high, supply, multiIf(summary_first > toDateTime(86400), least(min(ts) OVER (PARTITION BY mint), summa
+
+Row 5:
+──────
+h:         14698016714055130443
+lc:        shape=ath_candle_floor lane=background
+n:         686
+gb:        8.1
+avg_mrows: 0.21
+err:       0
+q:         SELECT mint, max(ath_high) AS max_high, toInt64(toUnixTimestamp(min(first_ts))) AS history_from FROM pulse.mint_price_summary WHERE mint IN (M,M,M,M,M,M,M) GROUP BY mint FORMAT RowBinary
+
+
+Row 6:
+──────
+h:         8524080174026422144
+lc:        shape=ath_candle_floor lane=background
+n:         336
+gb:        3.3
+avg_mrows: 0.17
+err:       0
+q:         SELECT mint, toUInt32(toYYYYMMDD(day)) AS d, toFloat64(max(high)) AS h, toUInt64(sum(n_rows)) AS n FROM pulse.candles_1m_day_high WHERE mint IN (M) GROUP BY mint, day FORMAT RowBinary
+
+
+Row 7:
+──────
+h:         12809274185259025979
+lc:        shape=ath_candle_floor lane=background
+n:         868
+gb:        0.4
+avg_mrows: 0
+err:       0
+q:         SELECT toUInt64(count()) AS n, toUInt64(countIf(NOT is_done)) AS running, toUInt64(sum(cityHash64(mutation_id))) AS ids FROM system.mutations WHERE database = 'pulse' AND table = 'candles_1m' FORMAT RowBinary
+
+
+Row 8:
+──────
+h:         7387069720823548152
+lc:        shape=ath_candle_floor lane=background
+n:         44
+gb:        0.1
+avg_mrows: 0.04
+err:       0
+q:         SELECT mint, max(ath_high) AS max_high, toInt64(toUnixTimestamp(min(first_ts))) AS history_from FROM pulse.mint_price_summary WHERE mint IN (M) GROUP BY mint FORMAT RowBinary
+
+-- SELECT toStartOfHour(event_time) t, count() n, countIf(type!='QueryFinish') err, round(sum(read_bytes)/1e9,1) gb, groupUniqArray(exception_code) codes FROM system.query_log WHERE event_date >= '2026-10-22' AND type!='QueryStart' AND normalized_query_hash=13633684539976725562 GROUP BY t ORDER BY t FORMAT TSV
+2026-10-22 00:00:00	57	0	232.9	[0]
+2026-10-22 01:00:00	58	0	238.5	[0]
+2026-10-22 02:00:00	58	0	223.4	[0]
+2026-10-22 03:00:00	58	1	222.6	[0,159]
+2026-10-22 04:00:00	59	2	232.5	[0,159]
+2026-10-22 05:00:00	58	0	210.9	[0]
+2026-10-22 06:00:00	62	5	222.1	[0,159]
+2026-10-22 07:00:00	58	1	224.1	[0,159]
+2026-10-22 08:00:00	57	0	215	[0]
+2026-10-22 09:00:00	58	0	222.2	[0]
+2026-10-22 10:00:00	95	58	214.3	[0,159,202]
+2026-10-22 11:00:00	62	7	244.8	[0,159]
+2026-10-22 12:00:00	58	0	226.1	[0]
+2026-10-22 13:00:00	58	1	244.5	[0,159]
+2026-10-22 14:00:00	58	0	235.6	[0]
+2026-10-22 15:00:00	58	1	234.3	[0,159]
+2026-10-22 16:00:00	60	4	256	[0,159]
+2026-10-22 17:00:00	58	0	252.5	[0]
+2026-10-22 18:00:00	57	0	252.2	[0]
+2026-10-22 19:00:00	59	2	253.6	[0,159]
+2026-10-22 20:00:00	57	0	243.5	[0]
+2026-10-22 21:00:00	57	0	245.5	[0]
+2026-10-22 22:00:00	59	1	242.8	[0,159]
+2026-10-22 23:00:00	57	0	237.1	[0]
+2026-10-23 00:00:00	58	1	233.3	[0,159]
+2026-10-23 01:00:00	58	0	235.7	[0]
+2026-10-23 02:00:00	57	0	222.7	[0]
+2026-10-23 03:00:00	59	1	228.9	[0,159]
+2026-10-23 04:00:00	61	5	233.4	[0,159]
+2026-10-23 05:00:00	64	7	260	[0,159]
+2026-10-23 06:00:00	56	14	196.5	[0,159]
+2026-10-23 07:00:00	63	7	229.9	[0,159]
+2026-10-23 08:00:00	27	7	92.6	[0,159]
+2026-10-24 09:00:00	3	3	0	[159]
+2026-10-25 05:00:00	7	3	16.8	[0,159]
+2026-10-25 06:00:00	57	1	217.6	[0,159]
+2026-10-25 07:00:00	73	30	172.6	[0,159,202]
+2026-10-25 08:00:00	93	61	298.7	[0,159]
+2026-10-25 09:00:00	4	4	5	[159]
+{} 22:00=1 22:30=1 23:00=1 23:30=1 00:00=1 00:30=1 01:00=1 01:30=1 02:00=1 02:30=1 03:00=1 03:30=1 04:00=1 04:30=1 05:00=1 05:30=1 06:00=1 06:30=1 07:00=1 07:30=1 08:00=1 08:30=1 09:00=1
+{} 22:00=1 22:30=1 23:00=1 23:30=1 00:00=1 00:30=1 01:00=1 01:30=1 02:00=1 02:30=1 03:00=1 03:30=1 04:00=1 04:30=1 05:00=1 05:30=1 06:00=1 06:30=1 07:00=1 07:30=1 08:00=1 08:30=1 09:00=1
+{} 22:00=0 22:30=0 23:00=0 23:30=0 00:00=0 00:30=0 01:00=0 01:30=0 02:00=0 02:30=0 03:00=0 03:30=0 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0
+{"result":"error"} 07:30=2 08:00=0
+{"result":"ok"} 22:00=238 22:30=90 23:00=127 23:30=151 00:00=332 00:30=164 01:00=424 01:30=449 02:00=526 02:30=412 03:00=439 03:30=426 04:00=435 04:30=351 05:00=387 05:30=377 06:00=371 06:30=446 07:00=340 07:30=233 08:00=299 08:30=292 09:00=223
+{"result":"untrusted"} 06:00=4 06:30=28 07:00=27 07:30=27 08:00=25 08:30=25 09:00=21
+-- SELECT toStartOfHour(event_time) t, extract(log_comment,'shape=([a-z0-9_]+)') s, query_kind k, count() n, countIf(type!='QueryFinish') err FROM system.query_log WHERE event_date >= '2026-10-24' AND event_time >= '2026-10-24 22:00:00' AND type!='QueryStart' AND (query ILIKE '%DELETE FROM pulse.mint_daily%' OR query ILIKE '%ALTER TABLE pulse.mint_daily%' OR (query ILIKE 'INSERT INTO pulse.mint_daily%' AND log_comment ILIKE '%repair%')) GROUP BY t,s,k ORDER BY t,s FORMAT TSV
+2026-10-25 07:00:00	mint_daily_backfill	Alter	1	0
+2026-10-25 07:00:00	schema_boot	Alter	6	0
+2026-10-25 09:00:00	repair_insert_select	Insert	115	0
+2026-10-25 09:00:00	repair_mutation	Delete	115	0
+{} 20:00=0 20:30=0 21:00=0 21:30=0 22:00=0 22:30=0 23:00=0 23:30=0 00:00=0 00:30=0 01:00=0 01:30=0 02:00=0 02:30=0 03:00=0 03:30=0 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0
+{} 20:00=0 20:30=0 21:00=0 21:30=0 22:00=0 22:30=0 23:00=0 23:30=0 00:00=0 00:30=0 01:00=0 01:30=0 02:00=0 02:30=0 03:00=0 03:30=0 04:00=0 04:30=0 05:00=0 05:30=0 06:00=541.3 06:30=171.8 07:00=101.6 07:30=106.7 08:00=515.8 08:30=250.1 09:00=167.7 09:30=19.6
+{} 20:00=0 20:30=0 21:00=0 21:30=0 22:00=0 22:30=0 23:00=0 23:30=0 00:00=0 00:30=0 01:00=0 01:30=0 02:00=0 02:30=0 03:00=0 03:30=0 04:00=0 04:30=0 05:00=0 05:30=0 06:00=446 06:30=389 07:00=389 07:30=589 08:00=568 08:30=1010 09:00=2962
+{} 20:00=0 20:30=0 21:00=0 21:30=0 22:00=0 22:30=0 23:00=0 23:30=0 00:00=0 00:30=0 01:00=0 01:30=0 02:00=0 02:30=0 03:00=0 03:30=0 04:00=0 04:30=0 05:00=0 05:30=0 06:00=446 06:30=389 07:00=389 07:30=589 08:00=568 08:30=1019 09:00=3070
+{} 04:00=60 04:30=60 05:00=60 05:30=60 06:00=60 06:30=60 07:00=60 07:30=60 08:00=60 08:30=60 09:00=60
+{} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=60 06:30=60 07:00=60 07:30=60 08:00=28 08:30=60 09:00=60
+{"outcome":"deferred"} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=0
+{"outcome":"failed"} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=0
+{"outcome":"refused"} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=141.3 06:30=395.5 07:00=0 07:30=338.6 08:00=262.6 08:30=489 09:00=0 09:30=0
+{"outcome":"repaired"} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=159.6
+{"outcome":"still_disagree"} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=0
+{} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=159.6
+{} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=141.3 06:30=395.5 07:00=0 07:30=338.6 08:00=262.6 08:30=489 09:00=0 09:30=0
+{} 04:00=0 04:30=0 05:00=0 05:30=0 06:00=0 06:30=0 07:00=0 07:30=0 08:00=0 08:30=0 09:00=0 09:30=0
+{} 04:00=1 04:30=1 05:00=1 05:30=1 06:00=1 06:30=1 07:00=1 07:30=1 08:30=1 09:00=1
+
+## Summary 2026-10-25 09:30Z (MEASURED unless labelled)
+- #3912 merged dev 06:03Z (642488d84), promoted #3941 07:20Z (e33aaefad), prod deploy 07:39Z success. Pod up since ~07:42Z.
+- Prod env: the 7 flags are gone. Boot: 0 MODIFY QUERY on 10-25 (was 25 per boot, last 10-24 13:00Z). No boot_view_final failure metric (only written on failure). The one schema_ok=0 is wallet_transfers_cold_skipped_no_policy, 0 for 2+ days, not issue 7.
+- Pruned C live: ~1,196 tokens / 75 min through pruned rounds, fallbacks 147 all reason=moved (12%), 0 incomplete/bound_short/rounds/first_bar. Round statements 8-12 GB per 15 min, p50 ~0.5 M rows, 0 timeouts after 08:15Z (6+6 during warm-up 07:45-08:15).
+- ATH reads 07:45-09:00Z, pace per day: C (non-A part of ath_candle_floor) ~2.9 TB, D ath_seed ~1.0 TB, column reads ~0.02 TB. C+D ~3.9 TB/day (ESTIMATE band 2.5-4.5 met).
+- NEW, not caused by #3912 (started 05:00-06:00Z on 77c133bc2): lane A raw candle read (data_quality::ath_sql, hash 13633684539976725562, shape ath_candle_floor) is back: ~230-300 GB/h (~5.5-7 TB/day), 61% failed (code 159) since 07:45Z. It was 0 from 10-23 08:00Z.
+  Cause: a day reconciliation sweep (owner="backfill") over old days (2026-07-05..07-28 so far, ~1 day per 5 min, ~700 mismatching cells/day, fields vol_lamports/fees_lamports) files every mismatch as repair-ledger evidence. st_indexer_rollup_distrusted_mints 0 -> 446 (06:00Z) -> 2,962 (09:00Z); pending cells 3,070; repair budget 60/h (refused-for-budget most of the morning; 160 repaired 09:00-09:30Z). A's read_daily returns Distrusted for the WHOLE batch (up to 500 mints) if ANY mint is distrusted -> whole batch goes to the raw candle read.
+  Correctness: OK (fail-safe, failed reads leave cache as is = no verified high). Cost/availability: not OK (A checks mostly failing, ~6 TB/day).
