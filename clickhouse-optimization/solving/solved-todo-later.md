@@ -677,3 +677,15 @@ Set with `kubectl set env` on prod st-indexerd at Anand's choice; manifest PRs s
 - [ ] Merge st#3950 + st#3951 (code-owner review) and promote, so main matches the cluster; then remove this drift note.
 - [ ] Rollback if anything regresses: `kubectl set env deploy/st-indexerd -c st-indexerd HOLDER_DURABLE_TRUST=shadow HOLDER_HYDRATE-`.
 - [ ] Separate: the holder-backfill candidate read SYNTAX_ERROR (12/h, older than this change), hand to issue 5's lane.
+
+## Issue 8 phase 3 · Room seeds stop 1 Hz polling (TRE-7113, st#3960, draft to dev 2026-10-25)
+Record: `architect/candles/build/TRE-7113-p3-room-seeds.md`. Before (10-24): seed-shaped windows of hash `12749628551328552072` 159,369 calls / 0.314 TB, reads per window p50 29; whole hash 0.389 TB.
+
+| # | Check (after prod deploy) | Pass |
+|---|---|---|
+| P3-1 | Q1 in the record, one full day after deploy: seed-shaped reads per window p50 | ≤ 10 (≤ 5 once `complete_to` lag ≤ 6 s) |
+| P3-2 | Seed-shaped calls / TB per day | ≤ 50 K / ≤ 0.1 TB at similar traffic |
+| P3-3 | Hash `12749628551328552072` TB/day | ≤ 0.15 |
+| P3-4 | `st_indexer_room_bar_reset_total` by reason, and `room_bar_withheld{reason="before_coverage"}`, day before vs after | no new reset reason rising; withheld not higher |
+| P3-5 | Spot check one new room on a busy token: 1m bar of the first minute matches `/candles` once FINAL | equal close/trades/volume |
+| P3-6 | Phase 0 labels: name the client behind the 10-25 07:25Z mass non-warm `/candles` (2,400 mints in 10 min) | client known |
