@@ -736,3 +736,8 @@ Record: `architect/candles/build/TRE-7113-fe-usd-topup.md`. Before (10-24, MEASU
 | FE2b-1 | `chart_1s` SOL (`candles_1s`) reads by span, per day | ≥ 1,400 s share falls (warm revalidations become tails) |
 | FE2b-2 | With st#3959 labels: `caller=warm` 1S reads by span | tails, not 1,500 s windows |
 | FE2b-3 | Open a board-warmed token after ≥ 60 s on the board; DevTools | one background whole-window read at open, then none on rebuilds |
+
+## Issue 4 post-close read check (10-25)
+- [ ] 10-26: `coverage_lookup` back to about 0.3 TB/day once the repair ledger (18,619 pending at 10-25 13:20Z) drains; unfloored probe `16740267880460655851` back to about 10/h or fewer.
+- [ ] Find why `insert_ambiguous` repairs started 10-25 05:00Z (835 that day, 0 on 10-21..10-24).
+- [ ] Follow-up idea: a mint under rollup repair runs the 1.3 GB unfloored durable probe each time; consider waiting for the repair, or the floored probe.

@@ -802,3 +802,24 @@ Anand: "make it really really great". One PR into dev; never merged by the agent
 - `trip_latched` 0, undercount 0 over 1 d, last result 0.
 - Errors since the deploy: one socket timeout (code 209, 10:11Z, retried).
 - TRE-6190 was already Done; closing evidence added as a comment.
+
+## 2026-10-25 13:20Z read check after close (MEASURED)
+
+- **Reads, last 24 h:**
+  - `coverage_lookup` 95,413 calls, 1.49 TB, 805 failed;
+  - `token_completeness` 0.049 TB;
+  - `terminal_completeness` 0.038 TB;
+  - `zero_exact_verify` 0.001 TB.
+- **By day, `coverage_lookup`:** 10-21 0.48, 10-22 0.32, 10-23 0.33, 10-24 0.30, 10-25 1.35 TB so far (10-20 2.26 TB, the CH-restart day).
+- **The excess is one statement,** the durable unfloored probe `16740267880460655851`:
+  - 931 calls, 1.23 TB, 771 timeouts (code 159 at the 5 s cap);
+  - about 23.9 M rows read per call;
+  - 0–10 probes/h before 05:00Z, 100–150/h after;
+  - `coverage_probe_backoff_total` 65k–150k/h from 06:00Z.
+- **Cause:** 379 of the 414 probed mints (92 %) are in the rollup repair ledger. A mint under repair cannot answer zero from the rollup, so the durable probe falls back to raw (correct by design). The ledger filled from two sources:
+  - `insert_ambiguous` cells for 20261025: 835 today, from 05:00Z. Baseline: 0 on 10-21..10-24, 729 on the 10-20 restart day.
+  - The reconcile catch-up after st#3909: 33,274 `reconcile` rows for July/August days, from 08:00Z.
+- **Backlog at 13:20Z:** 18,619 cells, 13,868 mints, draining about 2,000/h, so about 9 h more (ESTIMATE). The extra reads should stop when it drains: about 0.15–0.2 TB/h now, so about 1.5–2 TB more in total (ESTIMATE). `counters_rebuild` is +0.4 TB/h for the same reason.
+- **Open questions:**
+  1. Why `insert_ambiguous` started at 05:00Z (write-log / writer side, issue 10).
+  2. A cheaper probe for mints under repair (the floored scheduling probe, or wait for the repair). Recorded as a follow-up, not built.
