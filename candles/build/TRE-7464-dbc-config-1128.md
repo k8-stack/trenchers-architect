@@ -1,6 +1,6 @@
 # TRE-7464: DBC configs of 1,128 bytes (ConfigWithTransferHook)
 
-Status 2026-10-25: PR st#3948 open to dev (branch `fix/tre-7464-dbc-config-1128`, clone `/home/anand/TrenchersAI/st-wt-dbc-config-1128`, head `d148419db`). Not merged, not deployed. CI and Greptile: see the end.
+Status 2026-10-25: PR st#3948 (branch `fix/tre-7464-dbc-config-1128`, clone `/home/anand/TrenchersAI/st-wt-dbc-config-1128`, head `d148419db`) MERGED to dev 07:41:59Z by k8-stack (merge `ad3245438`). Not on staging/prod verified, not promoted. CI and Greptile: see the end.
 
 ## Answer
 
@@ -66,4 +66,12 @@ So the first fill's open on prod today is the POST-swap price for these tokens (
 
 ## CI and review
 
-See the post-ship row in `clickhouse-optimization/solving/solved-todo-later.md`. State at hand-off is in the final report of this build.
+| Check | State |
+| --- | --- |
+| Local `greptile review -b dev` and pre-push hook | 5/5, no findings |
+| Hosted Greptile Review | pass, Confidence 5/5, 0 inline comments |
+| Scratch CI `ci/tre-7464-dbc-1128` (full workspace build + default + ignored tests + doctests) | success 07:30Z |
+| PR CI | lint, test-build, safety, python, bugfix-ships-with-a-test pass; test-shard still pending when the PR was merged |
+| `greptile 5/5` gate | failure "No open supported PR still uses this head": the gate re-ran after the merge closed the PR (not a review finding) |
+
+Post-ship checks: `clickhouse-optimization/solving/solved-todo-later.md`, section "TRE-7464 DBC 1,128-byte configs".

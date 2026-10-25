@@ -647,7 +647,7 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
   late_marks{outcome="write_failed"} 0, api_kol_day_chunk read bytes drop after the one-time 30-day pass.
   Open: staging st-api OOMKilled 2026-10-25 03:32Z, cause not shown (INFERRED unrelated).
 
-## TRE-7464 DBC 1,128-byte configs (ConfigWithTransferHook): st#3948 to dev (opened 2026-10-25)
+## TRE-7464 DBC 1,128-byte configs (ConfigWithTransferHook): st#3948 merged to dev 2026-10-25 07:41Z (ad3245438), not promoted
 - [ ] After prod deploy: the `DBC launch-price reconcile pass` log line shows `enqueued` falling from ~27-30 per pass toward 0, and `seeded` > 0 on the first full pass; no new `DBC shell not seeded yet ... reason="config unresolved"` lines for a config of 1,128 bytes (check `getAccountInfo` space).
 - [ ] Re-check the stuck shells (22 configs, all 1,128 bytes): wSOL-quoted ones get a launch price and a genesis bar; pSYRpD..-quoted ones either price or move to `quote unpriced` (then a quote-book gap, separate).
 - [ ] One NEW transfer-hook DBC token that trades after deploy: its first 1S bar open equals the config launch price (116/116 matched on-chain within 1e-9 pre-deploy; prod stored pre == post on 112/116 before the fix). Evidence: candles/build/TRE-7464-dbc-config-1128.md.
