@@ -757,3 +757,6 @@ Record: `architect/candles/build/TRE-7113-h7-m3.md`. Order: backend M3 and fe#10
 | H7-5 | PostHog / console: no "terminal candles: usd legs unavailable" storm after deploy | rare |
 | 2c-1 | `caller=warm` `unit=usd` reads/day (st#3959 labels) | 0 |
 | 2c-2 | `unit=usd` calls per SOL call (0.14 on 10-24) and open latency of warmed tokens in USD mode | ratio falls; latency +1 USD round trip |
+| M3-4 | Pump fill (pump.fun curve or PumpSwap) on a viewed mint: the room leg's close vs `candles_usd_1s` argMax close for that second (read-only) | identical to the bit (pre-stamp, st#3969) |
+| POOL-1 | Select a side pool in the switcher with USD chosen (fe#10031) | chart shows SOL, toolbar SOL lit, USD side inert with the title; back on the token-wide series the USD choice returns |
+| VOL-1 | (open, Anand) USD volume = `volume_sol x pin`: -0.83 % over a 24 h chart on 10-24; serve `vol_usd` if approved (record section 5) | decision |
