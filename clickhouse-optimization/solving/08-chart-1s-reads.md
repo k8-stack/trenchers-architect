@@ -349,3 +349,19 @@ The full candle investigation is `architect/candles/REPORT.md` (evidence `archit
 - 2026-10-17: re-check. Image `f16360f82` (candle path unchanged). `chart_1s` 2.58 TB on 10-16, falling ~20× from 10-16 22:00Z (real, `query_log` complete). New: H5 (room seeds = ~2/3 of S2, 0.71 TB, `complete_to` lag ~40 s), H6 (FE USD memo re-asks on every hit), H7. U1 (not users), U3 (rows draw nothing), U4 (prod FE `4bdab71a3` since 10:42Z), U5 (S2 = HTTP + seeds) settled. §7 estimate corrected (bytes per call are part-bound). Order changed: 2a first. Code maps `31-…`, `32-…` by sub-agents, key lines re-checked.
 
 - 2026-10-16: research (read-only). The 10× growth was traced to the uncached USD companion route (main 10-12) plus whole-window refetches. The rooms were ruled out (corrects RC23). The code map was written by a sub-agent. The USD-request count was cross-checked: Prometheus 274,303 1S USD requests against 276,196 S1 reads.
+
+## 15. Re-check 2026-10-25 (MEASURED, prod `system.query_log`, read-only)
+
+Shipped since §13 as part of the candle program, not as an issue 8 phase: fe#9326 (narrowed 1S USD re-ask, partly H6/2a) and fe#9327 (live edge never waits on USD). `complete_to` lag now ~3 s (one sample), vs 40-48 s when H5 was measured.
+
+| Day | 1S SOL calls | 1S SOL TB | 1S USD calls | 1S USD TB | USD/SOL calls |
+|---|---:|---:|---:|---:|---:|
+| 10-16 (§13) | 397,463 | 1.080 | 217,627 | 1.479 | 0.55 |
+| 10-22 | 255,057 | 0.386 | 68,928 | 0.296 | 0.27 |
+| 10-23 | 301,771 | 0.613 | 96,995 | 0.439 | 0.32 |
+| 10-24 | 186,033 | 0.389 | 25,672 | 0.101 | 0.14 |
+
+- The USD/SOL ratio steps from 0.22-0.52 to 0.08-0.14 at 10-23 ~15:00Z (3 h buckets). INFERRED: the FE deploy of fe#9326/9327.
+- 1S USD bytes per SOL call: 3.7 MB (10-16) to 0.54 MB (10-24), ~7x lower at equal traffic.
+- Still open: phase 1 (USD ring), 2b, phase 3 seeds (the SOL 1S hash is still ~0.4 TB/day), phase 0 labels.
+- New on the list: two 1H-from-1m reads (`4314881246932619730` SOL 63 MB/call, `14198015302267284060` USD 34 MB/call), ~4 K calls/day each, 0.39 TB/day together on 10-24.
