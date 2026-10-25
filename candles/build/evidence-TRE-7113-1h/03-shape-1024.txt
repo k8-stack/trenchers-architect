@@ -1,0 +1,47 @@
+-- run 2026-10-25T09:47:53Z prod clickhouse-0 --readonly 1
+WITH extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]+)''') AS mint,
+ toInt64OrZero(extract(query, 'ts >= fromUnixTimestamp\\((\\d+)\\)')) AS f,
+ toInt64OrZero(extract(query, 'ts <  fromUnixTimestamp\\((\\d+)\\)')) AS t
+SELECT normalized_query_hash h, count() calls, uniqExact(mint) mints, round(calls/mints,1) per_mint,
+ quantiles(0.1,0.5,0.9)((t-f)/86400) span_days, quantiles(0.1,0.5,0.9)(toInt64(toUnixTimestamp(event_time))-t) now_minus_to,
+ uniqExact(mint, f) mint_from, uniqExact(mint,t) mint_to,
+ quantiles(0.5,0.9,0.99)(query_duration_ms) ms
+FROM system.query_log WHERE event_date = '2026-10-24' AND type='QueryFinish' AND normalized_query_hash IN (4314881246932619730,14198015302267284060,1125226038451476187)
+GROUP BY h FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:            4314881246932619730
+calls:        4075
+mints:        1358
+per_mint:     3
+span_days:    [31.846868055555554,31.97949074074074,31.99593287037037]
+now_minus_to: [0,1,5]
+mint_from:    1882
+mint_to:      4019
+ms:           [78,339.5999999999999,1278.2599999999998]
+
+Row 2:
+──────
+h:            14198015302267284060
+calls:        4014
+mints:        1352
+per_mint:     3
+span_days:    [18.03147337962963,18.341550925925926,18.824232638888887]
+now_minus_to: [0,1,5]
+mint_from:    1378
+mint_to:      3966
+ms:           [50,172.70000000000027,663.1799999999985]
+
+Row 3:
+──────
+h:            1125226038451476187
+calls:        15385
+mints:        5368
+per_mint:     2.9
+span_days:    [0.001851851851851852,0.43020833333333336,1.0418055555555557]
+now_minus_to: [0,32,183]
+mint_from:    9057
+mint_to:      14335
+ms:           [22,87,257.09000000000015]
+

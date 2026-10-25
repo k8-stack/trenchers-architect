@@ -1,0 +1,1 @@
+SELECT table, count() parts, uniqExact(partition) parts_p, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) sz, min(min_time) mn, max(max_time) mx FROM system.parts WHERE database='pulse' AND active AND table IN ('candles_1m','candles_usd_1m') GROUP BY table

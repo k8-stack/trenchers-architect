@@ -689,3 +689,15 @@ Record: `architect/candles/build/TRE-7113-p3-room-seeds.md`. Before (10-24): see
 | P3-4 | `st_indexer_room_bar_reset_total` by reason, and `room_bar_withheld{reason="before_coverage"}`, day before vs after | no new reset reason rising; withheld not higher |
 | P3-5 | Spot check one new room on a busy token: 1m bar of the first minute matches `/candles` once FINAL | equal close/trades/volume |
 | P3-6 | Phase 0 labels: name the client behind the 10-25 07:25Z mass non-warm `/candles` (2,400 mints in 10 min) | client known |
+
+## Issue 8 · Coarse 1m-rung chart reads, day-pruned (TRE-7113, st#3961, draft to dev 2026-10-25)
+Record: `architect/candles/build/TRE-7113-coarse-chart-reads.md`. Before (10-24): 1 h+ reads on the 1m rung 0.395 TB/day (SOL 1 h hash `4314881246932619730` 0.256 TB, 63 MB/call; USD 1 h hash `14198015302267284060` 0.136 TB, 34 MB/call). Pure read change, no DDL or flag.
+
+| # | Check (after prod deploy) | Pass |
+|---|---|---|
+| CR-1 | Q1 in the record: 1m-rung 1 h+ TB/day, one full day after deploy | ≤ 0.12 (≤ 0.08 at similar traffic) |
+| CR-2 | SOL 1 HOUR reads, MB per call (Q1) | ≤ 15 |
+| CR-3 | `shape=chart_day_bounds` TB/day (Q2) | ≤ 0.03 |
+| CR-4 | `st_indexer_candle_day_prune_total`: `incomplete`, `bound_error`, `unanchored` | ~0 (`incomplete` > 0 means the day_high completion record is gone) |
+| CR-5 | Spot check 3 mints: `/candles?res=60&from=0` before vs after (same `to`) | identical bars |
+| CR-6 | After fe-wt-i8-usd (2a) is live: USD 1 HOUR calls/day | near 0 (probe SOL-only) |

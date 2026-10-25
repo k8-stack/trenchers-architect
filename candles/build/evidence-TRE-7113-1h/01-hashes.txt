@@ -1,0 +1,141 @@
+-- run 2026-10-25T09:46:47Z prod clickhouse-0 --readonly 1
+SELECT normalized_query_hash h, event_date d, count() calls, round(sum(read_bytes)/1e12,3) tb, round(avg(read_bytes)/1e6,1) mb, round(avg(read_rows)) rows, round(avg(result_rows)) res, any(substring(query,1,1500)) q
+FROM system.query_log WHERE event_date >= '2026-10-22' AND type='QueryFinish' AND normalized_query_hash IN (4314881246932619730,14198015302267284060,1125226038451476187)
+GROUP BY h,d ORDER BY h,d FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:     1125226038451476187
+d:     2026-10-22
+calls: 170974
+tb:    0.512
+mb:    3
+rows:  36167
+res:   27
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = 'BkKx5zNZt6SQXD7kqsKLNSXf3NBd3ZoLZgPgTzDzpump' AND ts >= fromUnixTimestamp(1792627200) AND ts <  fromUnixTimestamp(1792627380) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read 
+
+Row 2:
+──────
+h:     1125226038451476187
+d:     2026-10-23
+calls: 82690
+tb:    0.18
+mb:    2.2
+rows:  21259
+res:   31
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = 'GCKmCTmYmSGcozFCbNoawmrTiBXzTyCb2TP3XWeupump' AND ts >= fromUnixTimestamp(1792713600) AND ts <  fromUnixTimestamp(1792769820) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read 
+
+Row 3:
+──────
+h:     1125226038451476187
+d:     2026-10-24
+calls: 15385
+tb:    0.062
+mb:    4
+rows:  37291
+res:   37
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '4LSPdnqoYen21why5fokgK9KgCnHdHcFK5htKUoTpump' AND ts >= fromUnixTimestamp(1792800000) AND ts <  fromUnixTimestamp(1792870680) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read 
+
+Row 4:
+──────
+h:     1125226038451476187
+d:     2026-10-25
+calls: 12189
+tb:    0.034
+mb:    2.8
+rows:  32410
+res:   17
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 MINUTE) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '51taRz4Pzf96cCUxiMm7JaJSgy3eD2xWE2DHJQ7bpump' AND ts >= fromUnixTimestamp(1792886400) AND ts <  fromUnixTimestamp(1792893960) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read 
+
+Row 5:
+──────
+h:     4314881246932619730
+d:     2026-10-22
+calls: 3195
+tb:    0.195
+mb:    61
+rows:  994728
+res:   23
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '92siUKBA1HawEwNinJy328Hbr6ZPuAtAiFTGEfdVpump' AND ts >= fromUnixTimestamp(1789862400) AND ts <  fromUnixTimestamp(1792626113) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 
+
+Row 6:
+──────
+h:     4314881246932619730
+d:     2026-10-23
+calls: 2664
+tb:    0.163
+mb:    61.3
+rows:  1012979
+res:   21
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '8sVvQXM4hhP8T12owFAkPvZEKjjdWnQakjDdc9Zepump' AND ts >= fromUnixTimestamp(1790006400) AND ts <  fromUnixTimestamp(1792769919) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 
+
+Row 7:
+──────
+h:     4314881246932619730
+d:     2026-10-24
+calls: 4075
+tb:    0.256
+mb:    62.7
+rows:  975772
+res:   35
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '1hy4VvRmw6iFkZwBAgpkuRTQn6KokLbqxjDGBSxpump' AND ts >= fromUnixTimestamp(1790107200) AND ts <  fromUnixTimestamp(1792870726) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1
+
+Row 8:
+──────
+h:     4314881246932619730
+d:     2026-10-25
+calls: 3891
+tb:    0.225
+mb:    57.8
+rows:  1021505
+res:   6
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_sol) - sum(vol_sol_off), 0.), sum(vol_sol)) AS volume_sol, if(sum(split_trades) = sum(n_trades), greatest(sum(vol_token) - sum(vol_token_off), 0.), sum(vol_token)) AS volume_token, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_trades)) - toInt64(sum(trades_off)), 0)), sum(n_trades)) AS trades, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_buys)) - toInt64(sum(buys_off)), 0)), sum(n_buys)) AS buys, if(sum(split_trades) = sum(n_trades), toUInt64(greatest(toInt64(sum(n_sells)) - toInt64(sum(sells_off)), 0)), sum(n_sells)) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades AS n_trades, buys AS n_buys, sells AS n_sells, vol_sol_off, vol_token_off, trades_off, buys_off, sells_off, split_trades FROM pulse.candles_1m WHERE mint = '32HXjWFEPGt1UmHgnKgf64DBYaegkX5jFYsAfZdKpump' AND ts >= fromUnixTimestamp(1790132400) AND ts <  fromUnixTimestamp(1792894010) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 
+
+Row 9:
+───────
+h:     14198015302267284060
+d:     2026-10-22
+calls: 3158
+tb:    0.099
+mb:    31.3
+rows:  463406
+res:   17
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = 'DYR8KqxtvkRHxcoFSMw62335Se3UfuE8GitP2iePpump' AND ts >= fromUnixTimestamp(1791244800) AND ts <  fromUnixTimestamp(1792627737) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 10:
+───────
+h:     14198015302267284060
+d:     2026-10-23
+calls: 2614
+tb:    0.082
+mb:    31.3
+rows:  478736
+res:   16
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = '8sVvQXM4hhP8T12owFAkPvZEKjjdWnQakjDdc9Zepump' AND ts >= fromUnixTimestamp(1791244800) AND ts <  fromUnixTimestamp(1792769919) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 11:
+───────
+h:     14198015302267284060
+d:     2026-10-24
+calls: 4014
+tb:    0.136
+mb:    34
+rows:  488058
+res:   26
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = '1hy4VvRmw6iFkZwBAgpkuRTQn6KokLbqxjDGBSxpump' AND ts >= fromUnixTimestamp(1791244800) AND ts <  fromUnixTimestamp(1792870726) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+
+Row 12:
+───────
+h:     14198015302267284060
+d:     2026-10-25
+calls: 3879
+tb:    0.12
+mb:    30.8
+rows:  521772
+res:   5
+q:     SELECT toInt64(toUnixTimestamp(bucket)) AS ts, argMinMerge(open) AS open, max(high) AS high, min(low) AS low, argMaxMerge(close) AS close, sum(vol_sol) AS volume_sol, sum(vol_token) AS volume_token, sum(trades) AS trades, sum(buys) AS buys, sum(sells) AS sells FROM ( SELECT toStartOfInterval(ts, INTERVAL 1 HOUR) AS bucket, open, high, low, close, vol_sol, vol_token, trades, buys, sells FROM pulse.candles_usd_1m WHERE mint = '32HXjWFEPGt1UmHgnKgf64DBYaegkX5jFYsAfZdKpump' AND ts >= fromUnixTimestamp(1791244800) AND ts <  fromUnixTimestamp(1792894010) ) GROUP BY bucket ORDER BY bucket ASC SETTINGS max_threads = 4, max_bytes_before_external_group_by = 1333333333, max_bytes_before_external_sort = 1333333333, max_memory_usage = 4000000000, priority = 1, cancel_http_readonly_queries_on_client_close = 1, max_execution_time = 5, max_rows_to_read = 20000000, max_bytes_to_read = 1073741824, read_overflow_mode = 'throw', max_result_rows = 2000, result_overflow_mode = 'throw' FORMAT RowBinary
+
+

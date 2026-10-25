@@ -1,0 +1,37 @@
+-- run 2026-10-25T09:57:21Z prod clickhouse-0 --readonly 1
+SELECT 'sol' fam, d, count() pairs, countIf((mint, d) NOT IN (SELECT mint, day FROM pulse.candles_1m_day_high WHERE day IN ('2026-10-10','2026-10-20','2026-10-24'))) missing
+FROM (SELECT DISTINCT mint, toDate(ts) d FROM pulse.candles_1m WHERE toYYYYMMDD(ts) IN (20261010, 20261020, 20261024)) GROUP BY d
+UNION ALL
+SELECT 'usd' fam, d, count() pairs, countIf((mint, d) NOT IN (SELECT mint, day FROM pulse.candles_1m_day_high WHERE day IN ('2026-10-07','2026-10-10','2026-10-20','2026-10-24'))) missing
+FROM (SELECT DISTINCT mint, toDate(ts) d FROM pulse.candles_usd_1m WHERE toYYYYMMDD(ts) IN (20261007, 20261010, 20261020, 20261024)) GROUP BY d
+ORDER BY fam, d
+SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000
+-- output:
+   ┌─fam─┬──────────d─┬─pairs─┬─missing─┐
+1. │ sol │ 2026-10-10 │ 82621 │       0 │
+2. │ sol │ 2026-10-20 │ 80318 │       0 │
+3. │ sol │ 2026-10-24 │ 75982 │       0 │
+4. │ usd │ 2026-10-07 │ 99636 │       0 │
+5. │ usd │ 2026-10-10 │ 82621 │       0 │
+6. │ usd │ 2026-10-20 │ 80318 │       0 │
+7. │ usd │ 2026-10-24 │ 75982 │       0 │
+   └─────┴────────────┴───────┴─────────┘
+
+-- run 2026-10-25T09:59:56Z prod clickhouse-0 --readonly 1
+SELECT 'usd' fam, min(d), max(d), count() pairs, countIf((mint, d) NOT IN (SELECT mint, day FROM pulse.candles_1m_day_high WHERE day BETWEEN toDate('20261004') AND toDate('20261014'))) missing
+FROM (SELECT DISTINCT mint, toDate(ts) d FROM pulse.candles_usd_1m WHERE toYYYYMMDD(ts) BETWEEN 20261004 AND 20261014)
+SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000
+-- output:
+   ┌─fam─┬─────min(d)─┬─────max(d)─┬──pairs─┬─missing─┐
+1. │ usd │ 2026-10-04 │ 2026-10-14 │ 863872 │       0 │
+   └─────┴────────────┴────────────┴────────┴─────────┘
+
+-- run 2026-10-25T09:59:58Z prod clickhouse-0 --readonly 1
+SELECT 'usd' fam, min(d), max(d), count() pairs, countIf((mint, d) NOT IN (SELECT mint, day FROM pulse.candles_1m_day_high WHERE day BETWEEN toDate('20261015') AND toDate('20261025'))) missing
+FROM (SELECT DISTINCT mint, toDate(ts) d FROM pulse.candles_usd_1m WHERE toYYYYMMDD(ts) BETWEEN 20261015 AND 20261025)
+SETTINGS max_rows_to_read = 20000000, max_bytes_to_read = 2000000000
+-- output:
+   ┌─fam─┬─────min(d)─┬─────max(d)─┬──pairs─┬─missing─┐
+1. │ usd │ 2026-10-15 │ 2026-10-25 │ 860144 │       0 │
+   └─────┴────────────┴────────────┴────────┴─────────┘
+

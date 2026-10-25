@@ -1,0 +1,2 @@
+SELECT name, substring(create_table_query, 1, 2500) q FROM system.tables WHERE database='pulse' AND engine='MaterializedView' AND (create_table_query LIKE '%candles_1m%' OR create_table_query LIKE '%candles_usd_1m%' OR create_table_query LIKE '%candles_usd_1s%') FORMAT Vertical;
+SELECT name, create_table_query FROM system.tables WHERE database='pulse' AND name IN ('candles_1m','candles_usd_1m') FORMAT Vertical

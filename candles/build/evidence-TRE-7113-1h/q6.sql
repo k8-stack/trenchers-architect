@@ -1,0 +1,2 @@
+SELECT table, partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) sz FROM system.parts WHERE database='pulse' AND active AND table IN ('candles_1m_day_high','candles_1m_last_close') GROUP BY table, partition ORDER BY table, partition;
+SELECT partition, count() parts, sum(rows) rows, sum(marks) marks FROM system.parts WHERE database='pulse' AND active AND table='candles_1m' AND partition >= '20260923' GROUP BY partition ORDER BY partition

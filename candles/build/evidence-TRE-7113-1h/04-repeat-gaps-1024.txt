@@ -1,0 +1,69 @@
+-- run 2026-10-25T09:50:34Z prod clickhouse-0 --readonly 1
+WITH extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]+)''') AS mint
+SELECT h, count() calls,
+ countIf(gap IS NULL) first_of_day,
+ countIf(gap <= 60) le_1m, countIf(gap <= 600) le_10m, countIf(gap <= 3600) le_1h, countIf(gap <= 21600) le_6h,
+ quantilesIf(0.1,0.5,0.9)(gap, gap IS NOT NULL) gap_q
+FROM (
+ SELECT normalized_query_hash h, mint, event_time,
+   if(rn = 1, NULL, toInt64(event_time) - toInt64(prev)) gap
+ FROM (
+  SELECT normalized_query_hash, mint, event_time,
+   row_number() OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time) rn,
+   lagInFrame(event_time) OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) prev
+  FROM system.query_log WHERE event_date='2026-10-24' AND type='QueryFinish' AND normalized_query_hash IN (4314881246932619730,14198015302267284060)
+ )
+) GROUP BY h FORMAT Vertical
+-- output:
+Received exception from server (version 24.8.14):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression or function identifier 'query' in scope WITH extract(query, 'mint = \'([1-9A-HJ-NP-Za-km-z]+)\'') AS mint SELECT h, count() AS calls, countIf(gap IS NULL) AS first_of_day, countIf(gap <= 60) AS le_1m, countIf(gap <= 600) AS le_10m, countIf(gap <= 3600) AS le_1h, countIf(gap <= 21600) AS le_6h, quantilesIf(0.1, 0.5, 0.9)(gap, gap IS NOT NULL) AS gap_q FROM (SELECT normalized_query_hash AS h, mint, event_time, if(rn = 1, NULL, toInt64(event_time) - toInt64(prev)) AS gap FROM (SELECT normalized_query_hash, mint, event_time, row_number() OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time ASC) AS rn, lagInFrame(event_time) OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS prev FROM system.query_log WHERE (event_date = '2026-10-24') AND (type = 'QueryFinish') AND (normalized_query_hash IN (4314881246932619730, 14198015302267284060)))) GROUP BY h. (UNKNOWN_IDENTIFIER)
+(query: WITH extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]+)''') AS mint
+SELECT h, count() calls,
+ countIf(gap IS NULL) first_of_day,
+ countIf(gap <= 60) le_1m, countIf(gap <= 600) le_10m, countIf(gap <= 3600) le_1h, countIf(gap <= 21600) le_6h,
+ quantilesIf(0.1,0.5,0.9)(gap, gap IS NOT NULL) gap_q
+FROM (
+ SELECT normalized_query_hash h, mint, event_time,
+   if(rn = 1, NULL, toInt64(event_time) - toInt64(prev)) gap
+ FROM (
+  SELECT normalized_query_hash, mint, event_time,
+   row_number() OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time) rn,
+   lagInFrame(event_time) OVER (PARTITION BY normalized_query_hash, mint ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) prev
+  FROM system.query_log WHERE event_date='2026-10-24' AND type='QueryFinish' AND normalized_query_hash IN (4314881246932619730,14198015302267284060)
+ )
+) GROUP BY h FORMAT Vertical)
+command terminated with exit code 47
+-- run 2026-10-25T09:50:43Z prod clickhouse-0 --readonly 1
+SELECT h, count() calls,
+ countIf(rn = 1) first_of_day,
+ countIf(rn > 1 AND gap <= 60) le_1m, countIf(rn > 1 AND gap <= 600) le_10m, countIf(rn > 1 AND gap <= 3600) le_1h, countIf(rn > 1 AND gap <= 21600) le_6h,
+ quantilesIf(0.1,0.5,0.9)(gap, rn > 1) gap_q
+FROM (
+  SELECT normalized_query_hash h, m, event_time,
+   row_number() OVER (PARTITION BY normalized_query_hash, m ORDER BY event_time) rn,
+   toInt64(event_time) - toInt64(lagInFrame(event_time) OVER (PARTITION BY normalized_query_hash, m ORDER BY event_time ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)) gap
+  FROM (SELECT normalized_query_hash, event_time, extract(query, 'mint = ''([1-9A-HJ-NP-Za-km-z]+)''') m FROM system.query_log WHERE event_date='2026-10-24' AND type='QueryFinish' AND normalized_query_hash IN (4314881246932619730,14198015302267284060))
+) GROUP BY h FORMAT Vertical
+-- output:
+Row 1:
+──────
+h:            14198015302267284060
+calls:        4014
+first_of_day: 1352
+le_1m:        1799
+le_10m:       2206
+le_1h:        2483
+le_6h:        2636
+gap_q:        [1,10,3160.9]
+
+Row 2:
+──────
+h:            4314881246932619730
+calls:        4075
+first_of_day: 1358
+le_1m:        1835
+le_10m:       2247
+le_1h:        2530
+le_6h:        2689
+gap_q:        [1,10,3162.4]
+

@@ -1,0 +1,56 @@
+-- run 2026-10-25T09:51:22Z prod clickhouse-0 --readonly 1
+SELECT table, partition, count() parts, sum(rows) rows, formatReadableSize(sum(bytes_on_disk)) sz FROM system.parts WHERE database='pulse' AND active AND table IN ('candles_1m_day_high','candles_1m_last_close') GROUP BY table, partition ORDER BY table, partition;
+SELECT partition, count() parts, sum(rows) rows, sum(marks) marks FROM system.parts WHERE database='pulse' AND active AND table='candles_1m' AND partition >= '20260923' GROUP BY partition ORDER BY partition
+-- output:
+    ┌─table─────────────────┬─partition─┬─parts─┬────rows─┬─sz─────────┐
+ 1. │ candles_1m_day_high   │ 202510    │     1 │      47 │ 2.02 KiB   │
+ 2. │ candles_1m_day_high   │ 202511    │     1 │     156 │ 3.60 KiB   │
+ 3. │ candles_1m_day_high   │ 202512    │     1 │     172 │ 3.89 KiB   │
+ 4. │ candles_1m_day_high   │ 202601    │     1 │     195 │ 4.76 KiB   │
+ 5. │ candles_1m_day_high   │ 202602    │     1 │     189 │ 4.53 KiB   │
+ 6. │ candles_1m_day_high   │ 202603    │     1 │     256 │ 5.14 KiB   │
+ 7. │ candles_1m_day_high   │ 202604    │     1 │     291 │ 6.42 KiB   │
+ 8. │ candles_1m_day_high   │ 202605    │     1 │     968 │ 24.59 KiB  │
+ 9. │ candles_1m_day_high   │ 202606    │     5 │  642879 │ 30.47 MiB  │
+10. │ candles_1m_day_high   │ 202607    │     3 │ 1295682 │ 56.27 MiB  │
+11. │ candles_1m_day_high   │ 202608    │     7 │ 2413574 │ 99.09 MiB  │
+12. │ candles_1m_day_high   │ 202609    │     2 │ 2154763 │ 86.29 MiB  │
+13. │ candles_1m_day_high   │ 202610    │     5 │ 2396875 │ 103.88 MiB │
+14. │ candles_1m_last_close │ tuple()   │     5 │ 5416464 │ 315.47 MiB │
+    └───────────────────────┴───────────┴───────┴─────────┴────────────┘
+    ┌─partition─┬─parts─┬────rows─┬─marks─┐
+ 1. │ 20260923  │     5 │  787063 │   103 │
+ 2. │ 20260924  │     4 │  764423 │    99 │
+ 3. │ 20260925  │     5 │  800989 │   104 │
+ 4. │ 20260926  │     7 │  898521 │   119 │
+ 5. │ 20260927  │     6 │  885293 │   117 │
+ 6. │ 20260928  │     4 │ 1001363 │   128 │
+ 7. │ 20260929  │     4 │ 1010530 │   129 │
+ 8. │ 20260930  │     5 │ 1068662 │   137 │
+ 9. │ 20261001  │     6 │ 1106187 │   144 │
+10. │ 20261002  │     6 │ 1135133 │   148 │
+11. │ 20261003  │     5 │ 1073094 │   139 │
+12. │ 20261004  │     7 │ 1573480 │   203 │
+13. │ 20261005  │     2 │ 1133324 │   142 │
+14. │ 20261006  │     6 │ 1553844 │   199 │
+15. │ 20261007  │     4 │ 1167261 │   150 │
+16. │ 20261008  │     5 │ 1537742 │   196 │
+17. │ 20261009  │     6 │ 1754673 │   224 │
+18. │ 20261010  │     2 │ 1007528 │   126 │
+19. │ 20261011  │     4 │ 1496073 │   189 │
+20. │ 20261012  │     6 │ 1428206 │   184 │
+21. │ 20261013  │     4 │ 1512949 │   190 │
+22. │ 20261014  │     3 │ 1354863 │   170 │
+23. │ 20261015  │     5 │ 1451463 │   185 │
+24. │ 20261016  │     5 │ 1565001 │   198 │
+25. │ 20261017  │     8 │ 1298033 │   172 │
+26. │ 20261018  │     4 │ 1282874 │   163 │
+27. │ 20261019  │     4 │ 1285169 │   164 │
+28. │ 20261020  │     7 │ 1412077 │   183 │
+29. │ 20261021  │     5 │ 1390724 │   177 │
+30. │ 20261022  │     6 │ 1055332 │   137 │
+31. │ 20261023  │     5 │ 1300759 │   167 │
+32. │ 20261024  │     4 │ 1113379 │   142 │
+33. │ 20261025  │     4 │  368023 │    51 │
+    └───────────┴───────┴─────────┴───────┘
+

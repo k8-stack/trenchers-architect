@@ -1,0 +1,27 @@
+-- run 2026-10-25T09:51:33Z prod clickhouse-0 --readonly 1
+SELECT extract(query, 'toStartOfInterval\\(ts, (INTERVAL \\d+ \\w+)\\)') iv, extract(query, 'FROM (pulse\\.candles_\\w+)') tbl, count() calls, uniqExact(normalized_query_hash) hashes, round(sum(read_bytes)/1e12,4) tb, round(avg(read_rows)) rows, round(avg(result_rows),1) res
+FROM system.query_log WHERE event_date='2026-10-24' AND type='QueryFinish' AND log_comment LIKE '%shape=chart_1m%'
+GROUP BY iv, tbl ORDER BY tb DESC
+-- output:
+    ┌─iv─────────────────┬─tbl──────────────────┬─calls─┬─hashes─┬─────tb─┬────rows─┬───res─┐
+ 1. │ INTERVAL 1 HOUR    │ pulse.candles_1m     │  3978 │      1 │   0.25 │  981329 │  35.3 │
+ 2. │ INTERVAL 1 HOUR    │ pulse.candles_usd_1m │  3936 │      1 │ 0.1341 │  490516 │  26.8 │
+ 3. │ INTERVAL 1 MINUTE  │ pulse.candles_1m     │ 14412 │      2 │ 0.0502 │   29566 │  36.7 │
+ 4. │ INTERVAL 1 MINUTE  │ pulse.candles_usd_1m │  3693 │      1 │ 0.0252 │   46434 │  99.5 │
+ 5. │ INTERVAL 5 MINUTE  │ pulse.candles_usd_1m │   939 │      1 │ 0.0134 │  117374 │ 125.5 │
+ 6. │ INTERVAL 30 MINUTE │ pulse.candles_1m     │   502 │      1 │ 0.0085 │  218438 │  19.4 │
+ 7. │ INTERVAL 5 MINUTE  │ pulse.candles_1m     │   965 │      1 │ 0.0071 │   69571 │  46.2 │
+ 8. │ INTERVAL 4 HOUR    │ pulse.candles_1m     │    96 │      1 │ 0.0053 │  744301 │  13.9 │
+ 9. │ INTERVAL 30 MINUTE │ pulse.candles_usd_1m │   485 │      1 │ 0.0051 │  125898 │  13.8 │
+10. │ INTERVAL 4 HOUR    │ pulse.candles_usd_1m │    77 │      1 │ 0.0022 │  361686 │  10.2 │
+11. │ INTERVAL 1 DAY     │ pulse.candles_1m     │    18 │      1 │ 0.0019 │ 1040212 │  10.1 │
+12. │ INTERVAL 3 MINUTE  │ pulse.candles_1m     │   305 │      1 │ 0.0013 │   49516 │  36.6 │
+13. │ INTERVAL 1 DAY     │ pulse.candles_usd_1m │    18 │      1 │  0.001 │  538522 │   7.3 │
+14. │ INTERVAL 15 MINUTE │ pulse.candles_1m     │   108 │      1 │ 0.0009 │   74358 │  17.7 │
+15. │ INTERVAL 3 MINUTE  │ pulse.candles_usd_1m │   254 │      1 │ 0.0009 │   45190 │  36.4 │
+16. │ INTERVAL 15 MINUTE │ pulse.candles_usd_1m │    71 │      1 │ 0.0006 │  101501 │  18.5 │
+17. │ INTERVAL 12 HOUR   │ pulse.candles_1m     │     1 │      1 │ 0.0002 │ 1090831 │    62 │
+18. │ INTERVAL 12 HOUR   │ pulse.candles_usd_1m │     1 │      1 │ 0.0001 │  544239 │    36 │
+19. │                    │                      │  1636 │      1 │      0 │      15 │     1 │
+    └────────────────────┴──────────────────────┴───────┴────────┴────────┴─────────┴───────┘
+
