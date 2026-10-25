@@ -701,3 +701,24 @@ Record: `architect/candles/build/TRE-7113-coarse-chart-reads.md`. Before (10-24)
 | CR-4 | `st_indexer_candle_day_prune_total`: `incomplete`, `bound_error`, `unanchored` | ~0 (`incomplete` > 0 means the day_high completion record is gone) |
 | CR-5 | Spot check 3 mints: `/candles?res=60&from=0` before vs after (same `to`) | identical bars |
 | CR-6 | After fe-wt-i8-usd (2a) is live: USD 1 HOUR calls/day | near 0 (probe SOL-only) |
+
+## Issue 8 phase 0 · caller/warm labels on chart reads (TRE-7113, st#3959, draft to dev 2026-10-25)
+Record: `architect/candles/build/TRE-7113-p0-p1-usd-ring.md`. Measurement only, no behaviour change.
+
+| # | Check (after prod deploy) | Pass |
+|---|---|---|
+| P0-1 | `system.query_log` chart reads by `extract(log_comment,'caller=(\\w+)')`, `warm=(\\d)` (query in the record), one day | every HTTP chart read has a `caller=` token; `''` only for seeds / hydration / mini |
+| P0-2 | `sum by (unit, caller, warm) (increase(st_http_candles_total[1d]))` | 18 series present; sum per unit equals the old `unit` totals |
+| P0-3 | Name the client behind a mass non-warm burst (like 10-25 07:25Z) from the split | client known or ruled warm |
+
+## Issue 8 phase 1 · USD windows through the candle ring (TRE-7113, st#3962, draft to dev 2026-10-25)
+Record: `architect/candles/build/TRE-7113-p0-p1-usd-ring.md`. Before (10-24): 1S USD hash `1257712733717235287` 25,672 calls / 0.101 TB. Merge note: conflicts with st#3961 in `fetch_usd_candles` (keep both, see record §5).
+
+| # | Check (after prod deploy) | Pass |
+|---|---|---|
+| P1-1 | R1: `(usd_ring + usd_mixed) / usd*` of 1S `st_indexer_candles_request_duration_seconds_count`, one day | ≥ the SOL `mixed / (mixed + mv)` share minus 10 pts (37.6 % before) |
+| P1-2 | 1S USD statement calls and TB per day (`query_log`, hash or `tables` + `log_comment`) | TB ≤ 0.08 at similar traffic; read_rows/call falls |
+| P1-3 | `st_indexer_candle_ring_bytes` peak per day | ≤ 32 MiB (cap 64 MiB pinned) |
+| P1-4 | `st_indexer_candle_reads_total{path=~"usd_1s|usd_1m",outcome="error"}` | ~0, and no USD read labelled `trades` |
+| P1-5 | Spot check 3 viewed mints: `/candles?res=1S&unit=usd` twice 5 s apart vs a direct `pulse.candles_usd_1s` query of the settled part | identical bars |
+| P1-6 | `owned_from` still 2026-10-06 (no USD view recreate): `pulse.ingest_pins` `candles_usd_1s_mv_created_*` | unchanged; a recreate moves `owned_from` and the fence follows it |
