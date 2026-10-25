@@ -635,8 +635,8 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - TRE-7464 part 2 LIVE CHECK 2026-10-25 05:5xZ (prod 77c133bc2, st-indexerd up 10-24 13:27Z). MEASURED:
   genesis bars sol 698 / usd 1,805 in ~16.5 h (~42/h vs ~8/h before); every bar_rejected counter 0.
   Untraded creates of the last 3 h (578): pump.fun 523/551 have the bar (SOL+USD; 13 USD reads timed out first,
-  pass on retry); 26 missing are quote "other" (no quote price: correct); 2 missing are native SOL CreateV2 at the
-  genesis price with readable logs (9V9Kc2jk.., 8FXGS1J3..) - cause UNKNOWN, look later. stonkfun 1/1. meteora_dbc 4/6:
+  pass on retry); 26 missing are quote "other" (no quote price: correct); 2 missing (9V9Kc2jk.., 8FXGS1J3..) first read as
+  native SOL; corrected 10-25: both are BTC-paired with no book price at the create, so no bar by design (see TRE-7464 pump genesis miss below). stonkfun 1/1. meteora_dbc 4/6:
   439dMgG4.. at price 0 (likely the 1,128-byte config bug), CVpLV973.. no bar AND its creator buy in the create tx
   (2uPJM91N.., InitializeVirtualPoolWithSplToken + Swap, 1,973,461 tokens) has NO pulse.trades row (missing trade;
   same-tx DBC trades are recorded in general, 284/1,163 in 12 h, so the class is UNKNOWN). bags 19 + damm_v2 1 off by design.
