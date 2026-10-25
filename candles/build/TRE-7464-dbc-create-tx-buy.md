@@ -95,3 +95,5 @@ WHERE toYYYYMMDD(block_time) = 20261024 AND reason = 'exotic_quote'
 - Cause: the tests compared the parser's band-free `event_index` (1) with the stored key. The daemon adds `DBC_EVENT_INDEX_BASE` (2000) when it writes the row (`st-indexerd.rs:2509`, `:17616`), and the parser stamps `BASE + i` on quarantined drops (`meteora_dbc.rs:901`). So both paths store key 2001 and there is no double-write. The test was wrong, not the code. CODE (checked by the parent session).
 - Fixed in b64564865: the tests assert `DBC_EVENT_INDEX_BASE + t.event_index == 2001`, and the doc comment is reworded.
 - Four other failures on 2d8c3ca88 (registry_dex_paid, wallet-tracker linked_basis, identity_ch x2) are outside this PR's files. To be checked against dev on the new head.
+
+- 2026-10-25: #3953 was merged at 09:27Z at head 2d8c3ca88, without b64564865. Follow-up st#3966 to dev carries that commit (tests + doc lint). Until it merges, every dev PR inherits those 2 test failures and the lint error.
