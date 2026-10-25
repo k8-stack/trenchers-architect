@@ -1,0 +1,39 @@
+-- run 2026-10-25T06:03:30Z prod clickhouse-0 --readonly 1
+SELECT toDate(event_time) d, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e12,3) TB FROM system.query_log WHERE event_date >= '2026-10-19' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(top_traders|trader_funders|pro_trader|api_kol_day_chunk|trader_agg|api_kol|kol_)') GROUP BY d, s ORDER BY s, d FORMAT TSV
+-- output:
+2026-10-19	api_kol_day_chunk	151	0.308
+2026-10-20	api_kol_day_chunk	148	0.3
+2026-10-21	api_kol_day_chunk	151	0.334
+2026-10-22	api_kol_day_chunk	151	0.33
+2026-10-23	api_kol_day_chunk	150	0.289
+2026-10-24	api_kol_day_chunk	209	0.564
+2026-10-25	api_kol_day_chunk	43	0.049
+2026-10-19	api_kol_frontier	144	0
+2026-10-20	api_kol_frontier	141	0
+2026-10-21	api_kol_frontier	144	0
+2026-10-22	api_kol_frontier	144	0
+2026-10-23	api_kol_frontier	144	0
+2026-10-24	api_kol_frontier	140	0
+2026-10-25	api_kol_frontier	36	0
+2026-10-19	pro_trader	2269	0.281
+2026-10-20	pro_trader	2244	0.398
+2026-10-21	pro_trader	2290	0.193
+2026-10-22	pro_trader	2024	0.194
+2026-10-23	pro_trader	1986	0.233
+2026-10-24	pro_trader	1935	0.223
+2026-10-25	pro_trader	458	0.039
+2026-10-19	top_traders	1711	0.686
+2026-10-20	top_traders	969	0.557
+2026-10-21	top_traders	1058	0.355
+2026-10-22	top_traders	431	0.16
+2026-10-23	top_traders	810	0.25
+2026-10-24	top_traders	1213	1.049
+2026-10-25	top_traders	188	0.044
+2026-10-19	trader_funders	3692	0.649
+2026-10-20	trader_funders	2386	0.425
+2026-10-21	trader_funders	2014	0.18
+2026-10-22	trader_funders	559	0.003
+2026-10-23	trader_funders	1543	0.014
+2026-10-24	trader_funders	1624	0.005
+2026-10-25	trader_funders	186	0.001
+
