@@ -2068,7 +2068,7 @@ Affects F-043 and F-058 (both PARTIAL in the 2026-10-03 re-verification).
 | F-007 | NOT_DONE | high | Still open. A metric now tells skipped from real holes, but the J1 audit still files skipped (forked) slots as missing rows (9 in the last 24h). |
 | F-008 | PARTIAL | high | Partly fixed. Some kinds now close (gap_queue, restart_gap, and some slot_missing_rows get resolved or written off), but phantom_finalized, recount_delta and the parity kinds are still 100% open. |
 | F-009 | DONE | medium | The unexplained gap is gone: J7's replay vs landed rows now match within about 0.5%, and T17 continuously measures how much live misses (a few thousand rows a day across heal lanes). |
-| F-010 | NOT_DONE | high | Still open. Prod boots with a single LaserStream provider and logs the warning on every start. |
+| F-010 | NOT_DONE → option A chosen 2026-10-25, PR st#3943 (ams fallback region, same key) | high | Still open. Prod boots with a single LaserStream provider and logs the warning on every start. |
 | F-011 | DONE | high | Deploys no longer black out ingest. Since 2026-09-25 every one of 16 production deploys resumed from the drained leader's handover with 0 slots uncovered (pause ~0.1s on the latest), recorded as resolved restart_gap rows. |
 | F-012 | DONE | medium | Restarts no longer start at the live edge. Deploys resume from the handover record and crashes resume from the live frontier (ST_RESUME_FROM_FRONTIER=1 in prod); the one crash since (09-29 18:01) resumed this way and its 152-slot margin band was re-ingested and confirmed within the boot. |
 | F-013 | NOT_DONE | high | Still present in config: ft-1 points at a hard-coded prod pod IP that is already stale (prod pod is now .101). ft-1's indexer is scaled to 0, so it is dormant; the Linear Cancel is a product call, not a fix. |
@@ -2098,14 +2098,14 @@ Affects F-043 and F-058 (both PARTIAL in the 2026-10-03 re-verification).
 | F-037 | NOT_DONE | high | The board publisher loop still runs its body with no wait when the shutdown sender is dropped; only a counter (T16) was added. The busy-spin path is unchanged at 200010ba4. |
 | F-038 | NOT_DONE | medium | An investigation item with an unknown cause; nothing was built for it. Sink drains still happen (5 in 24h, staging only), so it cannot be called fixed. |
 | F-039 | NOT_DONE | high | The in-RAM registry still has no signature dedup; the writer's dedup protects storage only. Live/live duplicate keys still occur (~13 per hour on the current pod), so any true duplicate delivery is still counted twice on the card and sent to users and bots. **10-23 (`1fbc17121`): still NOT_DONE in code but latent: T9 live>live 0 in 24 h; issue 1's overlay dedups only the five exact counters; emit paths unconditional; slot-aware design B/C handed to Anand (TRE-5312).** |
-| F-040 | EXPLAINED (2026-10-23) | medium | The band-collision cause was fixed by the distinct-band cutover (live since 2026-09-29), and duplicate keys fell from ~1,000/h to ~36/h. A residual ~13/h of live/live duplicates remains unexplained, so the finding is only partly closed. |
+| F-040 | EXPLAINED (2026-10-23; TRE-5313 Done 2026-10-25) | medium | The band-collision cause was fixed by the distinct-band cutover (live since 2026-09-29), and duplicate keys fell from ~1,000/h to ~36/h. A residual ~13/h of live/live duplicates remains unexplained, so the finding is only partly closed. |
 | F-041 | PARTIAL → DONE 2026-10-23 (batch 04) | medium | The ClickHouse probes now catch replayed heal rows, so the main post-restart double-fold path is guarded and held on this pod. But the dedup memory is still lost on restart, 1,291 live rows were unjudged before the first flush, and a probe failure still inserts unfiltered. 2026-10-23: closed by R12 band + TRE-4220 probe + issue 10 write log + issue 1 reconcile; 5 boots, 0 non-live unjudged, 0 dup keys, mint_daily = raw in both restart windows. |
 | F-042 | PARTIAL | high | The two shared bands are gone and three venues now go through typed helpers. The other venues' offsets are still hand-typed literals in the live, heal, backfill, 7-day and catch-up paths, which is the core of this finding. |
 | F-043 | PARTIAL | high | Every restart since 09-25 now writes a restart_gap row and heals it (18 rows, all resolved). But the 09-22 deploy hole this finding is about was closed by the historic backfill walk with most of its PumpSwap trades still absent (762 vs ~8,000 in the neighbouring windows), so the data loss is only partly repaired. See F-229. |
 | F-044 | DONE | high | The durable watermark now follows the live edge: 35 slots behind (was 7.7M slots frozen since 09-09), and both pulse.watermark rows advance every tick. |
 | F-045 | DONE | high | Live no longer loses real trades in an ordinary hour: J7's full-hour recount found 0 missing rows in 2 of 2 sampled hours (10-21 22:00Z, 10-23 01:00Z), the current pod shows 4 real-size healed rows per 1.24 M live rows (0.0003 %), and the PumpSwap registry→stored gap is fully counted by T70. The residual was F-216/F-217, fixed by st#3214 + st#3401 (prod `1fbc17121`, verified 2026-10-23 by batch 02). T17's gap_replay lane over-counts at deploy boundaries (rows the writer then drops); read it net of T13 boot-band drops. |
 | F-046 | PARTIAL | high | Healers now apply live's store rule: no dust-sized rows are inserted by any heal lane, and dust, side-pool and live-quarantined rows are refused at the writer. The historic healed hours still carry the extra dust; the prepared cleanup was never run. |
-| F-047 | PARTIAL (design cap; decision to Anand 10-23) | medium | The scope set is no longer starved: it gets ~4 walks per sweep instead of 0.13, and its overdue backlog is bounded (36-446, ~250 now) rather than flat at ~1,300. But every sweep still exhausts its budget and the overdue set never empties, so catch-up still does not fully catch up. |
+| F-047 | PARTIAL (design cap; option A accepted, TRE-5320 Done 2026-10-25) | medium | The scope set is no longer starved: it gets ~4 walks per sweep instead of 0.13, and its overdue backlog is bounded (36-446, ~250 now) rather than flat at ~1,300. But every sweep still exhausts its budget and the overdue set never empties, so catch-up still does not fully catch up. |
 | F-048 | FIXED (2026-10-23, `1fbc17121`) | high | 0 breaker opens in 24h (was 39 → 9), open 0% of the time (was 16% → 12%), 60 deadline-cut rebuilds per day (was ~100/h). The full-history post-write read was deleted by TRE-6074 (10-16); 7d opens occur only under ClickHouse overload. |
 | F-049 | NOT_DONE | low | Staging is currently stable (0 restarts in 20h, 5 tee drains in 24h), but the cause of the 09-23 crashes was never found and no fix was made. Leave open or re-scope. |
 | F-050 | NOT_DONE | high | The false 'one subscription per endpoint' premise is still in the tee module doc at 200010ba4. Nothing changed. |
@@ -2223,7 +2223,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-007 | [TRE-5280](https://linear.app/trenchersai/issue/TRE-5280) | Sahil Gill | Todo |
 | F-008 | [TRE-5281](https://linear.app/trenchersai/issue/TRE-5281) | Sahil Gill | Todo |
 | F-009 | [TRE-5282](https://linear.app/trenchersai/issue/TRE-5282) | Sahil Gill | Done |
-| F-010 | [TRE-5283](https://linear.app/trenchersai/issue/TRE-5283) | Sahil Gill | Todo |
+| F-010 | [TRE-5283](https://linear.app/trenchersai/issue/TRE-5283) | anand chaudhary | In Progress (PR st#3943) |
 | F-011 | [TRE-5284](https://linear.app/trenchersai/issue/TRE-5284) | Sahil Gill | Done |
 | F-012 | [TRE-5285](https://linear.app/trenchersai/issue/TRE-5285) | Sahil Gill | Done |
 | F-013 | [TRE-5286](https://linear.app/trenchersai/issue/TRE-5286) | Sahil Gill | Canceled |
@@ -2253,14 +2253,14 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-037 | [TRE-5310](https://linear.app/trenchersai/issue/TRE-5310) | Sahil Gill | Todo |
 | F-038 | [TRE-5311](https://linear.app/trenchersai/issue/TRE-5311) | Sahil Gill | Todo |
 | F-039 | [TRE-5312](https://linear.app/trenchersai/issue/TRE-5312) | Anand (handed 2026-10-23 by batch 02: slot-aware dedup design B/C) | In Progress |
-| F-040 | [TRE-5313](https://linear.app/trenchersai/issue/TRE-5313) | Sahil Gill | Todo |
+| F-040 | [TRE-5313](https://linear.app/trenchersai/issue/TRE-5313) | anand chaudhary | Done 2026-10-25 |
 | F-041 | [TRE-5314](https://linear.app/trenchersai/issue/TRE-5314) | Anand (handed 2026-10-23, already solved) |  Done (2026-10-24, closed by Anand) |
 | F-042 | [TRE-5315](https://linear.app/trenchersai/issue/TRE-5315) | Sahil Gill | Todo |
 | F-043 | [TRE-5316](https://linear.app/trenchersai/issue/TRE-5316) | Sahil Gill | Todo |
 | F-044 | [TRE-5317](https://linear.app/trenchersai/issue/TRE-5317) | Sahil Gill | Done |
 | F-045 | [TRE-5318](https://linear.app/trenchersai/issue/TRE-5318) | Anand (handed 2026-10-23 by batch 02: already solved, awaiting Done) | In Progress |
 | F-046 | [TRE-5319](https://linear.app/trenchersai/issue/TRE-5319) | Sahil Gill | Todo |
-| F-047 | [TRE-5320](https://linear.app/trenchersai/issue/TRE-5320) | Sahil Gill | Todo |
+| F-047 | [TRE-5320](https://linear.app/trenchersai/issue/TRE-5320) | anand chaudhary | Done 2026-10-25 |
 | F-048 | [TRE-5321](https://linear.app/trenchersai/issue/TRE-5321) | Anand (handed 2026-10-23, already solved) |  Done (2026-10-24, closed by Anand) |
 | F-049 | [TRE-5322](https://linear.app/trenchersai/issue/TRE-5322) | Sahil Gill | Todo |
 | F-050 | [TRE-5323](https://linear.app/trenchersai/issue/TRE-5323) | Sahil Gill | Todo |
@@ -2363,7 +2363,7 @@ is the source of truth for ownership, this table is a snapshot. When a finding g
 | F-181 | [TRE-5793](https://linear.app/trenchersai/issue/TRE-5793/f-181-tempo-is-oom-killed-about-8-times-a-day-every-trace-that-spans-a) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
 | F-182 | [TRE-5796](https://linear.app/trenchersai/issue/TRE-5796/f-182-the-clickhouse-local-disk-fills-in-40-50-days-and-the-only-disk) | Anand (assigned 2026-10-23: st#3872 open, disk levers to decide) | In Progress (Medium, created 2026-10-03, sprint 11; st#3872 open 2026-10-23) |
 | F-183 | [TRE-5797](https://linear.app/trenchersai/issue/TRE-5797/f-183-txs-undecodable-146-mib-is-rewritten-144162-times-a-day-45-gib) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
-| F-184 | [TRE-5800](https://linear.app/trenchersai/issue/TRE-5800/f-184-the-transfers-backfill-writes-into-39-day-old-partitions-that) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
+| F-184 | [TRE-5800](https://linear.app/trenchersai/issue/TRE-5800/f-184-the-transfers-backfill-writes-into-39-day-old-partitions-that) | anand chaudhary | Done 2026-10-25 (owned by CH issue 9) (Low, created 2026-10-03, sprint 11) |
 | F-185 | [TRE-5802](https://linear.app/trenchersai/issue/TRE-5802/f-185-a-candles-1s-part-expired-9-days-ago-cannot-be-dropped-because) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
 | F-186 | [TRE-5804](https://linear.app/trenchersai/issue/TRE-5804/f-186-the-k8s-drift-gate-is-red-on-every-run-and-excludes-the-data) | Sahil Gill | Todo (Medium, created 2026-10-03, sprint 11) |
 | F-187 | [TRE-5805](https://linear.app/trenchersai/issue/TRE-5805/f-187-the-ops-mcp-still-targets-the-deleted-trenchers-staging-aks) | Sahil Gill | Todo (Low, created 2026-10-03, sprint 11) |
