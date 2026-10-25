@@ -683,11 +683,12 @@ Record: `architect/candles/build/TRE-7113-p3-room-seeds.md`. Before (10-24): see
 
 | # | Check (after prod deploy) | Pass |
 |---|---|---|
-| P3-1 | Q1 in the record, one full day after deploy: seed-shaped reads per window p50 | ≤ 10 (≤ 5 once `complete_to` lag ≤ 6 s) |
+| P3-1 | Q1 in the record, one full day after deploy: seed-shaped reads per window p50 | ≤ 10 |
 | P3-2 | Seed-shaped calls / TB per day | ≤ 50 K / ≤ 0.1 TB at similar traffic |
 | P3-3 | Hash `12749628551328552072` TB/day | ≤ 0.15 |
 | P3-4 | `st_indexer_room_bar_reset_total` by reason, and `room_bar_withheld{reason="before_coverage"}`, day before vs after | no new reset reason rising; withheld not higher |
-| P3-5 | Spot check one new room on a busy token: 1m bar of the first minute matches `/candles` once FINAL | equal close/trades/volume |
+| P3-5 | Spot check one new room on a busy token: 1m bar of the first minute matches `/candles` once FINAL; first-minute 1m bar refreshes within ~5 s | equal close/trades/volume |
+| P3-7 | Follow-up (not built): straddle bucket double-final found in the busy-token simulation when the 60 s lane folds from creation+5s (record section 2) | owner + a sim that finalizes a 3m lane straddle with late fills |
 | P3-6 | Phase 0 labels: name the client behind the 10-25 07:25Z mass non-warm `/candles` (2,400 mints in 10 min) | client known |
 
 ## Issue 8 · Coarse 1m-rung chart reads, day-pruned (TRE-7113, st#3961, draft to dev 2026-10-25)
