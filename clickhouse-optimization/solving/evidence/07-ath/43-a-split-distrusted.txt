@@ -1,0 +1,69 @@
+# I7-T04 lane A split: evidence (prod, read-only, log_comment shape=adhoc_issue7_t04), 2026-10-25 ~09:15-09:40Z
+# Runner: kubectl --context franktrench-production-admin -n trenchers exec clickhouse-0 -c clickhouse -- clickhouse-client --readonly 1 --log_comment shape=adhoc_issue7_t04 -q ...
+
+## 1. Lane A candle statement (hash 13633684539976725562) by hour today (MEASURED)
+-- SELECT toStartOfHour(event_time) h, count() n, countIf(exception_code=159) t159, round(sum(read_bytes)/1e9,1) gb, round(avg((countSubstrings(query, ''',''')+2)/2)) avg_mints, round(quantile(0.5)(query_duration_ms)) p50ms, max(query_duration_ms) maxms FROM system.query_log WHERE event_date='2026-10-25' AND normalized_query_hash=13633684539976725562 AND type!='QueryStart' GROUP BY h ORDER BY h FORMAT TSVWithNames
+h	n	t159	gb	avg_mints	p50ms	maxms
+2026-10-25 05:00:00	7	3	16.8	67	4282	5005
+2026-10-25 06:00:00	57	1	217.6	57	2629	5001
+2026-10-25 07:00:00	73	29	172.6	132	3104	5066
+2026-10-25 08:00:00	93	61	298.7	162	5001	5290
+2026-10-25 09:00:00	43	33	117.4	203	5004	5521
+
+## 2. Chunk sizing: same statement by mint count (MEASURED). mints = (count of ',' separators + 2)/2 (two IN lists)
+-- WITH (countSubstrings(query, ''',''')+2)/2 AS nm SELECT multiIf(nm<=25,'001-25',nm<=50,'026-50',nm<=100,'051-100',nm<=200,'101-200',nm<=300,'201-300','301+') b, count() n, countIf(exception_code=159) t159, countIf(type='QueryFinish') ok, round(avg(nm)) mints, round(quantileIf(0.5)(query_duration_ms, type='QueryFinish')) p50ok_ms, round(quantileIf(0.9)(query_duration_ms, type='QueryFinish')) p90ok_ms, round(avgIf(read_rows,type='QueryFinish')/1e6,1) Mrows_ok, round(avgIf(read_bytes,type='QueryFinish')/1e9,2) gb_ok, round(avgIf(read_rows/nm,type='QueryFinish')/1e3) krows_per_mint, round(avgIf(read_rows/(query_duration_ms/1000),type='QueryFinish')/1e6,1) Mrows_per_s FROM system.query_log WHERE event_date='2026-10-25' AND normalized_query_hash=13633684539976725562 AND type!='QueryStart' GROUP BY b ORDER BY b FORMAT PrettyCompactMonoBlock
+   ┌─b───────┬──n─┬─t159─┬─ok─┬─mints─┬─p50ok_ms─┬─p90ok_ms─┬─Mrows_ok─┬─gb_ok─┬─krows_per_mint─┬─Mrows_per_s─┐
+1. │ 001-25  │ 12 │    2 │ 10 │    21 │     1945 │     3498 │       42 │  2.24 │           2000 │        21.6 │
+2. │ 026-50  │ 83 │   13 │ 70 │    40 │     2378 │     3803 │     61.8 │  3.29 │           1539 │        24.7 │
+3. │ 051-100 │ 72 │   19 │ 53 │    64 │     3047 │     4080 │     74.7 │     4 │           1213 │        24.7 │
+4. │ 101-200 │ 28 │   21 │  7 │   155 │     4125 │     4311 │     94.4 │  5.09 │            685 │        24.5 │
+5. │ 201-300 │ 30 │   28 │  2 │   242 │     4418 │     4689 │    102.2 │  5.55 │            434 │        23.2 │
+6. │ 301+    │ 48 │   44 │  3 │   362 │     4296 │     4657 │    105.6 │  5.76 │            280 │          24 │
+   └─────────┴────┴──────┴────┴───────┴──────────┴──────────┴──────────┴───────┴────────────────┴─────────────┘
+Reading: ~24 M rows/s; rows grow sublinearly with mints (daily partitions of candles_1m ORDER BY (mint, ts): each mint costs ~1 granule per part). 26-50 mints ~62 M rows, 89% finish under 5 s; 101-200 ~94 M rows, 28%; 300+ ~106 M, 6%. CHOSEN chunk = 40 (worst-spread estimate 59-66 M rows = ~2.5 s, half the deadline).
+
+## 3. Live distrusted set: pulse.mint_daily_repair_pending (the 0094 ledger table; state 1 = pending evidence = distrusted) (MEASURED)
+-- SELECT state, count(), uniqExact(mint), min(day), max(day) FROM pulse.mint_daily_repair_pending FINAL GROUP BY state FORMAT TSVWithNames
+state	count()	uniqExact(mint)	min(day)	max(day)
+0	105012	88433	20260612	20261025
+1	7336	6606	20260705	20261025
+2	2183	19	0	20261024
+(The in-process ledger also distrusts everything while unhydrated/truncated or during a day sweep; the table cannot show that: INFERRED the table is a good proxy outside those windows.)
+
+## 4. Three real A batches: whole-batch candle read vs split (column for trusted + candle chunks of 40 for distrusted). EXPLAIN ESTIMATE rows (MEASURED estimates; the whole-batch estimate matches the real read_rows).
+-- script: proof.py builds ath_sql / ath_sql_daily exactly as the code does from the statement's mint list; distrusted = mints with state=1 rows in mint_daily_repair_pending FINAL now (as-of the statement time gives the same counts: 16/35/5).
+== c440ce3a-43f0-455a-9998-ba77540e717e batch=326 trusted=310 distrusted=16 chunk=40 statements=1
+   real whole-batch statement (query_log): QueryFinish	0	4296	103631785	5588833694
+   whole candle read EXPLAIN ESTIMATE: {'mint_price_summary': (2982582, 370), 'candles_1m': (100655763, 12673)}
+   column read (trusted) EXPLAIN ESTIMATE: {'mint_price_summary': (2941635, 365), 'mint_daily': (1989520, 1945)}
+   candle chunk 0 (16 mints): {'mint_price_summary': (400603, 54), 'candles_1m': (25913598, 3451)}
+   rows: whole=103,638,345 split=31,245,356 (column 4,931,155 + candle 26,314,201) ratio=0.301
+== eedbeb29-ec19-4a86-bd38-bee1d236423d batch=377 trusted=342 distrusted=35 chunk=40 statements=1
+   real whole-batch statement (query_log): ExceptionWhileProcessing	159	5167	80752072	4409763631
+   whole candle read EXPLAIN ESTIMATE: {'mint_price_summary': (3080901, 382), 'candles_1m': (102659179, 12915)}
+   column read (trusted) EXPLAIN ESTIMATE: {'mint_price_summary': (3015364, 374), 'mint_daily': (2147095, 2098)}
+   candle chunk 0 (35 mints): {'mint_price_summary': (818396, 105), 'candles_1m': (53836313, 6871)}
+   rows: whole=105,740,080 split=59,817,168 (column 5,162,459 + candle 54,654,709) ratio=0.566
+== 269e2320-5abb-40d5-b823-94d16a77c879 batch=46 trusted=41 distrusted=5 chunk=40 statements=1
+   real whole-batch statement (query_log): QueryFinish	0	2898	68202405	3628838023
+   whole candle read EXPLAIN ESTIMATE: {'mint_price_summary': (1080547, 137), 'candles_1m': (67124440, 8480)}
+   column read (trusted) EXPLAIN ESTIMATE: {'mint_price_summary': (1031395, 131), 'mint_daily': (376183, 367)}
+   candle chunk 0 (5 mints): {'mint_price_summary': (138467, 22), 'candles_1m': (11626231, 1703)}
+   rows: whole=68,204,987 split=13,172,276 (column 1,407,578 + candle 11,764,698) ratio=0.193
+
+## 5. Worst case: all 377 mints of eedbeb29 distrusted, EXPLAIN ESTIMATE per chunk (MEASURED estimates)
+worst case: all 377 mints of eedbeb29-ec19-4a86-bd38-bee1d236423d distrusted
+chunk=25: statements=16 rows/stmt max=51,783,688 median=46,784,285 total=633,827,506
+chunk=40: statements=10 rows/stmt max=65,692,027 median=58,722,476 total=538,265,678
+chunk=60: statements=7 rows/stmt max=75,333,310 median=69,698,189 total=453,302,802
+SORTED worst case: all 377 mints of eedbeb29-ec19-4a86-bd38-bee1d236423d distrusted
+chunk=25: statements=16 rows/stmt max=16,481,725 median=10,098,072 total=158,747,737
+chunk=40: statements=10 rows/stmt max=16,087,230 median=13,348,617 total=136,737,281
+chunk=60: statements=7 rows/stmt max=21,280,886 median=18,974,354 total=127,421,784
+Reading: sorting the subset before chunking keeps a chunk inside a narrow key range (shared granules): chunk of 40 = 13 M rows median sorted vs 59 M unsorted. A real distrusted subset of ~5-35 mints from a batch is spread over the key space (one chunk), so it gets the unsorted cost; the code sorts anyway (free).
+
+## Summary (bytes: ESTIMATE = rows x 53.9 B/row, the real whole-batch ratio 5,588,833,694 / 103,631,785)
+batch | mints | distrusted | whole candle rows (est / real) | split rows (column + candle) | ratio
+c440ce3a | 326 | 16 | 103.6 M / 103.6 M (4.3 s ok) | 4.9 M + 26.3 M = 31.2 M | 0.30
+eedbeb29 | 377 | 35 | 105.7 M / 80.8 M at 5.2 s TIMEOUT 159 | 5.2 M + 54.7 M = 59.8 M | 0.57
+269e2320 | 46  | 5  | 68.2 M / 68.2 M (2.9 s ok, after a 159 retry) | 1.4 M + 11.8 M = 13.2 M | 0.19
