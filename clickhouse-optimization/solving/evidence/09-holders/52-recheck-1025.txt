@@ -1,0 +1,37 @@
+-- run 2026-10-25T06:23:40Z prod clickhouse-0 --readonly 1
+SELECT formatReadableSize(free_space) free, formatReadableSize(total_space) total FROM system.disks WHERE name='default'
+-- output:
+   ┌─free───────┬─total──────┐
+1. │ 170.41 GiB │ 503.65 GiB │
+   └────────────┴────────────┘
+
+-- run 2026-10-25T06:23:46Z prod clickhouse-0 --readonly 1
+SELECT count() parts, uniqExact(partition) partitions, formatReadableSize(sum(bytes_on_disk)) size, sum(rows) total_rows FROM system.parts WHERE database='pulse' AND table='transfers' AND active
+-- output:
+   ┌─parts─┬─partitions─┬─size──────┬─total_rows─┐
+1. │  3676 │        917 │ 49.68 GiB │  510034553 │
+   └───────┴────────────┴───────────┴────────────┘
+
+-- run 2026-10-25T06:23:47Z prod clickhouse-0 --readonly 1
+SELECT event_date d, extract(log_comment,'shape=([a-z_]+)') shape, count() calls, round(avg(read_rows)/1e6,2) Mrows, formatReadableSize(sum(read_bytes)) rb FROM system.query_log WHERE event_date >= today()-2 AND type='QueryFinish' AND has(tables,'pulse.transfers') AND query_kind='Select' GROUP BY d, shape HAVING sum(read_bytes) > 1e9 ORDER BY d, sum(read_bytes) DESC
+-- output:
+    ┌──────────d─┬─shape──────────────────┬──calls─┬─Mrows─┬─rb─────────┐
+ 1. │ 2026-10-23 │ cohort_rederive        │ 267533 │  1.47 │ 18.96 TiB  │
+ 2. │ 2026-10-23 │ terminal_holder_flows  │   1349 │  10.1 │ 673.76 GiB │
+ 3. │ 2026-10-23 │ terminal_holder_fanout │    461 │ 10.06 │ 229.41 GiB │
+ 4. │ 2026-10-23 │ cohort_backfill        │   2513 │   0.3 │ 38.50 GiB  │
+ 5. │ 2026-10-23 │ persist_probe          │    380 │   0.7 │ 18.04 GiB  │
+ 6. │ 2026-10-23 │ consistency_jobs       │   1682 │  0.14 │ 12.24 GiB  │
+ 7. │ 2026-10-24 │ terminal_holder_flows  │   1650 │ 10.34 │ 878.10 GiB │
+ 8. │ 2026-10-24 │ cohort_rederive        │    861 │ 12.36 │ 538.48 GiB │
+ 9. │ 2026-10-24 │ terminal_holder_fanout │    503 │  10.3 │ 271.10 GiB │
+10. │ 2026-10-24 │ cohort_backfill        │   3860 │     4 │ 270.47 GiB │
+11. │ 2026-10-24 │ persist_probe          │    426 │  0.47 │ 13.25 GiB  │
+12. │ 2026-10-24 │ consistency_jobs       │    506 │  0.44 │ 5.52 GiB   │
+13. │ 2026-10-25 │ cohort_backfill        │   1028 │ 11.62 │ 187.94 GiB │
+14. │ 2026-10-25 │ terminal_holder_flows  │    157 │ 10.59 │ 82.19 GiB  │
+15. │ 2026-10-25 │ terminal_holder_fanout │     30 │ 10.74 │ 15.93 GiB  │
+16. │ 2026-10-25 │ persist_probe          │     74 │  0.49 │ 2.35 GiB   │
+17. │ 2026-10-25 │ consistency_jobs       │     33 │  2.12 │ 1.04 GiB   │
+    └────────────┴────────────────────────┴────────┴───────┴────────────┘
+

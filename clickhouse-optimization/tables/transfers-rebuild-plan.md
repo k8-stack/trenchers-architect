@@ -180,6 +180,8 @@ The copy reads the whole old table once. That is a planned write job run by Anan
 
 ## 7. Before the rebuild: the live sweep (issue 5's lane, flagged, not ours to change)
 
+> **2026-10-25 re-check (MEASURED, `solving/evidence/09-holders/52-recheck-1025.txt`):** issue 5 fixed it. On 10-23 the sweep ran 267,533 lookups at 1.47 M rows each (was 9.5 M); 10-24 only 861 calls; none on 10-25. Meanwhile parts grew 3,130 -> **3,676** (917 partitions, 510 M rows, 49.7 GiB), holder flows now read **10.3-10.6 M rows per call** (0.9-1.2 TiB/day), and `cohort_backfill` jumped from 0.3 M to **11.6 M rows per call** on 10-25 (188 GiB by mid-day; cause UNKNOWN, issue 5's lane). Hot disk free is now **170 GiB** of 504, so the rebuild fits with room.
+
 `cohort_rederive` is a one-time sweep, not a loop:
 - One lookup per token per creation day, now at 2026-08-03 (MEASURED).
 - Its lookup (`cohort_rederive.rs:1115`) knows the exact slot range but bounds time only from below (`block_time >= day - 1 day`). So it opens every day partition from that date to now, about 1,440 parts.

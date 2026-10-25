@@ -42,3 +42,4 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `49-transfers-code-map.md` | every reader and writer of the table at 98d9c5dac, day-partition and type dependencies |
 | `50-ch-features-storage.md` | storage-layer feature catalogue (versions, verdicts, URLs) |
 | `51-ch-features-query.md` | query, ingest, workload and upgrade feature catalogue (versions, verdicts, URLs) |
+| `52-recheck-1025.txt` | 10-25: hot disk 170 GiB free; 3,676 parts; readers 10-23..25 (rederive fixed, holder 10.3-10.6 M rows/call, cohort_backfill 11.6 M rows/call on 10-25) |
