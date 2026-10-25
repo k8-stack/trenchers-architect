@@ -638,3 +638,9 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
   439dMgG4.. at price 0 (likely the 1,128-byte config bug), CVpLV973.. no bar AND its creator buy in the create tx
   (2uPJM91N.., InitializeVirtualPoolWithSplToken + Swap, 1,973,461 tokens) has NO pulse.trades row (missing trade;
   same-tx DBC trades are recorded in general, 284/1,163 in 12 h, so the class is UNKNOWN). bags 19 + damm_v2 1 off by design.
+
+- Issue 11 (TRE-7416), st#3942 KOL_DAY_INCREMENT=1 in prod (opened 2026-10-25, Greptile 5/5). Staging: increment on since
+  10-23 16:22Z, carry_check equal 2 / differ 0 since 03:32Z, 0 "carried day total differs" across 10-25 00:00Z (logs).
+  After prod deploy: st_api_kol_day_carry_check_total{result="differ"} stays 0, passes failed 0,
+  late_marks{outcome="write_failed"} 0, api_kol_day_chunk read bytes drop after the one-time 30-day pass.
+  Open: staging st-api OOMKilled 2026-10-25 03:32Z, cause not shown (INFERRED unrelated).
