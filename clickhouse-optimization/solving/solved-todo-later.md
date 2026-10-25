@@ -475,6 +475,8 @@ Baselines (MEASURED 10-07, `evidence/05-cohorts/02-…`, `08-…`, `18-…`): bu
 
 **2026-10-25 ISSUE 5 CLOSED (TRE-6288 Done).** Rule moved to epoch 4/5 (10-21/23, not issue 5) so all epoch-3 job rows (5.19 M tokens) are outdated; rerun stopped 10-24 13:33Z on a 60 s transfers-era timeout (lower-bound-only, 107 M rows). COHORT_REDERIVE OFF via st#3945. Follow-up TRE-8017: transfer-read design (upper bound needs no-blockTime writers fixed with durable holes + historical rows) or cheaper path (non-DBC bundler rule unchanged since epoch 2, union epoch>=3 rows and skip transfer_era). Unpushed local branch fix/rederive-transfers-day-window (Greptile 3/5) kept in st-wt-i5-botoff for reference only.
 
+**2026-10-25 final cleanup:** PR st#3955 removes the five always-on switches (COHORT_TRUST_STORED, COHORT_UNANCHORED_VERDICT, COHORT_TRANSFERS_ERA_BOUND, DEV_RATIO_STATE, COHORT_CARD_UNKNOWN) and sets staging COHORT_REDERIVE off; local 5/5. Remote: 10 merged issue-5 branches + ci/i5-final, ci/i5-rederive deleted; draft pushed as draft/tre-8017-transfers-day-window (TRE-8017, do not merge). Local: 11 worktrees removed; kept st-wt-cohort-trust (main clone) and st-wt-i5-botoff (#3955 branch, remove after merge). Coverage-guard 200 GiB/day query handed to TRE-8017 (sahil).
+
 **Deferred (Part 1):** the Redis snapshot does not carry the proof (restored books go through the read-back instead); unpriced-only repairs are not reported (no lane on `trades_unpriced`); the touched set is in RAM (a crash within 30 s of a repair loses its durable mark). Each is stated in `docs/architecture/st-indexerd.md` "Trusting the stored cohort".
 
 ## Issue 6 · Transfers backfill landed check (TRE-6770)
