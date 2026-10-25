@@ -68,7 +68,7 @@ USD rule: the price is the one the next trade would have used (same seed, same T
 |---|---|
 | Local pre-push Greptile | First run 4/5 (P1 "new success tests fail", no detail). Re-run on the merge base: 5/5, no findings. Push hook: 5/5 clean |
 | PR | st#3953, draft, base `dev` |
-| CI | see the final report of this session (not merged, not deployed) |
+| CI | 10-25: python, "bugfix ships with a test", runbook citations PASS; lint, test-build, safety, shards still running at hand-back. Greptile gate check fails because the PR is a draft (expected). Not merged, not deployed |
 | Hosted Greptile | skips drafts; runs when marked ready |
 
 ## Follow-ups
