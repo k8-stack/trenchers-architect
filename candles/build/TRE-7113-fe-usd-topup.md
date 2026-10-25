@@ -1,8 +1,8 @@
 # TRE-7113 · FE phases 2a, 2b, 2c (issue 8): USD sources, warm top-up, warm companion
 
 **Answer.**
-- **2a done: fe#10004** (to `dev`, ready, CI green, Greptile local 5/5). A reader that draws no USD now sends no `unit=usd` at all, a window read's USD companion starts at the first bucket that can still need legs (the settle mark's bucket, not `from`), count pages ask USD only for a USD reader, and the floor probe reads SOL only. Biggest measured target: the floor probe's USD companion is the whole of hash `14198015302267284060` (`candles_usd_1m` 1 HOUR, 4,014 calls / **0.136 TB** on 10-24, per the 1h lane's record), which goes to ~0. 1S USD windows of ≥1,400 s (22,862 calls / 98 GB on 10-24) become ~90-120 s tails on revalidation.
-- **2b done: fe#10006** (to `dev`, draft until CI is green, Greptile local 5/5 after 3 rounds). Scoped to WARMS, because the spec as written would break invariant 1 for warm-only segments (§3). Bytes only.
+- **2a done: fe#10004** (to `dev`, ready, CI green, hosted Greptile 5/5). A reader that draws no USD now sends no `unit=usd` at all, a window read's USD companion starts at the first bucket that can still need legs (the settle mark's bucket, not `from`), count pages ask USD only for a USD reader, and the floor probe reads SOL only. Biggest measured target: the floor probe's USD companion is the whole of hash `14198015302267284060` (`candles_usd_1m` 1 HOUR, 4,014 calls / **0.136 TB** on 10-24, per the 1h lane's record), which goes to ~0. 1S USD windows of ≥1,400 s (22,862 calls / 98 GB on 10-24) become ~90-120 s tails on revalidation.
+- **2b done: fe#10006** (to `dev`, ready, CI green, hosted Greptile 5/5). Scoped to WARMS, because the spec as written would break invariant 1 for warm-only segments (§3). Bytes only.
 - **2c and H7 not done.** H7 cannot be fixed in the FE alone without blanking the chart (§4). 2c stays held. One decision for Anand in §4.
 
 Labels: MEASURED (prod `system.query_log`, read-only, 2026-10-25), CODE (trenchers_fe `dev` `8b6a1dd46`), INFERRED, ESTIMATE.
@@ -66,8 +66,8 @@ What the code showed (CODE):
 - A WARM-ONLY segment (board rows, hover) has no subscription, so no revision reaches it. The stale full re-read was its only revalidation of settled buckets. The response carries no revision word (backend `CandlesResponse` has `complete_to`, `epoch`, `bar_seq`, no history generation). Doing the spec literally would let an open draw a settled bucket rewritten while only warms held the segment. The doc's "2b adds no new assumption" (`32-…` §2.5) is wrong for warm-only live windows.
 
 Fix (CODE):
-- Warm + stale + `seg.from <= from` + `VITE_CANDLE_REPAINT`: re-read from the settle mark's bucket (SOL and twin). Mark `warmTopUps`.
-- The first drawing read (not warm, not lane) of a marked segment whose last history read is older than `CANDLE_CACHE_TTL_MS` revalidates the whole window in the background (same bound as a stale open before); queued behind a read already on the wire; the mark records where that revalidation was SERVED from, so moving canonical windows and previews do not repeat it; any read reaching the history start clears it; it dies with the segment and on invalidation.
+- Warm + stale + `seg.from <= from` + `VITE_CANDLE_REPAINT`: re-read from the settle mark's bucket (SOL and twin). The skipped `[from, topUpFrom)` is recorded in `warmTopUps` (sorted disjoint stretches).
+- Every network answer merged into the segment removes the ground it SERVED. A drawing read (not warm, not lane) whose window touches skipped ground, settled or not (pans count), revalidates its window in the background (the re-read a stale open got before), queued behind a read already on the wire. The record dies with the segment and on invalidation.
 
 Invariants kept: buckets after the settle mark are always re-read; a settled bucket a warm skipped is revalidated at the first drawing read within the old 30 s bound (painted-bar repair redraws a changed bucket); USD unchanged.
 
@@ -85,10 +85,10 @@ H7: in USD mode the chart draws SOL x rate for any bar without legs. Sources (CO
 
 | PR | Branch | CI | Greptile |
 |---|---|---|---|
-| fe#10004 (2a) | `perf/tre-7113-2a-usd-sources` | lint, test (11 min), bundle pass; chart chunk 215.78 kB (ceiling 220,000 B, guard ok) | local pre-push 5/5 after 2 rounds (changed-bar legs to the reader; one wait per read); hosted review pending (was draft) |
-| fe#10006 (2b) | `perf/tre-7113-2b-topup` | see PR | local pre-push 5/5 after 3 rounds (overlapping open, moving window, narrowed answer) |
+| fe#10004 (2a) | `perf/tre-7113-2a-usd-sources` head `9de6fe057` | lint, test, bundle pass; chart chunk 215.87 kB (ceiling 220,000 B) | hosted 5/5, gate pass; one P2 (young-token USD wait past its deadline) fixed in `9de6fe057`, replied, thread left open; local pre-push 5/5 after 3 rounds |
+| fe#10006 (2b) | `perf/tre-7113-2b-topup` head `d9571d291` | lint, test, bundle pass; chart chunk 215.22 kB | hosted 5/5, gate pass, no threads; local pre-push 5/5 after 5 rounds (overlapping open, moving window, narrowed answer, settled pan, partial pan: skipped ground is now tracked as stretches) |
 
-Both PRs touch `pulse-candles.ts` in different hunks and `docs/terminal-chart.md` in different sections. Merged together the chart chunk is ESTIMATE ~217-218 kB, under 220,000; no ceiling change in either PR.
+Both ready for review, not merged (Anand's). Both PRs touch `pulse-candles.ts` in different hunks and `docs/terminal-chart.md` in different sections. Merged together the chart chunk is ESTIMATE ~217-218 kB, under 220,000; no ceiling change in either PR.
 
 Local checks: vitest `src/lib/tradingview` (+ terminal components for 2b) with one worker; eslint on changed files. No local `tsc`/`pnpm build` (box memory).
 
