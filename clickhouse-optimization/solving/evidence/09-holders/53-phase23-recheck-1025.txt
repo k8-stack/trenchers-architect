@@ -1,0 +1,49 @@
+-- promql 2026-10-25T06:54:00Z: sum by (outcome) (increase(st_indexer_holder_hydrate_total{namespace="trenchers"}[7d]))
+
+-- promql 2026-10-25T06:54:00Z: sum by (lane) (st_indexer_lane_enabled{namespace="trenchers",lane=~"holder_durable_observe|holder_durable_trust|holder_hydrate"})
+lane=holder_durable_observe 1
+lane=holder_durable_trust 0
+lane=holder_hydrate 1
+
+-- promql 2026-10-25T06:54:13Z: sum by (outcome) (increase(st_indexer_holder_hydration_total{namespace="trenchers"}[7d]))
+
+-- promql 2026-10-25T06:54:14Z: sum by (__name__) ({namespace="trenchers",__name__=~"st_indexer_holder_hydrat.*"})
+ 0
+ 49755
+
+-- promql 2026-10-25T06:54:24Z: sum by (outcome) (increase(st_indexer_holder_hydrations_total{namespace="trenchers"}[7d]))
+outcome=bad_mint 0
+outcome=bad_owner 0
+outcome=clock_skew 0
+outcome=empty_at_epoch 0
+outcome=empty_book 0
+outcome=epoch_mismatch 7.009791369653004
+outcome=hydrated 0
+outcome=no_arming 239.0515922057001
+outcome=no_epoch 0
+outcome=no_meta 342016.84068810253
+outcome=no_rows 0
+outcome=not_complete 303396.9977621565
+outcome=partial_book 0
+outcome=ram_not_complete 548.7318717128013
+outcome=read_failed 118.14769292152162
+outcome=row_cap 0
+outcome=stale_heartbeat 45.02430852280102
+outcome=uncovered_arming 92.1080678838298
+outcome=uncovered_gap 0
+
+-- promql 2026-10-25T06:54:25Z: sum by (reason) (increase(st_indexer_holder_durable_verdicts_total{namespace="trenchers"}[1d]))
+reason=clock_skew 0
+reason=empty_at_epoch 1.0000045381911153
+reason=epoch_mismatch 4934.404074265169
+reason=no_epoch 0
+reason=no_meta 467.11304295873566
+reason=no_rows 0
+reason=not_complete 45351.63219625436
+reason=partial_book 384.0595381807098
+reason=ram_not_complete 675.7395457012441
+reason=read_failed 3601.5083272739744
+reason=stale_heartbeat 0
+reason=trusted 32447.091463606277
+reason=uncovered_gap 0
+

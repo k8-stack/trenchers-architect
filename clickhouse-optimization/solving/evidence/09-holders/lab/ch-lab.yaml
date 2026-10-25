@@ -1,0 +1,61 @@
+# Issue 9 transfers rebuild lab (ft-1, testing cluster). Same CH version as prod. No secrets; default user, cluster-internal only.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: ch-lab-config, namespace: ft-1}
+data:
+  storage.xml: |
+    <clickhouse>
+      <storage_configuration>
+        <disks>
+          <cold_local><type>local</type><path>/var/lib/clickhouse/cold_local/</path></cold_local>
+        </disks>
+        <policies>
+          <hot_cold>
+            <volumes>
+              <default><disk>default</disk></default>
+              <cold><disk>cold_local</disk><prefer_not_to_merge>true</prefer_not_to_merge><perform_ttl_move_on_insert>false</perform_ttl_move_on_insert></cold>
+            </volumes>
+            <move_factor>0.1</move_factor>
+          </hot_cold>
+        </policies>
+      </storage_configuration>
+      <max_server_memory_usage>11000000000</max_server_memory_usage>
+      <mark_cache_size>2147483648</mark_cache_size>
+      <uncompressed_cache_size>8589934592</uncompressed_cache_size>
+    </clickhouse>
+  profile.xml: |
+    <clickhouse>
+      <profiles><default>
+        <max_threads>4</max_threads>
+        <max_memory_usage>8000000000</max_memory_usage>
+        <log_queries>1</log_queries>
+      </default></profiles>
+    </clickhouse>
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: ch-lab-data, namespace: ft-1}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: managed-csi-premium
+  resources: {requests: {storage: 256Gi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: ch-lab, namespace: ft-1, labels: {app: ch-lab}}
+spec:
+  nodeSelector: {workload: ft-1-data}
+  tolerations: [{key: workload, operator: Equal, value: ft-1-data, effect: NoSchedule}]
+  containers:
+  - name: clickhouse
+    image: clickhouse/clickhouse-server:24.8.14.39
+    resources:
+      requests: {cpu: "3", memory: 12Gi}
+      limits: {cpu: "3.5", memory: 13Gi}
+    volumeMounts:
+    - {name: data, mountPath: /var/lib/clickhouse}
+    - {name: cfg, mountPath: /etc/clickhouse-server/config.d/storage.xml, subPath: storage.xml}
+    - {name: cfg, mountPath: /etc/clickhouse-server/users.d/profile.xml, subPath: profile.xml}
+  volumes:
+  - {name: data, persistentVolumeClaim: {claimName: ch-lab-data}}
+  - {name: cfg, configMap: {name: ch-lab-config}}

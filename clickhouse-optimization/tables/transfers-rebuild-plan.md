@@ -1,6 +1,6 @@
 # pulse.transfers rebuild plan (issue 9 phase 1)
 
-_2026-10-21. Discussion only. Nothing here is built or applied. Production reads were `--readonly 1` on system tables and `system.query_log`._
+_2026-10-21; BUILT 2026-10-25 (branch `feat/transfers-month-layout`, tool `scripts/transfers-month-rebuild.sh`, runbook `docs/runbooks/transfers-month-rebuild.md`). As built, the table differs from §3 in: no force-merge settings (bloom index makes extra parts cheap), `ingest_time` stays MATERIALIZED and is copied with `insert_allow_materialized_columns = 1`, a `minmax` index on `block_time`, chunks of about 4 M rows by mint range for every month above that. Nothing applied to production yet. Production reads were `--readonly 1` on system tables and `system.query_log`._
 
 Sources:
 - `solving/evidence/09-holders/47-ch-features-prod.txt` (production facts)
