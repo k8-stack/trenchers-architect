@@ -667,3 +667,13 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 - [ ] Post-ship check (7 days after st#3953 reaches prod): per day, count DBC-family creates whose same-tx buy is in `trades_unpriced` (`reason='exotic_quote'`) and not in `pulse.trades` (query in the record). Pass: no create-tx buy quarantined while `quote_price_log` shows a non-withdrawn row for its quote with `observed_at <= block_time` and `valid_until >= block_time` (expect about 1/day of the 2-9/day to move to `pulse.trades`; the rest are quiet quotes, see below). Also: no new `pulse.trades` row whose key already sits in `trades_unpriced` with a different SOL amount, and `quote_seed_total` attempts not up more than 5%.
 - [ ] Deferred (Anand's decision): the cited FUSE row and most of the class (quote's own market silent at the trade) have no price at or before the trade under current rules. Options: accept a price observed up to N s after the fill, or a quiet pool's standing price. Policy, not parsing.
 - [ ] Deferred: `quarantine_replay` (default ON in prod) re-walks quarantined mints through `trade_backfill` at the CURRENT book price (unpriced_reprice.rs module docs). That conflicts with "USD stays the trade-time price". Check whether any of the 21 rows were re-walked once FUSE etc. priced (0 so far, 10-25).
+
+## Issue 9 phases 2+3 (TRE-7174): HOLDER_DURABLE_TRUST=off + HOLDER_HYDRATE=0 set by hand on prod 2026-10-25 ~10:10Z
+
+Set with `kubectl set env` on prod st-indexerd at Anand's choice; manifest PRs st#3950 / st#3951 are not merged yet (cluster drifts from main).
+- [ ] 24 h after: reconciler read bytes on `pulse.transfers` / `holder_state` down by about 1 TB/day; `holder_snapshot_hydrate` volume down about 0.2 TB/day (query_log by `log_comment` shape, compare with 10-24).
+- [ ] Holders tab and holder counts unchanged on 5 sampled mints (old vs new values); `st_indexer_holder_*` error counters flat.
+- [ ] `holder_state` writes still landing (`st_indexer_ch_rows_total{table="holder_state"}` outcome inserted, no new failed/shed).
+- [ ] Merge st#3950 + st#3951 (code-owner review) and promote, so main matches the cluster; then remove this drift note.
+- [ ] Rollback if anything regresses: `kubectl set env deploy/st-indexerd -c st-indexerd HOLDER_DURABLE_TRUST=shadow HOLDER_HYDRATE-`.
+- [ ] Separate: the holder-backfill candidate read SYNTAX_ERROR (12/h, older than this change), hand to issue 5's lane.
