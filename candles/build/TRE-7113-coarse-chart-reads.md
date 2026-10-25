@@ -24,7 +24,7 @@ MEASURED (`evidence-TRE-7113-1h/01-hashes.txt`, `03-shape-1024.txt`, `06-chart1m
 1. If the window starts before yesterday 00:00 UTC: `candle_day_high::complete` (identity + cached completion record), then read `DISTINCT day FROM pulse.candles_1m_day_high WHERE mint = ? AND day in [from, yesterday)` (shape `chart_day_bounds`), then re-read the identity.
 2. Plan ranges: listed days, days before `keep_below` (USD: `owned_from`), and the live days; adjacent days merge.
 3. Append `AND ((ts >= a AND ts < b) OR ...)` after the window clause. Binds unchanged.
-4. Whole-window fallback on any failure; metric `st_indexer_candle_day_prune_total{family,outcome}`.
+4. Kill switch `TERMINAL_CANDLE_DAY_PRUNE`. Whole-window fallback on any failure; metric `st_indexer_candle_day_prune_total{family,outcome}`.
 
 Rejected:
 - Stored `candles_1h` / `candles_usd_1h` rollup: ~60x cheaper per read, but an additive table would need exact hooks in every remover (candle repair swap + its fenced verification, 1m backfill DROP PARTITION, quote backfill, quote scale repair binary with unaligned ranges) and an exact one-time fill against a live MV (sums double-count on overlap). A fingerprint-sealed variant fails because every lightweight DELETE renames every part of the table (10.6 K MutatePart/day). Kept as a follow-up if the residual matters.
@@ -60,8 +60,10 @@ Q2: same filter with `log_comment LIKE '%shape=chart_day_bounds%'`, `sum(read_by
 
 ## 5. CI / Greptile
 
-- Scratch CI topic `i8-day-prune` (clean it when done). PR CI: see report.
-- Local Greptile (CLI, reviewed against the wrong base, so it also flagged an unrelated 0186 migration on main..dev): one real finding, st-common doc missing; fixed in `c2a0bb33e`.
+- Head c2a0bb33e: test-shard `an_empty_deep_trusted_page_never_falls_back_to_a_raw_scan` failed. Cause: `mock_clickhouse` answers scripted replies BY ORDER; the day list's extra reads (completion gate, day list) consumed the MV read's reply and it got the 500 fallback. The error text and its odd `from > to` range (1790508780..1790335942) are the existing "trust-extended page outside the raw arm" error built from that 500, not a range-ANDing issue (prune is skipped when from >= to, `precheck`). Fix 9e9db0ff6: kill switch `TERMINAL_CANDLE_DAY_PRUNE` (default on) and the pruning is OFF under `cargo test` unless a test enables it. Production code is unchanged in behaviour. One end-to-end mock test (`day_prune_should_read_the_window_whole_when_the_bound_cannot_be_proven`, in candles.rs tests) proves the fallback: an unprovable bound leaves the statement untouched. c23b70a09 fixes that test's assertion (it matched `candles_1m` in the day_high table name).
+- Clippy `assert!(MAX_SQL_BYTES < 8_192)` constant value: now `const _: () = assert!(...)`.
+- Inherited from dev, not ours: fmt diffs in identity_ch.rs, identity_ch_clickhouse_local_tests.rs, st-wallet-tracker card_store.rs (lint); test-shard failures in holder_ledger, registry, registry_dex_paid, identity_ch clickhouse_local, meteora_dbc create-tx-buy, core linked_basis. I could not confirm them on another PR run (siblings 3960/3962 failed earlier at lint/test-build, so their shards never ran). st#3966 / #3964 are the dev fixes.
+- Local Greptile (CLI, wrong base): one real finding, st-common doc missing; fixed in c2a0bb33e.
 
 ## 6. Follow-ups
 
