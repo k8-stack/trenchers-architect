@@ -1,0 +1,13 @@
+Prod rollup rebuild verified, 2026-10-25 (MEASURED, read-only)
+Image 77c133bc2. Flags: CH_TRADER_PNL_REBUILD=1, CH_TRADER_PNL_CHECK=1, CH_WALLET_LINKS_RELAYOUT=1, KOL_DAY_INCREMENT=0 (st-api + st-indexerd).
+st_indexer_trader_pnl_rebuild_phase{phase="done"} = 1.
+pulse.trader_pnl_daily 352,136,391 rows, 31.84 GiB (new columns present); old kept as trader_pnl_daily_prev 17.15 GiB.
+Daily check: days clean 11, failed/error/mass/repaired 0; last_clean_day 20261024; pending_days 1.
+J9 rollup drift days for trader_pnl_daily: 6 (10-23, old table) -> 0.
+Raw vs rollup, per trader, pulse.trades FINAL bounded by mint + day:
+  HNRVeLp6...39Ni 2026-10-24: 1002 traders, 0 differ, 4997 = 4997 trades
+  9549Yjpu...pump 2026-10-24: 1922 traders, 0 differ, 4989 = 4989
+  (mint with 2-4k trades) 2026-08-09: 1057 traders, 0 differ, 3128 = 3128 (a day the old table had wrong)
+Default disk free 170.27 GiB.
+Open: st#3808 (2b R-C Top Traders from rollup, TRE-7624, other author, open); R-F pro P1 router_trades not in it;
+KOL_DAY_INCREMENT prod still 0; drop trader_pnl_daily_prev + wallet_links_prev_g8192 after 10-28.
