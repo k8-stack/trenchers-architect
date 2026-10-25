@@ -823,3 +823,31 @@ Anand: "make it really really great". One PR into dev; never merged by the agent
 - **Open questions:**
   1. Why `insert_ambiguous` started at 05:00Z (write-log / writer side, issue 10).
   2. A cheaper probe for mints under repair (the floored scheduling probe, or wait for the repair). Recorded as a follow-up, not built.
+
+## 2026-10-25 root cause of the post-close read surge (MEASURED unless marked)
+
+The chain:
+
+1. **`chart_1s` burst** from the st-indexerd pod 10.224.0.108 (its terminal chart path, `lane=interactive`):
+   - 05:52–05:55Z: 28,487 queries, only 2,218 distinct texts (each about 13 times), about 600 mints. Baseline is about 1,400 per 8 min.
+   - 07:18–07:36Z: 125,595 queries.
+   - Trigger UNKNOWN. No indexer warning; no st-api or ws-server rollout at 05:52; no frontend GitHub deployment found. INFERRED: a client resubscribe or retry wave.
+2. **User limit reached.** User `trenchers` hit `max_concurrent_queries_for_user = 56`. Code 202 rejections: 4,683 at 05:50–05:55Z and 13,180 at 07:20–07:35Z, including writer `INSERT INTO trades`. Reads and the writer share one ClickHouse user, so chart reads can lock the writer out.
+3. **Ambiguous inserts.** Rejected inserts were retried and succeeded. `insert_outcome_is_ambiguous` treats any success after more than one attempt as ambiguous. `rollup_insert_ambiguous_cells_total` went 0 (10-20..10-25 05:30) → 857 (05:30–06:30) → 518 (06:30–07:30) → 0. Those cells were distrusted and queued as `insert_ambiguous` repairs (day 20261025).
+4. **Reconcile catch-up after st#3909** (from 08:00Z) added 33,274 `reconcile` repair rows for July/August days.
+5. **Raw probes.** A distrusted or under-repair mint cannot answer from the rollup, so the durable unfloored probe runs: 1.3 GB, 5 s timeout, 100–150/h.
+   - `coverage_lookup` 0.30 → 1.37 TB/day.
+   - Also `counters_rebuild` +0.4 TB/h.
+   - Tape timeouts: "serving empty tape" on big mints, user-facing.
+
+Fixes, not built:
+
+- **(a)** A separate ClickHouse user for the writer, so reads cannot take its slots. This was already a suggested follow-up.
+- **(b)** Find and stop the `chart_1s` storm (issue 8, TRE chart reads).
+- **(c)** Do not run the unfloored durable probe for a mint that is only under repair.
+
+## 2026-10-25 regression in my st#3827: stale cached identity width
+
+- **What happened:** migration 0186 (another session) swapped `wt.token_identity` to the 0050 shape (`UInt128`, `ORDER BY (mint, chain)`) at 11:50:39Z. The current pod started at 11:47:51Z and had already cached the `UInt64` width.
+- **Effect:** every logged identity write since 12:00Z fails with code 33 and is quarantined (0 of 223 ok).
+- **Fix needed:** re-read the width after a failed logged write, or periodically. Short term, a pod restart re-reads it (needs Anand's OK).
