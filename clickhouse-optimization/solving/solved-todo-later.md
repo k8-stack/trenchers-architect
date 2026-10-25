@@ -741,3 +741,19 @@ Record: `architect/candles/build/TRE-7113-fe-usd-topup.md`. Before (10-24, MEASU
 - [ ] 10-26: `coverage_lookup` back to about 0.3 TB/day once the repair ledger (18,619 pending at 10-25 13:20Z) drains; unfloored probe `16740267880460655851` back to about 10/h or fewer.
 - [ ] Find why `insert_ambiguous` repairs started 10-25 05:00Z (835 that day, 0 on 10-21..10-24).
 - [ ] Follow-up idea: a mint under rollup repair runs the 1.3 GB unfloored durable probe each time; consider waiting for the repair, or the floored probe.
+
+## Issue 8 · H7 / M3 / 2c (TRE-7113: st#3969, fe#10026, fe#10027, 2026-10-25)
+Record: `architect/candles/build/TRE-7113-h7-m3.md`. Order: backend M3 and fe#10026 merge in either order; fe#10027 stacks on fe#10004 + fe#10026.
+
+| # | Check (after prod deploy) | Pass |
+|---|---|---|
+| M3-1 | Open a busy 1S token in USD, DevTools WS frame: `live_bars` bars carry `usd`; byte size of a 14-bar frame vs a SOL-only frame | +61 B per bar with a leg; no leg on seed/reload bars |
+| M3-2 | Parity: for 3 busy mints, sample the room's USD close for a settled second vs `candles_usd_1s` argMax close for that second (read-only, 1 day) | equal except the documented pump-site oracle-tick case (<= 1 oracle step) |
+| M3-3 | `usd` absent on a pool chart's bars and on `finals` read back from ClickHouse | yes |
+| H7-1 | `usdLegsMissingSnapshot()` in DevTools after 5 min on a USD chart (FE deployed, backend M3 not yet): counts rise, the forming bar is not drawn, no bar equals SOL x rate | yes |
+| H7-2 | Same after M3 deploys: counts stay ~0 on live_frame, forming bar drawn at the stored-bar value | yes |
+| H7-3 | USD open of a token older than 2026-10-04: chart starts at the USD rung start, SOL mode unchanged | yes |
+| H7-4 | USD route made slow (staging): TradingView shows loading up to 6 s, no SOL x rate paint then repaint | yes |
+| H7-5 | PostHog / console: no "terminal candles: usd legs unavailable" storm after deploy | rare |
+| 2c-1 | `caller=warm` `unit=usd` reads/day (st#3959 labels) | 0 |
+| 2c-2 | `unit=usd` calls per SOL call (0.14 on 10-24) and open latency of warmed tokens in USD mode | ratio falls; latency +1 USD round trip |
