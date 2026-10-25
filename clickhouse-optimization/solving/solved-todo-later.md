@@ -722,3 +722,17 @@ Record: `architect/candles/build/TRE-7113-p0-p1-usd-ring.md`. Before (10-24): 1S
 | P1-4 | `st_indexer_candle_reads_total{path=~"usd_1s|usd_1m",outcome="error"}` | ~0, and no USD read labelled `trades` |
 | P1-5 | Spot check 3 viewed mints: `/candles?res=1S&unit=usd` twice 5 s apart vs a direct `pulse.candles_usd_1s` query of the settled part | identical bars |
 | P1-6 | `owned_from` still 2026-10-06 (no USD view recreate): `pulse.ingest_pins` `candles_usd_1s_mv_created_*` | unchanged; a recreate moves `owned_from` and the fence follows it |
+
+## Issue 8 phases 2a + 2b · FE USD sources and warm top-up (TRE-7113, fe#10004 + fe#10006, to dev 2026-10-25)
+Record: `architect/candles/build/TRE-7113-fe-usd-topup.md`. Before (10-24, MEASURED): 1S USD 25,672 calls / 0.101 TB, 22,862 of them ≥ 1,400 s windows (98.1 GB); `candles_usd_1m` 1 HOUR (floor probe companion, hash `14198015302267284060`) 4,014 calls / 0.136 TB. 2c and H7 not built (record §4: needs Anand's product call on "no legs = blank or SOL x rate").
+
+| # | Check (after prod FE deploy) | Pass |
+|---|---|---|
+| FE2a-1 | `candles_usd_1m` `INTERVAL 1 HOUR` chart_1m reads with span ≥ 10 d, per day (record §2 query) | ~0 (was 3,699 / 133.5 GB) |
+| FE2a-2 | 1S USD reads by span (record §2 query) | ≥ 1,400 s share falls from 89 % to cold opens only; 1S USD TB/day ≤ 0.05 at similar traffic |
+| FE2a-3 | 1S USD calls ÷ 1S SOL calls per day | ≤ 0.10 (0.14 on 10-24) |
+| FE2a-4 | HAR of a SOL-mode open and 60 s on the chart | 0 `unit=usd` from chart reads (reset probes excepted) |
+| FE2a-5 | USD-mode open of a warmed 1S token: bars equal a fresh `/candles?unit=usd` of the same window | identical legs, none at SOL x rate except the live edge |
+| FE2b-1 | `chart_1s` SOL (`candles_1s`) reads by span, per day | ≥ 1,400 s share falls (warm revalidations become tails) |
+| FE2b-2 | With st#3959 labels: `caller=warm` 1S reads by span | tails, not 1,500 s windows |
+| FE2b-3 | Open a board-warmed token after ≥ 60 s on the board; DevTools | one background whole-window read at open, then none on rebuilds |
