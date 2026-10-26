@@ -2,6 +2,8 @@
 
 **Created:** 2026-09-23
 **Status:** RESEARCH IN PROGRESS. Phases 1-3 done; measurement-only code allowed (rule 1, amended 2026-09-24) and the fix-01 track is open (rule 2). Findings F-001..F-112 in `FINDINGS.md`, metrics T1..T48 in `TELEMETRY.md`.
+**Progress (2026-10-26):** durable holder trust: ClickHouse issue 9 phase 2 (st#3950) turns the shadow trust pass off (~0.99 TB/day of reads, nothing served). Serving dev% from the durable book is follow-up TRE-8130, blocked by F-211 / TRE-5799; F-123 loses its divergence signal while off (TELEMETRY 2026-10-26 row, 03-state U-20).
+
 **Progress (2026-09-25):** Phase 1 sub-topics 4.1–4.6 studied (findings F-001..F-078; 4.5 fixes under
 `fix-01-restart-and-heal.md`). **4.7 (other sources) IN PROGRESS** in `01-source-4.7-other-sources.md`: inventory done,
 per-source study under way (F-082 so far, was F-079; NOTE 2026-09-25: `01-source-4.7-other-sources.md` and its brief were moved to the desktop Trash, status of 4.7 to be confirmed with Anand). 4.8 not started.

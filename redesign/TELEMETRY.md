@@ -645,6 +645,7 @@ Read-only, 2026-10-03 ~09:15-09:30Z, prod `200010ba4`; live indexer pod `st-inde
 | — | `rt_canary_tape_rows` 24h | checked 1,077,945 / missing 610 (0.057%) | F-112 |
 | T50 | `st_indexer_commit_stale_price_total{writer}` | other 53,843 · trade 35 · metadata 3 · reconciler 1 · others 0 | F-126 |
 | — | `st_indexer_holder_durable_count_divergence_total` | agree 1,202 · within_10pct 24,242 · diverged 13,194 (34%) | F-123 |
+| — | `st_indexer_holder_durable_count_divergence_total`, `st_indexer_holder_durable_verdicts_total{reason}`, `st_indexer_lane_enabled{lane="holder_durable_observe"}` (2026-10-26) | Go flat / 0 when `HOLDER_DURABLE_TRUST=off` (st#3950, TRE-7174 phase 2; ran off on prod 10:10-11:24Z, then reset to shadow by promotion st#3994). Last 7 d of verdicts to 10-25: trusted 57,068 · not_complete 27,498 · epoch_mismatch 5,211 · read_failed 965 · no_meta 704 · partial_book 632. Re-armed only under TRE-8130 | F-123, F-211 |
 | T30 | `st_indexer_history_rebuild_total{lane="trade_backfill"}` | done 21,119 · deadline 1,594 · failed 535 (8.4% unfinished, ~3,250/day); only these three outcomes exist | F-147, F-179 |
 | — | `st_indexer_supply_drift_total{direction,magnitude}` | 3,354 in 15.7h: burn 3,253 (2,249 ≤ 1.0001x), mint 102, unclassified 0 | 03-state U-3 |
 | — | snapshot flush failures / fence rejections (`max_over_time` 7d) | only pod `…7m87k` (states 9, cpmm_watch 1, fence 1; Redis OOM 09-28 02:40Z); 0 on all 16 later pods; redis-0 used/maxmemory 0.852 | 03-state U-2, F-148 |
