@@ -2,7 +2,7 @@
 
 **Created:** 2026-09-23
 **Status:** RESEARCH IN PROGRESS. Phases 1-3 done; measurement-only code allowed (rule 1, amended 2026-09-24) and the fix-01 track is open (rule 2). Findings F-001..F-112 in `FINDINGS.md`, metrics T1..T48 in `TELEMETRY.md`.
-**Progress (2026-10-26):** durable holder trust: ClickHouse issue 9 phase 2 (st#3950) turns the shadow trust pass off (~0.99 TB/day of reads, nothing served). Serving dev% from the durable book is follow-up TRE-8130, blocked by F-211 / TRE-5799; F-123 loses its divergence signal while off (TELEMETRY 2026-10-26 row, 03-state U-20).
+**Progress (2026-10-26):** durable holder trust: ClickHouse issue 9 phase 2 (st#3950) turns the shadow trust pass off (~0.99 TB/day of reads, nothing served). Serving dev% from the durable book is follow-up TRE-8130, blocked by F-211 / TRE-5799; F-123 loses its divergence signal while off (TELEMETRY 2026-10-26 row, 03-state U-20). **Later 10-26 (TRE-8130 research):** F-211 re-checked (14/200 over supply, 136/200 owner counts off); F-231 filed: the book's writer spends ~491 K Helius credits/day while the dev% lane it was to retire is 167 calls/day. Recommendation: no dev% serving path; re-scope TRE-8130 to criterion 5 (`solving/tre-8130-durable-trust.md`).
 
 **Progress (2026-09-25):** Phase 1 sub-topics 4.1–4.6 studied (findings F-001..F-078; 4.5 fixes under
 `fix-01-restart-and-heal.md`). **4.7 (other sources) IN PROGRESS** in `01-source-4.7-other-sources.md`: inventory done,

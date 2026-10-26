@@ -831,7 +831,8 @@ joining metrics/tables we have; `check` = cannot be a runtime metric (code, conf
 | F-208 | S2 | query | `token_card` versions per active mint: latest nameless once named (1,175), `identity_src = 'unknown'` (4,050), `created_at` drift > 1 d (2,952), graduates with `creator = ''` while `creates.creator != ''` (4,339), launchpad flips (384); all on 2026-10-03 |
 | F-209 | S2 | query | active pump.fun cards with `creator != creates.creator` (2,384 on 2026-10-03); 0 after the repair |
 | F-210 | S1 | query + NEW T68 | active mints whose newest `holder_snapshots` row is `source = 'largest'` with `top_balances[1] = 793,100,000,000,000` (1,129 on 2026-10-03); served age = T68 |
-| F-211 | S2 | query + NEW T67 | 200-mint sample: `sum(balance_raw) > supply × 1.01` on complete books (76/200 on 2026-10-03); invariant = T67 |
+| F-211 | S2 | query + NEW T67 | 200-mint sample: `sum(balance_raw) > supply × 1.01` on complete books (76/200 on 2026-10-03; **14/200 on 2026-10-26**, owners vs `holders_est` off > 10 % on 136/200); invariant = T67 |
+| F-231 | S3 | existing `helius_credits_estimated_total{lane,method}` + `helius_rpc_calls_total` | 7 d mean to 2026-10-26: lane `holder_book` 491,108 credits/day (gPA 335,538 + getSlot 155,558 calls/day); `holder_reconciler` `getTokenAccountsByOwner` 167 calls/day; all lanes 4,119,072/day |
 | F-212 | S3 | query + NEW T66 | card/book supply ratio in [900, 1100] (128 on 2026-10-03); dev% > top10% rate = T66 |
 | F-213 | S2 | query + NEW T65 | traded mints without a card per 24 h (1,098 on 2026-10-03; 48 with ≥ 20 trades/7 d) |
 | F-214 | S4 | check | sample of resolved cards vs `getAccountInfo` supply (13/24 differ on 2026-10-03); card vs book supply > 1% (28.6% of pump.fun graduates) |
