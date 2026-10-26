@@ -97,6 +97,22 @@ Shadow soak plan: run the new gate in `shadow` for 7 d on the ledger v2 book; sa
 - Re-scope TRE-8130 to done-criterion 5 for dev%: after st#3950 merges, delete the dev%-serving half of the trust pass (`durable_mode.serves()` branch, `dev_filled` counter, breaker alert), keep `TrustMode` parsing so the manifest stays valid, and leave §4 as the design the holder-count work (TRE-7894) picks up.
 - File the writer's cost as a finding (F-231, done this turn) so the ledger v2 review weighs 491 K credits/day against what the book will serve.
 
+## 7. Build (2026-10-26)
+
+| Item | State | Label |
+| -- | -- | -- |
+| PR | st#4020 `chore/tre-8130-drop-devpct-serve` → dev, head e22333a8b | MEASURED |
+| Removed | `TrustMode::serves()`, the dev% fill branch, `banked_dev`, `st_indexer_holder_durable_dev_filled_total`, `lane_enabled{lane="holder_durable_trust"}` | MEASURED (diff) |
+| Kept | `off\|shadow\|on` parsing (`on` → `TrustMode::effective()` = shadow, one startup warn), every verdict reason, F-123 divergence counter, read breaker + `HolderDurableBreakerOpen` (wording updated), `dev_pct_at_epoch` as a measurement | MEASURED (diff) |
+| Tests | existing `the_trust_flag_defaults_to_off_and_shadow_serves_nothing` updated to the new contract; new `the_on_mode_no_longer_serves_dev_pct_and_collapses_to_shadow` | MEASURED |
+| Docs | `docs/architecture/st-indexerd.md` modes table, metrics table, env row, query-shape tail | MEASURED |
+| Not touched | `k8s/frankfurt/apps/st-indexerd.yaml` (st#3950 owns the flag value) | MEASURED |
+| CI / Greptile | see the PR; recorded below when final | UNKNOWN until recorded |
+| Linear | re-scope comment on TRE-8130; §4 pointer on TRE-7894; blockedBy TRE-5799 kept | MEASURED |
+| Merge order | after st#3950; merge, promote and deploy are Anand's | |
+
+CI / Greptile final state: PENDING (watcher running at 15:52Z).
+
 ## 6. Evidence
 
 Queries and Prometheus expressions are in this file verbatim; raw results were read once via the ops MCP on 2026-10-26 14:49-14:53Z and not saved separately.
