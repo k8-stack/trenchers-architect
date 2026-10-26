@@ -1,6 +1,6 @@
 # Issue 5 redesign: launch cohort reads under 0.5 TB/day
 
-Date 2026-10-25. Status: PROPOSAL, awaiting Anand's approval. Nothing built.
+Date 2026-10-25, revised 2026-10-26 (no new table; see §4). Status: APPROVED by Anand 2026-10-26, building in order §6.
 Evidence: `05-measure-2026-10-25.md` (prod query_log, parts, samples) and
 `05-code-research-2026-10-25.md` (code paths, issue 1/2 pattern).
 
@@ -51,25 +51,74 @@ The best day was 4.2 TiB. The rise since then is mostly epoch 4/5: about 30k rul
 
 Rule 11 (no birth-floor bounds) applies, so the "creation-day bound on trades_unpriced" interim step is REJECTED. The fix is layout plus state.
 
-## 4. Redesign
+## 4. Redesign (revised 2026-10-26: NO new table)
 
-### L1. Launch-window table (the big one: about 7.9 TiB/day to about 0)
+The 10-25 draft proposed a new table `pulse.launch_fills`. Withdrawn on 10-26
+after checking prod end to end: the data already exists in the right shape,
+and requirement C4 (no new table unless justified) plus §6.7 of the main doc
+say the same. What replaced it is measured below.
 
-- New table `pulse.launch_fills`:
-  - ReplacingMergeTree keyed by (mint, slot, signature, event_index), ORDER BY (mint, slot);
-  - monthly partitions, granularity 1024, ZSTD;
-  - hot tier only (about 0.8 GB/day raw, about 100-200 MB compressed; history about 60-130 GB raw).
-- It holds every fill, priced and unpriced (with its refused reason), from create_slot to create_slot+27000, plus the create row. These are exactly the fields the bundle and sniper scans read today.
-- Written on the same writer path as pulse.trades / trades_unpriced:
-  - the registry already knows each mint's create_slot in memory, so a fill inside the window is also written here;
-  - it goes through the durable-write log (issue 10), so restarts and WAL replay keep it complete;
-  - repairs and WAL replays that land in the window also write here, which is the same event that drops the proof today.
-- Coverage marker per day, the issue-1 style: a daily reconcile compares launch_fills with trades plus trades_unpriced for the day's new mints, using one per-cell fingerprint pass for the whole day, not per token.
-- History filled once by a day-by-day sweep with a cursor:
-  - pulse.trades is read once (about 387 GiB total, one time);
-  - unpriced fills exist only for the last 30 days; older ones stay "as is" (decision D4 of 10-10).
-- Bundle and sniper scans switch to launch_fills. One call reads 1-3 granules (about 10-100 KB) instead of 59-93 MB.
-  - **ESTIMATE:** even with today's 57k calls/day, that is about 3-6 GB/day.
+### 4.1 What prod already has (MEASURED 2026-10-26, read-only)
+
+- `pulse.trades_marks` (migration 0176, TRE-7215/TRE-7225, live since 10-13):
+  a slim mint-sorted copy of `pulse.trades`, ORDER BY
+  (mint, block_time, slot, signature, event_index), daily partitions, TTL 30 d,
+  filled by a materialized view on every trades insert; 264M rows, 20 GiB.
+  Repairs mutate it last (ordering invariant in the repair binaries) and a
+  schema-drift test guards its column list. `trades_marks_coverage` records
+  backfilled days; readers fall back to `pulse.trades` outside it
+  (`terminal/marks.rs` `slim_window_covered`).
+- No projections exist on trades, trades_unpriced, trades_marks or cohorts
+  (`system.tables`, prod). Migration 0036's (mint, slot) projection was never
+  materialized.
+- Target DDLs already written in `tables/`: `trades_unpriced.md` moves the key
+  to (mint, slot, signature, event_index, reason) G 1024; `cohorts.md` G 256.
+
+### 4.2 The launch-window read on each table (EXPLAIN ESTIMATE, prod, exact cohort predicate)
+
+Typical pump.fun launch (J1gH…pump, 259 fills in create_slot..+27000):
+
+| Table | Parts | Rows read | Granules |
+|---|---:|---:|---:|
+| trades_marks (mint-sorted) | 3 | 15,756 | 3 |
+| trades (slot-sorted + mint bloom) | 1 | 80,314 | 11 |
+| trades_unpriced (reason-sorted) | 106 | 857,988 | 174 |
+
+Busiest mint of the week (CSoc…pump, 238,133 fills in window, worst case):
+
+| Table | Parts | Rows read |
+|---|---:|---:|
+| trades_marks, mint + slot bound | 91 | 1,501,802 |
+| trades_marks, mint + create block_time + slot | 4 | 405,578 |
+| trades (slot-sorted) | 3 | 1,861,153 |
+| trades_unpriced | 109 | 1,116,405 |
+
+Reading of the numbers:
+- The unpriced arm costs ~1M rows / ~106 parts for EVERY mint, whatever its
+  size. That is the whole 6.3 TiB/day floor. Cause: reason-first key + daily
+  parts + no date bound. Fix = the planned mint-first rebuild, not a new table.
+- `trades_marks` is already 5x cheaper than `trades` on a normal token and
+  within one granule of the true answer. For a busy mint, the create row's
+  block_time as a lower bound (it IS the window, the scan already keys on
+  create_slot; not a birth-floor guess) cuts the read 4x more.
+- The remaining gap (15.7k rows read for 259 wanted) is G 8192. Rebuilding
+  marks at G 1024 later closes it; not needed for the target.
+
+### L1. Scans read trades_marks + rebuilt trades_unpriced (7.9 TiB/day to ~10-30 GB)
+
+- Add `ix_name` and `venue` to `pulse.trades_marks` and its MV (same types as
+  `pulse.trades`; the drift test enforces it). One additive ALTER, boot-applied.
+- Bundle and sniper scans (`cohort_backfill.rs` ~1017-1026, `cohort_rederive.rs`
+  ~510-564) read the priced arm from `trades_marks` when the window is inside
+  `min(covered_from)` and the 30-day TTL, else fall back to `pulse.trades`
+  (same rule as the marks reader). Bound by create block_time and slot.
+- Unpriced arm: rebuild `pulse.trades_unpriced` to its target DDL (mint-first,
+  G 1024, same 30-day TTL). One INSERT SELECT + swap, ~30 days of data.
+  Until the swap lands, the unpriced arm keeps today's cost; nothing else in
+  this plan waits for it.
+- Flag `COHORT_SCAN_MARKS` (default off) selects the source; both arms keep
+  the same SELECT list so results are identical. Proof: scan hash counter +
+  bytes/call from query_log, before and after.
 
 ### L2. Write the proof at window close and keep it across restarts
 
@@ -86,7 +135,7 @@ Rule 11 (no birth-floor bounds) applies, so the "creation-day bound on trades_un
 ### L4. Coverage guard as state (1.02 TiB/day to about 0)
 
 - The transfers writer already knows its own outages.
-- Keep a small coverage table (one row per 10k-slot bucket: complete yes/no), or extend the cached answer step by step: read only the slots since the last answer, never 45 days.
+- Keep the answer in memory and extend it step by step: read only the slots since the last answer, never 45 days.
 - Same shape as issue 4's coverage lookups.
 
 ### L5. One rule version per rule part (stops the next epoch bump from undoing everything)
@@ -96,10 +145,12 @@ Rule 11 (no birth-floor bounds) applies, so the "creation-day bound on trades_un
   - Epoch 5: DBC rows only.
 - **Needs Sahil's agreement**, because he owns the rule changes (TRE-8017).
 
-### L6. Epoch-5 re-derivation from launch_fills
+### L6. Epoch-5 re-derivation from trades_marks (was: from launch_fills)
 
-- One bulk run reads launch_fills, about 100 GB total, once. No per-token rescans, no 107M-row transfers-era read.
-- This replaces the TRE-8017 rerun design.
+- One bulk run over the last 30 days of `trades_marks` (mint-sorted, ~20 GiB
+  total); older tokens keep their row (decision D4 of 10-10, unpriced fills
+  older than 30 days are gone anyway). No per-token rescans, no 107M-row
+  transfers-era read. Replaces the TRE-8017 rerun design.
 
 ### L7. DBC airdrop bundlers (open)
 
@@ -112,36 +163,38 @@ Rule 11 (no birth-floor bounds) applies, so the "creation-day bound on trades_un
 
 | Read | Today | After |
 |---|---:|---:|
-| Bundle + sniper scans | 7.9 TiB | 3-6 GB |
+| Bundle + sniper scans, priced arm | ~0.9 TiB | ~10-20 GB (G 8192), less at G 1024 |
+| Bundle + sniper scans, unpriced arm | ~6.3 TiB | ~5-10 GB after the trades_unpriced swap |
 | Read-back | 1.03 TiB | 10-40 GB |
 | Coverage guard | 1.02 TiB | under 1 GB |
 | DBC variant | 0.34 TiB | under 50 GB after L7 |
-| Daily reconcile (L1) | 0 | about 5-20 GB |
 | **Total** | **9.9 TiB** | **about 0.03-0.12 TB/day** |
 
-New write cost: about 11M extra rows/day into a small hot table.
-One-time costs:
-- history sweep: about 387 GiB read once;
-- cohorts rebuild: about 9 GiB;
-- epoch-5 rerun: about 100 GB.
+New write cost: two more columns on the marks MV (ix_name ~short enum string,
+venue ~short string; ESTIMATE under 5% of the copy's 2.2 GiB/day).
+One-time costs: trades_unpriced rebuild ~30 days of data; cohorts rebuild
+~9 GiB; epoch-5 rerun ~20 GiB read. No new table, no history sweep.
 
 ## 6. Build order (each step its own PR, flag-gated, staging first)
 
-1. L1 table + writer dual-write + daily reconcile.
-2. L1 history sweep.
-3. Switch scans to launch_fills.
-4. L4 coverage state.
+1. Marks columns: ALTER 0179 + MV + drift test (ix_name, venue).
+2. Scans read trades_marks behind `COHORT_SCAN_MARKS`; fallback to trades
+   outside coverage; read-back trigger counter added here.
+3. L4 coverage state.
+4. trades_unpriced rebuild to target DDL (Anand runs the prod swap).
 5. L3 cohorts rebuild (Anand runs the prod DDL).
 6. L2 proof at window close + snapshot.
 7. L5 per-part epochs (with Sahil).
-8. L6 re-derivation.
+8. L6 re-derivation from trades_marks.
 9. L7 DBC.
 
-After step 3 alone, the estimate is about 1.5-2 TiB/day. After step 4, about 1 TiB/day minus the read-back savings.
+After step 2 alone, ESTIMATE ~7 TiB/day (unpriced floor remains). After step 4,
+under 2.5 TiB/day. After step 6, the rest.
 
 ## 7. Open checks before building
 
 - Confirm there is no era-close rewrite (count era_open rows among born tokens).
-- Split the 87k read-backs by trigger (restart, eviction/adoption, sweep). There is no counter yet; add one in step 1.
-- Confirm the write path can tag in-window fills without a ClickHouse read (create_slot comes from the registry; if a create is unknown at write time, the fill goes to an "unanchored" side list, which the reconcile fills).
-- Prod disk headroom for the new tables (CH disk-full risk about 11-01, st#3872).
+- Split the 87k read-backs by trigger (restart, eviction/adoption, sweep). No counter yet; step 2 adds one.
+- Prod disk headroom for the trades_unpriced and cohorts rebuilds (CH disk-full risk about 11-01, st#3872).
+- Done 10-26: projections absent on prod (system.tables); trades_marks TTL 30 d,
+  no ix_name/venue; EXPLAIN tables above.
