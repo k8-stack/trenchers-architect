@@ -190,7 +190,7 @@ additive migration and carries no flag.
 | 4. trades_unpriced mint-first relayout (target DDL + `virtual_quote_reserve_signed_raw` from 0162; 27 columns) | st#4012 (dev) | `CH_TRADES_UNPRICED_RELAYOUT` | 8344db74d | scratch CI 40332593594 |
 | 4b. Q-B1: launch-window block_time bound on the unpriced arm of both scans (DBC shares the builders) | st#4013 (stacked on #4003) | under `COHORT_SCAN_MARKS` | 0176d755d | scratch CI 40333380644 |
 | 5. L3 cohorts G 256 relayout | st#4014 (dev) | `CH_COHORTS_RELAYOUT` | 8bde0ef10 | scratch CI pushed |
-| 6. L2 proof at window close + registry snapshot | building | `COHORT_PROOF_CLOSE` | | research first; stops at design if > ~6 files or a schema change |
+| 6. L2 proof at window close + registry snapshot (close = head-300 >= create+27000, non-DBC, live proof; snapshot carries {through, epoch, venue}; restore runs `cohort_trust::decide`, hit skips the read-back) | st#4015 (dev) | `COHORT_PROOF_CLOSE` | 412ed9d96 | scratch CI 40334730286; OPEN: repair after the last snapshot write must refuse the restored proof (helper fixing) |
 | 7. L5 per-part epochs | not started | | | needs Sahil (TRE-8017) |
 | 8. L6 epoch-5 re-derivation from trades_marks | not started | | | after 7 |
 | 9. L7 DBC airdrop bundlers | not started | | | designed after 1-6 land |
