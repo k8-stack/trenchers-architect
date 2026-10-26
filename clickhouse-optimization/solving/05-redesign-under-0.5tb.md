@@ -175,18 +175,58 @@ venue ~short string; ESTIMATE under 5% of the copy's 2.2 GiB/day).
 One-time costs: trades_unpriced rebuild ~30 days of data; cohorts rebuild
 ~9 GiB; epoch-5 rerun ~20 GiB read. No new table, no history sweep.
 
-## 6. Build order (each step its own PR, flag-gated, staging first)
+## 6. Build order and ledger (Linear TRE-8136; each step its own PR)
 
-1. Marks columns: ALTER 0179 + MV + drift test (ix_name, venue).
-2. Scans read trades_marks behind `COHORT_SCAN_MARKS`; fallback to trades
-   outside coverage; read-back trigger counter added here.
-3. L4 coverage state.
-4. trades_unpriced rebuild to target DDL (Anand runs the prod swap).
-5. L3 cohorts rebuild (Anand runs the prod DDL).
-6. L2 proof at window close + snapshot.
-7. L5 per-part epochs (with Sahil).
-8. L6 re-derivation from trades_marks.
-9. L7 DBC.
+Rule from Anand 2026-10-26: every behaviour change is flag-gated, the code
+default is off, and the flag is set `on` in BOTH the staging and the prod
+manifest inside the PR itself (rollback = one manifest line). Step 1 is an
+additive migration and carries no flag.
+
+| Step | PR | Flag (on in manifests) | Head | State 2026-10-26 |
+|---|---|---|---|---|
+| 1. Marks columns: migration 0187 adds ix_name, venue + MV `MODIFY QUERY` + drift test | st#3999 (dev) | none | 1e4e275b7 | CI queued; Greptile 5/5 on first head; fmt fix for two files inherited from dev |
+| 2. Scans read trades_marks (both block_time bounds + slot), fallback to trades on error/outside coverage; read-back trigger counter | st#4003 (stacked on #3999) | `COHORT_SCAN_MARKS` | 8273ac30a | scratch CI queued |
+| 3. L4 coverage guard as incremental state | st#4009 (dev) | `COHORT_COVERAGE_STATE` | ffec404dd | scratch CI queued |
+| 4. trades_unpriced mint-first relayout (target DDL + `virtual_quote_reserve_signed_raw` from 0162; 27 columns) | st#4012 (dev) | `CH_TRADES_UNPRICED_RELAYOUT` | 8344db74d | scratch CI 40332593594 |
+| 4b. Q-B1: launch-window block_time bound on the unpriced arm of both scans (DBC shares the builders) | st#4013 (stacked on #4003) | under `COHORT_SCAN_MARKS` | 0176d755d | scratch CI 40333380644 |
+| 5. L3 cohorts G 256 relayout | st#4014 (dev) | `CH_COHORTS_RELAYOUT` | 8bde0ef10 | scratch CI pushed |
+| 6. L2 proof at window close + registry snapshot | building | `COHORT_PROOF_CLOSE` | | research first; stops at design if > ~6 files or a schema change |
+| 7. L5 per-part epochs | not started | | | needs Sahil (TRE-8017) |
+| 8. L6 epoch-5 re-derivation from trades_marks | not started | | | after 7 |
+| 9. L7 DBC airdrop bundlers | not started | | | designed after 1-6 land |
+
+Nothing above has compiled yet (GitHub queue; the laptop cannot build the
+workspace). Each PR needs green CI on its final head, Greptile 5/5, a
+code-owner approval, then staging with the flag on and the proof below.
+
+Decisions made while building (helpers' choices, accepted):
+- Step 2: the copy is usable only from the `trades_marks_mv` modification
+  time in `system.tables` (cached 60 s); one extra `pulse.creates` read per
+  scan for the create block_time. Measured prod: 73,310 rows with both
+  bounds vs 577,208 lower-only vs 1,216,771 on trades.
+- Step 3: no persistence (issue 4 kept its coverage in RAM too). One full
+  45-day read per process start plus one per day for the sliding window;
+  every other 60 s refresh reads the newest-row time minus 600 s. Late rows
+  below the window are seen only by the daily full read (refutes less,
+  never more). `fresh` is folded into the incremental read.
+- Steps 4 and 5 reuse the boot-time relayout protocol
+  (`mint_price_summary_relayout.rs`): wait for no writers/mutations, build
+  beside, copy per partition, prove counts + checksum, EXCHANGE, then a
+  once-only late-parts copy by block number (not ingest_time). Old tables
+  kept as `pulse.trades_unpriced_prev_reason_g8192` / the cohorts `_prev`;
+  drop by hand after 7 days; a new switch is refused while they exist.
+  **One first switch per boot: steps 4 and 5 must reach prod in separate
+  deploys.** Time caps 420 s per boot pass.
+- Step 4b: when the marks read fails and the scan falls back to
+  `pulse.trades`, the unpriced arm is unbounded again (same as flag off).
+
+Proof per step (staging, then prod): query_log bytes/call of hashes
+267998656869026731, 9751746825117046976 (scans), 16474876222149999325
+(read-back), 3168336454815457221 (coverage) before/after; counters
+`st_indexer_cohort_scan_source_total`, `st_indexer_cohort_readback_total`,
+`st_indexer_cohort_coverage_read_total`, the relayout result metrics.
+`tables/trades_unpriced.md` and `tables/cohorts.md` §4-§7 get the
+measured-after numbers once the switches run on prod.
 
 After step 2 alone, ESTIMATE ~7 TiB/day (unpriced floor remains). After step 4,
 under 2.5 TiB/day. After step 6, the rest.

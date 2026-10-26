@@ -211,7 +211,7 @@ SETTINGS index_granularity = 1024, ttl_only_drop_parts = 1, non_replicated_dedup
 - **Applied by:** T (quarantine) after Q-B1 bounds the bundle leg
 
 ## 4. The change
-Stage T.
+Stage T, in progress: st#4012 (`trades_unpriced_relayout.rs`, flag `CH_TRADES_UNPRICED_RELAYOUT`, TRE-8136 step 4). NOTE: the target DDL above is missing `virtual_quote_reserve_signed_raw` (migration 0162); the code uses the live 27-column list and refuses the switch on drift. Ledger: `solving/05-redesign-under-0.5tb.md` §6.
 
 ## 5. Measured after (production, dated)
 Stage T.

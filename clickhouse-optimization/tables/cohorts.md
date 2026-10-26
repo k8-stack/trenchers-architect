@@ -156,7 +156,7 @@ SETTINGS index_granularity = 256, non_replicated_deduplication_window = 10000;
 - **Applied by:** T#6 point tables (cohorts); W#9 cadence
 
 ## 4. The change
-Stage T.
+Stage T, in progress: st#4014 (`cohorts_relayout.rs`, flag `CH_COHORTS_RELAYOUT`, TRE-8136 step 5). Must not reach prod in the same deploy as st#4012 (one relayout switch per boot). Ledger: `solving/05-redesign-under-0.5tb.md` §6.
 
 ## 5. Measured after (production, dated)
 Stage T.
