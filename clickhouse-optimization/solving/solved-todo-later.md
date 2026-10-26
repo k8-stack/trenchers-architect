@@ -73,6 +73,8 @@ Baselines measured before any of this shipped (issue 3, `03-phantom-forked-trade
 
 ---
 | Issue 7: ATH lookups, steps 1-4 (daily `high` column + fold; B/A readers; day-pruned C on `candles_1m_day_high`; boot view replay) | st#3609, st#3674 (re-land of #3608), st#3615, st#3613 | `ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, `ATH_DAILY_HIGH_READ_B`, `ATH_DAILY_HIGH_READ_A`, `ATH_CANDLE_DAY_HIGH`, `ATH_CLEAN_DAY_PRUNED`, `CH_BOOT_VIEW_FINAL_ONLY` | dev 2026-10-20 06:11-06:27Z | prod `a9494336b` 2026-10-20 09:28Z (#3660) | `ATH_DAILY_HIGH` + `ATH_DAILY_HIGH_FOLD` ON in prod 2026-10-20 12:10Z (8762a1ee6); flags PR st#3688 (`ATH_DAILY_HIGH`, `ATH_DAILY_HIGH_FOLD`, staging + frankfurt) opened 2026-10-20 |
+| Issue 7: ATH lookups, layout step 2 (`pulse.candle_day_high` + `pulse.mint_price_summary` re-built at index_granularity 256) | st#3996, st#4006, st#4008 | `CH_MINT_PRICE_SUMMARY_RELAYOUT`, `CH_CANDLE_DAY_HIGH_RELAYOUT` (both "1" in staging + frankfurt via st#4008) | dev 2026-10-26 12:10Z / 13:50Z | NOT yet: promotion st#3997 open | TODO after deploy: verify engine_full G 256, `~c1mhigh_done`, read drop; drop `pulse.mint_price_summary_prev_g8192` after a day |
+| Issue 7: ATH lookups, layout step 1 PR 1 (candles_1m writers/probes read the partitioning from engine_full) | st#4000 | none (no behaviour change on the day layout) | dev 2026-10-26 13:50Z | NOT yet: promotion st#3997 | TODO: real-CH test not run yet; PR 2-4 (switch, flag on, cleanup) open |
 
 ## Issue 3 · Phantom and forked-chain trades (TRE-6086)
 
