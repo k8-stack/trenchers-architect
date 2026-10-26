@@ -1,0 +1,20 @@
+Issue 7 re-measure vs target 0.3 TB/day (P1-P6), 2026-10-26 00:00-11:18Z, prod e761296ac. Source system.query_log, log_comment ILIKE '%ath%'.
+Total 2,286 GB in 678 min = 4.86 TB/day (MEASURED). Lane A raw candle read 0 since 10-25 20:00Z (distrusted backlog drained).
+By shape/tables (GB in 11.3 h -> TB/day):
+  floor  candles_1m(+summary,card)  1094 -> 2.32   13,796 calls
+  seed   candles_1m(+summary,card)   460 -> 0.98   16,788 calls
+  floor  candles_1m_day_high         303 -> 0.64   13,478 calls, 399 k rows avg
+  seed   candles_1m_day_high         175 -> 0.37   20,508 calls, 148 k rows avg (1 mint)
+  floor  mint_price_summary          113 -> 0.24    7,370 calls
+  seed   mint_price_summary           61 -> 0.13   21,808 calls, 48 k rows avg (1 mint)
+  A      mint_daily+summary           60 -> 0.13      679 calls
+  system.mutations probes             15 -> 0.03
+Candle reads by kind (QueryFinish): floor round 13,238 calls 804 GB p50 822 k rows, 153 parts, 180 marks, 13 mints;
+  seed round 16,690 / 428 GB / p50 264 k / 74 parts / 74 marks / 4 mints;
+  floor full fallback 587 / 291 GB / p50 7.45 M / 693 parts; seed full 154 / 33 GB / p50 3.87 M / 655 parts.
+Repeats: seed 16,817 candle reads for 5,153 mints; floor 40,217 mint-reads for 15,430 mints; mostly several rounds in the same minute
+  (floor 12,908 of 15,432 mints, seed 2,847 of 5,156); seed 2,060 mints re-read across >1 minute.
+Layout (system.parts/tables): candles_1m 729 active parts, 366 day partitions, 146 k rows/part, G 8192, 106 M rows, 7.44 GiB, TTL 365 d;
+  candles_1m_day_high 30 parts / 13 month partitions, G 8192, 9.0 M rows, 381 MiB; mint_price_summary 10 parts, no partition, G 8192, 3.8 M rows, 209 MiB;
+  mint_daily 9 parts, G 1024 (already rebuilt, st#3337).
+Cause: every per-mint read costs >= 1 granule (8192 rows) per part touched; cost follows part count, not token size. Same class as issue 9.
