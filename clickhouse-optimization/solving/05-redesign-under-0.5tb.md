@@ -184,10 +184,10 @@ additive migration and carries no flag.
 
 | Step | PR | Flag (on in manifests) | Head | State 2026-10-26 |
 |---|---|---|---|---|
-| 1. Marks columns: migration 0187 adds ix_name, venue + MV `MODIFY QUERY` + drift test | st#3999 (dev) | none | 1e4e275b7 | CI queued; Greptile 5/5 on first head; fmt fix for two files inherited from dev |
-| 2. Scans read trades_marks (both block_time bounds + slot), fallback to trades on error/outside coverage; read-back trigger counter | st#4003 (stacked on #3999) | `COHORT_SCAN_MARKS` | 8273ac30a | scratch CI queued |
-| 3. L4 coverage guard as incremental state | st#4009 (dev) | `COHORT_COVERAGE_STATE` | ffec404dd | scratch CI queued |
-| 4. trades_unpriced mint-first relayout (target DDL + `virtual_quote_reserve_signed_raw` from 0162; 27 columns) | st#4012 (dev) | `CH_TRADES_UNPRICED_RELAYOUT` | 8344db74d | scratch CI 40332593594 |
+| 1. Marks columns: migration 0187 adds ix_name, venue + MV `MODIFY QUERY` + drift test | st#3999 (dev) | none | 6b038387b (rebased on dev f017403a3; fmt commit dropped, inherited clippy fix in usd_ring test) | CI queued; Greptile 5/5 on first head; fmt fix for two files inherited from dev |
+| 2. Scans read trades_marks (both block_time bounds + slot), fallback to trades on error/outside coverage; read-back trigger counter | st#4003 (stacked on #3999) | `COHORT_SCAN_MARKS` | 187861bae (clippy: legacy builders test-only, PricedArm::source_where, fingerprint regions for *_from) | scratch CI queued |
+| 3. L4 coverage guard as incremental state | st#4009 (dev) | `COHORT_COVERAGE_STATE` | ce22feb05 (mod order fmt) | scratch CI queued |
+| 4. trades_unpriced mint-first relayout (target DDL + `virtual_quote_reserve_signed_raw` from 0162; 27 columns) | st#4012 (dev) | `CH_TRADES_UNPRICED_RELAYOUT` | bd7a208bf (key_columns test-only) | scratch CI 40332593594 |
 | 4b. Q-B1: launch-window block_time bound on the unpriced arm of both scans (DBC shares the builders) | st#4013 (stacked on #4003) | under `COHORT_SCAN_MARKS` | 0176d755d | scratch CI 40333380644 |
 | 5. L3 cohorts G 256 relayout | st#4014 (dev) | `CH_COHORTS_RELAYOUT` | 8bde0ef10 | scratch CI pushed |
 | 6. L2 proof at window close + registry snapshot (close = head-300 >= create+27000, non-DBC, live proof; snapshot carries {through, epoch, venue}; restore runs `cohort_trust::decide`, hit skips the read-back) | st#4015 (dev) | `COHORT_PROOF_CLOSE` | 9f8f90f18 | scratch CI 40336042818. Repair-after-snapshot closed: the proof carries the newest `updated_at` the exporter issued; each drain sweep verifies restored proofs against `max(updated_at)` per mint (2 columns, 2,000 mints per query); a newer or missing row = `snapshot_miss{reason=repair_after_snapshot}` and today's read-back. Residual: a crash before the repair's rewrite lands loses the signal (same as the off path) |
