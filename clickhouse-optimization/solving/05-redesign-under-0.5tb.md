@@ -191,7 +191,7 @@ additive migration and carries no flag.
 | 4b. Q-B1: launch-window block_time bound on the unpriced arm of both scans (DBC shares the builders) | st#4013 (stacked on #4003) | under `COHORT_SCAN_MARKS` | 0176d755d | scratch CI 40333380644 |
 | 5. L3 cohorts G 256 relayout | st#4014 (dev) | `CH_COHORTS_RELAYOUT` | 8bde0ef10 | scratch CI pushed |
 | 6. L2 proof at window close + registry snapshot (close = head-300 >= create+27000, non-DBC, live proof; snapshot carries {through, epoch, venue}; restore runs `cohort_trust::decide`, hit skips the read-back) | st#4015 (dev) | `COHORT_PROOF_CLOSE` | 9f8f90f18 | scratch CI 40336042818. Repair-after-snapshot closed: the proof carries the newest `updated_at` the exporter issued; each drain sweep verifies restored proofs against `max(updated_at)` per mint (2 columns, 2,000 mints per query); a newer or missing row = `snapshot_miss{reason=repair_after_snapshot}` and today's read-back. Residual: a crash before the repair's rewrite lands loses the signal (same as the off path) |
-| 7. L5 per-part epochs | not started | | | needs Sahil (TRE-8017) |
+| 7. L5 per-part epochs | proposal `05-per-part-epochs-proposal.md` (S sniper / B bundler / D DBC packed 4 bits each into the existing `rule_epoch` UInt16, no ALTER) | | | WAITING on Sahil: part boundaries + who bumps; bulk stamp promotion from trades_marks for an S bump |
 | 8. L6 epoch-5 re-derivation from trades_marks | not started | | | after 7 |
 | 9. L7 DBC airdrop bundlers | not started | | | designed after 1-6 land |
 
