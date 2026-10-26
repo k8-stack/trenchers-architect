@@ -761,3 +761,10 @@ Record: `architect/candles/build/TRE-7113-h7-m3.md`. Order: backend M3 and fe#10
 | M3-4 | Pump fill (pump.fun curve or PumpSwap) on a viewed mint: the room leg's close vs `candles_usd_1s` argMax close for that second (read-only) | identical to the bit (pre-stamp, st#3969) |
 | POOL-1 | Select a side pool in the switcher with USD chosen (fe#10031) | chart shows SOL, toolbar SOL lit, USD side inert with the title; back on the token-wide series the USD choice returns |
 | VOL-1 | (open, Anand) USD volume = `volume_sol x pin`: -0.83 % over a 24 h chart on 10-24; serve `vol_usd` if approved (record section 5) | decision |
+
+## Issue 9 phase 2 is a cost stop, not the finish: TRE-8130 (added 2026-10-26)
+
+- st#3950 sets `HOLDER_DURABLE_TRUST` to `off`. It stops ~0.99 TB/day of reads that served nothing (ESTIMATE).
+- It does not deliver what `shadow` was soaking for: flipping to `on`, so dev% is served from the durable book, which retires ~185 K `getProgramAccountsV2` + ~162 K `getTokenAccountsByOwner` Helius credits/day (MEASURED 08-07).
+- Soak at stop (7 d to 10-25): trusted ~62%, not_complete ~30%, epoch_mismatch ~6%. 0 dev% served.
+- Follow-up **TRE-8130** (Backlog, Medium): cheap per-mint trust read (<0.1 TB/day), fix completeness on the ledger v2 book (TRE-7850 / TRE-7894, st#3902 / st#3913), then flip to `on`. If that is never done, delete the trust pass and its breaker alert instead.
