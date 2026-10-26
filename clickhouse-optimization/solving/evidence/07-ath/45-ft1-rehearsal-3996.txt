@@ -1,0 +1,28 @@
+45 - ft-1 rehearsal of st#3996 (CH_MINT_PRICE_SUMMARY_RELAYOUT / CH_CANDLE_DAY_HIGH_RELAYOUT)
+Date: 2026-10-26. Status: BLOCKED at step 1 (no image). Nothing was changed on ft-1.
+
+MEASURED (kubectl, KUBECONFIG=~/.kube/testing-only, ns ft-1):
+- All ft-1 workloads at replicas 0: st-indexerd (image st-indexerd:8e3641195...), sts clickhouse 0/0
+  (altinity 25.3.8.10042), postgres/redis 0/0. PVC ch-data-clickhouse-0 (128Gi) still Bound, so old CH data
+  should come back when the sts is powered on (k8s/testing/tenant/power.sh contract).
+- No st-indexerd image containing st#3996 exists:
+  * dev head 1e84d7bb9535f2a06218055d5bd17807f9631692: runs on that commit are checks only (no build).
+  * PR head 694be6300fa09c2b08d71860f2de55ebc7cec465: no build run.
+  * Last 30 runs of build-images.yml, deploy-ft-1st.yml, deploy-staging.yml: none has a head that
+    contains 694be6300. Staging runs st-indexerd:714854ee5 (pre-#3996); prod 5deb9d73b.
+  * build-images.yml only fires on tags build-* or dispatch; deploy-ft-1st.yml builds+pushes
+    st-indexerd:${github.sha} (line 100, 463-472) and powers ft-1 on.
+  * Local `docker manifest inspect` on ghcr = denied (no GHCR read creds locally); gh token lacks read:packages.
+- Brief said: no image -> report and stop. Stopped. No local build.
+
+Pre-flight findings for whoever runs the rehearsal (MEASURED from deploy/st-indexerd env + cm indexer-ingest):
+- ST_PAID_RPC=on and TRADE_BACKFILL_ENABLED=1 on ft-1 st-indexerd. Before scaling up, set
+  ST_PAID_RPC=off and TRADE_BACKFILL_ENABLED=0 (walk/heal lanes fetch over RPC, see ft1-tee memory).
+- cm indexer-ingest ST_TEE_ENDPOINT=http://10.224.0.104:50052 is STALE; prod st-indexerd pod IP now
+  10.224.0.122. Patch the cm or ingest is dead (then seed candles_1m/trades via SQL instead).
+- Note: deploy-ft-1st re-applies the ref's migrations/clickhouse/*.sql on start (line 382-400).
+
+To unblock (needs caller/Anand go, builds on GitHub, not local):
+  gh workflow run deploy-ft-1st.yml -R TrenchersAI/solana-terminal --ref dev -f namespace=ft-1
+  (builds st-indexerd:<dev sha incl 1e84d7bb9> and rolls ft-1), or push tag build-<ts> on 1e84d7bb9.
+Steps 2-5 (digests, switch, revert, EXPLAIN ESTIMATE): NOT RUN.
