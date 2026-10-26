@@ -138,7 +138,7 @@ Per-issue build state lives in each issue file (its `**Status:**` line and histo
 ### Waiting on Anand
 1. **Decision 14** (all-time high for tokens born before tracking): PROPOSED since 10-06; needed for issue 7 phase 3.
 2. **Go** for research-only issues: 8 (chart 1s; FE 2a first), 9 (phases 2+3 are manifest flips; phase 1 is the `pulse.transfers` rebuild plan), 12 (and which session builds it: this program or the candle investigation), 13, 14 (D1 = wording of an unknown funder).
-3. **Merges and promotions** on open PRs: issue 7 rollback st#3865 then the fix round; issue 5 st#3840 and st#3685; issue 10 st#3859; issue 4 st#3686 then close TRE-6190; issue 11 st#3800 (prod disk 56.6 GiB < 59 needed).
+3. **Merges and promotions** on open PRs: issue 7: promotion st#3997 carries step 2 (st#3996/4006/4008, flags on) and step 1 PR 1 (st#4000), then deploy st-indexerd and watch ~10 min; step 1 PR 2 next, ft-1 rehearsal needs go; issue 5 st#3840 and st#3685; issue 10 st#3859; issue 4 st#3686 then close TRE-6190; issue 11 st#3800 (prod disk 56.6 GiB < 59 needed).
 4. **Prod env drift** left by issues 1 and 3 (live env lines not in the manifest).
 5. Whether to file the per-issue defect lists (issue 3 J7, issue 7 K1-K5, 8 H1-H6, 9 P1-P5, 11 Q1-Q4, 12 R1-R3, 13 L1-L4, 14 N1-N5) into `architect/redesign/FINDINGS.md`.
 
