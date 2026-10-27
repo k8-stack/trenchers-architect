@@ -1,0 +1,8 @@
+Issue 7 step 2 in prod, 2026-10-27 (MEASURED). Promotion st#3997 merged 10-26 17:09Z; st-indexerd c3a005df8 started 05:57:51Z, 0 restarts.
+Flags: CH_MINT_PRICE_SUMMARY_RELAYOUT=1, CH_CANDLE_DAY_HIGH_RELAYOUT=1.
+Logs: 06:01:00 candles_1m_day_high table rebuilt (layout=Fine); 06:01:05 mint_price_summary copied 7 parts, row-for-row equal (3853958), EXCHANGED, done in 3578 ms, kept=mint_price_summary_prev_g8192.
+system.tables: candles_1m_day_high G 256, no PARTITION BY, 8646452 rows, 4 parts; mint_price_summary G 256, 6 parts; _prev_g8192 G 8192 kept.
+~c1mhigh_done record in pulse.mint_daily_repair_pending: ver 1793081057780 (~06:04Z), identity of the re-created view.
+ATH read bytes (query_log, log_comment ILIKE '%ath%', GB/hour): 00Z 74.2, 01Z 82.1, 02Z 70.1, 03Z 55.2, 04Z 51.8, 05Z 74.1 | 06Z 46.1 (switch), 07Z 34.9, 08:00-08:28Z 15.7.
+Before ~68 GB/h (~1.6 TB/day, night hours); after ~33-35 GB/h (~0.8 TB/day ESTIMATE). Target 0.5 not met.
+After, 07:00-08:28Z by lane: ath_candle_floor 31.93 GB (4077 calls; candles_1m, step 1 fixes this), ath_seed 15.68 GB (4085), ath_daily_high_read 2.75, fold 0.15, ath_candle_day_high 0.02 (was the 1.0 TB/day lane).
