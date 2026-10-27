@@ -111,7 +111,7 @@ Shadow soak plan: run the new gate in `shadow` for 7 d on the ledger v2 book; sa
 | Linear | re-scope comment on TRE-8130; §4 pointer on TRE-7894; blockedBy TRE-5799 kept | MEASURED |
 | Merge order | after st#3950; merge, promote and deploy are Anand's | |
 
-CI / Greptile final state: PENDING (watcher running at 15:52Z).
+CI / Greptile final state (MEASURED 2026-10-27): head b1089aed4 (dev merged in for the #4018 candle-test fix). gate-check success, greptile 5/5 passed, 0 open threads. Awaits code-owner review and Anand's merge, after st#3950.
 
 ## 6. Evidence
 
