@@ -74,3 +74,13 @@ break trading needs explicit owner approval.
 3. P0-2 managed WAF in log mode before block; P0-11 alerts Slack-only before paging.
 4. P0-3 Redis ACL requires every client to carry credentials in the same rollout.
 5. P0-6 org/CI changes can break deploys: rehearse on the staging deploy first.
+
+## Addendum (2026-10-28)
+
+- **The task implementing `08` E3 (a tight per-IP `/terminal/*` rate limit) is withdrawn** (CF-014). Use E6
+  plus DOS-001 plus FE-021 plus OBS-001 instead.
+- New P0 tasks G0-1…G0-8, P1 tasks G1-1…G1-14 and the P2 list are in `17-GAP-ANALYSIS-2026-10-28.md` §6.
+- The most urgent are:
+  - G0-1: rotate credentials found in agent state;
+  - G0-2: agent deny rules and a read-only identity;
+  - G0-4: confirm Azure billing before the credit ends.

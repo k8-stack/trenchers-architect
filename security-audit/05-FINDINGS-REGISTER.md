@@ -288,3 +288,15 @@ Rejected hypotheses (verified-secure items) are listed in §12 and are not count
 | Staging data stores | own Postgres/CH/Redis; only the prod tee feed shared by design (infra.md) |
 | Monitoring plane | dead-man switch healthy; pager allow-list mechanism; Grafana login form disabled, domain-locked OAuth; Loki retention enforced; ops audit store records secret reveals with actor+IP (observability.md) |
 | Logs | no secret values in tracing statements (observability.md) |
+
+## 13. Extension (2026-10-28)
+
+55 further canonical findings are registered in `17-GAP-ANALYSIS-2026-10-28.md` §4, with full entries in
+`_work/gap-*.md`:
+- `CF-014`, `CF-015`, `FE-021`, `FE-022`, `DOS-016`;
+- `CHN-001…013`, `AGT-001…012`, `GOV-001…005`;
+- `EXT-001…006`, `PRV-001…006`, `VND-001…008`.
+
+Running total: **189** (Critical 1, High 42, Medium 87, Low 51, Informational 8).
+**OBS-006** is superseded by CF-014/CF-015. The **FE-007** fix is in trenchers_fe#10287 (not merged at
+writing).

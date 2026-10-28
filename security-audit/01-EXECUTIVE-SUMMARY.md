@@ -123,3 +123,24 @@ owner-run checks is in `15 §7`.
 Note: after the audit snapshot was taken, `origin/main` advanced to `5fd92a97d` (PRs #4048/#4053/#4054/#4056/
 #4058, 2026-10-27 ~15:03Z) and production was redeployed to that commit; none of those PRs touch the areas of
 the findings above, but they were not audited.
+
+## 10. Addendum (2026-10-28): gaps found after this summary
+
+See `17-GAP-ANALYSIS-2026-10-28.md` (55 new findings: 11 High, 28 Medium, 14 Low, 2 Informational). Changes
+to the picture above:
+- **Operator workstation and AI agents** belong beside risk 1:
+  - live Cloudflare, database, AWS and bearer credentials sit in plaintext agent permission rules and
+    transcripts;
+  - agents are pre-approved for cluster-admin `kubectl`, `curl` and `gh secret` with no deny rules;
+  - an unattended VM runs Claude with permissions bypassed (AGT-001/002/004/007).
+- **Business continuity:**
+  - the Azure startup credit ends in about 40 days with no confirmed paid fallback (VND-001);
+  - there is no RTO/RPO, DR runbook or restore test (VND-004).
+- **Edge:**
+  - per-IP limits cannot separate real users from bots (one browser sends about 2,000 `/candles` per minute);
+  - the emergency `/candles` limit blocked real users for about 19 h (CF-014/015);
+  - recommendation `08` E3 is withdrawn.
+- **Compliance:** sanctions and jurisdiction controls promised in the ToS are not implemented (PRV-004).
+  Tracking starts without consent (PRV-001).
+- **Trading:** the Token-2022 guard is strong. Classic SPL freeze authority is unchecked on manual and order
+  buys (CHN-002), and bots have no platform-wide exposure breaker (CHN-003/004).

@@ -90,3 +90,20 @@ For every control: target traffic class, objective, false-positive risk, plan de
 | E11 | Scope the API token used for automation to the minimum (read-only for audits; a separate write token kept in a vault); revoke the two older tokens | — | IAM | — | — | `GET /user/tokens/verify` for each |
 
 Ordering matters: E1 before AOP; E2 in log mode before block; E5 and E3 after E2 so challenge noise does not hide WAF matches.
+
+## 5. Update (2026-10-28): E3 withdrawn, live state changed
+
+- **E3 is withdrawn.** On this platform one real browser sends about 2,000 `/candles` requests per minute
+  (warm preloads, 1S polls, USD companions). Any per-IP limit tight enough to matter for a bot blocks real
+  users. The emergency 40/10 s rule did exactly that for about 19 h (CF-014, CF-015). Protect `/candles` with:
+  1. E6 caching of count-mode pages;
+  2. DOS-001 origin fairness;
+  3. FE-021 client volume reduction;
+  4. OBS-001 alerts.
+
+  Any new edge limit needs an offline 7-day analytics dry run first.
+- **Live state:**
+  - Rate limiting uses **1 of 2** slots (R1 600/10 s). R2 (`74a8f190…`) was deleted 10-28 07:19Z.
+  - The duplicate AS54600 rule (`35ddb065…`) was deleted 10-27.
+  - The fingerprint rule (`cb881fc2…`) and the ASN rule (`ab0584f9…`) remain, with no owner or expiry (CF-010).
+- **Missing process:** edge changes have no source of truth or change procedure (GOV-001, GOV-002).

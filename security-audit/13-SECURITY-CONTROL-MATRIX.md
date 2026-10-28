@@ -116,3 +116,9 @@ direct evidence, never on a document's claim.
 | | Supabase Data API state / PITR | unknown | Unknown / inaccessible | DB-003, INF-004 |
 | | Helius key restrictions | unknown | Unknown / inaccessible | FE-001 |
 | | Vercel env scopes / deployment protection | unknown | Unknown / inaccessible | FE-020 |
+
+## Addendum (2026-10-28)
+
+Ten new control rows (operator and agent security, unattended AI automation, edge change management, test/prod
+parity, email/domain, privacy, sanctions, business continuity, trading adversaries, identity lifecycle) are in
+`17-GAP-ANALYSIS-2026-10-28.md` §7.

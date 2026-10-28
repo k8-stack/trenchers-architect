@@ -117,3 +117,16 @@ deduplicated and cross-referenced.
 - Cloudflare dashboard-only features (Super Bot Fight Mode state, DDoS sensitivity overrides) and several
   third-party consoles (Vercel, Privy, Helius, GitHub org settings, Azure Entra) could not be inspected.
 - Absence of evidence is reported as "Unknown", never as "secure".
+
+## 9. Extension: 2026-10-28 gap analysis
+
+`17-GAP-ANALYSIS-2026-10-28.md` adds **55 findings** in domains the original audit did not cover. The register now
+holds **189** canonical findings. The domains are:
+- adversarial on-chain trading (`CHN-`);
+- AI coding agents and operator tooling (`AGT-`);
+- governance (`GOV-`);
+- external surface, privacy and vendor continuity (`EXT-`, `PRV-`, `VND-`);
+- lessons from the 10-28 edge incident (`CF-014/015`, `FE-021/022`, `DOS-016`).
+
+It also **withdraws `08` E3** (per-IP `/terminal/*` limit) and updates the live edge state. Working files are
+`_work/gap-*.md`, under the same read-only rules.
