@@ -1,0 +1,106 @@
+-- promql 2026-10-28T14:20:49Z at 2026-10-28T00:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_total{namespace="trenchers"}[1d]))
+outcome=no_sol_received 11081.401013001174
+outcome=not_first_funding 7408.014327073236
+outcome=sol_funding 54003.56540071863
+outcome=truncated 979.9310330875817
+outcome=undated 0
+
+-- promql 2026-10-28T14:20:50Z at 2026-10-28T00:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_guard_total{namespace="trenchers"}[1d]))
+outcome=check_failed 37.55493519845514
+outcome=kept_known_funding 3587.9690671644776
+
+-- promql 2026-10-28T14:20:50Z at 2026-10-28T00:00:00Z: sum by (outcome) (increase(st_indexer_insider_graph_walks_total{namespace="trenchers"}[1d]))
+outcome=complete 60196.71010389876
+outcome=incomplete 1.03125
+
+-- promql 2026-10-28T14:20:51Z at 2026-10-28T00:00:00Z: sum by (lane) (increase(helius_credits_estimated_total{namespace="trenchers"}[1d]))
+lane=adopted_age_anchor 4942.629113153731
+lane=adopted_age_curve 10987.535669353849
+lane=alt_fleetd 192103.1899432318
+lane=chain_catchup 52407.647863449914
+lane=cohort_backfill 1877228.928018921
+lane=confirmed_gate_backup 36.062102230520125
+lane=creator_repair_curve 10367.027067782035
+lane=damm_pool_origin 3333.759788016674
+lane=das_enricher 12109.540588908974
+lane=dbc_curve_params 1080.446951102235
+lane=deposit_ledger 119344.15397455516
+lane=gap_heal 6688.046873676876
+lane=holder_book 485814.3140201408
+lane=holder_reconciler 67960.94814082675
+lane=holder_stream 4016.436655839402
+lane=holder_walk 2241.1256983240223
+lane=hot_transfers 56716.87560445813
+lane=insider_graph 311470.2730601872
+lane=mc_reconciler 962.6918996918607
+lane=mint_facts 10324.077691730405
+lane=oracle 48.643075943170444
+lane=phantom_audit 242.55531024198356
+lane=pool_fee_config 4362.448298453529
+lane=portfolio 61396.96851095748
+lane=program_watch_seed 25.6440090604777
+lane=quote_price_das 28131.084052330436
+lane=quote_price_pool 877.6187324650222
+lane=redrive 80.14726842722266
+lane=registry_metadata 56519.91572765709
+lane=resume_head 0
+lane=rpc_health 3066.333257415527
+lane=rpc_proxy 2.0125802841582
+lane=safety_verify 2643.9931332335245
+lane=seven_day_backfill 0
+lane=st-api 799644.0943491373
+lane=st-botd 109196.70791631081
+lane=stonkfun_backfill 174.83879596634776
+lane=terminal_sol_balances 1968.2475372740848
+lane=trade_backfill 0
+lane=transfers_backfill 465648.1468448409
+lane=venue_reconciler 75482.4402411365
+lane=wallet_ledger 9.018585393372824
+lane=wallet_ledger_identity 430.61062929016754
+lane=wt_finality 91.25852263215687
+lane=wt_parity 2205.0094030489067
+lane=wt_walk 995152.6243093923
+
+-- promql 2026-10-28T14:20:51Z at 2026-10-28T00:00:00Z: sum by (rule) (increase(st_indexer_insider_rule_wallets_total{namespace="trenchers"}[1d]))
+rule=both 19066.68029319896
+rule=legacy_only 8998.672461665024
+rule=shape_only 619082.3626115202
+
+-- promql 2026-10-28T14:20:59Z at 2026-10-28T00:00:00Z: sum by (method) (increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+method=getSignaturesForAddress 189433.25438795474
+method=getTransaction 122037.0186722324
+
+-- promql 2026-10-28T14:21:00Z at 2026-10-22T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 235597.57590491822
+
+-- promql 2026-10-28T14:21:00Z at 2026-10-23T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 199056.65622060123
+
+-- promql 2026-10-28T14:21:01Z at 2026-10-24T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 220760.68670798364
+
+-- promql 2026-10-28T14:21:01Z at 2026-10-25T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 224054.21825043447
+
+-- promql 2026-10-28T14:21:02Z at 2026-10-26T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 220400.70571219973
+
+-- promql 2026-10-28T14:21:02Z at 2026-10-27T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 243372.83257798367
+
+-- promql 2026-10-28T14:21:03Z at 2026-10-28T00:00:00Z: sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))
+ 311470.2730601872
+
+-- promql 2026-10-28T14:21:03Z: count(count by (pod) (st_indexer_insider_graph_walks_total{namespace="trenchers"}))
+ 1
+
+-- promql 2026-10-28T14:21:04Z: count(count_over_time(st_indexer_insider_graph_walks_total{namespace="trenchers"}[2d]) ) by (namespace)
+ 32
+
+-- promql 2026-10-28T14:21:11Z at 2026-10-28T00:00:00Z: count(count by (pod) (count_over_time(st_indexer_insider_graph_walks_total{namespace="trenchers",outcome="complete"}[2d])))
+ 12
+
+-- promql 2026-10-28T14:21:11Z at 2026-10-28T00:00:00Z: sum(increase(helius_rpc_calls_total{namespace="trenchers",lane="insider_graph"}[1d])) by (method)
+method=getSignaturesForAddress 189432.20438795476
+method=getTransaction 122037.0186722324
+

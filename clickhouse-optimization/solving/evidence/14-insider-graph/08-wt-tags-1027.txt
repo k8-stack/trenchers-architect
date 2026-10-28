@@ -1,0 +1,44 @@
+-- run 2026-10-28T14:22:36Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT log_comment, read_bytes FROM system.query_log WHERE event_date = '2026-10-27' AND type = 'QueryFinish';
+SELECT log_comment tag, count() queries, formatReadableSize(sum(read_bytes)) read, round(sum(read_bytes)/1e12,3) read_tb, sum(read_rows) rows FROM system.query_log WHERE event_date = '2026-10-27' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND startsWith(log_comment, 'wt:') GROUP BY tag ORDER BY sum(read_bytes) DESC LIMIT 20
+SETTINGS max_memory_usage = 2000000000
+-- output:
+   ┌─database─┬─table─────┬─parts─┬────rows─┬─marks─┐
+1. │ system   │ query_log │     2 │ 6107323 │  1045 │
+   └──────────┴───────────┴───────┴─────────┴───────┘
+    ┌─tag─────────────────────┬─queries─┬─read───────┬─read_tb─┬──────rows─┐
+ 1. │ wt:raw_tx_wallet        │   12929 │ 936.18 GiB │   1.005 │ 168863192 │
+ 2. │ wt:fold_wallet_tx       │   13367 │ 173.22 GiB │   0.186 │ 491059020 │
+ 3. │ wt:fold_legs            │   13367 │ 135.27 GiB │   0.145 │ 429184146 │
+ 4. │ wt:version_probe        │   14564 │ 43.82 GiB  │   0.047 │ 788736177 │
+ 5. │ wt:insert_wallet_tx     │   80092 │ 6.88 GiB   │   0.007 │  11250874 │
+ 6. │ wt:insert_raw_tx        │   17228 │ 5.96 GiB   │   0.006 │   1429879 │
+ 7. │ wt:governor_probe       │   16987 │ 3.48 GiB   │   0.004 │  23258467 │
+ 8. │ wt:insert_legs          │   69074 │ 3.10 GiB   │   0.003 │   7898799 │
+ 9. │ wt:span_audit_rows      │     588 │ 2.83 GiB   │   0.003 │  27689430 │
+10. │ wt:activity_page_after  │      27 │ 1.57 GiB   │   0.002 │   4461229 │
+11. │ wt:sol_usd_minute_range │    4499 │ 1.31 GiB   │   0.001 │  21666874 │
+12. │ wt:armed_set            │    2889 │ 1.14 GiB   │   0.001 │  15921094 │
+13. │ wt:armed_over           │    2094 │ 835.46 MiB │   0.001 │  11536810 │
+14. │ wt:quoted_trades        │     111 │ 368.94 MiB │       0 │   4715701 │
+15. │ wt:activity_legs        │      27 │ 235.90 MiB │       0 │    723396 │
+16. │ wt:insert_slot_log      │   17019 │ 28.67 MiB  │       0 │    812452 │
+17. │ wt:epoch_check          │    8634 │ 21.55 MiB  │       0 │    376139 │
+18. │ wt:write_watermark      │  179511 │ 3.77 MiB   │       0 │    179511 │
+19. │ wt:read_watermarks      │    2669 │ 2.86 MiB   │       0 │    136081 │
+20. │ wt:size_guard_parts     │     292 │ 901.28 KiB │       0 │     28841 │
+    └─────────────────────────┴─────────┴────────────┴─────────┴───────────┘
+
+-- run 2026-10-28T14:22:49Z prod clickhouse-0 --readonly 1
+SELECT sum(1) wt_total_queries, round(sum(read_bytes)/1e12,3) wt_total_tb FROM system.query_log WHERE event_date = '2026-10-27' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND startsWith(log_comment, 'wt:');
+SELECT log_comment tag, count() queries, formatReadableSize(sum(read_bytes)) read, sum(read_rows) rows, round(avg(query_duration_ms)) avg_ms FROM system.query_log WHERE event_date = '2026-10-27' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND (log_comment ILIKE '%insider%' OR log_comment ILIKE '%wallet_link%' OR log_comment ILIKE '%funder%') GROUP BY tag ORDER BY sum(read_bytes) DESC LIMIT 20
+SETTINGS max_memory_usage = 2000000000
+-- output:
+   ┌─wt_total_queries─┬─wt_total_tb─┐
+1. │           459467 │       1.413 │
+   └──────────────────┴─────────────┘
+   ┌─tag───────────────────────────────────┬─queries─┬─read─────┬──────rows─┬─avg_ms─┐
+1. │ shape=trader_funders lane=interactive │    1503 │ 9.15 GiB │ 145002055 │     48 │
+2. │ shape=insider_graph lane=background   │   23245 │ 8.67 GiB │  98697620 │     26 │
+   └───────────────────────────────────────┴─────────┴──────────┴───────────┴────────┘
+

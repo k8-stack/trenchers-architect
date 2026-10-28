@@ -783,3 +783,16 @@ Baseline before any build (10-27, `evidence/13-point-lookups/04-shapes-1027.txt`
 | I13-M01 | Phase 1: creates + graduations bytes | query_log per-shape GB, 24 h after deploy | creates_lookup + graduations_lookup < 0.10 TB/day | 24 h after phase 1 live | WAITING | |
 | I13-M02 | Phase 1 exactness: no stale negative | sample 200 mints the map answered "no row" for; bounded point read of `pulse.creates` / `pulse.graduations` | 0 mints with a row older than the negative TTL | same | WAITING | |
 | I13-T-CLEAN | Remove phase flags and the old miss memos once M01-M02 DONE | code | flags gone, one path | after M01-M02 | DEFERRED | |
+
+## Issue 14 phase 1 · Final wallet_links + lookup before walking (TRE-7536, st#4097 (https://github.com/TrenchersAI/solana-terminal/pull/4097) to dev, opened 2026-10-28)
+
+Baseline before any build (10-27, `evidence/14-insider-graph/05-…`, `06-…`, `08-…`): insider_graph 311 K credits/day (10-21..10-27: 199-311 K); 73,173 rows written, 16,089 for wallets already final (all identical), 10,095 funder changes; insider_graph CH shape 23,245 queries / 8.67 GiB. Not live: needs merge, promotion and deploy (`evidence/14-insider-graph/HAND-STEPS.md`). No flag; on by default once deployed.
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I14-M01 | Credits of the lane | Prometheus `sum(increase(helius_credits_estimated_total{namespace="trenchers",lane="insider_graph"}[1d]))` | ≤ 170 K on day 1 after deploy, ≤ 150 K by day 3 | 1 and 3 full days after deploy | WAITING | |
+| I14-M02 | Repeat share in wallet_links | `05-u1-final-share.txt` third query for day D after deploy: `known_and_already_final_proven` | < 500 (was 16,089) | day 1 after deploy | WAITING | |
+| I14-M03 | Funder changes per day (expected unchanged until phase 2) | same query, `funder_changed` | recorded only; ~7.8-10 K expected, not a failure | day 1 | WAITING | |
+| I14-M04 | U3 settled | `sum by (reason,born)(increase(st_indexer_insider_mint_walks_total[1d]))`, `sum by (role,outcome)(increase(st_indexer_insider_wallet_walks_total[1d]))` | numbers written into issue 14 §9.2; `walked_final` on a wallet with a stored final row ~0 | day 1 | WAITING | |
+| I14-M05 | Nothing user-visible changed; schema; CH cost | `ch_schema_ok{migration="wallet_links_final"}`=1; `insider_rule_wallets_total`, `terminal_funder_rows_total` within 10-21..10-27 range; `link_lookup_total{failed,no_columns}` ~0; query_log shape `insider_graph` < 50 GiB/day | all hold | day 1 | WAITING | |
+| I14-T-CLEAN | Phase 1 has no flag. After phase 2 lands: drop the 50 K warm-load if the lookup makes it redundant, remove `dev_funded_subset` (N4) | code | one path | after phase 2 | DEFERRED | |

@@ -1,6 +1,6 @@
 # Evidence index · Issue 14 (insider graph)
 
-Issue file: `../../14-insider-graph.md`. All reads were read-only: production ClickHouse `clickhouse-0` with `--readonly 1`, Prometheus through a port-forward (filter `namespace="trenchers"`), code via `git show` / `gh api` at the deployed sha `98d9c5dac`. No Helius calls were made.
+Issue file: `../../14-insider-graph.md`. All reads were read-only (10-21 research; 10-28 phase-1 U1/U3 reads too): production ClickHouse `clickhouse-0` with `--readonly 1`, Prometheus through a port-forward (filter `namespace="trenchers"`), code via `git show` / `gh api` at the deployed sha `98d9c5dac`. No Helius calls were made.
 
 Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' [time]` (Prometheus on localhost:19171).
 
@@ -10,4 +10,10 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `02-prom-1d.txt` | 1 day to 10-21 00:00: Helius credits and calls by lane and method; insider walks, rule wallets, shape events, blank guard |
 | `03-prom-totals.txt` | total estimated and billed credits; insider-graph credits per day 10-08 → 10-20; walks per day |
 | `04-wallet-links.txt` | `pulse.wallet_links` size and rows per day; the 10-20 writes against what was already stored (53 % known, 28 % identical, 7,853 changed funders) |
+| `05-u1-final-share.txt` | **U1 (10-28)**: wallet_links schema/size (3.97 M rows, 343 MiB, 7 parts, G256); per-wallet final proof (1.27 M of 3.86 M wallets have a funding pair = proven final; 2.29 M pre-0096 unprovable; 22 K proven capped); the 10-27 writes vs stored (73,173 rows, 34,621 known, 16,089 already final and ALL identical, 10,095 funder changes); pair rows start 09-25 (0096 + genesis gate shipped together, st#2663) |
+| `06-prom-1027.txt` | 1 day to 10-28 00:00: link outcomes (sol_funding 54.0 K, no_sol_received 11.1 K, not_first_funding 7.4 K, truncated 1.0 K), guard, walks 60.2 K, credits by lane (insider_graph 311 K: gSFA 189 K + getTransaction 122 K), daily insider credits 10-21..10-27, 12 pods in 2 days |
+| `07-u3-consumers.txt` | U3 proxy: Top Traders funder cells filled 100.5 K / absent 40.7 K, blank guard, rule wallets (both 19.1 K, legacy_only 9.0 K, shape_only 619 K) |
+| `08-wt-tags-1027.txt` | 10-27 `wt:` tag bytes (1.413 TB, raw_tx_wallet 1.005 TB) and the insider/funder CH shapes (insider_graph 23,245 queries, 8.67 GiB) |
+| `09-lookup-shape-check.txt` | the phase-1 lookup SQL shape run on today's schema (walk_final→0, first_tx_at→funded_at): valid with `stored_*` aliases; 50 wallets = 110 marks / 27 K rows |
+| `HAND-STEPS.md` | phase 1: Anand's merge / promotion / deploy steps and post-deploy checks |
 | `30-code-references.md` | **code map**: sweep trigger, one mint walk, caches and warm-load, the 2-page cap and fee-payer funder, consumers (shape rule vs walk), flags, git log, missing metrics (written by a sub-agent; matches `04-…`) |

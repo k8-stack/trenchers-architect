@@ -1,0 +1,36 @@
+-- run 2026-10-28T14:54:22Z prod clickhouse-0 --readonly 1
+-- shape check of the phase-1 lookup on today's schema (walk_final/first_tx_at do not exist yet: walk_final -> 0, first_tx_at -> funded_at)
+EXPLAIN ESTIMATE SELECT wallet FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-27 00:00:10',3,'UTC') LIMIT 50);
+SELECT count() found, countIf(stored_lamports IS NOT NULL) with_pair FROM (SELECT wallet, argMax(funder, first_seen) AS stored_funder, argMax(funded_at, first_seen) AS stored_first_tx_at, argMax(funded_lamports, first_seen) AS stored_lamports, argMax(funded_at, first_seen) AS stored_funded_at FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-27 00:00:10',3,'UTC') LIMIT 50) AND (0 = 1 OR funded_lamports IS NOT NULL) AND funder != '' GROUP BY wallet)
+-- output:
+   ┌─database─┬─table────────┬─parts─┬─rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     0 │    0 │     0 │
+   └──────────┴──────────────┴───────┴──────┴───────┘
+   ┌─found─┬─with_pair─┐
+1. │     0 │         0 │
+   └───────┴───────────┘
+
+-- run 2026-10-28T14:54:24Z prod clickhouse-0 --readonly 1
+SELECT query_duration_ms, read_rows, formatReadableSize(read_bytes) FROM system.query_log WHERE event_date = today() AND type='QueryFinish' AND query LIKE '%stored_lamports%' AND query NOT LIKE '%query_log%' ORDER BY event_time DESC LIMIT 1
+-- output:
+
+-- run 2026-10-28T14:54:40Z prod clickhouse-0 --readonly 1
+-- shape check of the phase-1 lookup on today's schema (walk_final/first_tx_at do not exist yet: walk_final -> 0, first_tx_at -> funded_at)
+EXPLAIN ESTIMATE SELECT wallet FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-27 00:10:00',3,'UTC') LIMIT 50);
+SELECT count() found, countIf(stored_lamports IS NOT NULL) with_pair FROM (SELECT wallet, argMax(funder, first_seen) AS stored_funder, argMax(funded_at, first_seen) AS stored_first_tx_at, argMax(funded_lamports, first_seen) AS stored_lamports, argMax(funded_at, first_seen) AS stored_funded_at FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-27 00:10:00',3,'UTC') LIMIT 50) AND (0 = 1 OR funded_lamports IS NOT NULL) AND funder != '' GROUP BY wallet)
+-- output:
+   ┌─database─┬─table────────┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     6 │ 27486 │   110 │
+   └──────────┴──────────────┴───────┴───────┴───────┘
+   ┌─found─┬─with_pair─┐
+1. │    32 │        32 │
+   └───────┴───────────┘
+
+-- run 2026-10-28T14:54:50Z prod clickhouse-0 --readonly 1
+SELECT query_duration_ms, read_rows, formatReadableSize(read_bytes) FROM system.query_log WHERE event_date = today() AND type='QueryFinish' AND query LIKE '%AS stored_lamports%' AND query NOT LIKE '%query_log%' ORDER BY event_time DESC LIMIT 2
+-- output:
+   ┌─query_duration_ms─┬─read_rows─┬─formatReadableSize(read_bytes)─┐
+1. │               100 │   2812510 │ 23.56 MiB                      │
+2. │                23 │   3976528 │ 30.34 MiB                      │
+   └───────────────────┴───────────┴────────────────────────────────┘
+

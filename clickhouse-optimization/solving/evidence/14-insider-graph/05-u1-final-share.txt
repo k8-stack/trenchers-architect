@@ -1,0 +1,75 @@
+-- run 2026-10-28T14:20:13Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT wallet, funder, first_seen, funded_lamports FROM pulse.wallet_links;
+SELECT name, type FROM system.columns WHERE database='pulse' AND table='wallet_links' ORDER BY position;
+SELECT sum(rows), formatReadableSize(sum(bytes_on_disk)), count() parts FROM system.parts WHERE database='pulse' AND table='wallet_links' AND active
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     8 │ 3974832 │ 15533 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+   ┌─name────────────┬─type──────────────────────┐
+1. │ wallet          │ String                    │
+2. │ funder          │ String                    │
+3. │ source          │ LowCardinality(String)    │
+4. │ first_seen      │ DateTime64(3, 'UTC')      │
+5. │ venue           │ LowCardinality(String)    │
+6. │ funded_lamports │ Nullable(UInt64)          │
+7. │ funded_at       │ Nullable(DateTime('UTC')) │
+   └─────────────────┴───────────────────────────┘
+   ┌─sum(rows)─┬─formatReadableSize(sum(bytes_on_disk))─┬─parts─┐
+1. │   3974832 │ 343.37 MiB                             │     8 │
+   └───────────┴────────────────────────────────────────┴───────┘
+
+-- run 2026-10-28T14:20:28Z prod clickhouse-0 --readonly 1
+-- U1: per wallet, the newest row; proof of "final" = a funding pair (written only when the walk reached genesis, migration 0096 live 2026-09-23)
+WITH w AS (SELECT wallet, max(first_seen) last_seen, argMax(funder, first_seen) f, max(funded_lamports IS NOT NULL) any_pair, argMax(funded_lamports IS NOT NULL, first_seen) newest_pair, uniqExact(funder) funders, count() rows FROM pulse.wallet_links GROUP BY wallet)
+SELECT if(last_seen >= toDateTime64('2026-09-24 00:00:00',3,'UTC'), 'newest row after 0096', 'newest row before 0096') era, count() wallets, countIf(any_pair) final_proven_any_row, round(100*countIf(any_pair)/count(),1) pct_final_proven, countIf(newest_pair) newest_row_has_pair, countIf(funders > 1) funder_changed_ever, round(100*countIf(funders>1)/count(),1) pct_changed, countIf(rows > 1) multi_row
+FROM w GROUP BY era ORDER BY era
+SETTINGS max_memory_usage = 2000000000
+-- output:
+   ┌─era────────────────────┬─wallets─┬─final_proven_any_row─┬─pct_final_proven─┬─newest_row_has_pair─┬─funder_changed_ever─┬─pct_changed─┬─multi_row─┐
+1. │ newest row after 0096  │ 1562319 │              1270022 │             81.3 │             1270022 │               21979 │         1.4 │    113121 │
+2. │ newest row before 0096 │ 2293992 │                    0 │                0 │                   0 │                   0 │           0 │         0 │
+   └────────────────────────┴─────────┴──────────────────────┴──────────────────┴─────────────────────┴─────────────────────┴─────────────┴───────────┘
+
+-- run 2026-10-28T14:21:29Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-28 00:00:00',3,'UTC');
+WITH day AS (SELECT wallet, funder, funded_lamports FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-27 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-28 00:00:00',3,'UTC')),
+prev AS (SELECT wallet, argMax(funder, first_seen) pf, argMax(funded_lamports, first_seen) pl, max(funded_lamports IS NOT NULL) p_pair FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM day) AND first_seen < toDateTime64('2026-10-27 00:00:00',3,'UTC') GROUP BY wallet)
+SELECT count() rows_written_1027, countIf(p.wallet != '') wallet_known_before, countIf(p.wallet != '' AND p.pf = d.funder) same_funder, countIf(p.wallet != '' AND p.pf != d.funder) funder_changed, countIf(p.wallet != '' AND p.pf = d.funder AND p.pl = d.funded_lamports) identical, countIf(p.wallet != '' AND p.p_pair) known_and_already_final_proven, countIf(d.funded_lamports IS NOT NULL) new_row_has_pair FROM day d LEFT JOIN prev p ON p.wallet = d.wallet
+SETTINGS max_memory_usage = 2000000000
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     8 │ 3974954 │ 15534 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+   ┌─rows_written_1027─┬─wallet_known_before─┬─same_funder─┬─funder_changed─┬─identical─┬─known_and_already_final_proven─┬─new_row_has_pair─┐
+1. │             73173 │               34621 │       24526 │          10095 │     16089 │                          16089 │            53842 │
+   └───────────────────┴─────────────────────┴─────────────┴────────────────┴───────────┴────────────────────────────────┴──────────────────┘
+
+-- run 2026-10-28T14:23:00Z prod clickhouse-0 --readonly 1
+SELECT engine_full FROM system.tables WHERE database='pulse' AND name LIKE 'wallet_links%'; SELECT table, count() parts, sum(rows), sum(marks) FROM system.parts WHERE database='pulse' AND table LIKE 'wallet_links%' AND active GROUP BY table
+-- output:
+   ┌─engine_full─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+1. │ ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 256, non_replicated_deduplication_window = 1000 │
+2. │ ReplacingMergeTree(first_seen) ORDER BY wallet SETTINGS index_granularity = 8192                                            │
+   └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   ┌─table───────────────────┬─parts─┬─sum(rows)─┬─sum(marks)─┐
+1. │ wallet_links            │     7 │   3975021 │      15540 │
+2. │ wallet_links_prev_g8192 │     7 │   4281467 │        533 │
+   └─────────────────────────┴───────┴───────────┴────────────┘
+
+-- run 2026-10-28T14:36:41Z prod clickhouse-0 --readonly 1
+SELECT toDate(first_seen) d, countIf(funded_lamports IS NOT NULL) pairs, count() rows FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-09-20 00:00:00',3,'UTC') AND first_seen < toDateTime64('2026-09-30 00:00:00',3,'UTC') GROUP BY d ORDER BY d
+-- output:
+    ┌──────────d─┬─pairs─┬──rows─┐
+ 1. │ 2026-09-20 │     0 │ 36841 │
+ 2. │ 2026-09-21 │     0 │ 46283 │
+ 3. │ 2026-09-22 │     0 │ 45416 │
+ 4. │ 2026-09-23 │     0 │ 39745 │
+ 5. │ 2026-09-24 │     0 │ 36797 │
+ 6. │ 2026-09-25 │ 22507 │ 40959 │
+ 7. │ 2026-09-26 │ 31611 │ 36532 │
+ 8. │ 2026-09-27 │ 36731 │ 41778 │
+ 9. │ 2026-09-28 │ 35385 │ 39729 │
+10. │ 2026-09-29 │ 37683 │ 42235 │
+    └────────────┴───────┴───────┘
+

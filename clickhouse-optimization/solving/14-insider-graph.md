@@ -1,7 +1,7 @@
 # Issue 14 · Insider graph: walks repeated after every restart, and a "funder" that drifts for busy wallets
 **Linear:** [TRE-7536](https://linear.app/trenchersai/issue/TRE-7536) (related: TRE-6288 issue 5, TRE-7416 issue 11)
 
-**Status:** RESEARCH DONE 2026-10-21 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** PHASE 1 BUILT 2026-10-28 (Anand GO for phase 1): PR [st#4097](https://github.com/TrenchersAI/solana-terminal/pull/4097) to `dev`, scratch CI green, awaiting Greptile 5/5 + code-owner review; nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`). U1 settled, U3 proxy only (§9). Phase 2 waits for D1, phase 3 for U3. Linear TRE-7536 In Progress.
 **Owner:** Anand · **Opened:** 2026-10-21
 **This file is self-contained.** Evidence: `evidence/14-insider-graph/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -145,6 +145,18 @@ Also (code map): ~64.75 K rows were written against 110.9 K `getTransaction`, so
 | 2 | `capped` funders shown as unknown; deeper walk for creators | phase 1 |
 | 3 | Walk snipers and top holders only where the merge or the funders column needs them | phase 1, U3, issue 11 phase 2 |
 
+
+### 6.1 Phase 1 build plan (10-28, Anand GO; built the same day)
+
+1. Migration **0188** (free on dev, main, every open PR and branch): `walk_final UInt8 DEFAULT 0`, `first_tx_at Nullable(DateTime('UTC'))` on `pulse.wallet_links`. Additive, metadata-only; legacy rows read 0 = not final.
+2. The walk records its proof (`WalkProof`: reached genesis, and the listed first-tx time) and the row carries it; a writer gate keeps 0096's shape if 0188 fails at boot.
+3. The sweep chooses its ≤ 30 mints first, then ONE batched `wallet_links` read for every wallet those walks would walk (creators missing from the dev cache, snipers and top holders missing from the funder cache, ≤ 1,000).
+4. A wallet with a final row (`walk_final = 1`, or a legacy row with a funding pair, which only a genesis walk writes) is answered from it: no RPC, no write. Creators only when `first_tx_at` is known.
+5. Answers enter the funder cache only when a walk asks, so the Rule-B degree count, the clustering and the published insider set are unchanged.
+6. The known-funding guard also refuses a row that will not land final over a stored final row (`kept_final_link`), so a proven funder is never merged away.
+7. N5 counters: `st_indexer_insider_wallet_walks_total{role,outcome}`, `st_indexer_insider_link_lookup_total{outcome}`, `st_indexer_insider_mint_walks_total{reason,born}`.
+8. Fail open everywhere (no client, failed read, missing columns): the sweep walks as before. Out of scope: wt_walk, phase 2 (D1), phase 3.
+
 ---
 
 ## 7. Expected effect (ESTIMATE)
@@ -172,10 +184,34 @@ In money this is small (~$1/day). The correctness fix (phase 2) is the more impo
 
 | # | Unknown | Settled by |
 |---|---|---|
-| U1 | Share of stored links that are `final` (reached the first transaction) vs `capped` | Not stored today. Estimate from `funded_lamports > 0` (written only when the first transaction was reached) per wallet; then phase 1 stores it |
+| U1 | Share of stored links that are `final` (reached the first transaction) vs `capped` | **SETTLED 10-28 (as far as the columns allow), §9.1.** Phase 1 stores the flag from now on |
 | U2 | Memory to warm-load the `final` set at boot (~3.65 M wallets) | ESTIMATE ~0.4 GB for all; likely too much for st-indexerd. The batched lookup per sweep avoids it |
-| U3 | Which walks feed a consumer: tokens not seen born (merge) vs Top Traders funders vs nothing | Per-reason walk counters (N5), then a day of counts |
+| U3 | Which walks feed a consumer: tokens not seen born (merge) vs Top Traders funders vs nothing | **Proxy only, §9.2.** Settled by phase 1's counters (`st_indexer_insider_mint_walks_total{reason,born}`, `st_indexer_insider_wallet_walks_total{role,outcome}`) after one full day live |
 | U4 | What `wt_walk` spends 2.5 M credits/day on | A separate issue (wallet-tracker walks) |
+
+
+### 9.1 U1 answer (MEASURED 10-28, `evidence/14-insider-graph/05-u1-final-share.txt`, `06-prom-1027.txt`)
+
+The only proof the existing columns allow is a funding pair: `funded_lamports` is written only when the walk reached genesis (`FundingAmount::SolFunding`, 0096 live since 09-23). A second, negative proof: a wallet whose stored funder ever changed was capped at least once (two walks to genesis cannot disagree). No other column carries a proof (`source` is always `first_funder`).
+
+| Stored wallets (3,856,311) | Wallets | Share |
+|---|---:|---:|
+| Proven final (a row with a funding pair) | 1,270,022 | 32.9 % |
+| Newest row after 0096, no pair (final without SOL, or capped) | 292,297 | 7.6 % |
+| ...of which proven capped (funder changed at least once) | 21,979 | 0.6 % |
+| Newest row before 0096 (no proof possible either way) | 2,293,992 | 59.5 % |
+
+Per row written (Prometheus, 1 day to 10-28 00:00, 73.5 K rows): `sol_funding` 54,004 (73.5 %, final); `not_first_funding` 7,408 + `truncated` 980 = 8,388 (11.4 %, capped: a pre-balance above 0 cannot happen on a first transaction); `no_sol_received` 11,081 (15.1 %, cannot tell). So **at least 73 % of new links are final and about 11 % capped**, and among stored wallets at least a third are proven final today.
+
+The repeat on 10-27: 73,173 rows, 34,621 (47 %) for wallets already stored, **16,089 (22 %) for wallets already proven final, and every one of those 16,089 came back identical** (same funder and same lamports): a final answer does not change, as expected. 10,095 stored funders changed (10-20: 7,853). The lane spent 311 K credits on 10-27 (10-21 → 10-27: 236, 199, 221, 224, 220, 243, 311 K); 12 indexerd pods in the 2 days to 10-28 (the 10-27 OOM flood), so many restarts.
+
+### 9.2 U3 proxy (MEASURED 10-28, `07-u3-consumers.txt`)
+
+Not settleable without counters. Best proxy for 10-27: the walk's insider set was recorded for 19,067 (`both`) + 8,999 (`legacy_only`) wallets against 619,082 shape-only; it is published only for books not seen born, and nothing counts those. The Top Traders Funding column served 100,514 filled and 40,685 absent cells (`st_indexer_terminal_funder_rows_total`), which shows the column is used but not which walks it needs. **Phase 1 adds the counters that settle it:** `st_indexer_insider_mint_walks_total{reason="forced|classification|insider|dev_intel", born="yes|no"}` (a born mint's walk feeds only dev intel and wallet_links; `dev_intel` means only the creator was owed) and `st_indexer_insider_wallet_walks_total{role, outcome}`. One full day after deploy answers U3 (check I14-M04).
+
+### 9.3 For U4 (noted only, 10-27, `08-wt-tags-1027.txt`)
+
+`wt:` tagged ClickHouse reads on 10-27: 459,467 queries, **1.413 TB** (`wt:raw_tx_wallet` 1.005 TB, `wt:fold_wallet_tx` 0.186, `wt:fold_legs` 0.145, `wt:version_probe` 0.047). Helius `wt_walk` 0.995 M credits that day. Not touched here (separate issue). The insider graph's own ClickHouse reads were 23,245 queries, 8.67 GiB.
 
 ---
 
@@ -204,3 +240,8 @@ In money this is small (~$1/day). The correctness fix (phase 2) is the more impo
   - Helius credits by lane and the walk counters measured; the 10-20 `wallet_links` writes compared with what was already stored.
   - The code map was written by a sub-agent; it explains the measured re-walks (50 K warm-load, creator cache bypass) and the drifting funders (2-page cap).
   - Issue 5's session confirmed that it built nothing for insiders.
+- 2026-10-28: Anand GO for phase 1. TRE-7536 → In Progress.
+  - U1 settled read-only (§9.1): 1.27 M of 3.86 M stored wallets proven final by a funding pair; ≥ 73 % of new rows final, ~11 % capped; on 10-27, 16,089 rewrites of already-final wallets, all identical. U3 proxy only (§9.2); phase 1's counters settle it. 10-27 `wt:` reads 1.413 TB noted for U4 (§9.3).
+  - Phase 1 plan (§6.1) built in clone `~/TrenchersAI/st-wt-i14`, branch `feat/i14-p1-final-links`: migration 0188, `WalkProof`, one batched lookup per sweep, final-row guard, N5 counters. A legacy row with a funding pair also counts as final (pair rows only ever came from genesis walks: the gate shipped with 0096 in st#2663).
+  - Review: a sonnet sub-agent found missing test fields, the 0096 gate missing from "lands final", and legacy pair rows being re-walked (all fixed). Local Greptile round 1 found the lookup's alias shadowing `funder` in `WHERE` (it would have failed every lookup) and creators never gaining a stored age (both fixed). Round 2 found only a miscounted clippy argument limit (false positive: clippy green).
+  - Scratch CI (`task-ci.sh`, st-indexer) green on 8f981589e after one real failure (clippy `too_many_arguments` on `compute_insider_set`, fixed); topic cleaned. PR st#4097 opened to `dev`.
