@@ -1,7 +1,7 @@
 # Issue 13 · Per-token point lookups asked again and again, mostly for answers that never change or do not exist
 **Linear:** [TRE-7420](https://linear.app/trenchersai/issue/TRE-7420) (related: TRE-7174 issue 9, TRE-6288 issue 5)
 
-**Status:** RESEARCH DONE 2026-10-20 (read-only). Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** IN PROGRESS 2026-10-28 (TRE-7420 moved to In Progress). U1 and U2 settled read-only (§9). Phase 1 plan shown; awaiting Anand's go. Nothing built, nothing changed in production.
 **Owner:** Anand · **Opened:** 2026-10-20
 **This file is self-contained.** Evidence: `evidence/13-point-lookups/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -147,11 +147,13 @@ For comparison, the untagged reads (0.32 TB/day) are mostly the ops rollup's own
 
 ## 9. Unknowns and how each is settled
 
-| # | Unknown | Settled by |
+| # | Unknown | Answer (2026-10-28, `evidence/13-point-lookups/06-u1-u2-settled-1028.md`) |
 |---|---|---|
-| U1 | Who polls the ~10 cold tokens in lockstep (the FE watchlist?) | `st_indexer_terminal_http_requests_total{route}` per hour plus access logs, or a request-source label; FE `use-watchlist.ts` cadence |
-| U2 | Which out-of-process writers insert creates, graduations or cards (backfills, repairs, issue 6's job) | Code map plus `system.query_log` INSERTs into those tables by `initial_address` |
+| U1 | Who polls the cold tokens in lockstep | **SETTLED (INFERRED-strong).** The FE navbar watchlist (`use-watchlist.ts`, 10 s poll, GET `/pulse/token/{mint}` per starred mint). 10-27 22-24Z: 7 mints, identical counts and first/last second, gap exactly 10 s. The user is not named (indexer logs no identity; the Postgres `watchlist` read was denied and is not needed). The batch `POST /pulse/tokens` already has a 300 s cold cache that the watchlist does not use. |
+| U2 | Out-of-process writers of creates, graduations, cards | **SETTLED (MEASURED).** 8 days of INSERTs: every source is an st-indexerd pod. Repairs and backfills run in process through the writer. The only out-of-process cases are deploy overlap between two indexer pods and the unused `cashback_backfill` bin. So negatives need the commit-hook clear **and** a TTL bound (keep 30 min). |
 | U3 | Map memory for ~70 K tokens × 3 small fields | ESTIMATE ~10 MB; confirm after build |
+
+**New baseline 10-27 (MEASURED):** search_mint_in 0.51, creates 0.50, graduations 0.23, token_card 0.19 = **1.43 TB/day**. search_mint_in is now few calls but 2.4 M rows per 30-day money read; the lockstep watchlist is ~0.14-0.18 TB of it. Phase 3 as written removes that part only; the one-off cold-open money read is a separate lever (recorded for phase 3 design).
 
 ---
 
@@ -175,6 +177,7 @@ None. The cold-card positive TTL keeps the same 10 s freshness the negative cach
 
 ## 12. History
 
+- 2026-10-28: TRE-7420 → In Progress. U1, U2 settled read-only; 10-27 baseline measured (1.43 TB/day). Phase 1 plan shown, awaiting go.
 - 2026-10-20: research (read-only).
   - Per-shape costs, re-ask gaps and always-empty tokens measured.
   - The code map was written by a sub-agent; it matches the measured always-empty counts, and corrects the graduation "0 % empty" (the `min()` form always returns a row).

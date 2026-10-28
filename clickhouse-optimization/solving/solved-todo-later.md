@@ -773,3 +773,13 @@ Record: `architect/candles/build/TRE-7113-h7-m3.md`. Order: backend M3 and fe#10
 - Follow-up **TRE-8130** (Backlog, Medium): cheap per-mint trust read (<0.1 TB/day), fix completeness on the ledger v2 book (TRE-7850 / TRE-7894, st#3902 / st#3913), then flip to `on`. If that is never done, delete the trust pass and its breaker alert instead.
 - **2026-10-26 15:52Z build (TRE-8130):** re-scoped per §5. PR st#4020 → dev (head e22333a8b) removes `TrustMode::serves()`, the dev% fill branch, `dev_filled` counter and the `holder_durable_trust` lane series; `on` still parses and runs as `shadow` with one startup warn; breaker alert kept (guards the soak). Merge after st#3950. The "flip to `on`" line above is withdrawn; holder COUNT trust goes to ledger v2 (TRE-7894, design in §4).
 - **2026-10-26 research (TRE-8130 In Progress; `tre-8130-durable-trust.md`):** F-211 unfixed (14/200 complete books still sum over supply, 136/200 owner counts off > 10 %). The dev% lane now buys **167** `getTokenAccountsByOwner`/day (MEASURED 7 d), not ~162 K: the saving is gone. The book's writer (`holder_book` lane) spends ~491 K credits/day, 12 % of all Helius, serving nothing (F-231). Recommendation to Anand: no dev% serving path; delete the dev%-serving half after st#3950 merges (criterion 5); the per-mint trust read design stays for holder count under ledger v2 (TRE-7894).
+
+## Issue 13 · Per-token point lookups (TRE-7420), opened 2026-10-28
+
+Baseline before any build (10-27, `evidence/13-point-lookups/04-shapes-1027.txt`): search_mint_in 0.51, creates_lookup 0.50, graduations_lookup 0.23, token_card_lookup 0.19 TB/day.
+
+| ID | What to check | How | Pass when | When | Status | Result |
+|---|---|---|---|---|---|---|
+| I13-M01 | Phase 1: creates + graduations bytes | query_log per-shape GB, 24 h after deploy | creates_lookup + graduations_lookup < 0.10 TB/day | 24 h after phase 1 live | WAITING | |
+| I13-M02 | Phase 1 exactness: no stale negative | sample 200 mints the map answered "no row" for; bounded point read of `pulse.creates` / `pulse.graduations` | 0 mints with a row older than the negative TTL | same | WAITING | |
+| I13-T-CLEAN | Remove phase flags and the old miss memos once M01-M02 DONE | code | flags gone, one path | after M01-M02 | DEFERRED | |

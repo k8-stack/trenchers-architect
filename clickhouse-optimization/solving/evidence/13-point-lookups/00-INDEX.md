@@ -10,3 +10,6 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `02-trend.txt` | TB and calls per day 10-13 → 10-19 for the four lookups |
 | `03-repeat-gaps-1019.txt` | per token: calls, re-ask gap quantiles, tokens that were always empty and their calls |
 | `30-code-references.md` | **code map**: every caller, cadence, caches (positive and negative), writers in process, why a point read costs 5-96 K rows, the `search_mint_in` jump (written by a sub-agent; checked against `03-…`) |
+| `04-shapes-1027.txt` | 10-27 baseline per shape, search_mint_in hash split, lockstep mints, hourly cost |
+| `05-writers-u2.txt` | U2: INSERT and DDL sources into creates/graduations/token_card per day 10-21..10-28 |
+| `06-u1-u2-settled-1028.md` | U1 and U2 answers with pod-IP mapping and FE cadence |
