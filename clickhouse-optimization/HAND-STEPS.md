@@ -99,7 +99,8 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-19 · TRE-6770: `task-ci.sh clean tre6770-receipts`, three merged branches and the clone deleted.
 
 ### Issue 13 · Per-token point lookups (TRE-7420, `solving/13-point-lookups.md`)
-- [ ] Review and merge st#4093 (phase 1, creates + graduations map) into `dev`.
+- [ ] Review and merge st#4093 (phase 1, creates + graduations map; flag `CH_POINT_LOOKUP_MAP` default OFF) into `dev`. Same `test-build` runner loss: rerun failed jobs on a healthy runner.
+- [ ] After deploy with flags off: turn `CH_POINT_LOOKUP_MAP=1` on prod st-indexerd; the agent then runs I13-M01/M02 and checks the `multi_row` share.
 - [ ] Review and merge st#4095 (phase 2, sticky merge reads `recent` first; flag `TOKEN_CARD_STICKY_RECENT_FIRST` default OFF) into `dev`. Its `test-build` is red from a CI runner dying at 15 min; rerun failed jobs once the runner pool is healthy.
 - [ ] After deploy with flags off: turn `TOKEN_CARD_STICKY_RECENT_FIRST=1` on prod st-indexerd (manifest PR or kubectl set env), then the agent compares `token_card_lookup` bytes against `st_indexer_token_card_sticky_base_total`.
 - [ ] Promote to `main`; confirm the flag values in `k8s/frankfurt/apps/st-indexerd.yaml` at deploy.
