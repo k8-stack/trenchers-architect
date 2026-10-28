@@ -736,7 +736,8 @@ Record: `architect/candles/build/TRE-7113-fe-usd-topup.md`. Before (10-24, MEASU
 | FE2a-3 | 1S USD calls ÷ 1S SOL calls per day | ≤ 0.10 (0.14 on 10-24) |
 | FE2a-4 | HAR of a SOL-mode open and 60 s on the chart | 0 `unit=usd` from chart reads (reset probes excepted) |
 | FE2a-5 | USD-mode open of a warmed 1S token: bars equal a fresh `/candles?unit=usd` of the same window | identical legs, none at SOL x rate except the live edge |
-| FE2b-1 | `chart_1s` SOL (`candles_1s`) reads by span, per day | ≥ 1,400 s share falls (warm revalidations become tails) |
+| FE2b-1 | `chart_1s` SOL (`candles_1s`) reads by span, per day, TAGGED rows only (`log_comment` has `caller=`; untagged room seeds and `limit=` count pages excluded) | ≥ 1,400 s share falls (warm revalidations become tails) |
+| FE2b-1a | Rewrite note 2026-10-28: the first after-run counted untagged seeds (14.4 K) and one mint's count-page loop (6Lpv…4444, 12.8 K calls / 99 GB) as whole windows. `open warm=1` ≥ 1,400 s that hit a mint once (first warm, empty browser cache: 5,396 of 8,735) are expected; 2b only tops up a cached segment. Count top-ups as `catch_up warm=1` | `catch_up warm=1` ≫ repeated `open warm=1` whole windows per mint |
 | FE2b-2 | With st#3959 labels: `caller=warm` 1S reads by span | tails, not 1,500 s windows |
 | FE2b-3 | Open a board-warmed token after ≥ 60 s on the board; DevTools | one background whole-window read at open, then none on rebuilds |
 
