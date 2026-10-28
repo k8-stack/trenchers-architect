@@ -2,7 +2,7 @@
 
 **Linear:** [TRE-8436](https://linear.app/trenchersai/issue/TRE-8436) (related: TRE-6288 issue 5, TRE-7416 issue 11)
 
-**Status:** FILED 2026-10-28, RESEARCH NOT STARTED. Nothing built, nothing changed in production. Discussion mode: no code, PRs or infrastructure changes until Anand says go for a phase.
+**Status:** **DUPLICATE of TRE-8136** (2026-10-28, Anand). These two lanes are exactly what TRE-8136 (issue 5 follow-up, "launch cohort reads under 0.5 TB/day") cuts; the work, the measurements and the close-out live there (`05-redesign-under-0.5tb.md` §6). This file is kept for its history; §13 maps it onto TRE-8136. No separate work is planned here.
 **Owner:** Anand · **Opened:** 2026-10-28
 **This file is self-contained.** Evidence: `evidence/16-cohort-steady/` (start at `00-INDEX.md`). §11 holds the rules.
 
@@ -86,3 +86,31 @@ None yet.
 ## 12. History
 
 - 2026-10-28: filed from the daily read check. Yesterday 30.0 TB total; these two lanes 6.25 TB, second only to `tape_page` (issue 15). Research not started.
+- 2026-10-28 ~14:30Z: closed as duplicate of TRE-8136 (§13).
+
+## 13. Mapping onto TRE-8136 (MEASURED 2026-10-28)
+
+§1 premise correction: issue 5 had a read-cutting follow-up, TRE-8136, owning exactly `cohort_backfill` + `cohort_birth`. Most of its steps reached production 10-27/10-28, after this file's data window (10-22..10-27).
+
+**Today, same two lanes** (prod `system.query_log`, `type = 'QueryFinish'`, `shape=cohort_backfill` / `cohort_birth`, 3-hour buckets):
+
+| 10-28 UTC | `cohort_backfill` TB / queries | `cohort_birth` TB / queries |
+|---|---:|---:|
+| 00-03 | 0.203 / 25 K | 0.022 / 4.8 K |
+| 03-06 | 0.103 / 11 K | 0.014 / 3.0 K |
+| 06-09 | 0.117 / 32 K | 0.008 / 6.2 K |
+| 09-12 | 0.128 / 34 K | 0.010 / 6.0 K |
+| 12-14:30 | 0.072 / 25 K | 0.006 / 4.0 K |
+| **total** | **0.62** | **0.06** |
+
+About 0.68 TB by ~14:30Z: ~1.1 TB/day pace across the day, ~0.8 TB/day in the last hours, vs 6.25 TB on 10-27. Per call, day average: ~4.8 MB backfill (0.62 TB / 129 K), ~2.1 MB birth (0.06 TB / 28 K), was ~20 / 27-57 MB. The §7 floor (under 1 TB/day for both lanes) is met or about met; TRE-8136's own target is 0.5 TB/day.
+
+| This file | TRE-8136 |
+|---|---|
+| Phase 0 / U1: hashes to code lines | done: bundle + sniper launch scans, birth reads, `creates_lookup`, `token_card_lookup`, each measured by hash |
+| Phase 1: per-call cost | steps 2, 4, 4b (scans read the mint-sorted `pulse.trades_marks` bounded by the launch window), 11 (copy at 1024-row granules, refilled 30 days): ~0.6 MB per marks scan; steps 10, 14 (lookups off `pulse.creates`, longer memos) |
+| Phase 2 / U3 / D1: final cohorts re-read | step 6 (proof written at window close), step 8 (one-time re-derivation from `trades_marks` / `pulse.trades`, running 10-28 08:54Z), step 7 (per-part rule epochs, so the next bump does not invalidate every row) |
+| U2: triggers | card reloads after restarts (distrusted rows rescan) |
+| U4: 10-25 = 2.3x 10-27 | restarts made readers distrust the marks copy (fold-unproven marker horizon, cols floor), so scans fell back to `pulse.trades`; fixed by the coverage refill and st#4061 |
+
+Left (tracked in TRE-8136): the 24 h proof after the step 8 job; a follow-up for tokens that graduate inside their launch era (rescan cannot prove them).
