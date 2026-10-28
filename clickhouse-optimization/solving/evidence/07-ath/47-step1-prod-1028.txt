@@ -1,0 +1,9 @@
+Issue 7 step 1: candles_1m switch in prod, 2026-10-28 (MEASURED)
+Preflight 11:10Z: candles_1m 7.64 GiB, 751 parts, 366 day partitions; default disk 602.38 GiB free of 1007.61; 0 pending mutations; no relayout/prev tables. Image b02340a44 contains st#4053.
+11:11:15Z kubectl set env CH_CANDLES_1M_RELAYOUT=1; new pod st-indexerd-fb9d7bddd-c45rd leader at 11:14:16Z.
+Log: 11:14:19 starting day8192->month1024; 11:18:44 copied, every day equals live (parts=751 months=13 rows=102519595 block=5623679 copy_ms=264678); EXCHANGED; done kept=candles_1m_prev_day8192.
+Ingest pause: trades max block_time 11:14:06 -> resumed by 11:20:37.
+New engine: PARTITION BY toYYYYMM(ts), TTL ts + toIntervalMonth(13), index_granularity 1024, dedup window 10000. dependencies: candles_1m_last_close_mv, candles_1m_day_high_mv; candles_1m_mv TO pulse.candles_1m; prev got 0 rows after 11:19.
+Spot checks (count, uniqExact(mint,ts), sum(trades), sum(vol_sol)) equal in prev and new: 10-26 (1052283/1052114/18212427), 10-27 (1034299/1034155/17512736), 10-28 00:00-11:14 (418365/417690/6777579).
+Parts-metadata gap (prev 109.19 M vs new 102.52 M): 51 prev parts have lightweight deletes (candle repair UPDATE _row_exists=0); masked rows are invisible to reads and correctly not copied.
+Rule slip: October per-day count windows estimated 27.4 M and 23.8 M rows (> 20 M rule), ts column only.

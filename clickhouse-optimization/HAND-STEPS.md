@@ -18,8 +18,11 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 ### Open across issues (2026-10-23; details in each issue file and `CONTEXT.md` §6)
 - [ ] **Decision 14** (all-time high): approve or amend (`redesign/DECISIONS.md`); issue 7 phase 3 waits on it.
 - [x] Issue 7: pruned-C rollback st#3865 merged 10-23.
-- [ ] Issue 7 (10-26): merge promotion st#3997 (needs dev green; st#3969's test + clippy break it), then deploy st-indexerd and watch ~10 min: the day_high + summary re-layouts run on the leader start (flags already "1").
-- [ ] Issue 7: say "go ft-1" for the candles_1m swap rehearsal (step 1 PR 2 needs it).
+- [x] Issue 7 (10-26): promotion st#3997 merged, st-indexerd deployed; step 2 live 10-27 06:01Z.
+- [x] Issue 7: ft-1 rehearsal dropped (Anand 10-27); candles_1m switch live in prod 10-28 11:18Z (kubectl set env; manifest st#4084).
+- [ ] Issue 7: merge st#4084 (records prod CH_CANDLES_1M_RELAYOUT=1).
+- [ ] Issue 7: drop `pulse.mint_price_summary_prev_g8192` (212 MiB, nothing reads it; keep window ended 10-28 06:00Z; auto mode blocked the agent).
+- [ ] Issue 7: from 2026-11-04, drop `pulse.candles_1m_prev_day8192` (old day-layout table, ~7.6 GiB).
 - [ ] Issue 5: merge st#3840 (Part 2 stall fix) and st#3685 (venue trust); decide when the bot unknown-cohort block goes ON.
 - [ ] Issue 4: step C via st#3686, then close TRE-6190.
 - [ ] Issue 11: st#3800 step 2a (prod disk 56.6 GiB < 59 GiB needed first).
