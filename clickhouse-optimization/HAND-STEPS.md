@@ -26,7 +26,7 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [ ] Issue 5: merge st#3840 (Part 2 stall fix) and st#3685 (venue trust); decide when the bot unknown-cohort block goes ON.
 - [ ] Issue 4: step C via st#3686, then close TRE-6190.
 - [ ] Issue 11: st#3800 step 2a (prod disk 56.6 GiB < 59 GiB needed first).
-- [ ] Go for issues 8, 9 (phases 2+3 are two manifest flips), 12 (and who builds it), 13, 14 (D1 wording only).
+- [ ] Go for issues 8, 9 (phases 2+3 are two manifest flips), 12 (and who builds it), 14 (D1 wording only). (Issue 13 go given 10-28.)
 - [ ] Prod env drift left by issues 1 and 3 (live env lines not in the manifest).
 
 ### P1 · Backups (blocks every unit that changes a table)
@@ -97,3 +97,10 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-02 · `task-ci.sh clean ch-app-metrics` (P4b) and `clean ch-live-scoreboard` (P4a): both CI branches deleted.
 - After #3134 merges: `task-ci.sh clean ch-qf1`.
 - [x] 2026-10-19 · TRE-6770: `task-ci.sh clean tre6770-receipts`, three merged branches and the clone deleted.
+
+### Issue 13 · Per-token point lookups (TRE-7420, `solving/13-point-lookups.md`)
+- [ ] Review and merge the phase 1 PR into `dev` (creates + graduations map; PR number added when opened).
+- [ ] Review and merge the phase 2 PR into `dev` (token_card sticky merge reads `recent` first; PR number added when opened).
+- [ ] Promote to `main`; confirm the flag values in `k8s/frankfurt/apps/st-indexerd.yaml` at deploy.
+- [ ] After merge: delete `~/TrenchersAI/st-wt-i13` and `~/TrenchersAI/st-wt-i13-p2` (agent does this once both PRs merge).
+

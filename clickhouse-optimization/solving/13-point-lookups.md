@@ -1,7 +1,7 @@
 # Issue 13 · Per-token point lookups asked again and again, mostly for answers that never change or do not exist
 **Linear:** [TRE-7420](https://linear.app/trenchersai/issue/TRE-7420) (related: TRE-7174 issue 9, TRE-6288 issue 5)
 
-**Status:** IN PROGRESS 2026-10-28 (TRE-7420 moved to In Progress). U1 and U2 settled read-only (§9). Phase 1 plan shown; awaiting Anand's go. Nothing built, nothing changed in production.
+**Status:** BUILDING 2026-10-28. Anand said go; phases 1 and 2 are being built in parallel (two opus agents). Phase 1: clone `~/TrenchersAI/st-wt-i13`, branch `anand/tre-7420-i13-p1-create-grad-map`, CI topic `i13-p1`. Phase 2: worktree `~/TrenchersAI/st-wt-i13-p2`, branch `anand/tre-7420-i13-p2-card-recent`, CI topic `i13-p2`. Both off origin/dev `88a74736f`. Phase 3 waits for a design that also covers the cold-open 30-day money read (§9). Nothing changed in production.
 **Owner:** Anand · **Opened:** 2026-10-20
 **This file is self-contained.** Evidence: `evidence/13-point-lookups/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -177,6 +177,7 @@ None. The cold-card positive TTL keeps the same 10 s freshness the negative cach
 
 ## 12. History
 
+- 2026-10-28: Anand go. Phases 1 and 2 building in parallel, one PR to dev each.
 - 2026-10-28: TRE-7420 → In Progress. U1, U2 settled read-only; 10-27 baseline measured (1.43 TB/day). Phase 1 plan shown, awaiting go.
 - 2026-10-20: research (read-only).
   - Per-shape costs, re-ask gaps and always-empty tokens measured.
