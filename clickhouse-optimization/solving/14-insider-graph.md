@@ -1,7 +1,7 @@
 # Issue 14 · Insider graph: walks repeated after every restart, and a "funder" that drifts for busy wallets
 **Linear:** [TRE-7536](https://linear.app/trenchersai/issue/TRE-7536) (related: TRE-6288 issue 5, TRE-7416 issue 11)
 
-**Status:** PHASE 1 BUILT 2026-10-28 (Anand GO for phase 1): PR [st#4097](https://github.com/TrenchersAI/solana-terminal/pull/4097) to `dev`, scratch CI green, awaiting Greptile 5/5 + code-owner review; nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`). U1 settled, U3 proxy only (§9). Phase 2 waits for D1, phase 3 for U3. Linear TRE-7536 In Progress.
+**Status:** PHASE 1 BUILT 2026-10-28 (Anand GO for phase 1): PR [st#4097](https://github.com/TrenchersAI/solana-terminal/pull/4097) to `dev`: PR CI green on 8f981589e, Greptile 5/5 with 0 threads; awaiting code-owner review; nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`). U1 settled, U3 proxy only (§9). Phase 2 waits for D1, phase 3 for U3. Linear TRE-7536 In Progress.
 **Owner:** Anand · **Opened:** 2026-10-21
 **This file is self-contained.** Evidence: `evidence/14-insider-graph/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -244,4 +244,4 @@ Not settleable without counters. Best proxy for 10-27: the walk's insider set wa
   - U1 settled read-only (§9.1): 1.27 M of 3.86 M stored wallets proven final by a funding pair; ≥ 73 % of new rows final, ~11 % capped; on 10-27, 16,089 rewrites of already-final wallets, all identical. U3 proxy only (§9.2); phase 1's counters settle it. 10-27 `wt:` reads 1.413 TB noted for U4 (§9.3).
   - Phase 1 plan (§6.1) built in clone `~/TrenchersAI/st-wt-i14`, branch `feat/i14-p1-final-links`: migration 0188, `WalkProof`, one batched lookup per sweep, final-row guard, N5 counters. A legacy row with a funding pair also counts as final (pair rows only ever came from genesis walks: the gate shipped with 0096 in st#2663).
   - Review: a sonnet sub-agent found missing test fields, the 0096 gate missing from "lands final", and legacy pair rows being re-walked (all fixed). Local Greptile round 1 found the lookup's alias shadowing `funder` in `WHERE` (it would have failed every lookup) and creators never gaining a stored age (both fixed). Round 2 found only a miscounted clippy argument limit (false positive: clippy green).
-  - Scratch CI (`task-ci.sh`, st-indexer) green on 8f981589e after one real failure (clippy `too_many_arguments` on `compute_insider_set`, fixed); topic cleaned. PR st#4097 opened to `dev`.
+  - Scratch CI (`task-ci.sh`, st-indexer) green on 8f981589e after one real failure (clippy `too_many_arguments` on `compute_insider_set`, fixed); topic cleaned. PR st#4097 opened to `dev`: Greptile 5/5, 0 threads, on 8f981589e. PR CI green after one re-run of a shard that failed on an unrelated `trades_marks_relayout` ClickHouse test (MV re-attach race: "detached but still used by some query").
