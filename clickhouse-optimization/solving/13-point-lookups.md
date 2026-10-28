@@ -177,6 +177,7 @@ None. The cold-card positive TTL keeps the same 10 s freshness the negative cach
 
 ## 12. History
 
+- 2026-10-28: phase 2 PR **st#4095** to dev (head `6c3e6cbce`), flag `TOKEN_CARD_STICKY_RECENT_FIRST` default OFF, trust TTL 300 s (`TOKEN_CARD_STICKY_RECENT_TTL_SECS`), skip only when the recent image's leadership epoch matches and it is the highest ver known in process. Greptile 5/5 (1 P1 fixed: pin recent entries per batch). Scratch CI green on first commit; PR `test-build` red twice from the runner dying at 15 min (also hit phase 1 st#4093 and ops/holder-snapshots-g256-prod at the same time), not the change. Phase 1 PR st#4093 open, agent still working.
 - 2026-10-28: Anand go. Phases 1 and 2 building in parallel, one PR to dev each.
 - 2026-10-28: TRE-7420 → In Progress. U1, U2 settled read-only; 10-27 baseline measured (1.43 TB/day). Phase 1 plan shown, awaiting go.
 - 2026-10-20: research (read-only).

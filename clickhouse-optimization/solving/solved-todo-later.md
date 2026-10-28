@@ -782,7 +782,9 @@ Baseline before any build (10-27, `evidence/13-point-lookups/04-shapes-1027.txt`
 |---|---|---|---|---|---|---|
 | I13-M01 | Phase 1: creates + graduations bytes | query_log per-shape GB, 24 h after deploy | creates_lookup + graduations_lookup < 0.10 TB/day | 24 h after phase 1 live | WAITING | |
 | I13-M02 | Phase 1 exactness: no stale negative | sample 200 mints the map answered "no row" for; bounded point read of `pulse.creates` / `pulse.graduations` | 0 mints with a row older than the negative TTL | same | WAITING | |
-| I13-T-CLEAN | Remove phase flags and the old miss memos once M01-M02 DONE | code | flags gone, one path | after M01-M02 | DEFERRED | |
+| I13-M03 | Phase 2 (st#4095): token_card_lookup bytes | query_log per-shape GB 24 h after `TOKEN_CARD_STICKY_RECENT_FIRST=1`; `st_indexer_token_card_sticky_base_total{source}` recent share | token_card_lookup < 0.07 TB/day | 24 h after flag on | WAITING | |
+| I13-M04 | Phase 2 exactness: cards identical | `st_indexer_token_card_sticky_recent_miss_total{reason}` sane; sample 200 recently written mints, bounded read of `pulse.token_card` FINAL vs the in-memory card | 0 mints with a durable ver above the image the stage merged on | same | WAITING | |
+| I13-T-CLEAN | Remove phase flags (`TOKEN_CARD_STICKY_RECENT_FIRST`, phase 1 flag) and the old miss memos once M01-M04 DONE | code | flags gone, one path | after M01-M02 | DEFERRED | |
 
 ## Issue 14 phase 1 · Final wallet_links + lookup before walking (TRE-7536, st#4097 (https://github.com/TrenchersAI/solana-terminal/pull/4097) to dev, opened 2026-10-28)
 
