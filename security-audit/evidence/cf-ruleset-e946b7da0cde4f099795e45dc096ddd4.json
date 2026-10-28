@@ -1,0 +1,40 @@
+{
+  "name": "default",
+  "phase": "http_ratelimit",
+  "rules": [
+    {
+      "id": "74a8f190075c4cddb07a54bc6827cd10",
+      "description": "2026-10-27 candles per-IP limit",
+      "enabled": true,
+      "action": "block",
+      "expression": "(http.host in {\"api-production.trenchers.ai\" \"franktrench-api.trenchers.ai\" \"pulse-production.trenchers.ai\"}) and (http.request.uri.path contains \"/candles\")",
+      "action_parameters": null,
+      "ratelimit": {
+        "characteristics": [
+          "ip.src",
+          "cf.colo.id"
+        ],
+        "mitigation_timeout": 60,
+        "period": 10,
+        "requests_per_period": 40
+      }
+    },
+    {
+      "id": "607f7f10e5f8465dab208178d410146c",
+      "description": "API flood protection - 600 req/10s per IP (was 100/10s; that blocked real terminal users on pulse-production, 2026-07-11. Plan allows only 1 ratelimit rule, so one shared budget; split pulse out if plan upgraded)",
+      "enabled": true,
+      "action": "block",
+      "expression": "(http.host in {\"api-production.trenchers.ai\" \"franktrench-api.trenchers.ai\" \"pulse-production.trenchers.ai\"})",
+      "action_parameters": null,
+      "ratelimit": {
+        "characteristics": [
+          "ip.src",
+          "cf.colo.id"
+        ],
+        "mitigation_timeout": 10,
+        "period": 10,
+        "requests_per_period": 600
+      }
+    }
+  ]
+}

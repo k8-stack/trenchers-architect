@@ -1,0 +1,4 @@
+aks-cluster-admin-binding role=cluster-admin subjects=User:-/clusterAdmin,User:-/clusterUser
+aks-cluster-admin-binding-aad role=cluster-admin subjects=
+cluster-admin role=cluster-admin subjects=Group:-/system:masters
+gh-deploy-prod role=cluster-admin subjects=ServiceAccount:ci-deployers/gh-deploy-prod

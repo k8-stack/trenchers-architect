@@ -1,0 +1,8 @@
+Live read-only checks by the audit lead, 2026-10-27 ~15:30Z, kubectl context franktrench-production-admin, ns trenchers:
+- Secret trenchers-secrets: 96 keys (names listed in auth-api/data work files); creationTimestamp 2026-06-15T21:31:25Z; mounted via envFrom by 8 workloads.
+- LOGIN_WHITELIST_ENFORCED = false  (boolean flag read from the secret; prod login allow-list is NOT enforced; the allow-list itself has 10,647 admin entries per ops MCP platform_whitelist)
+- ST__SERVER__ENVIRONMENT = <unset>  (so st-api runs with its development-environment defaults: Swagger/OpenAPI served, env-gated CORS guards inactive)
+- ADMIN_USER_IDS = "" (empty)  -> admin identity must come from another source (see APP-/API- findings on require_admin)
+- GET https://ws-production.trenchers.ai/metrics -> 200 (Prometheus metrics publicly readable on the WS host)
+- GET https://api-production.trenchers.ai/api/docs/openapi.json -> 200 (auth agent)
+- 15:31Z re-sample (prom via ops MCP): st-indexerd-5997889667-qq7pn working_set 12.20 GB, st_heap_live_bytes 7.07 GB (14:43Z sample by OBS agent: 12.60 GB / 7.05 GB). Heap levelled at ~7.0 GB; working set oscillating 12.2-12.7 GB; ~9 GB headroom to the 21.47 GB limit. Not the "8.5 GB / 4.7 GB" steady state recorded in TRE-8292 at 13:10Z.

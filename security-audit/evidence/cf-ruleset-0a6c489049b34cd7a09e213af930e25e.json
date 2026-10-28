@@ -1,0 +1,61 @@
+{
+  "name": "default",
+  "phase": "http_request_cache_settings",
+  "rules": [
+    {
+      "id": "3574389340fe4e60911a6702b87ccc9e",
+      "description": "alpha: immutable hashed assets — cache at edge 1y",
+      "enabled": true,
+      "action": "set_cache_settings",
+      "expression": "(http.host eq \"alpha.trenchers.ai\" and starts_with(http.request.uri.path, \"/assets/\"))",
+      "action_parameters": {
+        "browser_ttl": {
+          "default": 86400,
+          "mode": "override_origin"
+        },
+        "cache": true,
+        "edge_ttl": {
+          "default": 31536000,
+          "mode": "override_origin"
+        }
+      },
+      "ratelimit": null
+    },
+    {
+      "id": "d7cda358c68b449fa4e254647725df11",
+      "description": "main: immutable hashed assets — cache at edge 1y",
+      "enabled": true,
+      "action": "set_cache_settings",
+      "expression": "(http.host eq \"main.trenchers.ai\" and starts_with(http.request.uri.path, \"/assets/\"))",
+      "action_parameters": {
+        "browser_ttl": {
+          "default": 86400,
+          "mode": "override_origin"
+        },
+        "cache": true,
+        "edge_ttl": {
+          "default": 31536000,
+          "mode": "override_origin"
+        }
+      },
+      "ratelimit": null
+    },
+    {
+      "id": "7e8dc816ee8a4ce89065c75c8e2b97f3",
+      "description": "Cache token images at edge (origin sends immutable max-age=604800) - egress cost cut",
+      "enabled": true,
+      "action": "set_cache_settings",
+      "expression": "(starts_with(http.request.uri.path, \"/img/\") and http.host in {\"pulse-production.trenchers.ai\" \"franktrench-pulse.trenchers.ai\" \"pulse-staging.trenchers.ai\" \"pulse-dev.trenchers.ai\"})",
+      "action_parameters": {
+        "browser_ttl": {
+          "mode": "respect_origin"
+        },
+        "cache": true,
+        "edge_ttl": {
+          "mode": "respect_origin"
+        }
+      },
+      "ratelimit": null
+    }
+  ]
+}

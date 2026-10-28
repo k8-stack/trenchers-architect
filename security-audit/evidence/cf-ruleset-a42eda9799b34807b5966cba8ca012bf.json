@@ -1,0 +1,51 @@
+{
+  "name": "default",
+  "phase": "http_request_firewall_custom",
+  "rules": [
+    {
+      "id": "cb881fc2b8d5490ab4a3bb7255af5b3a",
+      "description": "2026-10-27 distributed candle flood: fixed query fingerprint",
+      "enabled": true,
+      "action": "block",
+      "expression": "(http.request.uri.path contains \"/candles\") and (http.request.uri.query contains \"to=1793073114\")",
+      "action_parameters": null,
+      "ratelimit": null
+    },
+    {
+      "id": "ab0584f93e5548d9a0880f9a2eb3c5b6",
+      "description": "2026-10-27 candle flood: PEG TECH AS54600 hosts",
+      "enabled": true,
+      "action": "block",
+      "expression": "(http.host in {\"pulse-production.trenchers.ai\" \"api-production.trenchers.ai\" \"franktrench-api.trenchers.ai\"}) and (ip.src in {198.200.57.153 198.2.214.3} or ip.src.asnum eq 54600)",
+      "action_parameters": null,
+      "ratelimit": null
+    },
+    {
+      "id": "0fa50e4242f14a69975d311f8060d0eb",
+      "description": "Block common exploit/scanner paths",
+      "enabled": true,
+      "action": "block",
+      "expression": "(lower(http.request.uri.path) contains \".env\") or (lower(http.request.uri.path) contains \"/.git\") or (lower(http.request.uri.path) contains \"/wp-\") or (lower(http.request.uri.path) contains \"phpmyadmin\") or (lower(http.request.uri.path) contains \".aws/\") or (lower(http.request.uri.path) contains \"/.ssh\")",
+      "action_parameters": null,
+      "ratelimit": null
+    },
+    {
+      "id": "04de619f25244a5388798a55dee1e68d",
+      "description": "Block empty/missing user-agent (scanners/bots). EXCEPTION: Telegram Bot API webhooks send NO User-Agent, so the chatwoot telegram webhook path must be exempt or the inbox silently 403s (2026-08-04).",
+      "enabled": true,
+      "action": "block",
+      "expression": "(http.user_agent eq \"\" and not (http.host eq \"chatwoot.trenchers.ai\" and starts_with(http.request.uri.path, \"/webhooks/telegram/\")))",
+      "action_parameters": null,
+      "ratelimit": null
+    },
+    {
+      "id": "f1ac37bb3d464e21bab594a12a9ec061",
+      "description": "Challenge unusual HTTP methods",
+      "enabled": true,
+      "action": "managed_challenge",
+      "expression": "(not http.request.method in {\"GET\" \"POST\" \"PUT\" \"PATCH\" \"DELETE\" \"OPTIONS\" \"HEAD\"})",
+      "action_parameters": null,
+      "ratelimit": null
+    }
+  ]
+}

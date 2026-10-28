@@ -1,0 +1,6 @@
+Supabase security advisors (project platform_production, observed 2026-10-27T14:31:48Z via Supabase MCP get_advisors type=security, read-only)
+- rls_disabled_in_public  ERROR  count=108  (tables in `public` exposed to PostgREST without RLS, incl. users, wallets, privy_wallets, managed_wallets, session_wallets, bot_wallets, bots, bot_trades, orders, trades, admin_users, admin_audit, login_whitelist, runtime_config, system_flags, user_settings, fee_ledger, referral_earnings, treasury_sweeps, ai_conversations, user_ai_memory, access_logs, x_events ...)
+- rls_enabled_no_policy   INFO   count=36   (RLS on but no policies = fully closed for anon/authenticated roles; incl. mcp_tokens, mcp_grants, mcp_clients, mcp_auth_codes, private_chat_*, social_*, callouts*)
+- security_definer_view   ERROR  count=1    public.bot_deployed_sol
+- function_search_path_mutable WARN count=25 (trigger/guard functions in public)
+Exploitability depends on whether the Supabase anon/service keys are exposed and whether PostgREST (Data API) is enabled for `public` — see DB agent findings / memory [[supabase-rls-anon-exposure]].

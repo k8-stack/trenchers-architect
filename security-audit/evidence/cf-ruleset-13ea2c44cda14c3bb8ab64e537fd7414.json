@@ -1,0 +1,17 @@
+{
+  "name": "default",
+  "phase": "http_config_settings",
+  "rules": [
+    {
+      "id": "e131c2ba53964ad2ad3ab324352c7811",
+      "description": "flexible SSL for plain-HTTP origins (AKS LBs, ops boxes, and every t- testing host)",
+      "enabled": true,
+      "action": "set_config",
+      "expression": "(((http.host in {\"ops.trenchers.ai\" \"api-staging.trenchers.ai\" \"ws-staging.trenchers.ai\" \"pulse-staging.trenchers.ai\" \"api-dev.trenchers.ai\" \"ws-dev.trenchers.ai\" \"pulse-dev.trenchers.ai\" \"mcp-dev.trenchers.ai\" \"mcp.trenchers.ai\" \"api-production.trenchers.ai\" \"ws-production.trenchers.ai\" \"pulse-production.trenchers.ai\" \"franktrench-api.trenchers.ai\" \"franktrench-ws.trenchers.ai\" \"franktrench-pulse.trenchers.ai\" \"grafana.trenchers.ai\" \"glitchtip.trenchers.ai\" \"chatwoot.trenchers.ai\" \"freescout.trenchers.ai\" \"api-testing.trenchers.ai\" \"ws-testing.trenchers.ai\"}))) or starts_with(http.host, \"t-\")",
+      "action_parameters": {
+        "ssl": "flexible"
+      },
+      "ratelimit": null
+    }
+  ]
+}
