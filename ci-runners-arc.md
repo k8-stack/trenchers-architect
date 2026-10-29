@@ -160,3 +160,15 @@ they go idle.
 run on ARC. `BUILD_RUNNER_ARM=linux-arm64-16core`, `BUILD_RUNNER_AMD64=blacksmith-16vcpu-ubuntu-2404`,
 `DEPLOY_RUNNER=ubuntu-24.04-arm` are permanent, not interim. Reason: the heavy pool is full with CI (11 nodes, regional
 cores quota 64/65), so builds and deploys would queue behind CI.
+
+## Credit budget cut (2026-10-29)
+
+Anand: the prakhar sub has ~$318 credit left and it must last 30 days (≤ ~$10/day; was ~$63/day).
+- `runners` pool autoscaler max 11 -> 2; scale set `maxRunners` 11 -> 2 (`MAX_NODES` default now 2). At most 2 heavy jobs run at once.
+- **Deleted** VMs `trenchers-deploy-1` (D8ps_v6) and `trenchers-ops-1` (+ disks, NICs, IPs, NSGs). Mistake: ops-1 was the live
+  `trenchers-arm64-ops` runner (idl-canary, ghcr-retention, staging-soak-gate, lab-soak-check). Fix = repo var
+  `OPS_RUNNER=ubuntu-24.04-arm` on solana-terminal (jobs take kubeconfigs from secrets; no cluster API IP allow-lists).
+  deploy-1 was unused (`DEPLOY_RUNNER`/`BUILD_RUNNER_ARM` already GitHub-hosted).
+- Light set moved to spot pool `lightspot` (D2ps_v6 Spot, min=max=1); old `light` pool set min 0 so it scales to 0 (delete it later).
+- Heavy pool still on-demand: `lowPriorityCores` quota is 3 and the Quota API throttles. Raise it in the portal to >= 10, then add
+  `runnerspot` (E4ps_v6 Spot, 0..2, label pool=runners, taint ci=runner) and point `scale-set-values.yaml` at it with the spot toleration.

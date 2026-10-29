@@ -5,7 +5,7 @@ githubConfigUrl: https://github.com/TrenchersAI
 githubConfigSecret: arc-github-app
 runnerScaleSetName: trenchers-arm64-k8s
 minRunners: 0
-maxRunners: 11  # = runners node pool max-count
+maxRunners: 2  # = runners node pool max-count (was 11; capped 2026-10-29)
 listenerTemplate:
   spec:
     containers:

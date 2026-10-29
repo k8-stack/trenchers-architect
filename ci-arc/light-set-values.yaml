@@ -16,12 +16,17 @@ listenerTemplate:
       kubernetes.azure.com/mode: system
 template:
   spec:
+    # Spot pool since 2026-10-29 (credit budget); AKS taints every spot node, so tolerate it.
     nodeSelector:
-      agentpool: light
+      agentpool: lightspot
     tolerations:
       - key: ci
         operator: Equal
         value: light
+        effect: NoSchedule
+      - key: kubernetes.azure.com/scalesetpriority
+        operator: Equal
+        value: spot
         effect: NoSchedule
     containers:
       - name: runner
