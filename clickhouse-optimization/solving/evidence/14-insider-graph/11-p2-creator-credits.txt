@@ -1,0 +1,53 @@
+-- run 2026-10-29T05:49:45Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT uniqExact(creator) FROM pulse.creates WHERE block_time >= '2026-10-27 00:00:00' AND block_time < '2026-10-28 00:00:00'
+-- output:
+   ┌─database─┬─table───┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ creates │    12 │ 5711599 │   706 │
+   └──────────┴─────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-29T05:49:54Z prod clickhouse-0 --readonly 1
+SELECT count() creates_1027, uniqExact(creator) creators_1027 FROM pulse.creates WHERE block_time >= '2026-10-27 00:00:00' AND block_time < '2026-10-28 00:00:00' SETTINGS max_bytes_to_read = 2000000000, max_rows_to_read = 20000000
+-- output:
+   ┌─creates_1027─┬─creators_1027─┐
+1. │        61864 │         17678 │
+   └──────────────┴───────────────┘
+
+-- run 2026-10-29T05:50:06Z prod clickhouse-0 --readonly 1
+WITH c AS (SELECT DISTINCT creator FROM pulse.creates WHERE block_time >= '2026-10-27 00:00:00' AND block_time < '2026-10-28 00:00:00'),
+l AS (SELECT wallet, max(funded_lamports IS NOT NULL) any_pair, uniqExact(funder) funders, count() rows FROM pulse.wallet_links WHERE wallet IN (SELECT creator FROM c) GROUP BY wallet)
+SELECT (SELECT count() FROM c) creators, count() with_link, countIf(any_pair) proven_final_pair, countIf(NOT any_pair) no_pair, countIf(funders > 1) funder_changed_ever_capped, countIf(rows > 1) rewritten FROM l SETTINGS max_bytes_to_read = 2000000000, max_rows_to_read = 20000000
+-- output:
+   ┌─creators─┬─with_link─┬─proven_final_pair─┬─no_pair─┬─funder_changed_ever_capped─┬─rewritten─┐
+1. │    17678 │     16687 │             14360 │    2327 │                        746 │      3546 │
+   └──────────┴───────────┴───────────────────┴─────────┴────────────────────────────┴───────────┘
+
+-- promql 2026-10-29T05:50:24Z at 2026-10-29T00:00:00Z: sum by (method) (increase(helius_rpc_calls_total{namespace="trenchers",lane="insider_graph"}[1d]))
+method=getSignaturesForAddress 142727.1193688775
+method=getTransaction 96763.19613099181
+
+-- promql 2026-10-29T05:50:25Z at 2026-10-29T00:00:00Z: sum by (outcome) (increase(st_indexer_wallet_link_funding_total{namespace="trenchers"}[1d]))
+outcome=no_sol_received 8277.580487394012
+outcome=not_first_funding 5826.864977405607
+outcome=sol_funding 50282.741623556685
+outcome=truncated 553.6633372600617
+
+-- promql 2026-10-29T05:50:25Z at 2026-10-29T00:00:00Z: sum by (outcome) (increase(st_indexer_insider_graph_walks_total{namespace="trenchers"}[1d]))
+outcome=complete 54486.17168132414
+outcome=incomplete 2.0008908391521674
+
+-- promql 2026-10-29T05:50:26Z at 2026-10-29T00:00:00Z: sum by (outcome) (increase(st_indexer_terminal_funder_rows_total{namespace="trenchers"}[1d]))
+outcome=absent 110651.18697740986
+outcome=filled 106501.54537548267
+
+-- ESTIMATE (2026-10-29): extra Helius credits of the deeper creator walk (INSIDER_CREATOR_SIG_PAGES=5 instead of 2).
+-- Inputs (all MEASURED above): insider_graph lane credits = calls (1 credit per getSignaturesForAddress / getTransaction call; credits_estimated == rpc_calls on 10-27 and 10-28).
+--   10-28: gSFA 142.7 K + getTransaction 96.8 K = 239.5 K credits; mint walks 54.5 K.  10-27: 189.4 K + 122.0 K = 311.5 K.
+--   Creators of 10-27's 61,864 creates: 17,678; with a stored link 16,687; proven by a pair 14,360 (86 %); no pair 2,327 (14 %); funder changed at least once (certainly capped) 746.
+-- Only a creator whose 2-page walk is CAPPED pays more: pages 3..5 add at most 3 gSFA calls (3 credits) per creator walk; getTransaction stays 1.
+--   A creator with 2,001-5,000 signatures becomes PROVEN at depth <= 5, is then answered from wallet_links by the phase-1 lookup, and is never walked again
+--   (it used to be re-walked every 6 h dev-cache miss and after every restart while armed, 3 credits each), so part of the cost pays itself back.
+--   Capped creators per day: 746 (certain) .. 2,327 (upper bound: every unproven one). Walks per capped creator per day: 1 (lookup cannot skip them; dev cache 6 h) .. 4 (6 h TTL + restarts).
+--   Extra credits/day = creators x walks x 3: low 746 x 1 x 3 = 2.2 K; central 2,327 x 1 x 3 = 7.0 K; high 2,327 x 4 x 3 = 27.9 K.
+-- => ESTIMATE +2-28 K credits/day, central ~7 K (~3 % of the 10-28 lane, ~$0.04/day at $5/M; high ~$0.14/day). Sniper/top-holder walks unchanged (2 pages).
+-- Settled after deploy by: increase(helius_rpc_calls_total{lane="insider_graph",method="getSignaturesForAddress"}[1d]) vs
+--   increase(st_indexer_insider_wallet_walks_total{role="creator",outcome=~"walked_.*"}[1d]) (gSFA per creator walk; check I14-M08).

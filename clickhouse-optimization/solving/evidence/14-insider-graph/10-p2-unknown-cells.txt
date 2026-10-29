@@ -1,0 +1,44 @@
+-- run 2026-10-29T05:47:17Z prod clickhouse-0 --readonly 1
+SELECT count() q, sum(read_rows) rr, formatReadableSize(sum(read_bytes)) rb, min(event_time), max(event_time) FROM system.query_log WHERE event_date = '2026-10-28' AND type = 'QueryFinish' AND log_comment LIKE '%shape=trader_funders%'
+-- output:
+   ┌────q─┬────────rr─┬─rb───────┬─────min(event_time)─┬─────max(event_time)─┐
+1. │ 2306 │ 161884192 │ 9.65 GiB │ 2026-10-28 00:10:19 │ 2026-10-28 23:57:19 │
+   └──────┴───────────┴──────────┴─────────────────────┴─────────────────────┘
+
+-- run 2026-10-29T05:47:31Z prod clickhouse-0 --readonly 1
+SELECT count() cells_asked, uniqExact(w) wallets FROM (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w FROM system.query_log WHERE event_date = '2026-10-28' AND type = 'QueryFinish' AND log_comment LIKE '%shape=trader_funders%')
+-- output:
+   ┌─cells_asked─┬─wallets─┐
+1. │      218747 │   11973 │
+   └─────────────┴─────────┘
+
+-- run 2026-10-29T05:47:46Z prod clickhouse-0 --readonly 1
+WITH asked AS (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w FROM system.query_log WHERE event_date = '2026-10-28' AND type = 'QueryFinish' AND log_comment LIKE '%shape=trader_funders%'),
+links AS (SELECT wallet, argMax(funder, first_seen) newest_funder, max(funded_lamports IS NOT NULL) any_pair, argMax(funded_lamports IS NOT NULL, first_seen) newest_pair, max(first_seen) last_seen FROM pulse.wallet_links WHERE wallet IN (SELECT DISTINCT w FROM asked) GROUP BY wallet)
+SELECT count() cells, countIf(l.wallet != '' AND l.newest_funder != '') filled_today, countIf(l.wallet != '' AND l.newest_funder != '' AND l.any_pair) proven_after_p2, countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair) unknown_after_p2, countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair AND l.last_seen < toDateTime64('2026-09-24 00:00:00',3,'UTC')) unknown_legacy_pre0096, countIf(l.wallet != '' AND l.newest_funder != '' AND l.any_pair AND NOT l.newest_pair) proven_but_newest_row_unproven, round(100*countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair)/countIf(l.wallet != '' AND l.newest_funder != ''),1) pct_filled_to_unknown FROM asked a LEFT JOIN links l ON l.wallet = a.w
+SETTINGS max_bytes_to_read = 2000000000, max_rows_to_read = 20000000
+-- output:
+Received exception from server (version 24.8.14):
+Code: 307. DB::Exception: Received from localhost:9000. DB::Exception: Limit for rows or bytes to read exceeded, max bytes: 1.86 GiB, current bytes: 1.86 GiB: While executing MergeTreeSelect(pool: ReadPool, algorithm: Thread). (TOO_MANY_BYTES)
+(query: WITH asked AS (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w FROM system.query_log WHERE event_date = '2026-10-28' AND type = 'QueryFinish' AND log_comment LIKE '%shape=trader_funders%'),
+links AS (SELECT wallet, argMax(funder, first_seen) newest_funder, max(funded_lamports IS NOT NULL) any_pair, argMax(funded_lamports IS NOT NULL, first_seen) newest_pair, max(first_seen) last_seen FROM pulse.wallet_links WHERE wallet IN (SELECT DISTINCT w FROM asked) GROUP BY wallet)
+SELECT count() cells, countIf(l.wallet != '' AND l.newest_funder != '') filled_today, countIf(l.wallet != '' AND l.newest_funder != '' AND l.any_pair) proven_after_p2, countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair) unknown_after_p2, countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair AND l.last_seen < toDateTime64('2026-09-24 00:00:00',3,'UTC')) unknown_legacy_pre0096, countIf(l.wallet != '' AND l.newest_funder != '' AND l.any_pair AND NOT l.newest_pair) proven_but_newest_row_unproven, round(100*countIf(l.wallet != '' AND l.newest_funder != '' AND NOT l.any_pair)/countIf(l.wallet != '' AND l.newest_funder != ''),1) pct_filled_to_unknown FROM asked a LEFT JOIN links l ON l.wallet = a.w
+SETTINGS max_bytes_to_read = 2000000000, max_rows_to_read = 20000000)
+command terminated with exit code 51
+-- run 2026-10-29T05:48:56Z: method for the phase-2 unknown share (read-only, prod clickhouse-0 --readonly 1)
+-- 1. every wallet in the IN-list of every shape=trader_funders read on 10-28 (system.query_log, QueryFinish), with how many times it was asked = cells asked (REST /top-traders + the traders window):
+--    SELECT w, count() FROM (SELECT arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) w FROM system.query_log WHERE event_date='2026-10-28' AND type='QueryFinish' AND log_comment LIKE '%shape=trader_funders%') GROUP BY w
+-- 2. per wallet, in chunks of 2,500 (primary-key IN read, max_bytes_to_read 2e9 / max_rows 2e7):
+--    SELECT wallet, argMax(funder, first_seen) != '' nf, max(funded_lamports IS NOT NULL) any_pair, argMax(funded_lamports IS NOT NULL, first_seen) newest_pair, max(first_seen) < '2026-09-24' pre0096, uniqExact(funder) funders FROM pulse.wallet_links WHERE wallet IN (...) GROUP BY wallet
+-- 3. joined locally. Proven = some row of the wallet has a funding pair (the only proof before 0188 is live; walk_final is not on prod yet), so UNKNOWN below is an UPPER bound: post-0096 rows without a pair include genesis walks that moved no SOL (no_sol_received, ~15 % of rows), which 0188 will mark final once re-walked.
+-- output:
+cells asked 10-28: 218747; distinct wallets 11973; wallets with a link 8101
+cells filled today (newest row has a funder): 109709 (50.2% of asked)
+  stay proven after phase 2 (some row has a funding pair): 45892 (41.8% of filled)
+  become UNKNOWN: 63817 (58.2% of filled)
+    of which newest row before 0096 (legacy): 9473
+    of which newest row after 0096, no pair: 54344
+  proven only via an older row (newest row unproven): 0
+cells whose stored funder changed at least once (proven capped at some point): 21357
+distinct wallets: proven 3851, unknown 4250
+

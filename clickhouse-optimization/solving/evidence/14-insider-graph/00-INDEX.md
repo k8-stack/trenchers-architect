@@ -1,6 +1,6 @@
 # Evidence index · Issue 14 (insider graph)
 
-Issue file: `../../14-insider-graph.md`. All reads were read-only (10-21 research; 10-28 phase-1 U1/U3 reads too): production ClickHouse `clickhouse-0` with `--readonly 1`, Prometheus through a port-forward (filter `namespace="trenchers"`), code via `git show` / `gh api` at the deployed sha `98d9c5dac`. No Helius calls were made.
+Issue file: `../../14-insider-graph.md`. All reads were read-only (10-21 research; 10-28 phase-1 U1/U3 reads; 10-29 phase-2 reads too): production ClickHouse `clickhouse-0` with `--readonly 1`, Prometheus through a port-forward (filter `namespace="trenchers"`), code via `git show` / `gh api` at the deployed sha `98d9c5dac`. No Helius calls were made.
 
 Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' [time]` (Prometheus on localhost:19171).
 
@@ -15,5 +15,7 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `07-u3-consumers.txt` | U3 proxy: Top Traders funder cells filled 100.5 K / absent 40.7 K, blank guard, rule wallets (both 19.1 K, legacy_only 9.0 K, shape_only 619 K) |
 | `08-wt-tags-1027.txt` | 10-27 `wt:` tag bytes (1.413 TB, raw_tx_wallet 1.005 TB) and the insider/funder CH shapes (insider_graph 23,245 queries, 8.67 GiB) |
 | `09-lookup-shape-check.txt` | the phase-1 lookup SQL shape run on today's schema (walk_final→0, first_tx_at→funded_at): valid with `stored_*` aliases; 50 wallets = 110 marks / 27 K rows |
-| `HAND-STEPS.md` | phase 1: Anand's merge / promotion / deploy steps and post-deploy checks |
+| `10-p2-unknown-cells.txt` | **phase 2 (10-29)**: every wallet the Top Traders funder reads asked on 10-28 (query_log), joined to its wallet_links proof: 109,709 filled cell reads, 63,817 (58.2 %, upper bound) become "unknown" (9,473 legacy pre-0096, 54,344 post-0096 without a pair) |
+| `11-p2-creator-credits.txt` | **phase 2 (10-29)**: 10-28 lane calls (gSFA 142.7 K, getTransaction 96.8 K, credits = calls), link outcomes, walks; 10-27 creators (17,678; 14,360 proven, 2,327 unproven, 746 certainly capped); ESTIMATE of the 5-page creator walk: +2-28 K credits/day, central ~7 K |
+| `HAND-STEPS.md` | phase 1 and phase 2: Anand's merge / promotion / FE follow-up / deploy steps and post-deploy checks |
 | `30-code-references.md` | **code map**: sweep trigger, one mint walk, caches and warm-load, the 2-page cap and fee-payer funder, consumers (shape rule vs walk), flags, git log, missing metrics (written by a sub-agent; matches `04-…`) |

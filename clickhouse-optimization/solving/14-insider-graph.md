@@ -1,7 +1,7 @@
 # Issue 14 · Insider graph: walks repeated after every restart, and a "funder" that drifts for busy wallets
 **Linear:** [TRE-7536](https://linear.app/trenchersai/issue/TRE-7536) (related: TRE-6288 issue 5, TRE-7416 issue 11)
 
-**Status:** PHASE 1 BUILT 2026-10-28 (Anand GO for phase 1): PR [st#4097](https://github.com/TrenchersAI/solana-terminal/pull/4097) to `dev`: PR CI green on 8f981589e, Greptile 5/5 with 0 threads; awaiting code-owner review; nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`). U1 settled, U3 proxy only (§9). Phase 2 waits for D1, phase 3 for U3. Linear TRE-7536 In Progress.
+**Status:** PHASE 2 BUILT 2026-10-29 (Anand GO; D1 answered 10-28: unproven funders show "unknown"): PR st#4100 (https://github.com/TrenchersAI/solana-terminal/pull/4100) to `dev`, stacked on phase 1 st#4097 (must merge after it); see §6.2, §9.4-9.5. PHASE 1 BUILT 2026-10-28: st#4097 to `dev`, CI green, Greptile 5/5. Nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`, phases 1 and 2). U1 settled, U3 proxy only (§9). Phase 3 waits for U3 from a live deploy. Linear TRE-7536 In Progress.
 **Owner:** Anand · **Opened:** 2026-10-21
 **This file is self-contained.** Evidence: `evidence/14-insider-graph/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -157,6 +157,17 @@ Also (code map): ~64.75 K rows were written against 110.9 K `getTransaction`, so
 7. N5 counters: `st_indexer_insider_wallet_walks_total{role,outcome}`, `st_indexer_insider_link_lookup_total{outcome}`, `st_indexer_insider_mint_walks_total{reason,born}`.
 8. Fail open everywhere (no client, failed read, missing columns): the sweep walks as before. Out of scope: wt_walk, phase 2 (D1), phase 3.
 
+### 6.2 Phase 2 build plan (10-29, Anand GO + D1 answered 10-28; built the same day)
+
+1. `insider_graph::FunderStatus` = `proven` | `unknown` | `not_found` (wire snake_case). Proven = the walk reached the first transaction, or a stored row with `walk_final = 1` or a funding pair.
+2. **Top Traders** (REST `TraderRow` and the `traders_window` row): new field `funder_status` (`"proven"`, `"unknown"`, `null` = no link / not looked up). The funder read prefers a proven row (`ORDER BY wallet, proven DESC, first_seen DESC LIMIT 1 BY wallet`); `FunderLink::cell` fills funder/amount/time only when proven. Fallbacks: no 0188 → proof = pair; no 0096 → nothing proven. Golden vectors updated (FE copy = hand step).
+3. **Creator card**: `TokenState.creator_funder_status` (on the board). A capped creator walk lands no funder and `unknown`; a proven card is never downgraded; creator-replacing paths clear the status.
+4. **Legacy rows/cards are unknown**: rows without proof read `unknown`; a snapshot without status restores no funder, and `needs_dev_intel` arms one walk for it.
+5. **Deeper creator walk**: `INSIDER_CREATOR_SIG_PAGES` (default 5, clamp 1..5); snipers/holders keep 2.
+6. **Write side**: a walk that did not reach genesis never rewrites a wallet with any stored row (`kept_stored_link`); still lands when no row exists; a genesis walk still upgrades.
+7. **Clustering unchanged**: the walk still hands its raw answer (capped or not) to Rule A/B and the funder cache. Born books' published set unchanged; unborn books can change only where a 2,001-5,000-signature creator now anchors Rule A on its real first funder (flagged).
+8. Metrics: `terminal_funder_rows_total{outcome="unknown"}`; guard `kept_stored_link`. Out of scope: the capped creator's age (a lower bound, unmarked; follow-up I14-T-AGE), wt_walk, phase 3.
+
 ---
 
 ## 7. Expected effect (ESTIMATE)
@@ -164,7 +175,9 @@ Also (code map): ~64.75 K rows were written against 110.9 K `getTransaction`, so
 | | 10-20 | After 1 | After 3 |
 |---|---:|---:|---:|
 | `insider_graph` credits/day | ~280 K | ~130-170 K | ~50-80 K |
-| Stored funders changing per day | 7,853 | 7,853 | 0 (after phase 2) |
+| Stored funders changing per day | 7,853 | 7,853 | ~0 for final wallets after phase 2 (capped walks no longer rewrite; only unproven → proven upgrades remain) |
+| Top Traders funder cells shown (10-28: 109,709 filled cell reads) | — | unchanged | ≤ 58.2 % become "unknown" at phase 2 deploy (63,817; upper bound, §9.4), falling as walks prove wallets |
+| Creator walk credits | — | — | phase 2: +2-28 K/day, central ~7 K (§9.5) |
 
 In money this is small (~$1/day). The correctness fix (phase 2) is the more important part. **For Helius cost, `wt_walk` at 2.5 M credits/day (~$12.5/day) is the lane that matters** (U4).
 
@@ -213,11 +226,30 @@ Not settleable without counters. Best proxy for 10-27: the walk's insider set wa
 
 `wt:` tagged ClickHouse reads on 10-27: 459,467 queries, **1.413 TB** (`wt:raw_tx_wallet` 1.005 TB, `wt:fold_wallet_tx` 0.186, `wt:fold_legs` 0.145, `wt:version_probe` 0.047). Helius `wt_walk` 0.995 M credits that day. Not touched here (separate issue). The insider graph's own ClickHouse reads were 23,245 queries, 8.67 GiB.
 
+### 9.4 Phase 2: Top Traders cells that become unknown (MEASURED 10-29, `10-p2-unknown-cells.txt`)
+
+Every wallet in the IN-list of every `shape=trader_funders` read on 10-28 (`system.query_log`; REST + traders window), joined to its `wallet_links` rows (primary-key reads in chunks of 2,500, each under the 2 GB / 20 M row limits):
+
+| 10-28 | Cell reads | Share |
+|---|---:|---:|
+| Asked (11,973 distinct wallets) | 218,747 | |
+| Filled today (newest row has a funder; 8,101 wallets) | 109,709 | 50.2 % of asked |
+| Stay proven after phase 2 (some row has a pair; 3,851 wallets) | 45,892 | 41.8 % of filled |
+| **Become "unknown"** (4,250 wallets) | **63,817** | **58.2 % of filled** |
+| ...newest row before 0096 (legacy) | 9,473 | |
+| ...newest row after 0096, no pair | 54,344 | |
+
+An upper bound: proof today is the pair only (0188 is not on prod); post-0096 rows without a pair include genesis walks that moved no SOL (`no_sol_received`, ~15 % of rows), which become proven when re-walked under 0188. 21,357 of the cells were wallets whose stored funder changed at least once (certainly capped). The Top Traders panel is a list of the busiest wallets, which is why the unknown share is higher than among all stored wallets. Not a reason to show unproven funders (C1).
+
+### 9.5 Phase 2: creator credit delta (ESTIMATE 10-29, `11-p2-creator-credits.txt`)
+
+Lane credits = calls (1 per gSFA / getTransaction): 10-28 239.5 K (gSFA 142.7 K + getTransaction 96.8 K), 54.5 K mint walks. Creators of 10-27's 61,864 creates: 17,678, of which 14,360 proven by a pair, 2,327 unproven, 746 certainly capped. A capped creator walk now reads up to 3 more pages (3 credits); a creator with 2,001-5,000 signatures becomes proven and is then never walked again (phase 1 lookup). **+2.2 K (746 × 1 × 3) to +27.9 K (2,327 × 4 walks × 3) credits/day, central ~7 K (~3 % of the lane, ~$0.04/day).** Settled after deploy by check I14-M08.
+
 ---
 
 ## 10. Product decisions (genuine, for Anand)
 
-- **D1 (wording only).** How an unknown funder looks in Top Traders and creator intel ("unknown", or blank). Showing a wrong funder is not an option (C1).
+- **D1 (wording only). ANSWERED by Anand 2026-10-28:** when the walk could not prove a wallet's first funder, Top Traders and creator intel show the funder as **"unknown"**. Showing an unproven funder is never allowed (C1). Built in phase 2 (§6.2): the wire carries `funder_status` / `creator_funder_status` = `"unknown"`; the FE renders the word (FE follow-up in `HAND-STEPS.md` phase 2).
 
 ---
 
@@ -245,3 +277,9 @@ Not settleable without counters. Best proxy for 10-27: the walk's insider set wa
   - Phase 1 plan (§6.1) built in clone `~/TrenchersAI/st-wt-i14`, branch `feat/i14-p1-final-links`: migration 0188, `WalkProof`, one batched lookup per sweep, final-row guard, N5 counters. A legacy row with a funding pair also counts as final (pair rows only ever came from genesis walks: the gate shipped with 0096 in st#2663).
   - Review: a sonnet sub-agent found missing test fields, the 0096 gate missing from "lands final", and legacy pair rows being re-walked (all fixed). Local Greptile round 1 found the lookup's alias shadowing `funder` in `WHERE` (it would have failed every lookup) and creators never gaining a stored age (both fixed). Round 2 found only a miscounted clippy argument limit (false positive: clippy green).
   - Scratch CI (`task-ci.sh`, st-indexer) green on 8f981589e after one real failure (clippy `too_many_arguments` on `compute_insider_set`, fixed); topic cleaned. PR st#4097 opened to `dev`: Greptile 5/5, 0 threads, on 8f981589e. PR CI green after one re-run of a shard that failed on an unrelated `trades_marks_relayout` ClickHouse test (MV re-attach race: "detached but still used by some query").
+- 2026-10-29: Anand GO for phase 2; **D1 answered (10-28): unproven funders show "unknown"** (§10).
+  - Measured read-only: 63,817 of 109,709 filled Top Traders cell reads on 10-28 (58.2 %, upper bound) become unknown (§9.4); creator credit delta +2-28 K/day, central ~7 K (§9.5, ESTIMATE from Prometheus calls and a bounded creates/wallet_links read).
+  - Built (§6.2) in clone `~/TrenchersAI/st-wt-i14-p2`, branch `feat/i14-p2-unknown-funder` (stacked on st#4097): `FunderStatus`, `funder_status` on Top Traders rows and the traders window, `creator_funder_status` on the card, proven-first funder read, legacy snapshot funders not restored + one re-walk, creator walks 5 pages, capped walks never rewrite a stored row, `unknown` fill arm. Clustering inputs unchanged; unborn books can change only for 2,001-5,000-signature creators (flagged in the PR).
+  - Review: a sonnet sub-agent found no compile, clippy or test faults; it noted that `seed_card_extras` (LAB-BACKFILL, offline only) still copies a frame's funder as observed, and that the traders window caches a member's link for its life. Both are kept and documented in the PR. Scratch CI: the first run lost its runner; the re-run found 2 real failures (redis_bridge serialized-key counts 133 → 134 for `creator_funder_status`, which stays off `TRADE_STATE_FIELDS`), fixed in 51f7d73f7; green on 51f7d73f7; topic cleaned.
+  - PR st#4100 opened to `dev` (stacked on #4097). Greptile round 1: 2/5, 1 thread (P0: `docs/architecture/st-common.md` still described the two-arm metric), fixed in 89fb01cbf and replied to, thread left open; round 2 on 89fb01cbf: **5/5**. PR CI: one shard failed on the unrelated `trades_marks_relayout` ClickHouse test (the same flake as #4097, "(d) resumed"); re-run.
+
