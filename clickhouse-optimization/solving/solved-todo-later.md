@@ -780,10 +780,10 @@ Baseline before any build (10-27, `evidence/13-point-lookups/04-shapes-1027.txt`
 
 | ID | What to check | How | Pass when | When | Status | Result |
 |---|---|---|---|---|---|---|
-| I13-M01 | Phase 1: creates + graduations bytes | query_log per-shape GB, 24 h after deploy | creates_lookup + graduations_lookup < 0.10 TB/day | 24 h after phase 1 live | WAITING | |
+| I13-M01 | Phase 1: creates + graduations bytes | query_log per-shape GB, 24 h after deploy | creates_lookup + graduations_lookup < 0.10 TB/day | 24 h after the deploy carrying st#4093 (flag in prod manifest, 10-29) | WAITING | |
 | I13-M02 | Phase 1 exactness: no stale negative | sample 200 mints the map answered "no row" for; bounded point read of `pulse.creates` / `pulse.graduations` | 0 mints with a row older than the negative TTL | same | WAITING | |
-| I13-M05 | Phase 1 coverage: share of probes not cacheable | `st_indexer_point_lookup_map_misses_total{outcome="multi_row"}` / all misses, and hits / (hits+misses) per table | multi_row < 10 % of misses; hit share > 80 % after 24 h | 24 h after `CH_POINT_LOOKUP_MAP=1` | WAITING | |
-| I13-M03 | Phase 2 (st#4095): token_card_lookup bytes | query_log per-shape GB 24 h after `TOKEN_CARD_STICKY_RECENT_FIRST=1`; `st_indexer_token_card_sticky_base_total{source}` recent share | token_card_lookup < 0.07 TB/day | 24 h after flag on | WAITING | |
+| I13-M05 | Phase 1 coverage: share of probes not cacheable | `st_indexer_point_lookup_map_misses_total{outcome="multi_row"}` / all misses, and hits / (hits+misses) per table | multi_row < 10 % of misses; hit share > 80 % after 24 h | 24 h after the deploy carrying st#4093 | WAITING | |
+| I13-M03 | Phase 2 (st#4095): token_card_lookup bytes | query_log per-shape GB 24 h after `TOKEN_CARD_STICKY_RECENT_FIRST=1`; `st_indexer_token_card_sticky_base_total{source}` recent share | token_card_lookup < 0.07 TB/day | 24 h after the deploy carrying st#4095 (flag in prod manifest, 10-29) | WAITING | |
 | I13-M04 | Phase 2 exactness: cards identical | `st_indexer_token_card_sticky_recent_miss_total{reason}` sane; sample 200 recently written mints, bounded read of `pulse.token_card` FINAL vs the in-memory card | 0 mints with a durable ver above the image the stage merged on | same | WAITING | |
 | I13-T-CLEAN | Remove phase flags (`TOKEN_CARD_STICKY_RECENT_FIRST`, `CH_POINT_LOOKUP_MAP`) and the old miss memos once M01-M04 DONE | code | flags gone, one path | after M01-M02 | DEFERRED | |
 
