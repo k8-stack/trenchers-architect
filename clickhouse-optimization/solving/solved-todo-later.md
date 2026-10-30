@@ -672,6 +672,8 @@ Deploy run 38215547124 (`a398274`) failed: new st-ws-server pod never ready. Pro
 
 ## Issue 9 phases 2+3 (TRE-7174): HOLDER_DURABLE_TRUST=off + HOLDER_HYDRATE=0 set by hand on prod 2026-10-25 ~10:10Z
 
+**SOLVED 2026-10-30 (TRE-7174 Done).** st#3950 / st#3951 merged and promoted (main matches the cluster: prod env `HOLDER_DURABLE_TRUST=off`, `HOLDER_HYDRATE=0`, image 8cd98cfdb on 10-27, later 6256886c3). 24 h after (MEASURED 10-28): lanes `holder_durable_observe` / `holder_hydrate` = 0, verdicts 0, M2 0 calls, M1 20 calls/day, `holder_state_owners` 536 GB/day -> ~5 GB/day. The checklist below is kept for the record. Issue 9 total ~2.33 -> ~0.09 TB/day (`09-holder-reads.md`).
+
 Set with `kubectl set env` on prod st-indexerd at Anand's choice; manifest PRs st#3950 / st#3951 are not merged yet (cluster drifts from main).
 - [ ] 24 h after: reconciler read bytes on `pulse.transfers` / `holder_state` down by about 1 TB/day; `holder_snapshot_hydrate` volume down about 0.2 TB/day (query_log by `log_comment` shape, compare with 10-24).
 - [ ] Holders tab and holder counts unchanged on 5 sampled mints (old vs new values); `st_indexer_holder_*` error counters flat.
@@ -766,6 +768,8 @@ Record: `architect/candles/build/TRE-7113-h7-m3.md`. Order: backend M3 and fe#10
 | VOL-1 | (open, Anand) USD volume = `volume_sol x pin`: -0.83 % over a 24 h chart on 10-24; serve `vol_usd` if approved (record section 5) | decision |
 
 ## Issue 9 phase 2 is a cost stop, not the finish: TRE-8130 (added 2026-10-26)
+
+**SOLVED 2026-10-27 (TRE-8130 Done).** Answer: do not serve dev% from the durable book (167 calls/day, 0.004 % of Helius; F-211 unfixed). st#4020 removed the serving path and is live in prod since 10-27 12:59Z (image 8cd98cfdb). Holder COUNT trust stays with ledger v2 (TRE-7850 / TRE-7894).
 
 - st#3950 sets `HOLDER_DURABLE_TRUST` to `off`. It stops ~0.99 TB/day of reads that served nothing (ESTIMATE).
 - It does not deliver what `shadow` was soaking for: flipping to `on`, so dev% is served from the durable book, which retires ~185 K `getProgramAccountsV2` + ~162 K `getTokenAccountsByOwner` Helius credits/day (MEASURED 08-07).

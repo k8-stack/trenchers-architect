@@ -113,6 +113,8 @@ Shadow soak plan: run the new gate in `shadow` for 7 d on the ledger v2 book; sa
 
 CI / Greptile final state (MEASURED 2026-10-27): head b1089aed4 (dev merged in for the #4018 candle-test fix). gate-check success, greptile 5/5 passed, 0 open threads. Awaits code-owner review and Anand's merge, after st#3950.
 
+**Shipped (MEASURED 2026-10-27/28).** st#4020 merged to dev 10-27 08:32Z (f52cb7afe), promoted, live in prod st-indexerd 8cd98cfdb from 10-27 12:59Z with `HOLDER_DURABLE_TRUST=off`. TRE-8130 Done 10-27. Parent TRE-7174 closed 10-30.
+
 ## 6. Evidence
 
 Queries and Prometheus expressions are in this file verbatim; raw results were read once via the ops MCP on 2026-10-26 14:49-14:53Z and not saved separately.
