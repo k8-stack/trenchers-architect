@@ -20,3 +20,7 @@ shares summed past 100 %). It now joins `argMax(normalized, last_seen) ... GROUP
 Also: Queries / Different queries / Share stats show decimals; "Failed reads" (SELECT only) vs
 "Failed queries (reads and writes)" are labelled. Data source `ops.ch_query_shapes_hourly` verified
 equal to `system.query_log` per day (10-24..10-29) with no duplicate keys.
+
+## 2026-10-30 v6
+"Every failing query" Failure rate divided failures by failed rows only (always 100%). Now divides by all
+calls of that shape that day. Durable copy moves to solana-terminal `k8s/frankfurt/monitoring/grafana-dashboard-clickhouse.yaml` (TRE-8637).

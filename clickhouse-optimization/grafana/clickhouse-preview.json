@@ -1,7 +1,6 @@
 {
   "editable": true,
   "graphTooltip": 0,
-  "id": 46,
   "links": [
     {
       "asDropdown": false,
@@ -1630,7 +1629,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT\n  multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS \"Reason\",\n  any(exception_code) AS \"Error code\",\n  sum(failed) AS \"Failed\",\n  100 * sum(failed) / greatest(sum(queries), 1) AS \"Failure rate\",\n  sum(read_bytes) AS \"Data read\",\n  replaceOne(if(empty(any(tables)), '', any(tables)[1]), 'pulse.', '') AS \"Table\",\n  any(user) AS \"User\",\n  formatDateTime(min(hour), '%H:00') AS \"First\",\n  formatDateTime(max(hour), '%H:00') AS \"Last\",\n  argMax(substring(sample_query, 1, 4000), failed) AS \"SQL\"\nFROM ops.query_burn_hourly AS s\nWHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')\nGROUP BY normalized_query_hash, exception_code\nORDER BY \"Failed\" DESC LIMIT 200",
+          "rawSql": "SELECT\n  multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS \"Reason\",\n  any(exception_code) AS \"Error code\",\n  sum(failed) AS \"Failed\",\n  100 * sum(failed) / greatest(any(t.all_calls), 1) AS \"Failure rate\",\n  sum(read_bytes) AS \"Data read\",\n  replaceOne(if(empty(any(tables)), '', any(tables)[1]), 'pulse.', '') AS \"Table\",\n  any(user) AS \"User\",\n  formatDateTime(min(hour), '%H:00') AS \"First\",\n  formatDateTime(max(hour), '%H:00') AS \"Last\",\n  argMax(substring(sample_query, 1, 4000), failed) AS \"SQL\"\nFROM ops.query_burn_hourly AS s\nLEFT JOIN (SELECT normalized_query_hash, sum(queries) AS all_calls FROM ops.query_burn_hourly AS s WHERE s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY GROUP BY normalized_query_hash) AS t ON t.normalized_query_hash = s.normalized_query_hash\nWHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')\nGROUP BY normalized_query_hash, exception_code\nORDER BY \"Failed\" DESC LIMIT 200",
           "refId": "A"
         }
       ],
@@ -2098,6 +2097,5 @@
   },
   "timezone": "utc",
   "title": "ClickHouse",
-  "uid": "clickhouse-preview",
-  "version": 4
+  "uid": "clickhouse-preview"
 }
