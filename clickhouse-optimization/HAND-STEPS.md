@@ -105,5 +105,5 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] (10-29) `TOKEN_CARD_STICKY_RECENT_FIRST: "1"` is in st#4095's prod manifest, so it goes on with the deploy. The agent then runs I13-M03/M04.
 - [x] (10-30 06:06Z) Deploy st-indexerd with the manifest; 24 h checks due 10-31 06:07Z.
 - [x] (10-30, st#4120 `6256886c3`) Promote to `main`; flags confirmed on the pod.
-- [ ] After merge: delete `~/TrenchersAI/st-wt-i13` and `~/TrenchersAI/st-wt-i13-p2` (agent does this once both PRs merge).
+- [x] (10-30) Clones `~/TrenchersAI/st-wt-i13` and `st-wt-i13-p2` deleted after merge (both clean, nothing unpushed).
 
