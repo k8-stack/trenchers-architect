@@ -99,11 +99,11 @@ Context for all commands: `kubectl --context franktrench-production-admin`, name
 - [x] 2026-10-19 · TRE-6770: `task-ci.sh clean tre6770-receipts`, three merged branches and the clone deleted.
 
 ### Issue 13 · Per-token point lookups (TRE-7420, `solving/13-point-lookups.md`)
-- [ ] Review and merge st#4093 (phase 1, creates + graduations map; flag `CH_POINT_LOOKUP_MAP` default OFF) into `dev`. Same `test-build` runner loss: rerun failed jobs on a healthy runner.
+- [x] (merged 10-29) Review and merge st#4093 (phase 1, creates + graduations map; flag `CH_POINT_LOOKUP_MAP` default OFF) into `dev`. Same `test-build` runner loss: rerun failed jobs on a healthy runner.
 - [x] (10-29) `CH_POINT_LOOKUP_MAP: "1"` is in st#4093's prod manifest, so it goes on with the deploy. The agent then runs I13-M01/M02/M05.
-- [ ] Review and merge st#4095 (phase 2, sticky merge reads `recent` first; flag `TOKEN_CARD_STICKY_RECENT_FIRST` default OFF) into `dev`. Its `test-build` is red from a CI runner dying at 15 min; rerun failed jobs once the runner pool is healthy.
+- [x] (merged 10-29) Review and merge st#4095 (phase 2, sticky merge reads `recent` first; flag `TOKEN_CARD_STICKY_RECENT_FIRST` default OFF) into `dev`. Its `test-build` is red from a CI runner dying at 15 min; rerun failed jobs once the runner pool is healthy.
 - [x] (10-29) `TOKEN_CARD_STICKY_RECENT_FIRST: "1"` is in st#4095's prod manifest, so it goes on with the deploy. The agent then runs I13-M03/M04.
-- [ ] Deploy st-indexerd from `main` after the promotion and `kubectl apply` the manifest (flags take effect on that rollout). Tell the agent the deploy time so the 24 h checks start.
-- [ ] Promote to `main`; confirm the flag values in `k8s/frankfurt/apps/st-indexerd.yaml` at deploy.
+- [x] (10-30 06:06Z) Deploy st-indexerd with the manifest; 24 h checks due 10-31 06:07Z.
+- [x] (10-30, st#4120 `6256886c3`) Promote to `main`; flags confirmed on the pod.
 - [ ] After merge: delete `~/TrenchersAI/st-wt-i13` and `~/TrenchersAI/st-wt-i13-p2` (agent does this once both PRs merge).
 
