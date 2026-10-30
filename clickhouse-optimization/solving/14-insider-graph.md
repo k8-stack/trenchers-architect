@@ -268,6 +268,8 @@ Lane credits = calls (1 per gSFA / getTransaction): 10-28 239.5 K (gSFA 142.7 K 
 
 ## 12. History
 
+- 2026-10-30: everything merged and deployed. st#4097 and st#4100 merged to dev 10-29 09:13Z and live in prod since ~10-29 12:05Z (image 6256886c3; columns walk_final/first_tx_at present). FE trenchers_fe#10472 promoted to main by #10219 (10-30 07:06Z), Vercel production READY at c53a86558. First 6 h: insider_graph 32.4 K credits (~130 K/day pace; 238.6 K the full day before), Top Traders funder rows filled 9.8 K / unknown 11.3 K (~54 %) / absent 7.0 K, guard kept_stored_link 1.4 K, check_failed 0. Clones st-wt-i14, st-wt-i14-p2, fe-wt-i14-unknown deleted. Next: post-deploy checks I14-M01..M11 on a full day, then phase 3 from the U3 counters.
+
 - 2026-10-21: research (read-only).
   - Helius credits by lane and the walk counters measured; the 10-20 `wallet_links` writes compared with what was already stored.
   - The code map was written by a sub-agent; it explains the measured re-walks (50 K warm-load, creator cache bypass) and the drifting funders (2-page cap).
