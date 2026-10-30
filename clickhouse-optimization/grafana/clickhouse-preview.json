@@ -1,0 +1,2103 @@
+{
+  "editable": true,
+  "graphTooltip": 0,
+  "id": 46,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "7D",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/clickhouse-preview/?from=now-7d&to=now&var-day=${day}&var-part=${part}&var-reason=${reason}"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "14D",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/clickhouse-preview/?from=now-14d&to=now&var-day=${day}&var-part=${part}&var-reason=${reason}"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "30D",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/clickhouse-preview/?from=now-30d&to=now&var-day=${day}&var-part=${part}&var-reason=${reason}"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "All",
+      "tooltip": "",
+      "type": "link",
+      "url": "/d/clickhouse-preview/?from=now-60d&to=now&var-day=${day}&var-part=${part}&var-reason=${reason}"
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "panels": [],
+      "title": "Data read",
+      "type": "row",
+      "fieldConfig": {
+        "defaults": {}
+      }
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "Terabytes ClickHouse read to answer SELECT queries each UTC day. Purple = finished, teal = killed or failed (wasted). Click a bar, or one colour of it, to break that day down right below.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Break down ${__data.fields.day}, ${__field.name}",
+              "url": "/d/clickhouse-preview/?var-day=${__data.fields.day}&var-part=${__field.name}&var-reason=${reason}&${__url_time_range}"
+            },
+            {
+              "targetBlank": false,
+              "title": "Break down ${__data.fields.day}, all queries",
+              "url": "/d/clickhouse-preview/?var-day=${__data.fields.day}&var-part=All&var-reason=${reason}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finished queries"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7B6CF6",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Killed or failed queries"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#2DD4BF",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "barWidth": 0.75,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xField": "day",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT toString(toDate(hour)) AS day,\n  sumIf(read_bytes, outcome = 'finished') AS \"Finished queries\",\n  sumIf(read_bytes, outcome != 'finished') AS \"Killed or failed queries\"\nFROM ops.ch_query_shapes_hourly\nWHERE query_kind = 'Select' AND $__timeFilter(hour)\nGROUP BY day ORDER BY day",
+          "refId": "A"
+        }
+      ],
+      "title": "Data read by ClickHouse queries, per day",
+      "transformations": [],
+      "type": "barchart"
+    },
+    {
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "id": 3,
+      "options": {
+        "content": "### ↳ Reads on ${day} · ${part}\nEvery SELECT that day, biggest reader first. **Rows read per row returned** is the waste: a well-indexed lookup reads under 50 rows per row it returns. Change the day or part at the top, or click another bar.",
+        "mode": "markdown"
+      },
+      "title": "",
+      "transparent": true,
+      "type": "text",
+      "fieldConfig": {
+        "defaults": {}
+      }
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#7B6CF6",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 0,
+        "y": 14
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sum(read_bytes) FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Data read",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#2DD4BF",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 5,
+        "y": 14
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sumIf(read_bytes, outcome != 'finished') FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Of which wasted (killed or failed)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#8AB8FF",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 10,
+        "y": 14
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sum(calls) FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Queries",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#F2495C",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 15,
+        "y": 14
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sumIf(calls, outcome != 'finished') FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed reads",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#9FA7B3",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 14
+      },
+      "id": 8,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(shape_hash) FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))",
+          "refId": "A"
+        }
+      ],
+      "title": "Different queries",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "One row per query type. Click a SQL cell, or use Inspect, to read the whole statement.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "inspect": true
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Query"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Main table"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Called by"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Data read"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Share"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#7B6CF6",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Calls"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 10
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rows read per row returned"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1000
+                    },
+                    {
+                      "color": "red",
+                      "value": 100000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowest hour p95"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1000
+                    },
+                    {
+                      "color": "red",
+                      "value": 10000
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 9,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT\n  if(s.shape = '', concat('Unnamed query ', lower(hex(any(s.shape_hash)))), concat(upper(substring(replaceAll(s.shape, '_', ' '), 1, 1)), substring(replaceAll(s.shape, '_', ' '), 2))) AS \"Query\",\n  replaceOne(any(s.main_table), 'pulse.', '') AS \"Main table\",\n  arrayStringConcat(arraySort(groupUniqArray(multiIf(s.lane = 'background', 'Background jobs', s.lane = 'interactive', 'User requests (API)',\n  s.lane = 'writer', 'Writer', s.lane = 'ai', 'AI', s.lane = 'ops', 'Ops tools', s.lane = 'uns.laned', 'Unlabelled', s.lane))), ', ') AS \"Called by\",\n  sum(s.read_bytes) AS \"Data read\",\n  100 * sum(s.read_bytes) / (SELECT sum(read_bytes) FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))) AS \"Share\",\n  sum(s.calls) AS \"Calls\",\n  100 * sumIf(s.calls, s.outcome != 'finished') / sum(s.calls) AS \"Failed %\",\n  sum(s.read_rows) / greatest(sum(s.result_rows), 1) AS \"Rows read per row returned\",\n  max(s.duration_ms_p95) AS \"Slowest hour p95\",\n  argMax(q.normalized, s.read_bytes) AS \"SQL\"\nFROM ops.ch_query_shapes_hourly AS s LEFT JOIN (SELECT shape_hash, argMax(normalized, last_seen) AS normalized FROM ops.ch_query_shapes GROUP BY shape_hash) AS q ON q.shape_hash = s.shape_hash\nWHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished'))\nGROUP BY s.shape, if(s.shape = '', s.shape_hash, 0)\nORDER BY \"Data read\" DESC LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "title": "Every query, biggest reader first",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "Main table each query reads.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#7B6CF6",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "min": 0,
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      },
+      "id": 10,
+      "options": {
+        "displayMode": "basic",
+        "namePlacement": "left",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT replaceOne(s.main_table, 'pulse.', '') AS table, sum(s.read_bytes) AS read FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished')) GROUP BY table ORDER BY read DESC LIMIT 10",
+          "refId": "A"
+        }
+      ],
+      "title": "By table",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "Which part of the system sent the queries.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#8AB8FF",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "min": 0,
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 6,
+        "x": 8,
+        "y": 32
+      },
+      "id": 11,
+      "options": {
+        "displayMode": "basic",
+        "namePlacement": "left",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT multiIf(s.lane = 'background', 'Background jobs', s.lane = 'interactive', 'User requests (API)',\n  s.lane = 'writer', 'Writer', s.lane = 'ai', 'AI', s.lane = 'ops', 'Ops tools', s.lane = 'uns.laned', 'Unlabelled', s.lane) AS caller, sum(s.read_bytes) AS read FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished')) GROUP BY caller ORDER BY read DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "By caller",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "When in the day the data was read. The rest is grouped.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "decimals": 1,
+          "min": 0,
+          "unit": "decbytes"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Everything else"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5A6170",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 32
+      },
+      "id": 12,
+      "options": {
+        "barWidth": 0.75,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xField": "hour",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "WITH top AS (SELECT s.shape AS shape FROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished')) GROUP BY shape ORDER BY sum(read_bytes) DESC LIMIT 5)\nSELECT formatDateTime(s.hour, '%H') AS hour,\n  if(s.shape IN (SELECT shape FROM top), if(s.shape = '', concat('Unnamed query ', lower(hex(s.shape_hash))), concat(upper(substring(replaceAll(s.shape, '_', ' '), 1, 1)), substring(replaceAll(s.shape, '_', ' '), 2))), 'Everything else') AS query,\n  sum(s.read_bytes) AS value\nFROM ops.ch_query_shapes_hourly AS s WHERE s.query_kind = 'Select' AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${part}' = 'All' OR ('${part}' = 'Finished queries' AND s.outcome = 'finished') OR ('${part}' = 'Killed or failed queries' AND s.outcome != 'finished')) GROUP BY hour, query ORDER BY hour",
+          "refId": "A"
+        }
+      ],
+      "title": "By hour (UTC), top 5 queries",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "query",
+            "emptyValue": "zero",
+            "rowField": "hour",
+            "valueField": "value"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "hour\\query": "hour"
+            }
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "id": 20,
+      "panels": [],
+      "title": "Failed queries",
+      "type": "row",
+      "fieldConfig": {
+        "defaults": {}
+      }
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "ClickHouse queries that failed each UTC day, coloured by reason. Click a bar, or one colour of it, to list those queries right below.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "links": [
+            {
+              "targetBlank": false,
+              "title": "Show ${__data.fields.day}, ${__field.name}",
+              "url": "/d/clickhouse-preview/?var-day=${__data.fields.day}&var-reason=${__field.name}&var-part=${part}&${__url_time_range}"
+            },
+            {
+              "targetBlank": false,
+              "title": "Show ${__data.fields.day}, every reason",
+              "url": "/d/clickhouse-preview/?var-day=${__data.fields.day}&var-reason=All&var-part=${part}&${__url_time_range}"
+            }
+          ],
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timeout"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Too many at once"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#B877D9",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Syntax error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8AB8FF",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Network error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#96D98D",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Access denied"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#C4162A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9FA7B3",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "id": 21,
+      "options": {
+        "barWidth": 0.75,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xField": "day",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT toString(toDate(hour)) AS day, multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS reason, sum(failed) AS value\nFROM ops.query_burn_hourly\nWHERE failed > 0 AND $__timeFilter(hour)\nGROUP BY day, reason ORDER BY day",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed queries, per day",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "reason",
+            "emptyValue": "zero",
+            "rowField": "day",
+            "valueField": "value"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "day\\reason": "day"
+            }
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "id": 22,
+      "options": {
+        "content": "### ↳ Failed queries on ${day} · ${reason}\nEvery query that failed that day, most failures first. **Data read** is work thrown away. Change the day or reason at the top, or click another bar.",
+        "mode": "markdown"
+      },
+      "title": "",
+      "transparent": true,
+      "type": "text",
+      "fieldConfig": {
+        "defaults": {}
+      }
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#F2495C",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 55
+      },
+      "id": 23,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sum(failed) FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed queries (reads and writes)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#2DD4BF",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "decbytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 55
+      },
+      "id": 24,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT sum(read_bytes) FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')",
+          "refId": "A"
+        }
+      ],
+      "title": "Data read by them",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#FF9830",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 55
+      },
+      "id": 25,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT 100 * (SELECT sum(failed) FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')) / greatest((SELECT sum(queries) FROM ops.query_burn_hourly AS s WHERE s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY), 1)",
+          "refId": "A"
+        }
+      ],
+      "title": "Share of all queries that day",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#9FA7B3",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 55
+      },
+      "id": 26,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT uniqExact(normalized_query_hash) FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')",
+          "refId": "A"
+        }
+      ],
+      "title": "Different failing queries",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "One row per query and reason. Click a SQL cell, or use Inspect, to read the whole statement.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "inspect": true
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error code"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failure rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Data read"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Table"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "User"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "First"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 59
+      },
+      "id": 27,
+      "options": {
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT\n  multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS \"Reason\",\n  any(exception_code) AS \"Error code\",\n  sum(failed) AS \"Failed\",\n  100 * sum(failed) / greatest(sum(queries), 1) AS \"Failure rate\",\n  sum(read_bytes) AS \"Data read\",\n  replaceOne(if(empty(any(tables)), '', any(tables)[1]), 'pulse.', '') AS \"Table\",\n  any(user) AS \"User\",\n  formatDateTime(min(hour), '%H:00') AS \"First\",\n  formatDateTime(max(hour), '%H:00') AS \"Last\",\n  argMax(substring(sample_query, 1, 4000), failed) AS \"SQL\"\nFROM ops.query_burn_hourly AS s\nWHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}')\nGROUP BY normalized_query_hash, exception_code\nORDER BY \"Failed\" DESC LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "title": "Every failing query, most failures first",
+      "type": "table"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "Failed queries by reason.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#F2495C",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 7,
+        "x": 0,
+        "y": 73
+      },
+      "id": 28,
+      "options": {
+        "displayMode": "basic",
+        "namePlacement": "left",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS reason, sum(failed) AS failures FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}') GROUP BY reason ORDER BY failures DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Why",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "First table each failing query reads.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "#FF9830",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 7,
+        "x": 7,
+        "y": 73
+      },
+      "id": 29,
+      "options": {
+        "displayMode": "basic",
+        "namePlacement": "left",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "showUnfilled": true,
+        "sizing": "auto",
+        "valueMode": "color"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT replaceOne(if(empty(tables), '(not recorded)', tables[1]), 'pulse.', '') AS table, sum(failed) AS failures FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}') GROUP BY table ORDER BY failures DESC LIMIT 8",
+          "refId": "A"
+        }
+      ],
+      "title": "Which table",
+      "type": "bargauge"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-ops"
+      },
+      "description": "When the failures happened, by reason.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "axisSoftMin": 0,
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "decimals": 0,
+          "min": 0,
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timeout"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#F2495C",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FF9830",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Too many at once"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#FADE2A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#B877D9",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Syntax error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#5794F2",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#8AB8FF",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Network error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#96D98D",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Access denied"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#C4162A",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Other"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#9FA7B3",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 10,
+        "x": 14,
+        "y": 73
+      },
+      "id": 30,
+      "options": {
+        "barWidth": 0.75,
+        "groupWidth": 0.7,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xField": "hour",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-ops"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT formatDateTime(s.hour, '%H') AS hour, multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') AS reason, sum(failed) AS value FROM ops.query_burn_hourly AS s WHERE failed > 0 AND s.hour >= toDateTime(toDate('${day}'), 'UTC') AND s.hour < toDateTime(toDate('${day}'), 'UTC') + INTERVAL 1 DAY AND ('${reason}' = 'All' OR multiIf(\n  exception_code = 159, 'Timeout',\n  exception_code = 241, 'Memory limit',\n  exception_code = 202, 'Too many at once',\n  exception_code IN (307, 158, 396), 'Read limit',\n  exception_code IN (62, 47, 60, 184, 1, 43, 48), 'Syntax error',\n  exception_code = 394, 'Cancelled',\n  exception_code IN (210, 209), 'Network error',\n  exception_code = 497, 'Access denied',\n  'Other') = '${reason}') GROUP BY hour, reason ORDER BY hour",
+          "refId": "A"
+        }
+      ],
+      "title": "By hour (UTC)",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "reason",
+            "emptyValue": "zero",
+            "rowField": "hour",
+            "valueField": "value"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "hour\\reason": "hour"
+            }
+          }
+        }
+      ],
+      "type": "barchart"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 39,
+  "tags": [
+    "clickhouse",
+    "preview"
+  ],
+  "templating": {
+    "list": [
+      {
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-ops"
+        },
+        "definition": "days",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Day (UTC)",
+        "multi": false,
+        "name": "day",
+        "query": {
+          "editorType": "sql",
+          "format": 1,
+          "rawSql": "SELECT toString(d) AS day FROM (SELECT DISTINCT toDate(hour) AS d FROM ops.ch_query_shapes_hourly WHERE hour > now() - INTERVAL 90 DAY) ORDER BY d DESC"
+        },
+        "refresh": 1,
+        "sort": 0,
+        "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "All"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Reads",
+        "multi": false,
+        "name": "part",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "All"
+          },
+          {
+            "selected": false,
+            "text": "Finished queries",
+            "value": "Finished queries"
+          },
+          {
+            "selected": false,
+            "text": "Killed or failed queries",
+            "value": "Killed or failed queries"
+          }
+        ],
+        "query": "All,Finished queries,Killed or failed queries",
+        "type": "custom"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": "All"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Failure reason",
+        "multi": false,
+        "name": "reason",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "All"
+          },
+          {
+            "selected": false,
+            "text": "Timeout",
+            "value": "Timeout"
+          },
+          {
+            "selected": false,
+            "text": "Memory limit",
+            "value": "Memory limit"
+          },
+          {
+            "selected": false,
+            "text": "Too many at once",
+            "value": "Too many at once"
+          },
+          {
+            "selected": false,
+            "text": "Read limit",
+            "value": "Read limit"
+          },
+          {
+            "selected": false,
+            "text": "Syntax error",
+            "value": "Syntax error"
+          },
+          {
+            "selected": false,
+            "text": "Cancelled",
+            "value": "Cancelled"
+          },
+          {
+            "selected": false,
+            "text": "Network error",
+            "value": "Network error"
+          },
+          {
+            "selected": false,
+            "text": "Access denied",
+            "value": "Access denied"
+          },
+          {
+            "selected": false,
+            "text": "Other",
+            "value": "Other"
+          }
+        ],
+        "query": "All,Timeout,Memory limit,Too many at once,Read limit,Syntax error,Cancelled,Network error,Access denied,Other",
+        "type": "custom"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-15d",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "title": "ClickHouse",
+  "uid": "clickhouse-preview",
+  "version": 4
+}
