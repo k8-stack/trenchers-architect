@@ -222,6 +222,12 @@ The repeat on 10-27: 73,173 rows, 34,621 (47 %) for wallets already stored, **16
 
 Not settleable without counters. Best proxy for 10-27: the walk's insider set was recorded for 19,067 (`both`) + 8,999 (`legacy_only`) wallets against 619,082 shape-only; it is published only for books not seen born, and nothing counts those. The Top Traders Funding column served 100,514 filled and 40,685 absent cells (`st_indexer_terminal_funder_rows_total`), which shows the column is used but not which walks it needs. **Phase 1 adds the counters that settle it:** `st_indexer_insider_mint_walks_total{reason="forced|classification|insider|dev_intel", born="yes|no"}` (a born mint's walk feeds only dev intel and wallet_links; `dev_intel` means only the creator was owed) and `st_indexer_insider_wallet_walks_total{role, outcome}`. One full day after deploy answers U3 (check I14-M04).
 
+### 9.2b U3 answer (MEASURED 10-30, 24 h after deploy, `12-postdeploy-1030.txt`)
+
+- 50,074 mint walks/day; 44,274 (88.4 %) are books this process saw born, armed only by `dev_intel`. For those the sniper and top-holder walks feed no published insider set; only the creator walk and the Top Traders funder column use them.
+- Books not seen born (the merge path): 5,775 (11.5 %).
+- Phase 3 lever: for born + dev_intel mints, walk only the creator.
+
 ### 9.3 For U4 (noted only, 10-27, `08-wt-tags-1027.txt`)
 
 `wt:` tagged ClickHouse reads on 10-27: 459,467 queries, **1.413 TB** (`wt:raw_tx_wallet` 1.005 TB, `wt:fold_wallet_tx` 0.186, `wt:fold_legs` 0.145, `wt:version_probe` 0.047). Helius `wt_walk` 0.995 M credits that day. Not touched here (separate issue). The insider graph's own ClickHouse reads were 23,245 queries, 8.67 GiB.
@@ -267,6 +273,8 @@ Lane credits = calls (1 per gSFA / getTransaction): 10-28 239.5 K (gSFA 142.7 K 
 ---
 
 ## 12. History
+
+- 2026-10-30 18:18Z: day-1 post-deploy checks (`12-postdeploy-1030.txt`). Credits 179.7 K/24h (266 K before; target ≤170 K missed by ~10 K: self-paid `walked_none` re-walks + one-time creator first_tx_at re-walks). Proven-wallet funder drift 0; all 339 changes are unproven -> proven. Unknown funder cells 24.1 %. Insider set unaffected. U3 settled: 88.4 % of mint walks are born books armed only by dev_intel.
 
 - 2026-10-30: everything merged and deployed. st#4097 and st#4100 merged to dev 10-29 09:13Z and live in prod since ~10-29 12:05Z (image 6256886c3; columns walk_final/first_tx_at present). FE trenchers_fe#10472 promoted to main by #10219 (10-30 07:06Z), Vercel production READY at c53a86558. First 6 h: insider_graph 32.4 K credits (~130 K/day pace; 238.6 K the full day before), Top Traders funder rows filled 9.8 K / unknown 11.3 K (~54 %) / absent 7.0 K, guard kept_stored_link 1.4 K, check_failed 0. Clones st-wt-i14, st-wt-i14-p2, fe-wt-i14-unknown deleted. Next: post-deploy checks I14-M01..M11 on a full day, then phase 3 from the U3 counters.
 

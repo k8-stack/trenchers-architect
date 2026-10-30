@@ -1,0 +1,43 @@
+-- run 2026-10-30T18:18:42Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT wallet FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-29 18:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-30 18:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     9 │ 4078512 │ 15938 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-30T18:18:43Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT wallet, funder, first_seen, walk_final, funded_lamports FROM pulse.wallet_links WHERE first_seen < toDateTime64('2026-10-29 18:00:00',3,'UTC')
+-- output:
+   ┌─database─┬─table────────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ wallet_links │     9 │ 4078512 │ 15938 │
+   └──────────┴──────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-30T18:18:54Z prod clickhouse-0 --readonly 1
+WITH day AS (SELECT wallet, funder, funded_lamports, walk_final FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-29 18:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-30 18:00:00',3,'UTC')),
+prev AS (SELECT wallet, argMax(funder, first_seen) pf, argMax(funded_lamports, first_seen) pl, max(walk_final = 1 OR funded_lamports IS NOT NULL) p_proven FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM day) AND first_seen < toDateTime64('2026-10-29 18:00:00',3,'UTC') GROUP BY wallet)
+SELECT count() rows_written, countIf(d.walk_final = 1) new_rows_final, countIf(p.wallet != '') wallet_known_before, countIf(p.wallet != '' AND p.p_proven) known_already_proven, countIf(p.wallet != '' AND p.p_proven AND p.pf != d.funder) proven_funder_changed, countIf(p.wallet != '' AND p.pf != d.funder) funder_changed_all, countIf(p.wallet != '' AND NOT p.p_proven AND p.pf != d.funder AND (d.walk_final = 1 OR d.funded_lamports IS NOT NULL)) unproven_to_proven_change, countIf(p.wallet != '' AND p.pf = d.funder AND p.pl = d.funded_lamports) identical FROM day d LEFT JOIN prev p ON p.wallet = d.wallet SETTINGS max_memory_usage=4000000000
+-- output:
+   ┌─rows_written─┬─new_rows_final─┬─wallet_known_before─┬─known_already_proven─┬─proven_funder_changed─┬─funder_changed_all─┬─unproven_to_proven_change─┬─identical─┐
+1. │        37138 │          36492 │                9844 │                 3315 │                     0 │                339 │                       339 │      3315 │
+   └──────────────┴────────────────┴─────────────────────┴──────────────────────┴───────────────────────┴────────────────────┴───────────────────────────┴───────────┘
+
+-- run 2026-10-30T18:19:10Z prod clickhouse-0 --readonly 1
+WITH day AS (SELECT wallet, funder, funded_lamports, first_tx_at FROM pulse.wallet_links WHERE first_seen >= toDateTime64('2026-10-29 18:00:00',3,'UTC') AND first_seen < toDateTime64('2026-10-30 18:00:00',3,'UTC')),
+prev AS (SELECT wallet, max(walk_final = 1) p_final, max(funded_lamports IS NOT NULL) p_pair, max(first_tx_at IS NOT NULL) p_ftx, max(first_seen) p_last FROM pulse.wallet_links WHERE wallet IN (SELECT wallet FROM day) AND first_seen < toDateTime64('2026-10-29 18:00:00',3,'UTC') GROUP BY wallet HAVING p_final OR p_pair)
+SELECT count() rewrites_of_proven, countIf(p.p_final) prev_walk_final, countIf(NOT p.p_final AND p.p_pair) prev_pair_only_legacy, countIf(NOT p.p_ftx) prev_no_first_tx_at, countIf(d.first_tx_at IS NOT NULL) new_has_first_tx_at, countIf(p.p_last < toDateTime64('2026-10-29 12:00:00',3,'UTC')) prev_before_deploy FROM day d INNER JOIN prev p ON p.wallet = d.wallet SETTINGS max_memory_usage=4000000000
+-- output:
+   ┌─rewrites_of_proven─┬─prev_walk_final─┬─prev_pair_only_legacy─┬─prev_no_first_tx_at─┬─new_has_first_tx_at─┬─prev_before_deploy─┐
+1. │               3315 │               1 │                  3314 │                3314 │                3315 │               3314 │
+   └────────────────────┴─────────────────┴───────────────────────┴─────────────────────┴─────────────────────┴────────────────────┘
+
+-- Prometheus 24 h to 2026-10-30T18:18Z (window fully after the 10-29 ~12:05Z deploy), namespace="trenchers"
+insider_graph credits 24h: 179,678 (same 24h window 2 days earlier: 265,957); all lanes 6,800,454
+wallet walks by outcome: cache_hit 333,931 | stored_final 24,670 | walked_final 36,041 | walked_none 19,617 | walked_capped 12,160 | failed 3
+creator walks: cache_hit 32,524 | stored_final 1,398 | walked_final 10,988 | walked_none 1,381 | walked_capped 1,139
+mint walks reason x born: born=yes dev_intel 44,274 | born=no insider 2,711 | born=no classification 2,398 | born=no dev_intel 561 | born=no forced 105 | born=yes insider 24 | born=yes classification 1  (total 50,074; 88.4 % = born books armed only by dev_intel)
+funder rows: absent 317,190 | filled 50,230 | unknown 15,926  (unknown/(filled+unknown) = 24.1 %)
+guard: kept_stored_link 10,817 | kept_known_funding 249 | check_failed 0
+rule wallets: shape_only 500,893 | both 12,844 | legacy_only 8,990
+link writes: sol_funding 28,158 | no_sol_received 7,996 | not_first_funding 439 | truncated 86
+st-indexerd pods seen in 24h: 3
+-- Reading: proven-wallet funder drift 0 (I14-M06 PASS). The 3,315 rewrites of proven wallets are all legacy pair-only rows without first_tx_at, written before deploy: creators re-walked once by design to store their first-transaction time (self-limiting backfill, not a repeat loop).
