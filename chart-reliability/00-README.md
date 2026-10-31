@@ -59,6 +59,7 @@ counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
 | PR-B bubbles keep: fe#10712 | `anand/chart-bubbles` | MERGED to dev 11:40Z (fedd5d4ac); tradingview suite 2462 tests green locally; CR-33 Hide All confirmed real and fixed; follow-up: swap on tab return |
 | PR-D backend finals: st#4150 | `fix/room-finals-usd-leg` | MERGED to dev 11:41Z (44134a349); ci/room-finals-usd-leg deleted; reload-built finals carry the stored USD leg; `st_indexer_room_bar_final_changed_total{lane,reason}` (Path A vs B discriminator); `..._reload_usd_total`; contract docs fixed; fmt/clippy/default tests green on task-CI, ignored tests + doctests pending |
 | CR-40 platform bubbles: fe#10731 | `anand/platform-bubbles-cost` | OPEN to dev (10-31 ~13:40Z); SVG logos re-rasterised per drawImage (trojan.svg 426-523 ms/frame at 1,200 marks, PNG 5-7 ms) -> 96 px PNG bubble logos + image cache; viewport moves deliver only new/changed marks + tombstones; CI pending |
+| CR-42 old-history bubbles: fe#10733 | `anand/bubbles-zoom-history` | OPEN to dev (10-31 ~13:50Z); root cause pre-existing: /marks clamps every window to 2,000 buckets (33 min at 1S), nothing asked for the cut-off part -> wide asks split on an epoch grid, newest first, merged, honest coverage; CR-41 zoom blink: no code cause found, guard test added, candidate = owed-correction `on_screen` rebuild on view move (needs tab probe) |
 
 ## Documents
 

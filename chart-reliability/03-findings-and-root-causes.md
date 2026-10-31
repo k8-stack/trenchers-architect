@@ -98,4 +98,5 @@ path are defects in their own right.
 | --- | --- | --- |
 | CR-40 | With the Platform bubble kind ON, the chart lags heavily. | REPORTED; investigating (rendering cost: platform monogram/logo image per mark, every trade carries a platform so per-bar caps fill, canvas re-rasterisation per repaint) |
 | CR-41 | Zooming in/out makes the chart blink. | REPORTED; investigating (visible-range marks refresh -> full read -> tombstones/redelivery; history page walk on zoom-out; cover/remount paths) |
-| CR-42 | On older history ("old chart" in a terminal: scrolled back, or an old token) bubbles are missing or misplaced. | REPORTED; investigating (bucket_secs ladder vs resolution, served_from/served_to clamps, 2000-row cap, trades_marks retention/relayout, coverage memory across pages) |
+| CR-42 | On older history (fix fe#10733: server clamps marks windows to 2,000 buckets; FE now splits wide asks) | SUPPORTED/CODE, pre-existing |
+| CR-42-old | On older history ("old chart" in a terminal: scrolled back, or an old token) bubbles are missing or misplaced. | REPORTED; investigating (bucket_secs ladder vs resolution, served_from/served_to clamps, 2000-row cap, trades_marks retention/relayout, coverage memory across pages) |
