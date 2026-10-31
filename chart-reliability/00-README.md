@@ -1,0 +1,73 @@
+# Chart and bubble reliability initiative (2026-10-31)
+
+Status: **AUDITS DONE, WAVE 1 FIXES IN PROGRESS** (2026-10-31 ~09:30Z; three FE
+PRs being built on `anand/chart-reliability`, `anand/chart-bubbles`,
+`anand/chart-tape`; nothing merged, nothing in prod changed).
+Read `03-findings-and-root-causes.md` §E for the root-cause model and
+`07-remediation-plan.md` for what each PR must satisfy.
+Owner: Anand. Written so a new session can resume without the chat history.
+
+Mission (Anand's brief, 2026-10-31): make the whole candle + bubble pipeline,
+indexer to browser, correct, stable, observable, recoverable and efficient.
+The known symptom (1s chart `resetData` every 8-30 s, bubbles wiped and
+refetched) is the entry point, not the scope.
+
+## Rules in force (inherited from `architect/candles/HANDOVER.md`)
+
+- A shown bucket is the stored bucket. USD is the trade-time USD price, never
+  SOL x the current rate. Any cached bucket is invalidated when its stored
+  version changes.
+- Production is read-only. No prod writes, flags, deploys or merges without
+  Anand's go. Merges and promotions are Anand's.
+- Own worktrees only: FE `/home/anand/TrenchersAI/fe-wt-chart-lag`
+  (branch `anand/chart-reliability`, from `origin/dev` = `origin/main` =
+  55c958880 on 10-31), backend `/home/anand/TrenchersAI/st-wt-chart-reliability`
+  (detached at `origin/main` 25a5fc2605). Never touch the main checkouts.
+- No local cargo. FE type-check = the PR's CI (`pnpm build`), not the laptop.
+- dev FIRST, then main. No Co-Authored-By trailer. PR bodies end with the
+  "Generated with Claude Code" line. Agents never resolve Greptile threads.
+- Labels on every claim: MEASURED / CODE / INFERRED / ESTIMATE / UNKNOWN.
+
+## Evidence so far (2026-10-31)
+
+MEASURED, st-indexerd logs, Anand's session on Mika `7kW4...YkCY`
+08:00:20-08:03:55Z, prod FE 55c958880:
+
+- 14 full-series rebuild cycles in 3.5 min on two interleaved ~30 s clocks.
+  Each cycle = 1S read of the last ~100 s, then the history-floor re-walk
+  (1S 1 d, 1S 6 d, page limit 301, res=60 from=0 32 d, all empty), then a
+  1-row settle read. Reads stop when the tab closes.
+- Browser (Anand, same tab, 08:50Z): `window.__chartServerBars()` =
+  `resets {older_bucket: 45, reconnect: 1, seq_gap: 1}`. The reload asks are
+  `older_bucket`: a room `live_bars` bar for an already-closed 1 s bucket
+  judged different from the drawn bar (`trenchers-datafeed.ts:9684`
+  `onOlderRoomBar`).
+- Trades tab frozen on the same five rows (with duplicates) from 08:02Z to
+  08:50Z while header stats kept moving.
+- Steady polling per viewer: `/marks` + `/marks/wallets` every 5-15 s,
+  top-traders every 5 s, pulse token card every 5 s, snapshot + quality
+  every 15 s, holders every 20 s.
+
+Outstanding evidence Anand was asked for: the `swaps` / `visibleReloads`
+counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
+`confirmed` older buckets), and the same counters in SOL/Price mode.
+
+## Documents
+
+| Doc | Content | Status |
+| --- | --- | --- |
+| `01a-backend-candles-and-rooms.md` | indexer candles, revisions, rooms, live_bars, refresh frames | done |
+| `01b-transport-redis-ws.md` | Redis bridge, ws-server fan-out, client transport | done |
+| `04-chart-lifecycle-and-reset-audit.md` | every reset path, trigger, justification | done |
+| `05-bubble-rendering-audit.md` | mark identity, selection, cache, painting | done |
+| `06-frontend-performance.md` | React, trades tab, persistence, main thread | done |
+| `03-findings-and-root-causes.md` | consolidated findings ledger (CR-ids) | done v1 |
+| `BASELINE.md` | prod metrics 24 h + per-tab costs, re-read after each deploy | done |
+| `07-remediation-plan.md` | prioritised fixes, invariants per PR, verification gates | done v1 |
+| `08-test-and-validation-results.md` | tests, baselines, before/after | with fixes |
+| `10-decisions-and-open-questions.md` | decisions, blockers, open hypotheses | running |
+
+Prior art this package builds on: `architect/candles/` (candle correctness
+program, 10-21), `architect/ws/live-terminal-reliability-plan.md` (10-02),
+`architect/redesign/FINDINGS.md`, FE `docs/terminal-chart.md` (9k lines),
+Linear TRE-7975 / TRE-7978 / TRE-7523 / TRE-7869.
