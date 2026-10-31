@@ -56,7 +56,8 @@ counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
 
 | PR | Branch | Status |
 | --- | --- | --- |
-| PR-C tape liveness: fe#10711 | `anand/chart-tape` | OPEN to dev (10-31), Greptile pre-push 5/5, CI pending; freeze root cause still unproven |
+| PR-C tape liveness: fe#10711 | `anand/chart-tape` | OPEN to dev (10-31); CI bundle failed on 2 tsc errors (fixing); freeze root cause still unproven |
+| PR-B bubbles keep: fe#10712 | `anand/chart-bubbles` | OPEN to dev (10-31); tradingview suite 2462 tests green locally; CR-33 Hide All confirmed real and fixed; follow-up: swap on tab return |
 
 ## Documents
 
