@@ -58,6 +58,7 @@ counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
 | PR-C tape liveness: fe#10711 | `anand/chart-tape` | MERGED to dev 11:40Z (830b32691); one P2 Greptile thread (bus docs) answered by a docs-only follow-up PR; freeze root cause still unproven |
 | PR-B bubbles keep: fe#10712 | `anand/chart-bubbles` | MERGED to dev 11:40Z (fedd5d4ac); tradingview suite 2462 tests green locally; CR-33 Hide All confirmed real and fixed; follow-up: swap on tab return |
 | PR-D backend finals: st#4150 | `fix/room-finals-usd-leg` | MERGED to dev 11:41Z (44134a349); ci/room-finals-usd-leg deleted; reload-built finals carry the stored USD leg; `st_indexer_room_bar_final_changed_total{lane,reason}` (Path A vs B discriminator); `..._reload_usd_total`; contract docs fixed; fmt/clippy/default tests green on task-CI, ignored tests + doctests pending |
+| CR-40 platform bubbles: fe#10731 | `anand/platform-bubbles-cost` | OPEN to dev (10-31 ~13:40Z); SVG logos re-rasterised per drawImage (trojan.svg 426-523 ms/frame at 1,200 marks, PNG 5-7 ms) -> 96 px PNG bubble logos + image cache; viewport moves deliver only new/changed marks + tombstones; CI pending |
 
 ## Documents
 
