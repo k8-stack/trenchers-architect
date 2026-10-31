@@ -73,6 +73,7 @@ PR A: st#4148 (https://github.com/TrenchersAI/solana-terminal/pull/4148) (feat/i
 
 ## 1. Merge to dev
 - Wait for CI green on the exact merge state, Greptile 5/5 with no open thread, and code-owner review. Merge with a regular merge commit.
+- 10-31: CI green and Greptile 5/5 on 450fa2787. The `greptile 5/5` gate is blocked only by the one fixed Greptile thread (failed on-demand walk retry, replied). A human must resolve it, then re-run the gate.
 
 ## 2. Promote to main
 - One promotion-table row: PR number, TRE-7536, "born dev-intel books walk only the creator; on-demand Top Traders funders under an hourly credit budget", why: ~60 % of the insider_graph Helius credits fed no consumer (U3, §9.2b).
