@@ -1,6 +1,6 @@
 # Chart and bubble reliability initiative (2026-10-31)
 
-Status: **WAVE 1 MERGED TO DEV** (2026-10-31 11:41Z: fe#10711, #10712, #10713 and st#4150 merged by Anand; FE dev is 20 commits ahead of main, BE dev 3 ahead; NOT yet promoted to main / prod). Next: verify on dev with the gates in 07 §Verification, then promote.
+Status: **WAVE 1 MERGED; BACKEND IN PROD 12:12Z; FE PROD DEPLOY FAILED** (main f878a75c5: `check-terminal-chart-chunk` 240,538 B > 240,000; prod still on the pre-wave bundle). Fix fe#10726 (ceiling 250,000) open to dev; merge, then re-promote dev to main. Earlier status: **WAVE 1 MERGED TO DEV** (2026-10-31 11:41Z: fe#10711, #10712, #10713 and st#4150 merged by Anand; FE dev is 20 commits ahead of main, BE dev 3 ahead; NOT yet promoted to main / prod). Next: verify on dev with the gates in 07 §Verification, then promote.
 Read `03-findings-and-root-causes.md` §E for the root-cause model and
 `07-remediation-plan.md` for what each PR must satisfy.
 Owner: Anand. Written so a new session can resume without the chat history.

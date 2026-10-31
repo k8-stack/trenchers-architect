@@ -63,3 +63,11 @@ received 0, unchanged 0, inPlace 0, unread 0, offScreen 0, seqProven 0.
 - Marks fetched vs painted per view; repaint count.
 - End-to-end frame latency publish -> browser.
 - Trades-tab freeze (no client telemetry for a stalled tape).
+
+## First production reading of PR-D (backend deployed 12:12Z, read ~12:30Z)
+
+`st_indexer_room_bar_final_changed_total` in ~18 min: `unchanged` 72,152, `close` 4,
+`volume` 4, other reasons 0. `..._reload_usd_total` attached 0, missing 0 (no reload
+in the window). MEASURED. 99.99 % of the FINAL confirmations carry no value change:
+the client `older_bucket` asks were reactions to unchanged confirmations or to a
+basis difference on history-drawn buckets (CR-30), not to server corrections.
