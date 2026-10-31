@@ -21,10 +21,10 @@ After issues 1-16 the production read volume still has a floor of about 10-12 TB
 | `stonkfun_backfill` | 0.87 | 2,128 | new venue; 0.06-0.18 before 10-27, then 7× |
 | `card_base_bulk` | 0.39 | 215 | 5× its usual 0.07 |
 | `chart_trades_exist` | 0.39 | 59 K | interactive; 0.62 on 10-22 |
-| `top_traders` | 0.34 | 730 | ~0.5 GB per call; 1.05 on 10-24 |
+| ~~`top_traders`~~ | 0.34 | 730 | **OWNED BY ISSUE 11** (`11-trader-analytics-reads.md` §2-3, shapes T1-T3); dropped from this issue 10-31. 1.20 TB on 10-30 with `top_traders_rollup` 1.56 TB (issue 11's rollup lane, live ~10-30) |
 | `consistency_jobs` | 0.32 | 18 K | phantom repair jobs (issue 3's family) |
 | `trader_pnl_check` | 0.26 | 1.6 K | 1.07 on 10-23 |
-| `terminal_pools` | 0.25 | 776 | interactive, ~0.3 GB per call |
+| `terminal_pools` | 0.25 | 776 | interactive, ~0.3 GB per call. **10-30: 1.47 TB / 1,154 calls (~1.3 GB each), 6× in three days; now this issue's biggest lane and first to research** |
 | `creator_repair` | 0.24 | 51 K | steady |
 | `quote_price_pool` | 0.22 | 707 | one call every 2 min, ~300 MB each, flat all week |
 | `counters_reconcile` | 0.16 | 2 K | issue 1's daily check |
@@ -53,7 +53,7 @@ Per lane, after phase 0. The usual three: bound the window to what can have chan
 |---|---|---|
 | 0 | One table: per lane, statement hash, code line, bytes per call, cadence, trigger, what it proves. Verdict per lane: keep / bound / fix | nothing |
 | 1 | `stonkfun_backfill` and `quote_price_pool` (largest and most regular) | phase 0 |
-| 2 | Interactive four (`chart_trades_exist`, `top_traders`, `terminal_pools`, `terminal_marks`) | phase 0 |
+| 2 | Interactive three (`terminal_pools` first, then `chart_trades_exist`, `terminal_marks`); `top_traders` is issue 11's | phase 0 |
 | 3 | Repair and check jobs (`consistency_jobs`, `creator_repair`, `trader_pnl_check`, `counters_reconcile`, `card_base_bulk`) | phase 0; coordinate with issues 1 and 3 owners |
 
 One lane = one PR. No PR touches two lanes.
@@ -72,7 +72,7 @@ None yet.
 |---|---|---|
 | U1 | Why `stonkfun_backfill` went 7× on 10-27 (launch volume, a replay, or a bug) | hourly counts 10-26/27 + the backfill's log lines; code at its emitter |
 | U2 | What `quote_price_pool` reads 300 MB for every 2 min and whether a keyed read answers it | statement text + `EXPLAIN ESTIMATE` |
-| U3 | Whether `top_traders` and `terminal_pools` repeat the same mint within their cache window | per-mint repeat counts over 1 h |
+| U3 | Whether `terminal_pools` repeats the same mint within its cache window, and why its per-call size went 0.3 → 1.3 GB between 10-27 and 10-30 | per-mint repeat counts over 1 h |
 | U4 | Which of the repair jobs already have an issue owner with a plan (issues 1, 3, 12) | read those files' open items before touching them |
 
 ## 10. Product decisions (genuine, for Anand)
@@ -90,3 +90,4 @@ None expected. If a repair job's cadence is a product promise (e.g. counters rec
 ## 12. History
 
 - 2026-10-28: filed from the daily read check (yesterday 30.0 TB total). Research not started.
+- 2026-10-31: daily check 10-30 = 10.46 TB total. `top_traders` handed to issue 11 (its file already classifies the lane; `top_traders_rollup` is issue 11's). `terminal_pools` 1.47 TB (6× up) is now the lead lane. Nobody has started this issue; TRE-8437 still Triage.
