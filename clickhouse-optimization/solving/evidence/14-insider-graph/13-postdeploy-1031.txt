@@ -1,0 +1,17 @@
+# Issue 14 post-deploy checks, 2026-10-31 (image 6256886c3, live since 10-29 ~12:05Z)
+
+## I14-M05 (run 05:52Z) PASS
+st_indexer_ch_schema_ok{migration="wallet_links_final"} = 1
+link lookups, increase 24h: failed 0, no_columns 0, final 28.1 K, not_final 60.5 K
+query_log 10-30 by shape: insider_graph 6.87 GiB / 22,822 queries (target < 50 GiB); trader_funders 18.27 GiB
+insider_graph credits, increase 24h: 176.8 K
+
+## I14-M11 API part PASS (port-forward svc/st-indexerd, read-only GETs)
+GET /pulse/migrated: 50 cards -> creator_funder_status proven 34, unknown 15, null 1
+  unknown card sample 7QR5AdAcDFQVexzTB2vJ6XKpR6Pk113Lk59cvqJy9kcC: creator_funded_by null (no funder shown)
+  null card: creator_funded_by null too (no stored link yet)
+GET /terminal/{mint}/top-traders for the first 15 migrated mints: 1,145 rows
+  funder_status proven 472, unknown 479, null 194
+  unknown rows carrying funder or funded_sol: 0
+  null rows: funder null as well (no stored link); FE renders these as before
+Visual check on trenchers.ai: not run (FE logic covered by fe#10472 golden vectors; prod READY c53a86558)
