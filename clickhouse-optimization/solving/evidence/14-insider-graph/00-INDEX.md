@@ -19,5 +19,6 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `11-p2-creator-credits.txt` | **phase 2 (10-29)**: 10-28 lane calls (gSFA 142.7 K, getTransaction 96.8 K, credits = calls), link outcomes, walks; 10-27 creators (17,678; 14,360 proven, 2,327 unproven, 746 certainly capped); ESTIMATE of the 5-page creator walk: +2-28 K credits/day, central ~7 K |
 | `12-postdeploy-1030.txt` | **day-1 checks (10-30)**: I14-M01..M10 readings (credits 179.7 K/24 h, proven-wallet drift 0, unknown 24.1 %, guard) |
 | `13-postdeploy-1031.txt` | **10-31**: I14-M05 PASS (schema, lookups, CH 6.87 GiB/day) and I14-M11 API PASS (live `/pulse/migrated` + Top Traders: unknown rows carry no funder) |
-| `HAND-STEPS.md` | phase 1 and phase 2: Anand's merge / promotion / FE follow-up / deploy steps and post-deploy checks |
+| `14-p3-estimate.txt` | **phase 3 + follow-ups (10-31)**: 24 h lane calls (gSFA 109.1 K + getTransaction 65.6 K = 174.7 K credits), walks by role/outcome, mint walks by reason/born, TT funder rows; ESTIMATE after A+B ~76 K/day (range ~50-125 K) |
+| `HAND-STEPS.md` | phase 1, phase 2, phase 3 (PR A), follow-ups (PR B) and the FE "≥" PR: Anand's merge / promotion / FE follow-up / deploy steps and post-deploy checks |
 | `30-code-references.md` | **code map**: sweep trigger, one mint walk, caches and warm-load, the 2-page cap and fee-payer funder, consumers (shape rule vs walk), flags, git log, missing metrics (written by a sub-agent; matches `04-…`) |

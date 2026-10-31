@@ -66,3 +66,56 @@ Without it the wire is correct (no unproven funder is ever sent) but an unknown 
 
 ## 6. Cleanup after merge
 - Delete the clone `~/TrenchersAI/st-wt-i14-p2` only after the PR merges. Scratch CI topic `ci/i14-p2` was cleaned by the agent.
+
+# Issue 14 phase 3 · Walk only what a consumer reads (TRE-7536, PR A)
+
+PR A: st#4148 (https://github.com/TrenchersAI/solana-terminal/pull/4148) (feat/i14-p3-consumer-walks → dev). Built 2026-10-31. Nothing here has been merged, promoted or deployed by an agent.
+
+## 1. Merge to dev
+- Wait for CI green on the exact merge state, Greptile 5/5 with no open thread, and code-owner review. Merge with a regular merge commit.
+
+## 2. Promote to main
+- One promotion-table row: PR number, TRE-7536, "born dev-intel books walk only the creator; on-demand Top Traders funders under an hourly credit budget", why: ~60 % of the insider_graph Helius credits fed no consumer (U3, §9.2b).
+
+## 3. Prod deploy
+- No migration. No manifest flip needed; every default is the intended prod setting.
+- Env knobs (all optional):
+  - `INSIDER_BORN_CREATOR_ONLY` (default on; `0`/`false` = walk snipers and holders of born books again, the rollback switch).
+  - `INSIDER_RPC_CREDITS_PER_HOUR` (default 8000 = 192 K/day ceiling for the whole lane; `0` = unlimited). Lower to 3300 if I14-M12 reads above 80 K/day on day 7.
+  - `INSIDER_ON_DEMAND_CREDITS_PER_HOUR` (default 1000 = ≤ 24 K/day; `0` = on-demand off: absent Top Traders cells stay blank).
+- Expected at deploy: the legacy `st_indexer_insider_rule_wallets_total` counters drop for born books (they no longer walk snipers); the published insider set does not change (shape rule). Top Traders cells for wallets with no stored row stay blank until the on-demand drain resolves them (seconds to minutes; null until resolved, never a guess).
+- Rollback: `INSIDER_BORN_CREATOR_ONLY=0` (no redeploy of code), or redeploy the previous image.
+
+## 4. Post-deploy checks (also in `solving/solved-todo-later.md`)
+- I14-M12 credits/day (after B too), I14-M13 mint walks by reason/scope, I14-M14 Top Traders filled/unknown/absent mix, I14-M15 insider set unchanged incl. unborn Rule B.
+
+## 5. Cleanup
+- Scratch CI topic `ci/i14-p3` cleaned by the agent. Keep the clone `~/TrenchersAI/st-wt-i14-p3` until A and B merge.
+
+# Issue 14 follow-ups · "walked, no funder" + age flag (TRE-7536, PR B, stacked on A)
+
+PR B: st#4149 (https://github.com/TrenchersAI/solana-terminal/pull/4149) (feat/i14-followups → dev). Built 2026-10-31.
+
+## 1. Merge to dev (after A)
+- After A merges, merge `origin/dev` into `feat/i14-followups` (no rebase) so the PR shows only B's diff; then CI green, Greptile 5/5, code-owner review; regular merge commit.
+
+## 2. Promote to main
+- One promotion-table row: PR number, TRE-7536, "persist proven 'no funder' answers; creator_age_is_lower_bound on the card; drop dead dev_funded_subset", why: self-paid wallets were walked again after every restart (`walked_none` ~19.6 K/day), and a capped creator's age read as exact.
+- A and B can ride the same promotion.
+
+## 3. Prod deploy
+- No migration (uses 0188's `walk_final`/`first_tx_at`; rows land as `funder = ''`, `source = 'no_funder'`, `walk_final = 1`). No env knob.
+- If 0188 is missing at boot the writer does not land rows final, and no "no funder" row is written (fail closed: the wallet is walked as before).
+- New wire/board key `creator_age_is_lower_bound` (only when true). Bots keep using `creator_first_funded_at`: a lower bound only makes `min_creator_wallet_age_secs` stricter (errs safe).
+- Rollback: redeploy the previous image. Stored "no funder" rows are ignored by the old image's reads (they filter `funder != ''`).
+
+## 4. Post-deploy checks
+- I14-M16 `walked_none` falls after a restart; I14-M12 credits (with A).
+
+# Issue 14 follow-up · FE "≥" for a lower-bound age (trenchers_fe)
+
+PR: trenchers_fe#10693 (https://github.com/TrenchersAI/trenchers_fe/pull/10693) (feat/i14-creator-age-lower-bound → trenchers_fe dev). Clone `~/TrenchersAI/fe-wt-i14-age`.
+
+- Safe to merge in any order: an absent flag renders today's display. "≥" appears only after B is deployed.
+- Steps (Anand): merge into `dev` (regular merge) once CI + Greptile 5/5 → `dev → main` promotion → Vercel deploys → I14-M17.
+- Delete the clone after the PR merges.

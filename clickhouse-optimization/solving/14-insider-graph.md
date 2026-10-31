@@ -1,7 +1,7 @@
 # Issue 14 · Insider graph: walks repeated after every restart, and a "funder" that drifts for busy wallets
 **Linear:** [TRE-7536](https://linear.app/trenchersai/issue/TRE-7536) (related: TRE-6288 issue 5, TRE-7416 issue 11)
 
-**Status:** PHASE 2 BUILT 2026-10-29 (Anand GO; D1 answered 10-28: unproven funders show "unknown"): PR st#4100 (https://github.com/TrenchersAI/solana-terminal/pull/4100) to `dev`, stacked on phase 1 st#4097 (must merge after it), PR CI green and Greptile 5/5 on 89fb01cbf; see §6.2, §9.4-9.5. PHASE 1 BUILT 2026-10-28: st#4097 to `dev`, CI green, Greptile 5/5. Nothing merged or deployed (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`, phases 1 and 2). U1 settled, U3 proxy only (§9). Phase 3 waits for U3 from a live deploy. Linear TRE-7536 In Progress.
+**Status:** PHASE 3 + FOLLOW-UPS BUILT 2026-10-31 (Anand GO): PR A st#4148 (https://github.com/TrenchersAI/solana-terminal/pull/4148) (phase 3, §6.3) and PR B st#4149 (https://github.com/TrenchersAI/solana-terminal/pull/4149) (follow-ups, stacked on A) to `dev`, FE trenchers_fe#10693 (https://github.com/TrenchersAI/trenchers_fe/pull/10693); not merged (Anand's steps: `evidence/14-insider-graph/HAND-STEPS.md`, phase 3 / follow-ups / FE). Credits ESTIMATE after A+B ~76 K/day (range ~50-125 K, §7, `14-p3-estimate.txt`). PHASES 1+2 LIVE in prod since 10-29 (st#4097, st#4100, image 6256886c3; FE trenchers_fe#10472). wt_walk split to TRE-8683. Linear TRE-7536 In Progress.
 **Owner:** Anand · **Opened:** 2026-10-21
 **This file is self-contained.** Evidence: `evidence/14-insider-graph/` (start at `00-INDEX.md`; code map in `30-code-references.md`). §11 holds the rules.
 
@@ -168,13 +168,23 @@ Also (code map): ~64.75 K rows were written against 110.9 K `getTransaction`, so
 7. **Clustering unchanged**: the walk still hands its raw answer (capped or not) to Rule A/B and the funder cache. Born books' published set unchanged; unborn books can change only where a 2,001-5,000-signature creator now anchors Rule A on its real first funder (flagged).
 8. Metrics: `terminal_funder_rows_total{outcome="unknown"}`; guard `kept_stored_link`. Out of scope: the capped creator's age (a lower bound, unmarked; follow-up I14-T-AGE), wt_walk, phase 3.
 
+### 6.3 Phase 3 + follow-ups build plan (10-31, Anand GO; built the same day)
+
+1. **PR A:** a book seen born whose only reason is `dev_intel` walks ONLY the creator (`INSIDER_BORN_CREATOR_ONLY`, default on). Every other mint walks in full. Counter: `st_indexer_insider_mint_walk_scope_total{scope}`.
+2. **Published set unchanged.** Born books publish the shape rule. Bundlers are unused, write-through is a no-op and settle is a no-op. Unborn books still walk in full. Their Rule-B degree (FunderCache) is kept by absorbing stored-final rows and by on-demand walks. Watch I14-M15.
+3. **On-demand Top Traders funders** (`funder_on_demand.rs`). The TT refine and the live traders window queue wallets that have no stored row and are not in the cache. The queue holds at most 2000, drains 20 per sweep paced 120 ms, and dedupes for 6 h. The walk is the same as phase 2's (proven/unknown unchanged), and the cell is null until resolved.
+4. **Budgets.** `INSIDER_RPC_CREDITS_PER_HOUR` (default 8000, 0 = unlimited) covers the whole lane. `INSIDER_ON_DEMAND_CREDITS_PER_HOUR` (default 1000, 0 = off) covers on-demand. A budget-skipped mint drops its `last` stamp so that it retries. Counters: `st_indexer_insider_rpc_credits_total{spender}`, `st_indexer_insider_budget_skips_total{lane}`, `st_indexer_funder_on_demand_total{outcome}`.
+5. **PR B "walked, no funder".** A walk that reaches genesis and finds the first tx self-paid stores `funder=''`, `source='no_funder'`, `walk_final=1`, and only when the writer lands rows final. The phase-1 lookup reads it, so the wallet is never walked again. A capped walk is not stored. A blank funder is never a funder: the cache holds `None`, TT stays null and the card shows `not_found` with the exact age. **No migration** (0188 columns).
+6. **PR B I14-T-AGE.** `creator_age_is_lower_bound` = `first_seen.is_some() && status == Unknown`. It is on the wire only when true, and on the board. Bots keep the value (errs safe). The FE shows "≥".
+7. **PR B N4:** `dev_funded_subset` removed.
+
 ---
 
 ## 7. Expected effect (ESTIMATE)
 
 | | 10-20 | After 1 | After 3 |
 |---|---:|---:|---:|
-| `insider_graph` credits/day | ~280 K | ~130-170 K | ~50-80 K |
+| `insider_graph` credits/day | ~280 K | ~130-170 K (MEASURED day 1: 179.7 K; 10-31: 174.7 K) | ~50-80 K target; ESTIMATE after A+B central ~76 K, range ~50-125 K (creator walks 30-67 K + unborn full walks 16-36 K + on-demand ≤ 24 K − no-funder re-walks 1-5 K; `14-p3-estimate.txt`). Lever: `INSIDER_RPC_CREDITS_PER_HOUR=3300` caps ~80 K |
 | Stored funders changing per day | 7,853 | 7,853 | ~0 for final wallets after phase 2 (capped walks no longer rewrite; only unproven → proven upgrades remain) |
 | Top Traders funder cells shown (10-28: 109,709 filled cell reads) | — | unchanged | ≤ 58.2 % become "unknown" at phase 2 deploy (63,817; upper bound, §9.4), falling as walks prove wallets |
 | Creator walk credits | — | — | phase 2: +2-28 K/day, central ~7 K (§9.5) |
@@ -273,6 +283,12 @@ Lane credits = calls (1 per gSFA / getTransaction): 10-28 239.5 K (gSFA 142.7 K 
 ---
 
 ## 12. History
+
+- 2026-10-31: phase 3 + follow-ups built (Anand GO; §6.3), in clone `~/TrenchersAI/st-wt-i14-p3`.
+  - PR A st#4148 (https://github.com/TrenchersAI/solana-terminal/pull/4148) on branch `feat/i14-p3-consumer-walks`. Its first scratch CI failed fmt (module order in `lib.rs`); fixed by amend. PR B st#4149 (https://github.com/TrenchersAI/solana-terminal/pull/4149) on branch `feat/i14-followups`, stacked on A; no migration (0188 columns).
+  - FE trenchers_fe#10693 (https://github.com/TrenchersAI/trenchers_fe/pull/10693): "≥" plus an "at least" tooltip in 10 locales, in clone `~/TrenchersAI/fe-wt-i14-age`. Built on GitHub CI only.
+  - ESTIMATE from the 24 h counters to 10-31 06:30Z (`14-p3-estimate.txt`): about 76 K credits/day, range 50-125 K.
+  - New checks I14-M12..M17. Nothing merged.
 
 - 2026-10-30 18:18Z: day-1 post-deploy checks (`12-postdeploy-1030.txt`). Credits 179.7 K/24h (266 K before; target ≤170 K missed by ~10 K: self-paid `walked_none` re-walks + one-time creator first_tx_at re-walks). Proven-wallet funder drift 0; all 339 changes are unproven -> proven. Unknown funder cells 24.1 %. Insider set unaffected. U3 settled: 88.4 % of mint walks are born books armed only by dev_intel.
 

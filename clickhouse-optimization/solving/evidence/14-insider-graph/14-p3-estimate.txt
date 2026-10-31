@@ -1,0 +1,67 @@
+# Issue 14 phase 3 + follow-ups: credit ESTIMATE inputs (read-only Prometheus, 2026-10-31T06:25:07Z); no Helius calls
+-- promql 2026-10-31T06:25:07Z: sum by (method) (increase(helius_rpc_calls_total{namespace="trenchers",lane="insider_graph"}[24h]))
+method=getSignaturesForAddress 109062.09763466528
+method=getTransaction 65607.46578577501
+
+-- promql 2026-10-31T06:25:08Z: sum by (role,outcome) (increase(st_indexer_insider_wallet_walks_total{namespace="trenchers"}[24h]))
+outcome=cache_hit,role=creator 31981.242240011088
+outcome=cache_hit,role=sniper 175687.76807714728
+outcome=cache_hit,role=top_holder 94572.3348866581
+outcome=failed,role=creator 0
+outcome=failed,role=sniper 1.000484027105518
+outcome=failed,role=top_holder 1.000484027105518
+outcome=stored_final,role=creator 1758.2565839347972
+outcome=stored_final,role=sniper 17856.85461907924
+outcome=stored_final,role=top_holder 4594.950280146419
+outcome=walked_capped,role=creator 1018.7478094604026
+outcome=walked_capped,role=sniper 9477.952348065553
+outcome=walked_capped,role=top_holder 2358.0886986912546
+outcome=walked_final,role=creator 9687.168429777186
+outcome=walked_final,role=sniper 16347.537421062878
+outcome=walked_final,role=top_holder 7382.221824433691
+outcome=walked_none,role=creator 1295.9346306104972
+outcome=walked_none,role=sniper 13407.91527790899
+outcome=walked_none,role=top_holder 4761.865706826287
+
+-- promql 2026-10-31T06:25:08Z: sum by (reason,born) (increase(st_indexer_insider_mint_walks_total{namespace="trenchers"}[24h]))
+born=no,reason=classification 2056.1381345954087
+born=no,reason=dev_intel 539.2740933177486
+born=no,reason=forced 50.024312183658715
+born=no,reason=insider 3461.683147073596
+born=yes,reason=classification 1.000215093998554
+born=yes,reason=dev_intel 42934.75772291097
+born=yes,reason=forced 0
+born=yes,reason=insider 19.005700384614308
+
+-- promql 2026-10-31T06:25:09Z: sum by (outcome) (increase(terminal_funder_rows_total{namespace="trenchers"}[24h]))
+(no series under that name; re-run with the st_indexer_ prefix:)
+-- promql 2026-10-31T06:3xZ: sum by (outcome) (increase(st_indexer_terminal_funder_rows_total{namespace="trenchers"}[24h]))
+outcome=absent 320710.8939220017
+outcome=filled 48475.396911826334
+outcome=unknown 11067.469126557538
+
+== ESTIMATE (arithmetic on the 24 h counters above; window ends ~10-31 06:30Z) ==
+Credits = calls (1 credit per gSFA page / getTransaction). Lane 24 h: gSFA 109,062 + getTx 65,607 = 174,669.
+Walks (walked_*; getTx ~= one per walk): creator 12,001; sniper 39,234; top_holder 14,502; others = 53,736.
+Pages split is not measured per role. Constraint: 53,736*P_other + 12,001*P_creator = 109,062 with P_other >= 1
+  P_creator 1.5 -> P_other 1.69;  P_creator 3 -> 1.36;  P_creator 4.6 -> 1.00 (upper limit)
+  creator credits = 12,001*(1+P_creator): 30 K .. 67 K, central (P_c 3) ~48 K
+  sniper+holder credits = 53,736*(1+P_other): 107 K .. 144 K, central ~127 K
+
+Phase 3 (PR A):
+  Mint walks 24 h: 49,061; born=yes dev_intel 42,935 (87.5 %) become creator-only.
+  Sniper/holder walks kept: born=no 6,107 + born=yes non-dev_intel 20 = 6,127 (12.5 %) of mint walks.
+  If sniper/holder walks are proportional to mint walks: 12.5 % * 127 K ~= 16 K (13..18 K);
+  unborn books may carry more wallets each -> up to ~2x: 16..36 K.
+  Creator walks unchanged: 30..67 K (central 48 K).
+  On-demand Top Traders (INSIDER_ON_DEMAND_CREDITS_PER_HOUR default 1000): <= 24 K/day hard cap;
+  only wallets with no stored row and not in the cache; central guess 10..20 K (UNKNOWN demand: 10-30 TT rows absent 317 K
+  were cell READS, not unique wallets).
+Follow-ups (PR B): proven "walked, no funder" persisted -> no re-walk after a restart / dev re-walk.
+  walked_none 24 h: creator 1,296, sniper+holder 18,170 (most of the latter disappear with phase 3 anyway);
+  saving ~1..5 K/day after the first day.
+
+TOTAL ESTIMATE after A+B: central ~48 + 16 + 15 - 3 ~= 76 K/day; range ~50 K .. ~125 K/day.
+  Target 50-80 K/day: central inside, upper end above it. Lever if the 7-day reading is above 80 K:
+  INSIDER_RPC_CREDITS_PER_HOUR=3300 (~80 K/day ceiling; default 8000 = 192 K/day ceiling, never binding today).
+  Settled by I14-M12 (st_indexer_insider_rpc_credits_total{spender} + the lane's helius_rpc_calls_total).
