@@ -56,6 +56,7 @@ counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
 
 | PR | Branch | Status |
 | --- | --- | --- |
+| PR-A reset proof: fe#10713 | `anand/chart-reliability` | OPEN to dev (10-31); tradingview suite 2459 green locally; 15 s chase deadline then proven swap; older-bucket finals batched unless > 1 tick visible and not newest two; floor memo `noneBelow` survives swaps |
 | PR-C tape liveness: fe#10711 | `anand/chart-tape` | OPEN to dev (10-31); CI bundle failed on 2 tsc errors (fixing); freeze root cause still unproven |
 | PR-B bubbles keep: fe#10712 | `anand/chart-bubbles` | OPEN to dev (10-31); tradingview suite 2462 tests green locally; CR-33 Hide All confirmed real and fixed; follow-up: swap on tab return |
 
