@@ -38,7 +38,7 @@ finishes.
 
 Combined suite (tradingview + hooks + terminal components + layouts + tape/trade
 libs) on the three-way merge at 51a3cad46 (PR-B head a92f9c6d9): **355 files /
-4829 tests PASS** (10-31 ~10:00Z, 145 s). Re-run with PR-B head b354d9fc0: see below.
+4829 tests PASS** (10-31 ~10:00Z, 145 s). Re-run with PR-B head b354d9fc0 (merge ad5ed93fb), tradingview + terminal components: **207 files / 3333 tests PASS**.
 
 ## What is NOT validated yet (and how it will be)
 
