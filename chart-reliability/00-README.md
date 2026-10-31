@@ -52,6 +52,12 @@ Outstanding evidence Anand was asked for: the `swaps` / `visibleReloads`
 counters after 2 min, `window.__chartFirstPaint()` (`replaced` vs
 `confirmed` older buckets), and the same counters in SOL/Price mode.
 
+## Wave 1 PRs
+
+| PR | Branch | Status |
+| --- | --- | --- |
+| PR-C tape liveness: fe#10711 | `anand/chart-tape` | OPEN to dev (10-31), Greptile pre-push 5/5, CI pending; freeze root cause still unproven |
+
 ## Documents
 
 | Doc | Content | Status |

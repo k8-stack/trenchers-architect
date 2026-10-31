@@ -7,6 +7,11 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[platform-audit-2026-10/](platform-audit-2026-10/00-README.md)**: **FIRST-PRINCIPLES INFRA AUDIT + MULTI-CHAIN REDESIGN (2026-10-29/30, read-only).**
+  Helius → st-indexerd → ClickHouse/Redis/Postgres → ws/api/botd → browser, traced at `d0dc05d9a` with 72 h of
+  telemetry; 17 docs, 19 ADRs (018–036), 358 indexed findings (`EVIDENCE.md`), 102-row failure matrix, capacity model
+  with dated cliffs, options A–D with recommendation D → B (no broker on measured load). Extends `data-platform/` rev 2.
+  Entry point: `00-README.md`; executive summary at the top of `17-target-architecture-roadmap.md`.
 - **[clickhouse-optimization/](clickhouse-optimization/00-plan.md)**: **ClickHouse optimization program (started 2026-10-01).** Bottom-up,
   one unit at a time (table, query family, writer, control), each measured on prod before and after. `00-plan.md` = method,
   stages (prerequisites → inventory → query catalogue → tables → writers → candles → operations), the prioritised queue and the
