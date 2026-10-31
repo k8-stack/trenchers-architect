@@ -71,3 +71,20 @@ received 0, unchanged 0, inPlace 0, unread 0, offScreen 0, seqProven 0.
 in the window). MEASURED. 99.99 % of the FINAL confirmations carry no value change:
 the client `older_bucket` asks were reactions to unchanged confirmations or to a
 basis difference on history-drawn buckets (CR-30), not to server corrections.
+
+## Post-deploy read (FE 2a2861b45 live 12:39Z; read 13:15Z)
+
+MEASURED `st_http_candles_total` by caller, per minute fleet-wide:
+
+| window | open | catch_up | scroll_back |
+| --- | --- | --- | --- |
+| yesterday same hours (2 h mean) | 13.6 | 3.9 | 10.7 |
+| 12:45-13:00Z (deploy burst: tabs re-opening on the new bundle + Anand's test) | 248 | 495 | 21.7 |
+| 13:00-13:15Z | 12.3 | 14.0 | 7.6 |
+
+The burst was one 15-minute window and the fleet is back at or below yesterday's
+rates. In the 13:13-13:14Z log minute, 14 mints were read, each `res=1S span=60`
+every ~5 s (`catch_up` caller, pre-existing cadence), and NO 86400 / 518400 /
+page / res=60 floor-walk reads appeared for any mint: the per-rebuild floor
+re-walk (CR-02) is gone from production traffic in that sample. One-minute
+sample; the 24 h re-read is still owed.
