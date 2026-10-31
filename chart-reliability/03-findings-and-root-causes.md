@@ -91,3 +91,11 @@ Steps 1-4 are CODE-proven; the counters Anand was asked for (`swaps`,
 proven swap and CR-30 from true late fills. The fixes in `07-remediation-plan.md`
 do not depend on which: both the blind reload and the unbatched older-bucket
 path are defects in their own right.
+
+## F. Reported after Wave 1 deploy (Anand, 2026-10-31 ~13:00Z; prod FE 2a2861b45)
+
+| ID | Report | Status |
+| --- | --- | --- |
+| CR-40 | With the Platform bubble kind ON, the chart lags heavily. | REPORTED; investigating (rendering cost: platform monogram/logo image per mark, every trade carries a platform so per-bar caps fill, canvas re-rasterisation per repaint) |
+| CR-41 | Zooming in/out makes the chart blink. | REPORTED; investigating (visible-range marks refresh -> full read -> tombstones/redelivery; history page walk on zoom-out; cover/remount paths) |
+| CR-42 | On older history ("old chart" in a terminal: scrolled back, or an old token) bubbles are missing or misplaced. | REPORTED; investigating (bucket_secs ladder vs resolution, served_from/served_to clamps, 2000-row cap, trades_marks retention/relayout, coverage memory across pages) |
