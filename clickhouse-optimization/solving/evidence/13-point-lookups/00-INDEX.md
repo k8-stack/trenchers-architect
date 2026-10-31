@@ -13,3 +13,5 @@ Helpers: `chq.sh <file> < sql` (ClickHouse, readonly), `pq.sh <file> '<promql>' 
 | `04-shapes-1027.txt` | 10-27 baseline per shape, search_mint_in hash split, lockstep mints, hourly cost |
 | `05-writers-u2.txt` | U2: INSERT and DDL sources into creates/graduations/token_card per day 10-21..10-28 |
 | `06-u1-u2-settled-1028.md` | U1 and U2 answers with pod-IP mapping and FE cadence |
+| `07-post-deploy-1030.txt` | 10-30 deploy facts (pod, image, flags) and the first 20 min after start (boot warm-up, not the verdict) |
+| `08-24h-checks-1031.txt` | I13-M01..M05 verdict 10-31: M02 + M04 PASS, M01 + M03 FAIL, M05 partial; why the bytes did not fall (first asks, 30 min walk vs 30 min TTL, cost per probe) |

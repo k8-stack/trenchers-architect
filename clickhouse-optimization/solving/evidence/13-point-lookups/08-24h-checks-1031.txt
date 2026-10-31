@@ -1,0 +1,222 @@
+-- run 2026-10-31T05:51:52Z prod clickhouse-0 --readonly 1
+SELECT if(event_time >= toDateTime('2026-10-30 06:10:00'),'after','before') w, extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, count() q, round(sum(read_bytes)/1e9,1) GB, round(sum(read_bytes)/1e12 * 86400 / (toUnixTimestamp(max(event_time)) - toUnixTimestamp(min(event_time))),3) TB_day, round(avg(read_rows)/1e3,1) Krows FROM system.query_log WHERE event_time >= toDateTime('2026-10-29 06:10:00') AND event_date >= '2026-10-29' AND type IN ('QueryFinish','ExceptionWhileProcessing') AND is_initial_query AND match(log_comment, 'shape=(search_mint_in|creates_lookup|token_card_lookup|graduations_lookup)\\b') GROUP BY w, s ORDER BY s, w
+-- output:
+   ┌─w──────┬─s──────────────────┬──────q─┬────GB─┬─TB_day─┬─Krows─┐
+1. │ after  │ creates_lookup     │  24210 │  76.4 │  0.077 │  55.5 │
+2. │ before │ creates_lookup     │  29107 │    98 │  0.098 │  60.1 │
+3. │ after  │ graduations_lookup │  77655 │ 122.4 │  0.124 │  29.4 │
+4. │ before │ graduations_lookup │  74053 │ 103.6 │  0.104 │  26.3 │
+5. │ after  │ search_mint_in     │   4268 │ 181.5 │    0.2 │ 774.3 │
+6. │ before │ search_mint_in     │   6897 │   374 │  0.384 │ 986.8 │
+7. │ after  │ token_card_lookup  │ 106682 │ 161.9 │  0.164 │  14.9 │
+8. │ before │ token_card_lookup  │ 114939 │ 151.1 │  0.151 │  12.3 │
+   └────────┴────────────────────┴────────┴───────┴────────┴───────┘
+
+-- run 2026-10-31T05:53:10Z prod clickhouse-0 --readonly 1
+WITH q AS (SELECT extract(log_comment, '"?shape"?[:=]"?([a-z0-9_]+)') s, arrayJoin(extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'')) m, toUnixTimestamp(event_time) t, result_rows=0 z FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND match(log_comment, 'shape=(creates_lookup|graduations_lookup|token_card_lookup)\\b')),
+g AS (SELECT s, m, count() n, arraySort(groupArray(t)) ts FROM q GROUP BY s, m)
+SELECT s, sum(n) mint_asks, count() mints, round(sum(n)/count(),2) asks_per_mint, countIf(n=1) once, sum(arrayCount(x -> x < 1800, arrayDifference(ts)) ) rep_lt_1800, sum(arrayCount(x -> x >= 1800, arrayDifference(ts)) ) rep_ge_1800, sum(arrayCount(x -> x < 10, arrayDifference(ts)) ) - countIf(n>=1) + count() AS rep_lt_10_approx FROM g GROUP BY s ORDER BY s
+-- output:
+   ┌─s──────────────────┬─mint_asks─┬─mints─┬─asks_per_mint─┬──once─┬─rep_lt_1800─┬─rep_ge_1800─┬─rep_lt_10_approx─┐
+1. │ creates_lookup     │     15314 │ 11524 │          1.33 │ 10467 │       11546 │        3768 │            11543 │
+2. │ graduations_lookup │     50510 │ 19537 │          2.59 │ 17217 │       19652 │       30858 │            19582 │
+3. │ token_card_lookup  │    140153 │ 99548 │          1.41 │ 84912 │      119873 │       20280 │           102815 │
+   └────────────────────┴───────────┴───────┴───────────────┴───────┴─────────────┴─────────────┴──────────────────┘
+
+-- run 2026-10-31T05:53:34Z prod clickhouse-0 --readonly 1
+SELECT name, engine, sorting_key, primary_key, partition_key, total_rows, formatReadableSize(total_bytes) sz, extract(create_table_query, 'index_granularity = (\\d+)') gran, arrayStringConcat(extractAll(create_table_query, 'INDEX (\\w+ [^,)]+TYPE [a-z_]+)'), ' | ') idx FROM system.tables WHERE database='pulse' AND name IN ('creates','graduations','token_card') FORMAT Vertical
+-- output:
+Row 1:
+──────
+name:          creates
+engine:        ReplacingMergeTree
+sorting_key:   mint
+primary_key:   mint
+partition_key: tuple()
+total_rows:    5669023
+sz:            1.63 GiB
+gran:          8192
+idx:           
+
+Row 2:
+──────
+name:          graduations
+engine:        ReplacingMergeTree
+sorting_key:   mint
+primary_key:   mint
+partition_key: tuple()
+total_rows:    453396
+sz:            64.76 MiB
+gran:          8192
+idx:           
+
+Row 3:
+──────
+name:          token_card
+engine:        ReplacingMergeTree
+sorting_key:   chain, mint
+primary_key:   chain, mint
+partition_key: tuple()
+total_rows:    4670209
+sz:            1.20 GiB
+gran:          1024
+idx:           
+
+-- run 2026-10-31T05:54:14Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(ingest_time) FROM pulse.graduations WHERE mint IN ('So11111111111111111111111111111111111111112') GROUP BY mint
+-- output:
+   ┌─database─┬─table───────┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ graduations │     4 │ 26146 │     4 │
+   └──────────┴─────────────┴───────┴───────┴───────┘
+
+-- run 2026-10-31T05:54:15Z prod clickhouse-0 --readonly 1
+WITH e AS (SELECT m, max(t) last_empty FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, ms[1] m, event_time t FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND result_rows=0 AND match(log_comment, 'shape=graduations_lookup\\b') AND length(ms)=1) GROUP BY m ORDER BY cityHash64(m) LIMIT 200),
+r AS (SELECT mint, min(ingest_time) first_ing FROM pulse.graduations WHERE mint IN (SELECT m FROM e) GROUP BY mint)
+SELECT 'graduations' t, count() sampled, countIf(r.mint != '') now_have_row, countIf(r.mint != '' AND r.first_ing < e.last_empty) row_before_empty_answer, countIf(r.mint != '' AND r.first_ing >= e.last_empty) row_after_last_empty FROM e LEFT JOIN r ON r.mint = e.m
+-- output:
+   ┌─t───────────┬─sampled─┬─now_have_row─┬─row_before_empty_answer─┬─row_after_last_empty─┐
+1. │ graduations │     200 │            6 │                       0 │                    6 │
+   └─────────────┴─────────┴──────────────┴─────────────────────────┴──────────────────────┘
+
+-- run 2026-10-31T05:54:17Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint, min(ingest_time) FROM pulse.creates WHERE mint IN ('So11111111111111111111111111111111111111112') GROUP BY mint
+-- output:
+   ┌─database─┬─table───┬─parts─┬──rows─┬─marks─┐
+1. │ pulse    │ creates │     8 │ 49436 │     8 │
+   └──────────┴─────────┴───────┴───────┴───────┘
+
+-- run 2026-10-31T05:54:19Z prod clickhouse-0 --readonly 1
+WITH e AS (SELECT m, max(t) last_empty FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, ms[1] m, event_time t FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND result_rows=0 AND match(log_comment, 'shape=creates_lookup\\b') AND length(ms)=1) GROUP BY m ORDER BY cityHash64(m) LIMIT 200),
+r AS (SELECT mint, min(ingest_time) first_ing FROM pulse.creates WHERE mint IN (SELECT m FROM e) GROUP BY mint)
+SELECT 'creates' t, count() sampled, countIf(r.mint != '') now_have_row, countIf(r.mint != '' AND r.first_ing < e.last_empty) row_before_empty_answer, countIf(r.mint != '' AND r.first_ing >= e.last_empty) row_after_last_empty FROM e LEFT JOIN r ON r.mint = e.m
+-- output:
+   ┌─t───────┬─sampled─┬─now_have_row─┬─row_before_empty_answer─┬─row_after_last_empty─┐
+1. │ creates │     200 │            5 │                       0 │                    5 │
+   └─────────┴─────────┴──────────────┴─────────────────────────┴──────────────────────┘
+
+-- run 2026-10-31T05:54:34Z prod clickhouse-0 --readonly 1
+WITH e AS (SELECT m, max(t) last_empty FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, ms[1] m, event_time t FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND result_rows=0 AND match(log_comment, 'shape=graduations_lookup\\b') AND length(ms)=1) GROUP BY m ORDER BY cityHash64(m) LIMIT 200),
+r AS (SELECT mint, min(ingest_time) first_ing FROM pulse.graduations WHERE mint IN (SELECT m FROM e) GROUP BY mint),
+g AS (SELECT e.m m, e.last_empty le, r.first_ing fi FROM e JOIN r ON r.mint = e.m WHERE r.first_ing >= e.last_empty),
+later AS (SELECT ms[1] m, countIf(result_rows=0) empty_after, countIf(result_rows>0) found_after FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, result_rows, event_time FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND match(log_comment, 'shape=graduations_lookup\\b') AND length(ms)=1) WHERE ms[1] IN (SELECT m FROM g) GROUP BY m)
+SELECT 'graduations' t, substring(g.m,1,8) mint, g.le last_empty, g.fi row_ingest, dateDiff('second', g.le, g.fi) gap_s, later.found_after FROM g LEFT JOIN later ON later.m = g.m ORDER BY gap_s
+-- output:
+   ┌─t───────────┬─mint─────┬──────────last_empty─┬──────────────row_ingest─┬─gap_s─┬─found_after─┐
+1. │ graduations │ 3U2v2exz │ 2026-10-31 05:34:38 │ 2026-10-31 05:34:38.998 │     0 │           0 │
+2. │ graduations │ 68LG9NWJ │ 2026-10-30 17:49:08 │ 2026-10-30 17:57:02.580 │   474 │           1 │
+3. │ graduations │ DQi7hYMc │ 2026-10-30 22:56:08 │ 2026-10-30 23:04:39.469 │   511 │           1 │
+4. │ graduations │ CZiKhMmp │ 2026-10-31 04:45:38 │ 2026-10-31 05:40:02.121 │  3264 │           0 │
+5. │ graduations │ 2mhVCUPo │ 2026-10-30 21:54:38 │ 2026-10-30 22:52:14.759 │  3456 │           1 │
+6. │ graduations │ ETtbYva2 │ 2026-10-30 21:04:59 │ 2026-10-31 00:53:44.248 │ 13725 │           1 │
+   └─────────────┴──────────┴─────────────────────┴─────────────────────────┴───────┴─────────────┘
+
+-- run 2026-10-31T05:54:37Z prod clickhouse-0 --readonly 1
+WITH e AS (SELECT m, max(t) last_empty FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, ms[1] m, event_time t FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND result_rows=0 AND match(log_comment, 'shape=creates_lookup\\b') AND length(ms)=1) GROUP BY m ORDER BY cityHash64(m) LIMIT 200),
+r AS (SELECT mint, min(ingest_time) first_ing FROM pulse.creates WHERE mint IN (SELECT m FROM e) GROUP BY mint),
+g AS (SELECT e.m m, e.last_empty le, r.first_ing fi FROM e JOIN r ON r.mint = e.m WHERE r.first_ing >= e.last_empty),
+later AS (SELECT ms[1] m, countIf(result_rows=0) empty_after, countIf(result_rows>0) found_after FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, result_rows, event_time FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND match(log_comment, 'shape=creates_lookup\\b') AND length(ms)=1) WHERE ms[1] IN (SELECT m FROM g) GROUP BY m)
+SELECT 'creates' t, substring(g.m,1,8) mint, g.le last_empty, g.fi row_ingest, dateDiff('second', g.le, g.fi) gap_s, later.found_after FROM g LEFT JOIN later ON later.m = g.m ORDER BY gap_s
+-- output:
+   ┌─t───────┬─mint─────┬──────────last_empty─┬──────────────row_ingest─┬─gap_s─┬─found_after─┐
+1. │ creates │ A68VkQNc │ 2026-10-30 17:22:39 │ 2026-10-30 17:22:39.491 │     0 │           0 │
+2. │ creates │ 7T3E4GQq │ 2026-10-31 03:12:39 │ 2026-10-31 03:12:39.986 │     0 │           0 │
+3. │ creates │ 9CUYTVf7 │ 2026-10-31 04:27:38 │ 2026-10-31 04:27:39.627 │     1 │           0 │
+4. │ creates │ 5R97bdD5 │ 2026-10-30 21:26:40 │ 2026-10-30 21:26:42.329 │     2 │           0 │
+5. │ creates │ 4CEfpbEK │ 2026-10-30 19:24:08 │ 2026-10-30 19:24:12.736 │     4 │           0 │
+   └─────────┴──────────┴─────────────────────┴─────────────────────────┴───────┴─────────────┘
+
+-- run 2026-10-31T05:54:48Z prod clickhouse-0 --readonly 1
+SELECT substring(ms[1],1,8) mint, event_time, result_rows FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, result_rows, event_time FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 17:00:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND match(log_comment, 'shape=graduations_lookup\\b') AND length(ms)=1) WHERE substring(ms[1],1,8) IN ('68LG9NWJ','DQi7hYMc','2mhVCUPo','ETtbYva2','CZiKhMmp','3U2v2exz') ORDER BY mint, event_time
+-- output:
+    ┌─mint─────┬──────────event_time─┬─result_rows─┐
+ 1. │ 2mhVCUPo │ 2026-10-30 21:18:38 │           0 │
+ 2. │ 2mhVCUPo │ 2026-10-30 21:54:38 │           0 │
+ 3. │ 2mhVCUPo │ 2026-10-30 22:59:38 │           1 │
+ 4. │ 3U2v2exz │ 2026-10-31 05:34:38 │           0 │
+ 5. │ 68LG9NWJ │ 2026-10-30 17:49:08 │           0 │
+ 6. │ 68LG9NWJ │ 2026-10-30 18:02:38 │           1 │
+ 7. │ CZiKhMmp │ 2026-10-31 04:45:38 │           0 │
+ 8. │ DQi7hYMc │ 2026-10-30 22:56:08 │           0 │
+ 9. │ DQi7hYMc │ 2026-10-30 23:38:38 │           1 │
+10. │ ETtbYva2 │ 2026-10-30 21:04:59 │           0 │
+11. │ ETtbYva2 │ 2026-10-31 01:36:08 │           1 │
+    └──────────┴─────────────────────┴─────────────┘
+
+-- run 2026-10-31T05:55:16Z prod clickhouse-0 --readonly 1
+WITH g AS (SELECT ms[1] m, arrayDifference(arraySort(groupArray(toUnixTimestamp(event_time)))) d FROM (SELECT extractAll(query, '\'([1-9A-HJ-NP-Za-km-z]{32,44})\'') ms, event_time FROM system.query_log WHERE event_time >= toDateTime('2026-10-30 15:05:00') AND event_date >= '2026-10-30' AND type='QueryFinish' AND is_initial_query AND result_rows=0 AND match(log_comment, 'shape=graduations_lookup\\b') AND length(ms)=1) GROUP BY m)
+SELECT multiIf(x<1800,'<30m',x<2400,'30-40m',x<3600,'40-60m',x<7200,'1-2h',x<21600,'2-6h','>6h') b, count() n FROM g ARRAY JOIN arraySlice(d,2) AS x GROUP BY b ORDER BY min(x)
+-- output:
+   ┌─b──────┬─────n─┐
+1. │ <30m   │    16 │
+2. │ 30-40m │ 29618 │
+3. │ 40-60m │   131 │
+4. │ 1-2h   │   166 │
+5. │ 2-6h   │   204 │
+6. │ >6h    │    85 │
+   └────────┴───────┘
+
+-- run 2026-10-31T05:55:37Z prod clickhouse-0 --readonly 1
+EXPLAIN ESTIMATE SELECT mint FROM pulse.token_card WHERE updated_at >= toDateTime('2026-10-30 15:05:00')
+-- output:
+   ┌─database─┬─table──────┬─parts─┬────rows─┬─marks─┐
+1. │ pulse    │ token_card │    11 │ 4670319 │  4587 │
+   └──────────┴────────────┴───────┴─────────┴───────┘
+
+-- run 2026-10-31T05:55:39Z prod clickhouse-0 --readonly 1
+WITH s AS (SELECT mint FROM pulse.token_card WHERE chain='solana' AND updated_at >= toDateTime('2026-10-30 15:05:00') GROUP BY mint ORDER BY cityHash64(mint) LIMIT 200),
+a AS (SELECT mint, count() rows_visible, max(graduated) g_any, max(dex_paid_known) dpk_any, max(lp_burned_known) lbk_any, max(decimals_known) dk_any, max(supply_resolved) sr_any, max(identity_rank) ir_max, max(image_url != '') img_any, max(twitter != '') tw_any, max(creation_anchored) ca_any, max(ver) ver_max FROM pulse.token_card WHERE chain='solana' AND mint IN (SELECT mint FROM s) GROUP BY mint),
+f AS (SELECT mint, graduated, dex_paid_known, lp_burned_known, decimals_known, supply_resolved, identity_rank, image_url != '' img, twitter != '' tw, creation_anchored, ver FROM pulse.token_card FINAL WHERE chain='solana' AND mint IN (SELECT mint FROM s))
+SELECT count() mints, sum(rows_visible) rows_seen, countIf(a.rows_visible > 1) with_history, countIf(f.ver != a.ver_max) final_not_max_ver, countIf(f.graduated < a.g_any) grad_regressed, countIf(f.dex_paid_known < a.dpk_any) dexpaid_known_regressed, countIf(f.lp_burned_known < a.lbk_any) lp_known_regressed, countIf(f.decimals_known < a.dk_any) dec_regressed, countIf(f.supply_resolved < a.sr_any) supply_regressed, countIf(f.identity_rank < a.ir_max) idrank_regressed, countIf(f.img < a.img_any) image_lost, countIf(f.tw < a.tw_any) twitter_lost, countIf(f.creation_anchored < a.ca_any) anchor_lost FROM a JOIN f USING mint FORMAT Vertical
+-- output:
+Row 1:
+──────
+mints:                   200
+rows_seen:               414
+with_history:            136
+final_not_max_ver:       0
+grad_regressed:          0
+dexpaid_known_regressed: 1
+lp_known_regressed:      0
+dec_regressed:           0
+supply_regressed:        0
+idrank_regressed:        0
+image_lost:              0
+twitter_lost:            0
+anchor_lost:             0
+
+-- run 2026-10-31T05:55:49Z prod clickhouse-0 --readonly 1
+WITH s AS (SELECT mint FROM pulse.token_card WHERE chain='solana' AND updated_at >= toDateTime('2026-10-30 15:05:00') GROUP BY mint ORDER BY cityHash64(mint) LIMIT 200),
+bad AS (SELECT mint FROM pulse.token_card WHERE chain='solana' AND mint IN (SELECT mint FROM s) GROUP BY mint HAVING argMax(dex_paid_known, ver) < max(dex_paid_known))
+SELECT substring(mint,1,8) m, ver, bitShiftRight(ver,40) epoch, updated_at, dex_paid, dex_paid_known, dex_paid_at, graduated, lp_burned_known, identity_rank, launchpad FROM pulse.token_card WHERE chain='solana' AND mint IN (SELECT mint FROM bad) ORDER BY ver
+-- output:
+   ┌─m────────┬─────────────────ver─┬───epoch─┬──────────updated_at─┬─dex_paid─┬─dex_paid_known─┬─────────dex_paid_at─┬─graduated─┬─lp_burned_known─┬─identity_rank─┬─launchpad─┐
+1. │ 2BJDwUdM │ 1164046363256729156 │ 1058694 │ 2026-10-28 15:51:03 │        1 │              1 │ 2026-10-28 15:39:37 │         1 │               1 │             3 │ pump.fun  │
+2. │ 2BJDwUdM │ 1164048562280001905 │ 1058696 │ 2026-10-29 17:25:41 │        1 │              1 │ 2026-10-29 07:10:57 │         1 │               1 │             3 │ pump.fun  │
+3. │ 2BJDwUdM │ 1164048562280173275 │ 1058696 │ 2026-10-30 05:55:42 │        1 │              1 │ 2026-10-29 07:10:57 │         1 │               1 │             3 │ pump.fun  │
+4. │ 2BJDwUdM │ 1164050761303283165 │ 1058698 │ 2026-10-30 20:59:41 │        0 │              0 │ 1970-01-01 00:00:00 │         1 │               1 │             3 │ pump.fun  │
+5. │ 2BJDwUdM │ 1164050761303358984 │ 1058698 │ 2026-10-31 02:59:41 │        0 │              0 │ 1970-01-01 00:00:00 │         1 │               1 │             3 │ pump.fun  │
+   └──────────┴─────────────────────┴─────────┴─────────────────────┴──────────┴────────────────┴─────────────────────┴───────────┴─────────────────┴───────────────┴───────────┘
+
+
+-- 2026-10-31 ~06:10Z VERDICT I13-M01..M05 (read-only; queries + outputs above)
+-- Pod: st-indexerd-77fd754c98-fmcdf, image 0f502d586 (promotion #4130, contains 6256886c3), started 2026-10-30 14:59:17Z, 0 restarts; both flags = 1.
+--   The map was reset once by that redeploy; the window still covers 24 h with the phase code live.
+-- Bytes, 24 h after (10-30 06:10Z -> 10-31 ~05:52Z) vs 24 h before (10-29 06:10Z -> 10-30 06:10Z, old miss memos):
+--   creates 0.098 -> 0.077, graduations 0.104 -> 0.124, token_card 0.151 -> 0.164, search_mint_in 0.384 -> 0.200 (fewer calls, no phase touches it).
+--   Most of the 10-27 -> 10-29 drop (creates 0.50 -> 0.098, graduations 0.23 -> 0.104) happened BEFORE this deploy (other issues' work).
+-- I13-M01 FAIL: creates + graduations 0.20 TB/day (target < 0.10).
+-- I13-M02 PASS: 400 sampled "no row" mints; 0 had a row older than the answer; 11 gained a row later.
+--   68LG9NWJ: "no row" 17:49:08, row 17:57:02, the indexer re-asked 18:02:38 and found it (inside the 1,800 s TTL), which proves clear-on-write.
+-- I13-M03 FAIL: token_card_lookup 0.164 TB/day (target < 0.07); recent base share 35 % (60,118 / 171,728); recent_miss absent 95,096, expired 16,509, epoch 0, superseded 5.
+-- I13-M04 PASS: 200 recently written cards; FINAL ver = max ver for all 200; 0 regressions in graduated, lp_burned_known, decimals_known,
+--   supply_resolved, identity_rank, image, twitter, creation_anchored. One dex_paid_known 1 -> 0 (2BJDwUdM, 10-30 20:59Z) = intended clear_dex_paid
+--   (an expired Paid proof becomes Unknown, registry/mod.rs clear_dex_paid; clickhouse.rs test should_append_dex_paid_known_last_after_the_fee_columns).
+-- I13-M05 PARTIAL: multi_row 37 of 133,799 misses (0.03 %, PASS); hit share creates 5.9 %, graduations 40 % (FAIL vs > 80 %).
+-- WHY the bytes did not fall (MEASURED, queries above):
+--   1. Repeats are no longer the cost. Since 15:05Z: creates 76 % of mints asked once (11,524 mints / 15,314 asks), 22 repeats < 30 min.
+--      token_card 99,548 mints / 140,153 asks (61 % once). The map answers the < 30 min repeats; they were already few.
+--   2. Graduations: 29,618 of ~30,200 empty repeats come at 30-40 min gaps = cohort_backfill WALK_RETRY (1,800 s) + queue time,
+--      against NEGATIVE_TTL = CH_MISS_TTL = 1,800 s. Every cached "no row" expires just before the walk asks again (~60 % of graduation asks).
+--      Precedent: GENESIS_DURABLE_MISS_TTL = 2 h for old pool-init births (cohort_backfill.rs).
+--   3. Each probe reads one granule per active part: creates 9 parts x 8,192 granules (55 K rows/call), graduations 8 x 8,192 (29 K),
+--      token_card 12 x 1,024 (15 K). All three are already ORDER BY mint. Cost per probe, not probe count, is now the lever.
