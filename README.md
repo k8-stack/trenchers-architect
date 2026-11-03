@@ -7,6 +7,12 @@ single code repo live here, outside `solana-terminal/`.
 ## Docs
 
 ### Platform architecture
+- **[multi-chain/](multi-chain/00-README.md)**: **MULTI-CHAIN INTEGRATION DESIGN OF RECORD (2026-11-03, draft, nothing built).**
+  Robinhood Chain (EVM, Arbitrum Orbit, id 4663) as chain #2: its own `st-indexerd` process at isolation I1, `(chain, …)`
+  identity and `event_id`, the `ChainEvent` adapter boundary, finality tiers T0/T1/T2, `pulse_evm` on the second ClickHouse
+  server, read-only and dark first; Phase 3 of the audit roadmap (R-32..R-38), gated on R-15, R-25 and Part C Q1/Q2.
+  Consolidates the multi-chain parts of `platform-audit-2026-10/` (doc 11, 12 §5, 15 §4, 16, 17, ADR-018..036) and
+  `data-platform/` rev 2 (ADR-006/009/014/015) in the `botd-scaling/` layout. Start at `00-README.md` or `SUMMARY.md`.
 - **[platform-audit-2026-10/](platform-audit-2026-10/00-README.md)**: **FIRST-PRINCIPLES INFRA AUDIT + MULTI-CHAIN REDESIGN (2026-10-29/30, read-only).**
   Helius → st-indexerd → ClickHouse/Redis/Postgres → ws/api/botd → browser, traced at `d0dc05d9a` with 72 h of
   telemetry; 17 docs, 19 ADRs (018–036), 358 indexed findings (`EVIDENCE.md`), 102-row failure matrix, capacity model
