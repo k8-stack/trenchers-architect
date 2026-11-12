@@ -48,7 +48,7 @@ apt-get -q -y install docker-ce docker-ce-cli containerd.io docker-ce-rootless-e
 systemctl disable --now docker.socket docker.service
 
 # avoid /tmp, might be mounted no-exec
-curl -fsSL -o "awscliv2.zip" "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
+curl -fsSL -o "awscliv2.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip"  # arm64-aware (module example hardcodes x86_64)
 unzip -q awscliv2.zip
 aws/install
 rm -rf aws awscliv2.zip
@@ -57,7 +57,7 @@ user_name=ubuntu
 user_id=$(id -ru $user_name)
 
 # install and configure cloudwatch logging agent
-curl -fsSL -o "/tmp/amazon-cloudwatch-agent.deb" https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+curl -fsSL -o "/tmp/amazon-cloudwatch-agent.deb" "https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/$(dpkg --print-architecture)/latest/amazon-cloudwatch-agent.deb"
 dpkg -i -E /tmp/amazon-cloudwatch-agent.deb
 rm -f /tmp/amazon-cloudwatch-agent.deb
 amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c "ssm:${ssm_key_cloudwatch_agent_config}"

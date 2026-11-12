@@ -23,6 +23,10 @@ runner_config:
     - m7g.4xlarge
     - m8g.4xlarge
     - c7g.4xlarge
+  # New account: Lambda concurrency quota is 10 and reserved concurrency may not
+  # cut unreserved below 10, so no reservation until the 1000 quota lands
+  # (requested 2026-11-12). Then set this back to 1 to serialise scale-up.
+  scale_up_reserved_concurrent_executions: -1
   runners_maximum_count: ${heavy_od_max}
   runner_boot_time_in_minutes: 5
   minimum_running_time_in_minutes: 2
@@ -39,9 +43,17 @@ runner_config:
       kms_key_id: null
       snapshot_id: null
   userdata_pre_install: |
-    DEBIAN_FRONTEND=noninteractive apt-get install -q -y docker.io redis-tools >/dev/null
-    usermod -aG docker ubuntu
-    systemctl enable --now docker
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y redis-tools >/dev/null  # docker comes from the template (rootless docker-ce)
+  # Exported to every job through the runner's .env: ci.yml switches sccache to S3
+  # when SCCACHE_BUCKET is set, and the nextest archive goes to CI_S3_BUCKET.
+  userdata_post_install: |
+    cat >> /opt/actions-runner/.env <<ENV
+    SCCACHE_BUCKET=${sccache_bucket}
+    SCCACHE_REGION=${aws_region}
+    CI_S3_BUCKET=${artifacts_bucket}
+    AWS_REGION=${aws_region}
+    AWS_DEFAULT_REGION=${aws_region}
+    ENV
   runner_ec2_tags:
     Pool: heavy-od
   pool_runner_owner: ${github_org}

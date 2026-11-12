@@ -160,10 +160,11 @@ module "runners" {
     features = { enable_spot_termination_handler = true, enable_spot_termination_notification_watcher = true }
   }
 
-  runners_scale_up_lambda_timeout   = 60
-  runners_scale_down_lambda_timeout = 60
-  log_class                         = "STANDARD"
-  tags                              = { Project = "trenchers-ci" }
+  pool_lambda_reserved_concurrent_executions = -1 # see runner-configs: Lambda quota 10 on a new account
+  runners_scale_up_lambda_timeout            = 60
+  runners_scale_down_lambda_timeout          = 60
+  log_class                                  = "STANDARD"
+  tags                                       = { Project = "trenchers-ci" }
 }
 
 # Points the GitHub App's webhook at the API Gateway endpoint and sets the secret.
