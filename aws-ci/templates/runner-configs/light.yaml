@@ -1,0 +1,58 @@
+# Light: scope, test-check, gate-check, regression guard, greptile-gate, k8s
+# checks, runbook citations. runs-on: aws-arm64-light
+# Two warm runners 06:00-18:00 UTC (Mon-Sat) so the aggregator hops don't pay a boot.
+matcherConfig:
+  exactMatch: true
+  labelMatchers:
+    - [self-hosted, linux, arm64, aws-arm64-light]
+fifo: true
+redrive_build_queue:
+  enabled: false
+  maxReceiveCount: null
+runner_config:
+  runner_os: linux
+  runner_architecture: arm64
+  runner_name_prefix: aws-light_
+  runner_extra_labels: [aws-arm64-light]
+  runner_run_as: ubuntu
+  enable_organization_runners: true
+  enable_ephemeral_runners: true
+  enable_job_queued_check: true
+  enable_ssm_on_runners: true
+  instance_target_capacity_type: spot
+  instance_allocation_strategy: price-capacity-optimized
+  instance_types:
+    - t4g.medium
+    - t4g.large
+    - c7g.large
+  enable_on_demand_failover_for_errors: [InsufficientInstanceCapacity]
+  credit_specification: standard
+  runners_maximum_count: ${light_max}
+  runner_boot_time_in_minutes: 5
+  minimum_running_time_in_minutes: 2
+  delay_webhook_event: 0
+  scale_down_schedule_expression: cron(*/5 * * * ? *)
+  block_device_mappings:
+    - device_name: /dev/sda1
+      delete_on_termination: true
+      volume_type: gp3
+      volume_size: 40
+      iops: 3000
+      throughput: 125
+      encrypted: true
+      kms_key_id: null
+      snapshot_id: null
+  userdata_pre_install: |
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y docker.io >/dev/null
+    usermod -aG docker ubuntu
+    systemctl enable --now docker
+  runner_ec2_tags:
+    Pool: light
+  pool_runner_owner: ${github_org}
+  pool_config:
+    - schedule_expression: cron(0 6 ? * MON-SAT *)
+      schedule_expression_timezone: UTC
+      size: 2
+    - schedule_expression: cron(0 18 ? * MON-SAT *)
+      schedule_expression_timezone: UTC
+      size: 0

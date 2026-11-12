@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Create trenchers-aws-runners GitHub App</title>
+<body style="font-family:sans-serif;max-width:40em;margin:3em auto">
+<h2>Create the GitHub App for AWS runners</h2>
+<p>This posts a prefilled manifest to GitHub for the <b>TrenchersAI</b> org. You will see a "Create GitHub App" page: click the green button, nothing else to fill. GitHub then redirects to the org page with <code>?code=...</code> in the address bar. Copy that whole URL and paste it in chat.</p>
+<form id="f" method="post" action="https://github.com/organizations/TrenchersAI/settings/apps/new?state=aws-ci">
+<input type="hidden" name="manifest" id="m">
+<button type="submit" style="font-size:1.2em;padding:.6em 1.2em">Continue to GitHub</button>
+</form>
+<script>
+document.getElementById('m').value = JSON.stringify({
+  name: "trenchers-aws-runners",
+  url: "https://github.com/TrenchersAI/solana-terminal/tree/main/architect",
+  description: "Ephemeral EC2 self-hosted runners (terraform-aws-github-runner). Webhook: workflow_job.",
+  public: false,
+  redirect_url: "https://github.com/TrenchersAI",
+  hook_attributes: { url: "https://placeholder.invalid/webhook", active: true },
+  default_permissions: {
+    actions: "read",
+    checks: "read",
+    metadata: "read",
+    organization_self_hosted_runners: "write"
+  },
+  default_events: ["workflow_job"]
+});
+</script>
+</body>

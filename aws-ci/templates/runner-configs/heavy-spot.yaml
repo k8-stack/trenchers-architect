@@ -1,0 +1,59 @@
+# Heavy Rust CI on Spot: lint, test-build, test-shards, python, safety, promtool,
+# candle golden, Task CI. runs-on: aws-arm64-16core
+matcherConfig:
+  exactMatch: true
+  labelMatchers:
+    - [self-hosted, linux, arm64, aws-arm64-16core]
+fifo: true
+redrive_build_queue:
+  enabled: false
+  maxReceiveCount: null
+runner_config:
+  runner_os: linux
+  runner_architecture: arm64
+  runner_name_prefix: aws-16c-spot_
+  runner_extra_labels: [aws-arm64-16core]
+  runner_run_as: ubuntu
+  enable_organization_runners: true
+  enable_ephemeral_runners: true
+  enable_job_queued_check: true
+  enable_ssm_on_runners: true
+  # Five 16-vCPU Graviton families across 4 AZs; price-capacity-optimized keeps
+  # interruptions rare. On-demand only when Spot has no capacity at all.
+  instance_target_capacity_type: spot
+  instance_allocation_strategy: price-capacity-optimized
+  instance_types:
+    - m7g.4xlarge
+    - m8g.4xlarge
+    - c7g.4xlarge
+    - r7g.4xlarge
+    - m6gd.4xlarge
+  enable_on_demand_failover_for_errors: [InsufficientInstanceCapacity]
+  runners_maximum_count: ${heavy_max}
+  runner_boot_time_in_minutes: 5
+  minimum_running_time_in_minutes: 2
+  delay_webhook_event: 0
+  scale_down_schedule_expression: cron(*/5 * * * ? *)
+  block_device_mappings:
+    - device_name: /dev/sda1
+      delete_on_termination: true
+      volume_type: gp3
+      volume_size: 200
+      iops: 6000
+      throughput: 500
+      encrypted: true
+      kms_key_id: null
+      snapshot_id: null
+  job_retry:
+    enable: true
+    max_attempts: 1
+    delay_in_seconds: 300
+  userdata_pre_install: |
+    # Phase 1 (stock Ubuntu AMI): Docker + tools per boot. Phase 2 bakes these into the AMI.
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y docker.io redis-tools >/dev/null
+    usermod -aG docker ubuntu
+    systemctl enable --now docker
+  runner_ec2_tags:
+    Pool: heavy-spot
+  pool_runner_owner: ${github_org}
+  pool_config: []
