@@ -42,11 +42,12 @@ runner_config:
       encrypted: true
       kms_key_id: null
       snapshot_id: null
-  userdata_pre_install: |
-    DEBIAN_FRONTEND=noninteractive apt-get install -q -y redis-tools >/dev/null  # docker comes from the template (rootless docker-ce)
   # Exported to every job through the runner's .env: ci.yml switches sccache to S3
   # when SCCACHE_BUCKET is set, and the nextest archive goes to CI_S3_BUCKET.
+  # post_install runs after the template's apt-get update (pre_install runs before it,
+  # so a package install there fails silently: probe 43186605989 had no redis-cli).
   userdata_post_install: |
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y redis-tools >/dev/null
     cat >> /opt/actions-runner/.env <<ENV
     SCCACHE_BUCKET=${sccache_bucket}
     SCCACHE_REGION=${aws_region}
