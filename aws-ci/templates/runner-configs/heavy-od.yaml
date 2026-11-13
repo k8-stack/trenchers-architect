@@ -20,9 +20,9 @@ runner_config:
   enable_ssm_on_runners: true
   instance_target_capacity_type: on-demand
   instance_types:
-    - m7g.4xlarge
-    - m8g.4xlarge
-    - c7g.4xlarge
+    - m7gd.4xlarge
+    - c7gd.4xlarge
+    - m6gd.4xlarge
   # New account: Lambda concurrency quota is 10 and reserved concurrency may not
   # cut unreserved below 10, so no reservation until the 1000 quota lands
   # (requested 2026-11-12). Then set this back to 1 to serialise scale-up.
@@ -44,6 +44,14 @@ runner_config:
       snapshot_id: null
   # Exported to every job through the runner's .env: ci.yml switches sccache to S3
   # when SCCACHE_BUCKET is set, and the nextest archive goes to CI_S3_BUCKET.
+  # Local NVMe (instance store on the *d types) for the runner work dir: the warm
+  # test-build spent 90 s compiling (sccache 99.9 % hits) and 4m20s linking ~70 test
+  # binaries on the gp3 root volume (run 43451004915). Falls through on non-d types.
+  userdata_pre_install: |
+    dev=$(lsblk -dnpo NAME,MODEL | awk '/Instance Storage/ {print $1; exit}')
+    if [ -n "$dev" ]; then
+      mkfs.ext4 -q -F -L runnerwork "$dev" && mkdir -p /opt/actions-runner/_work && mount -o noatime "$dev" /opt/actions-runner/_work && echo "work dir on $dev"
+    fi
   userdata_post_install: |
     # Same toolchain packages as the ARC runner image (architect/ci-arc/Dockerfile): the first
     # real CI run on a stock Ubuntu AMI failed in openssl-sys (no libssl-dev/pkg-config).
@@ -52,6 +60,7 @@ runner_config:
     mkdir -p -m 755 /etc/apt/keyrings && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list
     apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -q -y gh >/dev/null
+    chown ubuntu:ubuntu /opt/actions-runner/_work 2>/dev/null || true
     cat >> /opt/actions-runner/.env <<ENV
     SCCACHE_BUCKET=${sccache_bucket}
     SCCACHE_REGION=${aws_region}
