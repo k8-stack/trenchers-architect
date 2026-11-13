@@ -81,4 +81,12 @@ runner_config:
   runner_ec2_tags:
     Pool: heavy-spot
   pool_runner_owner: ${github_org}
-  pool_config: []
+  # 4 warm heavy runners during the working window: every heavy job otherwise pays
+  # ~100-120 s of boot on the critical path (trial runs 43446667327 / 43451004915).
+  pool_config:
+    - schedule_expression: cron(0 6 ? * MON-SAT *)
+      schedule_expression_timezone: UTC
+      size: 4
+    - schedule_expression: cron(0 18 ? * MON-SAT *)
+      schedule_expression_timezone: UTC
+      size: 0
