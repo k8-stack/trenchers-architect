@@ -44,10 +44,14 @@ runner_config:
       snapshot_id: null
   # Exported to every job through the runner's .env: ci.yml switches sccache to S3
   # when SCCACHE_BUCKET is set, and the nextest archive goes to CI_S3_BUCKET.
-  # post_install runs after the template's apt-get update (pre_install runs before it,
-  # so a package install there fails silently: probe 43186605989 had no redis-cli).
   userdata_post_install: |
-    DEBIAN_FRONTEND=noninteractive apt-get install -q -y redis-tools >/dev/null
+    # Same toolchain packages as the ARC runner image (architect/ci-arc/Dockerfile): the first
+    # real CI run on a stock Ubuntu AMI failed in openssl-sys (no libssl-dev/pkg-config).
+    # Phase 2 bakes all of this into the AMI.
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends build-essential pkg-config libssl-dev clang cmake protobuf-compiler python3 python3-venv python3-pip shellcheck zstd rsync xz-utils netcat-openbsd sqlite3 parallel time file tree bc dnsutils gettext-base postgresql-client redis-tools lld jq unzip zip >/dev/null
+    mkdir -p -m 755 /etc/apt/keyrings && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list
+    apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -q -y gh >/dev/null
     cat >> /opt/actions-runner/.env <<ENV
     SCCACHE_BUCKET=${sccache_bucket}
     SCCACHE_REGION=${aws_region}
