@@ -78,10 +78,8 @@ runner_config:
     apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -q -y gh >/dev/null
     chown ubuntu:ubuntu /opt/actions-runner/_work 2>/dev/null || true
     cat >> /opt/actions-runner/.env <<ENV
-    # TEMPORARILY NOT EXPORTED: scripts/ci/test_workflow_config.py on dev PRs predates
-    # st#4399 and fails when SCCACHE_* is in the environment. Restore after #4399 merges.
-    # SCCACHE_BUCKET=${sccache_bucket}
-    # SCCACHE_REGION=${aws_region}
+    SCCACHE_BUCKET=${sccache_bucket}
+    SCCACHE_REGION=${aws_region}
     CI_S3_BUCKET=${artifacts_bucket}
     AWS_REGION=${aws_region}
     AWS_DEFAULT_REGION=${aws_region}
