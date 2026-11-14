@@ -61,6 +61,11 @@ runner_config:
     dev=$(lsblk -dnpo NAME,MODEL | awk '/Instance Storage/ {print $1; exit}')
     if [ -n "$dev" ]; then
       mkfs.ext4 -q -F -L runnerwork "$dev" && mkdir -p /opt/actions-runner/_work && mount -o noatime "$dev" /opt/actions-runner/_work && echo "work dir on $dev"
+      # Rootless Docker data (service containers: postgres/redis) on the NVMe too. The
+      # DB-timing tests (st-sniper execution_history_tests) flaked ~1/3 main runs with the
+      # Docker data root on the gp3 volume (runs 43507051254, 43545669764, 43554141746).
+      mkdir -p /opt/actions-runner/_work/.docker-data /home/ubuntu/.local/share && chown -R ubuntu:ubuntu /opt/actions-runner/_work/.docker-data /home/ubuntu/.local
+      ln -sfn /opt/actions-runner/_work/.docker-data /home/ubuntu/.local/share/docker
     fi
   userdata_post_install: |
     # Same toolchain packages as the ARC runner image (architect/ci-arc/Dockerfile): the first
