@@ -89,8 +89,10 @@ runner_config:
   pool_runner_owner: ${github_org}
   # 4 warm heavy runners during the working window: every heavy job otherwise pays
   # ~100-120 s of boot on the critical path (trial runs 43446667327 / 43451004915).
+  # Ephemeral warm runners are consumed by jobs, so the pool must be topped up
+  # repeatedly (a single 06:00 run was empty again by 13:20 on 11-14).
   pool_config:
-    - schedule_expression: cron(0 6 ? * MON-SAT *)
+    - schedule_expression: cron(0/10 6-17 ? * MON-SAT *)
       schedule_expression_timezone: UTC
       size: 4
     - schedule_expression: cron(0 18 ? * MON-SAT *)
