@@ -76,6 +76,13 @@ runner_config:
     AWS_REGION=${aws_region}
     AWS_DEFAULT_REGION=${aws_region}
     ENV
+  # A queued job's runner can be taken by another queued job on the same label (run
+  # 43545669764 attempt 3: the shard's instance ran a lint instead and the shard sat
+  # queued). job_retry re-checks queued jobs and launches again. Same as heavy-spot.
+  job_retry:
+    enable: true
+    max_attempts: 2
+    delay_in_seconds: 180
   runner_ec2_tags:
     Pool: heavy-od
   pool_runner_owner: ${github_org}
