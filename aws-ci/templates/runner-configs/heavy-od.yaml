@@ -19,10 +19,11 @@ runner_config:
   enable_job_queued_check: true
   enable_ssm_on_runners: true
   instance_target_capacity_type: on-demand
+  # No Graviton2 (m6gd): st-sniper execution_history DB-timing tests lost their race on it
+  # (run 43545669764 attempt 2, m6gd.4xlarge). Graviton3/4 only.
   instance_types:
     - m7gd.4xlarge
     - c7gd.4xlarge
-    - m6gd.4xlarge
   # New account: Lambda concurrency quota is 10 and reserved concurrency may not
   # cut unreserved below 10, so no reservation until the 1000 quota lands
   # (requested 2026-11-12). Then set this back to 1 to serialise scale-up.

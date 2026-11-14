@@ -22,9 +22,10 @@ runner_config:
   # interruptions rare. On-demand only when Spot has no capacity at all.
   instance_target_capacity_type: spot
   instance_allocation_strategy: price-capacity-optimized
+  # No Graviton2 (m6gd): st-sniper execution_history DB-timing tests lost their race on it
+  # (run 43545669764 attempt 2, m6gd.4xlarge). Graviton3/4 only.
   instance_types:
     - m7gd.4xlarge
-    - m6gd.4xlarge
     - c7gd.4xlarge
     - r7gd.4xlarge
     - m8gd.4xlarge
