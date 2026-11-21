@@ -64,6 +64,12 @@ runner_config:
   runner_ec2_tags:
     Pool: light
   pool_runner_owner: ${github_org}
+  # An ephemeral runner launched for job A may take job B; A then sits queued with
+  # no new webhook (same gotcha as the heavy pools, 2026-11-14). Re-check and relaunch.
+  job_retry:
+    enable: true
+    max_attempts: 2
+    delay_in_seconds: 120
   # Goal (Anand 2026-11-21): zero GitHub Actions bill. GitHub bills every job a
   # minimum of one minute; ~2,500 light jobs/day across the repos were ~$15/day of
   # 10-second work. Warm runners here pick those up instantly at Spot per-second rates:
