@@ -47,10 +47,16 @@ runner_config:
       kms_key_id: null
       snapshot_id: null
   userdata_post_install: |
-    DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends python3 python3-venv python3-pip jq unzip zstd postgresql-client redis-tools shellcheck >/dev/null
+    DEBIAN_FRONTEND=noninteractive apt-get install -q -y --no-install-recommends python3 python3-venv python3-pip python3-yaml jq unzip zstd postgresql-client redis-tools shellcheck git-lfs >/dev/null
     mkdir -p -m 755 /etc/apt/keyrings && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list
-    apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -q -y gh >/dev/null
+    curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+    echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /" > /etc/apt/sources.list.d/kubernetes.list
+    apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -q -y gh kubectl >/dev/null
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash >/dev/null 2>&1 || true
+    curl -fsSL -o /usr/local/bin/sops https://github.com/getsops/sops/releases/download/v3.10.2/sops-v3.10.2.linux.arm64 && chmod +x /usr/local/bin/sops
+    curl -fsSL -o /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_arm64 && chmod +x /usr/local/bin/yq
+    curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash >/dev/null 2>&1 || echo 'az cli install failed (non-fatal)'
     cat >> /opt/actions-runner/.env <<ENV
     AWS_REGION=${aws_region}
     AWS_DEFAULT_REGION=${aws_region}
@@ -58,10 +64,17 @@ runner_config:
   runner_ec2_tags:
     Pool: light
   pool_runner_owner: ${github_org}
+  # Goal (Anand 2026-11-21): zero GitHub Actions bill. GitHub bills every job a
+  # minimum of one minute; ~2,500 light jobs/day across the repos were ~$15/day of
+  # 10-second work. Warm runners here pick those up instantly at Spot per-second rates:
+  # 2 around the clock, 6 during the working window (Mon-Sat 06:00-18:00 UTC).
   pool_config:
-    - schedule_expression: cron(0 6 ? * MON-SAT *)
+    - schedule_expression: cron(0/5 6-17 ? * MON-SAT *)
+      schedule_expression_timezone: UTC
+      size: 6
+    - schedule_expression: cron(0/10 18-23,0-5 ? * * *)
       schedule_expression_timezone: UTC
       size: 2
-    - schedule_expression: cron(0 18 ? * MON-SAT *)
+    - schedule_expression: cron(0/10 6-17 ? * SUN *)
       schedule_expression_timezone: UTC
-      size: 0
+      size: 2

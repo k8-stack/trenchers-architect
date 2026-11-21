@@ -38,5 +38,5 @@ variable "heavy_od_max" {
 }
 variable "light_max" {
   type    = number
-  default = 12
+  default = 24
 }
