@@ -68,6 +68,19 @@ runner_config:
   # minimum of one minute; ~2,500 light jobs/day across the repos were ~$15/day of
   # 10-second work. Warm runners here pick those up instantly at Spot per-second rates:
   # 2 around the clock, 6 during the working window (Mon-Sat 06:00-18:00 UTC).
+  # pool_config only tops the pool up; without idle_config the scale-down lambda
+  # (every 5 min, minimum_running_time 2) killed the idle runners again, so
+  # the pool churned and jobs hit gaps (seen 2026-11-21 07:03Z). idle_config
+  # tells scale-down to keep this many idle. Six-field cron: sec min hour dom mon dow.
+  idle_config:
+    - cron: "* * 6-17 * * 1-6"
+      timeZone: UTC
+      idleCount: 6
+      evictionStrategy: oldest_first
+    - cron: "* * * * * *"
+      timeZone: UTC
+      idleCount: 2
+      evictionStrategy: oldest_first
   pool_config:
     - schedule_expression: cron(0/5 6-17 ? * MON-SAT *)
       schedule_expression_timezone: UTC
