@@ -1,0 +1,19 @@
+{
+  "task": "FIX3",
+  "state": "done",
+  "branch": "hood/FIX3",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4967",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45485291285",
+  "summary": "The failed integration run had one failing job, fmt + clippy. Its tests job passed. The only error was clippy::explicit_auto_deref at crates/st-indexerd-evm/src/foldv3/live.rs:641 in static_slug. I changed `return *known;` to `return known;`, which does not change behaviour. cargo fmt reports the file clean. The task CI run on this branch (clippy and the full test suite, base origin/robinhood) finished green in both jobs. The branch was cut at 56da6276a6, which already includes the X04 merge made after the failed commit 839033cd95, so the green run covers X04 too. The scratch branch ci/hood-fix3 was cleaned. PR 4967 is open into feat/hood-v3.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/live.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Your task CI run is green. Put its URL in ci_run and set ci to green.", "met": true, "evidence": "Run 45485291285 concluded success; jobs `fmt + clippy` and `tests` both success (read with gh run view)."},
+    {"criterion": "Nothing outside the failures was changed.", "met": true, "evidence": "git diff --stat shows 1 file, 1 insertion, 1 deletion: the flagged line only."}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

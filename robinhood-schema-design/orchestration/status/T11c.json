@@ -1,0 +1,46 @@
+{
+  "task": "T11c",
+  "state": "done",
+  "branch": "hood/T11c",
+  "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13513",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The Hood frame parser now reads trader_pending and block_hash on terminal_trade and a new trader_update frame kind. While a trader is pending the parsed trader is the empty string, even if the frame carried an address beside the flag, so a router can never reach the tape. A pending trade is folded like any trade: the tape row, price, rate and flow do not wait. The tape component already rendered an em dash placeholder for an empty trader, so it was not changed; a test now pins that fallback in both row layouts. A trader_update sets the trader and the four cohort flags on the row with the same block and log index, and the same block hash when both sides state one. An update that arrives before its row is kept (newest per position, at most 64) and applied when the pending trade arrives. A row whose update never arrives stays unknown until a poll serves the committed row. The two board consumers ignore trader_update. docs/hood-chain.md was updated. Verified locally: vitest on the four touched test files, 143 passed; tsc -b printed no errors; eslint on the changed files, 0 errors. Hosted CI was not run or waited for.",
+  "changed_files": [
+    "src/lib/hood-pulse.ts",
+    "src/lib/hood-terminal-adapter.ts",
+    "src/lib/terminal-source-hood.ts",
+    "src/lib/trenches-feed-source.tsx",
+    "src/pages/hood-trenches-page.tsx",
+    "src/lib/hood-pulse.test.ts",
+    "src/lib/terminal-source-hood.test.ts",
+    "src/components/terminal/trades-table-hood-reads.test.ts",
+    "docs/hood-chain.md"
+  ],
+  "tests_added": [
+    "src/lib/hood-pulse.test.ts: a trade whose trader is pending, and its trader_update (5 tests: pending accepted, address never passed on while pending, old frame unchanged, trader_update narrowed, trader_update without row or trader dropped)",
+    "src/lib/terminal-source-hood.test.ts: a trade whose trader is pending (11 tests: shown at once, pending then update, two swaps in one block stay apart, update before the row is known, held updates bounded, no update ever, other block hash not applied, row without block hash matched, corrected trader, early update does not override a stated trader, other token ignored)",
+    "src/components/terminal/trades-table-hood-reads.test.ts: both tape row layouts fall back to the unknown placeholder for an empty trader"
+  ],
+  "acceptance": [
+    {
+      "criterion": "PR open into the frontend integration branch.",
+      "met": true,
+      "evidence": "https://github.com/TrenchersAI/trenchers_fe/pull/13513, base hood-v3-fe, head hood/T11c, one commit a5d731eb8."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "trades_retracted (live-path note section 4.3) is not handled by the frontend. The page corrects itself on the resync that follows, but mergeHoodTapeRows keeps a held row in a block newer than the poll's newest, so a retracted row can stay on the tape until the poll reaches that block. The note assigns this to T11c in section 12 F, but the T11c brief does not list it.",
+    "late, time_estimated and token_decimals_known on terminal_trade are not read. A late frame is already inserted by block then log index, and unknown decimals already arrive as null amounts. A wall-clock time is not marked as estimated on the tape.",
+    "A kept trader_update whose row later arrives from a poll, not from a frame, is not removed at once. It leaves the list when 64 newer ones push it out or when a duplicate trade frame names it. It is harmless and bounded.",
+    "The tape shows the same em dash for a trader that is pending and for one that is unknown for good. A distinct pending mark would need a new MintTrade field and a tape component change.",
+    "No component level render test of the tape row exists for an empty trader. The added test reads the source, as the neighbouring Hood tests in that file do.",
+    "The whole path was never run against a live socket. End to end proof belongs to T11m."
+  ],
+  "found": [
+    "Local Vitest cannot import src/lib/terminal-source-hood.ts without VITE_PRIVY_APP_ID (src/lib/env.ts throws at import). I used a temporary .env.test.local with a dummy value and deleted it. Nothing was copied from another checkout.",
+    "src/lib/hood-live.ts hoodTradeToTradeRow passes the frame trader through to HoodTradeRow. A pending frame gives it an empty trader. I did not check how its consumers render that."
+  ],
+  "blocked_on": ""
+}

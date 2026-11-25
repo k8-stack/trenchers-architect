@@ -1,0 +1,301 @@
+comp	id	case	variant	status	first_ms	warm_ms	read_rows	read_bytes	parts	marks	result_rows	rows_printed	memory	runs	src	error
+api	B1 board_sql	-	as written	ok	117	100	457867	253480237	3	53	113	113	148920496	3	crates/st-indexerd-evm/src/read_v3.rs:578	
+api	B1 board_sql	-	now() replaced by the newest time in the data	ok	127	118	457867	253480237	3	53	213	213	162251067	3	crates/st-indexerd-evm/src/read_v3.rs:578	
+api	B1 board_sql (two launchpads)	-	as written	ok	123	104	457867	253480237	3	53	113	113	139531556	3	crates/st-indexerd-evm/src/read_v3.rs:578	
+api	B1 board_sql (two launchpads)	-	now() replaced by the newest time in the data	ok	127	114	457867	253480237	3	53	213	213	161276606	3	crates/st-indexerd-evm/src/read_v3.rs:578	
+api	QUOTE_ASSETS_SQL	-	as written	ok	1	1	58	2011	1	1	58	58	14175	3	crates/st-indexerd-evm/src/read_v3.rs:694	
+api	QR1 RATES_SQL	-	as written	ok	2	2	0	0	0	0	0	0	44568	3	crates/st-indexerd-evm/src/read_v3.rs:685	
+api	QR1 RATES_SQL	-	now() replaced by the newest time in the data	ok	17	4	53555	1713800	3	9	34	34	80528	3	crates/st-indexerd-evm/src/read_v3.rs:685	
+api	K1 CHECKPOINT_SQL	-	as written	ok	2	2	5988	153107	1	1	1	1	12896	3	crates/st-indexerd-evm/src/read_v3.rs:3047	
+api	B2 meta_sql (300 tokens)	-	as written	ok	8	7	0	0	0	0	0	0	21808	3	crates/st-indexerd-evm/src/read_v3.rs:597	
+api	T1 identity_sql (300 tokens)	-	as written	ok	53	53	244310	9112325	6	955	300	300	432701	3	crates/st-indexerd-evm/src/read_v3.rs:610	
+api	D2 states_sql (100 tokens)	-	as written	ok	243	251	57367	19758333	6	224	100	100	16996935	3	crates/st-indexerd-evm/src/read_v3.rs:887	
+api	D1 creator_tokens_sql (creator with the most launches, 13791)	-	as written	ok	10	10	28928	1634168	5	113	100	100	4251076	3	crates/st-indexerd-evm/src/read_v3.rs:861	
+api	D1 creator_total_sql (creator with the most launches, 13791)	-	as written	ok	4	4	28928	1141816	5	113	1	1	4384712	3	crates/st-indexerd-evm/src/read_v3.rs:875	
+api	D1 creator_tokens_sql (creator with one launch)	-	as written	ok	4	3	512	19528	2	2	1	1	31644	3	crates/st-indexerd-evm/src/read_v3.rs:861	
+api	D1 creator_total_sql (creator with one launch)	-	as written	ok	2	2	512	15412	2	2	1	1	68160	3	crates/st-indexerd-evm/src/read_v3.rs:875	
+api	S1 search_sql (prefix 'pe')	-	as written	ok	6	6	0	0	0	0	0	0	14933792	3	crates/st-indexerd-evm/src/read_v3.rs:909	
+api	S1 search_sql (prefix 'nvda')	-	as written	ok	6	6	0	0	0	0	0	0	14933792	3	crates/st-indexerd-evm/src/read_v3.rs:909	
+api	S3 search_facts_sql (50 tokens)	-	as written	ok	27	24	81728	1973243	11	320	50	50	170607	3	crates/st-indexerd-evm/src/read_v3.rs:943	
+api	B2 meta_sql (1 token)	median	as written	ok	2	2	0	0	0	0	0	0	5936	3	crates/st-indexerd-evm/src/read_v3.rs:597	
+api	T1 identity_sql (1 token)	median	as written	ok	5	4	1033	31508	5	5	1	1	48615	3	crates/st-indexerd-evm/src/read_v3.rs:610	
+api	T2 state_sql	median	as written	ok	14	14	1023	157470	4	4	1	1	4227178	3	crates/st-indexerd-evm/src/read_v3.rs:625	
+api	H2 windows_sql	median	as written	ok	9	9	0	0	0	0	1	1	133488	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	H2 windows_sql	median	now() replaced by the newest time in the data	ok	150	12	1024	274448	1	1	1	1	181632	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	HO1 holders_sql (limit 100)	median	as written	ok	20	11	5129	170936	18	18	3	3	145657	3	crates/st-indexerd-evm/src/read_v3.rs:742	
+api	HO2 trader_stats_sql (4 holders)	median	as written	ok	111	6	4096	248888	4	4	1	1	81560	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	HO2 trader_stats_sql (3 early buyers)	median	as written	ok	91	7	4096	633928	4	4	3	3	84928	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	TT1 top_traders_sql (limit 200)	median	as written	ok	10	9	4096	633928	4	4	4	4	92312	3	crates/st-indexerd-evm/src/read_v3.rs:790	
+api	CM1 cohorts_sql	median	as written	ok	1	1	0	0	0	0	0	0	5456	3	crates/st-indexerd-evm/src/read_v3.rs:809	
+api	EB2 balances_sql (3 early buyers)	median	as written	ok	4	4	1024	73744	1	1	3	3	64600	3	crates/st-indexerd-evm/src/read_v3.rs:820	
+api	EB1 early_buyers_sql	median	as written	ok	77	6	1536	119352	3	3	3	3	55228	3	crates/st-indexerd-evm/src/read_v3.rs:836	
+api	TP1 tape_sql (newest 100)	median	as written	ok	233	7	1536	296156	3	3	6	6	117814	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP2 tape_sql (page before a cursor)	median	as written	ok	7	7	1536	160352	3	3	5	5	97202	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader, the token's most active)	median	as written	ok	26	7	1024	169977	2	2	2	2	87675	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader that never traded the token)	median	as written	ok	4	4	0	0	0	0	0	0	18544	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	C3 candles_sql (1 s bars, quote, 2,000 bars)	median	as written	ok	20	6	512	70160	1	1	1	1	62864	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C3 candles_sql (15 s bars, dollars, 2,000 bars)	median	as written	ok	6	6	512	59912	1	1	1	1	59600	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (1 min bars, quote, 2,000 bars)	median	as written	ok	44	6	1024	233488	1	1	1	1	61320	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (5 min bars, quote, 2,000 bars)	median	as written	ok	22	6	1024	233488	1	1	1	1	61744	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (15 min bars, dollars, 2,000 bars)	median	as written	ok	72	6	2048	228072	2	2	2	2	65752	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 h bars, quote, 2,000 bars)	median	as written	ok	86	6	2048	158408	2	2	5	5	70856	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 day bars, quote, 2,000 bars)	median	as written	ok	7	6	2048	158408	2	2	5	5	71328	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (1 day bars, dollars, 2,000 bars)	median	as written	ok	43	6	2048	105560	2	2	5	5	68208	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	M1 marks_sql (60 s buckets, 1,000 buckets, 3 wallets)	median	as written	ok	6	6	512	70176	1	1	1	1	58720	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	M1 marks_sql (1 day buckets, 1,000 buckets, 3 wallets)	median	as written	ok	33	7	1536	153463	3	3	5	5	77280	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	B2 meta_sql (1 token)	p99	as written	ok	2	2	0	0	0	0	0	0	5936	3	crates/st-indexerd-evm/src/read_v3.rs:597	
+api	T1 identity_sql (1 token)	p99	as written	ok	4	5	1033	28860	5	5	1	1	45055	3	crates/st-indexerd-evm/src/read_v3.rs:610	
+api	T2 state_sql	p99	as written	ok	14	13	1264	178220	5	5	1	1	8509445	3	crates/st-indexerd-evm/src/read_v3.rs:625	
+api	H2 windows_sql	p99	as written	ok	9	9	0	0	0	0	1	1	133488	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	H2 windows_sql	p99	now() replaced by the newest time in the data	ok	57	12	1024	274448	1	1	1	1	171520	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	HO1 holders_sql (limit 100)	p99	as written	ok	14	11	6155	214933	19	19	4	4	145282	3	crates/st-indexerd-evm/src/read_v3.rs:742	
+api	HO2 trader_stats_sql (5 holders)	p99	as written	ok	56	7	4096	348888	3	4	1	1	84760	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	HO2 trader_stats_sql (100 early buyers)	p99	as written	ok	69	8	4096	619696	3	4	100	100	223800	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	TT1 top_traders_sql (limit 200)	p99	as written	ok	50	8	4096	676212	3	4	163	163	141776	3	crates/st-indexerd-evm/src/read_v3.rs:790	
+api	CM1 cohorts_sql	p99	as written	ok	1	1	0	0	0	0	0	0	5456	3	crates/st-indexerd-evm/src/read_v3.rs:809	
+api	EB2 balances_sql (100 early buyers)	p99	as written	ok	6	6	2048	110152	2	2	98	98	159752	3	crates/st-indexerd-evm/src/read_v3.rs:820	
+api	EB1 early_buyers_sql	p99	as written	ok	46	7	3584	677440	2	7	100	100	1751179	3	crates/st-indexerd-evm/src/read_v3.rs:836	
+api	TP1 tape_sql (newest 100)	p99	as written	ok	76	6	1024	290797	2	7	101	101	2406433	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP2 tape_sql (page before a cursor)	p99	as written	ok	7	7	1024	164400	2	7	101	101	2388967	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader, the token's most active)	p99	as written	ok	13	6	512	132541	1	1	2	2	50969	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader that never traded the token)	p99	as written	ok	4	4	0	0	0	0	0	0	18544	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	C3 candles_sql (1 s bars, quote, 2,000 bars)	p99	as written	ok	28	6	512	70160	1	1	1	1	69568	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C3 candles_sql (15 s bars, dollars, 2,000 bars)	p99	as written	ok	27	6	512	59912	1	1	1	1	71272	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (1 min bars, quote, 2,000 bars)	p99	as written	ok	20	6	1024	233488	1	1	1	1	68952	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (5 min bars, quote, 2,000 bars)	p99	as written	ok	6	6	1024	233488	1	1	1	1	65296	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (15 min bars, dollars, 2,000 bars)	p99	as written	ok	24	5	1024	180232	1	1	1	1	68176	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 h bars, quote, 2,000 bars)	p99	as written	ok	60	6	2048	147184	2	2	3	3	73344	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 day bars, quote, 2,000 bars)	p99	as written	ok	6	7	2048	147184	2	2	3	3	73344	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (1 day bars, dollars, 2,000 bars)	p99	as written	ok	20	6	2048	96592	2	2	3	3	70320	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	M1 marks_sql (60 s buckets, 1,000 buckets, 21 wallets)	p99	as written	ok	7	6	512	70176	1	1	1	1	74888	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	M1 marks_sql (1 day buckets, 1,000 buckets, 21 wallets)	p99	as written	ok	20	8	3584	491072	2	7	21	21	126424	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	B2 meta_sql (1 token)	p99.9	as written	ok	2	2	0	0	0	0	0	0	5936	3	crates/st-indexerd-evm/src/read_v3.rs:597	
+api	T1 identity_sql (1 token)	p99.9	as written	ok	5	5	1033	20984	5	5	1	1	44991	3	crates/st-indexerd-evm/src/read_v3.rs:610	
+api	T2 state_sql	p99.9	as written	ok	13	13	1024	85132	4	4	1	1	8487800	3	crates/st-indexerd-evm/src/read_v3.rs:625	
+api	H2 windows_sql	p99.9	as written	ok	10	9	0	0	0	0	1	1	133488	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	H2 windows_sql	p99.9	now() replaced by the newest time in the data	ok	70	13	1024	65680	1	1	1	1	171520	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	HO1 holders_sql (limit 100)	p99.9	as written	ok	14	13	14345	806960	21	27	100	100	213893	3	crates/st-indexerd-evm/src/read_v3.rs:742	
+api	HO2 trader_stats_sql (100 holders)	p99.9	as written	ok	76	11	13312	2064284	7	13	17	17	188328	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	HO2 trader_stats_sql (100 early buyers)	p99.9	as written	ok	24	11	13312	2460256	7	13	100	100	224216	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	TT1 top_traders_sql (limit 200)	p99.9	as written	ok	65	14	13312	2898276	7	13	200	200	4248814	3	crates/st-indexerd-evm/src/read_v3.rs:790	
+api	CM1 cohorts_sql	p99.9	as written	ok	1	1	0	0	0	0	0	0	5456	3	crates/st-indexerd-evm/src/read_v3.rs:809	
+api	EB2 balances_sql (100 early buyers)	p99.9	as written	ok	7	6	10240	598064	4	10	93	93	154848	3	crates/st-indexerd-evm/src/read_v3.rs:820	
+api	EB1 early_buyers_sql	p99.9	as written	ok	59	9	7218	1294810	5	42	100	100	1931029	3	crates/st-indexerd-evm/src/read_v3.rs:836	
+api	TP1 tape_sql (newest 100)	p99.9	as written	ok	98	9	3584	730809	5	42	101	101	5444449	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP2 tape_sql (page before a cursor)	p99.9	as written	ok	8	9	3584	446542	5	42	101	101	2815565	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader, the token's most active)	p99.9	as written	ok	17	6	512	140608	1	1	22	22	65565	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader that never traded the token)	p99.9	as written	ok	4	4	1024	20496	1	2	0	0	23000	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	C3 candles_sql (1 s bars, quote, 2,000 bars)	p99.9	as written	ok	6	6	512	70160	1	1	1	1	72544	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C3 candles_sql (15 s bars, dollars, 2,000 bars)	p99.9	as written	ok	6	6	512	59912	1	1	1	1	73424	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (1 min bars, quote, 2,000 bars)	p99.9	as written	ok	32	6	1024	62000	1	1	1	1	68952	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (5 min bars, quote, 2,000 bars)	p99.9	as written	ok	6	6	1024	62000	1	1	2	2	68992	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (15 min bars, dollars, 2,000 bars)	p99.9	as written	ok	25	6	2048	51804	2	2	2	2	63064	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 h bars, quote, 2,000 bars)	p99.9	as written	ok	97	8	5120	1070656	5	5	63	63	90200	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 day bars, quote, 2,000 bars)	p99.9	as written	ok	8	8	5120	1070656	5	5	56	56	81648	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (1 day bars, dollars, 2,000 bars)	p99.9	as written	ok	36	8	5120	821360	5	5	56	56	84264	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	M1 marks_sql (60 s buckets, 1,000 buckets, 21 wallets)	p99.9	as written	ok	6	5	0	0	0	0	0	0	65312	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	M1 marks_sql (1 day buckets, 1,000 buckets, 21 wallets)	p99.9	as written	ok	23	10	10240	961259	2	20	45	45	118104	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	B2 meta_sql (1 token)	busiest	as written	ok	2	2	0	0	0	0	0	0	5936	3	crates/st-indexerd-evm/src/read_v3.rs:597	
+api	T1 identity_sql (1 token)	busiest	as written	ok	5	4	1033	31700	5	5	1	1	48615	3	crates/st-indexerd-evm/src/read_v3.rs:610	
+api	T2 state_sql	busiest	as written	ok	13	13	1022	293297	4	4	1	1	8427500	3	crates/st-indexerd-evm/src/read_v3.rs:625	
+api	H2 windows_sql	busiest	as written	ok	9	9	0	0	0	0	1	1	133488	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	H2 windows_sql	busiest	now() replaced by the newest time in the data	ok	57	13	8457	1305596	5	9	1	1	187032	3	crates/st-indexerd-evm/src/read_v3.rs:676	
+api	HO1 holders_sql (limit 100)	busiest	as written	ok	96	60	582727	41710757	27	589	100	100	96120211	3	crates/st-indexerd-evm/src/read_v3.rs:742	
+api	HO2 trader_stats_sql (100 holders)	busiest	as written	ok	657	30	400397	21843060	14	392	34	34	195544	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	HO2 trader_stats_sql (100 early buyers)	busiest	as written	ok	410	39	386061	32340212	14	378	95	95	209032	3	crates/st-indexerd-evm/src/read_v3.rs:774	
+api	TT1 top_traders_sql (limit 200)	busiest	as written	ok	164	110	667661	152230716	14	653	200	200	135125399	3	crates/st-indexerd-evm/src/read_v3.rs:790	
+api	CM1 cohorts_sql	busiest	as written	ok	1	1	0	0	0	0	0	0	5456	3	crates/st-indexerd-evm/src/read_v3.rs:809	
+api	EB2 balances_sql (100 early buyers)	busiest	as written	ok	21	13	288828	8316952	10	283	66	66	182488	3	crates/st-indexerd-evm/src/read_v3.rs:820	
+api	EB1 early_buyers_sql	busiest	as written	ok	160	17	65798	12436302	13	13743	100	100	30504043	3	crates/st-indexerd-evm/src/read_v3.rs:836	
+api	TP1 tape_sql (newest 100)	busiest	as written	ok	232	16	9743	2146236	13	13743	101	101	34035248	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP2 tape_sql (page before a cursor)	busiest	as written	ok	17	18	9743	2036324	13	13743	101	101	34144256	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader, the token's most active)	busiest	as written	ok	129	40	48212	9071634	12	5395	101	101	29703252	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	TP3 tape_sql (one trader that never traded the token)	busiest	as written	ok	14	13	69630	1393688	8	136	0	0	72627	3	crates/st-indexerd-evm/src/read_v3.rs:2255	
+api	C3 candles_sql (1 s bars, quote, 2,000 bars)	busiest	as written	ok	8	6	2575	352823	3	6	167	167	98344	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C3 candles_sql (15 s bars, dollars, 2,000 bars)	busiest	as written	ok	17	10	10767	1259771	3	22	1271	1271	219880	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (1 min bars, quote, 2,000 bars)	busiest	as written	ok	22	8	8457	1138916	5	9	1576	1576	343352	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C1 candles_sql (5 min bars, quote, 2,000 bars)	busiest	as written	ok	50	9	17673	3240196	6	18	2000	2000	354400	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (15 min bars, dollars, 2,000 bars)	busiest	as written	ok	79	18	80137	14104240	6	79	2001	2001	311072	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 h bars, quote, 2,000 bars)	busiest	as written	ok	102	11	17910	2202968	10	19	2000	2000	400600	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2 candles_sql (1 day bars, quote, 2,000 bars)	busiest	as written	ok	11	10	17910	2411864	10	19	144	144	100832	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	C2U candles_sql (1 day bars, dollars, 2,000 bars)	busiest	as written	ok	40	10	17910	3152240	10	19	144	144	91232	3	crates/st-indexerd-evm/src/read_v3.rs:2609	
+api	M1 marks_sql (60 s buckets, 1,000 buckets, 21 wallets)	busiest	as written	ok	11	9	13839	1894352	3	28	430	430	397824	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+api	M1 marks_sql (1 day buckets, 1,000 buckets, 21 wallets)	busiest	as written	ok	1661	223	3628293	417284903	13	7088	147	147	118726584	3	crates/st-indexerd-evm/src/read_v3.rs:2804	
+trading	T1 TOKEN_SQL	median	as written	ok	4	3	1033	28224	5	5	1	1	38621	3	crates/st-api/src/hood/robinhood_directory.rs:44	
+trading	T1 TOKEN_SQL	p99	as written	ok	3	3	1033	24244	5	5	1	1	38909	3	crates/st-api/src/hood/robinhood_directory.rs:44	
+trading	T1 TOKEN_SQL	p99.9	as written	ok	3	3	1033	20860	5	5	1	1	39197	3	crates/st-api/src/hood/robinhood_directory.rs:44	
+trading	T1 TOKEN_SQL	busiest	as written	ok	4	4	1033	28280	5	5	1	1	39453	3	crates/st-api/src/hood/robinhood_directory.rs:44	
+trading	P3 STATE_SQL	median	as written	ok	4	3	1023	24615	4	4	1	1	28959	3	crates/st-api/src/hood/robinhood_directory.rs:49	
+trading	P3 STATE_SQL	p99	as written	ok	3	3	1264	29932	5	5	1	1	32023	3	crates/st-api/src/hood/robinhood_directory.rs:49	
+trading	P3 STATE_SQL	p99.9	as written	ok	3	3	1024	22450	4	4	1	1	31975	3	crates/st-api/src/hood/robinhood_directory.rs:49	
+trading	P3 STATE_SQL	busiest	as written	ok	4	3	1022	28702	4	4	1	1	31975	3	crates/st-api/src/hood/robinhood_directory.rs:49	
+trading	P2 POOLS_OF_TOKEN_SQL	median	as written	ok	5	4	1536	32304	6	6	0	0	29744	3	crates/st-api/src/hood/robinhood_directory.rs:57	
+trading	P2 POOLS_OF_TOKEN_SQL	p99	as written	ok	34	5	1537	60261	6	6	6	6	45831	3	crates/st-api/src/hood/robinhood_directory.rs:57	
+trading	P2 POOLS_OF_TOKEN_SQL	p99.9	as written	ok	28	6	1536	60240	6	6	3	3	49504	3	crates/st-api/src/hood/robinhood_directory.rs:57	
+trading	P2 POOLS_OF_TOKEN_SQL	busiest	as written	ok	34	6	2561	333716	6	10	9	9	305441	3	crates/st-api/src/hood/robinhood_directory.rs:57	
+trading	P1 POOL_BY_ID_SQL	median	as written	ok	20	4	1536	1536	6	6	0	0	29296	3	crates/st-api/src/hood/robinhood_directory.rs:66	
+trading	P1 POOL_BY_ID_SQL	p99	as written	ok	49	5	1536	75600	6	6	1	1	44894	3	crates/st-api/src/hood/robinhood_directory.rs:66	
+trading	P1 POOL_BY_ID_SQL	p99.9	as written	ok	53	5	1536	75600	6	6	1	1	47038	3	crates/st-api/src/hood/robinhood_directory.rs:66	
+trading	P1 POOL_BY_ID_SQL	busiest	as written	ok	31	6	1536	60953	6	6	1	1	44702	3	crates/st-api/src/hood/robinhood_directory.rs:66	
+trading	K1 FOLD_POSITION_SQL	-	as written	ok	2	2	5988	153107	1	1	1	1	12896	3	crates/st-api/src/hood/robinhood_directory.rs:53	
+enrich	check_schema: tables	-	as written	ok	2	1	5	184	0	0	1	1	63968	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1006	
+enrich	check_schema: retry columns	-	as written	ok	2	2	21	1205	0	0	1	1	61760	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1022	
+enrich	unresolved: board first (limit 64)	-	as written	ok	15	13	457867	14651920	3	53	64	64	13130267	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1110	
+enrich	unresolved: every other token (limit 64)	-	as written	ok	213	173	2213837	61988004	6	8651	64	64	351268720	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1127	
+enrich	registry (64 tokens)	-	as written	ok	15	14	62741	1599614	5	246	64	64	96390	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1050	
+enrich	retries_due (limit 16)	-	as written	ok	2	2	0	0	0	0	0	0	6096	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1073	
+enrich	pending_curves (limit 64)	-	as written	ok	116	116	2213837	74245206	6	8651	0	0	172546050	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1073	
+enrich	pending_images (limit 64)	-	as written	ok	2	2	0	0	0	0	0	0	6096	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1073	
+enrich	fold_checkpoint	-	as written	ok	2	2	5988	153107	1	1	1	1	13512	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1195	
+enrich	curve_state	median	as written	ok	5	4	1023	41511	4	4	1	1	33485	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1218	
+enrich	curve_state	p99	as written	ok	5	4	1264	48808	5	5	1	1	38485	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1218	
+enrich	curve_state	p99.9	as written	ok	4	4	1024	30370	4	4	1	1	38437	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1218	
+enrich	curve_state	busiest	as written	ok	4	4	1022	62428	4	4	1	1	38085	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1218	
+enrich	backlog	-	as written	ok	137	133	2213837	44277180	6	8651	1	1	350984197	3	crates/st-indexerd-evm/src/foldv3/enrich.rs:1251	
+fold	check_schema: 14 tables	-	as written	ok	2	2	14	512	0	0	1	1	64608	3	crates/st-indexerd-evm/src/foldv3/run.rs:352	
+fold	check_schema: receipt_known (0002)	-	as written	ok	2	2	15	922	0	0	1	1	61504	3	crates/st-indexerd-evm/src/foldv3/run.rs:375	
+fold	check_schema: version columns (0003)	-	as written	ok	2	2	9	521	0	0	1	1	62208	3	crates/st-indexerd-evm/src/foldv3/run.rs:390	
+fold	check_schema: correction_log (0006)	-	as written	ok	1	1	1	41	0	0	1	1	63648	3	crates/st-indexerd-evm/src/foldv3/run.rs:405	
+fold	check_schema: launch_time (0007)	-	as written	ok	2	2	108	6500	0	0	1	1	61504	3	crates/st-indexerd-evm/src/foldv3/run.rs:420	
+fold	check_schema: pool liquidity columns (0008)	-	as written	ok	2	2	108	6500	0	0	1	1	62368	3	crates/st-indexerd-evm/src/foldv3/run.rs:436	
+fold	K1 read_checkpoint	-	as written	ok	2	2	5988	166047	1	1	1	1	13864	3	crates/st-indexerd-evm/src/foldv3/run.rs:296	
+fold	K6 read_ring (no finalized block: newest 16,384)	-	as written	ok	8	2	6404	256176	2	2	6404	6404	1222511	3	crates/st-indexerd-evm/src/foldv3/run.rs:320	
+fold	K6 read_ring (from a finalized block 100 below the head)	-	as written	ok	2	2	6404	256176	2	2	101	101	47440	3	crates/st-indexerd-evm/src/foldv3/run.rs:320	
+fold	read_block_time	-	as written	ok	1	1	20	240	1	1	1	1	44676	3	crates/st-indexerd-evm/src/foldv3/run.rs:339	
+fold	K10 settle_window_in_doubt	-	as written	ok	2	2	4417	75293	1	1	1	1	6168	3	crates/st-indexerd-evm/src/foldv3/run.rs:517	
+fold	unfinished_repair	-	as written	ok	2	2	0	0	0	0	0	0	43903	3	crates/st-indexerd-evm/src/foldv3/run.rs:865	
+fold	close_repair	-	as written	ok	1	1	0	0	0	0	0	0	5648	3	crates/st-indexerd-evm/src/foldv3/run.rs:903	
+fold	reorg_already_logged	-	as written	ok	1	1	0	0	0	0	1	1	61504	3	crates/st-indexerd-evm/src/foldv3/run.rs:1029	
+fold	K7 load_boot: token registry (whole table)	-	as written	ok	180	173	2215903	248457465	6	8651	2213837	7168	62426505	3	crates/st-indexerd-evm/src/foldv3/fold.rs:896	
+fold	K8 load_boot: pool registry (whole table, sorted)	-	as written	ok	661	626	1775928	273509119	7	6931	1772847	59095	455834316	3	crates/st-indexerd-evm/src/foldv3/fold.rs:910	
+fold	K2 load_boot: active set	-	as written	ok	115	120	457867	253480237	3	53	36461	8172	156309135	3	crates/st-indexerd-evm/src/foldv3/fold.rs:925	
+fold	K2 load_boot: active set	-	now() replaced by the newest time in the data	ok	128	104	457867	253480237	3	53	40305	8192	174231795	3	crates/st-indexerd-evm/src/foldv3/fold.rs:925	
+fold	K9 load_boot: newest on-chain rates	-	as written	ok	207	27	3119244	95071700	5	385	57	57	98480	3	crates/st-indexerd-evm/src/foldv3/fold.rs:944	
+fold	fetch_states (1,000 tokens, one batch)	-	as written	ok	1005	951	480479	178064632	6	1876	1000	1000	46943998	3	crates/st-indexerd-evm/src/foldv3/fold.rs:972	
+fold	fetch_states (the 4 test tokens)	-	as written	ok	21	20	3566	661110	5	14	4	4	12798724	3	crates/st-indexerd-evm/src/foldv3/fold.rs:972	
+fold	K3 fetch_ledgers (200 tokens, one batch)	-	as written	ok	2776	2858	9863977	704856044	10	9634	3937392	15321	2053678681	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1009	
+fold	K3 fetch_ledgers (1 token)	median	as written	ok	6	3	1024	73744	1	1	4	4	63304	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1009	
+fold	K3 fetch_ledgers (1 token)	p99	as written	ok	4	4	2048	110204	2	2	5	5	63272	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1009	
+fold	K3 fetch_ledgers (1 token)	p99.9	as written	ok	4	4	10240	692624	4	10	319	319	219992	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1009	
+fold	K3 fetch_ledgers (1 token)	busiest	as written	ok	61	61	576572	41513968	10	564	198385	1572	125100498	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1009	
+fold	fetch_members (200 tokens, one batch)	-	as written	ok	5	5	0	0	0	0	0	0	17712	3	crates/st-indexerd-evm/src/foldv3/fold.rs:1055	
+fold	lease read_holders (horizon 180 s)	-	as written	ok	2	2	0	0	0	0	0	0	45288	3	crates/st-indexerd-evm/src/foldv3/lease.rs:189	
+fold	lease server clock	-	as written	ok	1	0	1	1	0	0	1	1	9256	3	crates/st-indexerd-evm/src/foldv3/lease.rs:199	
+design	B1	-	as written	ok	95	77	457867	210773342	3	53	113	113	111693269	3	evidence/phase4/queries/queries.py:27	
+design	B1	-	now() replaced by the newest time in the data	ok	99	82	457867	210773342	3	53	213	213	132373061	3	evidence/phase4/queries/queries.py:27	
+design	B2	-	as written	ok	5	5	0	0	0	0	0	0	13616	3	evidence/phase4/queries/queries.py:57	
+design	T1	median	as written	ok	13	5	1033	46116	5	5	1	1	44988	3	evidence/phase4/queries/queries.py:70	
+design	T1	p99	as written	ok	13	4	1033	32980	5	5	1	1	45366	3	evidence/phase4/queries/queries.py:70	
+design	T1	p99.9	as written	ok	11	4	1033	21228	5	5	1	1	45180	3	evidence/phase4/queries/queries.py:70	
+design	T1	busiest	as written	ok	11	5	1033	46308	5	5	1	1	44508	3	evidence/phase4/queries/queries.py:70	
+design	T2	median	as written	ok	13	12	1023	157470	4	4	1	1	4214186	3	evidence/phase4/queries/queries.py:81	
+design	T2	p99	as written	ok	13	12	1264	178220	5	5	1	1	8494597	3	evidence/phase4/queries/queries.py:81	
+design	T2	p99.9	as written	ok	12	12	1024	85132	4	4	1	1	8469280	3	evidence/phase4/queries/queries.py:81	
+design	T2	busiest	as written	ok	12	12	1022	293297	4	4	1	1	8416172	3	evidence/phase4/queries/queries.py:81	
+design	H2	median	as written	ok	8	8	0	0	0	0	1	1	127136	3	evidence/phase4/queries/queries.py:122	
+design	H2	median	now() replaced by the newest time in the data	ok	11	11	1024	274448	1	1	1	1	187576	3	evidence/phase4/queries/queries.py:122	
+design	H2	p99	as written	ok	8	8	0	0	0	0	1	1	127136	3	evidence/phase4/queries/queries.py:122	
+design	H2	p99	now() replaced by the newest time in the data	ok	11	11	1024	274448	1	1	1	1	170832	3	evidence/phase4/queries/queries.py:122	
+design	H2	p99.9	as written	ok	8	8	0	0	0	0	1	1	127136	3	evidence/phase4/queries/queries.py:122	
+design	H2	p99.9	now() replaced by the newest time in the data	ok	11	11	1024	65680	1	1	1	1	171312	3	evidence/phase4/queries/queries.py:122	
+design	H2	busiest	as written	ok	8	8	0	0	0	0	1	1	127136	3	evidence/phase4/queries/queries.py:122	
+design	H2	busiest	now() replaced by the newest time in the data	ok	12	13	8457	1305596	5	9	1	1	185384	3	evidence/phase4/queries/queries.py:122	
+design	F1	median	as written	ok	13	16	3072	174328	6	6	2	2	5296124	3	evidence/phase4/queries/queries.py:129	
+design	F1	p99	as written	ok	13	11	2048	223034	4	14	2	2	4277332	3	evidence/phase4/queries/queries.py:129	
+design	F1	p99.9	as written	ok	14	17	5120	356175	10	84	2	2	10500465	3	evidence/phase4/queries/queries.py:129	
+design	F1	busiest	as written	ok	21	22	15390	1139288	26	27486	2	2	26206121	3	evidence/phase4/queries/queries.py:129	
+design	TP1	median	as written	ok	8	6	1536	294505	3	3	6	6	95246	3	evidence/phase4/queries/queries.py:162	
+design	TP1	p99	as written	ok	5	6	1024	288496	2	7	101	101	2228859	3	evidence/phase4/queries/queries.py:162	
+design	TP1	p99.9	as written	ok	8	8	3584	725435	5	42	101	101	4945962	3	evidence/phase4/queries/queries.py:162	
+design	TP1	busiest	as written	ok	16	14	9743	2133626	13	13743	101	101	31455966	3	evidence/phase4/queries/queries.py:162	
+design	TP2	median	as written	ok	7	6	1536	141103	3	3	5	5	55370	3	evidence/phase4/queries/queries.py:176	
+design	TP2	p99	as written	ok	5	5	1024	113192	2	7	101	101	1723359	3	evidence/phase4/queries/queries.py:176	
+design	TP2	p99.9	as written	ok	7	7	3584	373483	5	42	101	101	1986966	3	evidence/phase4/queries/queries.py:176	
+design	TP2	busiest	as written	ok	15	13	9743	1652545	13	13743	101	101	23953867	3	evidence/phase4/queries/queries.py:176	
+design	TP3	median	as written	ok	5	5	1024	97710	2	2	2	2	44983	3	evidence/phase4/queries/queries.py:187	
+design	TP3	p99	as written	ok	5	4	512	86552	1	1	2	2	23137	3	evidence/phase4/queries/queries.py:187	
+design	TP3	p99.9	as written	ok	5	5	512	86552	1	1	22	22	26325	3	evidence/phase4/queries/queries.py:187	
+design	TP3	busiest	as written	ok	42	18	74752	10154646	12	5395	200	200	16572997	3	evidence/phase4/queries/queries.py:187	
+design	C1	median	as written	ok	6	6	1024	233488	1	1	1	1	56904	3	evidence/phase4/queries/queries.py:197	
+design	C1	p99	as written	ok	6	6	1024	233488	1	1	1	1	64504	3	evidence/phase4/queries/queries.py:197	
+design	C1	p99.9	as written	ok	6	6	1024	62000	1	1	2	2	68728	3	evidence/phase4/queries/queries.py:197	
+design	C1	busiest	as written	ok	9	10	17673	3240196	6	18	2014	2014	499248	3	evidence/phase4/queries/queries.py:197	
+design	C2	median	as written	ok	6	6	2048	143568	2	2	4	4	67776	3	evidence/phase4/queries/queries.py:220	
+design	C2	p99	as written	ok	23	6	2048	134784	2	2	2	2	69216	3	evidence/phase4/queries/queries.py:220	
+design	C2	p99.9	as written	ok	8	8	5120	886896	5	5	56	56	78896	3	evidence/phase4/queries/queries.py:220	
+design	C2	busiest	as written	ok	12	10	17910	2164992	10	19	144	144	88848	3	evidence/phase4/queries/queries.py:220	
+design	C2U	median	as written	ok	5	4	1024	131080	1	1	1	1	56040	3	evidence/phase4/queries/queries.py:239	
+design	C2U	p99	as written	ok	20	5	1024	131080	1	1	1	1	59192	3	evidence/phase4/queries/queries.py:239	
+design	C2U	p99.9	as written	ok	5	5	1024	34256	1	1	2	2	63328	3	evidence/phase4/queries/queries.py:239	
+design	C2U	busiest	as written	ok	10	9	38153	4883640	6	38	673	673	90236	3	evidence/phase4/queries/queries.py:239	
+design	C3	median	as written	ok	13	6	512	53776	1	1	1	1	58880	3	evidence/phase4/queries/queries.py:256	
+design	C3	p99	as written	ok	23	6	512	53776	1	1	1	1	69992	3	evidence/phase4/queries/queries.py:256	
+design	C3	p99.9	as written	ok	7	6	512	53776	1	1	1	1	74096	3	evidence/phase4/queries/queries.py:256	
+design	C3	busiest	as written	ok	10	6	2063	216663	3	5	110	110	80672	3	evidence/phase4/queries/queries.py:256	
+design	HO1	median	as written	ok	32	11	5129	179128	18	18	3	3	156185	3	evidence/phase4/queries/queries.py:278	
+design	HO1	p99	as written	ok	28	11	6155	225581	19	19	4	4	146330	3	evidence/phase4/queries/queries.py:278	
+design	HO1	p99.9	as written	ok	21	17	14345	882000	21	27	100	100	1173285	3	evidence/phase4/queries/queries.py:278	
+design	HO1	busiest	as written	ok	99	68	582727	46290357	27	589	100	100	107737427	3	evidence/phase4/queries/queries.py:278	
+design	HO2	median	as written	ok	6	6	4096	245272	4	4	1	1	77391	3	evidence/phase4/queries/queries.py:302	
+design	HO2	p99	as written	ok	19	6	4096	341304	3	4	1	1	80575	3	evidence/phase4/queries/queries.py:302	
+design	HO2	p99.9	as written	ok	12	11	13312	1999108	7	13	17	17	221167	3	evidence/phase4/queries/queries.py:302	
+design	HO2	busiest	as written	ok	30	30	400397	21595180	14	392	34	34	227827	3	evidence/phase4/queries/queries.py:302	
+design	EB1	median	as written	ok	6	6	1536	108976	3	3	3	3	51440	3	evidence/phase4/queries/queries.py:315	
+design	EB1	p99	as written	ok	6	6	3584	605744	2	7	100	100	1642930	3	evidence/phase4/queries/queries.py:315	
+design	EB1	p99.9	as written	ok	9	9	7697	1239641	5	42	100	100	1822079	3	evidence/phase4/queries/queries.py:315	
+design	EB1	busiest	as written	ok	17	16	71397	12066453	13	13743	100	100	28245633	3	evidence/phase4/queries/queries.py:315	
+design	EB2	median	as written	ok	3	4	1024	73744	1	1	4	4	65979	3	evidence/phase4/queries/queries.py:337	
+design	EB2	p99	as written	ok	4	4	2048	124416	2	2	5	5	67423	3	evidence/phase4/queries/queries.py:337	
+design	EB2	p99.9	as written	ok	8	8	10240	692520	4	10	100	100	184195	3	evidence/phase4/queries/queries.py:337	
+design	EB2	busiest	as written	ok	16	15	291900	13537344	10	286	100	100	184635	3	evidence/phase4/queries/queries.py:337	
+design	TT1	median	as written	ok	8	7	4096	633928	4	4	4	4	75960	3	evidence/phase4/queries/queries.py:346	
+design	TT1	p99	as written	ok	9	8	4096	676212	3	4	50	50	93032	3	evidence/phase4/queries/queries.py:346	
+design	TT1	p99.9	as written	ok	13	12	13312	2898276	7	13	50	50	4242990	3	evidence/phase4/queries/queries.py:346	
+design	TT1	busiest	as written	ok	115	108	667661	152230716	14	653	50	50	135120519	3	evidence/phase4/queries/queries.py:346	
+design	D1	-	as written	ok	12	9	28928	1661945	5	113	30	30	2397589	3	evidence/phase4/queries/queries.py:370	
+design	D2	-	as written	ok	55	55	57367	3959209	6	224	100	100	168490	3	evidence/phase4/queries/queries.py:382	
+design	S1	-	as written	ok	7	6	0	0	0	0	0	0	14933312	3	evidence/phase4/queries/queries.py:392	
+design	S3	-	as written	ok	47	45	150829	3741911	12	591	100	100	4579671	3	evidence/phase4/queries/queries.py:425	
+design	S2	median	as written	ok	1	1	0	0	0	0	0	0	5584	3	evidence/phase4/queries/queries.py:452	
+design	S2	p99	as written	ok	1	1	0	0	0	0	0	0	5584	3	evidence/phase4/queries/queries.py:452	
+design	S2	p99.9	as written	ok	1	1	0	0	0	0	0	0	5584	3	evidence/phase4/queries/queries.py:452	
+design	S2	busiest	as written	ok	1	1	0	0	0	0	0	0	5584	3	evidence/phase4/queries/queries.py:452	
+design	CM1	median	as written	ok	1	1	0	0	0	0	0	0	5488	3	evidence/phase4/queries/queries.py:462	
+design	CM1	p99	as written	ok	1	1	0	0	0	0	0	0	5488	3	evidence/phase4/queries/queries.py:462	
+design	CM1	p99.9	as written	ok	1	1	0	0	0	0	0	0	5488	3	evidence/phase4/queries/queries.py:462	
+design	CM1	busiest	as written	ok	1	1	0	0	0	0	0	0	5488	3	evidence/phase4/queries/queries.py:462	
+design	M1	median	as written	ok	5	5	512	59928	1	1	1	1	61054	3	evidence/phase4/queries/queries.py:472	
+design	M1	p99	as written	ok	18	7	512	59928	1	1	1	1	87342	3	evidence/phase4/queries/queries.py:472	
+design	M1	p99.9	as written	ok	5	6	0	0	0	0	0	0	73311	3	evidence/phase4/queries/queries.py:472	
+design	M1	busiest	as written	ok	34	31	413633	48394970	8	809	6140	6145	4342224	3	evidence/phase4/queries/queries.py:472	
+design	P1	median	as written	ok	15	4	1536	61748	6	6	1	1	43766	3	evidence/phase4/queries/queries.py:488	
+design	P1	p99	as written	ok	4	4	1536	79448	6	6	1	1	43670	3	evidence/phase4/queries/queries.py:488	
+design	P1	p99.9	as written	ok	5	4	1536	79448	6	6	1	1	45590	3	evidence/phase4/queries/queries.py:488	
+design	P1	busiest	as written	ok	4	4	1536	61630	6	6	1	1	43670	3	evidence/phase4/queries/queries.py:488	
+design	P2	median	as written	ok	4	4	1536	32304	6	6	0	0	28464	3	evidence/phase4/queries/queries.py:498	
+design	P2	p99	as written	ok	11	5	1537	65389	6	6	6	6	42211	3	evidence/phase4/queries/queries.py:498	
+design	P2	p99.9	as written	ok	10	5	1536	65368	6	6	3	3	46397	3	evidence/phase4/queries/queries.py:498	
+design	P2	busiest	as written	ok	10	6	2561	384984	6	10	9	9	299067	3	evidence/phase4/queries/queries.py:498	
+design	P3	median	as written	ok	4	3	1023	24711	4	4	1	1	31198	3	evidence/phase4/queries/queries.py:509	
+design	P3	p99	as written	ok	4	3	1264	30092	5	5	1	1	34965	3	evidence/phase4/queries/queries.py:509	
+design	P3	p99.9	as written	ok	3	3	1024	22578	4	4	1	1	34533	3	evidence/phase4/queries/queries.py:509	
+design	P3	busiest	as written	ok	3	3	1022	28894	4	4	1	1	35109	3	evidence/phase4/queries/queries.py:509	
+design	QR1	-	as written	ok	2	2	0	0	0	0	0	0	44856	3	evidence/phase4/queries/queries.py:519	
+design	QR1	-	now() replaced by the newest time in the data	ok	4	4	53555	1713800	3	9	34	34	59731	3	evidence/phase4/queries/queries.py:519	
+design	K1	-	as written	ok	2	2	5988	118143	1	1	1	1	126629	3	evidence/phase4/queries/queries.py:528	
+design	K2	-	as written	ok	117	92	457867	253480237	3	53	36401	8160	153672901	3	evidence/phase4/queries/queries.py:538	
+design	K2	-	now() replaced by the newest time in the data	ok	119	97	457867	253480237	3	53	40305	8195	161027456	3	evidence/phase4/queries/queries.py:538	
+design	K3	median	as written	ok	4	3	1024	73744	1	1	4	4	60887	3	evidence/phase4/queries/queries.py:546	
+design	K3	p99	as written	ok	3	3	2048	110204	2	2	5	5	65611	3	evidence/phase4/queries/queries.py:546	
+design	K3	p99.9	as written	ok	4	4	10240	692624	4	10	319	319	262379	3	evidence/phase4/queries/queries.py:546	
+design	K3	busiest	as written	ok	40	38	576572	41513968	10	564	198385	1576	95571118	3	evidence/phase4/queries/queries.py:546	
+design	K4	-	as written	ok	2	2	4417	75281	1	1	10	10	56905	3	evidence/phase4/queries/queries.py:556	
+design	K5	median	as written	ok	5	5	1536	93635	3	3	1	1	81096	3	evidence/phase4/queries/queries.py:565	
+design	K5	p99	as written	ok	20	6	3584	290320	2	7	1	1	76768	3	evidence/phase4/queries/queries.py:565	
+design	K5	p99.9	as written	ok	8	7	21504	1716618	5	42	1	1	86880	3	evidence/phase4/queries/queries.py:565	
+design	K5	busiest	as written	ok	910	294	7035532	569882932	13	13743	1	1	93816	3	evidence/phase4/queries/queries.py:565	
+design	K6	-	as written	ok	2	2	6404	256176	2	2	64	64	454807	3	evidence/phase4/queries/queries.py:582	
+design	K7	-	as written	ok	181	194	2215903	248457465	6	8651	2213837	7168	63433002	3	evidence/phase4/queries/queries.py:593	
+design	K8	-	as written	ok	629	609	1775928	273509119	7	6931	1772847	63180	455834804	3	evidence/phase4/queries/queries.py:606	
+design	K9	-	as written	ok	29	27	3119244	95071700	5	385	57	57	83800	3	evidence/phase4/queries/queries.py:618	
+design	K10	-	as written	ok	2	2	4417	75293	1	1	1	1	6168	3	evidence/phase4/queries/queries.py:630	

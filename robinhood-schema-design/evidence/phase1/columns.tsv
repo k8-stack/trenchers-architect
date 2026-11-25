@@ -1,0 +1,2078 @@
+database	table	position	name	type	default_kind	default_expression	compression_codec	data_compressed_bytes	data_uncompressed_bytes	is_in_partition_key	is_in_sorting_key	is_in_primary_key	comment
+ops	ch_partition_age_reads_hourly	1	hour	DateTime				0	0	1	1	1	
+ops	ch_partition_age_reads_hourly	2	table	LowCardinality(String)				0	0	0	1	1	
+ops	ch_partition_age_reads_hourly	3	age_bucket	LowCardinality(String)				0	0	0	1	1	
+ops	ch_partition_age_reads_hourly	4	partition_reads	UInt64				0	0	0	0	0	
+ops	ch_partition_age_reads_hourly	5	queries	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	1	hour	DateTime				0	0	1	1	1	
+ops	ch_parts_hourly	2	table	LowCardinality(String)				0	0	0	1	1	
+ops	ch_parts_hourly	3	event_type	LowCardinality(String)				0	0	0	1	1	
+ops	ch_parts_hourly	4	events	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	5	rows	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	6	bytes	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	7	read_bytes	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	8	duration_ms_sum	UInt64				0	0	0	0	0	
+ops	ch_parts_hourly	9	errors	UInt64				0	0	0	0	0	
+ops	ch_query_shapes	1	shape_hash	UInt64				837440	833800	0	1	1	
+ops	ch_query_shapes	2	main_table	LowCardinality(String)				51121	117676	0	0	0	
+ops	ch_query_shapes	3	last_seen	DateTime				414504	416900	0	0	0	
+ops	ch_query_shapes	4	normalized	String				11361673	323651524	0	0	0	
+ops	ch_query_shapes_hourly	1	hour	DateTime				25142	3519636	1	1	1	
+ops	ch_query_shapes_hourly	2	lane	LowCardinality(String)				48610	882096	0	1	1	
+ops	ch_query_shapes_hourly	3	outcome	LowCardinality(String)				35658	882085	0	1	1	
+ops	ch_query_shapes_hourly	4	main_table	LowCardinality(String)				150519	900266	0	1	1	
+ops	ch_query_shapes_hourly	5	query_kind	LowCardinality(String)				85595	882224	0	0	0	
+ops	ch_query_shapes_hourly	6	shape_hash	UInt64				3016003	7039272	0	1	1	
+ops	ch_query_shapes_hourly	7	bounded	UInt8				132306	879909	0	0	0	
+ops	ch_query_shapes_hourly	8	calls	UInt64				1887823	7039272	0	0	0	
+ops	ch_query_shapes_hourly	9	read_rows	UInt64				3885764	7039272	0	0	0	
+ops	ch_query_shapes_hourly	10	read_bytes	UInt64				4582508	7039272	0	0	0	
+ops	ch_query_shapes_hourly	11	result_rows	UInt64				2587206	7039272	0	0	0	
+ops	ch_query_shapes_hourly	12	written_rows	UInt64				405630	5457023	0	0	0	
+ops	ch_query_shapes_hourly	13	azure_bytes	UInt64				188647	1003230	0	0	0	
+ops	ch_query_shapes_hourly	14	azure_get	UInt64				128876	1003230	0	0	0	
+ops	ch_query_shapes_hourly	15	cache_bytes	UInt64				279256	1110329	0	0	0	
+ops	ch_query_shapes_hourly	16	duration_ms_sum	UInt64				3009004	7039272	0	0	0	
+ops	ch_query_shapes_hourly	17	duration_ms_p50	Float32				1965932	3519636	0	0	0	
+ops	ch_query_shapes_hourly	18	duration_ms_p95	Float32				2565680	3519636	0	0	0	
+ops	ch_query_shapes_hourly	19	duration_ms_p99	Float32				2838488	3519636	0	0	0	
+ops	ch_query_shapes_hourly	20	memory_peak_max	UInt64				3938794	7039272	0	0	0	
+ops	ch_query_shapes_hourly	21	shape	LowCardinality(String)	DEFAULT	\'\'		655479	1852993	0	0	0	
+ops	ch_scoreboard_daily	1	day	Date				0	0	1	1	1	
+ops	ch_scoreboard_daily	2	measure	LowCardinality(String)				0	0	0	1	1	
+ops	ch_scoreboard_daily	3	value	UInt64				0	0	0	0	0	
+ops	ch_scoreboard_daily	4	measured_at	DateTime	DEFAULT	now()		0	0	0	0	0	
+ops	ch_scoreboard_events_hourly	1	hour	DateTime				0	0	1	1	1	
+ops	ch_scoreboard_events_hourly	2	measure	LowCardinality(String)				0	0	0	1	1	
+ops	ch_scoreboard_events_hourly	3	value	UInt64				0	0	0	0	0	
+ops	ch_scoreboard_reads_hourly	1	hour	DateTime				3702	54764	1	1	1	
+ops	ch_scoreboard_reads_hourly	2	family	LowCardinality(String)				3858	13908	0	1	1	
+ops	ch_scoreboard_reads_hourly	3	shape	String				10555	201123	0	1	1	
+ops	ch_scoreboard_reads_hourly	4	outcome	LowCardinality(String)				5279	13788	0	1	1	
+ops	ch_scoreboard_reads_hourly	5	calls	UInt64				48573	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	6	c159	UInt64				7791	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	7	read_rows	UInt64				80468	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	8	read_bytes	UInt64				89972	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	9	result_rows	UInt64				49430	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	10	azure_get	UInt64				14305	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	11	azure_bytes	UInt64				20418	109528	0	0	0	
+ops	ch_scoreboard_reads_hourly	12	latency	AggregateFunction(quantilesTDigest(0.5, 0.95, 0.99), UInt64)				6954820	20446966	0	0	0	
+ops	ch_server_snapshot	1	ts	DateTime				0	0	1	1	1	
+ops	ch_server_snapshot	2	metric	LowCardinality(String)				0	0	0	1	1	
+ops	ch_server_snapshot	3	value	Float64				0	0	0	0	0	
+ops	ch_storage_snapshot	1	ts	DateTime				0	0	1	1	1	
+ops	ch_storage_snapshot	2	table	LowCardinality(String)				0	0	0	1	1	
+ops	ch_storage_snapshot	3	disk_name	LowCardinality(String)				0	0	0	1	1	
+ops	ch_storage_snapshot	4	parts	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	5	tiny_parts	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	6	partitions	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	7	rows	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	8	bytes_on_disk	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	9	uncompressed_bytes	UInt64				0	0	0	0	0	
+ops	ch_storage_snapshot	10	oldest_partition	String				0	0	0	0	0	
+ops	ch_storage_snapshot	11	newest_partition	String				0	0	0	0	0	
+ops	query_burn_hourly	1	hour	DateTime(\'UTC\')				22557	3191512	1	1	1	
+ops	query_burn_hourly	2	normalized_query_hash	UInt64				3207524	6383024	0	1	1	
+ops	query_burn_hourly	3	user	LowCardinality(String)				140467	801056	0	1	1	
+ops	query_burn_hourly	4	query_kind	LowCardinality(String)				275536	801098	0	1	1	
+ops	query_burn_hourly	5	exception_code	Int32				47919	84700	0	1	1	
+ops	query_burn_hourly	6	queries	UInt64				1997082	6383024	0	0	0	
+ops	query_burn_hourly	7	failed	UInt64				56329	150072	0	0	0	
+ops	query_burn_hourly	8	interactive_queries	UInt64				536691	6383024	0	0	0	
+ops	query_burn_hourly	9	background_queries	UInt64				1673050	6383024	0	0	0	
+ops	query_burn_hourly	10	duration_ms_sum	UInt64				2742878	6383024	0	0	0	
+ops	query_burn_hourly	11	duration_ms_p50	Float32				1940540	3191512	0	0	0	
+ops	query_burn_hourly	12	duration_ms_p95	Float32				2388431	3191512	0	0	0	
+ops	query_burn_hourly	13	duration_ms_p99	Float32				2655806	3191512	0	0	0	
+ops	query_burn_hourly	14	read_rows	UInt64				3619906	6383024	0	0	0	
+ops	query_burn_hourly	15	read_bytes	UInt64				4215672	6383024	0	0	0	
+ops	query_burn_hourly	16	result_rows	UInt64				2479302	6383024	0	0	0	
+ops	query_burn_hourly	17	written_rows	UInt64				460444	5336764	0	0	0	
+ops	query_burn_hourly	18	written_bytes	UInt64				521895	5336764	0	0	0	
+ops	query_burn_hourly	19	memory_peak_max	UInt64				3679459	6383024	0	0	0	
+ops	query_burn_hourly	20	blob_read_bytes	UInt64				164136	224231	0	0	0	
+ops	query_burn_hourly	21	blob_get_object	UInt64				111392	224240	0	0	0	
+ops	query_burn_hourly	22	blob_read_us	UInt64				148200	223612	0	0	0	
+ops	query_burn_hourly	23	cache_hit_bytes	UInt64				287592	2734734	0	0	0	
+ops	query_burn_hourly	24	cache_miss_bytes	UInt64				164136	224231	0	0	0	
+ops	query_burn_hourly	25	os_read_bytes	UInt64				2595017	6383024	0	0	0	
+ops	query_burn_hourly	26	disk_read_us	UInt64				3158099	6383024	0	0	0	
+ops	query_burn_hourly	27	real_time_us	UInt64				3990956	6383024	0	0	0	
+ops	query_burn_hourly	28	cpu_us	UInt64				3749051	6383024	0	0	0	
+ops	query_burn_hourly	29	cpu_wait_us	UInt64				3420392	6383024	0	0	0	
+ops	query_burn_hourly	30	tables	Array(LowCardinality(String))				1679693	7863036	0	0	0	
+ops	query_burn_hourly	31	sample_query	String			CODEC(ZSTD(3))	26480636	821118464	0	0	0	
+ops	resource_pressure_hourly	1	hour	DateTime(\'UTC\')				0	0	1	1	1	
+ops	resource_pressure_hourly	2	scope	LowCardinality(String)				0	0	0	1	1	
+ops	resource_pressure_hourly	3	target	LowCardinality(String)				0	0	0	1	1	
+ops	resource_pressure_hourly	4	resource	LowCardinality(String)				0	0	0	1	1	
+ops	resource_pressure_hourly	5	kind	LowCardinality(String)				0	0	0	1	1	
+ops	resource_pressure_hourly	6	avg_ratio	Float64				0	0	0	0	0	
+ops	resource_pressure_hourly	7	max_ratio	Float64				0	0	0	0	0	
+ops	resource_pressure_hourly	8	samples	UInt32				0	0	0	0	0	
+ops	v_ch_counters_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_counters_daily	2	metric	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_counters_daily	3	value	Float64				0	0	0	0	0	
+ops	v_ch_partition_age_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_partition_age_daily	2	table	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_partition_age_daily	3	age_bucket	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_partition_age_daily	4	reads	UInt64				0	0	0	0	0	
+ops	v_ch_partition_age_daily	5	pct	Float64				0	0	0	0	0	
+ops	v_ch_reads_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_reads_daily	2	lane	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_reads_daily	3	outcome	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_reads_daily	4	total_calls	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	5	total_read_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	6	total_read_rows	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	7	total_azure_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	8	total_azure_get	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	9	total_cache_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_reads_daily	10	wall_hours	Float64				0	0	0	0	0	
+ops	v_ch_storage_latest	1	ts	DateTime				0	0	0	0	0	
+ops	v_ch_storage_latest	2	table	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_storage_latest	3	disk_name	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_storage_latest	4	parts	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	5	tiny_parts	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	6	partitions	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	7	rows	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	8	bytes_on_disk	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	9	uncompressed_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_storage_latest	10	oldest_partition	String				0	0	0	0	0	
+ops	v_ch_storage_latest	11	newest_partition	String				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	2	shape_hash	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	3	main_table	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	4	lane	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	5	total_calls	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	6	timeouts	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	7	memory_kills	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	8	total_read_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	9	total_read_rows	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	10	total_result_rows	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	11	rows_read_per_row_out	Float64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	12	total_azure_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	13	total_azure_get	UInt64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	14	avg_ms	Float64				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	15	worst_hour_p99_ms	Float32				0	0	0	0	0	
+ops	v_ch_top_shapes_daily	16	ever_bounded	UInt8				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	2	bounded	UInt8				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	3	total_calls	UInt64				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	4	failed_calls	UInt64				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	5	total_read_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	6	total_read_rows	UInt64				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	7	total_azure_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_trades_scans_daily	8	wall_hours	Float64				0	0	0	0	0	
+ops	v_ch_writes_daily	1	day	Date				0	0	0	0	0	
+ops	v_ch_writes_daily	2	table	LowCardinality(String)				0	0	0	0	0	
+ops	v_ch_writes_daily	3	new_parts	UInt64				0	0	0	0	0	
+ops	v_ch_writes_daily	4	new_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_writes_daily	5	rows_per_part	Float64				0	0	0	0	0	
+ops	v_ch_writes_daily	6	merges	UInt64				0	0	0	0	0	
+ops	v_ch_writes_daily	7	merge_bytes	UInt64				0	0	0	0	0	
+ops	v_ch_writes_daily	8	write_amplification	Float64				0	0	0	0	0	
+ops	v_ch_writes_daily	9	moves	UInt64				0	0	0	0	0	
+ops	v_ch_writes_daily	10	errors	UInt64				0	0	0	0	0	
+pulse	axiom_users	1	wallet	String				19334496	19257834	0	1	1	
+pulse	axiom_users	2	source	LowCardinality(String)				201596	429391	0	0	0	
+pulse	axiom_users	3	first_seen	DateTime	DEFAULT	now()		1184532	1714032	0	0	0	
+pulse	candle_day_trust	1	rung	LowCardinality(String)				0	0	0	1	1	
+pulse	candle_day_trust	2	day	UInt32				0	0	0	1	1	
+pulse	candle_day_trust	3	trusted	UInt8				0	0	0	0	0	
+pulse	candle_day_trust	4	formula_version	UInt32				0	0	0	0	0	
+pulse	candle_day_trust	5	source	LowCardinality(String)				0	0	0	0	0	
+pulse	candle_day_trust	6	detail	String				0	0	0	0	0	
+pulse	candle_day_trust	7	version	UInt64				0	0	0	0	0	
+pulse	candle_day_trust	8	source_watermark	Int64	DEFAULT	0		0	0	0	0	0	
+pulse	candle_day_trust	9	short_mints	Array(String)	DEFAULT	[]		0	0	0	0	0	
+pulse	candle_repair_owner	1	lane	LowCardinality(String)				0	0	0	1	1	
+pulse	candle_repair_owner	2	owner	String				0	0	0	0	0	
+pulse	candle_repair_owner	3	at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	candle_repair_publish	1	day	UInt32				0	0	0	1	1	
+pulse	candle_repair_publish	2	state	LowCardinality(String)				0	0	0	0	0	
+pulse	candle_repair_publish	3	target	LowCardinality(String)				0	0	0	0	0	
+pulse	candle_repair_publish	4	mints	Array(String)				0	0	0	0	0	
+pulse	candle_repair_publish	5	owner	String				0	0	0	0	0	
+pulse	candle_repair_publish	6	at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	candle_repair_publish	7	ver	UInt64				0	0	0	0	0	
+pulse	candle_repair_queue	1	day	UInt32				0	0	0	1	1	
+pulse	candle_repair_queue	2	mint	String				0	0	0	1	1	
+pulse	candle_repair_queue	3	reason	LowCardinality(String)				0	0	0	0	0	
+pulse	candle_repair_queue	4	state	LowCardinality(String)				0	0	0	0	0	
+pulse	candle_repair_queue	5	attempts	UInt32				0	0	0	0	0	
+pulse	candle_repair_queue	6	detail	String				0	0	0	0	0	
+pulse	candle_repair_queue	7	ver	UInt64				0	0	0	0	0	
+pulse	candle_repair_queue	8	finished_ms	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	candle_unsafe_days	1	day	UInt32				0	0	0	1	1	
+pulse	candle_unsafe_days	2	reason	LowCardinality(String)				0	0	0	1	1	
+pulse	candle_unsafe_days	3	active	UInt8				0	0	0	0	0	
+pulse	candle_unsafe_days	4	batch_affected_rows	UInt64				0	0	0	0	0	
+pulse	candle_unsafe_days	5	batch_first_observed_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candle_unsafe_days	6	batch_last_observed_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candle_unsafe_days	7	details	String				0	0	0	0	0	
+pulse	candle_unsafe_days	8	version	UInt64				0	0	0	0	0	
+pulse	candle_unsafe_mints	1	mint	String				0	0	0	1	1	
+pulse	candle_unsafe_mints	2	day	UInt32				0	0	0	1	1	
+pulse	candle_unsafe_mints	3	reason	LowCardinality(String)				0	0	0	1	1	
+pulse	candle_unsafe_mints	4	active	UInt8				0	0	0	0	0	
+pulse	candle_unsafe_mints	5	batch_affected_rows	UInt64				0	0	0	0	0	
+pulse	candle_unsafe_mints	6	batch_first_observed_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candle_unsafe_mints	7	batch_last_observed_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candle_unsafe_mints	8	details	String				0	0	0	0	0	
+pulse	candle_unsafe_mints	9	version	UInt64				0	0	0	0	0	
+pulse	candles_1m	1	mint	String			CODEC(ZSTD(1))	318862895	7636259073	0	1	1	
+pulse	candles_1m	2	ts	DateTime			CODEC(Delta(4), ZSTD(1))	160128266	681359244	1	1	1	
+pulse	candles_1m	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))			CODEC(ZSTD(1))	2189907866	3716984582	0	0	0	
+pulse	candles_1m	4	high	SimpleAggregateFunction(max, Float64)			CODEC(Gorilla, ZSTD(1))	1166082499	1362718488	0	0	0	
+pulse	candles_1m	5	low	SimpleAggregateFunction(min, Float64)			CODEC(Gorilla, ZSTD(1))	1164580031	1362718488	0	0	0	
+pulse	candles_1m	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))			CODEC(ZSTD(1))	2200391646	3716984582	0	0	0	
+pulse	candles_1m	7	vol_sol	SimpleAggregateFunction(sum, Float64)			CODEC(ZSTD(1))	1289491044	1362718488	0	0	0	
+pulse	candles_1m	8	vol_token	SimpleAggregateFunction(sum, Float64)			CODEC(ZSTD(1))	1284489668	1362718488	0	0	0	
+pulse	candles_1m	9	trades	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	94005650	1362718488	0	0	0	
+pulse	candles_1m	10	buys	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	85585184	1362718488	0	0	0	
+pulse	candles_1m	11	sells	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	82164505	1362718488	0	0	0	
+pulse	candles_1m	12	vol_sol_off	SimpleAggregateFunction(sum, Float64)			CODEC(ZSTD(1))	15540023	19281394	0	0	0	
+pulse	candles_1m	13	vol_token_off	SimpleAggregateFunction(sum, Float64)			CODEC(ZSTD(1))	15856768	19280860	0	0	0	
+pulse	candles_1m	14	trades_off	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	2173001	19281690	0	0	0	
+pulse	candles_1m	15	buys_off	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	1587297	12392764	0	0	0	
+pulse	candles_1m	16	sells_off	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	1664070	14292063	0	0	0	
+pulse	candles_1m	17	split_trades	SimpleAggregateFunction(sum, UInt64)			CODEC(T64, ZSTD(1))	64457840	978504880	0	0	0	
+pulse	candles_1m_backfill_ledger	1	day	UInt32				0	0	0	1	1	
+pulse	candles_1m_backfill_ledger	2	state	LowCardinality(String)				0	0	0	0	0	
+pulse	candles_1m_backfill_ledger	3	rows	UInt64				0	0	0	0	0	
+pulse	candles_1m_backfill_ledger	4	done_at	DateTime				0	0	0	0	0	
+pulse	candles_1m_backfill_ledger	5	seed_version	UInt32	DEFAULT	0		0	0	0	0	0	
+pulse	candles_1m_backfill_ledger	6	source_watermark	Int64	DEFAULT	0		0	0	0	0	0	
+pulse	candles_1m_day_high	1	mint	String				396306744	640503644	0	1	1	
+pulse	candles_1m_day_high	2	day	Date				20664798	28515120	0	1	1	
+pulse	candles_1m_day_high	3	high	SimpleAggregateFunction(max, Float64)				109037138	114060480	0	0	0	
+pulse	candles_1m_day_high	4	n_rows	SimpleAggregateFunction(sum, UInt64)				35551206	114060480	0	0	0	
+pulse	candles_1m_day_high	5	last_at	SimpleAggregateFunction(max, DateTime64(9, \'UTC\'))				52414905	114060480	0	0	0	
+pulse	candles_1m_day_high_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_1m_day_high_mv	2	day	Date				0	0	0	0	0	
+pulse	candles_1m_day_high_mv	3	high	Float64				0	0	0	0	0	
+pulse	candles_1m_day_high_mv	4	n_rows	UInt64				0	0	0	0	0	
+pulse	candles_1m_day_high_mv	5	last_at	DateTime64(9, \'UTC\')				0	0	0	0	0	
+pulse	candles_1m_last_close	1	mint	String				412071411	441003445	0	1	1	
+pulse	candles_1m_last_close	2	last_close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				153564228	215930264	0	0	0	
+pulse	candles_1m_last_close	3	last_ts	SimpleAggregateFunction(max, DateTime)				38260155	39260048	0	0	0	
+pulse	candles_1m_last_close_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_1m_last_close_mv	2	last_close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_1m_last_close_mv	3	last_ts	DateTime				0	0	0	0	0	
+pulse	candles_1m_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_1m_mv	2	ts	DateTime				0	0	0	0	0	
+pulse	candles_1m_mv	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_1m_mv	4	high	SimpleAggregateFunction(max, Float64)				0	0	0	0	0	
+pulse	candles_1m_mv	5	low	SimpleAggregateFunction(min, Float64)				0	0	0	0	0	
+pulse	candles_1m_mv	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_1m_mv	7	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_1m_mv	8	vol_token	Float64				0	0	0	0	0	
+pulse	candles_1m_mv	9	trades	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	10	buys	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	11	sells	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	12	vol_sol_off	Float64				0	0	0	0	0	
+pulse	candles_1m_mv	13	vol_token_off	Float64				0	0	0	0	0	
+pulse	candles_1m_mv	14	trades_off	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	15	buys_off	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	16	sells_off	UInt64				0	0	0	0	0	
+pulse	candles_1m_mv	17	split_trades	UInt64				0	0	0	0	0	
+pulse	candles_1m_prev_day8192	1	mint	String				417974804	4817029407	0	1	1	
+pulse	candles_1m_prev_day8192	2	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	126837607	429836368	1	1	1	
+pulse	candles_1m_prev_day8192	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				1680865539	2343705904	0	0	0	
+pulse	candles_1m_prev_day8192	4	high	SimpleAggregateFunction(max, Float64)				833555010	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	5	low	SimpleAggregateFunction(min, Float64)				806612129	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				1689038847	2343705904	0	0	0	
+pulse	candles_1m_prev_day8192	7	vol_sol	SimpleAggregateFunction(sum, Float64)				849480397	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	8	vol_token	SimpleAggregateFunction(sum, Float64)				849659446	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	9	trades	SimpleAggregateFunction(sum, UInt64)				216438653	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	10	buys	SimpleAggregateFunction(sum, UInt64)				213814298	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	11	sells	SimpleAggregateFunction(sum, UInt64)				214403225	859672736	0	0	0	
+pulse	candles_1m_prev_day8192	12	vol_sol_off	SimpleAggregateFunction(sum, Float64)				8641366	9350941	0	0	0	
+pulse	candles_1m_prev_day8192	13	vol_token_off	SimpleAggregateFunction(sum, Float64)				8709654	9350554	0	0	0	
+pulse	candles_1m_prev_day8192	14	trades_off	SimpleAggregateFunction(sum, UInt64)				2883346	9350950	0	0	0	
+pulse	candles_1m_prev_day8192	15	buys_off	SimpleAggregateFunction(sum, UInt64)				1804244	5964023	0	0	0	
+pulse	candles_1m_prev_day8192	16	sells_off	SimpleAggregateFunction(sum, UInt64)				2008766	6726632	0	0	0	
+pulse	candles_1m_prev_day8192	17	split_trades	SimpleAggregateFunction(sum, UInt64)				106742121	442593672	0	0	0	
+pulse	candles_1m_repair_stage	1	mint	String				155384	20795338	0	1	1	
+pulse	candles_1m_repair_stage	2	ts	DateTime				503725	1867248	1	1	1	
+pulse	candles_1m_repair_stage	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				8109752	10236624	0	0	0	
+pulse	candles_1m_repair_stage	4	high	SimpleAggregateFunction(max, Float64)				3720349	3734496	0	0	0	
+pulse	candles_1m_repair_stage	5	low	SimpleAggregateFunction(min, Float64)				3719176	3734496	0	0	0	
+pulse	candles_1m_repair_stage	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				8111444	10236624	0	0	0	
+pulse	candles_1m_repair_stage	7	vol_sol	SimpleAggregateFunction(sum, Float64)				3725721	3734496	0	0	0	
+pulse	candles_1m_repair_stage	8	vol_token	SimpleAggregateFunction(sum, Float64)				3738973	3734496	0	0	0	
+pulse	candles_1m_repair_stage	9	trades	SimpleAggregateFunction(sum, UInt64)				901453	3734496	0	0	0	
+pulse	candles_1m_repair_stage	10	buys	SimpleAggregateFunction(sum, UInt64)				839787	3734496	0	0	0	
+pulse	candles_1m_repair_stage	11	sells	SimpleAggregateFunction(sum, UInt64)				745328	3734496	0	0	0	
+pulse	candles_1m_repair_stage	12	vol_sol_off	SimpleAggregateFunction(sum, Float64)				70126	434408	0	0	0	
+pulse	candles_1m_repair_stage	13	vol_token_off	SimpleAggregateFunction(sum, Float64)				69985	434408	0	0	0	
+pulse	candles_1m_repair_stage	14	trades_off	SimpleAggregateFunction(sum, UInt64)				25997	434408	0	0	0	
+pulse	candles_1m_repair_stage	15	buys_off	SimpleAggregateFunction(sum, UInt64)				13355	41931	0	0	0	
+pulse	candles_1m_repair_stage	16	sells_off	SimpleAggregateFunction(sum, UInt64)				13612	43827	0	0	0	
+pulse	candles_1m_repair_stage	17	split_trades	SimpleAggregateFunction(sum, UInt64)				901453	3734496	0	0	0	
+pulse	candles_1s	1	mint	String				163790832	9521024987	0	1	1	
+pulse	candles_1s	2	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	126393848	849310312	1	1	1	
+pulse	candles_1s	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				3345598514	4660375696	0	0	0	
+pulse	candles_1s	4	high	SimpleAggregateFunction(max, Float64)				1639285452	1698620624	0	0	0	
+pulse	candles_1s	5	low	SimpleAggregateFunction(min, Float64)				1605447370	1698620624	0	0	0	
+pulse	candles_1s	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				3362914395	4660375696	0	0	0	
+pulse	candles_1s	7	vol_sol	SimpleAggregateFunction(sum, Float64)				1665108621	1698620624	0	0	0	
+pulse	candles_1s	8	vol_token	SimpleAggregateFunction(sum, Float64)				1677356917	1698620624	0	0	0	
+pulse	candles_1s	9	trades	SimpleAggregateFunction(sum, UInt64)				329205989	1698620624	0	0	0	
+pulse	candles_1s	10	buys	SimpleAggregateFunction(sum, UInt64)				375108197	1698620624	0	0	0	
+pulse	candles_1s	11	sells	SimpleAggregateFunction(sum, UInt64)				328736069	1698620624	0	0	0	
+pulse	candles_1s	12	vol_sol_off	SimpleAggregateFunction(sum, Float64)				5069567	5928643	0	0	0	
+pulse	candles_1s	13	vol_token_off	SimpleAggregateFunction(sum, Float64)				5287070	5928625	0	0	0	
+pulse	candles_1s	14	trades_off	SimpleAggregateFunction(sum, UInt64)				1485002	5928643	0	0	0	
+pulse	candles_1s	15	buys_off	SimpleAggregateFunction(sum, UInt64)				1020006	3787061	0	0	0	
+pulse	candles_1s	16	sells_off	SimpleAggregateFunction(sum, UInt64)				934924	4276767	0	0	0	
+pulse	candles_1s	17	split_trades	SimpleAggregateFunction(sum, UInt64)				329205989	1698620624	0	0	0	
+pulse	candles_1s_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_1s_mv	2	ts	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candles_1s_mv	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_1s_mv	4	high	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	5	low	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_1s_mv	7	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	8	vol_token	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	9	trades	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	10	buys	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	11	sells	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	12	vol_sol_off	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	13	vol_token_off	Float64				0	0	0	0	0	
+pulse	candles_1s_mv	14	trades_off	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	15	buys_off	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	16	sells_off	UInt64				0	0	0	0	0	
+pulse	candles_1s_mv	17	split_trades	UInt64				0	0	0	0	0	
+pulse	candles_1s_repair_stage	1	mint	String				175841	38243750	0	1	1	
+pulse	candles_1s_repair_stage	2	ts	DateTime				3385133	3402968	1	1	1	
+pulse	candles_1s_repair_stage	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				13388608	18714464	0	0	0	
+pulse	candles_1s_repair_stage	4	high	SimpleAggregateFunction(max, Float64)				6365269	6805936	0	0	0	
+pulse	candles_1s_repair_stage	5	low	SimpleAggregateFunction(min, Float64)				6393590	6805936	0	0	0	
+pulse	candles_1s_repair_stage	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				13417708	18714464	0	0	0	
+pulse	candles_1s_repair_stage	7	vol_sol	SimpleAggregateFunction(sum, Float64)				6692675	6805936	0	0	0	
+pulse	candles_1s_repair_stage	8	vol_token	SimpleAggregateFunction(sum, Float64)				6655191	6805936	0	0	0	
+pulse	candles_1s_repair_stage	9	trades	SimpleAggregateFunction(sum, UInt64)				916373	6805936	0	0	0	
+pulse	candles_1s_repair_stage	10	buys	SimpleAggregateFunction(sum, UInt64)				1398032	6805936	0	0	0	
+pulse	candles_1s_repair_stage	11	sells	SimpleAggregateFunction(sum, UInt64)				1204334	6805936	0	0	0	
+pulse	candles_1s_repair_stage	12	vol_sol_off	SimpleAggregateFunction(sum, Float64)				1494	2045	0	0	0	
+pulse	candles_1s_repair_stage	13	vol_token_off	SimpleAggregateFunction(sum, Float64)				1493	2045	0	0	0	
+pulse	candles_1s_repair_stage	14	trades_off	SimpleAggregateFunction(sum, UInt64)				682	2045	0	0	0	
+pulse	candles_1s_repair_stage	15	buys_off	SimpleAggregateFunction(sum, UInt64)				545	1599	0	0	0	
+pulse	candles_1s_repair_stage	16	sells_off	SimpleAggregateFunction(sum, UInt64)				469	1485	0	0	0	
+pulse	candles_1s_repair_stage	17	split_trades	SimpleAggregateFunction(sum, UInt64)				916373	6805936	0	0	0	
+pulse	candles_q_1m	1	mint	String				42255224	593138882	0	1	1	
+pulse	candles_q_1m	2	quote_mint	String				20915907	591275874	0	1	1	
+pulse	candles_q_1m	3	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	16211990	52974804	1	1	1	
+pulse	candles_q_1m	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				222344427	289672462	0	0	0	
+pulse	candles_q_1m	5	high	SimpleAggregateFunction(max, Float64)				101968188	105949608	0	0	0	
+pulse	candles_q_1m	6	low	SimpleAggregateFunction(min, Float64)				100796813	105949608	0	0	0	
+pulse	candles_q_1m	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				222749296	289672462	0	0	0	
+pulse	candles_q_1m	8	vol_sol	SimpleAggregateFunction(sum, Float64)				106389368	105949608	0	0	0	
+pulse	candles_q_1m	9	vol_quote	SimpleAggregateFunction(sum, Float64)				105253862	105949608	0	0	0	
+pulse	candles_q_1m	10	vol_token	SimpleAggregateFunction(sum, Float64)				104671323	105949608	0	0	0	
+pulse	candles_q_1m	11	trades	SimpleAggregateFunction(sum, UInt64)				25471296	105949608	0	0	0	
+pulse	candles_q_1m	12	buys	SimpleAggregateFunction(sum, UInt64)				25332432	105949608	0	0	0	
+pulse	candles_q_1m	13	sells	SimpleAggregateFunction(sum, UInt64)				25709144	105949608	0	0	0	
+pulse	candles_q_1m	14	vol_quote_off	SimpleAggregateFunction(sum, Float64)				203042	213813	0	0	0	
+pulse	candles_q_1m	15	vol_token_off	SimpleAggregateFunction(sum, Float64)				200821	213813	0	0	0	
+pulse	candles_q_1m	16	trades_off	SimpleAggregateFunction(sum, UInt64)				66404	213813	0	0	0	
+pulse	candles_q_1m	17	buys_off	SimpleAggregateFunction(sum, UInt64)				50191	141874	0	0	0	
+pulse	candles_q_1m	18	sells_off	SimpleAggregateFunction(sum, UInt64)				45827	134095	0	0	0	
+pulse	candles_q_1m	19	split_trades	SimpleAggregateFunction(sum, UInt64)				23594494	98460777	0	0	0	
+pulse	candles_q_1m_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_q_1m_mv	2	quote_mint	String				0	0	0	0	0	
+pulse	candles_q_1m_mv	3	ts	DateTime				0	0	0	0	0	
+pulse	candles_q_1m_mv	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_q_1m_mv	5	high	SimpleAggregateFunction(max, Float64)				0	0	0	0	0	
+pulse	candles_q_1m_mv	6	low	SimpleAggregateFunction(min, Float64)				0	0	0	0	0	
+pulse	candles_q_1m_mv	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_q_1m_mv	8	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_q_1m_mv	9	vol_quote	Float64				0	0	0	0	0	
+pulse	candles_q_1m_mv	10	vol_token	Float64				0	0	0	0	0	
+pulse	candles_q_1m_mv	11	trades	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	12	buys	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	13	sells	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	14	vol_quote_off	Float64				0	0	0	0	0	
+pulse	candles_q_1m_mv	15	vol_token_off	Float64				0	0	0	0	0	
+pulse	candles_q_1m_mv	16	trades_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	17	buys_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	18	sells_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_mv	19	split_trades	UInt64				0	0	0	0	0	
+pulse	candles_q_1m_repair_stage	1	mint	String				4693	674916	0	1	1	
+pulse	candles_q_1m_repair_stage	2	quote_mint	String				3912	689548	0	1	1	
+pulse	candles_q_1m_repair_stage	3	ts	DateTime				23968	61356	1	1	1	
+pulse	candles_q_1m_repair_stage	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				249618	332178	0	0	0	
+pulse	candles_q_1m_repair_stage	5	high	SimpleAggregateFunction(max, Float64)				111736	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	6	low	SimpleAggregateFunction(min, Float64)				109615	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				250969	332178	0	0	0	
+pulse	candles_q_1m_repair_stage	8	vol_sol	SimpleAggregateFunction(sum, Float64)				123246	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	9	vol_quote	SimpleAggregateFunction(sum, Float64)				121529	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	10	vol_token	SimpleAggregateFunction(sum, Float64)				122627	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	11	trades	SimpleAggregateFunction(sum, UInt64)				30191	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	12	buys	SimpleAggregateFunction(sum, UInt64)				28072	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	13	sells	SimpleAggregateFunction(sum, UInt64)				26905	122712	0	0	0	
+pulse	candles_q_1m_repair_stage	14	vol_quote_off	SimpleAggregateFunction(sum, Float64)				3895	4238	0	0	0	
+pulse	candles_q_1m_repair_stage	15	vol_token_off	SimpleAggregateFunction(sum, Float64)				3914	4238	0	0	0	
+pulse	candles_q_1m_repair_stage	16	trades_off	SimpleAggregateFunction(sum, UInt64)				1310	4238	0	0	0	
+pulse	candles_q_1m_repair_stage	17	buys_off	SimpleAggregateFunction(sum, UInt64)				932	2456	0	0	0	
+pulse	candles_q_1m_repair_stage	18	sells_off	SimpleAggregateFunction(sum, UInt64)				895	2524	0	0	0	
+pulse	candles_q_1m_repair_stage	19	split_trades	SimpleAggregateFunction(sum, UInt64)				30191	122712	0	0	0	
+pulse	candles_q_1s	1	mint	String				33079741	1656517517	0	1	1	
+pulse	candles_q_1s	2	quote_mint	String				22683502	1652037635	0	1	1	
+pulse	candles_q_1s	3	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	34795555	148066292	1	1	1	
+pulse	candles_q_1s	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				584546943	813297046	0	0	0	
+pulse	candles_q_1s	5	high	SimpleAggregateFunction(max, Float64)				278615431	296132584	0	0	0	
+pulse	candles_q_1s	6	low	SimpleAggregateFunction(min, Float64)				276953253	296132584	0	0	0	
+pulse	candles_q_1s	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				588154160	813297046	0	0	0	
+pulse	candles_q_1s	8	vol_sol	SimpleAggregateFunction(sum, Float64)				296725161	296132584	0	0	0	
+pulse	candles_q_1s	9	vol_quote	SimpleAggregateFunction(sum, Float64)				289143827	296132584	0	0	0	
+pulse	candles_q_1s	10	vol_token	SimpleAggregateFunction(sum, Float64)				286105318	296132584	0	0	0	
+pulse	candles_q_1s	11	trades	SimpleAggregateFunction(sum, UInt64)				49189790	296132584	0	0	0	
+pulse	candles_q_1s	12	buys	SimpleAggregateFunction(sum, UInt64)				62030909	296132584	0	0	0	
+pulse	candles_q_1s	13	sells	SimpleAggregateFunction(sum, UInt64)				59319362	296132584	0	0	0	
+pulse	candles_q_1s	14	vol_quote_off	SimpleAggregateFunction(sum, Float64)				495843	559333	0	0	0	
+pulse	candles_q_1s	15	vol_token_off	SimpleAggregateFunction(sum, Float64)				491832	559333	0	0	0	
+pulse	candles_q_1s	16	trades_off	SimpleAggregateFunction(sum, UInt64)				119074	559333	0	0	0	
+pulse	candles_q_1s	17	buys_off	SimpleAggregateFunction(sum, UInt64)				100950	423964	0	0	0	
+pulse	candles_q_1s	18	sells_off	SimpleAggregateFunction(sum, UInt64)				94327	375328	0	0	0	
+pulse	candles_q_1s	19	split_trades	SimpleAggregateFunction(sum, UInt64)				49189790	296132584	0	0	0	
+pulse	candles_q_1s_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_q_1s_mv	2	quote_mint	String				0	0	0	0	0	
+pulse	candles_q_1s_mv	3	ts	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candles_q_1s_mv	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_q_1s_mv	5	high	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	6	low	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_q_1s_mv	8	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	9	vol_quote	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	10	vol_token	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	11	trades	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	12	buys	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	13	sells	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	14	vol_quote_off	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	15	vol_token_off	Float64				0	0	0	0	0	
+pulse	candles_q_1s_mv	16	trades_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	17	buys_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	18	sells_off	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_mv	19	split_trades	UInt64				0	0	0	0	0	
+pulse	candles_q_1s_repair_stage	1	mint	String				52990	11325011	0	1	1	
+pulse	candles_q_1s_repair_stage	2	quote_mint	String				50450	11538305	0	1	1	
+pulse	candles_q_1s_repair_stage	3	ts	DateTime				1020545	1028656	1	1	1	
+pulse	candles_q_1s_repair_stage	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				3914792	5655968	0	0	0	
+pulse	candles_q_1s_repair_stage	5	high	SimpleAggregateFunction(max, Float64)				1908768	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	6	low	SimpleAggregateFunction(min, Float64)				1863723	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				3978477	5655968	0	0	0	
+pulse	candles_q_1s_repair_stage	8	vol_sol	SimpleAggregateFunction(sum, Float64)				2063109	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	9	vol_quote	SimpleAggregateFunction(sum, Float64)				1984112	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	10	vol_token	SimpleAggregateFunction(sum, Float64)				1993228	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	11	trades	SimpleAggregateFunction(sum, UInt64)				324735	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	12	buys	SimpleAggregateFunction(sum, UInt64)				427702	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	13	sells	SimpleAggregateFunction(sum, UInt64)				405213	2057312	0	0	0	
+pulse	candles_q_1s_repair_stage	14	vol_quote_off	SimpleAggregateFunction(sum, Float64)				861	1056	0	0	0	
+pulse	candles_q_1s_repair_stage	15	vol_token_off	SimpleAggregateFunction(sum, Float64)				854	1056	0	0	0	
+pulse	candles_q_1s_repair_stage	16	trades_off	SimpleAggregateFunction(sum, UInt64)				354	1056	0	0	0	
+pulse	candles_q_1s_repair_stage	17	buys_off	SimpleAggregateFunction(sum, UInt64)				288	741	0	0	0	
+pulse	candles_q_1s_repair_stage	18	sells_off	SimpleAggregateFunction(sum, UInt64)				281	767	0	0	0	
+pulse	candles_q_1s_repair_stage	19	split_trades	SimpleAggregateFunction(sum, UInt64)				324735	2057312	0	0	0	
+pulse	candles_q_days	1	family	LowCardinality(String)				0	0	0	1	1	
+pulse	candles_q_days	2	day	UInt32				0	0	0	1	1	
+pulse	candles_q_days	3	state	LowCardinality(String)				0	0	0	0	0	
+pulse	candles_q_days	4	source_rows	UInt64				0	0	0	0	0	
+pulse	candles_q_days	5	written_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	candles_q_days	6	source_watermark	Int64	DEFAULT	0		0	0	0	0	0	
+pulse	candles_usd_1m	1	mint	String				196526611	2464077443	0	1	1	
+pulse	candles_usd_1m	2	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	63138658	220040396	1	1	1	
+pulse	candles_usd_1m	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				929196447	1203018318	0	0	0	
+pulse	candles_usd_1m	4	high	SimpleAggregateFunction(max, Float64)				436865483	440080792	0	0	0	
+pulse	candles_usd_1m	5	low	SimpleAggregateFunction(min, Float64)				437032938	440080792	0	0	0	
+pulse	candles_usd_1m	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				929989106	1203018318	0	0	0	
+pulse	candles_usd_1m	7	vol_sol	SimpleAggregateFunction(sum, Float64)				438877548	440080792	0	0	0	
+pulse	candles_usd_1m	8	vol_usd	SimpleAggregateFunction(sum, Float64)				441851950	440080792	0	0	0	
+pulse	candles_usd_1m	9	vol_token	SimpleAggregateFunction(sum, Float64)				436685134	440080792	0	0	0	
+pulse	candles_usd_1m	10	trades	SimpleAggregateFunction(sum, UInt64)				107366154	440080792	0	0	0	
+pulse	candles_usd_1m	11	buys	SimpleAggregateFunction(sum, UInt64)				108010594	440080792	0	0	0	
+pulse	candles_usd_1m	12	sells	SimpleAggregateFunction(sum, UInt64)				105840617	440080792	0	0	0	
+pulse	candles_usd_1m_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_usd_1m_mv	2	ts	DateTime				0	0	0	0	0	
+pulse	candles_usd_1m_mv	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_usd_1m_mv	4	high	SimpleAggregateFunction(max, Float64)				0	0	0	0	0	
+pulse	candles_usd_1m_mv	5	low	SimpleAggregateFunction(min, Float64)				0	0	0	0	0	
+pulse	candles_usd_1m_mv	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_usd_1m_mv	7	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_usd_1m_mv	8	vol_usd	Float64				0	0	0	0	0	
+pulse	candles_usd_1m_mv	9	vol_token	Float64				0	0	0	0	0	
+pulse	candles_usd_1m_mv	10	trades	UInt64				0	0	0	0	0	
+pulse	candles_usd_1m_mv	11	buys	UInt64				0	0	0	0	0	
+pulse	candles_usd_1m_mv	12	sells	UInt64				0	0	0	0	0	
+pulse	candles_usd_1m_repair_stage	1	mint	String				155384	20795338	0	1	1	
+pulse	candles_usd_1m_repair_stage	2	ts	DateTime				503725	1867248	1	1	1	
+pulse	candles_usd_1m_repair_stage	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				8127373	10258844	0	0	0	
+pulse	candles_usd_1m_repair_stage	4	high	SimpleAggregateFunction(max, Float64)				3737153	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	5	low	SimpleAggregateFunction(min, Float64)				3737232	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				8132090	10258844	0	0	0	
+pulse	candles_usd_1m_repair_stage	7	vol_sol	SimpleAggregateFunction(sum, Float64)				3725721	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	8	vol_usd	SimpleAggregateFunction(sum, Float64)				3750641	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	9	vol_token	SimpleAggregateFunction(sum, Float64)				3738973	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	10	trades	SimpleAggregateFunction(sum, UInt64)				901453	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	11	buys	SimpleAggregateFunction(sum, UInt64)				839787	3734496	0	0	0	
+pulse	candles_usd_1m_repair_stage	12	sells	SimpleAggregateFunction(sum, UInt64)				745328	3734496	0	0	0	
+pulse	candles_usd_1s	1	mint	String				164742179	9614164964	0	1	1	
+pulse	candles_usd_1s	2	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	127804067	857611724	1	1	1	
+pulse	candles_usd_1s	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				3394117616	4705141602	0	0	0	
+pulse	candles_usd_1s	4	high	SimpleAggregateFunction(max, Float64)				1679041083	1715223448	0	0	0	
+pulse	candles_usd_1s	5	low	SimpleAggregateFunction(min, Float64)				1668397298	1715223448	0	0	0	
+pulse	candles_usd_1s	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				3409547146	4705141602	0	0	0	
+pulse	candles_usd_1s	7	vol_sol	SimpleAggregateFunction(sum, Float64)				1681534602	1715223448	0	0	0	
+pulse	candles_usd_1s	8	vol_usd	SimpleAggregateFunction(sum, Float64)				1712177874	1715223448	0	0	0	
+pulse	candles_usd_1s	9	vol_token	SimpleAggregateFunction(sum, Float64)				1693730119	1715223448	0	0	0	
+pulse	candles_usd_1s	10	trades	SimpleAggregateFunction(sum, UInt64)				331428112	1715223448	0	0	0	
+pulse	candles_usd_1s	11	buys	SimpleAggregateFunction(sum, UInt64)				378468848	1715223448	0	0	0	
+pulse	candles_usd_1s	12	sells	SimpleAggregateFunction(sum, UInt64)				331586657	1715223448	0	0	0	
+pulse	candles_usd_1s_mv	1	mint	String				0	0	0	0	0	
+pulse	candles_usd_1s_mv	2	ts	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	candles_usd_1s_mv	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_usd_1s_mv	4	high	Float64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	5	low	Float64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	candles_usd_1s_mv	7	vol_sol	Float64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	8	vol_usd	Float64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	9	vol_token	Float64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	10	trades	UInt64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	11	buys	UInt64				0	0	0	0	0	
+pulse	candles_usd_1s_mv	12	sells	UInt64				0	0	0	0	0	
+pulse	candles_usd_1s_repair_stage	1	mint	String				286655	63081274	0	1	1	
+pulse	candles_usd_1s_repair_stage	2	ts	DateTime				5626250	5655800	1	1	1	
+pulse	candles_usd_1s_repair_stage	3	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				22077475	31104240	0	0	0	
+pulse	candles_usd_1s_repair_stage	4	high	SimpleAggregateFunction(max, Float64)				10983351	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	5	low	SimpleAggregateFunction(min, Float64)				11001398	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	6	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				22139349	31104240	0	0	0	
+pulse	candles_usd_1s_repair_stage	7	vol_sol	SimpleAggregateFunction(sum, Float64)				11187559	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	8	vol_usd	SimpleAggregateFunction(sum, Float64)				11344739	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	9	vol_token	SimpleAggregateFunction(sum, Float64)				11078358	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	10	trades	SimpleAggregateFunction(sum, UInt64)				1277818	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	11	buys	SimpleAggregateFunction(sum, UInt64)				2185285	11311600	0	0	0	
+pulse	candles_usd_1s_repair_stage	12	sells	SimpleAggregateFunction(sum, UInt64)				1818376	11311600	0	0	0	
+pulse	cohorts	1	mint	String			CODEC(ZSTD(1))	248379346	370665749	0	1	1	
+pulse	cohorts	2	creator	String			CODEC(ZSTD(1))	242007532	368963592	0	0	0	
+pulse	cohorts	3	create_slot	UInt64			CODEC(ZSTD(1))	30234824	65992392	0	0	0	
+pulse	cohorts	4	anchored	UInt8			CODEC(ZSTD(1))	482750	8249049	0	0	0	
+pulse	cohorts	5	snipers	Array(String)			CODEC(ZSTD(1))	418962197	770598053	0	0	0	
+pulse	cohorts	6	bundlers	Array(String)			CODEC(ZSTD(1))	5607300681	7794642285	0	0	0	
+pulse	cohorts	7	insiders	Array(String)			CODEC(ZSTD(1))	2321742642	3235676971	0	0	0	
+pulse	cohorts	8	updated_at	DateTime64(3, \'UTC\')			CODEC(ZSTD(1))	23141006	65992392	0	0	0	
+pulse	cohorts	9	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'	CODEC(ZSTD(1))	1660630	8784427	0	0	0	
+pulse	cohorts	10	sniper_window	UInt8	DEFAULT	0	CODEC(ZSTD(1))	612087	8249049	0	0	0	
+pulse	cohorts	11	complete_through_slot	UInt64	DEFAULT	0	CODEC(ZSTD(1))	16297856	65992392	0	0	0	
+pulse	cohorts	12	rule_epoch	UInt16	DEFAULT	0	CODEC(ZSTD(1))	2500959	16498098	0	0	0	
+pulse	cohorts	13	insiders_checked	UInt8	DEFAULT	0	CODEC(ZSTD(1))	553067	3308315	0	0	0	
+pulse	coverage	1	mint	String				158015198	168451276	0	1	1	
+pulse	coverage	2	birth_slot	UInt64				18804601	29993136	0	0	0	
+pulse	coverage	3	have_from	UInt64				19173401	29993136	0	0	0	
+pulse	coverage	4	have_to	UInt64				19030680	29993136	0	0	0	
+pulse	coverage	5	reached_birth	UInt8				1122370	3749142	0	0	0	
+pulse	coverage	6	updated_at	DateTime64(3, \'UTC\')				22991555	29993136	0	0	0	
+pulse	coverage	7	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		1612263	3757676	0	0	0	
+pulse	creates	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	39226775	53866816	0	0	0	
+pulse	creates	2	slot	UInt64				34707166	53866816	0	0	0	
+pulse	creates	3	signature	String				599925755	597561779	0	0	0	
+pulse	creates	4	mint	String				281979215	302562752	0	1	1	
+pulse	creates	5	creator	String				277955084	302476152	0	0	0	
+pulse	creates	6	name	String				76610364	86268443	0	0	0	
+pulse	creates	7	symbol	String				40845027	42898250	0	0	0	
+pulse	creates	8	uri	String				284600693	458480842	0	0	0	
+pulse	creates	9	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		31957857	53866816	0	0	0	
+pulse	creates	10	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		2392496	6747547	0	0	0	
+pulse	creates	11	cashback_enabled	UInt8	DEFAULT	0		256	7425	0	0	0	
+pulse	creates_mint_genesis	1	mint	String				0	0	0	1	1	
+pulse	creates_mint_genesis	2	slot	UInt64				0	0	0	0	0	
+pulse	creates_mint_genesis	3	block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	creates_mint_genesis	4	creator	String				0	0	0	0	0	
+pulse	creates_mint_genesis	5	signature	String				0	0	0	0	0	
+pulse	creates_mint_genesis	6	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	creates_provisional	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+pulse	creates_provisional	2	slot	UInt64				0	0	0	0	0	
+pulse	creates_provisional	3	signature	String				0	0	0	1	1	
+pulse	creates_provisional	4	mint	String				0	0	0	1	1	
+pulse	creates_provisional	5	creator	String				0	0	0	0	0	
+pulse	creates_provisional	6	name	String				0	0	0	0	0	
+pulse	creates_provisional	7	symbol	String				0	0	0	0	0	
+pulse	creates_provisional	8	uri	String				0	0	0	0	0	
+pulse	creates_provisional	9	venue	LowCardinality(String)				0	0	0	0	0	
+pulse	creates_provisional	10	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	creates_provisional	11	cashback_enabled	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	creator_launch_history	1	creator	String				0	0	0	1	1	
+pulse	creator_launch_history	2	filled_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	creator_launch_history	3	pump_created	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	4	pump_migrated	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	5	dbc_created	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	6	dbc_migrated	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	7	launchlab_created	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	8	launchlab_migrated	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	9	complete	UInt8				0	0	0	0	0	
+pulse	creator_launch_history	10	pages	UInt32				0	0	0	0	0	
+pulse	creator_launch_history	11	read_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	dex_checked	1	mint	String			CODEC(ZSTD(1))	22594465	33031852	0	1	1	
+pulse	dex_checked	2	checked_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	3926900	5881720	0	0	0	
+pulse	dex_checked	3	source	LowCardinality(String)				3606	736731	0	0	0	
+pulse	dex_checked	4	had_orders	UInt8	DEFAULT	0		127330	502434	0	0	0	
+pulse	dex_orders	1	mint	String			CODEC(ZSTD(1))	0	0	0	1	1	
+pulse	dex_orders	2	order_type	LowCardinality(String)				0	0	0	1	1	
+pulse	dex_orders	3	payment_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	1	1	
+pulse	dex_orders	4	status	LowCardinality(String)				0	0	0	0	0	
+pulse	dex_orders	5	observed_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	1	1	
+pulse	dex_orders	6	source	LowCardinality(String)				0	0	0	0	0	
+pulse	dex_orders	7	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	dex_orders	8	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	exports	1	table_name	LowCardinality(String)				0	0	0	1	1	
+pulse	exports	2	partition_day	Date				0	0	0	1	1	
+pulse	exports	3	rows	UInt64				0	0	0	0	0	
+pulse	exports	4	s3_path	String				0	0	0	0	0	
+pulse	exports	5	exported_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	fee_claims	1	claimer	String			CODEC(ZSTD(1))	26765305	133117838	0	1	1	
+pulse	fee_claims	2	venue	LowCardinality(String)				498059	2968311	0	0	0	
+pulse	fee_claims	3	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	12420398	23698016	0	1	1	
+pulse	fee_claims	4	slot	UInt64				13986686	23698016	0	0	0	
+pulse	fee_claims	5	signature	String			CODEC(ZSTD(1))	183187361	263062071	0	1	1	
+pulse	fee_claims	6	event_index	Int32				1014401	11554938	0	1	1	
+pulse	fee_claims	7	mint	String			CODEC(ZSTD(1))	903469	4837952	0	0	0	
+pulse	fee_claims	8	quote_mint	String			CODEC(ZSTD(1))	4000704	114176789	0	0	0	
+pulse	fee_claims	9	quote_amount_raw	UInt64				16063497	23698016	0	0	0	
+pulse	fee_claims	10	base_amount_raw	UInt64	DEFAULT	0		7861	10355	0	0	0	
+pulse	fee_claims	11	writer_epoch	UInt64	DEFAULT	0		4338587	23698016	0	0	0	
+pulse	fee_claims	12	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		16322238	23698016	0	0	0	
+pulse	graduations	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	2708922	3799256	0	0	0	
+pulse	graduations	2	slot	UInt64				2425052	3799256	0	0	0	
+pulse	graduations	3	signature	String				42341151	42174216	0	0	0	
+pulse	graduations	4	mint	String				20936497	21330505	0	1	1	
+pulse	graduations	5	version	LowCardinality(String)				212786	475897	0	0	0	
+pulse	graduations	6	target_dex	LowCardinality(String)				228407	476018	0	0	0	
+pulse	graduations	7	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		2153180	3799256	0	0	0	
+pulse	graduations	8	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		222973	476087	0	0	0	
+pulse	holder_book	1	mint	String				78654	18911106	0	1	1	
+pulse	holder_book	2	snap_ts	DateTime64(3, \'UTC\')				15587	3394832	0	1	1	
+pulse	holder_book	3	owner	String				19147962	19072200	0	1	1	
+pulse	holder_book	4	balance	UInt64				2064431	3394832	0	0	0	
+pulse	holder_book_meta	1	mint	String				164330997	174997000	0	1	1	
+pulse	holder_book_meta	2	complete	UInt8				88683	160910	0	0	0	
+pulse	holder_book_meta	3	boot_epoch	UInt32				340765	1159996	0	0	0	
+pulse	holder_book_meta	4	holders_est	UInt32				433263	1081225	0	0	0	
+pulse	holder_book_meta	5	as_of	DateTime64(3, \'UTC\')				23947558	31157040	0	0	0	
+pulse	holder_book_meta	6	last_walk_slot	UInt64				822551	2262833	0	0	0	
+pulse	holder_book_meta	7	armed_slot	UInt64				796587	2245022	0	0	0	
+pulse	holder_book_meta	8	supply_raw	UInt128	DEFAULT	0		5419160	62314080	0	0	0	
+pulse	holder_book_meta	9	supply_resolved	UInt8	DEFAULT	0		2203501	3894630	0	0	0	
+pulse	holder_book_meta	10	ver	UInt64				22938851	31157040	0	0	0	
+pulse	holder_book_meta	11	writer_epoch	UInt64	DEFAULT	0		2403	8478	0	0	0	
+pulse	holder_book_meta	12	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		23909409	31157040	0	0	0	
+pulse	holder_book_meta	13	covered_through_slot	UInt64	DEFAULT	0		2403	8478	0	0	0	
+pulse	holder_snapshots	1	mint	String				35422286	88275447	0	1	1	
+pulse	holder_snapshots	2	ts	DateTime64(3, \'UTC\')				11569888	15721008	0	1	1	
+pulse	holder_snapshots	3	holders	UInt32				3549625	7220179	0	0	0	
+pulse	holder_snapshots	4	top10_pct	Float64				10212357	15721008	0	0	0	
+pulse	holder_snapshots	5	dev_pct	Float64				1421348	13707491	0	0	0	
+pulse	holder_snapshots	6	top_owners	Array(String)				537579577	1265136105	0	0	0	
+pulse	holder_snapshots	7	top_balances	Array(UInt64)				108710566	238126016	0	0	0	
+pulse	holder_snapshots	8	source	LowCardinality(String)				773964	2088228	0	0	0	
+pulse	holder_snapshots	9	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		717049	2089600	0	0	0	
+pulse	holder_snapshots_prev_g8192	1	mint	String				27138342	76696679	0	1	1	
+pulse	holder_snapshots_prev_g8192	2	ts	DateTime64(3, \'UTC\')				10088049	13658448	0	1	1	
+pulse	holder_snapshots_prev_g8192	3	holders	UInt32				3492823	6829224	0	0	0	
+pulse	holder_snapshots_prev_g8192	4	top10_pct	Float64				8409965	13658448	0	0	0	
+pulse	holder_snapshots_prev_g8192	5	dev_pct	Float64				1384329	13658448	0	0	0	
+pulse	holder_snapshots_prev_g8192	6	top_owners	Array(String)				412803913	1084940320	0	0	0	
+pulse	holder_snapshots_prev_g8192	7	top_balances	Array(UInt64)				85836303	204353144	0	0	0	
+pulse	holder_snapshots_prev_g8192	8	source	LowCardinality(String)				682041	1710728	0	0	0	
+pulse	holder_snapshots_prev_g8192	9	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		556422	1711222	0	0	0	
+pulse	holder_state	1	mint	String				267166650	21641266220	0	1	1	
+pulse	holder_state	2	owner	String				21622046982	21674565044	0	1	1	
+pulse	holder_state	3	balance_raw	UInt64				1733463998	3858261784	0	0	0	
+pulse	holder_state	4	slot	UInt64				1249122868	3858261784	0	0	0	
+pulse	holder_state	5	boot_epoch	UInt32				165758773	1929130892	0	0	0	
+pulse	holder_state	6	ver	UInt64				2050602956	3858261784	0	0	0	
+pulse	holder_state	7	source	LowCardinality(String)				73815879	483225167	0	0	0	
+pulse	holder_state	8	writer_epoch	UInt64	DEFAULT	0		2777	529911	0	0	0	
+pulse	holder_state	9	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		982726108	3858261784	0	0	0	
+pulse	holder_state	10	accounts	Array(Tuple(account String, raw UInt64, slot UInt64))	DEFAULT	[]		17190975	3858261784	0	0	0	
+pulse	holder_walk_cursor	1	mint	String				0	0	0	1	1	
+pulse	holder_walk_cursor	2	walk_epoch	UInt32				0	0	0	0	0	
+pulse	holder_walk_cursor	3	phase	UInt8				0	0	0	0	0	
+pulse	holder_walk_cursor	4	walk_cursor	String				0	0	0	0	0	
+pulse	holder_walk_cursor	5	walk_started_slot	UInt64				0	0	0	0	0	
+pulse	holder_walk_cursor	6	watermark_slot	UInt64				0	0	0	0	0	
+pulse	holder_walk_cursor	7	walk_pages	UInt32				0	0	0	0	0	
+pulse	holder_walk_cursor	8	owners	UInt32				0	0	0	0	0	
+pulse	holder_walk_cursor	9	completed	UInt8				0	0	0	0	0	
+pulse	holder_walk_cursor	10	credit_day	UInt32				0	0	0	0	0	
+pulse	holder_walk_cursor	11	credits_on_day	UInt32				0	0	0	0	0	
+pulse	holder_walk_cursor	12	updated_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	holder_walk_cursor	13	seq	UInt64				0	0	0	0	0	
+pulse	ingest_breaks	1	kind	LowCardinality(String)				1109	180922	0	1	1	
+pulse	ingest_breaks	2	slot_from	UInt64				745378	1443088	0	1	1	
+pulse	ingest_breaks	3	slot_to	UInt64				745420	1443088	0	1	1	
+pulse	ingest_breaks	4	expected	UInt64				491829	1443088	0	0	0	
+pulse	ingest_breaks	5	landed	UInt64				518999	1443088	0	0	0	
+pulse	ingest_breaks	6	detail	String	DEFAULT	\'\'		3096883	20636788	0	0	0	
+pulse	ingest_breaks	7	status	LowCardinality(String)	DEFAULT	\'open\'		5499	180797	0	0	0	
+pulse	ingest_breaks	8	detected_at	DateTime	DEFAULT	now()		71483	721544	0	0	0	
+pulse	ingest_breaks	9	updated_at	DateTime64(3)	DEFAULT	now64(3)		114323	1443088	0	0	0	
+pulse	ingest_breaks	10	chain	LowCardinality(String)	DEFAULT	\'solana\'		914	180778	0	0	0	
+pulse	ingest_pins	1	name	LowCardinality(String)				0	0	0	1	1	
+pulse	ingest_pins	2	value	UInt64				0	0	0	0	0	
+pulse	ingest_pins	3	pinned_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	1	1	
+pulse	ingest_pins	4	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+pulse	liquidity_events	1	mint	String				0	0	0	1	1	
+pulse	liquidity_events	2	pool	String				0	0	0	1	1	
+pulse	liquidity_events	3	venue	LowCardinality(String)				0	0	0	0	0	
+pulse	liquidity_events	4	kind	LowCardinality(String)				0	0	0	0	0	
+pulse	liquidity_events	5	signature	String				0	0	0	1	1	
+pulse	liquidity_events	6	slot	UInt64				0	0	0	0	0	
+pulse	liquidity_events	7	block_time	DateTime64(3, \'UTC\')				0	0	0	1	1	
+pulse	liquidity_events	8	provider	String				0	0	0	0	0	
+pulse	liquidity_events	9	sol_amount_lamports	UInt64				0	0	0	0	0	
+pulse	liquidity_events	10	token_amount_raw	UInt64				0	0	0	0	0	
+pulse	liquidity_events	11	token_decimals	UInt8				0	0	0	0	0	
+pulse	liquidity_events	12	pool_sol_after_lamports	UInt64				0	0	0	0	0	
+pulse	liquidity_events	13	pool_token_after_raw	UInt64				0	0	0	0	0	
+pulse	liquidity_events	14	closes_position	Bool				0	0	0	0	0	
+pulse	liquidity_events	15	pool_drained	Bool				0	0	0	0	0	
+pulse	liquidity_events	16	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	mint_daily	1	mint	String				493755649	824742751	0	1	1	
+pulse	mint_daily	2	day	Date				26561786	36717310	0	1	1	
+pulse	mint_daily	3	min_slot	SimpleAggregateFunction(min, UInt64)				93966534	146869240	0	0	0	
+pulse	mint_daily	4	max_slot	SimpleAggregateFunction(max, UInt64)				93905395	146869240	0	0	0	
+pulse	mint_daily	5	first_sig	AggregateFunction(argMin, String, Tuple(UInt64, Int32))				1139842222	1229203273	0	0	0	
+pulse	mint_daily	6	first_time	AggregateFunction(argMin, DateTime64(3, \'UTC\'), Tuple(UInt64, Int32))				168341665	262362550	0	0	0	
+pulse	mint_daily	7	last_sig	AggregateFunction(argMax, String, Tuple(UInt64, Int32))				1139642828	1229127233	0	0	0	
+pulse	mint_daily	8	trades	SimpleAggregateFunction(sum, UInt64)				34973416	146869240	0	0	0	
+pulse	mint_daily	9	buys	SimpleAggregateFunction(sum, UInt64)				30851507	146869240	0	0	0	
+pulse	mint_daily	10	sells	SimpleAggregateFunction(sum, UInt64)				33230702	146869240	0	0	0	
+pulse	mint_daily	11	vol_lamports	SimpleAggregateFunction(sum, UInt64)				72821386	146869240	0	0	0	
+pulse	mint_daily	12	fees_lamports	SimpleAggregateFunction(sum, UInt64)				58593602	146869240	0	0	0	
+pulse	mint_daily	13	fp	SimpleAggregateFunction(sum, UInt64)	DEFAULT	0		39689986	92131844	0	0	0	
+pulse	mint_daily	14	gfee_lamports	SimpleAggregateFunction(sum, UInt64)	DEFAULT	0		33248269	146869240	0	0	0	
+pulse	mint_daily	15	gfee_unstamped_rows	SimpleAggregateFunction(sum, UInt64)	DEFAULT	0		5711923	23333037	0	0	0	
+pulse	mint_daily	16	gfee_dust_rows	SimpleAggregateFunction(sum, UInt64)	DEFAULT	0		4988160	22072280	0	0	0	
+pulse	mint_daily	17	high	SimpleAggregateFunction(max, Float64)	DEFAULT	0		82074383	88184024	0	0	0	
+pulse	mint_daily_backfill_ledger	1	day	UInt32				0	0	0	1	1	
+pulse	mint_daily_backfill_ledger	2	done_at	DateTime				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	2	day	Date				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	3	min_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	4	max_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	5	first_sig	AggregateFunction(argMin, String, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	6	first_time	AggregateFunction(argMin, DateTime64(3, \'UTC\'), Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	7	last_sig	AggregateFunction(argMax, String, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	8	trades	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	9	buys	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	10	sells	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	11	vol_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	12	fees_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_mv	13	fp	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+pulse	mint_daily_backfill_null	2	slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	3	signature	String				0	0	0	0	0	
+pulse	mint_daily_backfill_null	4	event_index	Int32				0	0	0	0	0	
+pulse	mint_daily_backfill_null	5	mint	String				0	0	0	0	0	
+pulse	mint_daily_backfill_null	6	trader	String				0	0	0	0	0	
+pulse	mint_daily_backfill_null	7	creator	String				0	0	0	0	0	
+pulse	mint_daily_backfill_null	8	side	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_daily_backfill_null	9	ix_name	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_daily_backfill_null	10	sol_amount_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	11	token_amount_raw	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	12	token_decimals	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	13	token_decimals_known	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	14	token_decimals_authority	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	15	token_decimals_source	LowCardinality(String)	DEFAULT	\'unknown\'		0	0	0	0	0	
+pulse	mint_daily_backfill_null	16	fee_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	17	creator_fee_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	18	buyback_fee_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	19	is_mayhem	UInt8				0	0	0	0	0	
+pulse	mint_daily_backfill_null	20	virtual_sol_reserves	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	21	virtual_token_reserves	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	22	real_sol_reserves	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	23	real_token_reserves	UInt64				0	0	0	0	0	
+pulse	mint_daily_backfill_null	24	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	mint_daily_backfill_null	25	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		0	0	0	0	0	
+pulse	mint_daily_backfill_null	26	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	27	network_fee_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	28	counted_tip_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	29	router_fee_gross_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	30	pool	String	DEFAULT	\'\'		0	0	0	0	0	
+pulse	mint_daily_backfill_null	31	fee_counted_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	32	fee_rule_version	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_backfill_null	33	is_wash_dust	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	mint_daily_confirmed	1	day	UInt32				0	0	0	1	1	
+pulse	mint_daily_confirmed	2	physical_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_confirmed	3	deduped_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_confirmed	4	confirmed_at	DateTime	DEFAULT	now()		0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	2	day	Date				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	3	min_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	4	max_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	5	gfee_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	6	gfee_unstamped_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_backfill_mv	7	gfee_dust_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	2	day	Date				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	3	min_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	4	max_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	5	gfee_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	6	gfee_unstamped_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_gfee_mv	7	gfee_dust_rows	UInt64				0	0	0	0	0	
+pulse	mint_daily_high_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_daily_high_mv	2	day	Date				0	0	0	0	0	
+pulse	mint_daily_high_mv	3	min_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_high_mv	4	max_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_high_mv	5	high	Float64				0	0	0	0	0	
+pulse	mint_daily_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_daily_mv	2	day	Date				0	0	0	0	0	
+pulse	mint_daily_mv	3	min_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	4	max_slot	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	5	first_sig	AggregateFunction(argMin, String, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_mv	6	first_time	AggregateFunction(argMin, DateTime64(3, \'UTC\'), Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_mv	7	last_sig	AggregateFunction(argMax, String, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_daily_mv	8	trades	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	9	buys	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	10	sells	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	11	vol_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	12	fees_lamports	UInt64				0	0	0	0	0	
+pulse	mint_daily_mv	13	fp	UInt64				0	0	0	0	0	
+pulse	mint_daily_repair_pending	1	mint	String				0	0	0	1	1	
+pulse	mint_daily_repair_pending	2	day	UInt32				0	0	0	1	1	
+pulse	mint_daily_repair_pending	3	reason	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_daily_repair_pending	4	state	UInt8				0	0	0	0	0	
+pulse	mint_daily_repair_pending	5	ver	UInt64				0	0	0	0	0	
+pulse	mint_decimals	1	mint	String				0	0	0	1	1	
+pulse	mint_decimals	2	decimals	UInt8				0	0	0	0	0	
+pulse	mint_decimals	3	authority	UInt8				0	0	0	0	0	
+pulse	mint_decimals	4	source	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_decimals	5	observed_slot	UInt64				0	0	0	0	0	
+pulse	mint_decimals	6	conflicted	UInt8				0	0	0	0	0	
+pulse	mint_decimals	7	conflicting_decimals	UInt8				0	0	0	0	0	
+pulse	mint_decimals	8	conflicting_source	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_decimals	9	resolved_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	mint_decimals	10	version	UInt64				0	0	0	0	0	
+pulse	mint_decimals_conflicts	1	mint	String				0	0	0	1	1	
+pulse	mint_decimals_conflicts	2	authority	UInt8				0	0	0	1	1	
+pulse	mint_decimals_conflicts	3	existing_decimals	UInt8				0	0	0	1	1	
+pulse	mint_decimals_conflicts	4	observed_decimals	UInt8				0	0	0	1	1	
+pulse	mint_decimals_conflicts	5	existing_source	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_decimals_conflicts	6	observed_source	LowCardinality(String)				0	0	0	0	0	
+pulse	mint_decimals_conflicts	7	day	UInt32				0	0	0	0	0	
+pulse	mint_decimals_conflicts	8	observed_slot	UInt64				0	0	0	0	0	
+pulse	mint_decimals_conflicts	9	observed_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	mint_decimals_conflicts	10	version	UInt64				0	0	0	0	0	
+pulse	mint_first_fill	1	mint	String				9023042	9477396	0	1	1	
+pulse	mint_first_fill	2	first_fill	AggregateFunction(argMin, Tuple(Float64, UInt32), Tuple(UInt64, Int32))				4278816	5389526	0	0	0	
+pulse	mint_first_fill_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_first_fill_mv	2	first_fill	AggregateFunction(argMin, Tuple(Float64, UInt32), Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	mint_price_summary	1	mint	String				201038074	215065115	0	1	1	
+pulse	mint_price_summary	2	ath_high	SimpleAggregateFunction(max, Float64)				36509537	38291448	0	0	0	
+pulse	mint_price_summary	3	first_ts	SimpleAggregateFunction(min, DateTime)				19222687	19145724	0	0	0	
+pulse	mint_price_summary	4	last_ts	SimpleAggregateFunction(max, DateTime)				19221813	19145724	0	0	0	
+pulse	mint_price_summary_mv	1	mint	String				0	0	0	0	0	
+pulse	mint_price_summary_mv	2	ath_high	SimpleAggregateFunction(max, Float64)				0	0	0	0	0	
+pulse	mint_price_summary_mv	3	first_ts	DateTime				0	0	0	0	0	
+pulse	mint_price_summary_mv	4	last_ts	DateTime				0	0	0	0	0	
+pulse	pool_candles_1m	1	mint	String				47809347	1774594462	0	1	1	
+pulse	pool_candles_1m	2	pool	String				74325848	1784081110	0	1	1	
+pulse	pool_candles_1m	3	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	43184626	158761988	1	1	1	
+pulse	pool_candles_1m	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				624425390	862212434	0	0	0	
+pulse	pool_candles_1m	5	high	SimpleAggregateFunction(max, Float64)				285763122	317523976	0	0	0	
+pulse	pool_candles_1m	6	low	SimpleAggregateFunction(min, Float64)				286091451	317523976	0	0	0	
+pulse	pool_candles_1m	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				625123603	862212434	0	0	0	
+pulse	pool_candles_1m	8	vol_sol	SimpleAggregateFunction(sum, Float64)				317501779	317523976	0	0	0	
+pulse	pool_candles_1m	9	vol_token	SimpleAggregateFunction(sum, Float64)				311152073	317523976	0	0	0	
+pulse	pool_candles_1m	10	trades	SimpleAggregateFunction(sum, UInt64)				74947345	317523976	0	0	0	
+pulse	pool_candles_1m	11	buys	SimpleAggregateFunction(sum, UInt64)				74724985	317523976	0	0	0	
+pulse	pool_candles_1m	12	sells	SimpleAggregateFunction(sum, UInt64)				72908031	317523976	0	0	0	
+pulse	pool_candles_1m_mv	1	mint	String				0	0	0	0	0	
+pulse	pool_candles_1m_mv	2	pool	String				0	0	0	0	0	
+pulse	pool_candles_1m_mv	3	ts	DateTime				0	0	0	0	0	
+pulse	pool_candles_1m_mv	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	pool_candles_1m_mv	5	high	SimpleAggregateFunction(max, Float64)				0	0	0	0	0	
+pulse	pool_candles_1m_mv	6	low	SimpleAggregateFunction(min, Float64)				0	0	0	0	0	
+pulse	pool_candles_1m_mv	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	pool_candles_1m_mv	8	vol_sol	Float64				0	0	0	0	0	
+pulse	pool_candles_1m_mv	9	vol_token	Float64				0	0	0	0	0	
+pulse	pool_candles_1m_mv	10	trades	UInt64				0	0	0	0	0	
+pulse	pool_candles_1m_mv	11	buys	UInt64				0	0	0	0	0	
+pulse	pool_candles_1m_mv	12	sells	UInt64				0	0	0	0	0	
+pulse	pool_candles_1s	1	mint	String				74632083	8728441082	0	1	1	
+pulse	pool_candles_1s	2	pool	String				100488002	8766732273	0	1	1	
+pulse	pool_candles_1s	3	ts	DateTime			CODEC(DoubleDelta, ZSTD(1))	132540512	780085856	1	1	1	
+pulse	pool_candles_1s	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				2946363423	4267878988	0	0	0	
+pulse	pool_candles_1s	5	high	SimpleAggregateFunction(max, Float64)				1398457936	1560171712	0	0	0	
+pulse	pool_candles_1s	6	low	SimpleAggregateFunction(min, Float64)				1395336922	1560171712	0	0	0	
+pulse	pool_candles_1s	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				2964353459	4267878988	0	0	0	
+pulse	pool_candles_1s	8	vol_sol	SimpleAggregateFunction(sum, Float64)				1528860379	1560171712	0	0	0	
+pulse	pool_candles_1s	9	vol_token	SimpleAggregateFunction(sum, Float64)				1527213851	1560171712	0	0	0	
+pulse	pool_candles_1s	10	trades	SimpleAggregateFunction(sum, UInt64)				274259652	1560171712	0	0	0	
+pulse	pool_candles_1s	11	buys	SimpleAggregateFunction(sum, UInt64)				317574992	1560171712	0	0	0	
+pulse	pool_candles_1s	12	sells	SimpleAggregateFunction(sum, UInt64)				274356543	1560171712	0	0	0	
+pulse	pool_candles_1s_mv	1	mint	String				0	0	0	0	0	
+pulse	pool_candles_1s_mv	2	pool	String				0	0	0	0	0	
+pulse	pool_candles_1s_mv	3	ts	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	pool_candles_1s_mv	4	open	AggregateFunction(argMin, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	pool_candles_1s_mv	5	high	Float64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	6	low	Float64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	7	close	AggregateFunction(argMax, Float64, Tuple(UInt64, Int32))				0	0	0	0	0	
+pulse	pool_candles_1s_mv	8	vol_sol	Float64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	9	vol_token	Float64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	10	trades	UInt64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	11	buys	UInt64				0	0	0	0	0	
+pulse	pool_candles_1s_mv	12	sells	UInt64				0	0	0	0	0	
+pulse	pool_candles_days	1	day	UInt32				0	0	0	1	1	
+pulse	pool_candles_days	2	version	UInt32				0	0	0	1	1	
+pulse	pool_candles_days	3	state	LowCardinality(String)				0	0	0	0	0	
+pulse	pool_candles_days	4	source_rows	UInt64				0	0	0	0	0	
+pulse	pool_candles_days	5	source_watermark	Int64				0	0	0	0	0	
+pulse	pool_candles_days	6	written_at	DateTime64(6, \'UTC\')	DEFAULT	now64(6)		0	0	0	0	0	
+pulse	pools	1	mint	String				142038741	169895255	0	1	1	
+pulse	pools	2	venue	LowCardinality(String)				2152913	3790627	0	1	1	
+pulse	pools	3	pool	String				170629935	169951623	0	1	1	
+pulse	pools	4	base_vault	String				17058037	18215177	0	0	0	
+pulse	pools	5	quote_vault	String				17058857	18215423	0	0	0	
+pulse	pools	6	quote_mint	String				20139797	166924790	0	0	0	
+pulse	pools	7	discovered_slot	UInt64				4677	8451	0	0	0	
+pulse	pools	8	retired	UInt8	DEFAULT	0		4677	8451	0	0	0	
+pulse	pools	9	ver	UInt64				18370819	30252000	0	0	0	
+pulse	pools	10	writer_epoch	UInt64	DEFAULT	0		4677	8451	0	0	0	
+pulse	pools	11	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		22186101	30252000	0	0	0	
+pulse	pools	12	sol_reserve_lamports	UInt64	DEFAULT	0		16931943	30252000	0	0	0	
+pulse	pools	13	quote_decimals	UInt8	DEFAULT	0		2010543	3781500	0	0	0	
+pulse	pools	14	base_decimals	UInt8	DEFAULT	0		1688585	3781500	0	0	0	
+pulse	pools	15	pool_kind	LowCardinality(String)	DEFAULT	\'amm\'		1665125	3796686	0	0	0	
+pulse	programs_undecoded	1	chain	LowCardinality(String)	DEFAULT	\'solana\'		26160	5086229	0	0	0	
+pulse	programs_undecoded	2	window_start	DateTime64(3, \'UTC\')				8842357	40602408	1	1	1	
+pulse	programs_undecoded	3	program	String				2772391	226637218	0	1	1	
+pulse	programs_undecoded	4	tx_count	UInt64				13398501	40602408	0	0	0	
+pulse	programs_undecoded	5	undecoded_tx_count	UInt64				8715434	40602408	0	0	0	
+pulse	programs_undecoded	6	known_mint_tx_count	UInt64				12799486	40602408	0	0	0	
+pulse	programs_undecoded	7	ix_count	UInt64				13624085	40602408	0	0	0	
+pulse	programs_undecoded	8	first_slot	UInt64				21047376	40602408	0	0	0	
+pulse	programs_undecoded	9	last_slot	UInt64				21045259	40602408	0	0	0	
+pulse	programs_undecoded	10	signatures	Array(String)				842215742	878384228	0	0	0	
+pulse	programs_undecoded	11	sampled	UInt8				1474661	5075301	0	0	0	
+pulse	programs_undecoded	12	truncated	UInt8				409937	5075301	0	0	0	
+pulse	quote_price_log	1	chain	LowCardinality(String)	DEFAULT	\'solana\'		195927	41709387	0	0	0	
+pulse	quote_price_log	2	ts	DateTime64(3, \'UTC\')				215623849	333021400	1	1	1	
+pulse	quote_price_log	3	mint	String			CODEC(ZSTD(1))	2659562	1863039363	0	1	1	
+pulse	quote_price_log	4	usd_per_raw	Float64				139031399	333021400	0	0	0	
+pulse	quote_price_log	5	decimals	UInt8				1987311	41627675	0	0	0	
+pulse	quote_price_log	6	trust	LowCardinality(String)				5940026	41710181	0	0	0	
+pulse	quote_price_log	7	writer	LowCardinality(String)				5778002	41709675	0	0	0	
+pulse	quote_price_log	8	path	String			CODEC(ZSTD(1))	1174665	174576381	0	0	0	
+pulse	quote_price_log	9	sol_usd	Float64				247281783	333021400	0	0	0	
+pulse	quote_price_log	10	observed_at	DateTime64(3, \'UTC\')				209813002	333021400	0	0	0	
+pulse	quote_price_log	11	valid_until	DateTime64(3, \'UTC\')				210099816	333021400	0	0	0	
+pulse	quote_price_log	12	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	120976288	333021400	0	0	0	
+pulse	schema_fingerprint	1	target	LowCardinality(String)				0	0	0	1	1	
+pulse	schema_fingerprint	2	fingerprint	UInt64				0	0	0	0	0	
+pulse	schema_fingerprint	3	shape	UInt64				0	0	0	0	0	
+pulse	schema_fingerprint	4	statements	UInt32				0	0	0	0	0	
+pulse	schema_fingerprint	5	build	String				0	0	0	0	0	
+pulse	schema_fingerprint	6	written_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	shed_ranges	1	table	LowCardinality(String)				0	0	0	1	1	
+pulse	shed_ranges	2	partition	UInt32				0	0	0	1	1	
+pulse	shed_ranges	3	min_slot	UInt64				0	0	0	1	1	
+pulse	shed_ranges	4	max_slot	UInt64				0	0	0	0	0	
+pulse	shed_ranges	5	rows	UInt64				0	0	0	0	0	
+pulse	shed_ranges	6	reason	LowCardinality(String)				0	0	0	1	1	
+pulse	shed_ranges	7	recovered	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	shed_ranges	8	shed_at	DateTime64(3, \'UTC\')				0	0	1	0	0	
+pulse	slot_expected	1	slot	UInt64				92723712	185215424	0	1	1	
+pulse	slot_expected	2	writer_epoch	UInt64				844991	185215424	0	1	1	
+pulse	slot_expected	3	expected_txs	UInt32				67895496	92607712	0	0	0	
+pulse	slot_expected	4	expected_rows	UInt32				67683079	92607712	0	0	0	
+pulse	slot_expected	5	committed_rows	UInt32				67550047	92607712	0	0	0	
+pulse	slot_expected	6	chain	LowCardinality(String)	DEFAULT	\'solana\'		113595	23199256	0	0	0	
+pulse	slot_expected	7	flushed_at	DateTime	DEFAULT	now()		5341523	92607712	1	0	0	
+pulse	slot_shortfall	1	slot	UInt64				0	0	0	1	1	
+pulse	slot_shortfall	2	notes	UInt32				0	0	0	0	0	
+pulse	slot_shortfall	3	version	UInt64	DEFAULT	(toUInt64(toUnixTimestamp64Milli(now64(3))) * 1048576) + least(toUInt64(notes), 1048575)		0	0	0	0	0	
+pulse	slot_shortfall	4	updated_at	DateTime64(3)	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	slot_shortfall	5	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+pulse	slot_shortfall_judged	1	slot	UInt64				0	0	0	1	1	
+pulse	slot_shortfall_judged	2	judged_version	UInt64				0	0	0	0	0	
+pulse	slot_shortfall_judged	3	judged_at	DateTime64(3)	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	slot_shortfall_judged	4	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+pulse	sol_usd_minute	1	minute	DateTime				0	0	1	1	1	
+pulse	sol_usd_minute	2	rate	Float64				0	0	0	0	0	
+pulse	sol_usd_minute	3	written_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	token_boosts	1	mint	String			CODEC(ZSTD(1))	424250	6214712	0	1	1	
+pulse	token_boosts	2	payment_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	280337	1107080	0	1	1	
+pulse	token_boosts	3	boost_id	String			CODEC(ZSTD(1))	662005	2906085	0	1	1	
+pulse	token_boosts	4	amount	UInt32				76192	553540	0	0	0	
+pulse	token_boosts	5	observed_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	344670	1107080	0	0	0	
+pulse	token_boosts	6	source	LowCardinality(String)	DEFAULT	\'\'		746	138687	0	0	0	
+pulse	token_boosts	7	writer_epoch	UInt64	DEFAULT	0		107122	1107080	0	0	0	
+pulse	token_boosts	8	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		266487	1107080	0	0	0	
+pulse	token_card	1	chain	LowCardinality(String)	DEFAULT	\'solana\'		35142	6538822	0	1	1	
+pulse	token_card	2	mint	String				272803964	289258441	0	1	1	
+pulse	token_card	3	ver	UInt64				33825504	51500208	0	0	0	
+pulse	token_card	4	name	String	DEFAULT	\'\'		65187152	75045245	0	0	0	
+pulse	token_card	5	symbol	String	DEFAULT	\'\'		36752207	39362638	0	0	0	
+pulse	token_card	6	uri	String	DEFAULT	\'\'		272607454	427563320	0	0	0	
+pulse	token_card	7	creator	String	DEFAULT	\'\'		253832885	279400714	0	0	0	
+pulse	token_card	8	launchpad	LowCardinality(String)	DEFAULT	\'\'		2620049	6553336	0	0	0	
+pulse	token_card	9	also_on	Array(LowCardinality(String))				1091146	51791321	0	0	0	
+pulse	token_card	10	created_at	DateTime64(3)	DEFAULT	toDateTime64(0, 3)		39204251	51500208	0	0	0	
+pulse	token_card	11	create_slot	UInt64	DEFAULT	0		33049633	51500208	0	0	0	
+pulse	token_card	12	creation_anchored	UInt8	DEFAULT	0		492185	6437526	0	0	0	
+pulse	token_card	13	decimals	UInt8	DEFAULT	0		394937	6437526	0	0	0	
+pulse	token_card	14	decimals_known	UInt8	DEFAULT	0		130360	6437526	0	0	0	
+pulse	token_card	15	supply_raw	UInt128	DEFAULT	0		24358942	103000416	0	0	0	
+pulse	token_card	16	supply_resolved	UInt8	DEFAULT	0		3472886	6437526	0	0	0	
+pulse	token_card	17	token_program	LowCardinality(String)	DEFAULT	\'\'		2021769	6550828	0	0	0	
+pulse	token_card	18	image_url	String	DEFAULT	\'\'		322820665	488015825	0	0	0	
+pulse	token_card	19	description	String	DEFAULT	\'\'		154066692	233169463	0	0	0	
+pulse	token_card	20	twitter	String	DEFAULT	\'\'		90330272	160886256	0	0	0	
+pulse	token_card	21	website	String	DEFAULT	\'\'		70277370	106973459	0	0	0	
+pulse	token_card	22	telegram	String	DEFAULT	\'\'		2838661	5585542	0	0	0	
+pulse	token_card	23	dex_paid	UInt8	DEFAULT	0		298388	1300102	0	0	0	
+pulse	token_card	24	dex_paid_at	DateTime	DEFAULT	toDateTime(0)		708687	4840858	0	0	0	
+pulse	token_card	25	lp_burned	UInt8	DEFAULT	0		1293603	6437526	0	0	0	
+pulse	token_card	26	graduated	UInt8	DEFAULT	0		2055609	6437526	0	0	0	
+pulse	token_card	27	graduated_at	DateTime64(3)	DEFAULT	toDateTime64(0, 3)		5881103	51500208	0	0	0	
+pulse	token_card	28	identity_src	LowCardinality(String)	DEFAULT	\'unknown\'		1492171	6550908	0	0	0	
+pulse	token_card	29	identity_rank	UInt8	DEFAULT	0		1489606	6437526	0	0	0	
+pulse	token_card	30	updated_at	DateTime	MATERIALIZED	now()		24578020	25750104	0	0	0	
+pulse	token_card	31	lp_burned_known	UInt8	DEFAULT	0		1500181	6437526	0	0	0	
+pulse	token_card	32	pool_fee_bps	Nullable(UInt32)				10166446	32187630	0	0	0	
+pulse	token_card	33	pool_fee_venue	LowCardinality(String)	DEFAULT	\'\'		3264396	6552330	0	0	0	
+pulse	token_card	34	pool_fee_at	DateTime64(3)	DEFAULT	0		27380001	51500208	0	0	0	
+pulse	token_card	35	dex_paid_known	UInt8	DEFAULT	0		1898758	4096198	0	0	0	
+pulse	token_card_backfill_ledger	1	unit	String				0	0	0	1	1	
+pulse	token_card_backfill_ledger	2	rows_written	UInt64				0	0	0	0	0	
+pulse	token_card_backfill_ledger	3	done_at	DateTime				0	0	0	0	0	
+pulse	token_completeness	1	mint	String			CODEC(ZSTD(1))	38814863	228345742	0	1	1	
+pulse	token_completeness	2	facet	LowCardinality(String)				74083	5091893	0	1	1	
+pulse	token_completeness	3	state	LowCardinality(String)				628314	5092055	0	0	0	
+pulse	token_completeness	4	verified_at	DateTime64(3, \'UTC\')				12871290	40654400	0	0	0	
+pulse	token_completeness	5	source	LowCardinality(String)				863948	5091836	0	0	0	
+pulse	token_completeness	6	ver	UInt64				12871290	40654400	0	0	0	
+pulse	trade_fee_legs_backfill	1	mint	String				0	0	0	1	1	
+pulse	trade_fee_legs_backfill	2	signature	String				0	0	0	1	1	
+pulse	trade_fee_legs_backfill	3	event_index	Int32				0	0	0	1	1	
+pulse	trade_fee_legs_backfill	4	slot	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill	5	block_time	DateTime64(3, \'UTC\')				0	0	1	0	0	
+pulse	trade_fee_legs_backfill	6	network_fee_lamports	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill	7	counted_tip_lamports	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill	8	router_fee_gross_lamports	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill	9	source	LowCardinality(String)				0	0	0	0	0	
+pulse	trade_fee_legs_backfill	10	written_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	1	epoch	UInt32				0	0	0	1	1	
+pulse	trade_fee_legs_backfill_coverage	2	first_slot	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	3	last_slot	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	4	first_block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	5	last_block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	6	source	LowCardinality(String)				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	7	events	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	8	missing_signatures	UInt64				0	0	0	0	0	
+pulse	trade_fee_legs_backfill_coverage	9	completed_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	trade_key_breaks	1	chain	LowCardinality(String)	DEFAULT	\'solana\'		569	102021	0	0	0	
+pulse	trade_key_breaks	2	day	Date				1074	203418	0	1	1	
+pulse	trade_key_breaks	3	mint	String				1091121	4477592	0	1	1	
+pulse	trade_key_breaks	4	kind	LowCardinality(String)				1741	102059	0	1	1	
+pulse	trade_key_breaks	5	slot	UInt64				210204	813672	0	0	0	
+pulse	trade_key_breaks	6	signature	String				6953564	8866073	0	0	0	
+pulse	trade_key_breaks	7	event_index	Int32				62069	406836	0	0	0	
+pulse	trade_key_breaks	8	venue	LowCardinality(String)				29530	102202	0	0	0	
+pulse	trade_key_breaks	9	kept	UInt8				1371	101709	0	0	0	
+pulse	trade_key_breaks	10	other_mint	String				124445	1284035	0	0	0	
+pulse	trade_key_breaks	11	other_slot	UInt64				34232	813672	0	0	0	
+pulse	trade_key_breaks	12	detected_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		170319	813672	1	0	0	
+pulse	trader_pnl_backfill_ledger	1	day	UInt32				0	0	0	1	1	
+pulse	trader_pnl_backfill_ledger	2	done_at	DateTime				0	0	0	0	0	
+pulse	trader_pnl_daily	1	mint	String				450484931	21252833069	0	1	1	
+pulse	trader_pnl_daily	2	trader	String				20024365161	21274230119	0	1	1	
+pulse	trader_pnl_daily	3	day	Date				156960379	946826888	1	1	1	
+pulse	trader_pnl_daily	4	buy_lamports	SimpleAggregateFunction(sum, UInt64)				2236109772	3787307552	0	0	0	
+pulse	trader_pnl_daily	5	sell_lamports	SimpleAggregateFunction(sum, UInt64)				2103187229	3787307552	0	0	0	
+pulse	trader_pnl_daily	6	buy_tokens_raw	SimpleAggregateFunction(sum, UInt64)				2977042628	3787307552	0	0	0	
+pulse	trader_pnl_daily	7	sell_tokens_raw	SimpleAggregateFunction(sum, UInt64)				2431992162	3787307552	0	0	0	
+pulse	trader_pnl_daily	8	buys	SimpleAggregateFunction(sum, UInt64)				729290563	3787307552	0	0	0	
+pulse	trader_pnl_daily	9	sells	SimpleAggregateFunction(sum, UInt64)				688777671	3787307552	0	0	0	
+pulse	trader_pnl_daily	10	first_trade	SimpleAggregateFunction(min, DateTime)				1492645722	1893653776	0	0	0	
+pulse	trader_pnl_daily	11	last_trade	SimpleAggregateFunction(max, DateTime)				1501492650	1893653776	0	0	0	
+pulse	trader_pnl_daily	12	buy_tokens_e18	SimpleAggregateFunction(sum, UInt128)				4698139898	7574615104	0	0	0	
+pulse	trader_pnl_daily	13	sell_tokens_e18	SimpleAggregateFunction(sum, UInt128)				3741961259	7574615104	0	0	0	
+pulse	trader_pnl_daily	14	router_trades	SimpleAggregateFunction(sum, UInt64)				124169656	2140847526	0	0	0	
+pulse	trader_pnl_daily	15	trade_time_sum	SimpleAggregateFunction(sum, UInt64)				1965502240	3787307552	0	0	0	
+pulse	trader_pnl_daily_mv	1	mint	String				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	2	trader	String				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	3	day	Date				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	4	buy_lamports	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	5	sell_lamports	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	6	buy_tokens_raw	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	7	sell_tokens_raw	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	8	buys	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	9	sells	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	10	first_trade	DateTime(\'UTC\')				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	11	last_trade	DateTime(\'UTC\')				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	12	buy_tokens_e18	UInt128				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	13	sell_tokens_e18	UInt128				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	14	router_trades	UInt64				0	0	0	0	0	
+pulse	trader_pnl_daily_mv	15	trade_time_sum	UInt64				0	0	0	0	0	
+pulse	trader_pnl_fp	1	run	UInt64				498460	111035272	0	1	1	
+pulse	trader_pnl_fp	2	day	UInt32				247847	55517636	0	1	1	
+pulse	trader_pnl_fp	3	mint	String				400875700	623383795	0	1	1	
+pulse	trader_pnl_fp	4	src	UInt8				60000	13244338	0	0	0	
+pulse	trader_pnl_fp	5	n	UInt64				37253696	111035272	0	0	0	
+pulse	trader_pnl_fp	6	ft	DateTime(\'UTC\')				54139213	55517636	0	0	0	
+pulse	trader_pnl_fp	7	lt	DateTime(\'UTC\')				54118752	55517636	0	0	0	
+pulse	trader_pnl_fp	8	f_b	UInt128				104342237	222070544	0	0	0	
+pulse	trader_pnl_fp	9	f_s	UInt128				129128704	222070544	0	0	0	
+pulse	trader_pnl_fp	10	f_bl	UInt128				139991742	222070544	0	0	0	
+pulse	trader_pnl_fp	11	f_sl	UInt128				185962393	222070544	0	0	0	
+pulse	trader_pnl_fp	12	f_bt	UInt128				152490798	222070544	0	0	0	
+pulse	trader_pnl_fp	13	f_st	UInt128				205052742	222070544	0	0	0	
+pulse	trader_pnl_fp	14	f_be	UInt128	DEFAULT	0		155726906	222070544	0	0	0	
+pulse	trader_pnl_fp	15	f_se	UInt128	DEFAULT	0		207387960	222070544	0	0	0	
+pulse	trader_pnl_fp	16	f_rt	UInt128	DEFAULT	0		31178398	182508638	0	0	0	
+pulse	trader_pnl_fp	17	f_tm	UInt128	DEFAULT	0		212914519	222070544	0	0	0	
+pulse	trader_pnl_fp	18	at	DateTime	DEFAULT	now()		17630022	55517636	1	0	0	
+pulse	trades	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	341468586	23437479848	1	0	0	
+pulse	trades	2	slot	UInt64				483624032	23437479848	0	1	1	
+pulse	trades	3	signature	String				256222103734	260170997940	0	1	1	
+pulse	trades	4	event_index	Int32				3230745560	11412543028	0	1	1	
+pulse	trades	5	mint	String				23228412502	131488636637	0	0	0	
+pulse	trades	6	trader	String				99909810419	131287720356	0	0	0	
+pulse	trades	7	creator	String				5136519286	31699595695	0	0	0	
+pulse	trades	8	side	LowCardinality(String)				1443732048	2939157327	0	0	0	
+pulse	trades	9	ix_name	LowCardinality(String)				2044521798	2939323408	0	0	0	
+pulse	trades	10	sol_amount_lamports	UInt64				17119067768	23437479848	0	0	0	
+pulse	trades	11	token_amount_raw	UInt64				21118436879	23437479848	0	0	0	
+pulse	trades	12	token_decimals	UInt8	DEFAULT	0		418173328	2361315042	0	0	0	
+pulse	trades	13	token_decimals_known	UInt8	DEFAULT	0		185409000	1347113011	0	0	0	
+pulse	trades	14	token_decimals_authority	UInt8	DEFAULT	0		547549806	1347113011	0	0	0	
+pulse	trades	15	token_decimals_source	LowCardinality(String)	DEFAULT	\'unknown\'		544895344	2129943758	0	0	0	
+pulse	trades	16	fee_lamports	UInt64				9541061921	23436118221	0	0	0	
+pulse	trades	17	creator_fee_lamports	UInt64				4557445150	18946186318	0	0	0	
+pulse	trades	18	buyback_fee_lamports	UInt64				2624641444	22836607370	0	0	0	
+pulse	trades	19	is_mayhem	UInt8				308374640	1031505408	0	0	0	
+pulse	trades	20	virtual_sol_reserves	UInt64				12277061659	23437479848	0	0	0	
+pulse	trades	21	virtual_token_reserves	UInt64				9134238064	23432685213	0	0	0	
+pulse	trades	22	real_sol_reserves	UInt64				19992831760	23437479848	0	0	0	
+pulse	trades	23	real_token_reserves	UInt64				18244667327	23436618942	0	0	0	
+pulse	trades	24	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		1106434717	23437479848	0	0	0	
+pulse	trades	25	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		1192113996	2939273926	0	0	0	
+pulse	trades	26	writer_epoch	UInt64	DEFAULT	0		109470557	22377184852	0	0	0	
+pulse	trades	27	network_fee_lamports	UInt64	DEFAULT	0		4000085821	13268207010	0	0	0	
+pulse	trades	28	counted_tip_lamports	UInt64	DEFAULT	0		1088771920	13185383669	0	0	0	
+pulse	trades	29	router_fee_gross_lamports	UInt64	DEFAULT	0		683552824	9810646151	0	0	0	
+pulse	trades	30	pool	String	DEFAULT	\'\'		9435052663	46260451358	0	0	0	
+pulse	trades	31	quote_mint	String	DEFAULT	\'\'		931515219	8302597365	0	0	0	
+pulse	trades	32	quote_amount_raw	UInt64	DEFAULT	0		1199065772	10592481862	0	0	0	
+pulse	trades	33	quote_decimals	UInt8	DEFAULT	0		347355516	1330332614	0	0	0	
+pulse	trades	34	quote_virtual_reserve_raw	UInt128	DEFAULT	0		689262263	14168657954	0	0	0	
+pulse	trades	35	quote_real_reserve_raw	UInt128	DEFAULT	0		899477485	17702873326	0	0	0	
+pulse	trades	36	quote_usd	Float64	DEFAULT	0		991063840	10592454845	0	0	0	
+pulse	trades	37	sol_usd	Float64	DEFAULT	0		98172259	10940194703	0	0	0	
+pulse	trades	38	quote_path	String	DEFAULT	\'\'		931919746	8304708113	0	0	0	
+pulse	trades	39	quote_trust	LowCardinality(String)	DEFAULT	\'\'		361681506	1500417661	0	0	0	
+pulse	trades	40	pre_price_sol	Float64	DEFAULT	0		9102387304	11624763268	0	0	0	
+pulse	trades	41	post_price_sol	Float64	DEFAULT	0		9098515783	11624763268	0	0	0	
+pulse	trades	42	ohlc_side_pool	UInt8	DEFAULT	0		209367384	1024704853	0	0	0	
+pulse	trades	43	tx_index	UInt32	DEFAULT	4294967295		3089588781	5815252992	0	0	0	
+pulse	trades	44	ohlc_main	UInt8	DEFAULT	2		329641922	1453813248	0	0	0	
+pulse	trades	45	fee_counted_lamports	UInt64	DEFAULT	0		3032191373	10014781992	0	0	0	
+pulse	trades	46	fee_rule_version	UInt8	DEFAULT	0		151447529	1251847749	0	0	0	
+pulse	trades	47	is_wash_dust	UInt8	DEFAULT	0		82490844	466852768	0	0	0	
+pulse	trades	48	execution_provider	LowCardinality(String)	DEFAULT	\'unknown\'		210830537	1016667286	0	0	0	
+pulse	trades	49	execution_route_program	String	DEFAULT	\'\'		263325590	3343464777	0	0	0	
+pulse	trades	50	execution_liquidity_dex	LowCardinality(String)	DEFAULT	\'unknown\'		209482260	1016692809	0	0	0	
+pulse	trades	51	execution_attribution_status	LowCardinality(String)	DEFAULT	\'unknown\'		207330864	1016662555	0	0	0	
+pulse	trades	52	execution_evidence_version	UInt8	DEFAULT	0		4466957	1007031739	0	0	0	
+pulse	trades	53	execution_evidence_kind	LowCardinality(String)	DEFAULT	\'none\'		208887222	1016666440	0	0	0	
+pulse	trades	54	execution_attribution_reason	LowCardinality(String)	DEFAULT	\'not_recorded\'		262186357	1016712533	0	0	0	
+pulse	trades_marks	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	462038439	5560074480	1	1	1	
+pulse	trades_marks	2	slot	UInt64			CODEC(DoubleDelta, ZSTD(1))	462466121	5560074480	0	1	1	
+pulse	trades_marks	3	signature	String			CODEC(ZSTD(1))	43622641973	61720377128	0	1	1	
+pulse	trades_marks	4	event_index	Int32				221351484	2780037240	0	1	1	
+pulse	trades_marks	5	mint	String			CODEC(ZSTD(1))	141837145	31175096759	0	1	1	
+pulse	trades_marks	6	trader	String			CODEC(ZSTD(3))	8009546441	31227456285	0	0	0	
+pulse	trades_marks	7	creator	String			CODEC(ZSTD(1))	96036362	10377897967	0	0	0	
+pulse	trades_marks	8	side	LowCardinality(String)				296551049	713333568	0	0	0	
+pulse	trades_marks	9	sol_amount_lamports	UInt64			CODEC(ZSTD(1))	2784576981	5560074480	0	0	0	
+pulse	trades_marks	10	ohlc_side_pool	UInt8	DEFAULT	0		46534627	663527836	0	0	0	
+pulse	trades_marks	11	execution_provider	LowCardinality(String)	DEFAULT	\'unknown\'		90774861	713337516	0	0	0	
+pulse	trades_marks	12	execution_route_program	String	DEFAULT	\'\'		134305903	2473821598	0	0	0	
+pulse	trades_marks	13	execution_liquidity_dex	LowCardinality(String)	DEFAULT	\'unknown\'		85257552	713352311	0	0	0	
+pulse	trades_marks	14	execution_attribution_status	LowCardinality(String)	DEFAULT	\'unknown\'		83550858	713334837	0	0	0	
+pulse	trades_marks	15	execution_evidence_version	UInt8	DEFAULT	0		3101763	695009310	0	0	0	
+pulse	trades_marks	16	execution_evidence_kind	LowCardinality(String)	DEFAULT	\'none\'		86235230	713337093	0	0	0	
+pulse	trades_marks	17	execution_attribution_reason	LowCardinality(String)	DEFAULT	\'not_recorded\'		119768053	713363424	0	0	0	
+pulse	trades_marks	18	sol_usd	Float64	DEFAULT	0		459630226	5560074480	0	0	0	
+pulse	trades_marks	19	ix_name	LowCardinality(String)	DEFAULT	\'\'		322933290	713372693	0	0	0	
+pulse	trades_marks	20	venue	LowCardinality(String)	DEFAULT	\'\'		66493865	713359293	0	0	0	
+pulse	trades_marks_coverage	1	covered_from	DateTime(\'UTC\')				0	0	0	0	0	
+pulse	trades_marks_coverage	2	written_at	DateTime(\'UTC\')	DEFAULT	now()		0	0	0	1	1	
+pulse	trades_marks_mv	1	block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	trades_marks_mv	2	slot	UInt64				0	0	0	0	0	
+pulse	trades_marks_mv	3	signature	String				0	0	0	0	0	
+pulse	trades_marks_mv	4	event_index	Int32				0	0	0	0	0	
+pulse	trades_marks_mv	5	mint	String				0	0	0	0	0	
+pulse	trades_marks_mv	6	trader	String				0	0	0	0	0	
+pulse	trades_marks_mv	7	creator	String				0	0	0	0	0	
+pulse	trades_marks_mv	8	side	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	9	sol_amount_lamports	UInt64				0	0	0	0	0	
+pulse	trades_marks_mv	10	ohlc_side_pool	UInt8				0	0	0	0	0	
+pulse	trades_marks_mv	11	execution_provider	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	12	execution_route_program	String				0	0	0	0	0	
+pulse	trades_marks_mv	13	execution_liquidity_dex	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	14	execution_attribution_status	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	15	execution_evidence_version	UInt8				0	0	0	0	0	
+pulse	trades_marks_mv	16	execution_evidence_kind	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	17	execution_attribution_reason	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	18	sol_usd	Float64				0	0	0	0	0	
+pulse	trades_marks_mv	19	ix_name	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_marks_mv	20	venue	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_ohlc	1	block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	trades_ohlc	2	slot	UInt64				0	0	0	0	0	
+pulse	trades_ohlc	3	signature	String				0	0	0	0	0	
+pulse	trades_ohlc	4	event_index	Int32				0	0	0	0	0	
+pulse	trades_ohlc	5	mint	String				0	0	0	0	0	
+pulse	trades_ohlc	6	pool	String				0	0	0	0	0	
+pulse	trades_ohlc	7	venue	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_ohlc	8	ix_name	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_ohlc	9	side	LowCardinality(String)				0	0	0	0	0	
+pulse	trades_ohlc	10	sol_amount_lamports	UInt64				0	0	0	0	0	
+pulse	trades_ohlc	11	token_amount_raw	UInt64				0	0	0	0	0	
+pulse	trades_ohlc	12	price_sol	Float64				0	0	0	0	0	
+pulse	trades_ohlc	13	open_price	Float64				0	0	0	0	0	
+pulse	trades_ohlc	14	is_dust	UInt8				0	0	0	0	0	
+pulse	trades_ohlc	15	ohlc_eligible	UInt8				0	0	0	0	0	
+pulse	trades_ohlc	16	reject_reason	String				0	0	0	0	0	
+pulse	trades_ohlc	17	ohlc_main	UInt8				0	0	0	0	0	
+pulse	trades_ohlc	18	price_source	String				0	0	0	0	0	
+pulse	trades_unpriced	1	chain	LowCardinality(String)	DEFAULT	\'solana\'	CODEC(ZSTD(1))	219959	36368491	0	0	0	
+pulse	trades_unpriced	2	reason	LowCardinality(String)			CODEC(ZSTD(1))	521847	36195200	0	1	0	
+pulse	trades_unpriced	3	mint	String			CODEC(ZSTD(1))	36107104	1601203167	0	1	1	
+pulse	trades_unpriced	4	quote_mint	String	DEFAULT	\'\'	CODEC(ZSTD(1))	8959367	129299834	0	0	0	
+pulse	trades_unpriced	5	venue	LowCardinality(String)	DEFAULT	\'\'	CODEC(ZSTD(1))	1309933	36381413	0	0	0	
+pulse	trades_unpriced	6	slot	UInt64			CODEC(Delta(8), ZSTD(1))	32478849	285062488	0	1	1	
+pulse	trades_unpriced	7	signature	String			CODEC(ZSTD(1))	2309279219	3164376263	0	1	0	
+pulse	trades_unpriced	8	event_index	Int32			CODEC(ZSTD(1))	2408882	142531244	0	1	0	
+pulse	trades_unpriced	9	block_time	DateTime64(3, \'UTC\')			CODEC(Delta(8), ZSTD(1))	32529111	285062488	1	0	0	
+pulse	trades_unpriced	10	trader	String			CODEC(ZSTD(1))	948832724	1601081689	0	0	0	
+pulse	trades_unpriced	11	side	LowCardinality(String)			CODEC(ZSTD(1))	2701066	36368627	0	0	0	
+pulse	trades_unpriced	12	sol_amount_lamports	UInt64	DEFAULT	0	CODEC(T64, ZSTD(1))	79216337	282937336	0	0	0	
+pulse	trades_unpriced	13	token_amount_raw	UInt64	DEFAULT	0	CODEC(T64, ZSTD(1))	148397753	285062488	0	0	0	
+pulse	trades_unpriced	14	token_decimals	UInt8	DEFAULT	0	CODEC(ZSTD(1))	191210	35632811	0	0	0	
+pulse	trades_unpriced	15	quote_amount_raw	UInt64	DEFAULT	0	CODEC(ZSTD(1))	12366720	110517777	0	0	0	
+pulse	trades_unpriced	16	detail	String	DEFAULT	\'\'	CODEC(ZSTD(3))	662047	22829680	0	0	0	
+pulse	trades_unpriced	17	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(ZSTD(1))	25052961	285062488	0	0	0	
+pulse	trades_unpriced	18	pool	String	DEFAULT	\'\'	CODEC(ZSTD(1))	13861380	130059078	0	0	0	
+pulse	trades_unpriced	19	quote_decimals	UInt8	DEFAULT	0	CODEC(ZSTD(1))	750312	15027916	0	0	0	
+pulse	trades_unpriced	20	token_decimals_known	UInt8	DEFAULT	0	CODEC(ZSTD(1))	543014	15029966	0	0	0	
+pulse	trades_unpriced	21	virtual_quote_reserve_raw	UInt128	DEFAULT	0	CODEC(ZSTD(1))	9042264	125746399	0	0	0	
+pulse	trades_unpriced	22	real_quote_reserve_raw	UInt128	DEFAULT	0	CODEC(ZSTD(1))	14379255	196011615	0	0	0	
+pulse	trades_unpriced	23	virtual_token_reserve_raw	UInt128	DEFAULT	0	CODEC(ZSTD(1))	8754568	60171066	0	0	0	
+pulse	trades_unpriced	24	real_token_reserve_raw	UInt128	DEFAULT	0	CODEC(ZSTD(1))	15842961	185458686	0	0	0	
+pulse	trades_unpriced	25	fee_quote_raw	UInt64	DEFAULT	0	CODEC(ZSTD(1))	6656341	60269514	0	0	0	
+pulse	trades_unpriced	26	creator	String	DEFAULT	\'\'	CODEC(ZSTD(1))	3122374	53138939	0	0	0	
+pulse	trades_unpriced	27	virtual_quote_reserve_signed_raw	Int128	DEFAULT	0	CODEC(ZSTD(1))	2312486	29067439	0	0	0	
+pulse	transfers	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	238387521	5307387504	1	0	0	
+pulse	transfers	2	slot	UInt64			CODEC(Delta(8), ZSTD(1))	203026466	5307387504	0	1	1	
+pulse	transfers	3	signature	String			CODEC(ZSTD(1))	28527467367	58915381342	0	1	0	
+pulse	transfers	4	event_index	Int32			CODEC(ZSTD(1))	107978253	2613171402	0	1	0	
+pulse	transfers	5	mint	String			CODEC(ZSTD(1))	95410057	29751636058	0	1	1	
+pulse	transfers	6	from_owner	String			CODEC(ZSTD(3))	7708638264	29705672504	0	0	0	
+pulse	transfers	7	to_owner	String			CODEC(ZSTD(3))	8549033184	24046730613	0	0	0	
+pulse	transfers	8	amount_raw	UInt64			CODEC(T64, ZSTD(1))	2183724125	5307387504	0	0	0	
+pulse	transfers	9	kind	LowCardinality(String)				14587518	668609879	0	0	0	
+pulse	transfers	10	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(Delta(8), ZSTD(1))	147843920	5307387504	0	0	0	
+pulse	transfers	11	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		3113646	668608946	0	0	0	
+pulse	transfers	12	source	LowCardinality(String)	DEFAULT	\'\'		8676303	668609466	0	0	0	
+pulse	transfers_backfill_capped	1	lane	String				0	0	0	1	1	
+pulse	transfers_backfill_capped	2	mint	String				0	0	0	1	1	
+pulse	transfers_backfill_capped	3	create_slot	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_capped	4	span_from	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_capped	5	span_to	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_capped	6	resume_token	String				0	0	0	0	0	
+pulse	transfers_backfill_capped	7	done	UInt8				0	0	0	0	0	
+pulse	transfers_backfill_capped	8	updated_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	transfers_backfill_cursor	1	lane	String				0	0	0	1	1	
+pulse	transfers_backfill_cursor	2	cursor_slot	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_cursor	3	cursor_mint	String				0	0	0	0	0	
+pulse	transfers_backfill_cursor	4	mints_done	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_cursor	5	pages	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_cursor	6	credits	UInt64				0	0	0	0	0	
+pulse	transfers_backfill_cursor	7	done	UInt8				0	0	0	0	0	
+pulse	transfers_backfill_cursor	8	updated_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	transfers_rebuild_log	1	kind	LowCardinality(String)				0	0	0	1	1	
+pulse	transfers_rebuild_log	2	month	UInt32				0	0	0	1	1	
+pulse	transfers_rebuild_log	3	lo	String				0	0	0	1	1	
+pulse	transfers_rebuild_log	4	hi	String				0	0	0	0	0	
+pulse	transfers_rebuild_log	5	state	LowCardinality(String)				0	0	0	0	0	
+pulse	transfers_rebuild_log	6	old_keys	UInt64				0	0	0	0	0	
+pulse	transfers_rebuild_log	7	new_keys	UInt64				0	0	0	0	0	
+pulse	transfers_rebuild_log	8	old_xor	UInt64				0	0	0	0	0	
+pulse	transfers_rebuild_log	9	new_xor	UInt64				0	0	0	0	0	
+pulse	transfers_rebuild_log	10	t1	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	transfers_rebuild_log	11	t2	DateTime64(3, \'UTC\')				0	0	0	0	0	
+pulse	transfers_rebuild_log	12	note	String				0	0	0	0	0	
+pulse	transfers_rebuild_log	13	updated_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+pulse	transfers_v2	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	178719436	4008466960	1	0	0	
+pulse	transfers_v2	2	slot	UInt64				554301142	4008466960	0	1	1	
+pulse	transfers_v2	3	signature	String				32348979399	44496530772	0	1	1	
+pulse	transfers_v2	4	event_index	Int32				291777042	1983223422	0	1	1	
+pulse	transfers_v2	5	mint	String				175073856	22472951037	0	1	1	
+pulse	transfers_v2	6	from_owner	String				7256002679	22459125381	0	0	0	
+pulse	transfers_v2	7	to_owner	String				8881326081	19636998404	0	0	0	
+pulse	transfers_v2	8	amount_raw	UInt64				2326571903	4008466960	0	0	0	
+pulse	transfers_v2	9	kind	LowCardinality(String)				9658806	502052742	0	0	0	
+pulse	transfers_v2	10	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		173077950	4008466960	0	0	0	
+pulse	transfers_v2	11	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		2373494	501989621	0	0	0	
+pulse	transfers_v2	12	source	LowCardinality(String)	DEFAULT	\'\'		3204967	144467638	0	0	0	
+pulse	txs_undecodable	1	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+pulse	txs_undecodable	2	venue	LowCardinality(String)				0	0	0	1	1	
+pulse	txs_undecodable	3	window_start	DateTime64(3, \'UTC\')				0	0	1	1	1	
+pulse	txs_undecodable	4	program	String				0	0	0	0	0	
+pulse	txs_undecodable	5	tx_count	UInt64				0	0	0	0	0	
+pulse	txs_undecodable	6	first_slot	UInt64				0	0	0	0	0	
+pulse	txs_undecodable	7	last_slot	UInt64				0	0	0	0	0	
+pulse	txs_undecodable	8	signatures	Array(String)				0	0	0	0	0	
+pulse	txs_undecodable	9	sampled	UInt8				0	0	0	0	0	
+pulse	txs_undecodable	10	discriminators	Array(String)				0	0	0	0	0	
+pulse	txs_undecodable	11	redriven_at	Nullable(DateTime64(3, \'UTC\'))				0	0	0	0	0	
+pulse	txs_undecodable	12	redrive_outcome	LowCardinality(String)	DEFAULT	\'\'		0	0	0	0	0	
+pulse	venue_reconciler_price_events	1	mint	String			CODEC(ZSTD(1))	0	0	0	1	1	
+pulse	venue_reconciler_price_events	2	dex	LowCardinality(String)				0	0	0	0	0	
+pulse	venue_reconciler_price_events	3	event	LowCardinality(String)				0	0	0	0	0	
+pulse	venue_reconciler_price_events	4	price_sol	String			CODEC(ZSTD(1))	0	0	0	0	0	
+pulse	venue_reconciler_price_events	5	price_sol_known	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	venue_reconciler_price_events	6	liquidity_sol	String			CODEC(ZSTD(1))	0	0	0	0	0	
+pulse	venue_reconciler_price_events	7	liquidity_sol_known	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	venue_reconciler_price_events	8	observed_at	DateTime64(3, \'UTC\')				0	0	0	1	1	
+pulse	venue_reconciler_price_events	9	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+pulse	wallet_links	1	wallet	String				197814553	197291776	0	1	1	
+pulse	wallet_links	2	funder	String				148081311	197237990	0	0	0	
+pulse	wallet_links	3	source	LowCardinality(String)				21991	4664337	0	0	0	
+pulse	wallet_links	4	first_seen	DateTime64(3, \'UTC\')				27125835	35118536	0	0	0	
+pulse	wallet_links	5	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		21971	4664321	0	0	0	
+pulse	wallet_links	6	funded_lamports	Nullable(UInt64)				13532401	39508353	0	0	0	
+pulse	wallet_links	7	funded_at	Nullable(DateTime(\'UTC\'))				11328995	21949085	0	0	0	
+pulse	wallet_links	8	walk_final	UInt8	DEFAULT	0		166947	439889	0	0	0	
+pulse	wallet_links	9	first_tx_at	Nullable(DateTime(\'UTC\'))				1713338	2199445	0	0	0	
+pulse	wallet_links_prev_g8192	1	wallet	String				164380141	163960748	0	1	1	
+pulse	wallet_links_prev_g8192	2	funder	String				120704598	163912990	0	0	0	
+pulse	wallet_links_prev_g8192	3	source	LowCardinality(String)				17167	3655331	0	0	0	
+pulse	wallet_links_prev_g8192	4	first_seen	DateTime64(3, \'UTC\')				22799831	29185320	0	0	0	
+pulse	wallet_links_prev_g8192	5	venue	LowCardinality(String)	DEFAULT	\'pump.fun\'		17162	3655327	0	0	0	
+pulse	wallet_links_prev_g8192	6	funded_lamports	Nullable(UInt64)				9658774	32833485	0	0	0	
+pulse	wallet_links_prev_g8192	7	funded_at	Nullable(DateTime(\'UTC\'))				8276551	18240825	0	0	0	
+pulse	wallet_transfers	1	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	1	0	0	
+pulse	wallet_transfers	2	slot	UInt64				0	0	0	1	1	
+pulse	wallet_transfers	3	signature	String				0	0	0	1	1	
+pulse	wallet_transfers	4	event_index	Int32				0	0	0	1	1	
+pulse	wallet_transfers	5	owner	String				0	0	0	1	1	
+pulse	wallet_transfers	6	direction	LowCardinality(String)				0	0	0	0	0	
+pulse	wallet_transfers	7	counterparty	String				0	0	0	0	0	
+pulse	wallet_transfers	8	mint	String				0	0	0	0	0	
+pulse	wallet_transfers	9	kind	LowCardinality(String)				0	0	0	0	0	
+pulse	wallet_transfers	10	amount_raw	UInt64				0	0	0	0	0	
+pulse	wallet_transfers	11	decimals	UInt8				0	0	0	0	0	
+pulse	wallet_transfers	12	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+pulse	watermark	1	id	UInt8				0	0	0	1	1	
+pulse	watermark	2	last_slot	UInt64				0	0	0	0	0	
+pulse	watermark	3	heal_from	UInt64				0	0	0	0	0	
+pulse	watermark	4	heal_to	UInt64				0	0	0	0	0	
+pulse	watermark	5	heal_lossy	UInt8	DEFAULT	0		0	0	0	0	0	
+pulse	watermark	6	heal_lossy_from	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	watermark	7	heal_lossy_to	UInt64	DEFAULT	0		0	0	0	0	0	
+pulse	watermark	8	updated_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wallet_tracker	armed_log	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	armed_log	2	wallet	String				0	0	0	1	1	
+wallet_tracker	armed_log	3	lane	Enum8(\'w1\' = 1, \'w2\' = 2)				0	0	0	0	0	
+wallet_tracker	armed_log	4	action	Enum8(\'arm\' = 1, \'disarm\' = 2, \'shed\' = 3)				0	0	0	0	0	
+wallet_tracker	armed_log	5	at_height	UInt64				0	0	0	1	1	
+wallet_tracker	armed_log	6	reason	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	armed_log	7	writer_epoch	UInt32				0	0	0	0	0	
+wallet_tracker	armed_log	8	at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	1	1	
+wallet_tracker	copy_outbox	1	region	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	copy_outbox	2	seq	UInt64				0	0	0	1	1	
+wallet_tracker	copy_outbox	3	kind	Enum8(\'fill\' = 1, \'exit_hint\' = 2, \'retraction\' = 3, \'confirmed\' = 4, \'gap\' = 5)				0	0	0	0	0	
+wallet_tracker	copy_outbox	4	chain	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	copy_outbox	5	wallet	String				0	0	0	0	0	
+wallet_tracker	copy_outbox	6	signature	String				0	0	0	0	0	
+wallet_tracker	copy_outbox	7	height	UInt64				0	0	0	0	0	
+wallet_tracker	copy_outbox	8	commitment	Enum8(\'processed\' = 1, \'confirmed\' = 2, \'finalized\' = 3)				0	0	0	0	0	
+wallet_tracker	copy_outbox	9	xadd	Enum8(\'ok\' = 1, \'failed\' = 2, \'skipped_guard\' = 3)				0	0	0	0	0	
+wallet_tracker	copy_outbox	10	payload	String			CODEC(ZSTD(3))	0	0	0	0	0	
+wallet_tracker	copy_outbox	11	emitted_at	DateTime64(3, \'UTC\')				0	0	1	0	0	
+wallet_tracker	gap_log	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	gap_log	2	lane	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	gap_log	3	address	String				0	0	0	1	1	
+wallet_tracker	gap_log	4	from_height	UInt64				0	0	0	1	1	
+wallet_tracker	gap_log	5	to_height	UInt64				0	0	0	0	0	
+wallet_tracker	gap_log	6	reason	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	gap_log	7	writer_epoch	UInt32				0	0	0	0	0	
+wallet_tracker	gap_log	8	detected_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	legacy_fills	1	wallet	String				0	0	0	1	1	
+wallet_tracker	legacy_fills	2	slot	UInt64				0	0	0	1	1	
+wallet_tracker	legacy_fills	3	signature	String				0	0	0	1	1	
+wallet_tracker	legacy_fills	4	leg_index	UInt16				0	0	0	1	1	
+wallet_tracker	legacy_fills	5	ver	UInt32				0	0	0	0	0	
+wallet_tracker	legacy_fills	6	source	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	7	block_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wallet_tracker	legacy_fills	8	block_time_src	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	9	side	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	10	venue	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	11	mint	String				0	0	0	0	0	
+wallet_tracker	legacy_fills	12	token_raw	UInt128				0	0	0	0	0	
+wallet_tracker	legacy_fills	13	token_decimals	UInt8				0	0	0	0	0	
+wallet_tracker	legacy_fills	14	token_decimals_src	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	15	token_post_observed_raw	UInt128				0	0	0	0	0	
+wallet_tracker	legacy_fills	16	token_accounts_observed	UInt16				0	0	0	0	0	
+wallet_tracker	legacy_fills	17	token_accounts_closed	UInt16				0	0	0	0	0	
+wallet_tracker	legacy_fills	18	activity	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	19	value_kind	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	20	value_leg_src	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	legacy_fills	21	value_lamports	UInt128				0	0	0	0	0	
+wallet_tracker	legacy_fills	22	quote_mint	String				0	0	0	0	0	
+wallet_tracker	legacy_fills	23	quote_raw	UInt128				0	0	0	0	0	
+wallet_tracker	legacy_fills	24	quote_decimals	UInt8				0	0	0	0	0	
+wallet_tracker	legacy_fills	25	tx_fee_lamports	UInt128				0	0	0	0	0	
+wallet_tracker	legacy_fills	26	is_fee_payer	UInt8				0	0	0	0	0	
+wallet_tracker	legacy_fills	27	writer_epoch	UInt64				0	0	0	0	0	
+wallet_tracker	legacy_fills	28	recorded_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wallet_tracker	legacy_fills	29	migrated_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	legs	1	chain	LowCardinality(String)				4951263	845698427	1	1	1	
+wallet_tracker	legs	2	wallet	String				183328438	37648721099	0	1	1	
+wallet_tracker	legs	3	height	UInt64				2795939750	6712789400	0	1	1	
+wallet_tracker	legs	4	tx_index	UInt32	DEFAULT	4294967295		2022413458	3356394700	0	0	0	
+wallet_tracker	legs	5	signature	String				63464022049	74516267688	0	1	1	
+wallet_tracker	legs	6	asset	String				6222859009	37607565524	0	1	1	
+wallet_tracker	legs	7	asset_kind	Enum8(\'fungible\' = 1, \'native\' = 2, \'perp\' = 3)	DEFAULT	\'fungible\'		4240125	839098675	0	0	0	
+wallet_tracker	legs	8	token_program	Enum8(\'none\' = 0, \'spl\' = 1, \'t22\' = 2)				102784684	839098675	0	0	0	
+wallet_tracker	legs	9	role	Enum8(\'position\' = 1, \'quote\' = 2, \'wrap\' = 3)				142551704	839098675	0	0	0	
+wallet_tracker	legs	10	kind	Enum8(\'unknown\' = 0, \'buy\' = 1, \'sell\' = 2, \'swap_in\' = 3, \'swap_out\' = 4, \'transfer_in\' = 5, \'transfer_out\' = 6, \'airdrop\' = 7, \'mint\' = 8, \'burn\' = 9, \'lp_in\' = 10, \'lp_out\' = 11, \'conversion\' = 12)				294643130	839098675	0	0	0	
+wallet_tracker	legs	11	leg_index	UInt16				96876844	1673930910	0	0	0	
+wallet_tracker	legs	12	delta_raw	Int128				4832958625	13425578800	0	0	0	
+wallet_tracker	legs	13	decimals	UInt8				138294398	839098675	0	0	0	
+wallet_tracker	legs	14	decimals_src	Enum8(\'unknown\' = 0, \'tx_meta\' = 1, \'conflict\' = 2, \'token_meta\' = 3)				3734502	839098675	0	0	0	
+wallet_tracker	legs	15	pre_observed_raw	UInt128				4935606191	13425578800	0	0	0	
+wallet_tracker	legs	16	post_observed_raw	UInt128				4951099757	13425578800	0	0	0	
+wallet_tracker	legs	17	accounts_opened	UInt8				140362884	704816377	0	0	0	
+wallet_tracker	legs	18	accounts_closed	UInt8				53039412	633302150	0	0	0	
+wallet_tracker	legs	19	value_asset	LowCardinality(String)				142320679	851413460	0	0	0	
+wallet_tracker	legs	20	value_raw	Int128	DEFAULT	0		1984250150	13390743323	0	0	0	
+wallet_tracker	legs	21	value_src	Enum8(\'none\' = 0, \'exact_single\' = 1, \'route_flow\' = 2, \'per_ix\' = 3, \'unknown\' = 4, \'market\' = 5)				137351218	837052074	0	0	0	
+wallet_tracker	legs	22	route_fee_raw	UInt128	DEFAULT	0		12461050	43396964	0	0	0	
+wallet_tracker	legs	23	counterparty	String				7160613593	14085330066	0	0	0	
+wallet_tracker	legs	24	pool	String				3282197929	15118200193	0	0	0	
+wallet_tracker	legs	25	pool_base_post	UInt128	DEFAULT	0		2667556665	13391295714	0	0	0	
+wallet_tracker	legs	26	pool_quote_post	UInt128	DEFAULT	0		2249603298	13391294882	0	0	0	
+wallet_tracker	legs	27	flags	UInt32				303688079	3347991152	0	0	0	
+wallet_tracker	legs	28	source	Enum8(\'stream\' = 1, \'backfill\' = 2, \'heal\' = 3, \'rederive\' = 4)				4027666	839098675	0	0	0	
+wallet_tracker	legs	29	parser_version	UInt16				7733786	1678197350	0	0	0	
+wallet_tracker	legs	30	ver	UInt64				3144777538	6712789400	0	0	0	
+wallet_tracker	legs	31	is_deleted	UInt8	DEFAULT	0		533282	3796718	0	0	0	
+wallet_tracker	legs	32	block_time	DateTime64(3, \'UTC\')				3123323900	6712789400	0	0	0	
+wallet_tracker	legs	33	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		367668222	6712789400	0	0	0	
+wallet_tracker	legs	34	fills	UInt16	DEFAULT	0		197712054	1674018060	0	0	0	
+wallet_tracker	legs	35	lp_share_bps	UInt16	DEFAULT	0		1178413	7321651	0	0	0	
+wallet_tracker	pos_ckpt	1	chain	LowCardinality(String)				14995	293966	0	1	1	
+wallet_tracker	pos_ckpt	2	wallet	String				66377	12363563	0	1	1	
+wallet_tracker	pos_ckpt	3	method	LowCardinality(String)				14977	293948	0	1	1	
+wallet_tracker	pos_ckpt	4	slot	UInt8				1624	274750	0	1	1	
+wallet_tracker	pos_ckpt	5	asset	String				11811240	12343134	0	1	1	
+wallet_tracker	pos_ckpt	6	base	UInt64				10831	2198000	0	0	0	
+wallet_tracker	pos_ckpt	7	write_id	UInt64				10871	2198000	0	0	0	
+wallet_tracker	pos_ckpt	8	ckpt_version	UInt16				2518	549500	0	0	0	
+wallet_tracker	pos_ckpt	9	ckpt	String			CODEC(ZSTD(3))	98222310	1217207540	0	0	0	
+wallet_tracker	pos_ckpt	10	ver_hi	UInt128				22206	4396000	0	0	0	
+wallet_tracker	pos_ckpt	11	ver_lo	UInt128				22179	4396000	0	0	0	
+wallet_tracker	pos_ckpt	12	ver	UInt256	DEFAULT	(toUInt256(ver_hi) * toUInt256(\'340282366920938463463374607431768211456\')) + toUInt256(ver_lo)		46241	8792000	0	0	0	
+wallet_tracker	pos_ckpt	13	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		14511	2198000	0	0	0	
+wallet_tracker	pos_state	1	chain	LowCardinality(String)				261053	35273242	0	1	1	
+wallet_tracker	pos_state	2	wallet	String				7942385	1576800599	0	1	1	
+wallet_tracker	pos_state	3	method	LowCardinality(String)				261020	35273209	0	1	1	
+wallet_tracker	pos_state	4	slot	UInt8				236092	35041649	0	1	1	
+wallet_tracker	pos_state	5	asset	String				1471147678	1574775853	0	1	1	
+wallet_tracker	pos_state	6	state	LowCardinality(String)				5437468	35273881	0	0	0	
+wallet_tracker	pos_state	7	last_ms	Int64				186444565	280726544	0	0	0	
+wallet_tracker	pos_state	8	report	String				16688012573	111909955980	0	0	0	
+wallet_tracker	pos_state	9	base	UInt64				1849763	280726544	0	0	0	
+wallet_tracker	pos_state	10	write_id	UInt64				1842315	280726544	0	0	0	
+wallet_tracker	pos_state	11	ver_hi	UInt128				2815979	561453088	0	0	0	
+wallet_tracker	pos_state	12	ver_lo	UInt128				2775136	561453088	0	0	0	
+wallet_tracker	pos_state	13	ver	UInt256	DEFAULT	(toUInt256(ver_hi) * toUInt256(\'340282366920938463463374607431768211456\')) + toUInt256(ver_lo)		5671192	1122906176	0	0	0	
+wallet_tracker	pos_state	14	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		1890185	280726544	0	0	0	
+wallet_tracker	quarantine	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	quarantine	2	wallet	String				0	0	0	1	1	
+wallet_tracker	quarantine	3	height	UInt64				0	0	0	1	1	
+wallet_tracker	quarantine	4	signature	String				0	0	0	1	1	
+wallet_tracker	quarantine	5	reason	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	quarantine	6	detail	String			CODEC(ZSTD(3))	0	0	0	0	0	
+wallet_tracker	quarantine	7	parser_version	UInt16				0	0	0	0	0	
+wallet_tracker	quarantine	8	source	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	quarantine	9	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	1	0	0	
+wallet_tracker	raw_tx	1	chain	LowCardinality(String)				13125057	955481404	1	1	1	
+wallet_tracker	raw_tx	2	wallet	String				208475775	41986891108	0	1	1	
+wallet_tracker	raw_tx	3	height	UInt64				2755738070	7474479200	0	1	1	
+wallet_tracker	raw_tx	4	signature	String				83319711987	82971515359	0	1	1	
+wallet_tracker	raw_tx	5	tx_index	UInt32	DEFAULT	4294967295		2643751719	3737239600	0	0	0	
+wallet_tracker	raw_tx	6	block_time	DateTime64(3, \'UTC\')				2729193446	7474479200	0	0	0	
+wallet_tracker	raw_tx	7	source	Enum8(\'stream\' = 1, \'backfill\' = 2, \'heal\' = 3)				4295286	934309900	0	0	0	
+wallet_tracker	raw_tx	8	norm_version	UInt16				8354077	1868619800	0	0	0	
+wallet_tracker	raw_tx	9	body	String			CODEC(ZSTD(6))	548786083804	4123793162893	0	0	0	
+wallet_tracker	raw_tx	10	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		437770648	7474479200	0	0	0	
+wallet_tracker	schema_log	1	file	String				0	0	0	1	1	
+wallet_tracker	schema_log	2	sha256	FixedString(64)				0	0	0	0	0	
+wallet_tracker	schema_log	3	app_version	String				0	0	0	0	0	
+wallet_tracker	schema_log	4	applied_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	slot_log	1	chain	LowCardinality(String)				126848	24032525	0	1	1	
+wallet_tracker	slot_log	2	height	UInt64				83757759	191659112	0	1	1	
+wallet_tracker	slot_log	3	parent	UInt64	DEFAULT	0		53243149	191659112	0	0	0	
+wallet_tracker	slot_log	4	parent_known	UInt8	DEFAULT	0		108989	23957389	0	0	0	
+wallet_tracker	slot_log	5	dead_error	String				7021	42009	0	0	0	
+wallet_tracker	slot_log	6	status	Enum8(\'confirmed\' = 1, \'finalized\' = 2, \'dead\' = 6)				109003	23957389	0	1	1	
+wallet_tracker	slot_log	7	lane	LowCardinality(String)				10899015	24032493	0	0	0	
+wallet_tracker	slot_log	8	observed_at	DateTime64(3, \'UTC\')				103768624	191659112	1	0	0	
+wallet_tracker	sol_usd_minute	1	chain	LowCardinality(String)				0	0	1	1	1	
+wallet_tracker	sol_usd_minute	2	minute	DateTime(\'UTC\')				0	0	0	1	1	
+wallet_tracker	sol_usd_minute	3	expo	Int32				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	4	open	Int64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	5	high	Int64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	6	low	Int64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	7	close	Int64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	8	samples	UInt32				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	9	last_conf	UInt64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	10	last_publish_time	DateTime(\'UTC\')				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	11	source	LowCardinality(String)				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	12	ver	UInt64				0	0	0	0	0	
+wallet_tracker	sol_usd_minute	13	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	wallet_bucket	1	chain	LowCardinality(String)				327183	60131653	0	1	1	
+wallet_tracker	wallet_bucket	2	wallet	String				11813815	2696134354	0	1	1	
+wallet_tracker	wallet_bucket	3	method	LowCardinality(String)				327141	60131611	0	1	1	
+wallet_tracker	wallet_bucket	4	slot	UInt8				327236	60008341	0	1	1	
+wallet_tracker	wallet_bucket	5	bucket	UInt32				207275526	240033364	0	1	1	
+wallet_tracker	wallet_bucket	6	base	UInt64				2235894	480066728	0	0	0	
+wallet_tracker	wallet_bucket	7	write_id	UInt64				2236144	480066728	0	0	0	
+wallet_tracker	wallet_bucket	8	realized_native_known	UInt8				288452	60008341	0	0	0	
+wallet_tracker	wallet_bucket	9	realized_native	Int64				142853820	480066728	0	0	0	
+wallet_tracker	wallet_bucket	10	realized_usd_known	UInt8				338857	60008341	0	0	0	
+wallet_tracker	wallet_bucket	11	realized_usd_e6	Int64				135637329	480066728	0	0	0	
+wallet_tracker	wallet_bucket	12	disposals	UInt32				46085970	240033364	0	0	0	
+wallet_tracker	wallet_bucket	13	wins	UInt32				27106958	240033364	0	0	0	
+wallet_tracker	wallet_bucket	14	losses	UInt32				34338185	240033364	0	0	0	
+wallet_tracker	wallet_bucket	15	rated	UInt8				50152	227886	0	0	0	
+wallet_tracker	wallet_bucket	16	last_t_ms	Int64				339521265	480066728	0	0	0	
+wallet_tracker	wallet_bucket	17	ver_hi	UInt128				4380890	960133456	0	0	0	
+wallet_tracker	wallet_bucket	18	ver_lo	UInt128				4414910	960133456	0	0	0	
+wallet_tracker	wallet_bucket	19	ver	UInt256	DEFAULT	(toUInt256(ver_hi) * toUInt256(\'340282366920938463463374607431768211456\')) + toUInt256(ver_lo)		8528886	1920266912	0	0	0	
+wallet_tracker	wallet_bucket	20	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		2238162	480066728	0	0	0	
+wallet_tracker	wallet_bucket	21	end_native_balance	Int64	DEFAULT	0		253479344	480066728	0	0	0	
+wallet_tracker	wallet_bucket	22	end_position_basis_native	Int64	DEFAULT	0		122728015	480066728	0	0	0	
+wallet_tracker	wallet_bucket	23	end_known	UInt8	DEFAULT	0		308722	60008341	0	0	0	
+wallet_tracker	wallet_bucket	24	v2_known	UInt8	DEFAULT	0		265780	60008341	0	0	0	
+wallet_tracker	wallet_bucket	25	v2	String	DEFAULT	\'\'		5397182758	43433176292	0	0	0	
+wallet_tracker	wallet_card	1	chain	LowCardinality(String)				288	17042	0	1	1	
+wallet_tracker	wallet_card	2	wallet	String				763220	760114	0	1	1	
+wallet_tracker	wallet_card	3	method	LowCardinality(String)				282	17036	0	1	1	
+wallet_tracker	wallet_card	4	fold_version	UInt16				205	33828	0	0	0	
+wallet_tracker	wallet_card	5	height	UInt64				61294	135312	0	0	0	
+wallet_tracker	wallet_card	6	tx_index	UInt32				38470	67656	0	0	0	
+wallet_tracker	wallet_card	7	signature	String				921853	919631	0	0	0	
+wallet_tracker	wallet_card	8	ledger_txs	UInt64				50658	135312	0	0	0	
+wallet_tracker	wallet_card	9	writer	LowCardinality(String)				2789	17046	0	0	0	
+wallet_tracker	wallet_card	10	stale	UInt8				5313	16914	0	0	0	
+wallet_tracker	wallet_card	11	floor_known	UInt8				5313	16914	0	0	0	
+wallet_tracker	wallet_card	12	floor_height	UInt64				11966	135312	0	0	0	
+wallet_tracker	wallet_card	13	floor_tx_index	UInt32				9520	67656	0	0	0	
+wallet_tracker	wallet_card	14	floor_signature	String				163245	175156	0	0	0	
+wallet_tracker	wallet_card	15	floor_txs	UInt64				1193	1538	0	0	0	
+wallet_tracker	wallet_card	16	usd_final	UInt8				2631	16914	0	0	0	
+wallet_tracker	wallet_card	17	complete	UInt8				9979	16914	0	0	0	
+wallet_tracker	wallet_card	18	native_balance_known	UInt8				10098	16914	0	0	0	
+wallet_tracker	wallet_card	19	native_balance_raw	UInt128				54815	270624	0	0	0	
+wallet_tracker	wallet_card	20	last_tx_known	UInt8				9833	16914	0	0	0	
+wallet_tracker	wallet_card	21	last_tx_ms	Int64				69753	135312	0	0	0	
+wallet_tracker	wallet_card	22	undated_txs	UInt32				22731	67656	0	0	0	
+wallet_tracker	wallet_card	23	ledger_known	UInt8				2639	16914	0	0	0	
+wallet_tracker	wallet_card	24	ledger_rows	UInt64				49604	135312	0	0	0	
+wallet_tracker	wallet_card	25	ledger_max_recorded_at_ms	Int64				64247	135312	0	0	0	
+wallet_tracker	wallet_card	26	ledger_legs	UInt64				48113	135312	0	0	0	
+wallet_tracker	wallet_card	27	rate_known	UInt8				144	16914	0	0	0	
+wallet_tracker	wallet_card	28	rate_boot	Int64				29808	135312	0	0	0	
+wallet_tracker	wallet_card	29	rate_generation	Int64				11337	135312	0	0	0	
+wallet_tracker	wallet_card	30	rated	UInt8				9171	16914	0	0	0	
+wallet_tracker	wallet_card	31	slot	UInt8				10023	16914	0	0	0	
+wallet_tracker	wallet_card	32	base	UInt64				69155	135312	0	0	0	
+wallet_tracker	wallet_card	33	base_ver_hi	UInt128				147419	270624	0	0	0	
+wallet_tracker	wallet_card	34	base_ver_lo	UInt128				137292	270624	0	0	0	
+wallet_tracker	wallet_card	35	write_id	UInt64				69263	135312	0	0	0	
+wallet_tracker	wallet_card	36	ver_hi	UInt128				146504	270624	0	0	0	
+wallet_tracker	wallet_card	37	ver_lo	UInt128				124560	270624	0	0	0	
+wallet_tracker	wallet_card	38	ver	UInt256	DEFAULT	(toUInt256(ver_hi) * toUInt256(\'340282366920938463463374607431768211456\')) + toUInt256(ver_lo)		268447	541248	0	0	0	
+wallet_tracker	wallet_card	39	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		85445	135312	0	0	0	
+wallet_tracker	wallet_card	40	has_buckets	UInt8	DEFAULT	0		2645	16914	0	0	0	
+wallet_tracker	wallet_card	41	aggregates_known	UInt8	DEFAULT	0		3694	16914	0	0	0	
+wallet_tracker	wallet_card	42	aggregates	String	DEFAULT	\'\'		6631344	31899215	0	0	0	
+wallet_tracker	wallet_card	43	ckpt_known	UInt8	DEFAULT	0		1614	7162	0	0	0	
+wallet_tracker	wallet_card	44	ckpt	String	DEFAULT	\'\'		405341	1940809	0	0	0	
+wallet_tracker	wallet_card_coverage	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	wallet_card_coverage	2	wallet	String				0	0	0	1	1	
+wallet_tracker	wallet_card_coverage	3	coverage	String				0	0	0	0	0	
+wallet_tracker	wallet_card_coverage	4	write_id	UInt64				0	0	0	0	0	
+wallet_tracker	wallet_card_coverage	5	ver	UInt64				0	0	0	0	0	
+wallet_tracker	wallet_card_coverage	6	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	wallet_card_pending	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	wallet_card_pending	2	wallet	String				0	0	0	1	1	
+wallet_tracker	wallet_card_pending	3	method	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	wallet_card_pending	4	floor_height	UInt64				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	5	floor_tx_index	UInt32				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	6	floor_signature	String				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	7	floor_txs	UInt64				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	8	write_id	UInt64				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	9	ver	UInt128				0	0	0	0	0	
+wallet_tracker	wallet_card_pending	10	recorded_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wallet_tracker	wallet_tx	1	chain	LowCardinality(String)				9269102	1612035466	1	1	1	
+wallet_tracker	wallet_tx	2	wallet	String				348139325	71855282544	0	1	1	
+wallet_tracker	wallet_tx	3	height	UInt64				4912767219	12795733200	0	1	1	
+wallet_tracker	wallet_tx	4	tx_index	UInt32	DEFAULT	4294967295		4379255815	6397866600	0	0	0	
+wallet_tracker	wallet_tx	5	signature	String				142618386652	142040858128	0	1	1	
+wallet_tracker	wallet_tx	6	block_time	DateTime64(3, \'UTC\')				5034264604	12795733200	0	0	0	
+wallet_tracker	wallet_tx	7	block_time_src	Enum8(\'unknown\' = 0, \'chain\' = 1, \'interpolated\' = 2)				7185353	1599466650	0	0	0	
+wallet_tracker	wallet_tx	8	failed	UInt8				1744577	13616278	0	0	0	
+wallet_tracker	wallet_tx	9	err	LowCardinality(String)				11568420	1623449608	0	0	0	
+wallet_tracker	wallet_tx	10	is_fee_payer	UInt8				212630348	1599466650	0	0	0	
+wallet_tracker	wallet_tx	11	is_signer	UInt8				215817873	1599466650	0	0	0	
+wallet_tracker	wallet_tx	12	native_pre	UInt128				7699669808	25591466400	0	0	0	
+wallet_tracker	wallet_tx	13	native_post	UInt128				7703831855	25591466400	0	0	0	
+wallet_tracker	wallet_tx	14	native_delta	Int128				4599520789	25591466400	0	0	0	
+wallet_tracker	wallet_tx	15	wrap_delta	Int128				334681135	3372996695	0	0	0	
+wallet_tracker	wallet_tx	16	fee_total	UInt128				2610597014	25591466400	0	0	0	
+wallet_tracker	wallet_tx	17	fee_base	UInt128				657453685	25591466400	0	0	0	
+wallet_tracker	wallet_tx	18	fee_priority	UInt128				2521737745	25591466400	0	0	0	
+wallet_tracker	wallet_tx	19	fee_split_src	Enum8(\'none\' = 0, \'sig_count\' = 1, \'compute_budget\' = 2)				312672043	1599466650	0	0	0	
+wallet_tracker	wallet_tx	20	tip	UInt128				748629107	23123045487	0	0	0	
+wallet_tracker	wallet_tx	21	pf_ours_wallet	UInt128				2357138	16400230	0	0	0	
+wallet_tracker	wallet_tx	22	pf_other_wallet	UInt128				671948983	13702533837	0	0	0	
+wallet_tracker	wallet_tx	23	venue_fee_wallet	UInt128				1682817	13467231	0	0	0	
+wallet_tracker	wallet_tx	24	pf_ours_route	UInt128				1682817	13467231	0	0	0	
+wallet_tracker	wallet_tx	25	pf_other_route	UInt128				12983103	49286951	0	0	0	
+wallet_tracker	wallet_tx	26	pf_ours_quote	UInt128				1684321	13470636	0	0	0	
+wallet_tracker	wallet_tx	27	pf_other_quote	UInt128				14260496	60673066	0	0	0	
+wallet_tracker	wallet_tx	28	quote_fee_asset	String				4685389	141140639	0	0	0	
+wallet_tracker	wallet_tx	29	rent_paid_own	UInt128				256092566	8603755655	0	0	0	
+wallet_tracker	wallet_tx	30	rent_refund_own	UInt128				48812397	1294475261	0	0	0	
+wallet_tracker	wallet_tx	31	rent_paid_other	UInt128				215032415	4761932789	0	0	0	
+wallet_tracker	wallet_tx	32	rent_refund_other	UInt128				4851903	53850460	0	0	0	
+wallet_tracker	wallet_tx	33	rent_gifted	UInt128				17387405	217914036	0	0	0	
+wallet_tracker	wallet_tx	34	rent_closed_away	UInt128				2863790	21760011	0	0	0	
+wallet_tracker	wallet_tx	35	swap_native	Int128				1962907482	21915617165	0	0	0	
+wallet_tracker	wallet_tx	36	transfer_native	Int128				1454338589	22831467588	0	0	0	
+wallet_tracker	wallet_tx	37	unexplained	Int128				2040047	14332089	0	0	0	
+wallet_tracker	wallet_tx	38	unattributed_value	Int128				51393925	157120048	0	0	0	
+wallet_tracker	wallet_tx	39	leg_count	UInt16				458145435	3038380589	0	0	0	
+wallet_tracker	wallet_tx	40	class	Enum8(\'unknown\' = 0, \'trade\' = 1, \'token_swap\' = 2, \'transfer\' = 3, \'airdrop\' = 4, \'fee_only\' = 5, \'failed\' = 6, \'conversion\' = 7, \'lp\' = 8, \'mint_burn\' = 9)				265607366	1599466650	0	0	0	
+wallet_tracker	wallet_tx	41	venue	LowCardinality(String)				434657922	1623412132	0	0	0	
+wallet_tracker	wallet_tx	42	programs	Array(LowCardinality(String))				2391603061	17630795335	0	0	0	
+wallet_tracker	wallet_tx	43	flags	UInt64				669779291	12795733200	0	0	0	
+wallet_tracker	wallet_tx	44	source	Enum8(\'stream\' = 1, \'backfill\' = 2, \'heal\' = 3, \'rederive\' = 4)				7364899	1599466650	0	0	0	
+wallet_tracker	wallet_tx	45	parser_version	UInt16				14404777	3198933300	0	0	0	
+wallet_tracker	wallet_tx	46	cfg_rev	UInt32				28665484	6397866600	0	0	0	
+wallet_tracker	wallet_tx	47	writer_epoch	UInt32				31225585	6397866600	0	0	0	
+wallet_tracker	wallet_tx	48	ver	UInt64				6649279413	12795733200	0	0	0	
+wallet_tracker	wallet_tx	49	is_deleted	UInt8	DEFAULT	0		845688	7069619	0	0	0	
+wallet_tracker	wallet_tx	50	recorded_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		506093280	12795733200	0	0	0	
+wallet_tracker	wallet_tx	51	transfer_counterparty	String	DEFAULT	\'\'		5567655866	12065271319	0	0	0	
+wallet_tracker	wallet_tx	52	created_mints	Array(String)	DEFAULT	[]		198537684	12927602858	0	0	0	
+wallet_tracker	watermarks	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	watermarks	2	name	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	watermarks	3	value	UInt64				0	0	0	0	0	
+wallet_tracker	watermarks	4	epoch	UInt32				0	0	0	0	0	
+wallet_tracker	watermarks	5	rev	UInt64				0	0	0	0	0	
+wallet_tracker	watermarks	6	updated_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wallet_tracker	writer_epochs	1	chain	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	writer_epochs	2	role	LowCardinality(String)				0	0	0	1	1	
+wallet_tracker	writer_epochs	3	epoch	UInt32				0	0	0	1	1	
+wallet_tracker	writer_epochs	4	nonce	UInt64				0	0	0	1	1	
+wallet_tracker	writer_epochs	5	holder	String				0	0	0	0	0	
+wallet_tracker	writer_epochs	6	started_at	DateTime64(3, \'UTC\')	DEFAULT	now64(3)		0	0	0	0	0	
+wt	fills	1	wallet	String			CODEC(ZSTD(1))	522098	114647985	0	1	1	
+wt	fills	2	slot	UInt64			CODEC(DoubleDelta, ZSTD(1))	3772297	20415944	1	1	1	
+wt	fills	3	signature	String			CODEC(ZSTD(1))	156334859	226629840	0	1	1	
+wt	fills	4	leg_index	UInt16				185705	2824736	0	1	1	
+wt	fills	5	ver	UInt32	DEFAULT	1		46929	10207972	0	0	0	
+wt	fills	6	source	LowCardinality(String)	DEFAULT	\'stream\'		15690	2573671	0	0	0	
+wt	fills	7	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	6077807	20415944	0	0	0	
+wt	fills	8	block_time_src	LowCardinality(String)				15843	2573824	0	0	0	
+wt	fills	9	side	LowCardinality(String)				1091536	2573671	0	0	0	
+wt	fills	10	venue	LowCardinality(String)	DEFAULT	\'unknown\'		806167	2666753	0	0	0	
+wt	fills	11	program	String	DEFAULT	\'\'	CODEC(ZSTD(1))	3119	11448	0	0	0	
+wt	fills	12	mint	String			CODEC(ZSTD(1))	20527351	114531543	0	0	0	
+wt	fills	13	token_raw	UInt64				14261491	20415944	0	0	0	
+wt	fills	14	token_decimals	UInt8				283680	2551993	0	0	0	
+wt	fills	15	token_decimals_src	LowCardinality(String)				15639	2573620	0	0	0	
+wt	fills	16	token_post_observed_raw	UInt64	DEFAULT	0		13540898	20415944	0	0	0	
+wt	fills	17	token_accounts_observed	UInt16	DEFAULT	0		386064	5103986	0	0	0	
+wt	fills	18	token_accounts_closed	UInt16	DEFAULT	0		354142	4305652	0	0	0	
+wt	fills	19	activity	LowCardinality(String)	DEFAULT	\'unknown\'		433012	2575458	0	0	0	
+wt	fills	20	value_kind	LowCardinality(String)				425859	2574028	0	0	0	
+wt	fills	21	value_leg_src	LowCardinality(String)	DEFAULT	\'none\'		432115	2574436	0	0	0	
+wt	fills	22	value_lamports	UInt64	DEFAULT	0		9908681	20415944	0	0	0	
+wt	fills	23	quote_mint	String	DEFAULT	\'\'	CODEC(ZSTD(1))	42959	2879136	0	0	0	
+wt	fills	24	quote_raw	UInt64	DEFAULT	0		338240	575070	0	0	0	
+wt	fills	25	quote_decimals	UInt8	DEFAULT	0		47097	137885	0	0	0	
+wt	fills	26	value_usd_e6	Int64	DEFAULT	0		2349	11448	0	0	0	
+wt	fills	27	value_usd_src	LowCardinality(String)	DEFAULT	\'none\'		15486	2573467	0	0	0	
+wt	fills	28	sol_usd_e6	UInt64	DEFAULT	0		2349	11448	0	0	0	
+wt	fills	29	sol_usd_src	LowCardinality(String)	DEFAULT	\'none\'		15486	2573467	0	0	0	
+wt	fills	30	sol_usd_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	3119	11448	0	0	0	
+wt	fills	31	tx_fee_lamports	UInt64	DEFAULT	0		4047537	20415944	0	0	0	
+wt	fills	32	is_fee_payer	UInt8	DEFAULT	0		321221	2551993	0	0	0	
+wt	fills	33	venue_fee_lamports	UInt64	DEFAULT	0		2349	11448	0	0	0	
+wt	fills	34	venue_fee_known	UInt8	DEFAULT	0		2349	11448	0	0	0	
+wt	fills	35	writer_epoch	UInt64	DEFAULT	0		2349	11448	0	0	0	
+wt	fills	36	recorded_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	229951	20415944	0	0	0	
+wt	fills	37	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	207747	20415944	0	0	0	
+wt	fills	38	chain	LowCardinality(String)	DEFAULT	\'solana\'		15588	2573569	0	0	0	
+wt	flows	1	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	flows	2	slot	UInt64			CODEC(DoubleDelta, ZSTD(1))	0	0	1	1	1	
+wt	flows	3	signature	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	flows	4	event_index	Int32				0	0	0	1	1	
+wt	flows	5	ver	UInt32	DEFAULT	1		0	0	0	0	0	
+wt	flows	6	source	LowCardinality(String)	DEFAULT	\'stream\'		0	0	0	0	0	
+wt	flows	7	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	flows	8	block_time_src	LowCardinality(String)				0	0	0	0	0	
+wt	flows	9	direction	LowCardinality(String)				0	0	0	0	0	
+wt	flows	10	kind	LowCardinality(String)				0	0	0	0	0	
+wt	flows	11	flow_kind	LowCardinality(String)	DEFAULT	\'transfer\'		0	0	0	0	0	
+wt	flows	12	counterparty	String	DEFAULT	\'\'	CODEC(ZSTD(1))	0	0	0	0	0	
+wt	flows	13	mint	String	DEFAULT	\'\'	CODEC(ZSTD(1))	0	0	0	0	0	
+wt	flows	14	amount_raw	UInt64				0	0	0	0	0	
+wt	flows	15	decimals	UInt8				0	0	0	0	0	
+wt	flows	16	decimals_src	LowCardinality(String)				0	0	0	0	0	
+wt	flows	17	is_spam_suspect	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	flows	18	spam_reason	LowCardinality(String)	DEFAULT	\'\'		0	0	0	0	0	
+wt	flows	19	tx_fee_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	flows	20	is_fee_payer	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	flows	21	basis_effect	LowCardinality(String)	DEFAULT	\'none\'		0	0	0	0	0	
+wt	flows	22	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	flows	23	recorded_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	flows	24	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	flows	25	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	holdings	1	wallet	String				0	0	0	1	1	
+wt	holdings	2	mint	String				0	0	0	1	1	
+wt	holdings	3	token_account	String				0	0	0	1	1	
+wt	holdings	4	amount_raw	UInt64				0	0	0	0	0	
+wt	holdings	5	decimals	UInt8				0	0	0	0	0	
+wt	holdings	6	decimals_known	UInt8				0	0	0	0	0	
+wt	holdings	7	program_id	LowCardinality(String)				0	0	0	0	0	
+wt	holdings	8	is_closed	UInt8				0	0	0	0	0	
+wt	holdings	9	observed_slot	UInt64				0	0	0	0	0	
+wt	holdings	10	observed_tx_index	UInt32				0	0	0	0	0	
+wt	holdings	11	observed_sig	String				0	0	0	0	0	
+wt	holdings	12	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	holdings	13	block_time_src	LowCardinality(String)				0	0	0	0	0	
+wt	holdings	14	source	LowCardinality(String)				0	0	0	0	0	
+wt	holdings	15	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	holdings	16	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	holdings	17	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	mint_mark	1	mint	String				0	0	0	1	1	
+wt	mint_mark	2	mark_num_lamports	UInt64				0	0	0	0	0	
+wt	mint_mark	3	mark_den_raw	UInt64				0	0	0	0	0	
+wt	mint_mark	4	token_decimals	UInt8				0	0	0	0	0	
+wt	mint_mark	5	decimals_known	UInt8				0	0	0	0	0	
+wt	mint_mark	6	mark_state	LowCardinality(String)				0	0	0	0	0	
+wt	mint_mark	7	mark_src	LowCardinality(String)				0	0	0	0	0	
+wt	mint_mark	8	venue	LowCardinality(String)				0	0	0	0	0	
+wt	mint_mark	9	mark_slot	UInt64				0	0	0	0	0	
+wt	mint_mark	10	mark_sig	String				0	0	0	0	0	
+wt	mint_mark	11	observed_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	mint_mark	12	sol_usd_e6	UInt64				0	0	0	0	0	
+wt	mint_mark	13	sol_usd_src	LowCardinality(String)				0	0	0	0	0	
+wt	mint_mark	14	gap_ms	UInt32				0	0	0	0	0	
+wt	mint_mark	15	move_bps	Int32				0	0	0	0	0	
+wt	mint_mark	16	is_first	UInt8				0	0	0	0	0	
+wt	mint_mark	17	held_by_wallets	UInt32				0	0	0	0	0	
+wt	mint_mark	18	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	mint_mark	19	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	mint_mark	20	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	shed	1	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	shed	2	from_slot	UInt64				0	0	0	1	1	
+wt	shed	3	kind	LowCardinality(String)				0	0	0	1	1	
+wt	shed	4	reason	LowCardinality(String)				0	0	0	1	1	
+wt	shed	5	range_known	UInt8	DEFAULT	1		0	0	0	0	0	
+wt	shed	6	to_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	shed	7	live_min_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	shed	8	rows_lost	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	shed	9	rows_lost_known	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	shed	10	signature	String	DEFAULT	\'\'		0	0	0	0	0	
+wt	shed	11	in_flight	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	shed	12	recovered	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	shed	13	recovered_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	shed	14	heal_attempts	UInt16	DEFAULT	0		0	0	0	0	0	
+wt	shed	15	heal_bound_expired	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	shed	16	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	shed	17	rev	UInt64				0	0	0	0	0	
+wt	shed	18	shed_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	shed	19	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	shed	20	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	subs	1	user_id	UUID				0	0	0	1	1	
+wt	subs	2	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	subs	3	era	UInt32				0	0	0	1	1	
+wt	subs	4	tracker_id	UUID				0	0	0	0	0	
+wt	subs	5	source	LowCardinality(String)	DEFAULT	\'user\'		0	0	0	0	0	
+wt	subs	6	subscribed_slot	UInt64				0	0	0	0	0	
+wt	subs	7	subscribed_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	subs	8	armed_slot	UInt64				0	0	0	0	0	
+wt	subs	9	armed_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	subs	10	effective_from_slot	UInt64				0	0	0	0	0	
+wt	subs	11	effective_known	UInt8	DEFAULT	1		0	0	0	0	0	
+wt	subs	12	coverage_gap_slots	Nullable(UInt32)				0	0	0	0	0	
+wt	subs	13	boundary_src	LowCardinality(String)				0	0	0	0	0	
+wt	subs	14	unsubscribed_slot	UInt64	DEFAULT	18446744073709551615		0	0	0	0	0	
+wt	subs	15	unsubscribed_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	subs	16	closed	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	subs	17	enabled	UInt8	DEFAULT	1		0	0	0	0	0	
+wt	subs	18	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	subs	19	rev	UInt64				0	0	0	0	0	
+wt	subs	20	recorded_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	subs	21	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	subs	22	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	token_dim	1	mint	String				0	0	0	1	1	
+wt	token_dim	2	decimals	UInt8				0	0	0	0	0	
+wt	token_dim	3	decimals_known	UInt8				0	0	0	0	0	
+wt	token_dim	4	symbol	String				0	0	0	0	0	
+wt	token_dim	5	name	String				0	0	0	0	0	
+wt	token_dim	6	uri	String				0	0	0	0	0	
+wt	token_dim	7	creator	String				0	0	0	0	0	
+wt	token_dim	8	launchpad	LowCardinality(String)				0	0	0	0	0	
+wt	token_dim	9	is_stable	UInt8				0	0	0	0	0	
+wt	token_dim	10	identity_src	LowCardinality(String)				0	0	0	0	0	
+wt	token_dim	11	identity_rank	UInt8				0	0	0	0	0	
+wt	token_dim	12	created_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	token_dim	13	created_slot	UInt64				0	0	0	0	0	
+wt	token_dim	14	created_known	UInt8				0	0	0	0	0	
+wt	token_dim	15	total_supply_raw	UInt64				0	0	0	0	0	
+wt	token_dim	16	supply_known	UInt8				0	0	0	0	0	
+wt	token_dim	17	updated_unix	UInt32				0	0	0	0	0	
+wt	token_dim	18	ver	UInt64				0	0	0	0	0	
+wt	token_dim	19	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	token_dim	20	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	token_dim	21	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	token_identity	1	mint	String			CODEC(ZSTD(1))	55821534	82149096	0	1	1	
+wt	token_identity	2	chain	LowCardinality(String)	DEFAULT	\'solana\'		10791	1857419	0	1	1	
+wt	token_identity	3	ver	UInt64				6159288	14628888	0	0	0	
+wt	token_identity	4	symbol	String	DEFAULT	\'\'	CODEC(ZSTD(1))	8913579	12030464	0	0	0	
+wt	token_identity	5	name	String	DEFAULT	\'\'	CODEC(ZSTD(1))	16593043	25015934	0	0	0	
+wt	token_identity	6	image_uri	String	DEFAULT	\'\'	CODEC(ZSTD(1))	46350073	96329752	0	0	0	
+wt	token_identity	7	json_uri	String	DEFAULT	\'\'	CODEC(ZSTD(1))	61747944	130325750	0	0	0	
+wt	token_identity	8	decimals	UInt8	DEFAULT	0		295147	1828611	0	0	0	
+wt	token_identity	9	decimals_known	UInt8	DEFAULT	0		8470	1828611	0	0	0	
+wt	token_identity	10	supply_raw	UInt128	DEFAULT	0		9606083	29257776	0	0	0	
+wt	token_identity	11	supply_known	UInt8	DEFAULT	0		8498	1828611	0	0	0	
+wt	token_identity	12	token_program	LowCardinality(String)	DEFAULT	\'\'		933037	1861409	0	0	0	
+wt	token_identity	13	src	LowCardinality(String)	DEFAULT	\'das\'		21697	1860809	0	0	0	
+wt	token_identity	14	fetched_at	DateTime64(3, \'UTC\')				6159278	14628888	0	0	0	
+wt	token_identity	15	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	8323330	14628888	0	0	0	
+wt	user_daily	1	user_id	UUID				0	0	0	1	1	
+wt	user_daily	2	wallet	String				0	0	0	1	1	
+wt	user_daily	3	day	Date				0	0	1	1	1	
+wt	user_daily	4	buy_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	5	sell_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	6	buy_lamports_unrated	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	7	sell_lamports_unrated	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	8	buy_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	9	sell_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	10	buy_stable_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	11	sell_stable_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	12	fee_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	13	venue_fee_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	14	venue_fee_unknown_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	15	fills	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	16	buy_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	17	sell_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	18	legs_unpriced	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	19	stable_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	20	heal_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	21	wallclock_time_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_daily	22	first_slot	SimpleAggregateFunction(min, UInt64)				0	0	0	0	0	
+wt	user_daily	23	last_slot	SimpleAggregateFunction(max, UInt64)				0	0	0	0	0	
+wt	user_daily	24	mints_state	AggregateFunction(uniq, String)				0	0	0	0	0	
+wt	user_daily	25	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	user_daily_mv	1	user_id	UUID				0	0	0	0	0	
+wt	user_daily_mv	2	wallet	String				0	0	0	0	0	
+wt	user_daily_mv	3	day	Date				0	0	0	0	0	
+wt	user_daily_mv	4	buy_lamports	UInt64				0	0	0	0	0	
+wt	user_daily_mv	5	sell_lamports	UInt64				0	0	0	0	0	
+wt	user_daily_mv	6	buy_lamports_unrated	UInt64				0	0	0	0	0	
+wt	user_daily_mv	7	sell_lamports_unrated	UInt64				0	0	0	0	0	
+wt	user_daily_mv	8	buy_usd_e6	Int64				0	0	0	0	0	
+wt	user_daily_mv	9	sell_usd_e6	Int64				0	0	0	0	0	
+wt	user_daily_mv	10	buy_stable_usd_e6	Int64				0	0	0	0	0	
+wt	user_daily_mv	11	sell_stable_usd_e6	Int64				0	0	0	0	0	
+wt	user_daily_mv	12	fee_lamports	UInt64				0	0	0	0	0	
+wt	user_daily_mv	13	venue_fee_lamports	UInt64				0	0	0	0	0	
+wt	user_daily_mv	14	venue_fee_unknown_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	15	fills	UInt64				0	0	0	0	0	
+wt	user_daily_mv	16	buy_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	17	sell_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	18	legs_unpriced	UInt64				0	0	0	0	0	
+wt	user_daily_mv	19	stable_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	20	heal_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	21	wallclock_time_legs	UInt64				0	0	0	0	0	
+wt	user_daily_mv	22	first_slot	UInt64				0	0	0	0	0	
+wt	user_daily_mv	23	last_slot	UInt64				0	0	0	0	0	
+wt	user_daily_mv	24	mints_state	AggregateFunction(uniq, String)				0	0	0	0	0	
+wt	user_feed	1	user_id	UUID				0	0	0	1	1	
+wt	user_feed	2	rslot	UInt64			CODEC(DoubleDelta, ZSTD(1))	0	0	0	1	1	
+wt	user_feed	3	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	user_feed	4	signature	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	user_feed	5	leg_index	UInt16				0	0	0	1	1	
+wt	user_feed	6	slot	UInt64			CODEC(DoubleDelta, ZSTD(1))	0	0	1	0	0	
+wt	user_feed	7	era	UInt32	DEFAULT	1		0	0	0	0	0	
+wt	user_feed	8	ver	UInt32	DEFAULT	1		0	0	0	0	0	
+wt	user_feed	9	source	LowCardinality(String)	DEFAULT	\'stream\'		0	0	0	0	0	
+wt	user_feed	10	block_time	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	user_feed	11	block_time_src	LowCardinality(String)				0	0	0	0	0	
+wt	user_feed	12	side	LowCardinality(String)				0	0	0	0	0	
+wt	user_feed	13	venue	LowCardinality(String)	DEFAULT	\'unknown\'		0	0	0	0	0	
+wt	user_feed	14	mint	String			CODEC(ZSTD(1))	0	0	0	0	0	
+wt	user_feed	15	token_raw	UInt64				0	0	0	0	0	
+wt	user_feed	16	token_decimals	UInt8				0	0	0	0	0	
+wt	user_feed	17	token_post_observed_raw	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	18	token_accounts_observed	UInt16	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	19	token_accounts_closed	UInt16	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	20	activity	LowCardinality(String)	DEFAULT	\'unknown\'		0	0	0	0	0	
+wt	user_feed	21	value_kind	LowCardinality(String)				0	0	0	0	0	
+wt	user_feed	22	value_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	23	quote_mint	String	DEFAULT	\'\'	CODEC(ZSTD(1))	0	0	0	0	0	
+wt	user_feed	24	quote_raw	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	25	quote_decimals	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	26	value_usd_e6	Int64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	27	value_usd_src	LowCardinality(String)	DEFAULT	\'none\'		0	0	0	0	0	
+wt	user_feed	28	sol_usd_e6	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	29	sol_usd_src	LowCardinality(String)	DEFAULT	\'none\'		0	0	0	0	0	
+wt	user_feed	30	tx_fee_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	31	venue_fee_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	32	venue_fee_src	LowCardinality(String)	DEFAULT	\'none\'		0	0	0	0	0	
+wt	user_feed	33	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	user_feed	34	recorded_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	user_feed	35	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	user_feed	36	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	user_wallet_position	1	user_id	UUID				0	0	0	1	1	
+wt	user_wallet_position	2	wallet	String				0	0	0	1	1	
+wt	user_wallet_position	3	mint	String				0	0	0	1	1	
+wt	user_wallet_position	4	month	Date				0	0	1	1	1	
+wt	user_wallet_position	5	buy_tokens_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	6	sell_tokens_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	7	buy_tokens_sol_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	8	sell_tokens_sol_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	9	buy_tokens_stable_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	10	sell_tokens_stable_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	11	buy_tokens_unpriced_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	12	sell_tokens_unpriced_raw	SimpleAggregateFunction(sum, UInt128)				0	0	0	0	0	
+wt	user_wallet_position	13	buy_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	14	sell_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	15	buy_lamports_unrated	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	16	sell_lamports_unrated	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	17	buy_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	18	sell_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	19	buy_stable_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	20	sell_stable_usd_e6	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	21	fee_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	22	venue_fee_lamports	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	23	venue_fee_unknown_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	24	buy_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	25	sell_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	26	buy_legs_unpriced	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	27	sell_legs_unpriced	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	28	heal_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	29	wallclock_time_legs	SimpleAggregateFunction(sum, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	30	token_decimals_max	SimpleAggregateFunction(max, UInt8)				0	0	0	0	0	
+wt	user_wallet_position	31	token_decimals_min	SimpleAggregateFunction(min, UInt8)				0	0	0	0	0	
+wt	user_wallet_position	32	first_slot	SimpleAggregateFunction(min, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	33	last_slot	SimpleAggregateFunction(max, UInt64)				0	0	0	0	0	
+wt	user_wallet_position	34	first_time	SimpleAggregateFunction(min, DateTime64(3, \'UTC\'))				0	0	0	0	0	
+wt	user_wallet_position	35	last_time	SimpleAggregateFunction(max, DateTime64(3, \'UTC\'))				0	0	0	0	0	
+wt	user_wallet_position	36	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	user_wallet_position_mv	1	user_id	UUID				0	0	0	0	0	
+wt	user_wallet_position_mv	2	wallet	String				0	0	0	0	0	
+wt	user_wallet_position_mv	3	mint	String				0	0	0	0	0	
+wt	user_wallet_position_mv	4	month	Date				0	0	0	0	0	
+wt	user_wallet_position_mv	5	buy_tokens_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	6	sell_tokens_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	7	buy_tokens_sol_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	8	sell_tokens_sol_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	9	buy_tokens_stable_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	10	sell_tokens_stable_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	11	buy_tokens_unpriced_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	12	sell_tokens_unpriced_raw	UInt128				0	0	0	0	0	
+wt	user_wallet_position_mv	13	buy_lamports	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	14	sell_lamports	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	15	buy_lamports_unrated	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	16	sell_lamports_unrated	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	17	buy_usd_e6	Int64				0	0	0	0	0	
+wt	user_wallet_position_mv	18	sell_usd_e6	Int64				0	0	0	0	0	
+wt	user_wallet_position_mv	19	buy_stable_usd_e6	Int64				0	0	0	0	0	
+wt	user_wallet_position_mv	20	sell_stable_usd_e6	Int64				0	0	0	0	0	
+wt	user_wallet_position_mv	21	fee_lamports	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	22	venue_fee_lamports	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	23	venue_fee_unknown_legs	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	24	buy_legs	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	25	sell_legs	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	26	buy_legs_unpriced	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	27	sell_legs_unpriced	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	28	heal_legs	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	29	wallclock_time_legs	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	30	token_decimals_max	UInt8				0	0	0	0	0	
+wt	user_wallet_position_mv	31	token_decimals_min	UInt8				0	0	0	0	0	
+wt	user_wallet_position_mv	32	first_slot	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	33	last_slot	UInt64				0	0	0	0	0	
+wt	user_wallet_position_mv	34	first_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wt	user_wallet_position_mv	35	last_time	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wt	wallet_coverage	1	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	wallet_coverage	2	parser_version	UInt32				0	0	0	1	1	
+wt	wallet_coverage	3	rev	UInt64				0	0	0	0	0	
+wt	wallet_coverage	4	covered_from_slot	UInt64				0	0	0	0	0	
+wt	wallet_coverage	5	covered_to_slot	UInt64				0	0	0	0	0	
+wt	wallet_coverage	6	walk_complete	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	7	stop_reason	LowCardinality(String)	DEFAULT	\'unknown\'		0	0	0	0	0	
+wt	wallet_coverage	8	pages	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	9	txs_walked	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	10	fills_written	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	11	txs_quarantined	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	12	oldest_block_time	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')		0	0	0	0	0	
+wt	wallet_coverage	13	newest_block_time	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')		0	0	0	0	0	
+wt	wallet_coverage	14	state	LowCardinality(String)	DEFAULT	\'done\'		0	0	0	0	0	
+wt	wallet_coverage	15	lanes	UInt8	DEFAULT	1		0	0	0	0	0	
+wt	wallet_coverage	16	walk_ms	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	17	funder	String	DEFAULT	\'\'	CODEC(ZSTD(1))	0	0	0	0	0	
+wt	wallet_coverage	18	funder_name	String	DEFAULT	\'\'	CODEC(ZSTD(1))	0	0	0	0	0	
+wt	wallet_coverage	19	funder_type	LowCardinality(String)	DEFAULT	\'\'		0	0	0	0	0	
+wt	wallet_coverage	20	funded_lamports	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	21	funded_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	wallet_coverage	22	funded_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')		0	0	0	0	0	
+wt	wallet_coverage	23	funding_src	LowCardinality(String)	DEFAULT	\'none\'		0	0	0	0	0	
+wt	wallet_coverage	24	reconciled_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wt	wallet_coverage	25	recorded_at	DateTime64(3, \'UTC\')				0	0	0	0	0	
+wt	wallet_coverage	26	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	wallet_coverage	27	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	
+wt	watch	1	wallet	String			CODEC(ZSTD(1))	0	0	0	1	1	
+wt	watch	2	armed	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	watch	3	watchers	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	watch	4	ever_armed	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	watch	5	first_armed_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	watch	6	first_armed_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	watch	7	last_armed_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	watch	8	last_armed_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	watch	9	arm_src	LowCardinality(String)	DEFAULT	\'\'		0	0	0	0	0	
+wt	watch	10	evicted	UInt8	DEFAULT	0		0	0	0	0	0	
+wt	watch	11	evicted_slot	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	watch	12	evicted_at	DateTime64(3, \'UTC\')	DEFAULT	toDateTime64(0, 3, \'UTC\')	CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	watch	13	evict_reason	LowCardinality(String)	DEFAULT	\'\'		0	0	0	0	0	
+wt	watch	14	evictions	UInt32	DEFAULT	0		0	0	0	0	0	
+wt	watch	15	writer_epoch	UInt64	DEFAULT	0		0	0	0	0	0	
+wt	watch	16	rev	UInt64				0	0	0	0	0	
+wt	watch	17	recorded_at	DateTime64(3, \'UTC\')			CODEC(DoubleDelta, ZSTD(1))	0	0	0	0	0	
+wt	watch	18	ingest_time	DateTime64(3, \'UTC\')	MATERIALIZED	now64(3)		0	0	0	0	0	
+wt	watch	19	chain	LowCardinality(String)	DEFAULT	\'solana\'		0	0	0	0	0	

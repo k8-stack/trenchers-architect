@@ -1,0 +1,36 @@
+{
+  "task": "FIX1",
+  "state": "done",
+  "branch": "hood/FIX1",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4934",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45435877447",
+  "summary": "The failing log held no compile error and exactly one failing test out of 26363: foldv3::quotes::tests::a_stock_is_priced_from_its_own_pool_and_unpriced_without_one in st-indexerd-evm (left None, right Some(1700.0) at quotes.rs:575). The test was right and the code was wrong. RateBook::eth_usd() reads the latest minute closed by a swap, but when a trade's rate lookup closed the open minute first, the next swap had nothing left to close, so that minute never reached the swap-closed value. A WETH-quoted pool then stayed unpriced or one minute stale in live while a backfill without trades got the value. The fix adds Series.lookup_closed: a minute closed early by a lookup is moved to swap_closed by the next swap of a later minute. Trade rates and quote_prices_1m rows are unchanged. The branch was built from feat/hood-v3 at d3530353ce, which is ahead of the failing commit de29ab86; quotes.rs was identical at both. The task CI run on commit a93969b16f is green: fmt, clippy -D warnings, default workspace tests, canonical ignored tests and doctests all succeeded.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "No new test function. foldv3::quotes::tests::the_eth_rate_a_pool_is_priced_with_does_not_depend_on_trade_lookups was strengthened: it compared None with None and so passed while the defect existed. It now feeds the next swap and asserts (None, Some(1700.0)) with and without a trade lookup."
+  ],
+  "acceptance": [
+    {
+      "criterion": "Your task CI run is green. Put its URL in ci_run and set ci to green.",
+      "met": true,
+      "evidence": "Run 45435877447 completed with success on every step of both jobs (fmt + clippy, tests), read with scripts/ci/task-ci.sh status hood-fix1."
+    },
+    {
+      "criterion": "Nothing outside the failures was changed.",
+      "met": true,
+      "evidence": "The diff is 2 files: the rate book fix with its test in quotes.rs, and one sentence in the fold doc that the repo's documentation rule requires."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "No integration test covers a WETH-quoted pool priced in live after a trade lookup closed the minute. The unit tests cover the rate book only."
+  ],
+  "found": [
+    "RateBook::seed and seed_quote set last_closed only, not swap_closed. After a restart eth_usd() is None until a swap closes a minute, so WETH-quoted pools have no ETH rate for that span although the seeded trade rate exists. Not changed here. Whether this is intended was not checked against the design documents."
+  ],
+  "blocked_on": ""
+}

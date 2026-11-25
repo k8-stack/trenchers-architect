@@ -1,0 +1,91 @@
+{
+  "task": "T06b",
+  "state": "done",
+  "branch": "hood/T06b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4936",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added foldv3/cohorts.rs: the sniper, bundler and insider detectors ported from the old indexer as pure functions, with the member set, the cohort_members row and the token_state figures. The fold books every buy (trades.trader, block, tx hash) and, at the end of each window, runs the detectors per touched token, writes one cohort_members row per new member with detector name and version, and sets the count and current holdings of each cohort from the holder ledger. The _known flags are set once, when the token's registering event (launch or first pool) is folded, and are read back with the state; a cohort that is not judged gets no member rows and zero figures beside a 0 flag. Sniper and bundler are judged for every launchpad and pool token, insider only where the launch names a creator (Pons); tokenized stocks get none; a state built by the parallel backfill stays unknown. Members are kept beside the holder ledger and read back from cohort_members after a restart or an eviction. cohort_members is inserted after balances and before token_state; there is no schema change and no migration. Nothing was compiled or run on this machine (program rule 3): the code and the tests were checked by reading the diff against the types and signatures they call, and cargo fmt was run on the crate. The architecture docs in the repo were updated (06 fold doc, 04f).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/cohorts.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/commit.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md"
+  ],
+  "tests_added": [
+    "cohorts::tests::should_name_buyers_inside_the_launch_window_last_block_included",
+    "cohorts::tests::should_not_name_the_creator_or_a_buy_before_the_launch_as_sniper",
+    "cohorts::tests::should_keep_the_first_block_of_a_wallet_that_snipes_twice",
+    "cohorts::tests::the_snipe_rule_does_not_overflow_at_the_end_of_the_chain",
+    "cohorts::tests::should_name_every_buyer_of_a_block_with_four_distinct_buy_transactions",
+    "cohorts::tests::should_count_transactions_not_buys_for_a_bundle",
+    "cohorts::tests::should_not_count_or_name_the_creators_buys_in_a_bundle",
+    "cohorts::tests::one_transaction_is_never_a_bundle_whatever_the_minimum",
+    "cohorts::tests::should_name_a_wallet_the_creator_sent_the_token_to",
+    "cohorts::tests::should_not_name_the_curve_a_pool_the_zero_address_or_the_creator_as_insider",
+    "cohorts::tests::should_not_name_anyone_when_the_sender_is_not_the_creator",
+    "cohorts::tests::insiders_are_unknown_without_a_creator_and_a_stock_has_no_cohorts",
+    "cohorts::tests::detect_writes_a_row_once_per_new_member_and_only_for_judged_cohorts",
+    "cohorts::tests::the_row_version_puts_the_detector_version_above_the_block",
+    "cohorts::tests::the_figures_follow_a_members_sell_and_stay_zero_when_unknown",
+    "fold::tests::should_write_cohort_members_for_a_pons_launch_and_mark_the_cohorts_judged",
+    "fold::tests::should_keep_the_cohort_counts_and_lower_the_holdings_when_a_member_sells",
+    "fold::tests::should_not_name_a_late_buyer_or_a_block_of_three_buys",
+    "fold::tests::should_leave_the_cohorts_unknown_for_a_token_registered_elsewhere",
+    "fold::tests::should_leave_insiders_unknown_for_a_pool_token_with_no_creator",
+    "fold::tests::should_read_the_members_back_after_the_ledger_is_dropped",
+    "fold::tests::a_launch_window_folded_again_names_the_same_members",
+    "state::tests::the_cohort_figures_are_encoded_before_the_launch_time",
+    "state::tests::a_stored_row_gives_its_cohort_figures_back_and_a_row_without_them_is_unknown",
+    "rows::tests::a_cohort_member_row_is_the_documented_width",
+    "rows::tests::every_column_list_matches_the_ddl_after_the_migrations (extended to cohort_members)",
+    "state::tests::every_column_of_the_insert_list_is_read_back (the cohort exemption removed)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "`cohort_members` rows are written for a Pons fixture.",
+      "met": true,
+      "evidence": "fold::tests::should_write_cohort_members_for_a_pons_launch_and_mark_the_cohorts_judged folds a hand-built Pons launch window and expects nine cohort_members rows (four snipers, four bundlers, one insider) in WindowRows.cohort_members; commit_window inserts that list. The test was written and read against the code but NOT run here (rule 3); the integration build runs it. No test against a real ClickHouse exists (see follow_ups)."
+    },
+    {
+      "criterion": "`_known` flags are 1 only where judged.",
+      "met": true,
+      "evidence": "Flags are set only in finish_transfers for a token whose registering event is in the window (cohorts::judged_at_registration) and are otherwise read back from the stored state. Tests, not run here: Pons launch gives (1,1,1); a pool token with no creator gives insider_known = 0; a token registered elsewhere gives (0,0,0) and no member rows; a tokenized stock gives none (unit test)."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "PRODUCT REVIEW of the thresholds, all in crates/st-indexerd-evm/src/foldv3/cohorts.rs. SNIPER_WINDOW_BLOCKS = 20 (a buy at most 20 blocks after the launch block, last block included; about 2 s at 0.1 s blocks, where Solana's 20 slots are about 8 s). BUNDLE_MIN_BUY_TXS = 4 (distinct buy transactions for one token in ONE block; a block is about 0.1 s against a 0.4 s Solana slot, so the test is stricter here). Insider: no threshold, one hop from the creator at any time. Both numbers are the old EVM lane's defaults (config.rs DEFAULT_SNIPER_WINDOW_BLOCKS, DEFAULT_BUNDLE_MIN_TXS), kept as named constants. They are not validated for this chain. Changing one must raise the detector version (SNIPER_DETECTOR_VERSION, BUNDLER_DETECTOR_VERSION).",
+    "Detector names and versions written: launch_window v1 (sniper), block_buy_txs v1 (bundler), creator_transfer v1 (insider).",
+    "Missing integration test: no ClickHouse harness exists (crates/st-indexerd-evm/tests/ is absent). Needed: insert cohort_members rows through commit_window, read them back with the fetch_members query (ORDER BY ver DESC LIMIT 1 BY token, cohort, wallet) and with statement CM1, and check the Enum8 byte encoding against a real server.",
+    "Backfilled history has no cohorts: phase C of the parallel backfill (buildstate.rs) builds token_state without detectors, so every backfilled token has the three _known flags at 0 and will show unknown. A backfill detector pass over trades and transfers (then setting the flags) is needed before the cohort strip matches the old lane for old tokens. The M37 comparison (member sets old vs new per Pons token) was not done; it needs a running system.",
+    "A sequential replay that folds a token's registering window again marks the token judged and re-detects from there, which is correct only if the replay continues through the token's whole life.",
+    "cohort_members is not in commit::TABLE_ORDER, so it has no ingest_log row and run::check_schema does not check that the table exists. Adding it means changing the 10-element arrays and the tests that pin them.",
+    "Reorg: a member named from a trade that a reorg later removes is not withdrawn (no is_member = 0 row is written). Reorg repair is not automatic in the fold today.",
+    "Decision recorded: sniper and bundler are judged for tokens with no creator (Flap, pool-only). There the creator cannot be excluded, so a creator's own launch buy would count as a sniper. The alternative is to leave sniper unknown without a creator, as the old lane did (it published cohorts only for Pons with a known deployer). 04f says sniper_known needs only the launch block, which is what was built.",
+    "Decision recorded: for a pool-only token the sniper window starts at the block of its first recognised pool. Earlier trading in a pool the fold does not recognise is not seen.",
+    "Decision recorded: an insider is a transfer recipient, so it is not always a trades.trader. Sniper and bundler members are always trades.trader.",
+    "Deviation from the donor: the insider rule also excludes the Flap Portal, the PoolManager, pool hooks and the known routers as recipients (the donor excluded the curve only), because a creator selling into a v4 pool sends the token to the PoolManager.",
+    "Deviation from 04f: cohort_members.ver is detector_version * 2^48 + first_block (block number only). block * 2^20 + log_index would pass 2^48 at block 268 million. The repo copy of 04f was updated; the copy in the design folder was not.",
+    "One existing test was changed: fold::tests::the_state_built_from_the_tables_equals_the_sequential_state now asserts the sequential cohort flags are 1 and then compares with the cohort fields cleared, because phase C does not judge cohorts.",
+    "The cohort holdings are sums over the holder ledger. For a pool-only token the ledger began mid-life (ledger_ok = 0), so sniper_raw and bundler_raw can be low for such a token; a negative balance adds nothing.",
+    "Not logged in the ops Fixes tracker: nothing here is deployed or touches production. When the v3 fold ships, the cohort strip on Pons tokens should be checked against the old lane.",
+    "No Linear issue was created: the brief names none, as with the sibling task PRs."
+  ],
+  "found": [
+    "Phase C of the parallel backfill writes sniper_known, bundler_known and insider_known as 0 for every token (buildstate.rs builds the state with TokenState::new and no detector). After a backfill the cohort strip is unknown for all history until a detector pass exists.",
+    "commit_window gives cohort_members an insert token, but the table has no non_replicated_deduplication_window setting (migrations 0001 and 0002 set it on other tables only), so the token does nothing there. Harmless today because the rows are idempotent under ReplacingMergeTree(ver)."
+  ],
+  "blocked_on": ""
+}

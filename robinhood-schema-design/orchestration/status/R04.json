@@ -1,0 +1,129 @@
+{
+  "task": "R04",
+  "state": "done",
+  "branch": "hood/R04",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4947",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45461563478",
+  "summary": "All 10 runs of hood-fold-clickhouse were read from their logs. Nine are the same real test failure (F01, the flap assertion in the_recorded_windows_fold_into_every_kind_of_row); one push run was cancelled by the workflow's own concurrency rule. Setup never failed. The workflow now runs on every push to feat/hood-v3 and every pull request into it (no paths filter), and a push run is no longer cancelled by the next merge. Green is decided by a new script, scripts/ci/hood-fold-verdict.py, which reads the test names from fold_clickhouse.rs, prints the count of tests run and fails on zero tests, a filter, an ignored or missing test, or fewer than 13 tests (9 against ClickHouse). Every run first makes a real empty run (a filter that matches nothing) and requires the verdict to refuse it. The job also fails when the ClickHouse server counted no insert. Timeout is 30 minutes (was 90), and the check is renamed hood-fold-clickhouse so a required check keeps its name. The note docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md holds the run table, six holes found in integ_build and the exact gh api call for the owner. Verified locally: 15 verdict self-tests and the 11 workflow-config tests pass, the YAML parses, and the verdict gives the right answer on the real log of run 45458774243. No Rust was changed or compiled. The pull request's own run will be red until R01 fixes F01. The new workflow was then seen on the pull request's own run 45461563478: the empty-run step is green and shows the verdict refusing '0 passed; 13 filtered out', the test step is red with '12 passed, 1 failed' and names the F01 test, and the server counted 19638 INSERT statements. Task CI was not run (ci stays not_run); ci_run is the ClickHouse workflow run.",
+  "changed_files": [
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "scripts/ci/hood-fold-verdict.py",
+    "scripts/ci/test_hood_fold_verdict.py",
+    "docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "scripts/ci/test_hood_fold_verdict.py (15 cases, including test_should_fail_when_the_test_filter_matches_nothing, ignored ClickHouse tests, a compile error, a run cut short, removed tests)",
+    "workflow step 'Build the tests and prove that a run of zero tests is refused': a real cargo test run with a filter that matches nothing, on every run",
+    "workflow step 'ClickHouse counted the inserts of the tests'"
+  ],
+  "run_classification": [
+    {
+      "run": 45444926209,
+      "event": "pull_request hood/T02 723e9fe289",
+      "class": "real test failure",
+      "evidence": "setup ok, cache cold; 8 ran, 7 passed, 1 failed: the_recorded_windows_fold_into_every_kind_of_row panicked at fold_clickhouse.rs:758, tokens launchpad = 'flap' >= 2 (F01)"
+    },
+    {
+      "run": 45445070629,
+      "event": "push feat/hood-v3 8d9719719e",
+      "class": "real test failure",
+      "evidence": "setup ok, cache cold; 8 ran, 7 passed, 1 failed, same assertion at :758"
+    },
+    {
+      "run": 45452214613,
+      "event": "pull_request hood/T09a be3c908f74",
+      "class": "real test failure",
+      "evidence": "8 ran, 7 passed, 1 failed, same assertion at :758"
+    },
+    {
+      "run": 45452449058,
+      "event": "push feat/hood-v3 ba3a4ce14d",
+      "class": "real test failure",
+      "evidence": "8 ran, 7 passed, 1 failed, same assertion at :758"
+    },
+    {
+      "run": 45456976432,
+      "event": "pull_request hood/T09c 48f446e60d",
+      "class": "real test failure",
+      "evidence": "8 ran, 7 passed, 1 failed, same assertion at :758"
+    },
+    {
+      "run": 45457192579,
+      "event": "push feat/hood-v3 edf8aff83e",
+      "class": "real test failure",
+      "evidence": "8 ran, 7 passed, 1 failed, same assertion at :758"
+    },
+    {
+      "run": 45458774243,
+      "event": "pull_request hood/T09b 89572f5fbd",
+      "class": "real test failure",
+      "evidence": "9 ran, 8 passed, 1 failed, same assertion at :765"
+    },
+    {
+      "run": 45458937875,
+      "event": "push feat/hood-v3 56fd077292",
+      "class": "workflow configuration failure",
+      "evidence": "all setup steps ok, 'running 9 tests', then 'The operation was canceled' at 18:28:30Z, 14 s after push run 45459885670 was created. Concurrency group was the branch with cancel-in-progress true. No result for this commit"
+    },
+    {
+      "run": 45459796759,
+      "event": "pull_request hood/T07a be1d7696e0",
+      "class": "real test failure",
+      "evidence": "13 ran, 12 passed, 1 failed, same assertion at :950; tests took 162 s"
+    },
+    {
+      "run": 45459885670,
+      "event": "push feat/hood-v3 30b73f45b9",
+      "class": "real test failure",
+      "evidence": "13 ran, 12 passed, 1 failed, same assertion at :950; tests took 191 s"
+    }
+  ],
+  "acceptance": [
+    {
+      "criterion": "Every past run is classified with evidence.",
+      "met": true,
+      "evidence": "10 runs read with gh run view --log. Table in run_classification above, in the note section 1 and in the pull request."
+    },
+    {
+      "criterion": "The workflow fails when no ClickHouse test ran.",
+      "met": true,
+      "evidence": "Seen on GitHub in run 45461563478 (this pull request). Step 'Build the tests and prove that a run of zero tests is refused': cargo ran with a filter that matches nothing, libtest printed 'running 0 tests' and 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out' with exit 0, and the verdict answered 'only 0 ClickHouse test(s) ran and passed, expected at least 9', VERDICT: FAILED. The same rule made the real test step red: 12 passed, 1 failed, 'only 8 ClickHouse test(s) ran and passed, expected at least 9'. Also 15 self-tests pass locally and in the run."
+    },
+    {
+      "criterion": "The note with the required-check command exists.",
+      "met": true,
+      "evidence": "docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md section 4. The command was written, not executed."
+    },
+    {
+      "criterion": "Tests to add: a run with the test filter deliberately matching nothing fails (describe how you verified, on your PR).",
+      "met": true,
+      "evidence": "Run 45461563478, step 'Build the tests and prove that a run of zero tests is refused'. The log lines are quoted in a comment on the pull request. The step is part of every run from now on."
+    }
+  ],
+  "not_done": [
+    "A manual run with -f test_filter=<nothing> was not made: GitHub offers workflow_dispatch only for a workflow file on the default branch, and this file is not on main. The same case runs as a step of every run instead."
+  ],
+  "follow_ups": [
+    "run.py integ_build hole 1: after a red result, or after 'no run after 1 h', building and dirty are both false, so the next call falls through to the final 'return True' and new backend tasks may start from a branch that is not green. Return green_sha == tip sha instead.",
+    "run.py integ_build hole 2: a ClickHouse run that stays queued or in progress has no time limit; only 'no run exists' has the 1 h limit.",
+    "run.py integ_build hole 3: cancelled, a lost spot runner or a start-up failure are treated as a code failure and start a fix agent with a log that holds no failing test. Re-run the run for those conclusions.",
+    "run.py integ_build hole 4: the ClickHouse run is looked up by commit only, not by event push and branch. A manual run for the same commit can replace the result (false red only; the verdict fails any filtered run).",
+    "run.py integ_build hole 5: the task CI runs on ci/hood-integ, a throwaway merge of the tip, so only the ClickHouse run is on the exact commit.",
+    "run.py finish hole 6: a task pull request is merged with 'gh pr merge --merge' without reading any check. If the owner makes the check required, that call is refused while the check is pending or red and the task is parked as needs_review. The script must wait for the check first.",
+    "Owner: run the gh api call of the note section 4 after this pull request and R01 are merged.",
+    "main is no longer in the workflow's pull request branches (no paths filter would start a ClickHouse job on every pull request into main). Add main with a scope job when the line is promoted.",
+    "Add scripts/ci/test_hood_fold_verdict.py to the script self-tests of ci.yml (python job). Not done here: ci.yml is outside this task's files.",
+    "Raise MIN_TESTS and MIN_CLICKHOUSE_TESTS in the workflow when R01 or R03 add tests (not required for green; the floors are 'at least')."
+  ],
+  "found": [
+    "All nine real failures are F01 (R01 owns it). No second failing test was seen: in the last two runs the other 12 tests passed, including the lease, repair and correction tests.",
+    "Commit 56fd077292 of feat/hood-v3 has no ClickHouse result at all (its run was cancelled).",
+    "feat/hood-v3 has no branch protection and no ruleset (read only, not changed).",
+    "The header comment of crates/st-indexerd-evm/tests/fold_clickhouse.rs shows the command with '--ignored'; the workflow uses '--include-ignored' (which also runs the 4 plain tests). Test content is owned by R01 and R03, so it was not edited.",
+    "The brief lists only the workflow and a docs note under Files. Two files were added under scripts/ci/ (the verdict and its tests), because the zero-test rule needed code that can be tested without cargo. One sentence of 06-evm-fold-milestone-1.md that described the paths filter was corrected.",
+    "The pull request's own run 45461563478 is red, as expected: only the_recorded_windows_fold_into_every_kind_of_row fails (F01). All setup steps and both new guard steps are green. One bounded wait (about 6 minutes) was spent to see this run, because the brief asks for the proof on the pull request and a broken gate would stall every later task."
+  ],
+  "blocked_on": ""
+}

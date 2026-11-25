@@ -1,0 +1,68 @@
+{
+  "task": "TR1",
+  "state": "done",
+  "branch": "hood/TR1",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Collected 809 open items from 11 kinds of source and merged them into 103 entries; every item is in exactly one entry and the totals reconcile (809 = 103 + 706 duplicates merged). 32 entries (187 items) are already fixed or decided, each with a pull request, file and line or the decision text, read at origin/feat/hood-v3 commit 6992036169. 30 entries (462 items) need a task: 11 belong to a task already in the plan whose brief must be widened, 19 map to 19 proposed new tasks N-01 to N-19. 17 entries (67 items) need the owner: 17 questions with options and a recommendation, 8 of them empty keys of decisions.json. 24 entries (93 items) are accepted as is with the reason and what would change that. Wrote review/TRIAGE-open-items.md and orchestration/triage.json, added dated section 5 to the roadmap with 15 dated notes beside lines that are now wrong, and added index lines to README.md. Review 2, the final FIX2 status and merge, owner decisions L1 to L4, tasks T11c and T11m, GOAL.md and FINAL-CHECKLIST.md all landed while I worked; the triage includes them and marks every proposed task and decision as on the goal path (5 tasks, 1 decision) or parked by GOAL.md (14 tasks, 16 decisions). No application code, branch, pull request or cluster was touched.",
+  "changed_files": [
+    "review/TRIAGE-open-items.md",
+    "orchestration/triage.json",
+    "ROBINHOOD_IMPLEMENTATION_ROADMAP.md",
+    "README.md",
+    "orchestration/status/TR1.json"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "Every collected item is in exactly one category or merged into one; the totals reconcile and are shown.",
+      "met": true,
+      "evidence": "The generator stops if an item has no entry or two. Re-checked on the written file: 809 distinct refs across 103 items, equal to counts.items_in and to the length of raw_items. Shown in TRIAGE-open-items.md sections 2 and 8 and in triage.json counts: 809 items in = 103 merged entries (32 + 30 + 17 + 24) + 706 duplicates merged."
+    },
+    {
+      "criterion": "Every 'already fixed' entry cites proof.",
+      "met": true,
+      "evidence": "Each of the 32 category 1 entries names the pull request and file and line at commit 6992036169, read by me from git objects (git show, git grep), plus the CI run that exercised it where one exists. Two of them are owner decisions (D1, D2, D3, D8 and L1 to L4) and cite the key and date in decisions.json. Review 2 reached the same verdict independently on F01, F02, F04, F05, F07, F08, F12, F17, F19, F24 and F29. Run logs were not re-read by me; they are quoted from the master log, the status files and review 2."
+    },
+    {
+      "criterion": "triage.json is valid JSON in the stated shape.",
+      "met": true,
+      "evidence": "Loaded with json.load and checked that every item has id, category, title, severity, refs, evidence_or_reason, proposed_task; every proposed task has id, title, repo, deps, gates, files, do, done, severity; every decision has id, question, options, recommendation, blocks. Extra keys: counts, existing_task_amendments, raw_items, not_verified, checked_commit_note; on items decision and task_exists; on tasks cluster, needs_decisions, items, goal, goal_note; on decisions items and goal. The keys progress.py reads are present."
+    },
+    {
+      "criterion": "The roadmap has the dated section with every task, decision and future dependency.",
+      "met": true,
+      "evidence": "ROBINHOOD_IMPLEMENTATION_ROADMAP.md section 5 'State and changes since 2026-11-24': 5.1 state of the branch, 5.2 all 36 tasks of plan.json and fixes.json with their state from state.json, 5.3 decisions made (D1, D2, D3, D8, L1 to L4, the completion rule, the test database plan) and 17 open, 5.4 sixteen corrections to the plan, 5.5 the 19 proposed tasks and the additions to existing briefs, 5.6 ten stages in order up to production, each marked on the path or parked. No history was deleted: a diff of the first 441 lines shows 15 lines changed, each only by a dated note appended."
+    },
+    {
+      "criterion": "No application code, branch or cluster was touched.",
+      "met": true,
+      "evidence": "No commit, branch, push or pull request. No kubectl, no ClickHouse, no cargo. In the shared clones only git fetch ran (origin feat/hood-v3 in solana-terminal as the brief says, and origin hood-v3-fe in trenchers_fe to read the frontend files); code was read with git show and git grep. One read-only gh pr view and gh pr list. Scratch scripts and file snapshots are under /tmp/tr1, outside every repo."
+    }
+  ],
+  "not_done": [
+    "The reports of Q01 and T06e and the result of T11a did not exist when the items were collected (all three were running or being retried). Their findings are not in the triage and must be triaged when they land.",
+    "The rows of GOAL.md and FINAL-CHECKLIST.md were not collected as items. Both were written at 01:29 and 01:32, after most of the triage. They were read, and the on-path and parked marks follow them.",
+    "Frontend items were not verified in the frontend code, except that the Early Buyers files and the unit=usd request exist at hood-v3-fe 2532a2c64c. The brief names only the backend branch for checks.",
+    "Items mapped to N-03, N-05 and N-12 are stated by the agents; only the lines cited in each entry were re-read by me.",
+    "The statements in evidence/phase4/queries/queries.py were not compared with the code line by line.",
+    "Nothing was logged in the ops Fixes tracker: this task made no fix. The three fixes the agents could not log (pull requests 4946, 4948 and frontend 13495) are decision DN-19, which GOAL.md parks."
+  ],
+  "follow_ups": [
+    "Master: proposed tasks carry goal = on_path or parked in triage.json. GOAL.md says parked work must not be started or raised. On the path: N-13, N-17, N-06 (the part Q01 and checklist E need), N-08, N-12 (the part checklist E3 needs).",
+    "Master: add the text in triage.json existing_task_amendments to the briefs of T11a, T11m and Q01 now, and of T04, T07b, T12a, T12b, T12c, T06c and T06e when they are taken out of parking.",
+    "Master: triage.json gates hold only keys of decisions.json. Decisions that are not keys yet are in needs_decisions per task.",
+    "N-17 is FINAL-CHECKLIST.md sections B to D written as a task. It needs an operator; no agent may touch the cluster under the shared rules.",
+    "Rerun this triage when Q01, T06e and T11a report. The scripts are in /tmp/tr1 (collect.py, docitems.py, entries.py, plan.py, build.py, roadmap.py) and will be lost with the temp folder; the method is in TRIAGE-open-items.md sections 2 and 8."
+  ],
+  "found": [
+    "The sources changed under this task while it ran: review 2 and its status file appeared, FIX2.json was rewritten and its pull request merged, decisions.json gained L1 to L4 and a new approval key, plan.json gained T11c and T11m, briefs were regenerated at 01:21, and GOAL.md and FINAL-CHECKLIST.md were written. The triage states its snapshot time (01:35). Anything written after that is not in it.",
+    "GOAL.md parks the historic pool-name repair (F03). The consequence for the rebuilt test data, so nobody is surprised: about 10.5 percent of v4 pools (estimate of report R05) will carry a wrong venue and launchpad label, the trading path on the new schema would refuse or misroute them, and a later fix needs a second rebuild or a correction run. FINAL-CHECKLIST section C has no row that would show it.",
+    "Cohorts and v3 and v4 liquidity will read unknown for all backfilled history, because phase C of the backfill builds neither (N-09, parked). Checklist row C8 expects unknown, so this is consistent, but the cohort strip will be empty for every old token.",
+    "run.py integ_build can start backend tasks from a branch that is not green (R04 hole 1, confirmed by reading run.py lines 307 to 382: after a red result building and dirty are both false and the function falls through to return True). Proposed as N-13.",
+    "FINAL-CHECKLIST sections B to D have no task in plan.json and need a cluster no agent may touch. Proposed as N-17 so that the run has an owner and a results document.",
+    "DECODER_VERSION is still 1 (fold.rs:94) although R01 changed what is written for Flap tokens. Review 2 asks to raise it before the first kept write. It is in parked task N-01 and N-04; if the rebuild of the checklist is meant to be kept, the raise should be pulled forward on its own."
+  ],
+  "blocked_on": ""
+}

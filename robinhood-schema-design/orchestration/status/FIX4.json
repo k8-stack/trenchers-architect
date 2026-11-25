@@ -1,0 +1,18 @@
+{
+  "task": "FIX4",
+  "state": "done",
+  "branch": "hood/FIX4",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4969",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45493144572",
+  "summary": "The failing run had one error: clippy assertions_on_constants on assert!(DECODER_VERSION >= 2) in a test in crates/st-indexerd-evm/src/foldv3/fold.rs. No test failures were in the log. I moved the assertion into a const block, so it is now checked at compile time with the same meaning. cargo fmt check passes on the crate. Task CI run 45493144572 is green: fmt, clippy and tests all succeeded. The task CI branch was cleaned.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/fold.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "gh run view 45493144572 reports conclusion success for tests and fmt + clippy jobs"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "Diff is one line in fold.rs, the line clippy flagged"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": []
+}

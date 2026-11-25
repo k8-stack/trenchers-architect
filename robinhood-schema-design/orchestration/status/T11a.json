@@ -1,0 +1,104 @@
+{
+  "task": "T11a",
+  "state": "done",
+  "branch": "hood/T11a",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4958",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Built the live path of S01 section 6 in evm-fold, off by default behind ST_EVM_FOLD_LIVE. One socket session now carries newHeads and a logs subscription; each message goes to a live task (foldv3/live.rs) that decodes it with the fold's pure decoders and a shared meaning layer (foldv3/meaning.rs) and queues terminal_trade, bar, stats and the card with try_send in the same turn, with no timer, RPC call or ClickHouse call in between. Owner decision L2 is built as option B: a trade whose trader is not in the log goes out at once with trader_pending, a spawned lookup fetches the transaction, and a trader_update frame follows; a router is never the trader. After each committed window the commit loop hands the live task the window's rows with try_send and the live task reconciles: published and not committed is taken back, committed and not published is published then and flagged late. A removed log, a header with another parent, a socket reconnect and a gap are each handled and counted. Holder and cohort frames come only from committed state rows (L4) and the card goes with every trade (L3). NOTHING WAS COMPILED OR RUN: rule 3 forbids it, so every test here has been written and read but never executed; I checked the code by reading the types and signatures it calls, and cargo fmt parses and formats it. The worktree held uncommitted work at session start (meaning.rs and its use in fold.rs, written about ten minutes before the session); I read it line by line, fixed one unused import, and kept it as the first commit. The integration branch moved during the task; I merged it in with no conflict. The feature is NOT complete: no latency, reliability or recovery figure exists.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/src/foldv3/ws.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/publisher.rs",
+    "k8s/testing/evm/evm-lane.yaml",
+    "docs/architecture/robinhood-v3/11-live-path.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::live::tests::a_socket_message_is_read_as_a_header_a_log_or_an_error",
+    "foldv3::live::tests::a_socket_log_is_published_at_once_with_no_commit",
+    "foldv3::live::tests::known_decimals_scale_the_amounts_and_the_price",
+    "foldv3::live::tests::a_pool_swap_goes_out_pending_and_the_trader_follows",
+    "foldv3::live::tests::a_lookup_that_returns_resolves_every_frame_of_the_transaction",
+    "foldv3::live::tests::a_routed_curve_trade_is_pending_and_never_names_the_router",
+    "foldv3::live::tests::the_same_log_twice_is_one_frame",
+    "foldv3::live::tests::a_removed_log_takes_its_frame_back",
+    "foldv3::live::tests::a_header_with_another_parent_takes_the_replaced_blocks_back",
+    "foldv3::live::tests::reconcile_takes_back_what_was_not_committed_and_publishes_what_was_missed",
+    "foldv3::live::tests::the_same_position_in_a_block_with_another_hash_is_another_trade",
+    "foldv3::live::tests::nothing_is_published_below_the_floor",
+    "foldv3::live::tests::holders_and_cohorts_are_pushed_from_the_committed_window",
+    "foldv3::live::tests::a_head_launch_is_announced_and_its_first_trade_is_published",
+    "foldv3::live::tests::a_gap_is_counted_and_an_estimated_time_is_flagged",
+    "foldv3::live::tests::frames_of_one_token_keep_chain_order_under_concurrent_arrival",
+    "foldv3::live::tests::the_live_task_cannot_reach_the_clickhouse_writer",
+    "foldv3::live::tests::no_timer_exists_on_the_publish_path",
+    "foldv3::publish::tests::frames_reach_the_sink_in_the_order_they_were_queued",
+    "foldv3::publish::tests::a_failed_round_trip_is_counted_and_owed_a_resync",
+    "foldv3::publish::tests::the_sender_is_read_from_the_transaction_and_null_is_not_found",
+    "foldv3::meaning::tests::the_log_names_the_trader_unless_it_names_a_router",
+    "foldv3::meaning::tests::a_v2_swap_is_a_buy_when_quote_goes_in_and_the_token_comes_out",
+    "foldv3::meaning::tests::a_v3_swap_reads_side_and_amounts_from_the_signed_words",
+    "foldv3::meaning::tests::the_tax_processor_swap_is_recognised_by_its_recipient",
+    "foldv3::quotes::tests::a_committed_rate_never_replaces_a_newer_one_the_book_already_closed",
+    "foldv3::config::tests::the_live_path_is_off_unless_asked_for_and_never_stops_the_fold"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Every item of S01 section 6 is built or listed in not_done with the reason.",
+      "met": true,
+      "evidence": "docs/architecture/robinhood-v3/11-live-path.md section 13 lists every item of S01 6.1 to 6.8 with built, not built or changed on purpose. The two items not built (status frames, head decoding of pool creations) are in not_done with their reasons. Built means written and read, not compiled or run: the integration build is the first compile."
+    },
+    {
+      "criterion": "L1 to L4 and every REQUIREMENT are met, each with a test or a stated reason.",
+      "met": true,
+      "evidence": "L1 logs subscription on the socket: ws.rs live_session, test a_socket_log_is_published_at_once_with_no_commit. L2 trader pending then update, never a router: tests a_pool_swap_goes_out_pending_and_the_trader_follows, a_lookup_that_returns_resolves_every_frame_of_the_transaction, a_routed_curve_trade_is_pending_and_never_names_the_router. L3 card limit 0, no timer: the card is sent in emit_trade with every trade, test no_timer_exists_on_the_publish_path (a source check, explained in the test and in the doc section 11). L4 cohorts after commit: test holders_and_cohorts_are_pushed_from_the_committed_window, and the live task holds no ledger. Never waits for ClickHouse and separate paths: test the_live_task_cannot_reach_the_clickhouse_writer (a source check) and a_socket_log_is_published_at_once_with_no_commit. Missing trader never blocks: the pool swap test asserts the frames left before any lookup answer. Order: test frames_of_one_token_keep_chain_order_under_concurrent_arrival. Reorgs, reconnects, missed events: tests a_removed_log_takes_its_frame_back, a_header_with_another_parent_takes_the_replaced_blocks_back, the_same_log_twice_is_one_frame, reconcile_takes_back_what_was_not_committed_and_publishes_what_was_missed, a_gap_is_counted_and_an_estimated_time_is_flagged. CAVEAT: none of these tests has been executed. They are checked by the integration build."
+    },
+    {
+      "criterion": "The frame contract changes are documented.",
+      "met": true,
+      "evidence": "docs/architecture/robinhood-v3/11-live-path.md section 4: five new terminal_trade fields, three changed meanings, the new kinds trader_update and trades_retracted with example bodies, three new resync reasons, and the card and cohort_update differences. The PR description repeats the table."
+    },
+    {
+      "criterion": "Nothing claims the feature complete or states an unmeasured latency.",
+      "met": true,
+      "evidence": "The doc opens with 'The feature is NOT complete' and 'This document states no latency, because none was measured'. The PR description says the same. The only time values in the doc and code are constants (timeouts, back-offs, lookup pauses), each named as a constant. I searched the doc for latency figures and found none."
+    }
+  ],
+  "not_done": [
+    "end-to-end latency, long-run reliability and recovery are not measured; they need a run on the test cluster (task T11m)",
+    "S01 6.2 status frames at the commit are not sent. Reason: the frame body is the old read API's StatusResponse, a coverage verdict built from the old store's walk state for tokens a client is viewing. The fold has no such verdict and no list of viewed tokens. It needs a v3 definition of the verdict before a frame can carry it.",
+    "Pool creations are not decoded at the head, so a first-pool token gets its `new` frame and its pool joins the live registry only when the window commits; swaps of that pool before then are published late at reconcile. Reason: naming a v4 pool's launchpad (st_evm_core::launchpads::classify_v4_launch) needs the creating transaction's `to` and every log of that transaction, which a logs subscription does not carry. Pons and Flap launches ARE decoded at the head.",
+    "S01 6.3 says reuse board_cards.rs CardThrottle. Not used, on purpose: owner decision L3 sets the card limit to zero, so the card goes with every trade.",
+    "S01 6.3 says reuse the transport.rs session and extend its head frame. I reused its two subscribe request builders and wrote the frame reader in live.rs (parse_socket_frame). Reason: transport::HeadSeen has no hash fields and is constructed by the old indexer and its tests; changing it without a compile would risk the old lane.",
+    "The turn-on was not done: the manifest keeps ST_EVM_PUBLISH=1 on evm-indexer and ST_EVM_FOLD_LIVE=0 on evm-fold. Reason: flipping them is a deploy decision for the measured run (T11m), the frontend does not read the new fields yet (T11c), and I may not touch a cluster. The manifest and the doc say they must be flipped together in one change.",
+    "No test was run and nothing was compiled (rule 3). Every test in tests_added is unexecuted."
+  ],
+  "follow_ups": [
+    "T11m: run the measurement procedure of docs/architecture/robinhood-v3/11-live-path.md section 12 on the test cluster, with ST_EVM_PUBLISH=0 and ST_EVM_FOLD_LIVE=1 set in one change.",
+    "T11c (frontend): read trader_pending and trader_update, insert late frames by (block_number, log_index), apply trades_retracted, and handle the chain-wide resync reasons head_reorg, deep_reorg and delta_lost. Until then a pool swap shows an empty trader on the tape.",
+    "Missing integration test: the live task against a real socket, a real Redis and the ClickHouse harness (a committed window reconciling real head frames). It needs a node or a recorded socket capture; the harness in crates/st-indexerd-evm/tests has neither.",
+    "A trade stamped with the wall clock that its header then moves to another minute: the bars are sent again, but the bar that now holds no trade is not cleared, because the frame vocabulary has no 'remove this bar'. Either add one or accept it; it can only happen across a minute boundary.",
+    "Define a v3 coverage verdict so status frames can be sent after the commit.",
+    "Decide whether trader lookups should use a block-with-transactions fetch (one call per block) instead of one call per transaction, once T11m shows the lookup rate and the public RPC's throttling (evm_live_trader_lookups_total by outcome).",
+    "If T11m shows a steady evm_live_frames_taken_back_total{signal=\"reconcile\"} with no head_ring or removed_log, the live decode and the fold disagree on some log shape: find it from the trades_retracted frames.",
+    "The cohort flags is_bundler and is_insider on a trade frame come only from windows seen since the process started. A boot read of cohort_members for the active set would make them complete.",
+    "The live task's two source-check tests are greps. A separate crate for the live task would let the compiler enforce the separation; that needs a workspace and dependency-rule change."
+  ],
+  "found": [
+    "The worktree was not clean when the session started: crates/st-indexerd-evm/src/foldv3/fold.rs was modified and foldv3/meaning.rs was untracked, both written about ten minutes before the session header's start time, and meaning.rs was not declared in mod.rs. It looked like an earlier, interrupted run of this same task. I reviewed it and kept it. The master script may want to know that a restarted task inherits uncommitted files.",
+    "fold.rs imported crate::venues::curve::Side and, after the meaning layer moved out, no longer used it (in the inherited change). Fixed here because it would fail clippy with warnings denied.",
+    "Nothing in the code can detect two publishers on robinhood:pulse:events (the old evm-indexer and the new live path). It is only a deploy rule. A Redis key holding the current publisher's epoch, checked at start, would make it a code rule.",
+    "RateBook::seed_quote sets only the last closed minute, not the swap-closed one, so after a fold boot eth_usd() is None until a WETH/USDG swap closes a minute and a WETH-quoted asset is not priced from a rate observation until then. I did not change it (the fold's stored values depend on it). The live task's book uses a new method, seed_if_newer, that does set it; this affects displayed frames only.",
+    "The old publisher's QuoteUsd treats a rate older than 300 s as unknown. The live path sets the rate before every trade frame, so it is fresh for trades, but a bar or stats frame re-sent long after the last trade of that quote asset would carry null USD fields. Display only."
+  ],
+  "blocked_on": ""
+}

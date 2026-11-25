@@ -1,0 +1,85 @@
+{
+  "task": "T09c",
+  "state": "done",
+  "branch": "hood/T09c",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4943",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "read_v3.rs now also reads holders (HO1, HO2, CM1, T2), top traders (TT1), dev tokens (D1, D2), search (S1, S3, and B2 plus S3 for an address), the deployer for funding (T1), the quote book for wallet balances, and the new early buyers route (EB1, HO2, EB2, CM1). ST_EVM_API_V3_ROUTES accepts six new names: holders, top-traders, dev-tokens, search, funding, balances. The default is still none. The open bundle has no switch of its own: the switches of tokens, overview, holders and top-traders are now read inside the cores that both the single route and /open answer through, so each part of the open always answers from the same schema as its own route. Early buyers is GET /{chain}/terminal/{token}/early-buyers, it answers whenever ST_EVM_API_DB_V3 is set and is a 503 without it. The JSON shapes are the old ones, and a value the new schema cannot know is null and never zero or false, now also per row. Step 2 of the brief (remove the wanted-set publisher, the rate refresher and the view-marker read) was not done, because its condition is not met on this branch. Nothing was compiled or run here. cargo fmt --check is clean, and I replayed the file's existing source-text test assertions against the edited file with a script (72 checks, all hold). No statement was run against a ClickHouse. The integration branch had not moved when I pushed, so there was nothing to merge.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "read_v3: should_work_out_the_panel_context_from_state_identity_meta_and_quotes",
+    "read_v3: should_know_nothing_about_a_token_with_no_rows",
+    "read_v3: should_withhold_every_share_when_the_ledger_is_not_vouched_for",
+    "read_v3: should_build_the_holder_row_from_the_balance_and_the_trade_totals",
+    "read_v3: should_leave_the_money_of_a_holder_that_never_traded_unknown",
+    "read_v3: should_rank_the_holders_in_the_order_read_and_carry_the_folds_count",
+    "read_v3: should_realize_profit_by_average_cost",
+    "read_v3: should_build_the_trader_row_with_its_unrealized_half",
+    "read_v3: should_serve_null_for_trader_amounts_whose_decimals_are_missing",
+    "read_v3: should_build_the_top_traders_page_with_its_envelope",
+    "read_v3: should_build_the_dev_token_row_and_null_what_has_no_source",
+    "read_v3: should_build_the_search_hit_and_null_what_was_not_read",
+    "read_v3: should_build_the_early_buyer_row_from_the_first_buy_totals_and_balance",
+    "read_v3: should_leave_an_early_buyers_balance_and_unrated_buy_unknown",
+    "read_v3: should_serve_the_early_buyers_page_in_its_pinned_shape (contract, new route)",
+    "read_v3: should_serve_the_holders_page_in_the_old_json_shape (contract)",
+    "read_v3: should_serve_the_top_traders_page_in_the_old_json_shape (contract)",
+    "read_v3: should_serve_the_dev_tokens_page_in_the_old_json_shape (contract)",
+    "read_v3: should_serve_the_search_page_in_the_old_json_shape (contract)",
+    "read_v3: should_leave_custodian_contracts_out_of_the_holders_statement",
+    "read_v3: should_read_the_trader_totals_as_text_and_rank_by_realized_profit",
+    "read_v3: should_write_the_remaining_panel_statements_on_the_new_tables",
+    "read_v3: should_never_put_typed_text_into_the_search_statement",
+    "read_v3: should_parse_the_panel_rows",
+    "read_v3: should_price_a_wallet_leg_only_from_a_current_plausible_rate",
+    "read_v3: should_answer_a_bad_address_on_the_panels_without_reading",
+    "read_v3: should_propagate_a_failed_panel_read_and_never_cache_it",
+    "read_v3: should_switch_each_route_by_name_and_refuse_a_bad_setting (extended with the six new names)",
+    "http_server: should_answer_each_panel_route_from_the_new_schema_only_when_switched",
+    "http_server: should_read_the_deployer_and_the_wallet_rates_from_the_new_schema_when_switched",
+    "http_server: should_answer_each_part_of_the_open_bundle_from_its_own_routes_schema",
+    "http_server: should_serve_early_buyers_only_from_the_new_schema",
+    "http_server: should_read_each_switch_in_the_core_the_open_bundle_joins",
+    "http_server: should_serve_either_schemas_answer_with_nothing_around_it"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Every route answers from the new database when switched.",
+      "met": true,
+      "evidence": "By code reading and by tests that count which reader was asked per route, with both readers pointed at a closed port: holders, top traders, dev tokens, search, funding, wallet balances, each part of the open bundle, and early buyers. The tests have not been run yet (nothing is compiled on this machine). No route was exercised against a real ClickHouse. Two parts of the open bundle, status and trades, belong to T09b and stay on the old schema until that task gives them a switch."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "Step 2 of the brief: the wanted-set publisher, the in-memory rate refresher and the view-marker read are still in the API process. The brief allows removing them only when every route is switchable, and that is not so on this branch: tape, candles, marks and status (T09b, not merged), /board and /tokens/{token}/trades have no new-schema path and read the in-memory rates. The live frames also still come from the old indexer, whose tracked set the wanted publisher widens. The routes switched here do not use the rate refresher or the view marker.",
+    "The status and trades parts of the open bundle are not moved. They are T09b's routes (tape TP1, status T1 + K1). The open joins status_core and terminal_trades_core, so they follow as soon as T09b reads its switches in those two cores. If T09b reads them in the handlers instead, the open's two parts stay old and the switch must be moved into the cores.",
+    "No Rust was compiled or run. This is the rule of the program. Every Rust test of this task is unverified until GitHub runs it."
+  ],
+  "follow_ups": [
+    "Integration test of the new statements against a real ClickHouse through the harness (crates/st-indexerd-evm/tests/fold_clickhouse.rs): HO1, HO2, TT1, CM1, D1, the creator total, the batched state read, S1, S3, EB1, EB2. None has run on a server from this code. queries.py marks HO1, D1, S1 and S3 as not server-checked. Points to check first: HO1 compares a FixedString(20) column with NOT IN over unhex() literals and three subqueries, TT1 orders by an alias of an aggregate expression, S1 orders by a comparison with unhex().",
+    "Frontend check before any of these routes is switched: is_dev, is_sniper, is_bundler and is_insider can be null on holder and trader rows (the old shape always had a boolean); trader amounts can be null when decimals are missing; ts_ms (dev tokens), launch_time_ms and graduated (search) can be null.",
+    "Frontend: the Early Buyers tab has no consumer yet. The route's shape is pinned by the test should_serve_the_early_buyers_page_in_its_pinned_shape and written in docs/architecture/robinhood-v3/10-api-reader.md.",
+    "queries.py and 04g differ from the code in small ways and should be brought in line: EB1 also selects quote_token; D1 does not select launchpad and the total is its own statement; D2 reads the whole state row; S1 and S3 select fewer columns; S2 is not used (an address search reads B2 and S3); HO2 and TT1 share one column list and TT1 takes the page size as its LIMIT.",
+    "A wallet's totals on the holders and early buyers rows count trades in the token's primary quote only (HO2 as designed). A wallet that traded only in another quote shows zero counts there. Decide whether the counts should cover every quote.",
+    "The early buyers answer is held 10 minutes once the list is full, and the wallets' totals and balances ride the same cache entry. If the tab needs fresh balances, cache only the EB1 list for long and read HO2 and EB2 every 5 seconds.",
+    "Wallet balances on the new schema have no fallback rate: with no quote_prices_1m row in the last 15 minutes the dollar value is null (the fold was stopped on ft-1 when the audit was written). The old path fell back to Coinbase for ETH.",
+    "When T09b is merged: V3Routes::switches takes the struct apart field by field, so a new switch that is not named there does not compile. Both tasks edit V3Routes, V3_ROUTE_NAMES and the routes test, so a merge conflict there is expected."
+  ],
+  "found": [
+    "token_trader_stats.received_quote_raw is net of fee and tax while spent_quote_raw is gross, so realized profit on the new schema counts the buy fee as cost and the sell fee as lost proceeds. This follows the design (audit 3.6) and is a change of meaning from the old rollup. Not a defect of this task; listed so product sees it.",
+    "The fold does not exclude Uniswap v2 and v3 pool contracts from token_state.holders and top10_raw (already in the T08 status file, and in the HO1 note of queries.py). The holders page built here excludes them, so its rows can disagree with the count and top10 share served beside them.",
+    "T09a's test should_keep_the_open_bundle_on_the_old_cores pinned the open on the old cores until this task. I replaced it with should_read_each_switch_in_the_core_the_open_bundle_joins, and moved the tokens and overview switches from the handlers into token_core and overview_core. The brief's file list did not say T09a's switches would move."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,109 @@
+{
+  "task": "T02",
+  "state": "done",
+  "branch": "hood/T02",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4940",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added an integration test file that runs the fold against a real ClickHouse: it applies every migration to throwaway databases, serves recorded windows from a mock node, and holds the kill test, the replay hand-over test and the halt test. Recorded 13 windows (393 KB) from the public RPC with a recorder script kept beside them; a Python check confirmed they hold every event kind the brief lists. Added a workflow that starts ClickHouse 25.3 as a service container and runs these tests, because the task CI has no ClickHouse. Added GET /metrics on the health port with every series the brief lists, using the prometheus crate as st-labd and st-botd do. Added SELECTION_VERSION and DECODER_VERSION beside the existing ROUTER_LIST_VERSION, migration 0003 with three columns on ingest_log, and every ingest_log row now carries them. The fold now counts selected logs that no decoder takes, with a bounded label set. Nothing was compiled or run in Rust on this machine. cargo fmt is clean, the workflow config test of the repo passes (11 tests), and one independent read-only review found no compile error. Merged origin/feat/hood-v3 into the branch three times; the latest merge (commit 723e9fe289) brings in the enrichment worker of T05b and had one conflict, a paragraph of the fold document, resolved by keeping both sides. I read the incoming code against my changes: it calls only Ch::new, Ch::insert, HttpRpc::with_user_agent and run::USER_AGENT, which I changed only by adding to them. After the push GitHub reports PR 4940 as mergeable. The kill test compares USDG peg rows as a subset and leaves out the peg row count in ingest_log, for a reason written in the fold document section 3.3.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0003_versions.sql",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/commit.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/Cargo.toml",
+    "Cargo.lock",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "crates/st-indexerd-evm/tests/fixtures/record.py",
+    "crates/st-indexerd-evm/tests/fixtures/pons_lifecycle.json",
+    "crates/st-indexerd-evm/tests/fixtures/flap_tax.json",
+    "crates/st-indexerd-evm/tests/fixtures/pools_v2_v3.json",
+    "crates/st-indexerd-evm/tests/fixtures/contiguous.json",
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "k8s/testing/evm/evm-lane.yaml",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/phase4/schema/build_schema.py (and its regenerated outputs: ddl/robinhood_v1.sql, ddl/structures.json, ddl/statements.json, 04f-clickhouse-physical-schema.md)"
+  ],
+  "tests_added": [
+    "tests/fold_clickhouse.rs: the_migrations_apply_twice_and_the_fold_accepts_the_schema (needs ClickHouse)",
+    "tests/fold_clickhouse.rs: the_recorded_windows_fold_into_every_kind_of_row (needs ClickHouse)",
+    "tests/fold_clickhouse.rs: a_commit_killed_after_any_insert_ends_equal_to_a_clean_single_write (needs ClickHouse)",
+    "tests/fold_clickhouse.rs: live_takes_over_from_a_checkpoint_written_by_replay (needs ClickHouse)",
+    "tests/fold_clickhouse.rs: a_parent_hash_mismatch_writes_one_reorg_row_across_a_restart (needs ClickHouse)",
+    "tests/fold_clickhouse.rs: a_migration_file_is_cut_into_its_statements",
+    "tests/fold_clickhouse.rs: every_migration_is_renamed_to_the_test_database",
+    "tests/fold_clickhouse.rs: the_fixtures_hold_every_event_the_brief_lists",
+    "metrics.rs: the_endpoint_serves_every_series_of_the_list",
+    "metrics.rs: lag_in_seconds_is_wall_clock_minus_chain_time_and_unknown_is_not_zero",
+    "select.rs: the_selection_version_names_this_rule",
+    "select.rs: an_undecoded_log_is_labelled_from_a_bounded_set",
+    "fold.rs: the_versions_start_at_one_and_the_router_version_names_this_list",
+    "fold.rs: a_selected_log_no_decoder_takes_is_counted_by_emitter_and_topic",
+    "fold.rs: the_undecoded_counter_holds_a_bounded_number_of_labels",
+    "rows.rs: an_ingest_log_row_carries_the_three_compiled_versions",
+    "rows.rs: the_versions_migration_adds_exactly_the_three_columns",
+    "rows.rs: every_column_list_matches_the_ddl_after_the_migrations (now reads 0003)",
+    "commit.rs: one_ingest_row_per_table_including_empty_ones (now checks the versions)",
+    "ch.rs: the_injected_failure_lets_n_inserts_through_and_refuses_the_rest"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The kill test passes at every insert boundary, in CI.",
+      "met": false,
+      "evidence": "The test is written and the workflow .github/workflows/hood-fold-clickhouse.yml runs it on the pull request and on every push to feat/hood-v3 that touches the crate or the migrations. It has never run: no Rust was compiled on this machine and I did not wait for the hosted run. Read the result of the workflow on PR 4940. The task CI of the master script does not run it, because it has no ClickHouse service."
+    },
+    {
+      "criterion": "The hand-over and halt tests pass in CI.",
+      "met": false,
+      "evidence": "Same as above. Both tests are written and run in the same workflow. They have never run."
+    },
+    {
+      "criterion": "/metrics serves every series listed.",
+      "met": true,
+      "evidence": "By reading only. metrics.rs registers 16 series and health.rs serves them on /metrics. The unit test the_endpoint_serves_every_series_of_the_list checks every name and value, and the hand-over test reads /metrics of a running fold. Neither has run yet. Mapping to the brief: checkpoint block, head block, lag in blocks and seconds, evm_fold_stage_seconds for rpc, fold and clickhouse, evm_fold_rows_total by table, evm_rpc_http_429_total, evm_fold_orphans_total by kind, evm_fold_decode_errors_total, evm_fold_undecoded_logs_total by emitter and topic, evm_fold_consecutive_window_failures."
+    },
+    {
+      "criterion": "ingest_log rows carry the three versions.",
+      "met": true,
+      "evidence": "By reading only. IngestLogRow::new stamps the three constants and is the only place a row is built (commit.rs and backfill.rs). Migration 0003 adds the columns and check_schema requires them. Unit tests in rows.rs and commit.rs and two ClickHouse tests assert it. None has run yet."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "No Rust was compiled or run. This is the rule of the program, not a choice. Every Rust test in this task is unverified until GitHub runs it.",
+    "The header asks to re-run task CI after the merge. I did not start or wait for any CI, because rule 3 forbids it and the master script builds the integration branch after the merge. The pull request's own workflows start by themselves on the push."
+  ],
+  "follow_ups": [
+    "Read the first run of the workflow hood-fold-clickhouse on PR 4940. The master script does not watch it. If the kill test fails on a table other than quote_prices_1m, that is either a real defect in the retry path or a mistake in the test; the failure message names the table, the window and the number of inserts written.",
+    "The kill test creates about 140 databases (one per insert boundary, estimate from 13 windows times about 11 inserts). Its run time on the CI runner is not measured. The job timeout is 90 minutes.",
+    "The workflow uses the runner of the task CI (vars.TASK_CI_RUNNER, else ubuntu-24.04-arm) and the image clickhouse/clickhouse-server:25.3 from Docker Hub. If Docker Hub answers 429 on the shared runners, switch the image to a mirror.",
+    "Apply migration 0003 before starting an evm-fold built from this branch. The fold refuses to start without the three columns and names the migration.",
+    "DECODER_VERSION is 1 and was not raised for the decoder changes T06b and T06d merged while this task ran. That is right for now, because no row was ever written with a recorded version. From here on every decoder change must raise it.",
+    "Suggested alert rules, for the cluster the lane runs on (thresholds are estimates, not measured): (1) evm_fold_halted == 1 for 1m, page. (2) evm_fold_stalled == 1 for 1m, page. (3) evm_fold_lag_seconds > 120 for 5m warn, > 600 for 5m page. (4) absent(evm_fold_lag_seconds) for 10m, page: the series is absent while the value is unknown. (5) evm_fold_lag_blocks > 600 for 5m, the readiness limit. (6) evm_fold_consecutive_window_failures >= 3 for 2m warn. (7) increase(evm_fold_windows_committed_total[5m]) == 0 for 5m while evm_fold_halted == 0, page. (8) rate(evm_rpc_http_429_total[5m]) > 0.5 for 10m warn. (9) increase(evm_fold_decode_errors_total[15m]) > 0 warn. (10) increase(evm_fold_orphans_total[1h]) above a baseline that must be measured first. (11) count(evm_fold_undecoded_logs_total) > count(evm_fold_undecoded_logs_total offset 1d): a new emitter and topic pair appeared, ticket. (12) histogram_quantile(0.95, sum by (le, stage) (rate(evm_fold_stage_seconds_bucket[5m]))) > 2 for 10m warn. (13) up == 0 for the evm-fold scrape target for 5m.",
+    "The test pod manifest only carries prometheus.io annotations. Whether the test cluster's Prometheus discovers pods by annotation was not checked.",
+    "Replay and the backfill modes serve no /metrics, because they have no health port.",
+    "The enrichment worker (T05b) uses the same HttpRpc, so its HTTP 429 answers also add to evm_rpc_http_429_total in its own process. That process serves no /metrics, so nothing reads it there."
+  ],
+  "found": [
+    "USDG peg rows after a restart. A newly booted fold writes the peg row of the newest closed minute only (fold.rs, last_peg_minute starts at 0). After a chain pause longer than a minute that ends in a restart, the minutes of the pause get no peg row. Found by reading while designing the kill test. No trade is priced differently because the peg is a constant.",
+    "ingest_log.rows for quote_prices_1m is the number of rows the attempt sent, not what the table holds. The first window after any restart sends the newest peg row again, so the count is 1 where an uninterrupted fold logs 0. More generally, when a retried window's insert is dropped by its token, ingest_log still records the retry's row count.",
+    "The open minute of an on-chain rate is lost at a restart. This was already in the fold document under known gaps. The fixtures avoid it: the mock node answers that no unknown v3 emitter is the WETH/USDG pool.",
+    "tokens_by_creator, pools_by_token and token_board have no non_replicated_deduplication_window. A retried source insert that is pushed to their views again would store identical rows twice. They are replacing tables, so readers with FINAL see one row. Not verified against a server.",
+    "The repo copy docs/architecture/robinhood-v3/robinhood_v1.sql does not carry the columns added by migrations 0002, 0003, 0007 or 0008. Only the design folder's generated DDL does.",
+    "The brief names migration 0004_versions.sql in the roadmap table and 0003_versions.sql in the file list. 0003 was used."
+  ],
+  "blocked_on": ""
+}

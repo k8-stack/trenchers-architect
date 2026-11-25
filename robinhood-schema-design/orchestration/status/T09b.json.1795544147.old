@@ -1,0 +1,83 @@
+{
+  "task": "T09b",
+  "state": "done",
+  "branch": "hood/T09b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4944",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The tape, the chart, the chart marks and the status can now answer from the new database, each behind its own name in ST_EVM_API_V3_ROUTES (trades, candles, marks, status). With no name set nothing changes, and /open is still not switched. The tape uses one statement for TP1, the TP2 cursor and the TP3 trader filter, with CM1 flags matched in memory. The chart reads one store per resolution (trades, candles_1m, candles_1h), scales in the API, and serves the new unit=usd parameter (C2U). The marks regroup M1 by kind in the API. The status has a new verdict from the launch block and the fold's checkpoint. Unknown values are served as null, as a 503 for bars that cannot be scaled, or in the marks' unsupported list, never as zero or false. Nothing was compiled or run on this machine, as the rules require: the code was formatted with cargo fmt and re-read, and the tests were written, not executed. A contract test against a real ClickHouse was added to the existing harness and will run in the hood-fold-clickhouse workflow. Both architecture docs are updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/candles.rs",
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_build_a_tape_row_at_the_rate_fixed_when_the_trade_was_written",
+    "read_v3::tests::should_serve_null_on_a_tape_row_for_everything_that_is_not_known",
+    "read_v3::tests::should_serve_the_tape_in_the_old_json_shape_plus_the_new_fields",
+    "read_v3::tests::should_page_the_tape_by_key_and_filter_it_by_trader",
+    "read_v3::tests::should_parse_a_trades_row_with_amounts_wider_than_128_bits",
+    "read_v3::tests::should_sort_cohort_members_into_their_cohorts",
+    "read_v3::tests::should_read_bars_from_the_store_of_their_resolution",
+    "read_v3::tests::should_scale_a_bar_in_the_api_and_count_sells_as_trades_minus_buys",
+    "read_v3::tests::should_serve_dollar_bars_per_whole_token_and_drop_a_bucket_without_a_rate",
+    "read_v3::tests::should_say_which_decimals_are_missing_instead_of_serving_unscaled_bars",
+    "read_v3::tests::should_serve_the_chart_in_the_old_json_shape_plus_unit_and_dollar_volume",
+    "read_v3::tests::should_regroup_marks_by_kind_with_exact_counts_and_the_largest_examples",
+    "read_v3::tests::should_mark_only_the_kinds_the_fold_can_vouch_for",
+    "read_v3::tests::should_read_marks_per_bucket_and_wallet_with_examples_as_text",
+    "read_v3::tests::should_cut_a_capped_marks_read_at_a_whole_bucket",
+    "read_v3::tests::should_judge_status_from_the_launch_block_and_the_folds_checkpoint",
+    "read_v3::tests::should_serve_the_status_in_the_old_json_shape",
+    "read_v3::tests::should_switch_the_tape_chart_marks_and_status_by_name",
+    "read_v3::tests::should_answer_the_four_routes_for_a_bad_address_without_reading",
+    "read_v3::tests::should_fail_the_four_routes_when_the_store_cannot_be_read",
+    "candles::tests::should_serve_dollars_only_when_asked_for_by_name",
+    "candles::tests::should_read_each_resolution_from_one_store",
+    "candles::tests::should_cap_a_v3_window_by_bars_and_not_by_retention",
+    "http_server::tests::should_answer_the_tape_chart_marks_and_status_from_the_new_schema_only_when_switched",
+    "tests/fold_clickhouse.rs::the_read_api_serves_the_tape_the_chart_the_marks_and_the_status (ignored by default, needs ClickHouse, runs in the hood-fold-clickhouse workflow)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each route answers from the new database when switched.",
+      "met": true,
+      "evidence": "By code reading and by tests that were written but not run here. The four handlers take their switch from state.v3 under their own route name and call V3Reader::tape, candles, marks and status, which send only statements on the new database. The handler test checks, per route, that the new reader is asked only when that route is switched. The harness test runs the four reads against a real ClickHouse and compares them with plain SELECTs. Neither test has been executed yet: the integration build and the hood-fold-clickhouse workflow run them."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Status: complete trusts that the fold wrote every block from the launch to the checkpoint. It is not checked against ingest_log or the backfill lanes (bf_registry, backfill:<from>). A database whose registry was backfilled ahead of its trades would report complete too early. Add a coverage check before the status route is switched on such a database.",
+    "Frontend: check the tape against is_dev, is_sniper, is_bundler and is_insider being null (they were plain false), and the chart against a 503 when a decimals value is missing, before trades or candles is switched in production.",
+    "Frontend: the chart's dollar toggle for EVM can now use unit=usd. The answer carries unit=usd and volume_usd per bar, the shape the Solana dollar companion already parses.",
+    "The /open bundle still joins the old cores for its trades and status parts (T09c).",
+    "evidence/phase4/queries/queries.py was not updated. The served statements differ from the printed ones: TP2 and TP3 select TP1's columns; bars bucket with intDiv on the Unix time and use aliases that do not repeat a column name; M1 carries its examples as text and ranks by dollar value then raw quote amount; dollar bars below one minute come from trades. The differences are listed in docs/architecture/robinhood-v3/10-api-reader.md.",
+    "Marks serve dev, sniper and bundler, as the old route did. The insider kind has data in cohort_members and is not served: adding it needs the shared frontend marks contract to accept it.",
+    "The tape and the bars are not cached, as on the old routes. Decide after the routes are measured under load.",
+    "The harness test reads the Pons token of the fixture only. A test with trades in two quote assets for one token would cover the merged dollar bars better."
+  ],
+  "found": [
+    "The old status route reports following_trades = !graduated. On the new schema the fold follows a graduated token into its pool, so this task changed the meaning (see decisions below). Other consumers of following_trades should be checked.",
+    "token_meta has no row for a token until the enrichment worker reaches it. Until then the tape shows null token amounts and prices and the chart answers 503 for that token. How long that gap is on a fresh launch was not measured."
+  ],
+  "blocked_on": "",
+  "decisions": [
+    "Followed the code over the audit where they differ: the audit says cohort_members has no writer; foldv3/cohorts.rs now writes it and token_state carries the *_known flags, so the flags are used.",
+    "following_trades is true for a known token with a checkpoint, and false for a graduated token whose graduation_market the fold did not record. It no longer means not graduated.",
+    "A token is known when it has a tokens row. The tape answers 404 for an unknown token (as before); the chart, the marks and the status answer 200 with nothing (as before).",
+    "Bars that cannot be scaled answer 503 instead of an empty list, because the frontend caches an empty answer as no trades.",
+    "Any unit value other than usd is the quote unit, and the old ladder keeps ignoring the parameter, so a client that already sends unit=usd or unit=sol sees no new 400.",
+    "The response field source says which table was read: trades, ladder1m, or the new value ladder1h.",
+    "The four switches are in the route handlers, not in status_core and terminal_trades_core, so /open is unchanged.",
+    "No fixes-tracker entry was logged: this is a feature behind a switch that is off by default, not a fix, and nothing reaches production from this PR."
+  ]
+}

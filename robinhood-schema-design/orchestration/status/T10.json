@@ -1,0 +1,68 @@
+{
+  "task": "T10",
+  "state": "done",
+  "branch": "hood/T10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4935",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added a switch for the Hood trading path: ST__HOOD_TRADING__TOKENS_SCHEMA, unset or pulse_evm keeps the four old statements, robinhood uses the new ones, any other value keeps trading off. The new schema also needs ST__HOOD_TRADING__TOKENS_STATE_MAX_AGE_BLOCKS, which has no default. A new module hood/robinhood_directory.rs holds the new statements T1, P3, P2 and P1 with byte parameters (hex without 0x, unhex in the statement, 0x hex on output under aliases that are not column names). A zero curve is no curve and a zero quote stays native ETH. The pool checks (key hashes to the id, more than 8 pools is an error) are now one shared function used by both paths. Staleness differs from the brief on purpose: the fold writes a token_state row only when the token has an event, so as_of_block alone would refuse every quiet token; the state is taken as valid up to the later of as_of_block and the fold's ingest checkpoint (statement K1), and listing_of refuses when that is more than the limit behind the chain head. Nothing was compiled or run here; cargo fmt is clean and I re-read the diff against the types it calls. The new statements were not run against a ClickHouse server. docs/architecture/st-api.md describes the switch, the statements, the staleness rule and the routing differences. Nothing turns the switch on.",
+  "changed_files": [
+    "crates/st-api/src/hood/robinhood_directory.rs",
+    "crates/st-api/src/hood/adapters.rs",
+    "crates/st-api/src/hood/mod.rs",
+    "crates/st-config/src/lib.rs",
+    "docs/architecture/st-api.md"
+  ],
+  "tests_added": [
+    "robinhood_directory::tests::should_route_every_row_of_the_route_table_on_both_schemas",
+    "robinhood_directory::tests::should_not_list_a_token_with_no_row_on_either_schema",
+    "robinhood_directory::tests::should_parse_a_tokens_row_with_a_curve",
+    "robinhood_directory::tests::should_read_a_zero_curve_as_no_curve",
+    "robinhood_directory::tests::should_keep_a_zero_quote_as_native_eth",
+    "robinhood_directory::tests::should_refuse_a_tokens_row_it_cannot_read",
+    "robinhood_directory::tests::should_parse_a_state_row",
+    "robinhood_directory::tests::should_parse_the_fold_position",
+    "robinhood_directory::tests::should_parse_pool_rows_only_when_the_key_hashes_to_the_id",
+    "robinhood_directory::tests::should_skip_a_pool_row_with_a_zero_token",
+    "robinhood_directory::tests::should_fail_closed_on_more_pools_than_the_read_allows",
+    "robinhood_directory::tests::should_refuse_state_older_than_the_limit",
+    "robinhood_directory::tests::should_default_to_the_old_schema_and_need_a_limit_for_the_new_one",
+    "robinhood_directory::tests::should_bind_parameters_as_bare_hex",
+    "robinhood_directory::tests::should_not_alias_an_output_column_to_a_filtered_column_name"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Both paths compile and are tested.",
+      "met": false,
+      "evidence": "Not compiled here (program rule 3). Checked by the integration build. Both paths are covered by tests: the old parsers keep their tests in hood/tests.rs, the new parsers, the switch and the staleness rule have unit tests in hood/robinhood_directory.rs, and the route table test runs every row through both schemas' parsers."
+    },
+    {
+      "criterion": "The behaviour differences are listed.",
+      "met": true,
+      "evidence": "Listed here, in the PR description and in docs/architecture/st-api.md, and asserted by should_route_every_row_of_the_route_table_on_both_schemas. Tokens that route differently on the new schema: (1) a pons-v2 token graduated on chain with its pons-v2 pool indexed goes to ExecRoute::V4 on that pool, where the old schema still sends it to the curve; (2) a pons-v2 token graduated on chain with no pons-v2 pool indexed is refused route_not_supported, where the old schema sends it to the curve; (3) a native-quoted flap token graduated on chain goes to ExecRoute::flap_dex, where the old schema sends it to ExecRoute::flap; (4) a flap token whose old row has an empty quote is unsupported_quote on the old schema, and on the new one is not_allowed when the fold has no row for it, else routed by its real quote. Every other row of the route table (pons-v2 on its curve, pons-v2 with no curve, pools-instant, doppler, long-xyz, flap native on the portal, flap with an ERC-20 quote, empty or unknown launchpad, no row) gives the same route on both, for both graduated values. Outside the route table: the staleness refusal exists only on the new schema; the new tables have no is_deleted, so a token or pool the old indexer marked deleted is listed again; a pool's venue is whatever the fold named it."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "No comparison with real tokens was made (the matrix asks for one before release). It needs both databases running, which this task may not start. The differences above come from the code and the unit test, not from data."
+  ],
+  "follow_ups": [
+    "Missing integration test: run T1, P3, K1, P2 and P1 exactly as written in hood/robinhood_directory.rs against a ClickHouse with the robinhood schema and check the JSON column names and types the parsers expect (curve_hex, quote_hex, graduated as a number, as_of and fold_block as text, pool_hex, token_hex, c0_hex, c1_hex, hooks_hex). The statements were not run against a server.",
+    "Before the switch is turned on anywhere: compare pools.venue and tokens.launchpad between pulse_evm and robinhood for every token in both, and trade one real token per differing row (graduated pons-v2, graduated native flap).",
+    "The owner must choose TOKENS_STATE_MAX_AGE_BLOCKS. No value is suggested here: it depends on the fold's measured lag, which this task did not measure.",
+    "The statement file (evidence/phase4/queries/queries.py) was not edited. The code's statements differ from it in small ways: fewer columns in T1 and P3, 0x hex output, P2 also returns token, P1 filters kind = 'v4' as the old statement did, K1 has the fold's tie-break on written_at. If the file should mirror the code, add these as the trading-path variants and rerun the checkers.",
+    "listing_of on the new schema makes one eth_blockNumber call per read, and it runs on every availability probe, quote and swap. A short cache of the head would remove most of them if the RPC cost matters.",
+    "A stale-state refusal answers chain_unavailable like any failed directory read. A typed code would let the frontend say the indexer is behind."
+  ],
+  "found": [
+    "The brief and the matrix assume token_state.as_of_block shows how fresh the state is. It does not: the fold stamps a row only in a window where the token was touched (foldv3/fold.rs, acc.touched; state.rs finish), so a quiet token keeps an old as_of_block while its state is current. Any reader that uses as_of_block alone as a freshness test will reject quiet tokens. This task works around it with the ingest checkpoint.",
+    "The audit's finding N2 and matrix section 4 note 2 (the new indexer names a pool from the hook only, so pools-instant, doppler and long-xyz tokens would be refused) is out of date. foldv3/fold.rs now calls launchpads::classify_v4_launch with the creating transaction's emitters. In a replay or backfill window with no transaction evidence it still falls back to the hook rule, so pools created in such a window can carry uniswap or unknown and their tokens would be refused as unknown launchpad.",
+    "foldv3/fold.rs line 2710 writes launchpad 'uniswap-v4' in one path. That slug is not one the resolver routes, and I did not check whether it is a canonical launchpads.rs slug.",
+    "checkpoints has a 30 day TTL. If the fold is stopped that long the table is empty and the new directory falls back to each row's own as_of_block, which refuses quiet tokens. That is fail closed, noted here so it is not a surprise."
+  ],
+  "blocked_on": ""
+}

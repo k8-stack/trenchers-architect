@@ -1,0 +1,58 @@
+{
+  "task": "T05a",
+  "state": "done",
+  "branch": "hood/T05a",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4929",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The compiled verified list (verified_quotes.rs) now carries symbol, name, decimals, asset class and dollar method for each of the 58 assets. Quote priority is a function of the class, so the two cannot disagree. foldv3/quotes.rs no longer hard-codes anything: the symbol match is deleted and QuoteInfo is copied from the list. A new function seed_sql() renders the seed migration from the list, and evm-fold --print-quote-assets-seed prints it and exits. The new migration 0005_quote_assets_seed.sql holds 58 rows (counted with grep) and is safe to re-apply, because migrate.sh runs every file on every pass. Two unit tests hold the file equal to the list: one byte for byte, one row by row from the file itself. Nothing was compiled or run on this machine, and the SQL was not run against ClickHouse. The seed file was produced by a one-off Python mirror of seed_sql(), so the byte-for-byte test in the integration build is what proves the two agree. The architecture docs were updated in the same PR.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/bin/evm_fold.rs",
+    "migrations/clickhouse-robinhood/0005_quote_assets_seed.sql",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "verified_quotes::tests::should_keep_the_seed_file_equal_to_the_compiled_list",
+    "verified_quotes::tests::should_seed_one_row_per_verified_asset_with_every_column_equal",
+    "verified_quotes::tests::should_carry_decimals_class_and_priority_for_every_asset",
+    "verified_quotes::tests::should_escape_a_quote_in_a_sql_literal",
+    "foldv3::quotes::tests::should_read_every_quote_fact_from_the_verified_list"
+  ],
+  "acceptance": [
+    {
+      "criterion": "`quote_assets` seed has one row per verified asset.",
+      "met": true,
+      "evidence": "migrations/clickhouse-robinhood/0005_quote_assets_seed.sql has 58 value tuples (grep count), generated from the 58 rows of ROBINHOOD_QUOTE_ASSETS. Two unit tests assert the agreement, but they have not run yet. The seed has not been applied to a ClickHouse server."
+    },
+    {
+      "criterion": "No hard-coded decimals remain in quotes.rs.",
+      "met": true,
+      "evidence": "The classify() symbol match (decimals, class, priority) is deleted. quote_map() copies r.decimals, r.class and r.quote_priority() from the verified list. Read in the diff. The remaining 18s in the file are test expectations."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "rows.rs was listed in the brief but needed no change: the seed is a migration, not a fold insert, so no row type was added.",
+    "The name column is empty for 54 of 58 rows (53 tokenized stocks and WETH). The per-asset name() text was not kept when the addresses were verified, the brief forbids reading the chain, and I had no cluster access to read pulse_evm.quote_assets. Empty means not recorded. ETH is 'Ether' by definition; USDG, cbBTC and TAO names come from the verification comment in verified_quotes.rs.",
+    "build_schema.py was not changed: the table definition is unchanged, the seed is data only."
+  ],
+  "follow_ups": [
+    "If should_keep_the_seed_file_equal_to_the_compiled_list fails in the integration build, replace 0005_quote_assets_seed.sql with the output of `evm-fold --print-quote-assets-seed`. The file was written by a Python mirror of seed_sql() because Rust could not be compiled here.",
+    "Missing integration test: apply 0005 to a real ClickHouse twice and assert 58 rows, correct enum values and no duplicates. No harness exists at crates/st-indexerd-evm/tests/. The statement relies on INSERT ... SELECT converting String to the Enum8 columns by name, and on a scalar subquery over the target table. Neither was run.",
+    "Fill the 54 empty names from pulse_evm.quote_assets on ft-1 or from the chain. That is a list change: raise QUOTE_ASSETS_LIST_VERSION and add a new numbered seed file.",
+    "The re-apply guard is all or nothing per list version. A removed asset is not deleted by a later seed, because quote_assets has no is_deleted column.",
+    "Migrations 0002 to 0004 do not exist on this branch. The file is numbered 0005 as the brief says. Files apply in name order, so it must sort after the file that creates the table (0001), which it does."
+  ],
+  "found": [
+    "The header comment of verified_quotes.rs and docs/architecture/st-indexerd-evm.md say 57 verified addresses. The list has 58 rows since WETH was added (the existing test asserts 58). Not fixed.",
+    "robinhood-chain-facts.md line 387 says the 53 equities' 18 decimals are inferred. The quotes.rs comment (now on VerifiedQuote::decimals) says they were measured on ft-1 on 2026-11-24. I kept the code's statement and did not re-measure."
+  ],
+  "blocked_on": ""
+}

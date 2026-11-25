@@ -1,0 +1,71 @@
+{
+  "task": "T11b",
+  "state": "done",
+  "branch": "hood/T11b",
+  "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13495",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "A 0x token's chart now asks the hood API for unit=usd bars, so the dollar and market cap views draw the price fixed when each trade was written instead of the quote bar times today's rate. An API that ignores the parameter is never read as dollars and is not asked again for 5 minutes. The token page has an Early Buyers tab for Robinhood Chain tokens, read only while the tab is open, and a 503 or 404 shows 'not available' and never an empty list. Values the new reader sends as null no longer become zeros: trader count, quote volume (also through a live fold), progress, launch time, each cohort on its own, and every figure in the new tab. The launchpad is now read from the 'launchpad' field that /pulse and the pushed frames serve, with 'venue' as the fallback. The code contradicts the brief in one place: the chart toggles were not disabled for this chain, they are enabled whenever the API states a rate and a supply, so terminal-chart-toolbar.tsx and terminal-source.tsx needed no change. Verified locally: 247 tests in the 7 changed or new test files pass, ESLint has 0 errors on every changed file, and a scoped tsc over the changed files and all they import (5,189 files) has no errors. Nothing was run against a live hood API. The full tsc -b and pnpm build were not run locally and no hosted CI was run.",
+  "changed_files": [
+    "src/lib/hood-api.ts",
+    "src/lib/hood-row-adapter.ts",
+    "src/lib/hood-terminal-adapter.ts",
+    "src/lib/hood-live.ts",
+    "src/lib/hood-pulse.ts",
+    "src/lib/tradingview/pulse-candles.ts",
+    "src/hooks/use-hood-early-buyers.ts",
+    "src/components/terminal/terminal-early-buyers-panel.tsx",
+    "src/components/terminal/trades-tab-labels.ts",
+    "src/components/terminal/trades-table.tsx",
+    "src/pages/terminal-page.tsx",
+    "src/pages/hood-trenches-page.tsx",
+    "src/locales/{de,en,es,fr,id,pt-BR,ru,tr,uk,vi}/terminal.json",
+    "src/components/terminal/terminal-read-only-chrome.test.tsx",
+    "docs/hood-chain.md",
+    "docs/terminal-chart.md",
+    "docs/terminal-source.md"
+  ],
+  "tests_added": [
+    "src/lib/hood-row-adapter.test.ts: hoodRowToTrenchesRow with the fields the new reader leaves null (8 tests: all cohorts null, one cohort null beside measured ones, a measured zero stays zero, no holder count when holders and traders are both null, traders fallback, no progress bar for null progress, unknown launch time is not 1970, money fields null and never NaN)",
+    "src/lib/hood-row-adapter.test.ts: the launchpad pill of a polled row (4 tests)",
+    "src/lib/hood-row-adapter.test.ts: hoodSearchHitToTrenchesRow with what the new reader leaves null (2 tests)",
+    "src/lib/hood-terminal-adapter.test.ts: buildHoodTokenView: the launchpad by the name the API serves",
+    "src/lib/hood-terminal-adapter.test.ts: applyHoodOverview with what the new reader leaves null (4 tests: liquidity, per-cohort null, reason 9, progress and traders and volume)",
+    "src/lib/hood-terminal-adapter.test.ts: hoodEarlyBuyersToDisplay (7 tests)",
+    "src/lib/hood-live.test.ts: folding a trade into a row whose quote volume is unknown (4 tests)",
+    "src/lib/hood-pulse.test.ts: the launchpad of a pushed card (3 tests)",
+    "src/hooks/use-hood-early-buyers.test.ts: earlyBuyersAfterRead (7 tests, new file)",
+    "src/components/terminal/trades-tab-labels.test.ts: the Early Buyers tab (4 tests)",
+    "src/lib/tradingview/pulse-candles-hood-usd.test.ts: 13 tests, new file (parse of a hood dollar answer, null dollar volume, missing echo refused, the companion request and its URL, market cap mode, quote mode untouched, old API never drawn as dollars and rested for 5 minutes, rest ends, a failed companion does not start the rest, companion off, 0x never legs-only)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "PR open into the frontend integration branch with CI green.",
+      "met": false,
+      "evidence": "The PR is open into hood-v3-fe: https://github.com/TrenchersAI/trenchers_fe/pull/13495. CI green is checked by the integration build. Local checks: 247 tests pass in the changed and new test files, ESLint 0 errors, scoped tsc with no errors over 5,189 files."
+    }
+  ],
+  "not_done": [
+    "Brief step 1 named terminal-chart-toolbar.tsx and terminal-source.tsx. Neither was changed. The currency and market cap toggles are already enabled for a 0x token when the API states a quote rate and a supply (terminal-chart-panel.tsx passes usdAvailable and marketCapAvailable). The audit line 'FE toggle disabled for EVM (terminal-chart-toolbar.tsx:1182)' is the First Candle button, which stays disabled because its lookup goes to the Solana indexer. The missing piece was the unit=usd request, which is in pulse-candles.ts.",
+    "The dollar toggle still needs a current quote rate. With no rate the chart stays on the quote asset even when history has dollar legs, because the live edge converts with that rate.",
+    "Brief step 5: pnpm build was not run locally (the machine had about 2.6 GB free memory and was swapping). A scoped tsc over the changed files and their imports was run instead."
+  ],
+  "follow_ups": [
+    "Check the dollar chart and the Early Buyers tab against a hood API that has ST_EVM_API_V3_ROUTES=candles and ST_EVM_API_DB_V3 set. Nothing here was run against a live API. The shapes come from the backend contract tests and docs/architecture/robinhood-v3/10-api-reader.md.",
+    "A dollar bar exists for a bucket traded only in a non-primary quote asset, but the quote bars decide which buckets are drawn, so that bucket is not drawn. Decide whether the dollar view should take its buckets from the dollar answer.",
+    "A bucket with a quote bar and no dollar bar is drawn at the quote price times today's rate. Decision 7 says the dollar view shows a gap there. Making a 0x token legs-only needs dollar legs on the live bars first.",
+    "The Holders and Top Traders rows and the tape cannot show 'not judged' for is_dev, is_sniper, is_bundler and is_insider: their flags are booleans, so null reads as an unlit chip. Only the Early Buyers tab shows it. The display row types need a third state.",
+    "The trenches row has no 'unknown age'. A null launch_time_ms now gives age 0 with creation_anchored false instead of an age counted from 1970. The card needs an unknown state.",
+    "The Early Buyers wallets are plain text. Add a link to the chain explorer and the trader hover card when the hood lane has them.",
+    "The nine non-English strings for the Early Buyers tab were written by the agent and need a native check.",
+    "Not logged in the Fixes tracker (ops.trenchers.ai/fixes-tracker). The launchpad pill and the null to zero fixes are verified by tests only, so the standing rule asks for an entry. The fixes_list tool call was refused by this session's permissions, and the agent did not go around that by calling the ops API with a token. Suggested entry: title 'Robinhood Chain polled rows show the neutral launchpad pill and unknown values as 0', owner anand@trenchers.ai, PR 13495, check by hand on the hood board after hood-v3 reaches production.",
+    "foldHoodTradeIntoPulseRow still recomputes volume_usd as quote volume times the newest rate when the quote volume is known. On the new reader volume_usd is a sum of values fixed at trade time, so a live fold changes its meaning until the next poll."
+  ],
+  "found": [
+    "src/lib/terminal-source.test.tsx has 2 failing tests on the integration branch, unrelated to this task: 'should render as a listed token...' and 'should open in one round trip...'. Both expect topTraders to equal {traders, loading, error} and the source also returns stale and aggScope. Neither the test nor terminal-source.tsx is changed by this PR.",
+    "The audit (old-schema-dependency-and-query-audit.md, M16) says the FE dollar toggle is disabled for EVM at terminal-chart-toolbar.tsx:1182. That line disables the First Candle button. The toggle is gated by the quote rate, not by the chain.",
+    "tsconfig.app.json does not set strict, so strictNullChecks is off. A null assigned to a number field is not a type error, which is how the null to zero coercions were possible. CLAUDE.md says 'TypeScript strict'.",
+    "The publisher's frames name the launchpad state.launchpad and the frame parse read state.venue only, so pushed cards lost the pill too. Fixed here as part of the same field read, although the brief named polled rows only."
+  ],
+  "blocked_on": ""
+}

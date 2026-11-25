@@ -1,0 +1,65 @@
+{
+  "task": "Q01",
+  "state": "done",
+  "branch": "hood/Q01",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Read origin/feat/hood-v3 at commit 03a2bf5cefdcd3acd98dd983913e630c28680782 without a checkout. None of migrations 0002 to 0009 was on the test server (there is no 0004). Applied all of them to database robinhood, 23 statements, all ok; the two 0007 back-fills were estimated first at 2,208,461 and 4,428,190 rows, far under the 5 billion limit. Ran every statement of the read API (read_v3.rs), the trading path (robinhood_directory.rs), the enrichment worker (enrich.rs), the fold's boot and first-touch reads and the design catalogue (queries.py): 97 source sites, 300 statement and token combinations, 900 runs, 0 failed. The SQL text was cut out of the Rust source by a script, not retyped; cost comes from system.query_log. Tokens were chosen from a full recount of trades: 6, 2,912, 19,058 and 7,029,530 trades. 13 statements are over 100 ms warm or read a whole large table; each is listed with file, line, measured cost and a proposed change. Sanity on 20 sampled tokens: 420 checks (state against a recount, tape order, bars against trade counts), 0 differences. Old lane, read only: all 8,292,024 pulse_evm trade keys are in robinhood.trades, 0 missing; the kinds of difference are listed and labelled. Only database robinhood was written; nothing was dropped, truncated or deleted; only kubectl exec clickhouse-client in namespace ft-1 was used.",
+  "changed_files": [
+    "review/Q01-statements-on-real-clickhouse.md",
+    "evidence/phase6/q01/README.md",
+    "evidence/phase6/q01/migrations/apply_log.jsonl",
+    "evidence/phase6/q01/cases.json",
+    "evidence/phase6/q01/picks_raw.txt",
+    "evidence/phase6/q01/results/",
+    "evidence/phase6/q01/sanity/",
+    "evidence/phase6/q01/oldlane/",
+    "evidence/phase6/q01/not_run_statement_sites.tsv",
+    "evidence/phase6/q01/report_tables.md",
+    "evidence/phase6/q01/tools/"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "Every statement was run on the server, or is listed as not run with the reason.",
+      "met": true,
+      "evidence": "300 statement and token combinations run 3 times each (results/summary.tsv, results/runs.tsv). The 40 sites not run are in evidence/phase6/q01/not_run_statement_sites.tsv and in report section 4 with the reason: 8 are writes (INSERT, DELETE), 32 are reads of the correction, state rebuild, replay and backfill jobs, which the brief does not list."
+    },
+    {
+      "criterion": "Every failure has the exact error, the source file and line, and a proposed fix.",
+      "met": true,
+      "evidence": "No statement failed: 900 runs, 0 exceptions in system.query_log for this task's query ids. 5 runs were lost to a kubectl connection reset and repeated (results/transport_errors.log). The 13 slow or whole-table statements each have file, line, measured cost and a proposed change in report section 5."
+    },
+    {
+      "criterion": "No database other than `robinhood` was written to. Nothing was dropped.",
+      "met": true,
+      "evidence": "The only writes are the 23 migration statements in migrations/apply_log.jsonl, all on robinhood, plus SYSTEM FLUSH LOGS which the brief asks for. pulse_evm was only selected from. No DROP, TRUNCATE, DELETE or OPTIMIZE was sent. The one removal is the checkpoints TTL definition, which is migration 0002 itself."
+    }
+  ],
+  "not_done": [
+    "The enrichment statements, search (S1) and names (B2, S2) were run against an EMPTY token_meta (0 rows on this server). They pass, but their cost on a full table is not measured: this task may not write that table.",
+    "Cohort statements (CM1, fetch_members) ran against an empty cohort_members. Chart marks (M1) were run with stand-in wallets (the most active trader and 20 early buyers) because the four tokens name no creator.",
+    "40 statement sites were not run: 8 writes, which the brief forbids, and 32 reads of the correction, state rebuild, replay and backfill jobs, which are outside the brief's list.",
+    "Cold reads: whether the operating system file cache was empty is not known. The first touch of four untouched tokens is reported instead (results/cold.tsv)."
+  ],
+  "follow_ups": [
+    "Re-run tools/run_statements.py after the planned rebuild. The state reads (S2, S5) were measured while token_state held every row twice because of the 0007 back-fill.",
+    "Fill token_meta (start the enrichment worker on the rebuilt database) and re-measure the enrichment statements, S1, S2 and B2.",
+    "read_v3.rs:887 states_sql: select only the columns the dev tokens row needs. The whole row costs 251 ms for 100 tokens; the design's 8 columns cost 55 ms on the same tokens.",
+    "fold.rs:1009 fetch_ledgers: size the batch by holders, not by 200 tokens, and stream it. One batch of the 200 most recently active tokens used 2.05 GB of server memory and returned 3,937,392 rows.",
+    "enrich.rs:1127, :1073 (filter at :1170), :1251: each reads all 2,213,837 tokens rows on every pass or every minute. Use a cursor, and look the pending rows' registry facts up by key.",
+    "read_v3.rs:2804 marks_sql: bound the window in seconds. 1,000 one-day buckets on the busiest token read 3,628,293 rows (223 ms warm, 1,661 ms first).",
+    "Add the mock-HTTP test of RobinhoodTokenDirectory that review finding F10 asks for (missing state row, failed head read, no checkpoint). The five statements themselves now pass on a server."
+  ],
+  "found": [
+    "Trading path refuses the busiest tokens. v4_pools_of errors when a token has more than 8 v4 pools (crates/st-api/src/hood/adapters.rs:508, MAX_POOLS_READ at :48; statement at robinhood_directory.rs:57). On this database 8,675 of the 692,927 tokens with a v4 pool have more than 8, the most 7,456, and they hold 196,552,440 of 403,902,921 trades (48.7 percent). The busiest token has 712. The SQL is correct; the rule is in the application.",
+    "Migration 0007 on a loaded database enlarges token_board 12 times for about an hour. The state back-fill is copied by the view into the board: 36,570 rows became 421,327, and the board read went from 34 to 38 ms to 100 to 118 ms. The server's TTL merge brought it back to 36,282 rows between 46 and 65 minutes later without any action. token_state and tokens_by_creator still held every row twice at the end of the task.",
+    "After the 0007 back-fill a state read without FINAL can return the older twin with launch_time = 0. Seen in the multi-token state read. The migration's own comment says so; it ends when the parts merge.",
+    "The test database had none of migrations 0002 to 0009, and checkpoints still had its 30-day TTL. No row was lost: the rows were written on 2026-11-24.",
+    "The percentile tokens differ from 05 section 15 (7; 3,204; 31,882; 7,029,246 trades there, 6; 2,912; 19,058; 7,029,530 in today's recount). The cause is not known.",
+    "Old lane (pulse_evm.trades) misses 457,864 Pons curve trades the new lane has inside the old lane's own block ranges (433,541 in blocks 57,814,698 to 65,149,874 and 24,323 in blocks 107,453,284 to 107,974,511). 104,234 of them are below the old lane's backfill floor on its first day. This is a gap in the old lane, not in the new one.",
+    "Old lane stores the quote amount of a curve sell net of fee and tax, the new lane gross: 3,859,558 of 8,292,024 matched trades, all of them explained exactly by fee plus tax. A convention, not a bug, but an API that compares the two lanes must know it."
+  ],
+  "blocked_on": ""
+}

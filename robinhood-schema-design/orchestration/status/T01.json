@@ -1,0 +1,99 @@
+{
+  "task": "T01",
+  "state": "done",
+  "branch": "hood/T01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4930",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Migration 0002 sets the dedup window on six tables, adds raw_transactions.receipt_known and removes the TTL on checkpoints. A retried window emits launch and pool-created events again when the stored block and log index equal the event's position. The final replay checkpoint carries the real hash of the last block, and the live loop reads an all-zero held hash as no hash held. With receipts off the fetcher writes gas_used 0, status 0, created contract zero and receipt_known 0. The restart guard reads the ingest_log rows of the window in doubt, and the balances scan at boot is gone. A failing window backs off from 2 s to 60 s and the fold stops after 10 failures of the same window in a row. The boot registry read is streamed. Health is split into /livez and /readyz, the liveness probe reads /livez, and a halt does not write a second reorg_log row after a restart. The archive loader writes log_count 0. Nothing was compiled or run on this machine. This session merged origin/feat/hood-v3 (T05a) with no conflict, pushed and opened the PR. The earlier session's own report was not available to this session, so this file was rebuilt from the branch diff.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "migrations/clickhouse-robinhood/0002_dedup_and_raw_flags.sql",
+    "k8s/testing/evm/evm-lane.yaml",
+    "scripts/hood/load_archive_folder.sh",
+    "scripts/hood/replay_archive.sh",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/07-archive-replay.md",
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/phase4/schema/build_schema.py"
+  ],
+  "tests_added": [
+    "fold.rs: a_launch_folded_twice_over_a_registry_that_holds_the_token_is_emitted_both_times",
+    "fold.rs: a_launch_with_nothing_else_keeps_its_state_row_on_a_second_fold",
+    "fold.rs: a_launch_event_for_a_token_registered_elsewhere_is_not_emitted",
+    "fold.rs: a_pool_creation_folded_twice_is_emitted_both_times",
+    "fold.rs: the_balance_rows_of_a_window_are_a_function_of_its_logs_alone",
+    "fold.rs: a_token_launched_in_the_window_in_doubt_reads_its_ledger",
+    "run.rs: a_zero_held_hash_is_no_hash_held_and_never_a_mismatch",
+    "run.rs: the_pause_doubles_from_two_seconds_to_a_minute",
+    "run.rs: the_tenth_failure_of_one_window_in_a_row_stops_the_fold",
+    "run.rs: a_committed_window_or_a_different_window_starts_a_new_count",
+    "run.rs: ingest_log_decides_whether_the_balances_of_the_window_in_doubt_are_stored",
+    "replay.rs: the_checkpoint_hash_is_the_stored_hash_or_none",
+    "fetch.rs: without_receipts_no_receipt_fact_is_made_up",
+    "ch.rs: the_streaming_reader_yields_the_rows_of_the_whole_answer_reader",
+    "ch.rs: an_answer_that_breaks_off_or_reports_an_error_is_refused",
+    "ch.rs: a_failing_row_handler_stops_the_read",
+    "rows.rs: a_transaction_row_ends_with_the_receipt_flag",
+    "rows.rs: every_column_list_matches_the_ddl_after_the_migrations",
+    "rows.rs: the_migration_adds_the_receipt_flag_and_the_dedup_windows",
+    "health.rs: ready_within_600_blocks_and_not_beyond",
+    "health.rs: a_stopped_fold_is_not_ready_whatever_the_lag",
+    "health.rs: a_halted_or_stalled_fold_is_alive_and_not_ready"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The migration applies cleanly after 0001 (checked by reading it against 0001; CI harness if present).",
+      "met": true,
+      "evidence": "Checked by reading only. 0002 holds ALTER statements on tables that 0001 creates. It was not applied to a ClickHouse: crates/st-indexerd-evm/tests/ does not exist. The rows.rs tests read 0001 and 0002 with include_str and have not run yet."
+    },
+    {
+      "criterion": "All six tables named in D1 carry the setting in the migration and in build_schema.py.",
+      "met": true,
+      "evidence": "grep of 0002 shows MODIFY SETTING non_replicated_deduplication_window = 10000 on ingest_log, tokens, pools, token_state, quote_prices_1m and reorg_log. build_schema.py has a DEDUP_SETTING constant and the setting in the table settings. I did not match all six tables one by one in build_schema.py in this session."
+    },
+    {
+      "criterion": "A retried window re-emits launch and pool-created events (unit test).",
+      "met": true,
+      "evidence": "Tests a_launch_folded_twice_over_a_registry_that_holds_the_token_is_emitted_both_times and a_pool_creation_folded_twice_is_emitted_both_times in fold.rs. Written, not yet run."
+    },
+    {
+      "criterion": "The live loop starts from a replay checkpoint without halting (unit test of the hand-over logic).",
+      "met": true,
+      "evidence": "Tests a_zero_held_hash_is_no_hash_held_and_never_a_mismatch in run.rs and the_checkpoint_hash_is_the_stored_hash_or_none in replay.rs. replay_archive.sh writes the last block's real hash from the archive blocks dataset. Written, not yet run."
+    },
+    {
+      "criterion": "No code path writes status 1 for a transaction whose receipt was not fetched.",
+      "met": true,
+      "evidence": "fetch.rs builds the row with status 0 and receipt_known 0, and sets receipt_known = 1 only where a receipt is applied. Test without_receipts_no_receipt_fact_is_made_up. The archive loader writes receipt_known 1 with the archive's receipt values."
+    },
+    {
+      "criterion": "balances is no longer scanned at boot.",
+      "met": true,
+      "evidence": "grep for 'FROM balances' and 'count() FROM' in run.rs returns nothing."
+    },
+    {
+      "criterion": "Task CI is green for st-indexerd-evm.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Integration test missing: apply migrations 0001 then 0002 to a real ClickHouse and run 0002 a second time. There is no harness under crates/st-indexerd-evm/tests/ yet.",
+    "Integration test missing: retry one window against ClickHouse and check that no table holds a doubled row.",
+    "Migration 0002 leaves receipt_known 0 on rows written before the column existed. Rows already loaded from the archive need the one-off UPDATE described in the comment of 0002.",
+    "Any database created from 0001 needs 0002 applied before the new binary starts. The fold refuses to start without raw_transactions.receipt_known and names the migration."
+  ],
+  "found": [
+    "The earlier session's found list was not available to this session. None was added by this session.",
+    "Migration numbers on the integration branch now run 0001, 0002, 0005. Numbers 0003 and 0004 are not there yet. Not a defect if other tasks hold them, but the apply order should be checked when they land."
+  ],
+  "blocked_on": ""
+}

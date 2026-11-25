@@ -1,0 +1,47 @@
+{
+  "task": "FIX5",
+  "state": "done",
+  "branch": "hood/FIX5",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4978",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45513272087",
+  "summary": "A node error containing 'request limit reached' (any case) is now RateLimited in rpc::classify_rpc_error. The per-item batch check in HttpRpc::batch_calls now runs inside the retry, so a throttle in a batch answer or as a refused batch's single error object gets the throttle back-off and trips the shared gate; other item errors still return at once. HttpRpc gained an optional client-side limiter (with_limits): a sliding one-second window where a batch of N counts as N, shared by every call on the client, so eth_call (enrichment, pool lookups, sender lookups) is limited too. New config ST_EVM_RPC_MAX_RPS (default 0, unlimited) and ST_EVM_FOLD_RPC_BATCH (default 25, capped at the max RPS when set). Every fold mode (live, replay, enrich, correct/dry-run) now builds its client with FoldConfig::http_rpc. fetch.rs takes the batch size from the client. Recommended for a 15/s endpoint: ST_EVM_RPC_MAX_RPS=12, ST_EVM_FOLD_RPC_BATCH=10. Task CI run 45513272087 is green: fmt + clippy and tests both passed.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/rpc.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "k8s/testing/evm/evm-lane.yaml"
+  ],
+  "tests_added": [
+    "rpc::tests::should_classify_quicknode_request_limit_as_rate_limited",
+    "http_rpc::tests::should_never_grant_more_than_the_cap_in_one_second",
+    "http_rpc::tests::should_send_a_batch_larger_than_the_cap_alone",
+    "http_rpc::tests::should_leave_the_client_unlimited_and_batch_25_by_default",
+    "http_rpc::tests::should_cap_the_batch_at_the_rate_limit",
+    "http_rpc::tests::should_retry_a_request_limit_inside_a_batch_answer_as_a_throttle",
+    "http_rpc::tests::should_retry_a_refused_batch_with_a_request_limit_as_a_throttle",
+    "http_rpc::tests::should_return_any_other_item_error_at_once",
+    "foldv3::config::tests::should_leave_rpc_unlimited_with_batch_25_by_default",
+    "foldv3::config::tests::should_read_rpc_limits_and_cap_the_batch"
+  ],
+  "acceptance": [
+    {"criterion": "Task CI green", "met": true, "evidence": "Run 45513272087 concluded success: jobs tests and fmt + clippy both success (gh run view)."},
+    {"criterion": "Defaults unchanged with neither variable set", "met": true, "evidence": "No limiter and batch 25 by default (tests should_leave_the_client_unlimited_and_batch_25_by_default, should_leave_rpc_unlimited_with_batch_25_by_default). Only throttle errors reported as JSON error objects now retry and trip the gate, which is the fix itself."},
+    {"criterion": "Status names the two env vars and recommended values", "met": true, "evidence": "ST_EVM_RPC_MAX_RPS=12, ST_EVM_FOLD_RPC_BATCH=10 for a 15/s endpoint."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Set ST_EVM_RPC_MAX_RPS=12 and ST_EVM_FOLD_RPC_BATCH=10 on evm-fold (and evm-enrich if it shares the QuickNode key) in k8s/testing/evm/evm-lane.yaml when switching to QuickNode; this PR only documents them.",
+    "The limit is per process. evm-fold and evm-enrich on the same QuickNode key would each get 12/s; give them separate keys or split the budget.",
+    "Throttles reported as JSON error objects trip the shared gate but are not counted in RPC_HTTP_429_TOTAL (that metric stays HTTP 429 only). A separate counter may help.",
+    "No integration test against a live 15/s endpoint; verify on ft-1 that windows commit steadily."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

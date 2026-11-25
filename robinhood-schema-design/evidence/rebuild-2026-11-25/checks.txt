@@ -1,0 +1,185 @@
+state vs recount	1801687	1801687	1801687	1801687	1801687	0
+bars vs trades	403897664	403897664	403897664	403897664
+Received exception from server (version 25.3.8):
+Code: 241. DB::Exception: Received from localhost:9000. DB::Exception: Query memory limit exceeded: would use 22.36 GiB (attempt to allocate chunk of 16.00 MiB bytes), maximum: 22.35 GiB.: While executing ConvertingAggregatedToChunksTransform. (MEMORY_LIMIT_EXCEEDED)
+(query: SELECT 'duplicate trade keys', count() - uniqExact(block_number, log_index) FROM robinhood.trades;)
+command terminated with exit code 241
+Received exception from server (version 25.3.8):
+Code: 241. DB::Exception: Received from localhost:9000. DB::Exception: Query memory limit exceeded: would use 22.35 GiB (attempt to allocate chunk of 16.00 MiB bytes), maximum: 22.35 GiB.: While executing ConvertingAggregatedToChunksTransform. (MEMORY_LIMIT_EXCEEDED)
+(query: SELECT 'duplicate trade keys', sum(c - u) FROM (SELECT toStartOfMonth(block_time) m, count() c, uniqExact(block_number, log_index) u FROM robinhood.trades GROUP BY m) SETTINGS max_bytes_before_external_group_by=8000000000;)
+command terminated with exit code 241
+duplicate trade keys	0
+trades by kind	v4	195876446	195635641
+trades by kind	v3	156812895	156810597
+trades by kind	curve	34533787	34293767
+trades by kind	v2	15185733	15185646
+trades by kind	portal	1488803	1452166
+tokens by kind	launchpad_token	curve	pons-v2	737042
+tokens by kind	pool_token	first_pool	uniswap-v3	443214
+tokens by kind	launchpad_token	curve	flap	398470
+tokens by kind	pool_token	first_pool	uniswap	282643
+tokens by kind	pool_token	first_pool	doppler	209690
+tokens by kind	pool_token	first_pool	unknown	83114
+tokens by kind	pool_token	first_pool	uniswap-v2	33514
+tokens by kind	pool_token	first_pool	letscash	9191
+tokens by kind	pool_token	first_pool	klik	7238
+tokens by kind	pool_token	first_pool	o1-stock	3070
+tokens by kind	pool_token	first_pool	pair	2591
+tokens by kind	pool_token	first_pool	lunch	1712
+tokens by kind	pool_token	first_pool	pangea	1393
+tokens by kind	pool_token	first_pool	based-bid	433
+tokens by kind	pool_token	first_pool	standard-reserve	249
+tokens by kind	pool_token	first_pool	coinbarrel	177
+tokens by kind	tokenized_stock	listed	uniswap-v3	31
+tokens by kind	tokenized_stock	listed	uniswap	21
+tokens by kind	pool_token	first_pool	sentry	17
+tokens by kind	pool_token	first_pool	stonklauncher	9
+tokens by kind	pool_token	first_pool	bags	7
+tokens by kind	tokenized_stock	listed	uniswap-v2	1
+events by kind	pool_created	1664384
+events by kind	launch	1135512
+events by kind	liquidity_moved	11017
+events by kind	graduated	11005
+flap tokens without launch event	0
+max trade block	120626215
+checkpoints	backfill:41000000	10	41999999
+checkpoints	backfill:16000000	10	16999999
+checkpoints	backfill:100000000	10	100999999
+checkpoints	backfill:51000000	10	51999999
+checkpoints	bf_state:7/8	512	4095
+checkpoints	bf_state:3/8	512	2047
+checkpoints	backfill:109000000	10	109999999
+checkpoints	backfill:3000000	10	3999999
+checkpoints	backfill:114000000	10	114999999
+checkpoints	backfill:8000000	10	8999999
+checkpoints	backfill:83000000	10	83999999
+checkpoints	bf_state:0/8	512	511
+checkpoints	backfill:61000000	10	61999999
+checkpoints	backfill:88000000	10	88999999
+checkpoints	backfill:119000000	10	119999999
+checkpoints	backfill:104000000	10	104999999
+checkpoints	bf_state:4/8	512	2559
+checkpoints	backfill:36000000	10	36999999
+checkpoints	backfill:93000000	10	93999999
+checkpoints	backfill:71000000	10	71999999
+checkpoints	backfill:110000000	10	110999999
+checkpoints	backfill:5000000	10	5999999
+checkpoints	backfill:98000000	10	98999999
+checkpoints	backfill:26000000	10	26999999
+checkpoints	backfill:56000000	10	56999999
+checkpoints	backfill:108000000	10	108999999
+checkpoints	backfill:115000000	10	115999999
+checkpoints	backfill:46000000	10	46999999
+checkpoints	backfill:11000000	10	11999999
+checkpoints	backfill:4000000	10	4999999
+checkpoints	backfill:101000000	10	101999999
+checkpoints	backfill:76000000	10	76999999
+checkpoints	backfill:94000000	10	94999999
+checkpoints	backfill:21000000	10	21999999
+checkpoints	backfill:120000000	7	120626215
+checkpoints	backfill:111000000	10	111999999
+checkpoints	backfill:66000000	10	66999999
+checkpoints	backfill:84000000	10	84999999
+checkpoints	bf_state_inputs	121	120999999
+checkpoints	backfill:0	10	999999
+checkpoints	backfill:31000000	10	31999999
+checkpoints	backfill:9000000	10	9999999
+checkpoints	backfill:118000000	10	118999999
+checkpoints	backfill:105000000	10	105999999
+checkpoints	backfill:2000000	10	2999999
+checkpoints	backfill:57000000	10	57999999
+checkpoints	backfill:106000000	10	106999999
+checkpoints	backfill:47000000	10	47999999
+checkpoints	backfill:112000000	10	112999999
+checkpoints	backfill:6000000	10	6999999
+checkpoints	backfill:10000000	10	10999999
+checkpoints	bf_balances	121	120626215
+checkpoints	backfill:95000000	10	95999999
+checkpoints	backfill:102000000	10	102999999
+checkpoints	backfill:77000000	10	77999999
+checkpoints	bf_registry	121	120626215
+checkpoints	writer_lease	1216	1
+checkpoints	ingest	1	120626215
+checkpoints	backfill:20000000	10	20999999
+checkpoints	backfill:85000000	10	85999999
+checkpoints	backfill:67000000	10	67999999
+checkpoints	backfill:116000000	10	116999999
+checkpoints	backfill:30000000	10	30999999
+checkpoints	backfill:113000000	10	113999999
+checkpoints	backfill:40000000	10	40999999
+checkpoints	backfill:17000000	10	17999999
+checkpoints	backfill:107000000	10	107999999
+checkpoints	backfill:1000000	10	1999999
+checkpoints	backfill:50000000	10	50999999
+checkpoints	backfill:117000000	10	117999999
+checkpoints	backfill:60000000	10	60999999
+checkpoints	backfill:82000000	10	82999999
+checkpoints	backfill:37000000	10	37999999
+checkpoints	backfill:89000000	10	89999999
+checkpoints	backfill:70000000	10	70999999
+checkpoints	backfill:103000000	10	103999999
+checkpoints	backfill:7000000	10	7999999
+checkpoints	backfill:92000000	10	92999999
+checkpoints	backfill:27000000	10	27999999
+checkpoints	backfill:99000000	10	99999999
+checkpoints	backfill:55000000	10	55999999
+checkpoints	bf_state:5/8	512	3071
+checkpoints	backfill:12000000	10	12999999
+checkpoints	backfill:19000000	10	19999999
+checkpoints	backfill:45000000	10	45999999
+checkpoints	bf_state:1/8	512	1023
+checkpoints	backfill:22000000	10	22999999
+checkpoints	bf_state:2/8	512	1535
+checkpoints	backfill:29000000	10	29999999
+checkpoints	backfill:75000000	10	75999999
+checkpoints	bf_state:6/8	512	3583
+checkpoints	backfill:97000000	10	97999999
+checkpoints	backfill:32000000	10	32999999
+checkpoints	backfill:65000000	10	65999999
+checkpoints	backfill:39000000	10	39999999
+checkpoints	backfill:87000000	10	87999999
+checkpoints	backfill:15000000	10	15999999
+checkpoints	backfill:49000000	10	49999999
+checkpoints	backfill:42000000	10	42999999
+checkpoints	backfill:59000000	10	59999999
+checkpoints	backfill:52000000	10	52999999
+checkpoints	backfill:69000000	10	69999999
+checkpoints	backfill:35000000	10	35999999
+checkpoints	backfill:80000000	10	80999999
+checkpoints	backfill:62000000	10	62999999
+checkpoints	backfill:25000000	10	25999999
+checkpoints	backfill:79000000	10	79999999
+checkpoints	backfill:90000000	10	90999999
+checkpoints	backfill:72000000	10	72999999
+checkpoints	backfill:48000000	10	48999999
+checkpoints	backfill:14000000	10	14999999
+checkpoints	backfill:43000000	10	43999999
+checkpoints	backfill:58000000	10	58999999
+checkpoints	backfill:53000000	10	53999999
+checkpoints	backfill:34000000	10	34999999
+checkpoints	backfill:68000000	10	68999999
+checkpoints	backfill:63000000	10	63999999
+checkpoints	backfill:81000000	10	81999999
+checkpoints	backfill:78000000	10	78999999
+checkpoints	backfill:24000000	10	24999999
+checkpoints	backfill:73000000	10	73999999
+checkpoints	backfill:91000000	10	91999999
+checkpoints	backfill:54000000	10	54999999
+checkpoints	backfill:13000000	10	13999999
+checkpoints	backfill:44000000	10	44999999
+checkpoints	backfill:18000000	10	18999999
+checkpoints	backfill:23000000	10	23999999
+checkpoints	backfill:96000000	10	96999999
+checkpoints	backfill:74000000	10	74999999
+checkpoints	backfill:28000000	10	28999999
+checkpoints	backfill:33000000	10	33999999
+checkpoints	backfill:86000000	10	86999999
+checkpoints	backfill:38000000	10	38999999
+checkpoints	backfill:64000000	10	64999999
+trades with a known router as trader	0
+state: liquidity known / not, by market kind	none	0	1443748	0
+state: liquidity known / not, by market kind	curve	726378	0	0
+state: liquidity known / not, by market kind	v4	0	10585	0
+state: liquidity known / not, by market kind	v2	33099	17	0
+state: cohort known flags (sniper, bundler, insider) of all tokens	0	0	0	2213827
+holders sample: state vs positive balances	300	0

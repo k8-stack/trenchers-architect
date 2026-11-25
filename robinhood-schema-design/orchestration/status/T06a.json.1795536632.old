@@ -1,0 +1,70 @@
+{
+  "task": "T06a",
+  "state": "done",
+  "branch": "hood/T06a",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4932",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The fold now names a v4 pool with launchpads::classify_v4_launch, using the emitters of every log of the creating transaction and its to address, both read from the window in memory. No RPC call was added. One trader rule (trader_of) is applied to every venue: the named beneficiary unless it is in KNOWN_ROUTERS, then the sender. The list has a version constant ROUTER_LIST_VERSION = 1. On graduation, graduation_market is set (Pons: the token's v4 pool with the Pons hook, Flap: the named v2 pair), that pool becomes the main market with liquidity_known = 0, and the pool id is also written as the market of the graduated event so the phase C state builder sets the same fields. v4 price_raw now comes from the swap's post-swap sqrtPriceX96, as v3. Tests replay recorded chain fixtures that were already in the repo. Nothing was compiled or run on this machine, as the rules require; only cargo fmt was run and it passes. I re-read the full diff against the types and signatures it calls. No schema change, so no migration and no build_schema.py change.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::a_v4_pool_is_named_from_its_creating_transaction_as_the_old_lane_named_it (fixtures: doppler_create_router, doppler_create_long_xyz, pools_instant_launch, pools_cca_migration, v4_init_hookless_plain)",
+    "foldv3::fold::tests::a_token_launched_with_its_pool_takes_the_slug_of_the_creating_transaction",
+    "foldv3::fold::tests::without_the_creating_transactions_logs_the_name_is_the_hook_rule",
+    "foldv3::fold::tests::a_pons_buy_through_the_launch_forwarder_records_the_sender_as_trader (fixture: launch_forwarder)",
+    "foldv3::fold::tests::a_pons_trade_whose_recipient_is_a_router_records_the_sender",
+    "foldv3::fold::tests::no_pool_venue_records_a_router_as_the_trader",
+    "foldv3::fold::tests::the_trader_rule_gives_the_sender_for_every_listed_router_and_only_for_them",
+    "foldv3::fold::tests::a_real_pons_graduation_sets_the_graduation_market_and_prices_the_v4_swap (fixture: buy_with_refund, block 101803184)",
+    "foldv3::fold::tests::a_reloaded_graduated_state_restores_the_main_market",
+    "foldv3::state::tests::the_graduation_market_becomes_the_main_market_with_liquidity_unknown",
+    "foldv3::fold::tests::a_flap_graduation_switches_the_main_market_to_the_named_pair (existing test, extended with graduation_market, event market and main market checks)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "A pool created in a token's own launch transaction gets the same slug the old lane gave it (fixture).",
+      "met": true,
+      "evidence": "Test a_v4_pool_is_named_from_its_creating_transaction_as_the_old_lane_named_it folds the same five recorded transactions the old lane test should_name_pool_at_initialize_from_tx_logs uses and expects the same five slugs (doppler, long-xyz, pools-instant, pools-cca, uniswap). A second test checks the pools-instant token row. Written and read against the code, not executed here. Holds for live windows only, see not_done."
+    },
+    {
+      "criterion": "No venue records a known router as trader (tests).",
+      "met": true,
+      "evidence": "trader_of is the only place a trader is chosen for Pons, Flap, v2, v3 and v4. Tests: every KNOWN_ROUTERS entry as a Pons recipient gives the sender; a real launch-forwarder buy gives the sender; v2, v3 and v4 trades give the sender; the unit test covers every listed address. Not executed here."
+    },
+    {
+      "criterion": "graduation_market is set on graduation.",
+      "met": true,
+      "evidence": "Pons: set from the token's v4 pool with the Pons hook, checked on the real graduation fixture (block 101803184, pool 0xdc4a4a0c...a667). Flap: set from the named pair, checked in the extended Flap graduation test. buildstate.rs sets it from the graduated event's market. Not executed here."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "Pool naming on replay and backfill windows is only the hook rule. Reason: those windows hold only the selected logs (raw_logs, archive version 1) and no transaction to address, so the launcher evidence classify_v4_launch needs is not there, and the brief forbids an RPC call. Result there: a Long.xyz launch is named doppler and a Pools Instant launch is named uniswap. Live windows are correct. The test without_the_creating_transactions_logs_the_name_is_the_hook_rule pins this.",
+    "The brief asked for fixtures 'if you can record them'. I recorded nothing new (no node access is needed or used). All fixtures used were already recorded in crates/st-evm-core/tests/fixtures.",
+    "ROUTER_LIST_VERSION is a constant in code only. It is not written to ingest_log, because that needs a schema change and the brief did not ask for one."
+  ],
+  "follow_ups": [
+    "Name past pools correctly: the registry backfill (phase A1) and the replay need the unselected logs and the to address of each v4 creating transaction (Long.xyz factory, Doppler Airlock, Pools LiquidityLauncher and token factory). Options: archive version 2 (every log), or a one-off fetch of those transactions' receipts. Until then pools.venue from a backfill differs from live for long-xyz and pools-instant, and a replay over a live-named pool can write a different venue under the same ver.",
+    "A cheaper partial step for replay: read to_addr from raw_transactions in replay.rs. It does not fix long-xyz or pools-instant (both need emitters), so I did not do it.",
+    "Write ROUTER_LIST_VERSION (with the selection and decoder versions) into ingest_log, as the archive design asks.",
+    "If a Pons PoolGraduated is folded when the fold never saw the pool's Initialize (a start inside history), graduation_market stays zero. It is not filled later when the pool becomes known.",
+    "Integration test with ClickHouse for load_boot: pons_pool and the main market restored from token_board rows. Only the in-memory restart path is unit tested.",
+    "Compare pools.venue between the old and the new database for every pool in both, as the migration matrix asks. It needs a running ClickHouse."
+  ],
+  "found": [
+    "The real fixture buy_with_refund.json (block 101803184) has a Pons CurveBuy whose payer and recipient are both 0x387a453d75a1b8fa825a9b9d4ad87323c0f48755, which is also the transaction's to address, while tx.from is 0xc0b3535e207830706656016b62806d8fe9e6ae6e. The fixture manifest calls it a router tx. That address is not in KNOWN_ROUTERS, so it is still recorded as the trader. I did not add it: nothing in the repo proves whether it is a router or a user's contract wallet.",
+    "load_boot gives a Flap token the FIRST pool by creation order as main market, which can be a third-party pair created before graduation. After this change a loaded state with a graduation_market overrides it, but a Flap state written before this change has no graduation_market and keeps the old behaviour.",
+    "The brief says Pons trader was only wrong for routers on Pons and pools. For pools the fold already used tx.from, so no pool behaviour changed; the rule is now only stated in one place.",
+    "The audit line numbers in the brief matched the code at 86252d654c. No contradiction between brief and code was found."
+  ],
+  "blocked_on": ""
+}

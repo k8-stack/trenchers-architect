@@ -1,0 +1,10 @@
+database	table	name	type_full	expr	granularity	data_compressed_bytes
+pulse	candles_1m	ts_mm	minmax	ts	1	1054812
+pulse	creates	idx_symbol_lc	bloom_filter(0.01)	lower(symbol)	4	4485692
+pulse	creates	idx_name_ngram	ngrambf_v1(3, 4096, 2, 0)	lower(name)	4	864494
+pulse	token_card	idx_symbol_lc	bloom_filter(0.01)	lower(symbol)	1	6642083
+pulse	token_card	idx_name_ngram	ngrambf_v1(3, 4096, 2, 0)	lower(name)	1	24614928
+pulse	trades	idx_mint	bloom_filter(0.01)	mint	4	113754936
+pulse	trades	idx_trader	bloom_filter(0.01)	trader	4	1055379022
+pulse	transfers	mint_bf	bloom_filter(0.025)	mint	1	2269526
+pulse	transfers	block_time_mm	minmax	block_time	1	3129448

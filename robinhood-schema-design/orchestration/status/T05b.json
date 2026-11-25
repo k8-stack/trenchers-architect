@@ -1,0 +1,80 @@
+{
+  "task": "T05b",
+  "state": "done",
+  "branch": "hood/T05b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4939",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added the enrichment worker as a new mode of the evm_fold binary, ST_EVM_FOLD_MODE=enrich, in crates/st-indexerd-evm/src/foldv3/enrich.rs. It picks tokens with no token_meta row (token_board first, then tokens by launch block), calls decimals, name, symbol and totalSupply, and for Pons tokens the media fields and the curve reserves at launch. The old resolvers and their sanitising are used as they are; http_rpc.rs gained eth_call_at, pons_curve_reserves_at and erc20_total_supply_word. A revert or undecodable answer is stored as unknown with complete = 1 and never asked again; a failed request is retried with back-off and given up after ST_EVM_ENRICH_MAX_ATTEMPTS. Images go through image_mirror::mirror_one and st_common::image_push and the row is rewritten with the key <lowercase 0x token>.webp. The worker has its own RPC rate (ST_EVM_ENRICH_RPS), its own 429 hold, an optional own node URL, and metrics for backlog, resolved and failures by kind. An evm-enrich Deployment with replicas 0 was added to k8s/testing/evm/evm-lane.yaml; nothing was applied. In this session I re-read the whole diff against the signatures and the migrations it relies on, found no compile error, merged origin/feat/hood-v3 (one doc conflict, both sides kept), ran cargo fmt, pushed and opened the PR. Nothing was compiled or run, by the program rule.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/bin/evm_fold.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/src/image_mirror.rs",
+    "docs/architecture/robinhood-v3/09-enrichment-worker.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/st-indexerd-evm.md",
+    "docs/architecture/st-indexerd-evm-enrich.md",
+    "k8s/testing/evm/evm-lane.yaml"
+  ],
+  "tests_added": [
+    "enrich::tests::should_resolve_a_normal_token_in_four_calls_and_never_fetch_it_again",
+    "enrich::tests::should_end_a_token_without_decimals_in_a_terminal_row",
+    "enrich::tests::should_bound_and_clean_a_ten_kilobyte_name",
+    "enrich::tests::should_resolve_a_pons_token_with_media_and_its_curve_at_a_block",
+    "enrich::tests::should_wait_for_the_fold_before_reading_a_curve_then_finish_the_row",
+    "enrich::tests::should_leave_a_graduated_tokens_reserves_unknown_without_a_call",
+    "enrich::tests::should_give_up_on_a_token_whose_calls_keep_failing_but_never_at_once",
+    "enrich::tests::should_not_give_up_on_a_token_while_the_node_itself_is_down",
+    "enrich::tests::should_upload_the_image_and_write_the_row_again_with_its_key",
+    "enrich::tests::should_complete_a_row_whose_image_can_never_be_mirrored",
+    "enrich::tests::only_the_contracts_own_failure_is_an_answer",
+    "enrich::tests::a_throttle_never_becomes_a_stored_unknown_even_on_the_last_try",
+    "enrich::tests::the_launch_reserves_are_the_reserves_now_less_the_trades",
+    "enrich::tests::the_throttle_hold_doubles_from_five_seconds_to_five_minutes",
+    "enrich::tests::the_pacer_spaces_calls_and_a_refusal_holds_them",
+    "enrich::tests::the_retry_book_backs_off_then_runs_out",
+    "enrich::tests::the_settings_have_defaults_and_bounds",
+    "enrich::tests::the_metrics_name_every_failure_kind_and_hide_an_uncounted_backlog",
+    "enrich::tests::the_worker_is_ready_only_after_a_recent_pass",
+    "enrich::tests::a_stored_row_reads_back_as_the_row_that_was_written",
+    "enrich::tests::a_curve_state_row_reads_its_totals_and_its_market",
+    "enrich::tests::the_store_writes_token_meta_and_nothing_else",
+    "rows::tests::a_token_meta_row_is_the_documented_layout",
+    "rows::tests::the_token_meta_column_list_is_the_ddl_without_the_materialized_columns",
+    "config::tests::enrich_mode_needs_a_node_and_prefers_its_own_url"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The mode exists; a resolved token is not fetched again; a failing token reaches a terminal state.",
+      "met": true,
+      "evidence": "By reading the code, not by running it. config.rs parses ST_EVM_FOLD_MODE=enrich and run.rs dispatches to enrich::run_enrich. The tests should_resolve_a_normal_token_in_four_calls_and_never_fetch_it_again, should_end_a_token_without_decimals_in_a_terminal_row and should_give_up_on_a_token_whose_calls_keep_failing_but_never_at_once assert these three things; they have not been executed yet."
+    },
+    {
+      "criterion": "Only token_meta is written.",
+      "met": true,
+      "evidence": "The only write in enrich.rs is ChStore::write, which inserts TokenMetaRow (TABLE = token_meta). The test the_store_writes_token_meta_and_nothing_else asserts the file holds no INSERT INTO, ALTER TABLE, DELETE FROM, TRUNCATE or OPTIMIZE. Not executed yet."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Integration test against a real ClickHouse for the ChStore queries (unresolved, pending_curves, pending_images, fold_checkpoint, curve_state, backlog). The SQL was read against migrations 0001 to 0008 but never executed.",
+    "The evm-enrich Deployment is at replicas 0. Scaling it up needs the image store settings and the RPC plan for the 2.2 million tokens (out of scope here).",
+    "Try counts live in memory, so a restart gives a failing token a fresh budget of tries. If that is not wanted, the count needs a column or a table.",
+    "unresolved() uses NOT IN (SELECT token FROM token_meta) on every pass. At 2.2 million tokens its cost should be measured before the worker is scaled up.",
+    "No Linear issue and no Fixes tracker entry were created for this task: it is a new worker that is not deployed (replicas 0), so there is nothing to check on production yet."
+  ],
+  "found": [
+    "The brief says to join token_board then tokens; a token present in token_board but with no row in tokens gets an empty launchpad, so it is treated as not Pons and gets no media calls. Its row is then complete and is not revisited if the tokens row arrives later. I did not see this case in the code paths I read, so it is a possibility, not an observed defect."
+  ],
+  "blocked_on": ""
+}

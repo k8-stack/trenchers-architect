@@ -1,0 +1,84 @@
+{
+  "task": "T07a",
+  "state": "done",
+  "branch": "hood/T07a",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4945",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added a writer lease per database as a writer_lease lane of checkpoints (the repo has no Kubernetes client), taken by live, replay and correct exclusively and by the four backfill phases shared; a mode that cannot get it refuses to start. The live fold now holds the hash of every written block above finalized, walks back to the true fork block on a parent mismatch, and compares safe and finalized with the node every 30 s; a mismatch at finalized halts. A reorganisation is repaired by the fold itself: reorg_log rows detected and repaired with the real depth and the trades removed, every block from the fork block's window removed, the checkpoint set back with the fork epoch raised by one, then it folds on. Added the scoped correction (delete trades and token_events of a range and optional venue, re-decode with a run id in the insert tokens, refill bars and trader totals by INSERT SELECT, rebuild token_state through buildstate generalised to a token list, opposite balance deltas, correction_log row) as evm-fold correct, and evm-fold dry-run for one block or transaction. Added migration 0006 (correction_log) and the same table in build_schema.py. Nothing was compiled or run: no Rust build is allowed here and there is no ClickHouse on this machine, so no SQL statement and no test has executed yet. Verified only: cargo fmt --all --check is clean, scripts/ci/test_workflow_config.py passes (11 tests, run), and the diff was re-read against the signatures it calls. The integration branch was merged into the task branch once (no conflict); the new doc was renumbered to 11 because 10 is the API reader.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0006_correction_log.sql",
+    "crates/st-indexerd-evm/src/foldv3/lease.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/bin/evm_fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "docs/architecture/robinhood-v3/11-lease-reorg-corrections.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/st-indexerd-evm.md",
+    "k8s/testing/evm/README.md",
+    "(design folder) evidence/phase4/schema/build_schema.py"
+  ],
+  "tests_added": [
+    "tests/fold_clickhouse.rs: a_second_writer_on_the_same_database_refuses (harness)",
+    "tests/fold_clickhouse.rs: a_fork_at_depth_1_and_20_is_repaired_to_equal_a_clean_load_of_the_new_chain (harness)",
+    "tests/fold_clickhouse.rs: one_venue_corrected_over_a_range_equals_a_clean_load (harness)",
+    "tests/fold_clickhouse.rs: a_reorganised_chain_keeps_everything_below_the_fork_and_chains_above_it (plain)",
+    "lease.rs: a_second_exclusive_writer_is_refused_while_the_first_is_live, a_released_or_dead_holder_frees_the_lease, shared_holders_do_not_refuse_each_other_but_exclude_an_exclusive_one, a_holder_never_blocks_itself, the_holder_id_carries_a_readable_label, a_lease_row_reads_back_as_a_holder, the_settle_pause_is_short_and_bounded",
+    "run.rs: the_ring_holds_real_hashes_and_forgets_final_and_replaced_blocks, the_walk_back_finds_the_first_changed_block_at_depth_one, the_walk_back_finds_the_first_changed_block_across_batches, an_unchanged_newest_block_is_not_a_fork, a_changed_finalized_block_is_an_incident_and_a_changed_safe_block_a_reorg",
+    "correct.rs: the_refill_selects_are_the_views_own_selects, the_refill_column_lists_are_the_tables_columns, the_correction_row_names_every_column_of_its_table_in_order, the_opposite_of_a_balance_row_takes_back_delta_and_transfer_count, bars_are_deleted_and_refilled_from_the_first_affected_bucket, a_range_is_cut_at_multiples_of_the_span, a_venue_name_never_carries_sql, a_printed_balance_is_signed",
+    "buildstate.rs: a_range_scope_reads_the_backfill_side_tables_without_a_block_bound, a_token_list_scope_is_read_by_key_from_the_hot_tail_below_a_block, a_carried_cohort_keeps_its_flag_and_its_member_count",
+    "config.rs: the_lease_lasts_a_minute_and_only_live_waits_for_it, a_correction_takes_a_range_a_venue_and_a_balance_step, a_dry_run_names_a_block_or_a_transaction, the_command_line_is_the_environment_under_another_name",
+    "fetch.rs: a_header_gives_number_and_hash_and_null_gives_nothing"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The three harness tests pass in CI.",
+      "met": false,
+      "evidence": "checked by the integration build. The three tests are written and named in hood-fold-clickhouse.yml (which now expects 12 tests). They were never run: no Rust build and no ClickHouse on this machine."
+    },
+    {
+      "criterion": "`reorg_log` holds the real depth.",
+      "met": true,
+      "evidence": "By code, not by execution. run.rs find_fork walks back to the first changed block and reorg_depth gives the blocks the fold wrote from it; repair_reorg writes that depth in the detected and the repaired row. Unit tests cover depth 1 and depth 25 across two batches. The fork harness test asserts depth 1 and depth 20 with the fork block and the new hash, and runs first in the integration build."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "The three harness tests pass in CI and Task CI green: this agent may not run or wait for CI. The master script checks both after the merge.",
+    "A Kubernetes Role for Lease objects under k8s/testing/evm/: not added, on purpose. The repo has no Kubernetes client, so the brief's second option was taken (a writer_lease lane in checkpoints with a heartbeat and a documented takeover rule) and there is no Lease object to grant. k8s/testing/evm/README.md says so.",
+    "Re-decode a correction from Blob: not built. correct reads the hot tail (raw tables) only and refuses a range they no longer hold. The backfill's Blob reader needs a SAS and whole folders, which did not fit a scoped run.",
+    "build_schema.py was edited (correction_log added, table count 24) but not run. Running it rewrites robinhood_v1.sql, structures.json and 04f in the shared design folder while other agents edit the same folder."
+  ],
+  "follow_ups": [
+    "Depth 5,000 at full size on the test cluster (out of scope here). The lightweight deletes were never run on tables of production size.",
+    "Missing integration tests, none of which the harness has today: a mismatch at finalized halts through run::run (the verdict is unit tested only); an unfinished repair is finished at the next start (kill the fold between the steps of repair_reorg); a lease lost while running stops the fold; dry-run output; --balances undo then redo.",
+    "Run evidence/phase4/schema/build_schema.py once the design folder is quiet, so the generated DDL and 04f carry correction_log.",
+    "Exact state after a repair when a merge already dropped the row from before the fork: today the state is rebuilt from the tables (no in-range v3 or v4 liquidity until the next swap, Flap progress and v2 reserves only as far back as the hot tail). A journal of pre-images per unfinalized window would make it exact.",
+    "A resync frame to open screens after a repair (04c 6.2 step 9), and a metric and alert for repairs and for a lost lease.",
+    "Decode a correction from the Blob archive.",
+    "scripts/hood/replay_archive.sh and backfill_parallel.sh still check Deployment replicas. The binary now refuses by itself; the scripts could rely on that.",
+    "The first run of the harness decides two things that could not be checked here: that mutations run after SYSTEM START MERGES on one table while merges are stopped server-wide, and that background merges do not collapse token_state versions during the fork test (the test relies on two or three small parts not being merged within seconds)."
+  ],
+  "found": [
+    "balances.last_block is a maximum, so a signed delta cannot lower it: after any reorg repair it can still name a block of the replaced chain. The design (04c 6.2 step 4) treats the opposite delta as complete. The balance and the transfer count are exact.",
+    "The design's opposite-delta row writes transfers = 0, which would leave balances.transfers too high after a repair. This task takes the count back with its two's complement instead (a UInt64 sum wraps). Nobody has confirmed that readers are fine with a wrapped intermediate row.",
+    "A fold booted inside a minute writes that minute's onchain row in quote_prices_1m from the swaps after the boot only. This exists for every restart, not only after a repair.",
+    "The harness stops merges on the whole server (SYSTEM STOP MERGES), which also stops mutations. Any future test that deletes or alters rows must start merges for its tables, as the three new tests do.",
+    "buildstate cannot give back the in-range liquidity of a v3 or v4 main market (migration 0008 columns): it is tracked from swap to swap and is in no table.",
+    "Sibling task PRs name no Linear issue although the repo CLAUDE.md asks every PR to name one. This PR follows the siblings and names none."
+  ],
+  "blocked_on": ""
+}

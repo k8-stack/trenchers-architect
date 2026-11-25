@@ -1,0 +1,70 @@
+family	table	index_stage	parts	granules
+ath_seed	pulse.trades	MinMax	1128/1821	282729/377079
+ath_seed	pulse.trades	Partition	1128/1128	282729/282729
+ath_seed	pulse.trades	PrimaryKey	1128/1128	282512/282729
+ath_seed	pulse.trades	Skip idx_mint	242/1128	4015/282512
+api_consistency_parity	pulse.trades	MinMax	14/1821	3598/377079
+api_consistency_parity	pulse.trades	Partition	14/14	3598/3598
+api_consistency_parity	pulse.trades	PrimaryKey	14/14	3598/3598
+api_consistency_parity	pulse.trades	Skip idx_mint	14/14	3598/3598
+terminal_pools	pulse.trades	MinMax	19/1822	3275/377080
+terminal_pools	pulse.trades	Partition	19/19	3275/3275
+terminal_pools	pulse.trades	PrimaryKey	19/19	3275/3275
+terminal_pools	pulse.trades	Skip idx_mint	19/19	3275/3275
+terminal_pools	pulse.trades	MinMax	19/1822	3275/377080
+terminal_pools	pulse.trades	Partition	19/19	3275/3275
+terminal_pools	pulse.trades	PrimaryKey	19/19	3275/3275
+terminal_pools	pulse.trades	Skip idx_mint	19/19	3275/3275
+terminal_pools	pulse.pools	PrimaryKey	8/8	8/494
+coverage_lookup	pulse.trades	MinMax	1822/1822	377080/377080
+coverage_lookup	pulse.trades	Partition	1822/1822	377080/377080
+coverage_lookup	pulse.trades	PrimaryKey	1822/1822	377080/377080
+coverage_lookup	pulse.trades	Skip idx_mint	367/1822	4150/377080
+tape_page	pulse.trades	MinMax	41/1823	10757/377081
+tape_page	pulse.trades	Partition	41/41	10757/10757
+tape_page	pulse.trades	PrimaryKey	41/41	10757/10757
+tape_page	pulse.trades	Skip idx_mint	30/41	4716/10757
+top_traders_rollup	pulse.trader_pnl_daily	MinMax	55/60	460943/462678
+top_traders_rollup	pulse.trader_pnl_daily	Partition	55/55	460943/460943
+top_traders_rollup	pulse.trader_pnl_daily	PrimaryKey	42/55	272/460943
+top_traders_rollup	pulse.trades	MinMax	31/1823	7405/377081
+top_traders_rollup	pulse.trades	Partition	31/31	7405/7405
+top_traders_rollup	pulse.trades	PrimaryKey	31/31	7405/7405
+top_traders_rollup	pulse.trades	Skip idx_mint	28/31	7401/7405
+top_traders_rollup	pulse.trades	Skip idx_trader	28/28	7401/7401
+token_card_lookup	pulse.token_card	PrimaryKey	10/10	480/6327
+quote_price_pool	pulse.pools	PrimaryKey	10/10	410/496
+ath_candle_floor	pulse.candles_1m	MinMax	57/57	166496/166496
+ath_candle_floor	pulse.candles_1m	Partition	57/57	166496/166496
+ath_candle_floor	pulse.candles_1m	PrimaryKey	57/57	9121/166496
+ath_candle_floor	pulse.mint_price_summary	PrimaryKey	8/8	1609/19617
+chart_1s	pulse.candles_1s	MinMax	7/169	462/26118
+chart_1s	pulse.candles_1s	Partition	7/7	462/462
+chart_1s	pulse.candles_1s	PrimaryKey	7/7	8/462
+chart_trades_exist	pulse.trades	MinMax	3/1825	1802/377083
+chart_trades_exist	pulse.trades	Partition	3/3	1802/1802
+chart_trades_exist	pulse.trades	PrimaryKey	3/3	1802/1802
+chart_trades_exist	pulse.trades	Skip idx_mint	3/3	1802/1802
+api_identity_lookup	pulse.creates	PrimaryKey	12/12	801/835
+dev_tokens	pulse.creates	PrimaryKey	8/9	831/832
+dev_tokens	pulse.graduations	PrimaryKey	5/9	66/70
+search_mint_in	pulse.trades	MinMax	14/1822	7503/377080
+search_mint_in	pulse.trades	Partition	14/14	7503/7503
+search_mint_in	pulse.trades	PrimaryKey	14/14	7503/7503
+search_mint_in	pulse.trades	Skip idx_mint	13/14	7218/7503
+mint_daily_counters	pulse.mint_daily	PrimaryKey	14/14	16/17950
+api_kol_day_chunk	pulse.trades	MinMax	10/1822	3352/377080
+api_kol_day_chunk	pulse.trades	Partition	10/10	3352/3352
+api_kol_day_chunk	pulse.trades	PrimaryKey	10/10	3352/3352
+api_kol_day_chunk	pulse.trades	Skip idx_trader	10/10	3352/3352
+terminal_holder_flows	pulse.transfers	MinMax	191/191	324366/324366
+terminal_holder_flows	pulse.transfers	Partition	191/191	324366/324366
+terminal_holder_flows	pulse.transfers	PrimaryKey	55/191	2442/324366
+terminal_holder_flows	pulse.transfers	Skip mint_bf	22/55	2409/2442
+terminal_marks	pulse.trades_marks	MinMax	11/191	31898/681879
+terminal_marks	pulse.trades_marks	Partition	11/11	31898/31898
+terminal_marks	pulse.trades_marks	PrimaryKey	10/11	112/31898
+chart_1m	pulse.candles_1m	MinMax	11/55	78471/166494
+chart_1m	pulse.candles_1m	Partition	11/11	78471/78471
+chart_1m	pulse.candles_1m	PrimaryKey	11/11	68/78471
+chart_1m	pulse.candles_1m	Skip ts_mm	11/11	68/68

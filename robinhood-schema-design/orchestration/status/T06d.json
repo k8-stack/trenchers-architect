@@ -1,0 +1,95 @@
+{
+  "task": "T06d",
+  "state": "done",
+  "branch": "hood/T06d",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4938",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Uniswap v2 is validated and now known: the last Sync equals the pair's getReserves() exactly on 6 pairs, 33 sampled blocks, mints and burns included, 0 mismatches, so apply_sync sets liquidity_known = 1. For v3 and v4 I wrote a rule and a decoder: a Swap gives the pool's in-range liquidity, price and tick, and a v3 Mint or Burn or a v4 ModifyLiquidity changes the liquidity when its range holds the tick. Those three tracked figures equal the contract's exactly: 6 v3 pools, 29 blocks, 6 v4 pools, 30 blocks, 0 mismatches. The two reserve columns for v3 and v4 hold the pool's virtual reserves at the current price, and v2 accounting is not applied. v3 and v4 stay at liquidity_known = 0 by my decision: virtual reserves were 0.0003 to 191 times the tokens the sampled v3 pools hold, so showing them as liquidity is the owner's choice. One constant (CL_LIQUIDITY_CLAIMED in state.rs) turns it on. The fold needs the three figures after a restart, so migration 0008 adds three columns to token_state and token_board, and build_schema.py carries the same end state. Nothing was compiled or run here. cargo fmt --check passes, and a Python replay of the fold's rule over the three recorded fixtures gives the contract's figures at every step. I merged feat/hood-v3 after T06b landed and resolved conflicts in fold.rs, state.rs and the fold doc. The PR is mergeable.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0008_pool_liquidity.sql",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/num.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fixtures/liquidity_v2.json",
+    "crates/st-indexerd-evm/tests/fixtures/liquidity_v3.json",
+    "crates/st-indexerd-evm/tests/fixtures/liquidity_v4.json",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+    "docs/architecture/robinhood-v3/04j-design-decisions-and-open-questions.md",
+    "docs/architecture/robinhood-v3/04k-product-decisions.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/evidence-liquidity-check/pool_check.py",
+    "docs/architecture/robinhood-v3/evidence-liquidity-check/make_fixture.py",
+    "docs/architecture/robinhood-v3/evidence-liquidity-check/pool_check_v2.txt",
+    "docs/architecture/robinhood-v3/evidence-liquidity-check/pool_check_v3.txt",
+    "docs/architecture/robinhood-v3/evidence-liquidity-check/pool_check_v4.txt",
+    "DESIGN FOLDER evidence/phase4/liquidity-check/pool_check.py (new)",
+    "DESIGN FOLDER evidence/phase4/liquidity-check/make_fixture.py (new)",
+    "DESIGN FOLDER evidence/phase4/liquidity-check/pool_check_v2.txt, pool_check_v3.txt, pool_check_v4.txt (new)",
+    "DESIGN FOLDER evidence/phase4/schema/build_schema.py (three columns, descriptions)",
+    "DESIGN FOLDER evidence/phase4/schema/04f_footer.md",
+    "DESIGN FOLDER 04f-clickhouse-physical-schema.md and evidence/phase4/ddl/robinhood_v1.sql (regenerated)",
+    "DESIGN FOLDER 04j-design-decisions-and-open-questions.md, 04k-product-decisions.md"
+  ],
+  "tests_added": [
+    "fold.rs: a_real_v2_sequence_with_swaps_and_a_burn_gives_the_contracts_reserves",
+    "fold.rs: a_real_v3_sequence_of_swap_mint_burn_swap_gives_the_contracts_figures",
+    "fold.rs: a_real_v4_sequence_of_swaps_and_liquidity_changes_gives_the_contracts_figures",
+    "fold.rs: a_graduated_pons_pool_is_tracked_from_its_first_swap_and_not_claimed",
+    "state.rs: the_virtual_reserves_are_the_figures_the_validation_script_printed",
+    "state.rs: the_virtual_reserves_never_overflow_and_refuse_values_no_pool_can_hold",
+    "state.rs: a_pool_swap_starts_tracking_and_gives_virtual_reserves_not_claimed",
+    "state.rs: a_liquidity_change_counts_only_when_its_range_holds_the_tick",
+    "state.rs: a_fee_poke_another_market_and_an_old_event_change_nothing",
+    "state.rs: a_liquidity_change_before_the_first_swap_is_not_tracked",
+    "state.rs: a_removal_larger_than_what_is_tracked_makes_the_liquidity_unknown",
+    "state.rs: a_pool_swap_before_graduation_leaves_a_pons_curve_alone",
+    "state.rs: a_change_of_market_forgets_the_pool_figures",
+    "state.rs: the_row_ends_with_launch_time_and_the_three_pool_liquidity_columns (replaces launch_time_is_the_last_column_and_the_last_four_bytes)",
+    "state.rs: the_insert_list_is_the_table_after_migration_0008 (replaces the 0007 version)",
+    "state.rs: a_v2_sync_gives_the_reserves_and_they_are_known_from_then_on (replaces a_v2_sync_writes_reserves_but_never_claims_them)",
+    "state.rs: a_stored_row_gives_its_launch_time_back now also reads the three columns back, with a negative tick",
+    "select.rs: the_liquidity_change_topics_are_the_ones_on_the_chain",
+    "num.rs: a_tick_word_reads_as_a_signed_number",
+    "Validation script outputs saved as evidence: pool_check_v2.txt, pool_check_v3.txt, pool_check_v4.txt"
+  ],
+  "acceptance": [
+    {
+      "criterion": "For each market kind set to known: reserves equal the contract's within the stated tolerance for every sampled pool (evidence file path in status).",
+      "met": true,
+      "evidence": "Only Uniswap v2 was set to known. Tolerance 0. 6 pairs of the canonical v2 factory, 33 sampled blocks between 122,364,214 and 122,367,214, all 33 equal to getReserves(). File: /home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/phase4/liquidity-check/pool_check_v2.txt (copy in the repo: docs/architecture/robinhood-v3/evidence-liquidity-check/pool_check_v2.txt). v3 and v4 were NOT set to known. Their tracked figures also match with tolerance 0: pool_check_v3.txt (6 pools, 29 blocks, 24 after an in-range change) and pool_check_v4.txt (6 pools, 30 blocks, 21 after an in-range change), same folders. Measured by pool_check.py through https://rpc.mainnet.chain.robinhood.com on 2026-11-24."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "v3 and v4 are not set to known. The tracking validates, but the rule's output is virtual reserves, not the tokens the pool holds, and which one the header should show is an owner decision. Not a time limit: the brief says to implement behind liquidity_known = 0.",
+    "The v2 test fixture has swaps and a burn but no mint. When it was recorded, no pair with exactly one verified quote side had a mint, a burn and swaps inside the roughly 5,000 blocks of state the public node keeps. The v2 validation run itself includes blocks with mints (pool_check_v2.txt).",
+    "No sample crosses a graduation. The node's short state window made that impossible to arrange in one session."
+  ],
+  "follow_ups": [
+    "OWNER DECISION: for a v3 or v4 pool, is 'liquidity' the virtual reserves at the current price (implemented, validated), or the tokens the pool holds? If virtual reserves: set CL_LIQUIDITY_CLAIMED to true in state.rs and update the tests that assert 0. If held tokens: v3 needs Collect and Flash logs, which are not in the log selection, and v4 needs per-range amounts; neither is built.",
+    "Compare v3 and v4 tokens with Axiom's displayed liquidity (04j test T14) before turning the flag on. No Axiom reading of such a token exists yet.",
+    "Missing integration test: apply migration 0008 on a real ClickHouse and check the insert and the state read round trip, including token_board through token_board_mv. crates/st-indexerd-evm/tests/ had no integration harness; I created only tests/fixtures there. Migration 0008 has not been executed on any server.",
+    "Backfill phase C (buildstate.rs) does not rebuild the v3 and v4 figures. A state it builds is 'not tracked' until the live fold sees the pool's next swap. It would need the last Swap of each main pool and the liquidity changes after it.",
+    "The fold writes no liquidity_added or liquidity_removed rows to token_events (04k decision 8 review, point 2). A recount of a v3 or v4 pool from token_events alone would also need each swap's liquidity and tick, which trades does not store.",
+    "v3 and v4 are tracked only from the first swap seen after the pool became the token's main market. A pool with liquidity changes but no swap stays untracked.",
+    "T12 is still open for the Flap portal, for more Pons curves and for a sample across a graduation.",
+    "Deploy order: apply migrations/clickhouse-robinhood/0008_pool_liquidity.sql before starting an evm-fold built from this branch. The fold refuses to start without the columns."
+  ],
+  "found": [
+    "The design folder's offline checker (evidence/phase4/validation/check_queries_offline.py --migrations) now fails for ingest_log: build_schema.py has selection_version, decoder_version and router_list_version, and no migration on feat/hood-v3 adds them yet. Another task's work in progress, not touched.",
+    "The repo copy of 04f-clickhouse-physical-schema.md is not the generator's current output. It differs from the design folder's 04f in tables this task does not touch (checkpoints retention, raw_transactions.receipt_known, the dedup window settings). I edited only the token_state rows.",
+    "on_v2_sync looks the main market up before it reads the token's state. After a restart, a graduated token's main market is restored only when its state is read (install_state), so a Sync that arrives before any other event of that token can be skipped. The new v3 and v4 paths read the state first. I did not change the v2 path.",
+    "A pool-only token's main market is its first pool for good, whichever of its pools later holds the most. Its liquidity figure can then describe a dead pool.",
+    "The public RPC keeps contract state for only about 5,000 blocks (between 5,000 and 20,000 measured, about 0.1 s a block) and allows 30,000 blocks per eth_getLogs without an address filter, 10,000,000 with one. Any chain validation at older blocks needs an archive node.",
+    "Several v3-shaped pools with heavy Mint and Burn traffic are not from the canonical v3 factory (for example 0xd75790f3a3f639fedb7406df6dabb5bb8605949b, 0x7615926023bb149f36095645c2a81dc367d39750). The fold ignores them by design, so tokens that trade mainly there have no trades or liquidity from those pools."
+  ],
+  "blocked_on": ""
+}

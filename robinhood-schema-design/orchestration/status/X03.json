@@ -1,0 +1,54 @@
+{
+  "task": "X03",
+  "state": "done",
+  "branch": "hood/X03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4963",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45488575050",
+  "summary": "F05: an empty answer from the node is trusted only when the call is pinned to a block number, so the same response path proves the node has the block. F11: the enrichment store selects keys first and then rows by key, no pass reads the whole table with NOT IN, and the idle pass is 60 s instead of 15 s. F30: a virtual reserve is stored as known only with complete fee data, a token with no state row has a deferral limit, an undecodable socials answer is retried, and a second worker on the same database refuses to start (a lease in its own lane of checkpoints). F31: the smaller change was to honour usd_method from the verified list when pricing; the column stays. F32: a later seed deletes the rows of an older list, and WETH and USDG are read from the list, not from a second set of constants. In this turn I merged origin/feat/hood-v3 (X02, PR 4962) into the branch. The only conflict was the import block of tests/fold_clickhouse.rs, resolved as the union of both sides. I checked the files X02 changed (ch.rs, metrics.rs, rows.rs, run.rs, Cargo.toml, migration 0011) against what my code calls and found no signature my code depends on changed. cargo fmt --all --check is clean. Pushed as 73b6ce3cbe; GitHub reports the PR mergeable. Nothing was compiled locally. The ClickHouse workflow passed on the previous head 4aafdc00ad (run 45485799961), which held all of my commits; its run on the new merge head was queued when I stopped and I did not wait for it, as instructed.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/foldv3/lease.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/09-enrichment-worker.md",
+    "k8s/testing/evm/evm-lane.yaml"
+  ],
+  "tests_added": [
+    "a_call_and_a_code_read_at_a_block_name_the_block",
+    "should_not_trust_an_empty_answer_that_another_node_vouched_for",
+    "every_statement_of_the_enrichment_store_runs_on_the_server",
+    "should_leave_the_reserves_unknown_when_a_trade_has_no_known_fee",
+    "should_stop_waiting_for_a_state_row_that_never_comes",
+    "should_ask_again_when_the_socials_answer_does_not_decode",
+    "a_second_enrichment_worker_on_the_same_database_refuses",
+    "an_asset_listed_without_a_method_stays_unpriced_when_it_has_a_pool",
+    "a_later_quote_seed_removes_an_asset_the_list_no_longer_holds",
+    "should_delete_the_rows_of_an_older_list_in_a_later_seed",
+    "every_address_of_the_verified_list_parses_and_the_anchors_are_rows_of_it"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each finding above is fixed with a test, or listed in not_done with the reason.",
+      "met": true,
+      "evidence": "F05, F11, F30, F31 and F32 each have a commit on the branch and the tests listed in tests_added. The ClickHouse workflow ran them green on head 4aafdc00ad (run 45485799961)."
+    },
+    {
+      "criterion": "The ClickHouse workflow passes on your pull request.",
+      "met": false,
+      "evidence": "Passed on the previous head 4aafdc00ad (https://github.com/TrenchersAI/solana-terminal/actions/runs/45485799961). The run on the new merge head 73b6ce3cbe (run 45488575050) was queued when I stopped; the master script said not to wait. Checked by the integration build."
+    }
+  ],
+  "not_done": [
+    "The ClickHouse workflow result on the merge head 73b6ce3cbe was not read: the master script said not to wait for any check run in this turn.",
+    "No test was marked #[ignore] in this turn: no test of mine pins a value that only a CI run can produce."
+  ],
+  "follow_ups": [],
+  "found": [
+    "lease.rs is outside the file group of the brief. I changed it so a lease can live in another lane of checkpoints, which the one-worker rule of F30 needs."
+  ],
+  "blocked_on": ""
+}

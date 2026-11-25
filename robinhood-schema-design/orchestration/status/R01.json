@@ -1,0 +1,54 @@
+{
+  "task": "R01",
+  "state": "done",
+  "branch": "hood/R01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4946",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45461542001",
+  "summary": "Root cause, traced at base commit 30b73f45b9 through decode_log with flap_tax.json block 121719559 (logs 0xe, 0xf and 0x13 are all in transaction 0x62452fee): log 0xe PairCreated goes dispatch_log -> on_v2_pair_created (fold.rs:2407) -> add_pool (fold.rs:2156), where known_token gives None (fold.rs:2220) and the branch at fold.rs:2234-2259 registers the token as launchpad uniswap-v2, pool token, first pool, with the unfunded pair as main market. Log 0xf TokenCreated only stores the launch header. Log 0x13 TokenQuoteSet reaches on_flap (fold.rs:1900), known_token (fold.rs:1680) compares the stored position (block, 0xe) with (block, 0x13), answers Some(false), and fold.rs:1904 returns: no flap row, no launch event, for good. Fix chosen: the preferred one, replacement. add_pool notes each first-pool registration of the window (Fold::first_pool_here); a Pons or Flap launch event that meets a token registered by a pool-creation event earlier in the SAME transaction (same block and transaction index, lower log index) calls replace_first_pool instead of returning. It replaces the registry entry, the first-pool tokens row of the window, the state and the main market; the pools row and the pool_created event stay. Deferring first-pool registration to the end of the transaction was rejected because swaps and transfers of the same transaction need the token registered when they are decoded. F17: Registry::add_loaded_pool no longer makes a Flap token's first pool its main market at boot, so boot equals the running rule (main market only from the state's graduation market); on_v2_sync now reads the token's state before it looks the main market up, as pool_swap_state already did, so a graduated token whose state was not in memory gets its pair back. Verified: the workflow hood-fold-clickhouse on the PR head 0be8db4443 is green, 13 passed, 0 failed, 0 ignored, and the_recorded_windows_fold_into_every_kind_of_row passed whole (line 950 of the current file, the assertion the brief calls line 758, and every later line), as did the kill test. NOT verified: that workflow runs only the integration test target, so the five new unit tests in fold.rs were never compiled or run; the integration build is their first run. Nothing was compiled on the build machine; cargo fmt is clean. Decision recorded: the same rule was added to the Pons launch branch although the recorded Pons launch does not need it.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::a_flap_launch_that_follows_its_pair_creation_in_one_transaction_wins",
+    "foldv3::fold::tests::a_flap_creation_folded_again_gives_the_same_token_row_and_one_launch",
+    "foldv3::fold::tests::a_stored_first_pool_row_of_a_flap_token_is_replaced_when_the_window_is_folded_again",
+    "foldv3::fold::tests::a_launch_for_a_first_pool_token_of_another_transaction_is_still_refused",
+    "foldv3::fold::tests::a_restart_before_graduation_gives_a_flap_token_the_same_main_market_as_no_restart"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The fixture's Flap tokens are registered with launchpad `flap` and a launch event (unit test).",
+      "met": false,
+      "evidence": "checked by the integration build. The unit test a_flap_launch_that_follows_its_pair_creation_in_one_transaction_wins is written from flap_tax.json in its real order but was not compiled or run (no local Rust builds; the PR workflow runs only the fold_clickhouse target). Indirect evidence that the behaviour is right: on the PR the real-ClickHouse assertion `tokens FINAL WHERE launchpad = 'flap' >= 2` passed, and it failed before this change."
+    },
+    {
+      "criterion": "`the_recorded_windows_fold_into_every_kind_of_row` passes line 758 in the ClickHouse workflow on your PR. If it then fails on a LATER line, report exactly which, fix it if it is in your scope, else list it.",
+      "met": true,
+      "evidence": "Run https://github.com/TrenchersAI/solana-terminal/actions/runs/45461542001 on head 0be8db4443: `test the_recorded_windows_fold_into_every_kind_of_row ... ok`, and `test result: ok. 13 passed; 0 failed; 0 ignored`. The assertion is at line 950 of the current file (the file grew since the audit commit). No later line failed: the whole test passed on the first run."
+    },
+    {
+      "criterion": "No existing test was weakened or deleted.",
+      "met": true,
+      "evidence": "git diff of the one commit: tests/fold_clickhouse.rs is untouched; in fold.rs the test module only gained lines at its end (five tests and three helpers). No existing test body, name or attribute was edited."
+    }
+  ],
+  "not_done": [
+    "The five new unit tests were not executed: no local Rust builds are allowed and the PR workflow compiles only the integration test target. The integration build runs them first.",
+    "The fix was not logged in the ops Fixes tracker: the fixes_list tool call was refused (permission not granted in this unattended session), and I did not go around the refusal over HTTP. If the owner wants an entry: PR 4946, service st-indexerd-evm (evm-fold), expected `tokens FINAL` shows launchpad flap for Flap tokens once the branch is deployed, check by hand."
+  ],
+  "follow_ups": [
+    "An integration assertion for F17 in tests/fold_clickhouse.rs (a fold booted from the database before a Flap graduation has no main market for the token, and a Sync of its pair leaves liquidity unknown). The unit test covers the rule with the test store, not with a real boot read.",
+    "Databases already written by the old code hold `uniswap-v2` rows for Flap tokens. Folding those windows again repairs the tokens row (the launch row has the higher version) and writes the launch event. Nothing was run against any stored data; a repair run over the affected range is a separate task.",
+    "token_board and any table derived from tokens.launchpad for those old rows was not looked at."
+  ],
+  "found": [
+    "Step 3 result, no defect: the recorded Pons V2 launch (pons_lifecycle.json) has no pool creation in its transaction; a Pons graduation logs the v4 Initialize before PoolGraduated but the token is already a launchpad token, so add_pool only adds the pool. v3 and v4 pools created before a launch event in one transaction use the same add_pool and are now replaced the same way.",
+    "When the replacement happens for a token first registered in this window, its state is started fresh at the launch. Anything a log between the pool creation and the launch event of that one transaction wrote to the state (for example a swap on the new pair) is not carried over. The recorded Flap creations have no such log. Not fixed: it would need a rule for which fields survive.",
+    "A fold that starts after a launchpad token's launch (the launch is not in its range) still registers that token as a first-pool token when it meets one of its pools, for example a Pons token at its graduation Initialize. Same family as F03, out of scope.",
+    "The second PairCreated of a Flap creation (log 0x1a in flap_tax.json, emitter 0x0d1ebb179cdbca88d74c923c4255cb2b17474afd) is from a factory the fold does not read, so that pair and the Sync and Swap logs of pair 0x7c2eff435f3eaafe96766c0226f91713c5724287 in the same transaction are ignored. I did not check whether that pair matters for Flap liquidity.",
+    "The workflow hood-fold-clickhouse runs only `--test fold_clickhouse`, so a PR into feat/hood-v3 gets no run of the crate's unit tests before it is merged."
+  ],
+  "blocked_on": ""
+}
