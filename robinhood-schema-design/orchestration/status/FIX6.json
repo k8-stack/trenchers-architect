@@ -1,0 +1,29 @@
+{
+  "task": "FIX6",
+  "state": "done",
+  "branch": "hood/FIX6",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4985",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Updated three robinhood-v3 docs with the measured 2026-11-25 ft-1 numbers from RESULTS.md. 11-live-path now states the 50 minute live run, lists what is still not measured, keeps 'the feature is NOT complete', and adds the QuickNode limits seen. 10-api-reader replaces the 'never run against a server' note with the route run, read times and the pulse_evm comparison. 05-ft1-test-results gets a new section 9 with rebuild timings, data checks, live durable path and RPC fixes. evm-lane.yaml: evm-fold now sets ST_EVM_RPC_MAX_RPS=5, ST_EVM_FOLD_RPC_BATCH=10 and ST_EVM_FOLD_RAW_ALL_LOGS=1 with comments; its liveness probe was already /livez. evm-enrich no longer sets the production image store env, with a comment why. YAML parses with yaml.safe_load_all.",
+  "changed_files": [
+    "docs/architecture/robinhood-v3/05-ft1-test-results.md",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/robinhood-v3/11-live-path.md",
+    "k8s/testing/evm/evm-lane.yaml"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "One PR into feat/hood-v3, docs and YAML only", "met": true, "evidence": "PR 4985, 4 files, no Rust"},
+    {"criterion": "YAML still parses", "met": true, "evidence": "python3 yaml.safe_load_all ran without error"},
+    {"criterion": "No secrets, no URLs with keys", "met": true, "evidence": "diff adds no URLs; removes the image store base URL from evm-enrich"}
+  ],
+  "not_done": [
+    "The redis StatefulSet is in k8s/testing/data/redis.yaml and st-ws-server is not in evm-lane.yaml, so the ft-1-evm node note was written once as a comment next to the evm-fold REDIS_URL in evm-lane.yaml instead of on those objects."
+  ],
+  "follow_ups": [],
+  "found": [
+    "The evm-indexer Deployment in evm-lane.yaml also sets ST_IMAGE_STORE_PUT_BASE to the production image store. Left as is: out of scope (brief named evm-enrich only)."
+  ],
+  "blocked_on": ""
+}

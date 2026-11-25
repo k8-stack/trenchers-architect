@@ -35,3 +35,9 @@ Set by Anand. Read this before starting or proposing any work.
 | Medium and low review findings that do not break steps 1 to 7 | Recorded in `PROGRESS.md` and the triage; not worked now |
 
 Nothing parked is lost: it stays in `orchestration/plan.json`, `PROGRESS.md` and the triage.
+
+
+## Update 2026-11-25 15:30
+- Raw history now covers blocks 0 to 122,923,203 (`v1/` + `v1-tail/` in Blob).
+- During testing all raw data is ALSO kept inside the testing ClickHouse (`robinhood_raw`) so the product database can be rebuilt quickly as often as needed (decision D9). It is dropped only when the decoding is proven reliable.
+- The product database `robinhood` is being rebuilt from it with all fixes; live continues after block 122,923,203.

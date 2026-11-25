@@ -13,5 +13,7 @@
  "APPROVE_load_test": "",
  "APPROVE_retirement": "",
  "PLAN_test_database": "Anand, 2026-11-25, Option A. 1) Testing cluster on the existing 4 vCPU node. 2) Keep all existing databases for now and use them to test the new API queries. 3) Never delete pulse_evm: it is the comparison for the old API. 4) Finish all code fixes and get a fresh independent review. 5) Only after the review passes: delete the stale new-schema databases (robinhood, robinhood_seq, robinhood_live1, robinhood_run1, rh_trial, rh_par, rh_bench, rh_test). 6) Rebuild from the raw history ALREADY in Blob with the latest corrected indexer. Do not download chain history again. 7) Start live indexing from the correct block after the backfill, with no gaps and no duplicates. Goal: one clean Robinhood database with corrected history from Blob plus new live data. Do not touch production or unrelated Azure resources.",
- "APPROVE_live_latency_test_on_test_cluster": ""
+ "APPROVE_live_latency_test_on_test_cluster": "",
+ "D9_raw_in_clickhouse_during_testing": "Anand, 2026-11-25 15:00 IST: keep ALL raw data (v1/ + v1-tail/, blocks 0 to 122,923,203) inside the testing ClickHouse, database robinhood_raw (blocks, transactions, logs; Parquet column names and types), so robinhood can be rebuilt again and again without reading Blob. Blob stays the permanent copy. Drop robinhood_raw and shrink the disk only when Anand says the decoding is reliable. ClickHouse disk grown 256 to 512 GiB for this.",
+ "D10_full_rebuild_with_tail": "Anand, 2026-11-25: rebuild the whole robinhood database from robinhood_raw (v1 + v1-tail) so history gets FIX7 and FIX8; live then starts at block 122,923,203."
 }

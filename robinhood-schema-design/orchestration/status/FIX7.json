@@ -1,0 +1,32 @@
+{
+  "task": "FIX7",
+  "state": "done",
+  "branch": "hood/FIX7",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4986",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Measured on ft-1: 240,124 curve trades have usd_per_quote_raw = 0, all pons-v2. 228,365 of them are curves quoted in 30 community tokens that are not quote assets but whose own v3/v4 trades are all priced. The rate book returns no rate for an unlisted quote, which is the cause. The fold now keeps each token's last USD price per raw unit from trades against a quote asset (TokenUsd in foldv3/quotes.rs) and uses it as the rate of a trade quoted in that token, one hop only, usd_source onchain. WYFI (method none) stays unpriced. The residue of cbBTC (5,490) and CRCL (2,799) trades happened before any market for those quotes existed, so the chain gives no rate and nothing was changed. All 228,368 affected trades come after the quote token's first priced trade in history (measured). Unit test added; architecture doc and review note written. Not compiled locally per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/st-indexerd-evm.md",
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/review/FIX7-unpriced-curve-trades.md"
+  ],
+  "tests_added": ["foldv3::quotes::tests::should_price_a_curve_quoted_in_a_traded_token"],
+  "acceptance": [
+    {"criterion": "Find the cause with queries", "met": true, "evidence": "Grouped unpriced curve trades by quote_token and quote_assets on ft-1; 228,365 have an unlisted quote with no quote_prices_1m rows; table in the review note"},
+    {"criterion": "Fix in code with a unit test", "met": true, "evidence": "TokenUsd plus emit_trade fallback; test should_price_a_curve_quoted_in_a_traded_token"},
+    {"criterion": "Write the finding to review/FIX7-unpriced-curve-trades.md", "met": true, "evidence": "File written with counts, cause, fix and A2/B1 re-run impact"},
+    {"criterion": "cargo fmt, push, PR into feat/hood-v3", "met": true, "evidence": "cargo fmt -p st-indexerd-evm run; PR 4986"},
+    {"criterion": "task-ci push and wait green", "met": false, "evidence": "checked by the integration build; the task-ci.sh command was not approved in this unattended session"}
+  ],
+  "not_done": ["task-ci.sh scratch run: the command needed an approval that was not granted in the unattended session; the integration build will compile and test it"],
+  "follow_ups": [
+    "Seed TokenUsd at fold start from token_state (last_price_raw x last_usd_per_quote_raw) so trades at the start of a B1 folder or after a restart are priced too",
+    "Live preview foldv3/live.rs uses only the rate book, so uncommitted curve trades quoted in a community token show no USD until commit",
+    "Integration test for a curve quoted in an unlisted token through the fold (needs ClickHouse harness)",
+    "Re-run B1 for folders with Pons curves quoted in community tokens to price the 228,368 existing rows"
+  ],
+  "found": [],
+  "blocked_on": ""
+}

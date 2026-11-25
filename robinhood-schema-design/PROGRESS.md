@@ -1,16 +1,15 @@
 # Robinhood build: live progress
 
-Generated 2026-11-25 12:19 by `orchestration/progress.py` from the live state. Do not edit by hand.
+Generated 2026-11-25 17:27 by `orchestration/progress.py` from the live state. Do not edit by hand.
 
 ## Summary
 
 | State | Tasks |
 |---|---|
-| done | 35 |
+| done | 45 |
 | pending | 8 |
-| running | 1 |
 
-Last green integration build (build AND real-ClickHouse job): `6164396edd`. Build in progress: False.
+Last green integration build (build AND real-ClickHouse job): `e323b7d64e`. Build in progress: False.
 
 ## Every task
 
@@ -59,7 +58,16 @@ Last green integration build (build AND real-ClickHouse job): `6164396edd`. Buil
 | FIX3 | 0 | Fix the integration build | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4967 |  |
 | FIX4 | 0 | Fix the integration build | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4969 |  |
 | FIX5 | 0 | evm-fold within a 15 req/s RPC limit | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4978 |  |
-| FIX6 | 0 | Docs and test manifest up to date | running | 1 |  |  |
+| FIX6 | 0 | Docs and test manifest up to date | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4985 |  |
+| FIX7 | 0 | Unpriced curve trades | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4986 |  |
+| FIX8 | 0 | Relay contracts on curve trades | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4988 |  |
+| FIX9 | 0 | 13 slow statements | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4991 |  |
+| FIX10 | 0 | Daily ClickHouse to Blob export | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4987 |  |
+| FIX11 | 0 | Third independent review | done | 1 |  |  |
+| FIX12 | 0 | Gap-fill prep: download tool and hand-over plan | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4990 |  |
+| FIX13 | 0 | Review 3: R3-1, R3-2, R3-3 | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4989 |  |
+| FIX14 | 0 | Backfill reads v1 + v1-tail | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4995 |  |
+| FIX15 | 0 | Backfill reads robinhood_raw | done | 1 | https://github.com/TrenchersAI/solana-terminal/pull/4996 |  |
 
 ## Decisions
 
@@ -79,6 +87,8 @@ Last green integration build (build AND real-ClickHouse job): `6164396edd`. Buil
 | APPROVE_retirement | **OPEN** |
 | PLAN_test_database | Anand, 2026-11-25, Option A. 1) Testing cluster on the existing 4 vCPU node. 2) Keep all existing databases for now and use them to test the new API queries. 3) Never delete pulse_evm: it is the comparison for the old API. 4) Finish all code fixes and get a fresh independent review. 5) Only after the review passes: delete the stale new-schema databases (robinhood, robinhood_seq, robinhood_live1, robinhood_run1, rh_trial, rh_par, rh_bench, rh_test). 6) Rebuild from the raw history ALREADY in Blob with the latest corrected indexer. Do not download chain history again. 7) Start live indexing from the correct block after the backfill, with no gaps and no duplicates. Goal: one clean Robinhood database with corrected history from Blob plus new live data. Do not touch production or unrelated Azure resources. |
 | APPROVE_live_latency_test_on_test_cluster | **OPEN** |
+| D9_raw_in_clickhouse_during_testing | Anand, 2026-11-25 15:00 IST: keep ALL raw data (v1/ + v1-tail/, blocks 0 to 122,923,203) inside the testing ClickHouse, database robinhood_raw (blocks, transactions, logs; Parquet column names and types), so robinhood can be rebuilt again and again without reading Blob. Blob stays the permanent copy. Drop robinhood_raw and shrink the disk only when Anand says the decoding is reliable. ClickHouse disk grown 256 to 512 GiB for this. |
+| D10_full_rebuild_with_tail | Anand, 2026-11-25: rebuild the whole robinhood database from robinhood_raw (v1 + v1-tail) so history gets FIX7 and FIX8; live then starts at block 122,923,203. |
 
 ## Open items reported by the agents
 
@@ -88,6 +98,22 @@ Collected from every status file, so nothing an agent left undone is lost. Each 
 
 | Task | Item |
 |---|---|
+| FIX10 | bash -n, shellcheck and scripts/tests/hood-export-test.sh were not executed. The tool permissions in this session refused it, and shellcheck is not installed. |
+| FIX10 | No end-to-end test against ClickHouse file(). There is no local ClickHouse, and the brief forbids the real container. |
+| FIX11 | read_v3.rs and the new harness tests were not read line by line (size); listed in the report |
+| FIX12 | The 8 pyarrow-backed tests were not executed: pyarrow is missing locally and uv, venv and pip installs needed approval. Run: uv run --no-project --with pyarrow --with pytest pytest -q tools/hood-archive |
+| FIX12 | bash -n on the edited scripts was blocked by the sandbox. I re-read the diffs by hand instead. |
+| FIX13 | Old-format (pre-FIX4) token detection for a same-size half window: no stored data distinguishes the two token forms, so the code cannot refuse it without refusing every normal crash retry. Covered by the deploy note: switch images only after a graceful stop with the checkpoint equal to the last ingest_log window. |
+| FIX13 | Waiting for scratch CI green: polling is not allowed in this session; run 45565742078 was queued. ci/hood-fix13 branch not cleaned (scripts/ci/task-ci.sh clean hood-fix13 after it finishes). |
+| FIX14 | Shell test not executed and the real manifests not downloaded: the session's permission rules refused running scripts, rustfmt and the SAS curl. Run: scripts/tests/hood-folder-list-test.sh v1.json v1-tail.json |
+| FIX14 | Task CI hood-fix14 not run, per the agent rules (CI is the integration build). |
+| FIX15 | The shell test was not run: this session could not get approval to run bash. The integration build or a human should run scripts/tests/hood-folder-list-test.sh. |
+| FIX6 | The redis StatefulSet is in k8s/testing/data/redis.yaml and st-ws-server is not in evm-lane.yaml, so the ft-1-evm node note was written once as a comment next to the evm-fold REDIS_URL in evm-lane.yaml instead of on those objects. |
+| FIX7 | task-ci.sh scratch run: the command needed an approval that was not granted in the unattended session; the integration build will compile and test it |
+| FIX8 | scripts/ci/task-ci.sh push was not run: the build-agent rules say not to run or wait for CI, and the session cannot wait for it; the integration build covers it. |
+| FIX8 | Did not read the evm-fold log lines: kubectl logs needed approval that was not given. The ClickHouse join uses the same condition. |
+| FIX9 | S4 marks: no fix shipped. A projection doubles the speed but adds about 66 percent to trades disk; bounding the window in seconds is a product decision. |
+| FIX9 | S6 batch sizing by holders (Q01 proposal) not done: fold logic change, not a statement rewrite. |
 | Q01 | The enrichment statements, search (S1) and names (B2, S2) were run against an EMPTY token_meta (0 rows on this server). They pass, but their cost on a full table is not measured: this task may not write that table. |
 | Q01 | Cohort statements (CM1, fetch_members) ran against an empty cohort_members. Chart marks (M1) were run with stand-in wallets (the most active trader and 20 early buyers) because the four tokens name no creator. |
 | Q01 | 40 statement sites were not run: 8 writes, which the brief forbids, and 32 reads of the correction, state rebuild, replay and backfill jobs, which are outside the brief's list. |
@@ -168,10 +194,42 @@ Collected from every status file, so nothing an agent left undone is lost. Each 
 | Task | Item |
 |---|---|
 | FIX1 | No integration test covers a WETH-quoted pool priced in live after a trade lookup closed the minute. The unit tests cover the rate book only. |
+| FIX10 | Run shellcheck and scripts/tests/hood-export-test.sh in CI, and wire the test into a workflow. |
+| FIX10 | Do one trial export into a scratch container or file() on ft-1. Then run load_archive_folder.sh on the result to prove the round trip, including the column types, the minimal big-endian zero encoding (0x00 vs empty) and string_as_string=0. |
+| FIX10 | Confirm the ClickHouse version on clickhouse-evm supports azure_truncate_on_insert and INSERT INTO FUNCTION azureBlobStorage with a SAS connection string. |
+| FIX10 | Confirm the producer's manifest part paths start with v1/ (the script derives the prefix from the first part). |
+| FIX10 | Issue a create+write SAS for hood-backfill and create the hood-blob-write-sas Secret before resuming the CronJob. |
+| FIX10 | Build the trimming step (lane bf_trim) as described in the doc. |
+| FIX11 | Fix R3-1 in settle_window_in_doubt: refuse when blocks of the window are stored with another max than data.end; add a harness test with a window-size change after an injected half commit |
+| FIX11 | Deploy the first FIX4+ image on ft-1 only after a graceful stop with the checkpoint caught up (R3-3) |
+| FIX11 | Use window_end(start, size) for the in-doubt balance token in correct.rs (R3-2) |
+| FIX12 | Add the tools/hood-archive tests to the CI python job (it needs pyarrow). |
+| FIX12 | Integration test for the gap fill against the ClickHouse harness: bounded backfill plus finish with an existing checkpoint. |
+| FIX12 | A wrapper script for the phase C build_state Jobs (doc 13 step 5 describes the sed by hand). |
+| FIX12 | backfill_state_inputs.sh skips a folder whose marker has a different end; give it the same refusal backfill_balances.sh now has. |
+| FIX12 | The D1 daily export must append to the same manifest starting at meta.end_block. |
+| FIX13 | Replay mode has no half-written-window check (blocks is its input); a replay resumed with a different window or until over a half-written window is still exposed. A check on trades by block range could cover it. |
+| FIX13 | IN_DOUBT_SCAN_BLOCKS is a constant 100,000; it assumes no window larger than that. |
+| FIX14 | Add scripts/tests/hood-folder-list-test.sh (and hood-export-test.sh) to the ci.yml python/shell job. |
+| FIX14 | replay_archive.sh, load_archive_folder.sh, drop_archive_folder.sh still assume v1 and million-aligned folders (sequential path, out of scope). |
+| FIX14 | Rust Blob::from_env fetches manifests once per Job without retry; add backoff if Blob is flaky. |
+| FIX15 | An integration test against a real robinhood_raw that compares the logs_sql output in blob mode and in clickhouse mode for one window. |
 | FIX5 | Set ST_EVM_RPC_MAX_RPS=12 and ST_EVM_FOLD_RPC_BATCH=10 on evm-fold (and evm-enrich if it shares the QuickNode key) in k8s/testing/evm/evm-lane.yaml when switching to QuickNode; this PR only documents them. |
 | FIX5 | The limit is per process. evm-fold and evm-enrich on the same QuickNode key would each get 12/s; give them separate keys or split the budget. |
 | FIX5 | Throttles reported as JSON error objects trip the shared gate but are not counted in RPC_HTTP_429_TOTAL (that metric stays HTTP 429 only). A separate counter may help. |
 | FIX5 | No integration test against a live 15/s endpoint; verify on ft-1 that windows commit steadily. |
+| FIX7 | Seed TokenUsd at fold start from token_state (last_price_raw x last_usd_per_quote_raw) so trades at the start of a B1 folder or after a restart are priced too |
+| FIX7 | Live preview foldv3/live.rs uses only the rate book, so uncommitted curve trades quoted in a community token show no USD until commit |
+| FIX7 | Integration test for a curve quoted in an unlisted token through the fold (needs ClickHouse harness) |
+| FIX7 | Re-run B1 for folders with Pons curves quoted in community tokens to price the 228,368 existing rows |
+| FIX8 | Historic rows (12,194,598) still name the relays: correct.rs needs raw rows, which exist only from block 120,626,216. Either re-run the Blob backfill for the range or add a stored-column rewrite command (trader := tx_from for listed routers, then refill trader totals). |
+| FIX8 | Check one transaction each for 0xbb75f6e4..., 0xa639cbc9..., 0xa62eaa9c... (single-owner contracts) on the public node: if they forward tokens to the owner like F16, list them. |
+| FIX8 | Re-run the candidate query after deploy: the unlisted_relay_trades counter should drop sharply; any remaining addresses are new candidates. |
+| FIX8 | Integration test in tests/fold_clickhouse.rs for a relay buy through one of the new addresses. |
+| FIX9 | Decide whether M1 marks on daily charts may be bounded to a recent window in seconds (S4). |
+| FIX9 | Size fetch_ledgers batches by token_state.holders instead of 200 tokens (S6). |
+| FIX9 | If top traders of the largest tokens must be faster than 110 ms, keep a ranked per-token summary (S3). |
+| FIX9 | The ClickHouse integration harness does not run these statements against real data; an integration check of the new D2, fetch_states and backlog statements on a seeded database would make the equivalence permanent. |
 | Q01 | Re-run tools/run_statements.py after the planned rebuild. The state reads (S2, S5) were measured while token_state held every row twice because of the 0007 back-fill. |
 | Q01 | Fill token_meta (start the enrichment worker on the rebuilt database) and re-measure the enrichment statements, S1, S2 and B2. |
 | Q01 | read_v3.rs:887 states_sql: select only the columns the dev tokens row needs. The whole row costs 251 ms for 100 tokens; the design's 8 columns cost 55 ms on the same tokens. |
@@ -375,9 +433,18 @@ Collected from every status file, so nothing an agent left undone is lost. Each 
 | Task | Item |
 |---|---|
 | FIX1 | RateBook::seed and seed_quote set last_closed only, not swap_closed. After a restart eth_usd() is None until a swap closes a minute, so WETH-quoted pools have no ETH rate for that span although the seeded trade rate exists. Not changed here. Whether this is intended was not checked against the design documents. |
+| FIX10 | If live ingest runs with receipts off (receipt_known = 0), the export will always refuse. That is deliberate, so as not to archive fake zeros, but it means the export needs receipts on. |
+| FIX10 | blocks.hash has a 90-day TTL. A folder not exported within 90 days can never be exported with real hashes. |
+| FIX12 | load_archive_folder.sh and drop_archive_folder.sh match a folder by the glob <folder>-*. Once new parts exist in folder 0120000000, the loader would also load blocks live already wrote. Doc 13 says not to use the sequential path for the gap; the loader itself does not guard against it. |
+| FIX12 | Unverified assumption in the doc's coverage query: B1 may not write an ingest_log row for a window with no trades. |
+| FIX14 | export_folder.sh (FIX10 daily export) writes v1/raw/<ds>/0120000000-0121000000/ into the v1 manifest; with v1-tail present that folder overlaps the tail, and the new folder_list/merge_folders will refuse it. The export should target its own prefix or start after the last archive. |
 | FIX2 | The test was weakened by one row, on purpose: it no longer requires the PoolManager to be in the 49 list. This is correct because the same test asserts the PoolManager is not in that list, and the archive selects it through selection.pool_manager. |
 | FIX2 | The doc comment on ARCHIVE_V1_EMITTERS in crates/st-evm-core/src/launchpads.rs says the 49 are every address of IDENTIFIERS (39) plus the three Pools constants plus seven the name table does not hold. IDENTIFIERS has 46 id(...) rows by grep count, 39 of them with a literal address, and it also holds FACTORY, MEME_HOOK and POOL_MANAGER by constant. The breakdown in that comment may not add up as written. I did not recount it and did not change it. |
 | FIX2 | The brief names the integration tip as 1e91402fa6. My branch started from 6992036169, which is feat/hood-v3 after PR 4950 (R03) merged. The green run therefore covers R03 as well. |
+| FIX6 | The evm-indexer Deployment in evm-lane.yaml also sets ST_IMAGE_STORE_PUT_BASE to the production image store. Left as is: out of scope (brief named evm-enrich only). |
+| FIX8 | The ROUTER_LIST_VERSION comment in meaning.rs says earlier rows are corrected from stored columns with no chain re-read, but correct.rs re-decodes from raw tables; there is no stored-column rewrite command. |
+| FIX8 | 0xe8852602f84e04e284286d8db01a41edd0ccefb0 (56k Nov trades, to is 153 different contracts) and ERC-4337 smart wallets appear as curve traders through other routers; not relays under this rule, not touched. |
+| FIX9 | Q01's S7 and S8 numbers are stale: the code already runs discovery at most once per discover_every and pending_curves without a subquery over tokens. |
 | Q01 | Trading path refuses the busiest tokens. v4_pools_of errors when a token has more than 8 v4 pools (crates/st-api/src/hood/adapters.rs:508, MAX_POOLS_READ at :48; statement at robinhood_directory.rs:57). On this database 8,675 of the 692,927 tokens with a v4 pool have more than 8, the most 7,456, and they hold 196,552,440 of 403,902,921 trades (48.7 percent). The busiest token has 712. The SQL is correct; the rule is in the application. |
 | Q01 | Migration 0007 on a loaded database enlarges token_board 12 times for about an hour. The state back-fill is copied by the view into the board: 36,570 rows became 421,327, and the board read went from 34 to 38 ms to 100 to 118 ms. The server's TTL merge brought it back to 36,282 rows between 46 and 65 minutes later without any action. token_state and tokens_by_creator still held every row twice at the end of the task. |
 | Q01 | After the 0007 back-fill a state read without FINAL can return the older twin with launch_time = 0. Seen in the multi-token state read. The migration's own comment says so; it ends when the parts merge. |
@@ -569,9 +636,13 @@ From `orchestration/triage.json` (checked against commit `6992036169`). Full tex
 ## Reports
 
 - `review/F03-historic-pool-naming.md`
+- `review/FIX7-unpriced-curve-trades.md`
+- `review/FIX8-relay-contracts.md`
+- `review/FIX9-slow-queries.md`
 - `review/Q01-statements-on-real-clickhouse.md`
 - `review/REVIEW-2-after-fixes.md`
 - `review/REVIEW-2026-11-24-merged-tasks.md`
+- `review/REVIEW-3-final.md`
 - `review/S01-realtime-architecture-solana-and-robinhood.md`
 - `review/TRIAGE-open-items.md`
 

@@ -2,7 +2,7 @@
 
 **The one file to read so nothing is forgotten.** Everything from start to finish, in order: what was done, what is running, what is next, what is parked, and every decision. Started 2026-11-23. Owner: Anand.
 
-How it is kept current: section 1 is rewritten automatically every 2 minutes from the live state. The rest is updated by the master agent whenever a step finishes, a decision is made or something is parked. Last hand edit: 2026-11-25 07:05.
+How it is kept current: section 1 is rewritten automatically every 2 minutes from the live state. The rest is updated by the master agent whenever a step finishes, a decision is made or something is parked. Last hand edit: 2026-11-25 15:30.
 
 Marks: [x] done, [~] running or in progress, [ ] not started, [P] parked on purpose.
 
@@ -19,14 +19,13 @@ Not the goal now: making it production ready, closing the gap to the chain head,
 ## 1. Live status (automatic)
 
 <!-- LIVE:START -->
-Updated 2026-11-25 12:19.
+Updated 2026-11-25 17:27.
 
-Last fully green commit: `6164396edd`. A build is running: no.
+Last fully green commit: `e323b7d64e`. A build is running: no.
 
 | State | Tasks |
 |---|---|
-| running | FIX6 |
-| done | T01, T02, T03, T05a, T05b, T06a, T06b, T06d, T07a, T08, T09a, T09b, T09c, T10, T11a, T11c, T11b, R01, R02, R03, R04, R05, RV2, Q01, S01, TR1, X01, X02, X03, X04, FIX1, FIX2, FIX3, FIX4, FIX5 |
+| done | T01, T02, T03, T05a, T05b, T06a, T06b, T06d, T07a, T08, T09a, T09b, T09c, T10, T11a, T11c, T11b, R01, R02, R03, R04, R05, RV2, Q01, S01, TR1, X01, X02, X03, X04, FIX1, FIX2, FIX3, FIX4, FIX5, FIX6, FIX7, FIX8, FIX9, FIX10, FIX11, FIX12, FIX13, FIX14, FIX15 |
 | pending | T04, T06c, T06e, T07b, T11m, T12a, T12b, T12c |
 <!-- LIVE:END -->
 
@@ -158,6 +157,30 @@ Do not skip a step. Each one needs the one before it.
 - [~] 13.5 STOPPED 06:50: QuickNode 'daily request limit reached' (my independent observer used a second subscription and the plan's allowance). Live path OFF so the fold does not restart in a loop. `live6h/qn_watch.sh` (tmux hood-qnwatch) checks every 30 min, then turns live on and runs the 6 h collector. Collector `live6h/collect.sh` (tmux hood-live6h) every 10 min until ~12:10 IST. QuickNode log stream reliability over 6 hours
 - [~] 13.6 Indexer restart: done (11.4). Socket drop and Redis outage: waiting for QuickNode. Recovery after a socket reconnect and an indexer restart
 
+### Stage 15: work that needs no paid RPC (started 2026-11-25 12:28)
+- [x] FIX6 docs and test manifest brought up to date with the 11-25 run
+- [x] FIX7 (PR 4986: one-hop price via the quote token's own USD price; 228,368 trades) unpriced curve trades (about 1%): cause and fix
+- [x] FIX8 (PR 4988: 12 relays added, 7 bot contracts kept) unknown relay contracts on curve trades: classify, router list
+- [x] FIX9 (PR 4991: 5 faster, 2 already fine, 5 left with reasons) the 13 slow statements from Q01
+- [x] FIX10 (PR 4987, not run against Blob) daily ClickHouse to Blob export (decision D1), not run against Blob
+- [x] FIX11 (review/REVIEW-3-final.md: 1 high, 2 medium; fixed by FIX13 PR 4989) third independent review (read only)
+- [x] FIX12 (PR 4990: tools/hood-archive + doc 13 + gapfill_prepare.sh; 8 Parquet tests not yet run, need pyarrow) gap-fill prep: archive download tool + hand-over plan
+- [ ] Decisions owed by Anand: historic v3/v4 liquidity (5), historic cohorts (6), F03 pool-name repair (7), protect the Blob archive (11)
+- [ ] Waits for paid RPC + socket: live push 6 h test, frames vs rows, metadata speed, gap fill
+
+### Stage 16: raw data in ClickHouse, full rebuild with the tail (started 2026-11-25 15:00)
+- [x] 16.1 Tail downloaded by Anand's session: `hood-backfill/v1-tail/`, blocks 120,626,216 to 122,923,203; 2,296,987 blocks, 18,614,979 txs, 22,191,022 logs; hash check complete; 30/30 blocks match RPC. Folders are NOT on million boundaries
+- [x] 16.2 FIX14 (PR 4995): backfill reads several archive prefixes (`HOOD_ARCHIVES="v1 v1-tail"`), folders on any boundary
+- [x] 16.3 ClickHouse disk 256 to 512 GiB; ClickHouse on the 16 vCPU node (12 CPU / 48 GiB, server memory 44 GB); live fold paused
+- [~] 16.4 Load all raw data into `robinhood_raw` (372 folders, 6 at a time, each checked against its manifest). Expected 122,923,203 blocks, 1,247,166,691 txs, 2,783,440,941 logs, about 170 to 190 GiB. Log: `evidence/raw-load-2026-11-25/`
+- [x] 16.5 FIX15 (PR 4996): backfill can read `robinhood_raw` (`HOOD_RAW_SOURCE=clickhouse`) instead of Blob
+- [~] 16.6 New image with FIX14 + FIX15 (building)
+- [ ] 16.7 Full rebuild of `robinhood` from `robinhood_raw`, history gets FIX7 prices and FIX8 relays. Time it against 2 h from Blob
+- [ ] 16.8 Data checks as stage 10
+- [ ] 16.9 Live from block 122,923,203
+- [ ] 16.10 Remove the 16 vCPU node; restore limits (disk stays 512 GiB while robinhood_raw exists)
+- [ ] 16.11 Later, Anand's call: drop `robinhood_raw`, shrink the disk
+
 ### Stage 14: write up
 - [x] 14.1 `evidence/rebuild-2026-11-25/RESULTS.md` (to be extended with the 6 h run). Results document with every measured number
 - [x] 14.2 RESULTS.md section 5. What failed and what was fixed
@@ -236,6 +259,8 @@ Not forgotten. Not worked until Anand asks. Each stays in the plan.
 | 11-25 05:00 | Fold HTTP RPC | Moved from the public RPC (429 on nearly every call) to the QuickNode HTTP endpoint already in `evm-fold-secrets` (D3 allows QuickNode in testing). Needs FIX5 because QuickNode caps 15 req/s |
 | 11-25 05:15 | FIX5 | Rate limiter `ST_EVM_RPC_MAX_RPS` + batch size `ST_EVM_FOLD_RPC_BATCH`, defaults unchanged; "request limit reached" treated as throttling |
 | 11-25 05:20 | Metadata worker images | Image mirror OFF: the manifest points it at the production image store (`trenchersimg`). Tokens keep their source image URL |
+| 11-25 15:00 | D9 raw data in ClickHouse | Keep all raw data in `robinhood_raw` on the testing ClickHouse so rebuilds need no Blob read; Blob stays the permanent copy; drop only when Anand says decoding is reliable |
+| 11-25 15:00 | D10 full rebuild | Rebuild the whole database from v1 + v1-tail so history gets FIX7 and FIX8 |
 | 11-25 05:20 | Old-API comparison | A second Deployment `evm-api-old` (same image, no new-schema routes) runs beside `evm-api` for side-by-side checks |
 | 11-25 04:50 | Holder check | Accepted: all 300 sampled tokens differ from raw positive balances by exactly 1 or 2, the excluded curve and pool contracts |
 

@@ -1,0 +1,39 @@
+{
+  "task": "FIX15",
+  "state": "done",
+  "branch": "hood/FIX15",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4996",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added HOOD_RAW_SOURCE (blob default, or clickhouse) and HOOD_RAW_DB (default robinhood_raw). In clickhouse mode a folder's dataset is (SELECT * FROM <db>.<ds> WHERE <block col> >= from AND < to) instead of azureBlobStorage. The block column is number for blocks and block_number otherwise. The folder list still comes from the manifests, so boundaries and markers do not change. Rust: RawSource::parse plus Blob::az in foldv3/backfill.rs. The fold still reads per window, and the outer block filter narrows the subquery. Scripts: _common.sh az and azf switch; azf takes the range from FOLDERS_FILE; az clips to ARCHIVE_END, which load_archive_folder.sh now sets from its manifest. The job template passes both variables, and backfill_parallel.sh fills them. Nothing was compiled or run here: the shell test needed an approval this session could not get.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "scripts/hood/_common.sh",
+    "scripts/hood/load_archive_folder.sh",
+    "scripts/hood/backfill_parallel.sh",
+    "scripts/tests/hood-folder-list-test.sh",
+    "k8s/testing/evm/evm-fold-backfill-job.yaml",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md"
+  ],
+  "tests_added": [
+    "foldv3::backfill::tests::should_parse_the_raw_source_switch",
+    "foldv3::backfill::tests::should_read_a_folder_from_the_raw_database_by_block_range",
+    "scripts/tests/hood-folder-list-test.sh: 8 HOOD_RAW_SOURCE cases"
+  ],
+  "acceptance": [
+    {"criterion": "HOOD_RAW_SOURCE / HOOD_RAW_DB setting", "met": true, "evidence": "RawSource::parse and the _common.sh checks, with unit tests"},
+    {"criterion": "Scripts use the raw DB subquery in clickhouse mode", "met": true, "evidence": "az and azf in _common.sh, covering every caller"},
+    {"criterion": "Rust backfill reads raw rows by SQL, per window, same shapes", "met": true, "evidence": "Blob::az subquery used by logs_sql and block_time; the window filter stays"},
+    {"criterion": "Job template passes the variables", "met": true, "evidence": "evm-fold-backfill-job.yaml __RAW_SOURCE__/__RAW_DB__, filled by backfill_parallel.sh"},
+    {"criterion": "Tests and doc section", "met": true, "evidence": "2 Rust tests, shell cases, 08-parallel-backfill.md section 5"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "The shell test was not run: this session could not get approval to run bash. The integration build or a human should run scripts/tests/hood-folder-list-test.sh."
+  ],
+  "follow_ups": [
+    "An integration test against a real robinhood_raw that compares the logs_sql output in blob mode and in clickhouse mode for one window."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -853,10 +853,204 @@
   }
  },
  "FIX6": {
-  "state": "running",
+  "state": "done",
   "attempts": 1,
   "session": "73b61fd0-384d-40e2-8d50-c575b2d8e2b3",
   "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix6",
-  "started": "2026-11-25 12:17:53"
+  "started": "2026-11-25 12:17:53",
+  "report": {
+   "summary": "Updated three robinhood-v3 docs with the measured 2026-11-25 ft-1 numbers from RESULTS.md. 11-live-path now states the 50 minute live run, lists what is still not measured, keeps 'the feature is NOT complete', and adds the QuickNode limits seen. 10-api-reader replaces the 'never run against a server' note with the route run, read times and the pulse_evm comparison. 05-ft1-test-results gets a new section 9 with rebuild timings, data checks, live durable path and RPC fixes. evm-lane.yaml: evm-fold now sets ST_EVM_RPC_MAX_RPS=5, ST_EVM_FOLD_RPC_BATCH=10 and ST_EVM_FOLD_RAW_ALL_LOGS=1 with comments; its liveness probe was already /livez. evm-enrich no longer sets the production image store env, with a comment why. YAML parses with yaml.safe_load_all.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4985",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The redis StatefulSet is in k8s/testing/data/redis.yaml and st-ws-server is not in evm-lane.yaml, so the ft-1-evm node note was written once as a comment next to the evm-fold REDIS_URL in evm-lane.yaml instead of on those objects."
+   ],
+   "found": [
+    "The evm-indexer Deployment in evm-lane.yaml also sets ST_IMAGE_STORE_PUT_BASE to the production image store. Left as is: out of scope (brief named evm-enrich only)."
+   ]
+  }
+ },
+ "FIX7": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6bc3143a-3cb4-446f-a007-ddb6abc65585",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix7",
+  "started": "2026-11-25 12:28:39",
+  "report": {
+   "summary": "Measured on ft-1: 240,124 curve trades have usd_per_quote_raw = 0, all pons-v2. 228,365 of them are curves quoted in 30 community tokens that are not quote assets but whose own v3/v4 trades are all priced. The rate book returns no rate for an unlisted quote, which is the cause. The fold now keeps each token's last USD price per raw unit from trades against a quote asset (TokenUsd in foldv3/quotes.rs) and uses it as the rate of a trade quoted in that token, one hop only, usd_source onchain. WYFI (method none) stays unpriced. The residue of cbBTC (5,490) and CRCL (2,799) trades happened before any market for those quotes existed, so the chain gives no rate and nothing was changed. All 228,368 affected trades come after the quote token's first priced trade in history (measured). Unit test added; architecture doc and review note written. Not compiled locally per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4986",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "task-ci.sh scratch run: the command needed an approval that was not granted in the unattended session; the integration build will compile and test it"
+   ],
+   "found": []
+  }
+ },
+ "FIX8": {
+  "state": "done",
+  "attempts": 1,
+  "session": "393c69fc-5c18-44d6-ad71-74e1e356c935",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix8",
+  "started": "2026-11-25 12:28:42",
+  "report": {
+   "summary": "Found the candidate relays from the testing ClickHouse, read only: curve and portal trades with trader != tx_from, joined to raw_transactions for the tx to. raw_transactions and raw_logs only cover blocks 120,626,216 to 120,696,459, so the to check holds only in that window. 19 contracts were the tx to on every joined trade. 12 are shared relays: many unrelated senders (157 to 152,572), and sellers usually also bought through the same contract, or they are sell-only helpers with thousands of senders. 7 are single-operator bot contracts that hold their own tokens (the selling key is usually not the buying key, or one owner only); they stay traders. Added the 12 to KNOWN_ROUTERS, raised ROUTER_LIST_VERSION to 3, moved the (version, length) assertions to (3, 16), added a test for both groups, and updated doc 06 item 16. The 12 relays name themselves on 12,194,598 historic trade rows (measured). Wrote review/FIX8-relay-contracts.md with the table, samples and the correction path. correct.rs re-decodes from raw tables, so it can only fix the live tail, not the backfilled history.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4988",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "scripts/ci/task-ci.sh push was not run: the build-agent rules say not to run or wait for CI, and the session cannot wait for it; the integration build covers it.",
+    "Did not read the evm-fold log lines: kubectl logs needed approval that was not given. The ClickHouse join uses the same condition."
+   ],
+   "found": [
+    "The ROUTER_LIST_VERSION comment in meaning.rs says earlier rows are corrected from stored columns with no chain re-read, but correct.rs re-decodes from raw tables; there is no stored-column rewrite command.",
+    "0xe8852602f84e04e284286d8db01a41edd0ccefb0 (56k Nov trades, to is 153 different contracts) and ERC-4337 smart wallets appear as curve traders through other routers; not relays under this rule, not touched."
+   ]
+  }
+ },
+ "FIX9": {
+  "state": "done",
+  "attempts": 1,
+  "session": "9ed9b033-5c39-47ed-9a7e-0d6112751895",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix9",
+  "started": "2026-11-25 12:28:44",
+  "report": {
+   "summary": "Re-measured the 13 slow statements of Q01 section 5 on the rebuilt robinhood database (ft-1, 403.9 M trades), warm, from system.query_log. Five got cheaper with the same rows: D2 states_sql 133-153 ms to 30-36 ms (narrow columns), fold fetch_states 384-422 ms to 94-96 ms (newest-version filter first), fold fetch_ledgers 1.07 GiB to 327 MiB server memory (in-order aggregation), enrich discovery 201-306 ms to 74-77 ms (LIMIT 1 BY), enrich backlog 329 MiB to 106-139 MiB memory. B1 and K2 are now 42-48 ms and need nothing; pending_curves was already fixed in code. TT1, M1, K7, K8 and K5 are left as they are, with reasons in the report. A trader-ordered projection for M1 was measured in rh_scratch on a copy of the busiest token: 2x faster but 66 percent more trades disk, so no migration is proposed. rh_scratch was dropped. 14 old-vs-new checks (3 tokens each plus full batch sizes) match on count and checksum. Report: review/FIX9-slow-queries.md. Nothing compiled locally. Scratch CI for st-indexerd-evm (fmt, clippy, tests) is green on ed812a4932, and the scratch branch was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4991",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45566791102",
+   "blocked_on": "",
+   "not_done": [
+    "S4 marks: no fix shipped. A projection doubles the speed but adds about 66 percent to trades disk; bounding the window in seconds is a product decision.",
+    "S6 batch sizing by holders (Q01 proposal) not done: fold logic change, not a statement rewrite."
+   ],
+   "found": [
+    "Q01's S7 and S8 numbers are stale: the code already runs discovery at most once per discover_every and pending_curves without a subquery over tokens."
+   ]
+  }
+ },
+ "FIX10": {
+  "state": "done",
+  "attempts": 1,
+  "session": "8a291325-bbdf-48bd-a476-8a3f13464952",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix10",
+  "started": "2026-11-25 12:28:47",
+  "report": {
+   "summary": "Added scripts/hood/export_folder.sh. It exports one finished folder of blocks, raw_transactions and raw_logs to v1/raw/<dataset>/<start10>-<end10>/<lo10>.parquet as zstd Parquet, using the producer's column names and types. The guards are: a bf_export row already exists (exit 0); the folder end must be at or below the ingest checkpoint minus commit depth (default 8); there must be no gap against manifest meta.end_block; every block and its parent block must be in ClickHouse with a non-zero hash; no transaction may have receipt_known = 0. The export writes only [max(start, end_block), start+1M), so the producer's short last folder is completed, not duplicated. The loader's <start10>-* glob reads both directories. Each written file is read back with the read SAS, and its count must equal the rows taken from ClickHouse. The manifest is uploaded as manifest.json.next and then replaced with one server-side Put Blob From URL, with If-Match on the ETag read at the start. The folder is then recorded in checkpoints lane bf_export. Both SAS are handled the way _common.sh does it (shell vars, stdin, redacted). Added export_daily.sh, a suspended CronJob with a minimal exec Role, helper tests and doc section 4 in 07-archive-replay.md, including the trimming design. None of it was run against Blob or ClickHouse. bash -n, shellcheck and the test script could not be run here because this session's tool permissions refused running them, and shellcheck is not installed.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4987",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "bash -n, shellcheck and scripts/tests/hood-export-test.sh were not executed. The tool permissions in this session refused it, and shellcheck is not installed.",
+    "No end-to-end test against ClickHouse file(). There is no local ClickHouse, and the brief forbids the real container."
+   ],
+   "found": [
+    "If live ingest runs with receipts off (receipt_known = 0), the export will always refuse. That is deliberate, so as not to archive fake zeros, but it means the export needs receipts on.",
+    "blocks.hash has a 90-day TTL. A folder not exported within 90 days can never be exported with real hashes."
+   ]
+  }
+ },
+ "FIX11": {
+  "state": "done",
+  "attempts": 1,
+  "session": "ab8e52e8-12c6-4a18-a1d0-c3d1e3b5f06f",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix11",
+  "started": "2026-11-25 12:28:50",
+  "report": {
+   "summary": "Read-only third review of feat/hood-v3 at 824da1d18d, covering X01 to X04, FIX4, FIX5 and FIX6. Report written to review/REVIEW-3-final.md. One high finding: the F15 insert token now names the window end, so a half-written window folded again with another end (changed window size, replay until, or the first deploy of a FIX4+ image over FIX3 data) stores trades, candles and balance deltas twice. The existing guard only catches fully logged windows. One medium finding: correction's in-doubt balance token uses the clipped raw_end. Rate limiter, batch throttle retry, fault-hook gating, migration 0011, migrate.sh 0007 skip and lease lanes were checked and look correct. No secrets and nothing touching production found. No code changed, nothing compiled.",
+   "pr": null,
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "read_v3.rs and the new harness tests were not read line by line (size); listed in the report"
+   ],
+   "found": []
+  }
+ },
+ "FIX12": {
+  "state": "done",
+  "attempts": 1,
+  "session": "2ff5eb7c-a3a4-4de0-9439-98657338aee7",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix12",
+  "started": "2026-11-25 12:28:53",
+  "report": {
+   "summary": "Added tools/hood-archive/hood_archive.py. It downloads blocks after the v1 archive from a JSON-RPC node (URL from env, rate limited, retried) and writes the v1 folder layout: Parquet zstd, the v1 column names and types, plus the D2 columns (every log, full calldata, gas_limit, miner, l1_block_number, tx and log counts, receipt_known). It checks each part before recording it: parent hash chain, receipts against transactions, and getLogs count against receipt logs per block. It resumes from a per-folder state file and appends to manifest.json. Wrote doc 13 (gap-fill plan). The plan stops live at its checkpoint C, deletes live's derived rows (they miss trades of tokens launched before live started), rebuilds 0..C from Blob with the parallel backfill bounded by HOOD_BF_UNTIL=C+1, keeps live's checkpoint, and restarts live. backfill_parallel, backfill_balances and backfill_state_inputs now take HOOD_BF_UNTIL and bound every Blob read to the folder range. backfill_finish accepts an existing ingest checkpoint at the backfill end with the archive's hash. New gapfill_prepare.sh runs the checks and, with --apply, the deletes. No Rust changed. The 4 pure unit tests pass locally. The 8 Parquet tests could not run here because pyarrow is not installed and installing it needed approval.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4990",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The 8 pyarrow-backed tests were not executed: pyarrow is missing locally and uv, venv and pip installs needed approval. Run: uv run --no-project --with pyarrow --with pytest pytest -q tools/hood-archive",
+    "bash -n on the edited scripts was blocked by the sandbox. I re-read the diffs by hand instead."
+   ],
+   "found": [
+    "load_archive_folder.sh and drop_archive_folder.sh match a folder by the glob <folder>-*. Once new parts exist in folder 0120000000, the loader would also load blocks live already wrote. Doc 13 says not to use the sequential path for the gap; the loader itself does not guard against it.",
+    "Unverified assumption in the doc's coverage query: B1 may not write an ingest_log row for a window with no trades."
+   ]
+  }
+ },
+ "FIX13": {
+  "state": "done",
+  "attempts": 1,
+  "session": "b94eee87-c583-423c-b6eb-7421a756f679",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix13",
+  "started": "2026-11-25 12:34:26",
+  "report": {
+   "summary": "R3-1: settle_window_in_doubt now takes a writes_raw flag. In live mode, when the window is not in ingest_log, it reads count and max(number) of blocks from the window start to 100,000 blocks past it. If blocks are stored and the max is not this window's end, it refuses with the size-changed message (pure function half_written_window). Replay passes false because blocks is its input. R3-2: correction's in-doubt balance insert uses in_doubt_balance_token, built from window_end(start, size); the clipped end is used only for the read. R3-3 and R3-4: deploy note and per-key rate-cap note added to 06-evm-fold-milestone-1.md. Added unit tests for both functions and a ClickHouse harness test (window 2 killed after 3 inserts, restart with window 4, refused, physical counts unchanged, no duplicate blocks or trades). Nothing was compiled locally. The scratch CI run was queued when this session ended; its result was not seen.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4989",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45565742078",
+   "blocked_on": "",
+   "not_done": [
+    "Old-format (pre-FIX4) token detection for a same-size half window: no stored data distinguishes the two token forms, so the code cannot refuse it without refusing every normal crash retry. Covered by the deploy note: switch images only after a graceful stop with the checkpoint equal to the last ingest_log window.",
+    "Waiting for scratch CI green: polling is not allowed in this session; run 45565742078 was queued. ci/hood-fix13 branch not cleaned (scripts/ci/task-ci.sh clean hood-fix13 after it finishes)."
+   ],
+   "found": []
+  }
+ },
+ "FIX14": {
+  "state": "done",
+  "attempts": 1,
+  "session": "5f8f56c8-f203-472b-a642-c29c4a2079db",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix14",
+  "started": "2026-11-25 15:08:59",
+  "report": {
+   "summary": "HOOD_ARCHIVES (default v1) names archive prefixes in block order. _common.sh builds one merged folder list (from, to, prefix, name, logs rows) from every manifest and refuses gaps and overlaps; the end is the last archive's meta.end_block. backfill_parallel, backfill_balances, backfill_state_inputs, backfill_finish and gapfill_prepare use that list instead of 1,000,000 steps; markers and dedup tokens key on the folder from block. backfill_finish and gapfill_prepare read the block hash from whichever folder holds it. The Rust backfill (foldv3/backfill.rs) fetches every manifest, merges the same list, requires FROM to be a folder start and reads overlapping folders from any prefix; the Job template passes HOOD_ARCHIVES. New archive_folders.sh prints the list. Docs 08 and 13 updated. The jq folder parser was checked by hand against the real manifest paths (raw/<ds>/<start10>-<end10>/part-N.parquet, v1 end 120626216, v1-tail 120626216..122923203). Nothing was compiled or executed locally: the session refused to run scripts, rustfmt, and the SAS download.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4995",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Shell test not executed and the real manifests not downloaded: the session's permission rules refused running scripts, rustfmt and the SAS curl. Run: scripts/tests/hood-folder-list-test.sh v1.json v1-tail.json",
+    "Task CI hood-fix14 not run, per the agent rules (CI is the integration build)."
+   ],
+   "found": [
+    "export_folder.sh (FIX10 daily export) writes v1/raw/<ds>/0120000000-0121000000/ into the v1 manifest; with v1-tail present that folder overlaps the tail, and the new folder_list/merge_folders will refuse it. The export should target its own prefix or start after the last archive."
+   ]
+  }
+ },
+ "FIX15": {
+  "state": "done",
+  "attempts": 1,
+  "session": "afcda81e-9e5c-4f48-b86b-8561e7d085ef",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix15",
+  "started": "2026-11-25 15:20:06",
+  "report": {
+   "summary": "Added HOOD_RAW_SOURCE (blob default, or clickhouse) and HOOD_RAW_DB (default robinhood_raw). In clickhouse mode a folder's dataset is (SELECT * FROM <db>.<ds> WHERE <block col> >= from AND < to) instead of azureBlobStorage. The block column is number for blocks and block_number otherwise. The folder list still comes from the manifests, so boundaries and markers do not change. Rust: RawSource::parse plus Blob::az in foldv3/backfill.rs. The fold still reads per window, and the outer block filter narrows the subquery. Scripts: _common.sh az and azf switch; azf takes the range from FOLDERS_FILE; az clips to ARCHIVE_END, which load_archive_folder.sh now sets from its manifest. The job template passes both variables, and backfill_parallel.sh fills them. Nothing was compiled or run here: the shell test needed an approval this session could not get.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4996",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The shell test was not run: this session could not get approval to run bash. The integration build or a human should run scripts/tests/hood-folder-list-test.sh."
+   ],
+   "found": []
+  }
  }
 }

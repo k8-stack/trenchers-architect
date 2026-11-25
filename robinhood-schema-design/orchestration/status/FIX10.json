@@ -1,0 +1,46 @@
+{
+  "task": "FIX10",
+  "state": "done",
+  "branch": "hood/FIX10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4987",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added scripts/hood/export_folder.sh. It exports one finished folder of blocks, raw_transactions and raw_logs to v1/raw/<dataset>/<start10>-<end10>/<lo10>.parquet as zstd Parquet, using the producer's column names and types. The guards are: a bf_export row already exists (exit 0); the folder end must be at or below the ingest checkpoint minus commit depth (default 8); there must be no gap against manifest meta.end_block; every block and its parent block must be in ClickHouse with a non-zero hash; no transaction may have receipt_known = 0. The export writes only [max(start, end_block), start+1M), so the producer's short last folder is completed, not duplicated. The loader's <start10>-* glob reads both directories. Each written file is read back with the read SAS, and its count must equal the rows taken from ClickHouse. The manifest is uploaded as manifest.json.next and then replaced with one server-side Put Blob From URL, with If-Match on the ETag read at the start. The folder is then recorded in checkpoints lane bf_export. Both SAS are handled the way _common.sh does it (shell vars, stdin, redacted). Added export_daily.sh, a suspended CronJob with a minimal exec Role, helper tests and doc section 4 in 07-archive-replay.md, including the trimming design. None of it was run against Blob or ClickHouse. bash -n, shellcheck and the test script could not be run here because this session's tool permissions refused running them, and shellcheck is not installed.",
+  "changed_files": [
+    "scripts/hood/_export.sh",
+    "scripts/hood/export_folder.sh",
+    "scripts/hood/export_daily.sh",
+    "scripts/tests/hood-export-test.sh",
+    "k8s/testing/evm/hood-export-cronjob.yaml",
+    "docs/architecture/robinhood-v3/07-archive-replay.md"
+  ],
+  "tests_added": ["scripts/tests/hood-export-test.sh (export_range guards, part_path, manifest_prefix, manifest_merge, manifest_has_dir)"],
+  "acceptance": [
+    {"criterion": "export_folder.sh refuses unless folder is below ingest checkpoint minus commit depth", "met": true, "evidence": "export_range exit 3, covered by the test script (not executed here)"},
+    {"criterion": "writes the three datasets with INSERT INTO FUNCTION azureBlobStorage in the backfill's column names/types", "met": true, "evidence": "columns match evidence/phase6/raw-archive-provenance-and-infra.md section 4 and load_archive_folder.sh conversions, read by hand"},
+    {"criterion": "verifies row counts by reading back", "met": true, "evidence": "step 3 in export_folder.sh"},
+    {"criterion": "manifest updated atomically", "met": true, "evidence": "write .next, then Put Blob From URL with If-Match"},
+    {"criterion": "records folder in checkpoints lane bf_export", "met": true, "evidence": "step 5"},
+    {"criterion": "write SAS from HOOD_BLOB_WRITE_SAS_FILE, never printed", "met": true, "evidence": "stdin only, redact on curl output"},
+    {"criterion": "export_daily.sh and suspended CronJob", "met": true, "evidence": "k8s/testing/evm/hood-export-cronjob.yaml suspend: true"},
+    {"criterion": "trimming documented, not built", "met": true, "evidence": "07-archive-replay.md section 4"},
+    {"criterion": "bash -n and shellcheck clean", "met": false, "evidence": "could not run: the session refused running commands; shellcheck not installed"}
+  ],
+  "not_done": [
+    "bash -n, shellcheck and scripts/tests/hood-export-test.sh were not executed. The tool permissions in this session refused it, and shellcheck is not installed.",
+    "No end-to-end test against ClickHouse file(). There is no local ClickHouse, and the brief forbids the real container."
+  ],
+  "follow_ups": [
+    "Run shellcheck and scripts/tests/hood-export-test.sh in CI, and wire the test into a workflow.",
+    "Do one trial export into a scratch container or file() on ft-1. Then run load_archive_folder.sh on the result to prove the round trip, including the column types, the minimal big-endian zero encoding (0x00 vs empty) and string_as_string=0.",
+    "Confirm the ClickHouse version on clickhouse-evm supports azure_truncate_on_insert and INSERT INTO FUNCTION azureBlobStorage with a SAS connection string.",
+    "Confirm the producer's manifest part paths start with v1/ (the script derives the prefix from the first part).",
+    "Issue a create+write SAS for hood-backfill and create the hood-blob-write-sas Secret before resuming the CronJob.",
+    "Build the trimming step (lane bf_trim) as described in the doc."
+  ],
+  "found": [
+    "If live ingest runs with receipts off (receipt_known = 0), the export will always refuse. That is deliberate, so as not to archive fake zeros, but it means the export needs receipts on.",
+    "blocks.hash has a 90-day TTL. A folder not exported within 90 days can never be exported with real hashes."
+  ],
+  "blocked_on": ""
+}

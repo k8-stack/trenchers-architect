@@ -382,12 +382,16 @@ LIMIT 30
 q("D2", "State for a set of tokens (dev tokens, watch lists)",
   "`pulse_tokens` batch: the board statement with `token IN ?` on every scan",
   """
-SELECT token, graduated, last_price_raw, last_usd_per_quote_raw, ath_price_usd_raw, volume_usd, supply_raw, last_trade_time
+SELECT token, quote_token, graduated, last_price_raw, last_usd_per_quote_raw, ath_price_usd_raw, volume_usd, volume_quote_raw, supply_raw
 FROM robinhood.token_state
 WHERE token IN ({tokens})
 ORDER BY token, version DESC
 LIMIT 1 BY token
-""", ["token_state"], "One granule (256 rows) per token per part.", "")
+""", ["token_state"], "One granule (256 rows) per token per part.",
+  "FIX9: the code's D2 (`read_v3.rs` `DEV_STATE_SELECT`) reads these nine columns: what a dev tokens row shows. "
+  "`last_trade_time` is not shown and was dropped; `quote_token` and `volume_quote_raw` are needed by the valuation. "
+  "100 tokens of the busiest creator on the loaded chain: 30 ms against 137 ms for the whole state row (review/FIX9-slow-queries.md).",
+  server_checked=False)
 
 q("S1", "Search by symbol or name prefix",
   "`search_sql`: argMax over every token row, then a prefix filter",

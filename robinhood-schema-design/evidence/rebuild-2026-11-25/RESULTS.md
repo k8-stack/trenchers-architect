@@ -85,3 +85,10 @@ Not measured yet: percentiles over an hour, latency chain to client against an i
 * Deleted: `robinhood` (old), `robinhood_seq`, `robinhood_live1`, `robinhood_run1`, `rh_trial`, `rh_par`, `rh_bench`, `rh_test`. `pulse_evm` untouched.
 * Node pool `ft1evmxl` (16 vCPU) added for the load and deleted after. Quota and ClickHouse limits restored.
 * Running: `clickhouse-evm`, `evm-fold` (live off until QuickNode resets), `evm-enrich` (image mirror off: its target is the production image store), `evm-api` (new routes on), `evm-api-old` (comparison), `redis` (moved to the evm node), `st-ws-server` (moved to the evm node).
+
+## 9. Next round (2026-11-25 afternoon): raw data in ClickHouse
+
+* Tail archive `v1-tail/` added (blocks 120,626,216 to 122,923,203). Raw coverage is now 0 to 122,923,203.
+* Decision D9: all raw data is kept in the testing ClickHouse, database `robinhood_raw`, so `robinhood` can be rebuilt without Blob. Disk grown to 512 GiB.
+* Code: FIX14 (several archive prefixes, any folder boundary), FIX15 (`HOOD_RAW_SOURCE=clickhouse`).
+* Full rebuild from `robinhood_raw` follows; results in `evidence/raw-load-2026-11-25/` and a new section here.
