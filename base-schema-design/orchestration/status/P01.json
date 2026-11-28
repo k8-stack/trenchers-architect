@@ -1,0 +1,29 @@
+{
+  "task": "P01",
+  "state": "done",
+  "branch": "base/P01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5011",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45625154535",
+  "summary": "Merged origin/feat/hood-v3 (e323b7d64e) into base/P01 (from feat/base-v3 281b81d25a) with a normal merge commit a559dd2bbc. Three files conflicted: st-api hood/mod.rs, st-indexerd-evm verified_quotes.rs and docs/architecture/st-evm-core.md. In build_trading I kept Base's HoodRpc::for_chain, chain-scoped ClickHouseTokenDirectory and five-argument PgOrderStore, and wrapped them in hood-v3's TokensSchema switch to RobinhoodTokenDirectory. robinhood_directory.rs (new from hood-v3) now passes Chain::Robinhood to Base's two-argument ClickHouseTokenDirectory::new. Base's BSC and Base quote tables were rewritten to hood-v3's six-field row; both sides' tests kept. The doc rows were joined. hood-fold-clickhouse.yml now also triggers on feat/base-v3 and base/**. No Postgres migration version collided. Task CI (fmt, clippy, tests for the seven named crates) is green and the scratch branch was cleaned.",
+  "changed_files": [
+    "crates/st-api/src/hood/mod.rs",
+    "crates/st-api/src/hood/robinhood_directory.rs",
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "docs/architecture/st-evm-core.md",
+    ".github/workflows/hood-fold-clickhouse.yml"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Merge commit present with both parents; PR open into feat/base-v3", "met": true, "evidence": "a559dd2bbc has parents 281b81d25a and e323b7d64e; PR #5011 base feat/base-v3"},
+    {"criterion": "Task CI green on the merged tree (give the run URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45625154535 fmt+clippy success, tests success"},
+    {"criterion": "git diff origin/feat/hood-v3 HEAD -- crates/st-indexerd-evm/src/foldv3 shows only conflict resolutions you list", "met": true, "evidence": "the diff is empty"},
+    {"criterion": "All 40 Base commits' changes still present (list any you had to alter, and why)", "met": true, "evidence": "Only BSC_QUOTE_ASSETS and BASE_QUOTE_ASSETS changed shape (hood-v3 added name, decimals and class to row()); values: native 18 Native, stables Stable (USDC 6, BSC USDT and USD1 18), wrapped natives 18 WrappedNative, names empty except native. Rates unchanged."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "BSC and Base quote rows have empty names except the native; read name() on chain if the seed for those chains needs them."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

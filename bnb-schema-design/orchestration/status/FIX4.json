@@ -1,0 +1,19 @@
+{
+  "task": "FIX4",
+  "state": "done",
+  "branch": "bnb/FIX4",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5079",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45679383354",
+  "summary": "The integration build failed one Python self-test: test_rv1_12_bnb_floors_equal_the_real_counts (21 != 24). RV1A added three ClickHouse tests to fold_clickhouse_bnb.rs (RV1-01, RV1-02, RV1-06) but did not raise the floors in bnb-fold-clickhouse.yml. I raised MIN_TESTS to 24 and MIN_CLICKHOUSE_TESTS to 21. Both numbers were counted with the verdict script's own tests_in_source. scripts/ci/test_hood_fold_verdict.py passes locally (17 tests OK). The first task CI attempt failed in an unrelated Solana indexer ClickHouse test because docker could not bind port 42285 (port already allocated). A rerun of the failed job passed, so the run is green.",
+  "changed_files": [".github/workflows/bnb-fold-clickhouse.yml"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 45679383354 completed success (attempt 2, after a docker port collision flake in attempt 1)"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "diff is the two floor values plus one comment line in one workflow file"}
+  ],
+  "not_done": [],
+  "follow_ups": ["holder_snapshots_relayout clickhouse_tests picks a host port that can collide with another container on the runner; consider a retry on bind failure."],
+  "found": ["Flaky: holder_snapshots_relayout::clickhouse_tests::should_refuse_a_table_with_a_skipping_index_and_change_nothing failed once with 'Bind for 127.0.0.1:42285 failed: port is already allocated'."],
+  "blocked_on": ""
+}

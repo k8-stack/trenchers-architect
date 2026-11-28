@@ -1,0 +1,23 @@
+{
+  "task": "FIX4",
+  "state": "done",
+  "branch": "base/FIX4",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5082",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45684323577",
+  "summary": "The failing log showed two causes in the base-schema run of fold_clickhouse.rs. Base migration 0011 failed on every fresh database: ClickHouse types UInt256 minus UInt256 as Int256, so if(guard, quote_amount_raw - fee_raw - tax_raw, toUInt256(0)) had no supertype (Code 386). That broke 27 of 36 tests. The guarded branch is now CAST(... AS UInt256); the guard already prevents a wrap. The same text in foldv3/correct.rs BASE_TRADER_AGGREGATES was changed to match, since a unit test holds them equal and forbids the old toUInt256(...) wrap text. 0011 was edited in place because it has never applied on any server. every_migration_is_renamed_to_the_test_database checks Robinhood file names but read the HOOD_TEST_SCHEMA folder; it now reads the Robinhood folder always. Task CI was started but was still queued when the session ended.",
+  "changed_files": [
+    "migrations/clickhouse-base/0011_trader_stats_known.sql",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": false, "evidence": "Run 45684323577 started on the fix commit 7bb58a0966 but was still queued; this session could not run a wait loop (permission denied). Checked by the integration build."},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "Diff is one SQL expression in 0011, the matching constant in correct.rs, and one line of one test."}
+  ],
+  "not_done": ["Did not see the task CI result: the run was queued and a foreground wait loop was not permitted in this session. task-ci.sh clean base-fix4 not run for the same reason."],
+  "follow_ups": ["Run scripts/ci/task-ci.sh status base-fix4, then clean base-fix4 once green."],
+  "found": ["The 60 KB log tail may hide other failing jobs; only the base-schema fold_clickhouse job was visible."],
+  "blocked_on": ""
+}

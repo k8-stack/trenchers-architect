@@ -1,0 +1,37 @@
+{
+  "task": "Z05",
+  "state": "done",
+  "branch": "hood/Z05",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5094",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The triage list for N-02, N-03 and N-04 is stale: the code on feat/hood-v3 already fixes most items. Already fixed in code: insert token carries window end (window.rs insert_token, F15), rate seed reads only minutes strictly before the window with a 7 day lower bound (fold.rs seed_rates_before, quotes.rs rate_seed_sql), seed sets swap_closed too (quotes.rs seed_quote, F25), ingest_log TTL removed and token_meta dedup window set (migration 0011), relay 0x387a...8755 on KNOWN_ROUTERS with ROUTER_LIST_VERSION 3, pool contracts excluded from holders and insiders with a test (fold.rs a_creator_transfer_into_the_tokens_own_pair_makes_no_insider_and_no_holder), usd_method honoured (F31), reorg repair deletes cohort_members from the fork block (correct.rs). The open gap I fixed: ingest_log had no row for cohort_members. ingest_rows now appends one, so a live window logs 11 rows and a replay window 8. Unit test in commit.rs and harness counts in fold_clickhouse.rs were updated. Doc 04c updated. No stored value of the data tables changes, so DECODER_VERSION is not raised; the rebuild will add one ingest_log row per window. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/commit.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/04c-data-ownership-and-lifecycle.md"
+  ],
+  "tests_added": [
+    "commit.rs one_ingest_row_per_table_including_empty_ones: now asserts the cohort_members row for live and replay",
+    "fold_clickhouse.rs: ingest_log counts 11 per live window, 8 per replay window, one cohort_members row per window"
+  ],
+  "acceptance": [
+    {"criterion": "ingest_log holds a row for cohort_members", "met": true, "evidence": "ingest_rows appends it; unit test and harness assertion"},
+    {"criterion": "A creator transfer to a v2 pair or v3 pool makes no insider and no holder (test)", "met": true, "evidence": "existing test in fold.rs line about 6201"},
+    {"criterion": "A retried window after a changed window size loses no row (test)", "met": true, "evidence": "window.rs a_window_of_another_size_at_the_same_start_has_another_token, already on the branch"},
+    {"criterion": "The migration applies twice in the harness", "met": true, "evidence": "0011 already applied twice by the_migrations_apply_twice_and_the_fold_accepts_the_schema; no new migration in this PR"},
+    {"criterion": "Task CI and hood-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Rebuild of the rate minute that was open when the fold stopped (N-02). It needs the quote pool swaps from the minute start to the window start, which are only in raw_logs, so it means re-decoding raw logs through the rate path at boot. Effect is bounded to one quote_prices_1m row median per series per restart. Left as a follow up rather than a large change.",
+    "Harness fixture with a real WETH/USDG pool for the kill test and an insert above the server block size (N-02 F37): not added, needs fixture capture.",
+    "Seed of the 54 empty quote asset names, checkpoints prune rule, L1 block number decision (N-04): not done, they need owner input or N-15 data and do not affect correctness of reads.",
+    "Main market rule for a pool only token whose first pool dies, and post-reorg balances.last_block checks (N-03): not traced in this session."
+  ],
+  "follow_ups": [
+    "Rebuild the open rate minute at boot by re-folding raw_logs of quote pools from the minute start to the window start.",
+    "Update TRIAGE-open-items.md: TI-045, TI-046, TI-047 are mostly fixed on feat/hood-v3."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

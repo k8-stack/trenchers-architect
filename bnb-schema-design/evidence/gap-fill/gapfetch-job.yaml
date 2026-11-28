@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: __NAME__, namespace: bnb }
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector: { workload: ft-1-bnblive }
+      tolerations: [ { key: workload, operator: Equal, value: ft-1-bnblive, effect: NoSchedule } ]
+      containers:
+        - name: fetch
+          image: python:3.12-slim
+          command: ["sh", "-c", "export RPC_URLS=\"$RPC_FULL,$RPC_ARCHIVE\"; exec python -u /app/gapfetch.py"]
+          env:
+            - { name: RPC_FULL, valueFrom: { secretKeyRef: { name: bnb-dwellir, key: http_full } } }
+            - { name: RPC_ARCHIVE, valueFrom: { secretKeyRef: { name: bnb-dwellir, key: http_archive } } }
+            - { name: CH_URL, value: "http://clickhouse-bnb.bnb.svc:8123" }
+            - { name: CH_USER, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_USER } } }
+            - { name: CH_PASSWORD, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD } } }
+            - { name: DB, value: "__DB__" }
+            - { name: FROM, value: "__FROM__" }
+            - { name: UNTIL, value: "__UNTIL__" }
+            - { name: SHARD, value: "__SHARD__" }
+            - { name: THREADS, value: "__THREADS__" }
+            - { name: RANGE, value: "__RANGE__" }
+          resources: { requests: { cpu: "500m", memory: 1Gi }, limits: { cpu: "2", memory: 4Gi } }
+          volumeMounts: [ { name: app, mountPath: /app } ]
+      volumes: [ { name: app, configMap: { name: gapfetch } } ]

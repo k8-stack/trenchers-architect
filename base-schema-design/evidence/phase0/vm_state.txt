@@ -1,0 +1,45 @@
+Enable succeeded: 
+[stdout]
+Wed Nov 25 13:20:53 UTC 2026
+ 13:20:53 up 4 min,  0 user,  load average: 0.23, 0.09, 0.02
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       495G  159G  337G  33% /
+/dev/root       495G  159G  337G  33% /
+---PS
+    PID ELAPSED %CPU %MEM COMMAND
+      1     246  0.4  0.1 /sbin/init
+     15     246  0.3  0.0 [pr/ttyS0]
+    816     237  0.3  0.4 /usr/bin/python3 -u bin/WALinuxAgent-2.16.0.2-py3.12.egg -run-exthandlers
+    620     239  0.1  0.3 /usr/bin/python3 -u /usr/sbin/waagent -daemon
+     11     246  0.0  0.0 [kworker/0:1-events]
+    134     244  0.0  0.1 /usr/lib/systemd/systemd-journald
+    200     244  0.0  0.0 /usr/lib/systemd/systemd-udevd
+    600     239  0.0  0.2 /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+     37     245  0.0  0.0 [kworker/u8:1-flush-259:0]
+    700     238  0.0  0.0 /usr/sbin/chronyd -F 1
+    663     238  0.0  0.2 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+    445     243  0.0  0.1 /usr/lib/systemd/systemd-resolved
+    166     244  0.0  0.0 [kworker/1:3-events]
+    732     238  0.0  0.1 /usr/sbin/ModemManager
+---HOME
+total 848
+drwxr-x--- 7 azureuser azureuser   4096 Nov 25 09:01 .
+drwxr-xr-x 3 root      root        4096 Nov 22 12:06 ..
+drwxrwxr-x 4 azureuser azureuser  36864 Nov 25 09:35 .azcopy
+-rw-r--r-- 1 azureuser azureuser    220 Mar 31  2024 .bash_logout
+-rw-r--r-- 1 azureuser azureuser   3771 Mar 31  2024 .bashrc
+drwx------ 3 azureuser azureuser   4096 Nov 22 12:07 .cache
+-rw------- 1 azureuser azureuser     93 Nov 24 13:53 .envio-tokens.env
+-rw------- 1 azureuser azureuser    112 Nov 22 12:10 .hood-sas
+-rw-r--r-- 1 azureuser azureuser    807 Mar 31  2024 .profile
+drwx------ 2 azureuser azureuser   4096 Nov 22 12:06 .ssh
+-rw-r--r-- 1 azureuser azureuser      0 Nov 22 12:07 .sudo_as_admin_successful
+-rw-rw-r-- 1 azureuser azureuser 378855 Nov 25 08:47 base-pass1.log
+-rw-rw-r-- 1 azureuser azureuser 369553 Nov 25 08:47 bnb-pass1.log
+-rw------- 1 azureuser azureuser   6393 Nov 22 13:34 hb.log
+drwxr-xr-x 7 azureuser azureuser   4096 Nov 24 13:21 hood-backfill
+drwxrwxr-x 5 azureuser azureuser   4096 Nov 25 09:35 hood-tail
+-rw-rw-r-- 1 azureuser azureuser   9105 Nov 25 09:31 tail.log
+
+[stderr]
+

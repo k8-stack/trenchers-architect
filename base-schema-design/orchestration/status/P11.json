@@ -1,0 +1,19 @@
+{
+  "task": "P11",
+  "state": "done",
+  "branch": "base/P11",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5027",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Read SQL in read_v3.rs already names no database; the client database decides. Added V3Config::for_chain: when routes are set and ST_EVM_API_DB_V3 is not, the reader uses the ST_EVM_CHAIN fold profile database (base for Base). A database belonging to another chain is refused at startup. from_env now reads ST_EVM_CHAIN; bsc has no fold profile and keeps the old parse. evm_api.rs needed no change because it calls V3Config::from_env and routes keep their paths. st-ws-server already relays any chain in WS_CHAINS on <chain>:pulse:events, default robinhood only; added a test for base. Doc row for ST_EVM_API_DB_V3 updated. Nothing compiled locally per rules.",
+  "changed_files": ["crates/st-indexerd-evm/src/read_v3.rs", "crates/st-ws-server/src/redis_bridge.rs", "docs/architecture/st-indexerd-evm.md"],
+  "tests_added": ["read_v3::tests::should_read_the_base_database_when_the_chain_is_base", "redis_bridge::chain_subscriber_tests::should_relay_base_only_when_configured"],
+  "acceptance": [
+    {"criterion": "Reader chain-generic with tests", "met": true, "evidence": "V3Config::for_chain picks profile db; unit test asserts base db and no robinhood in board/state/holders SQL. Compile checked by the integration build."},
+    {"criterion": "ws-server relays base when configured", "met": true, "evidence": "extra_chains_from_env(WS_CHAINS) subscribes base:pulse:events when listed; new test asserts base is opt-in and channel name."}
+  ],
+  "not_done": [],
+  "follow_ups": ["Set WS_CHAINS=robinhood,base and ST_EVM_CHAIN=base plus ST_EVM_API_V3_ROUTES in the Base testing manifests.", "Integration test of evm-api against a real base database."],
+  "found": [],
+  "blocked_on": ""
+}

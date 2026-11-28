@@ -1,0 +1,31 @@
+{
+  "task": "RV2D",
+  "state": "done",
+  "branch": "bnb/RV2D",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5149",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV2-07: feat/bnb-v3 added to the pull_request and push triggers of hood-fold-clickhouse.yml, with a Python test that fails without it. Depeg open question: the guard was unfed on BNB. No stable other than the anchor had a measured book price, and the anchor itself was refused by the Robinhood WETH/USDG check. The fix feeds WBNB from the listed BNB anchor and each stable from its listed stable pool (bnb_quotes.rs STABLE_BOOK_POOLS, fold.rs). ClickHouse test should_give_wbnb_and_a_non_anchor_stable_a_measured_book_price_rv2d proves both. This round merged origin/feat/bnb-v3 into the branch to clear the conflict. Both sides added tests to fold_clickhouse_bnb.rs (RV2D and B22), so both were kept and the floors set to 40 tests and 37 ClickHouse tests. The counts were taken with the verdict script's own tests_in_source, and scripts/ci/test_hood_fold_verdict.py passes locally (18 tests OK). No Rust was compiled on this machine.",
+  "changed_files": [
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "docs/architecture/bnb-v3/00-overview.md",
+    "scripts/ci/test_hood_fold_verdict.py"
+  ],
+  "tests_added": [
+    "should_give_wbnb_and_a_non_anchor_stable_a_measured_book_price_rv2d (fold_clickhouse_bnb.rs)",
+    "test_rv2_07_robinhood_fold_tests_run_on_feat_bnb_v3 (test_hood_fold_verdict.py)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5149, base feat/bnb-v3, conflict resolved by merge commit ef8126f8ff"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "Every finding id in acceptance as fixed or disproved", "met": true, "evidence": "RV2-07 fixed (trigger plus Python test). Depeg open question answered: unfed, now fed and tested by the rv2d ClickHouse test."}
+  ],
+  "not_done": [],
+  "follow_ups": ["Run cargo fmt --check on fold_clickhouse_bnb.rs in CI; the merge only added a closing brace between the two tests, but rustfmt was not run locally."],
+  "found": [],
+  "blocked_on": ""
+}

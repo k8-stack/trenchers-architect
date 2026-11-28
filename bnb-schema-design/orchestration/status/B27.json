@@ -1,0 +1,33 @@
+{
+  "task": "B27",
+  "state": "done",
+  "branch": "bnb/B27",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5164",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45878592256",
+  "summary": "The BNB overview no longer falls back to the stored token_state ATH. When no price-eligible trade in a qualifying market exists, high_price_usd, high_price_quote and both high market caps read null (without_high in read_v3.rs). With qualifying trades they come from EH1 as in B26. The first CI run failed because the B18 overview test relied on the old fallback: its USDT trade sat in a pool that was not the tracked liquidity market. The fix puts that trade in the tracked liquidity market with deep known liquidity, so the test still checks high >= last price and high cap = high x supply. The B22 failure on the first run was a transient 'error sending request' and passed on the re-run. bnb-fold-clickhouse is now green with 44 passed, 0 failed. The qualifying rule was left as is: a token qualifies through its graduation market, a curve or portal, or its tracked liquidity market with known liquidity at or above the floor. BTCB most likely has no qualifying trade because its tracked liquidity_market is not its deep PancakeSwap pool, or liquidity_known = 0 for it. This was not measured, because the brief gives no ft-1 access.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_read_the_highs_as_unknown_when_no_trade_qualifies_b27",
+    "fold_clickhouse_bnb::a_token_with_only_thin_pool_trades_has_unknown_highs_b27"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR #5164, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": true, "evidence": "run 45878592256 on head 4bec1c7b3a: 44 passed; 0 failed"}
+  ],
+  "not_done": [
+    "BTCB root cause not measured on ft-1. The query I would run: SELECT hex(liquidity_market), liquidity_market_kind, liquidity_known, toString(liquidity_quote_raw), last_usd_per_quote_raw, hex(graduation_market) FROM bnb.token_state FINAL WHERE token = unhex('7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c'). Then: SELECT hex(market), market_kind, count(), sum(price_eligible), max(price_raw) FROM bnb.trades WHERE token = unhex('7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c') GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10. Compare the deepest pool with liquidity_market. If they differ, the rule should take the deepest known pool."
+  ],
+  "follow_ups": [
+    "If the BTCB check shows its deep pool is not the tracked liquidity_market, let eligible_high_markets accept any pool whose known liquidity is at or above the floor, not only the single tracked one."
+  ],
+  "found": [
+    "The ci.yml safety job fails on feat/bnb-v3 with 'Duplicate migration versions in migrations/'. Postgres migrations 20261122210001 to 20261123200001 sort below origin/dev's newest, 20261125200001. This is in the integration branch, not in this PR.",
+    "should_report_a_stall_during_a_node_outage_and_resume_without_a_gap_b22 failed once with 'error sending request' at fold_clickhouse_bnb.rs:1538 and passed on the re-run. It may be flaky."
+  ],
+  "blocked_on": ""
+}

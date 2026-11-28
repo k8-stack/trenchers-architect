@@ -1,0 +1,40 @@
+{
+  "task": "P09",
+  "state": "done",
+  "branch": "base/P09",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5025",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "B-TRD-01: the st-api quote max_network_fee_wei now adds the trade's L1 bound, and with a fee transfer the transfer's own L1 bound, each once (quoted_network_fee). B-TRD-02: the engine reads the fee transfer's L1 bound from the oracle for an empty-data tx instead of adding the trade's bound twice; GasPlan has a new field fee_tx_l1_fee_wei and l1_fee_wei is the trade's alone. B-TRD-03: the code already settles the fee transfer as its own evm_orders row (kind fee) through the same follower path, writing its gas and L1 fee; I added an st-db test that pins it and documented it. Note: no code in st-api yet creates a fee order, so no fee transfer is sent today. B-TRD-05: new migration 20261125200001 makes evm_orders.l1_fee_wei nullable with no default, NULLs it for unlanded rows, and the orphan path now writes NULL; EvmOrderRow.l1_fee_wei is Option<U256> and st-api refuses a landed row with NULL as corrupt. evm_trades.l1_fee_wei is unchanged since trade rows exist only when landed. Robinhood and BSC keep both L1 bounds at 0. Nothing compiled locally; I re-read the diff and checked every constructor and reader of the changed types. cargo fmt is clean.",
+  "changed_files": [
+    "crates/st-evm-exec/src/engine.rs",
+    "crates/st-evm-exec/src/testkit.rs",
+    "crates/st-evm-exec/src/tests_chain.rs",
+    "crates/st-api/src/hood/trade.rs",
+    "crates/st-api/src/hood/store.rs",
+    "crates/st-db/src/repo_evm_orders.rs",
+    "crates/st-db/tests/it/evm_trading.rs",
+    "migrations/20261125200001_evm_orders_l1_fee_unknown.sql",
+    "docs/architecture/st-evm-exec.md"
+  ],
+  "tests_added": [
+    "st-api hood::trade::quoted_fee_tests::should_quote_l1_fee_bound_once_per_tx (B-TRD-01)",
+    "st-evm-exec tests_chain Base gas plan test updated: fee tx L1 bound read at empty-data size and counted once (B-TRD-02); testkit gained per-calldata eth_call answers",
+    "st-db it should_record_the_fee_transfer_gas_and_l1_fee_on_its_own_order (B-TRD-03, ignored DB test)",
+    "st-db it should_store_the_l1_fee_and_add_it_to_position_gas extended: unlanded reads None, orphan reads None (B-TRD-05)",
+    "st-api hood::store should_record_landed_gas_including_l1_fee_on_base_only extended: landed row with NULL L1 fee refused (B-TRD-05)"
+  ],
+  "acceptance": [
+    {"criterion": "Four defects fixed with tests", "met": true, "evidence": "Each of B-TRD-01, 02, 03, 05 has a code change or pinned behaviour plus a test listed in tests_added. Tests not run locally by rule; checked by the integration build."},
+    {"criterion": "Robinhood trading unchanged", "met": true, "evidence": "On L1Fee::Arbitrum and None both L1 bounds are 0, so required_native_wei and the quote equal the old values; quoted_fee_tests asserts the Robinhood figure equals gas alone. Existing Robinhood tests are unchanged. Landed Robinhood rows keep their stored 0."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "When the fee-transfer sender is built, sign the fee tx with the plan's fee_tx_gas_limit and check the landed fee order's l1_fee_wei on Base testing.",
+    "An API reader that shows evm_orders.l1_fee_wei must render NULL as unknown, not 0."
+  ],
+  "found": [
+    "No code path creates an OrderKind::Fee order yet (only st-db tests do), so the platform fee transfer is never sent; evm_fee_ledger rows stay owed."
+  ],
+  "blocked_on": ""
+}

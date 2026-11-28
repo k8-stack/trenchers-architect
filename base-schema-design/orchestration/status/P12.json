@@ -1,0 +1,41 @@
+{
+  "task": "P12",
+  "state": "done",
+  "branch": "base/P12",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5032",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Base now folds ERC-20 Transfers into balances, supply and holders only for registered tokens, from each token's launch block on, and never for WETH, USDC, USDbC, DAI, USDT or cbBTC. The rule is one chain profile field (registered_transfers_except, None on Robinhood) and a pure function select::registered_transfer_selected. The fold nets Base Transfers at the end of the window against the registry the window built, because a launch mints before it logs the launch. window_balance_rows now takes the rule and a launch-block lookup, so the restart guard, correction runs and the reorg undo produce the rows the fold wrote; remove_from reads launch blocks from tokens FINAL. The brief said Robinhood selects Transfer by emitter = known token; the code selects every Transfer and keeps ledgers for registered tokens only. Robinhood behaviour is unchanged. Holder exclusions already cover Base (chain PoolManager, pool hooks, v2/v3/Aerodrome pool contracts, curve). Selected volume was measured on a public RPC. Code was formatted, not compiled, per program rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::select::tests::should_select_a_base_transfer_only_for_a_registered_token",
+    "foldv3::select::tests::should_keep_the_robinhood_transfer_selection_unchanged",
+    "foldv3::fold::tests::should_fold_base_transfers_of_a_registered_token_into_balances_and_holders"
+  ],
+  "acceptance": [
+    {"criterion": "Base Transfer selected for registered tokens only (test)", "met": true, "evidence": "should_select_a_base_transfer_only_for_a_registered_token covers registered, unregistered, before launch, each of the 6 pure quotes, ERC-721 shape and other topics. The fold test shows an unregistered token and WETH give no balance row. Compilation and run are checked by the integration build."},
+    {"criterion": "Holder count test passes", "met": false, "evidence": "should_fold_base_transfers_of_a_registered_token_into_balances_and_holders asserts holders 2, supply 1000 and exact balance rows. It is written but not run here (no local compile allowed). Checked by the integration build."},
+    {"criterion": "Selected-Transfer volume measured", "met": true, "evidence": "eth_getLogs by Transfer topic on base.drpc.org, blocks 62,138,415 to 62,139,414 (2026-11-25): 36,124 ERC-20 Transfers from 558 contracts. 24,484 (68%) are the six pure quotes (USDC 14,287, WETH 6,938, cbBTC 1,968, USDT 1,172, USDbC 87, DAI 32). The upper bound for selection is 11,640 from 552 contracts per 1,000 blocks. The registered subset is unknown without the Base registry."}
+  ],
+  "not_done": [
+    "The exact count of registered-token Transfers per window was not measured: it needs the Base tokens table, and this task may not query the cluster. Only the upper bound (11,640 per 1,000 blocks) is reported."
+  ],
+  "follow_ups": [
+    "Integration test in crates/st-indexerd-evm/tests (ClickHouse): Base restart guard and reorg undo give the same balance rows as the fold under the registry rule.",
+    "Measure registered-token Transfers per window on the base database once the fold has run for a day."
+  ],
+  "found": [
+    "Restart guard gap on Base: settle_window_in_doubt asks the fold's registry BEFORE folding the window in doubt, so a token first registered in that same window has its Transfers missing from the guard's rows. The fold's later insert carries the same dedup token and is dropped, so those balance rows would be lost. This only happens on a restart that lands on a window where a token was launched. Robinhood is not affected.",
+    "Fee-on-transfer and rebasing tokens on Base: as on Robinhood, balances are summed from Transfer events, so a rebasing token's balances drift from balanceOf. No Base-specific handling exists and none was added.",
+    "Base launchpad custody contracts (for example a Clanker locker, a Zora or Doppler contract holding supply) count as holders unless they are the token's curve or a pool contract. excluded_addrs has no Base launchpad list.",
+    "The brief says Robinhood selects Transfer by emitter = known token. The code selects every Transfer by topic and keeps ledgers only for registered tokens."
+  ],
+  "blocked_on": ""
+}

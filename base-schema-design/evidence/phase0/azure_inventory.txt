@@ -1,0 +1,38 @@
+{
+  "id": "9f6c9d94-284e-4dcf-81d0-c03949964b49",
+  "name": "Azure subscription 1"
+}
+trenchers-staging
+NetworkWatcherRG
+franktrench-production
+MC_franktrench-production_franktrench-production_germanywestcentral
+trenchers-testing
+MC_trenchers-testing_staging_germanywestcentral
+DefaultResourceGroup-DEWC
+wbf-backfill-rg
+---
+N                   Rg                      Kind       Sku           Loc
+------------------  ----------------------  ---------  ------------  ------------------
+flowlogtrenchgwc01  franktrench-production  StorageV2  Standard_LRS  germanywestcentral
+hoodbfd1f2b8        wbf-backfill-rg         StorageV2  Standard_LRS  germanywestcentral
+trenchchcold        franktrench-production  StorageV2  Standard_LRS  germanywestcentral
+trenchersimg        franktrench-production  StorageV2  Standard_LRS  germanywestcentral
+trenchsharesgwc01   franktrench-production  StorageV2  Standard_LRS  germanywestcentral
+wbf24259c712d       wbf-backfill-rg         StorageV2  Standard_LRS  germanywestcentral
+---
+N           Size             Power       Ip
+----------  ---------------  ----------  ------------
+hood-bf-vm  Standard_D2s_v6  VM running  20.86.103.68
+N                                                     T
+----------------------------------------------------  ---------------------------------------
+wbf-vnet                                              Microsoft.Network/virtualNetworks
+wbf-nsg                                               Microsoft.Network/networkSecurityGroups
+wbf24259c712d                                         Microsoft.Storage/storageAccounts
+wbf-base-snap                                         Microsoft.Compute/snapshots
+hoodbfd1f2b8                                          Microsoft.Storage/storageAccounts
+hood-bf-nsg-westeurope                                Microsoft.Network/networkSecurityGroups
+hood-bf-vnet-westeurope                               Microsoft.Network/virtualNetworks
+hood-bf-ip                                            Microsoft.Network/publicIPAddresses
+hood-bf-vmVMNic                                       Microsoft.Network/networkInterfaces
+hood-bf-vm                                            Microsoft.Compute/virtualMachines
+hood-bf-vm_OsDisk_1_b3f46be75a4645e9a86eb21e20fe7d3f  Microsoft.Compute/disks

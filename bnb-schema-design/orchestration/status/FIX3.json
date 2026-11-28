@@ -1,0 +1,19 @@
+{
+  "task": "FIX3",
+  "state": "done",
+  "branch": "bnb/FIX3",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5077",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45670038320",
+  "summary": "The provided failure log was empty, so I read the job log from GitHub directly. Run 45662634190 had no compile errors and exactly one failing test out of 27000: st-indexerd-evm foldv3::profile::tests::should_hold_no_robinhood_literal_outside_the_profile. It flagged read_v3.rs line 291, pub const LEGACY_DB = \"pulse_evm\". That constant came from RV1-02 while another merge added read_v3.rs to the scan. It names the legacy reader database, which is the same open finding RV1-09 that is already allow-listed for the API binary. I added that one line to the test's allow-list with the finding id. No feature code changed. Task CI run 45670038320 is green.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/profile.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Your task CI run is green", "met": true, "evidence": "gh run view 45670038320 reports completed/success"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "Diff is 2 added lines in the failing test's allow-list"}
+  ],
+  "not_done": [],
+  "follow_ups": ["When RV1-09 is closed, remove both pulse_evm allow-list entries in foldv3/profile.rs together."],
+  "found": ["orchestration/logs/FIX3.ci-failed.log was empty (0 bytes); the master script's log capture failed for this run."],
+  "blocked_on": ""
+}

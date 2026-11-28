@@ -1,0 +1,10 @@
+head 62682638 latency 745 ms
+getLogs 10,000 blocks, v4 Swap topic, no address: {'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32005, 'message': 'eth_getLogs range of 10000 blocks exceeds the 500-block limit for this plan; split the request into ranges of at most 500 blocks'}} 0.3s
+getLogs 50,000 blocks, PoolManager Initialize: {'jsonrpc': '2.0', 'id': 1, 'error': {'code': -32005, 'message': 'eth_getLogs range of 50000 blocks exceeds the 500-block limit for this plan; split t 0.3s
+batch of 5: ok 5/5 446 ms
+archive block 19,000,000: ok ts=1724789347 366 ms
+eth_getBlockReceipts: ok 15 receipts, l1Fee present=True 474 ms
+burst 200 full-block calls, 40 parallel: 8.4s = 24 req/s, status codes {200: 200}
+websocket handshake: HTTP/1.1 101 Switching Protocols
+subscribe: ok
+newHeads in 6 s: 31 heads, first 62682693, last 62682723, gaps [1]

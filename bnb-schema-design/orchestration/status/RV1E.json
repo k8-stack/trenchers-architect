@@ -1,0 +1,43 @@
+{
+  "task": "RV1E",
+  "state": "done",
+  "branch": "bnb/RV1E",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5081",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV1-05: evm-api now calls eth_chainId on its node at startup when the chain has a profile and stops on a mismatch (http_server::verify_rpc_chain, reusing run::check_chain_id). RV1-15: checked and disproved. Both four.meme sides already store the fee-inclusive quote (buy gross cost+fee, sell gross cost, seller receives cost-fee), so gross = net + fee + tax holds on both sides, same as Pons. I added a pinning test and no code change. RV1-16: new migration 0004_bnb_candles_priced.sql adds priced_trades to bnb.candles_1m and candles_1h and recreates both views. read_v3::candles_sql_for selects the count on BNB only, and a bar with any unpriced trade reads volume_usd as null. Robinhood's candle SQL is unchanged (tested for equality). Test floors raised to 25 and 22, matching the real counts; scripts/ci/test_hood_fold_verdict.py passes locally. Rust was not compiled, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "migrations/clickhouse-bnb/0004_bnb_candles_priced.sql",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm-read.md"
+  ],
+  "tests_added": [
+    "http_server::tests::should_refuse_an_api_node_of_another_chain",
+    "bnb_venues::tests::should_store_four_meme_buys_and_sells_on_one_fee_inclusive_basis",
+    "read_v3::tests::should_read_bnb_dollar_volume_as_unknown_when_a_trade_is_unpriced",
+    "fold_clickhouse_bnb::should_read_unpriced_bnb_candle_usd_as_unknown"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5081"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "RV1-15 has no failing-before test: the finding is a misreading. The sell's cost already includes the fee, so both sides are on one basis. The pinning test passes before and after.",
+    "build_schema.py does not exist under evidence/phase4/schema in the design folder, so there was nothing to update."
+  ],
+  "follow_ups": [
+    "correct.rs refill (shared with Robinhood) does not fill priced_trades, so bars rebuilt by a BNB correction read USD as unknown. Make CANDLE_AGGREGATES and CANDLE_COLUMNS profile-aware.",
+    "windows_sql (H2 trailing windows) still sums volume_usd without a priced count. Apply the same rule to the token windows on BNB.",
+    "Existing bnb rows written before 0004 have priced_trades = 0 and read as unknown until the database is rebuilt. Apply 0004 with the fold stopped."
+  ],
+  "found": [
+    "four_meme_trade sets price_raw = cost / tokens for both sides, while other venues use the after-fee price. On a sell that differs from (gross - fee) / tokens by the fee.",
+    "Before this PR the BNB floors (21 and 18) were already below the real counts (24 and 21)."
+  ],
+  "blocked_on": ""
+}

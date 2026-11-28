@@ -1,0 +1,31 @@
+{
+  "task": "R02",
+  "state": "done",
+  "branch": "base/R02",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5105",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45702613460",
+  "summary": "The restart test now prints the differing token_state rows column by column, the state history, the holders and the raw balance rows on failure. The diff showed only supply_raw differed, on the Pons token C84B (1.005e27 clean, 2.005e27 after the restart). The raw balance rows showed the launch mint row (curve +1e27 at block 117090764) stored twice in BOTH databases, in two parts. Root cause: the first window after a boot goes through the restart guard. Under the Base Transfer rule the guard's rows come from the boot registry, which is empty, so ch.insert sent nothing and the server held no balances token for that window. The fold then stored the new token's rows under balances_first_registered, and the commit's balances insert with the same rows was kept too. The never-stopped fold's in-memory ledger read the DB between those two inserts, while a restart rereads the doubled rows. Only supply differed because the doubled holder is the curve, an excluded address. Fix: run::in_doubt_new_token_insert picks the commit's own balances token when the guard stored no rows, so the commit's insert is dropped. Robinhood has no Transfer rule and is unchanged. hood-fold-clickhouse is green on head 444def0ff1 with 36/36 on both schemas.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::run::tests::should_store_first_registered_rows_under_the_commit_token_when_the_guard_stored_none",
+    "diagnostics in a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances (print_row_diff); its assertions are unchanged"
+  ],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on head, both schemas 36/36 (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45702550220 on 444def0ff1: robinhood 36 passed, base 36 passed, conclusion success"},
+    {"criterion": "task CI green", "met": true, "evidence": "scripts/ci/task-ci.sh push base-r02 origin/feat/base-v3 --crates st-indexerd-evm: https://github.com/TrenchersAI/solana-terminal/actions/runs/45702613460 conclusion success (fmt+clippy, tests, ignored tests, doctests). The integration build after merge is checked by the master script."},
+    {"criterion": "Root cause named", "met": true, "evidence": "An empty restart-guard insert sends nothing, so the commit's balances insert was not deduplicated against the balances_first_registered insert: a first window's new-token balance rows were stored twice (parts all_1_1_1 and all_2_2_1 in run 45701789105). A restart reread them; the running fold had not."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Databases already built on Base with a boot that landed on a launch window may hold doubled balance rows for tokens registered in that first window. A check query: tokens whose positive balance sum exceeds a plausible supply, or a rebuild of the affected window. Not measured."
+  ],
+  "found": [
+    "The brief names origin/Base as the task CI base; I used origin/feat/base-v3, the integration branch in the header."
+  ],
+  "blocked_on": ""
+}

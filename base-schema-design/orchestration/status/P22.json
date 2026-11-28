@@ -1,0 +1,47 @@
+{
+  "task": "P22",
+  "state": "done",
+  "branch": "base/P22",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5041",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Flap is on Base. The Portal 0x0000bc1c4fd15dd79029af8f5d77d68ae4490000 has code (eth_getCode on mainnet.base.org) and emits the same Flap topics. eth_getLogs on base-rpc.publicnode.com found 20 Portal logs (5 trades, tx 0xd6967650...2d62 among them) in blocks 61,000,384 to 61,049,999 and none in 62,131,467 to 62,151,467. The fold now takes the Portal from the chain profile (FoldChain::flap_portal), and Base selection version 6 selects every Base Portal log. Zora content coins do trade against creator coins: the recorded content coin's currency 0x8fa6...5878 answers currency() = ZORA (eth_call). Such a pool has no verified side, so it was stored with token zero and its swaps were dropped. Now base_launch::adopt_launch_pool gives the proven launch pool the coin as token and the creator coin as quote. Its trades are written in the creator coin, priced one hop through TokenUsd::rate_via (the existing FIX7 book), or unpriced with usd_source none. Two fixture tests in a new Base-profile test binary cover both. Nothing was compiled locally, per the program rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_launch.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/tests/base_flap_zora.rs",
+    "crates/st-indexerd-evm/tests/base_venues.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/flap_portal_trade.json",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "tests/base_flap_zora.rs::should_select_every_log_of_bases_flap_portal",
+    "tests/base_flap_zora.rs::should_write_a_real_base_flap_curve_trade",
+    "tests/base_flap_zora.rs::should_write_a_zora_content_coin_trade_quoted_in_its_creator_coin",
+    "chain.rs tests: flap_portal pinned for Robinhood and Base"
+  ],
+  "acceptance": [
+    {"criterion": "Flap on Base answered with evidence and tests", "met": true, "evidence": "eth_getCode non-empty for the Portal. eth_getLogs over blocks 61,000,384 to 61,049,999 gave 20 logs: TaxCharged 5, ProgressChanged 5, CirculatingSupplyChanged 5, TokenBought 4, TokenSold 1. Fixture test folds the real tx 0xd6967650...2d62 into one Portal trade."},
+    {"criterion": "Zora content coins vs creator coins answered with evidence and tests", "met": true, "evidence": "eth_call currency() on 0x8fa6f2cc6365c905a6425b3fc3f84dfa96a05878 (the content coin's pool currency) returns ZORA 0x1111111111166b7fe7bd91427724b487980afc69. Fixture test on the real launch tx 0xc109a86c...b651 checks the pool row token and quote, and the one pool swap written in the creator coin with usd_source none."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "The Flap fixture test pre-registers the token in the registry, as load_boot would. A real Base Flap launch tx could not be found: no TokenCreated or TokenQuoteSet in blocks 60,967,266 to 61,049,999, and no mint of token 0x7beba7...7777 in 1,000,000 blocks back. So a Base launch (TokenCreated plus TokenQuoteSet) is decoded by the existing code but is not tested on a real Base fixture.",
+    "The priced path of a content-coin trade (creator coin with a direct USD price) is not tested with Base data: the fixture window holds no registered creator-coin trade. The one-hop rule itself is the existing FIX7 test in quotes.rs."
+  ],
+  "follow_ups": [
+    "D4-6 and the workload doc say Flap emits 6.1k logs a day on Base. Measured now: 20 Portal logs in about 50k blocks (about 28 hours), and 0 in the last 20k blocks. The 6.1k figure covered 4 addresses labelled Flap. The other three (0x00003877..., 0x777782e7..., 0x0000fdc1...) emitted no log in blocks 62,131,467 to 62,151,467 or 61,000,384 to 61,049,999. Re-measure before relying on it.",
+    "Find a real Base Flap launch tx and add it as a fixture (launch registration on Base).",
+    "The live head lane (live.rs) now decodes the Base Portal. Whether its log subscription includes the Base Portal and Zora content pools was not checked.",
+    "A ClickHouse integration test of a creator-coin trade followed by a content-coin trade, to prove the one-hop USD price end to end."
+  ],
+  "found": [
+    "cargo fmt --all reformats crates/st-indexerd-evm/src/foldv3/aerodrome.rs on the integration branch: it is not formatted. I reverted that change to stay in scope."
+  ],
+  "blocked_on": ""
+}

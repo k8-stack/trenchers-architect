@@ -1,0 +1,40 @@
+{
+  "task": "P17",
+  "state": "done",
+  "branch": "base/P17",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5036",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "I sampled 200 Base blocks spread over one day (61,717,159 to 62,146,999) with eth_getBlockReceipts and read factory() on every pool with a v3-style Swap: 714 swaps. Shares: 0x9cb22058 43.8, Uniswap v3 17.4, PancakeSwap v3 0x0bfbcf9f 14.4, 0xf8f2eb49 13.2, CLFactory 0x5e7bb104 6.9, Sushi v3 0xc35dadb6 1.3, 0x70fe4a44 1.3, 0xade65c38 1.0, the rest below 0.5. 0xf8f2eb49 and 0xade65c38 answer the same owner() and voter() as Aerodrome's CLFactory, so they are labelled aerodrome-slipstream. 0x9cb22058 has its own voter (0x382409fa) and is labelled slipstream-like-a; 0x70fe4a44 is labelled univ3-like-a; both names are by behaviour, not verified. I read a real PoolCreated from each new factory: Slipstream layout (topic 0xab0d57f0) for 0x9cb22058, 0xf8f2eb49, 0xade65c38; Uniswap v3 layout (topic 0x783cca1c) for Pancake, Sushi, 0x70fe4a44. PancakeSwap pools emit a 7-word Swap (topic 0x19b47279, checked with web3_sha3); its first five words are Uniswap's, so it now goes to on_v3_swap. aerodrome.rs has a V3_FACTORIES table; the Slipstream decoder and fold.rs on_v3_pool_created take the venue from the emitting factory; the trade venue is the pool's. Base selection version is 5. Not compiled locally (rule 3).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_venues.rs",
+    "crates/st-indexerd-evm/tests/base_venues.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::aerodrome::tests::should_register_real_pools_of_every_listed_factory_with_its_venue",
+    "foldv3::fold::aerodrome::tests::should_decode_one_real_swap_per_v3_style_factory_with_its_venue"
+  ],
+  "acceptance": [
+    {"criterion": "Factories above 0.5 percent of v3-style swaps decoded with fixtures", "met": true, "evidence": "All 8 factories above 0.5 percent in the 714-swap sample are decoded. Uniswap v3 and CLFactory already had fixtures; the 6 new ones each get a real PoolCreated and a real swap fixture (block 62,146,999 and 62,136,199 swaps, tx hashes in the test comments). Not compiled locally: checked by the integration build."},
+    {"criterion": "Venue comes from factory, not topic", "met": true, "evidence": "Pools get the venue of the emitting factory (factory_venue, on_v3_pool_created); on_v3_swap writes pool.venue. The test asserts the same v3 Swap topic gives slipstream-like-a, aerodrome-slipstream, sushi-v3 or univ3-like-a by the pool's factory, and a stranger's PoolCreated registers nothing."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "fold.rs was edited (on_v3_pool_created, about 10 lines) although the brief lists only aerodrome.rs, base_venues.rs, select.rs, chain.rs: the Uniswap-layout factories (Pancake, Sushi, 0x70fe4a44) are decoded there. chain.rs was not changed: the list lives in aerodrome.rs like CL_FACTORY.",
+    "Names of 0x9cb22058 and 0x70fe4a44 not verified (no verified source read); labelled by behaviour."
+  ],
+  "follow_ups": [
+    "Sample is 200 blocks (714 swaps); a larger sample on the test cluster would firm up the shares near 0.5 percent (0x0fd83557 and 0xf4502a98 were 0.3 percent each).",
+    "PancakeSwap v3 Mint/Burn assumed to have Uniswap's topics and layout (not checked); pool liquidity of Pancake pools depends on it.",
+    "Integration test with ClickHouse for the new venues (fixtures in tests/fixtures like the P03 venues) not added.",
+    "Check any non-fold live decoder (live.rs) that may filter v3 swaps by topic, for the PancakeSwap Swap topic."
+  ],
+  "found": [
+    "base-rpc.publicnode.com answered HTTP 403 after a few historic-block calls; mainnet.base.org serves historic eth_getCode and eth_getBlockReceipts, which were used instead.",
+    "BASE_CHAIN_WORKLOAD 6.2 does not list PancakeSwap v3 because its pools emit a different Swap topic; it is 14.4 percent of v3-style swaps in this sample."
+  ],
+  "blocked_on": ""
+}

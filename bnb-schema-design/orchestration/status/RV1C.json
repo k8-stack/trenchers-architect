@@ -1,0 +1,47 @@
+{
+  "task": "RV1C",
+  "state": "done",
+  "branch": "bnb/RV1C",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5065",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV1-03: build_state progress_sql now takes the Flap Portal from the profile, and backfill_state_inputs.sh picks the portal by ST_EVM_FOLD_CHAIN. RV1-04: ChainProfile gained an archive field; Robinhood keeps its old Blob defaults, bnb has none and refuses a Blob backfill unless HOOD_BLOB_ENDPOINT, HOOD_CONTAINER and HOOD_ARCHIVES are all set; a manifest whose meta.chain_id differs, or a bnb manifest without one, is refused. RV1-05: run() calls eth_chainId at startup in every non-backfill mode that has a node and refuses a mismatch; bnb no longer falls back to ST_EVM_HTTP_URL; both ClickHouse test mock nodes now answer eth_chainId. RV1-13: the literal test walks foldv3 recursively, adds http_server.rs, bin/evm_api.rs and bin/evm_fold.rs, and searches Robinhood addresses, blob names, pulse_evm and flap::PORTAL by name, with two allow-listed lines. RV1-17 is a measurement finding; only the comment was corrected. RV1-18: setup messages name the whole migrations/clickhouse-bnb/ directory for bnb. Nothing was compiled; I emulated the new literal scan with a Python script over the tree and it reports only the two allow-listed lines.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "scripts/hood/backfill_state_inputs.sh"
+  ],
+  "tests_added": [
+    "buildstate::tests::should_read_the_bsc_flap_portal_under_the_bnb_profile_rv1_03",
+    "backfill::tests::should_refuse_a_bnb_blob_backfill_without_explicit_archive_env_rv1_04",
+    "backfill::tests::should_refuse_a_manifest_of_another_chain_rv1_04",
+    "run::tests::should_refuse_a_node_of_another_chain_rv1_05",
+    "config::tests::should_not_fall_back_to_the_shared_rpc_url_for_bnb_rv1_05",
+    "profile::tests::should_hold_no_robinhood_literal_outside_the_profile (rewritten for RV1-13)",
+    "run::tests::should_name_only_migrations_the_chain_has_rv1_18"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5065"},
+    {"criterion": "Every finding id listed in acceptance as fixed or disproved with evidence", "met": true, "evidence": "RV1-03 fixed (buildstate.rs progress_sql_for, script case arm). RV1-04 fixed (profile.archive, archive_location, check_manifest_chain). RV1-05 fixed (run.rs check_chain_id, verify_node_chain; config.rs no shared fallback for bnb). RV1-13 fixed (recursive value scan). RV1-17 confirmed as valid but needs a day of head data; comment corrected only, see not_done. RV1-18 fixed (run.rs migration_hint)."},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "RV1-17: I could not run a day of BSC head observation: agents may not start workloads and must not touch clusters. The safe_depth 4 and 64-block ring stay unproven. I corrected the comment only.",
+    "RV1-05: the eth_chainId check for the API's RPC (bin/evm_api.rs, http_server.rs) is not added. Those files are outside this brief's file list."
+  ],
+  "follow_ups": [
+    "Write chain_id into the meta of any BNB Blob archive manifest. Without it a bnb Blob backfill now refuses the manifest.",
+    "Add the eth_chainId startup check to the bnb-api RPC client.",
+    "Run a day of BSC head observation (reorg count and depth, finality lag) and record it in the census (RV1-17).",
+    "Remove the pulse_evm allow-list line from the literal test once RV1-09 is fixed."
+  ],
+  "found": [
+    "The ClickHouse integration tests that start run::run against a node with no eth_chainId answer would now fail. I updated the two mock nodes I found. Any other mock node would need the same answer."
+  ],
+  "blocked_on": ""
+}

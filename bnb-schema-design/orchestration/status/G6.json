@@ -1,0 +1,27 @@
+{
+  "task": "G6",
+  "state": "done",
+  "branch": "bnb/G6",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5114",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Commit 1ecad67b97 added ClickHouse tests that run TOKEN, STATE, FOLD_POSITION and POOL_BY_ID on a real BNB database (B10-01). It also added dispatch tests for Pancake v3, Uniswap v3/v4 and Flap on the BNB profile (B03X-02). I merged origin/feat/bnb-v3 (G1, G3, G5, G11, B19) into bnb/G6 with a normal merge in 0b281b89e4. The test file conflicted only because both sides appended tests at the end. I kept both sets. The floors conflicted too. I recounted with tests_in_source from hood-fold-verdict.py and got 36 tests, 33 of them ClickHouse, so I set MIN_TESTS 36 and MIN_CLICKHOUSE_TESTS 33. test_hood_fold_verdict.py passes locally, and so does cargo fmt --check. I compiled no Rust on this machine.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "B10-01 bnb_sql TOKEN/STATE/FOLD_POSITION/POOL_BY_ID ClickHouse test",
+    "B03X-02 Pancake v3, Uniswap v3/v4, Flap dispatch test on the BNB profile"
+  ],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR 5114, base feat/bnb-v3, merge with feat/bnb-v3 pushed"},
+    {"criterion": "B10-01 fixed or disproved with evidence", "met": true, "evidence": "ClickHouse test for the four statements in fold_clickhouse_bnb.rs (commit 1ecad67b97)"},
+    {"criterion": "B03X-02 fixed or disproved with evidence", "met": true, "evidence": "Dispatch tests on the BNB profile in fold_clickhouse_bnb.rs (commit 1ecad67b97)"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

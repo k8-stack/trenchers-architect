@@ -1,0 +1,44 @@
+{
+  "task": "P23",
+  "state": "done",
+  "branch": "base/P23",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5047",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The fold chain profile now holds sniper window, fold window and commit depth in milliseconds, plus the chain's block-time eras. Base has 2 s blocks before block 53,556,127 and 0.2 s from it. A helper blocks_at(ms, block) rounds up to whole blocks of that era, at least 1. The fold cohorts' sniper rule now uses the window of the launch block's era, so history launches are judged on the same 2 s as live ones. Base commit depth 1.6 s is an estimate pending a reorg measurement. Robinhood has one 0.1 s era and gives 20, 20 and 8 blocks, unchanged. The trading pools read P2 (st_evm_core::robinhood_sql) now joins 24 h v4 volume from trades and returns ORDER BY volume DESC, pool_id LIMIT 64, so a token with more than 64 pools gets its deepest 64 instead of an error. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/cohorts.rs",
+    "crates/st-evm-core/src/robinhood_sql.rs",
+    "crates/st-api/src/hood/robinhood_directory.rs",
+    "crates/st-api/src/hood/adapters.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md",
+    "docs/architecture/st-api.md"
+  ],
+  "tests_added": [
+    "foldv3::chain::tests::should_give_the_base_sniper_window_in_blocks_of_its_era",
+    "foldv3::chain::tests::should_keep_robinhood_rules_in_blocks_unchanged",
+    "robinhood_sql::tests::should_select_the_sixty_four_deepest_pools (replaces should_read_up_to_sixty_five_pools)",
+    "hood::robinhood_directory::tests::should_give_a_token_with_more_than_sixty_four_pools_its_deepest",
+    "fold_clickhouse::should_give_a_token_with_a_hundred_pools_its_sixty_four_deepest (ignored, needs ClickHouse)"
+  ],
+  "acceptance": [
+    {"criterion": "Era-aware rules with tests", "met": true, "evidence": "FoldChain gained sniper_window_ms, window_ms, commit_depth_ms, eras and blocks_at helpers; unit tests check 1 block before 53,556,127 and 10 from it, and Robinhood unchanged."},
+    {"criterion": "No error above 64 pools (test)", "met": true, "evidence": "P2 SQL ends ORDER BY v.vol DESC, p.pid LIMIT 64; harness test inserts 100 pools and expects 64 with the traded pool first; mock test shows the directory returns 64 pools ranked deepest first."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Fold window and commit depth are not switched per era in the run loop. Helpers window_at and commit_depth_at exist and equal the fixed live values in the live era. The window walk keeps one stride so stored windows and correction windows stay aligned, and commit depth only applies at the head, which is always the live era."
+  ],
+  "follow_ups": [
+    "Measure Base reorg depth and replace the 1.6 s commit depth estimate.",
+    "If the history backfill needs a 2 s-era fold window, wire window_at into run.rs window_len with alignment handled in correct::window_start_of.",
+    "Bump SNIPER_DETECTOR_VERSION if Base cohort rows were already written with the 10-block window for pre-switch launches.",
+    "The old pulse_evm reader in adapters.rs still uses LIMIT 65 and fails closed above 64 pools."
+  ],
+  "found": [
+    "The old EVM lane (indexer.rs, config.rs ST_EVM_SNIPER_WINDOW_BLOCKS) still uses a fixed block count, not era-aware."
+  ],
+  "blocked_on": ""
+}

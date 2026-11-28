@@ -1052,5 +1052,437 @@
    ],
    "found": []
   }
+ },
+ "FIX16": {
+  "state": "done",
+  "attempts": 1,
+  "session": "0091c8b1-e7d3-427c-a591-4e68ec5084f6",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix16",
+  "started": "2026-11-25 21:55:25",
+  "report": {
+   "summary": "Migration 0012 adds three materialized views in robinhood that copy every live insert into robinhood.blocks, raw_transactions and raw_logs into robinhood_raw.blocks, transactions and logs, converted to the HyperSync archive bytes. The conversion is the one export_folder.sh already used: minimal big-endian quantities with zero as one 0x00 byte, raw FixedString bytes, NULL for a zero to, contract_address or sighash, NULL topics past n_topics, NULL receipt fields when receipt_known = 0, NULL parent_hash. The migration also creates the archive tables IF NOT EXISTS (for CI; left alone on the testing server), adds input and input_known, and sets non_replicated_deduplication_window = 10000 on the three so a retried window is not stored twice. The reorg repair (correct.rs remove_from) now deletes the replaced blocks from <db>_raw before the live raw tables. scripts/hood/raw_live_to_archive.sh copies a range written before the views existed and refuses if the range already has archive rows. A new ClickHouse test round-trips archive rows through the live tables and the views and requires byte-identical rows and no doubles on resend. The test harness now maps robinhood_raw to <db>_raw per test database. Doc 14 has the mapping table; doc 07 records D11. Nothing was compiled, formatted or run here: cargo, rustfmt, kubectl and chmod were refused by this session's permissions.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5051",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "End-to-end test that backfill logs_sql over the converted range decodes the same trades as replay over the live tables. Building a Blob value needs its private fields and a manifest. The round-trip test covers every column logs_sql reads.",
+    "cargo fmt was not run: rustfmt was refused by this session's permissions. The code was written to rustfmt style by hand; the integration build's fmt check may need a one-line fix.",
+    "Real robinhood_raw rows were not sampled: kubectl was refused. Zero as 0x00 comes from export_folder.sh and the provenance audit."
+   ],
+   "found": [
+    "load_archive_folder.sh inserting into a database that has the 0012 views would also copy the loaded history into <db>_raw (duplicates). Doc 14 says not to load archive folders into robinhood after 0012."
+   ]
+  }
+ },
+ "FIX17": {
+  "state": "done",
+  "attempts": 2,
+  "session": "60fc5226-aef2-4fb7-b829-56f1535a0c06",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix17",
+  "started": "2026-11-25 22:40:43",
+  "report": {
+   "summary": "The failing log shows one failure only: cargo fmt --check, in crates/st-indexerd-evm/src/foldv3/correct.rs and crates/st-indexerd-evm/tests/fold_clickhouse.rs. The log has no compile errors and no failing tests. I ran cargo fmt on those two files and committed it as eaee3976c2. Nothing else changed. I pushed the branch, started task CI with task-ci.sh (scratch commit 43e0ae322f on top of eaee3976c2), and opened PR 5075 into feat/hood-v3. The task CI run was still queued after more than 30 minutes, with 20 runs queued ahead of it on the shared runners, so I have no result from it. I left the scratch branch in place so the run can still finish.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5075",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45660005041",
+   "blocked_on": "",
+   "not_done": [
+    "Did not see the task CI result: the run stayed queued on busy shared runners. Did not run task-ci.sh clean hood-fix17, because that would cancel the queued run; clean it after it finishes."
+   ],
+   "found": []
+  }
+ },
+ "FE1": {
+  "state": "done",
+  "attempts": 2,
+  "session": "310e3351-32aa-436c-b072-27ac85e39c8c",
+  "worktree": "/home/anand/TrenchersAI/fe-wt-hood-fe1",
+  "started": "2026-11-25 23:18:18",
+  "report": {
+   "summary": "The preview from hood-v3-fe (commit 35a78825d) is live at https://trenchers-ooxj4p7xw-trenchers.vercel.app (HTTP 200). It was built with the ft-1 preview env plus VITE_HOOD_API_BASE_URL=https://t-hood-ft-1.trenchers.ai. No Vercel env var, no ft-1 resource and no code was changed in this session, so there is no PR. With the master's ft-1 fixes, t-api-ft-1 /health and t-ws-ft-1 /health both return 200. The live path works end to end: a raw WebSocket doing what the app does (set_pulse_chains robinhood, then subscribe_room robinhood:board and robinhood:<token>) got 144 terminal_trade, 147 bar, 144 stats, 800 trader_update and 841 metadata_update frames in 60 s. 93 trades arrived with trader_pending true, and the matching trader_update filled one in 27 ms (same tx_hash and log_index). evm-api answers /robinhood/pulse with 200 (100 rows) and access-control-allow-origin *. The in-app screens could not be checked: every route shows the logged-out landing page, and logging in needs a person (Privy email or wallet), with no test login in the app. Also, st-api CORS does not allow the preview origin: a preflight from https://dev.trenchers.ai gets access-control-allow-origin back, but one from the preview origin gets none. So login from the preview would fail even for a person until that origin is added.",
+   "pr": "",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "Someone with kubectl on ft-1 must add https://trenchers-ooxj4p7xw-trenchers.vercel.app to st-api CORS_ALLOWED_ORIGINS, the Privy dashboard owner may need to add the same origin, and then a person must log in on the preview to do the visual check.",
+   "not_done": [
+    "In-app visual check of board and token page. Needs a person to log in on the preview. No headless login exists in the app.",
+    "Login from the preview is blocked by st-api CORS. Needed in ft-1 (master or a person with kubectl): kubectl -n ft-1 set env deploy/st-api CORS_ALLOWED_ORIGINS=<current value>,https://trenchers-ooxj4p7xw-trenchers.vercel.app (read the current value first with kubectl -n ft-1 get deploy st-api -o jsonpath='{.spec.template.spec.containers[0].env}', or the ConfigMap or secret it comes from). Undo: set the old value back.",
+    "Privy: the origin https://trenchers-ooxj4p7xw-trenchers.vercel.app may also need to be in the Privy allowed origins of the ft-1 Privy app. Could not test, because Privy only loads after the login click and the headless run found no login button it could click. Not changed by me."
+   ],
+   "found": [
+    "GET https://t-hood-ft-1.trenchers.ai/robinhood/board?limit=10 still returns 502, while pulse returns 200.",
+    "st-ws-server: a socket that sends set_pulse_chains and subscribe_room in the same tick as open was closed with code 1006 twice in a row. Sending subscribe_room 1 s later worked. Not reproduced in the app (it was not reachable), worth a look in ws-server logs."
+   ]
+  }
+ },
+ "Z01": {
+  "state": "done",
+  "attempts": 1,
+  "session": "bb0785b2-4a51-47a1-bf5f-8e064da6167c",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z01",
+  "started": "2026-11-26 00:48:18",
+  "report": {
+   "summary": "N-01 is fixed in code: the parallel backfill registry pass now reads every log of the contracts the v4 naming rule tests, and the transaction to. The evidence list comes from launchpads::V4_LAUNCHERS, the two Pools Instant contracts and SHARED_HOOK_FRONTENDS, so it cannot drift from the rule. The registry window carries to as a to-only TxRow; it is a replay window, so nothing extra is written. The trades and prices passes are unchanged. A fold test runs the five recorded fixtures through a backfill-shaped registry window and asserts the same venue as live. Measured on robinhood (tokens FINAL by launchpad): long-xyz 31, pools-instant 4, clanker 5, letscash 9,193, doppler 211,499, uniswap 284,743, unknown 84,037, so history is named by the hook as F03 said. No selection or decoder change, so SELECTION_VERSION and DECODER_VERSION stay at 2. New launch decoders were not written.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5084",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Launch decoders for Doppler Airlock, Long.xyz, Klik, Letscash, Clanker and the smaller launchpads were not written. Each needs its event layout verified against real logs and recorded fixtures, and a rule for which field is the creator (the Doppler Create event does not name one). That is a separate job per launchpad and was not done in this session.",
+    "The sequential replay (replay.rs) still reads only from_addr, not to_addr. Not in my owned files. F03 measured that to changed no name in 1,649 pools, so replay naming is already right when raw_logs holds the archive selection.",
+    "No harness (ClickHouse) test of the new registry SQL; the column shape was checked by reading system.columns only."
+   ],
+   "found": [
+    "robinhood.tokens: all 400,544 flap tokens have a zero creator, although Flap has a launch decoder. Either the creator is not written for Flap or it is stored elsewhere. Not investigated.",
+    "Every non-Pons launchpad row (doppler 211,499, uniswap 284,743, letscash 9,193, ...) has a zero creator: expected, as no decoder names one, but the column has no known flag, so unknown reads as zero address."
+   ]
+  }
+ },
+ "Z02": {
+  "state": "done",
+  "attempts": 1,
+  "session": "510251b3-4a54-43e3-94ae-b08090247852",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z02",
+  "started": "2026-11-26 00:48:21",
+  "report": {
+   "summary": "Report only, no code changed, as the brief asks. Measured on the test ClickHouse: 53,756 of 34,713,948 CurveBuy/CurveSell logs in robinhood_raw sit on 2,047 curve contracts not in robinhood.tokens (old figure 53,729; the 27 extra are in the newest blocks). 51,948 of them are on curves launched by other factory contracts that emit the same TokenLaunched topic; parse_pons_log in venues/pons.rs:208-216 rejects any launch not from the V2 factory 0x7ed598bc, so the curve never enters registry.by_curve. Top three factories (0x7e1eabd5, 0x798daaa0, 0xb45beb38) hold 83 percent. 38 more are same-block trades logged before such a launch; 1,770 on 188 contracts have no launch event at all. The V2 factory has zero unplaced trades and the archive selection is complete. Bytecode sizes show the other factories are Pons code families; who runs them is not verified. Report with counts, block ranges and the exact fix is at review/Z02-unplaced-curve-trades.md. Scratch database rh_scratch_z02 was dropped.",
+   "pr": null,
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Operator of the extra factories not verified: no block explorer reachable; needs a check before allow-listing them."
+   ],
+   "found": [
+    "1,770 curve-topic trades on 188 contracts have no TokenLaunched anywhere in the archive; cause unknown."
+   ]
+  }
+ },
+ "Z03": {
+  "state": "done",
+  "attempts": 1,
+  "session": "b75a228e-c041-45e7-a0fa-3e042e6cc7e8",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z03",
+  "started": "2026-11-26 00:48:23",
+  "report": {
+   "summary": "Phase C (buildstate.rs) now runs the live cohort detectors (cohorts::detect, judged_at_registration, live exclusions plus known routers) over each token's whole history. It writes cohort_members rows per range, before the token_state rows, and sets the three known flags as live does. Buys come from trades, which are now read with tx_hash and trader. Creator transfers come from a new side table, bf_creator_transfers. For the v3/v4 main pool, phase C applies the last swap after the pool became the main market, then every Mint, Burn or ModifyLiquidity after that swap, with the live calls apply_pool_swap and apply_pool_liquidity. The main pool is picked as live picks it. backfill_state_inputs.sh builds bf_cl_last_swap (ReplacingMergeTree, one row per pool), bf_cl_liquidity and bf_creator_transfers, and refuses to run before A1. Token-list rebuilds read the v3/v4 inputs from raw_logs with the same expressions and still carry the stored cohorts. I checked the logic on the testing database with read-only SQL using the same expressions, for tokens born after block 123,143,118. v3/v4 liquidity, price and tick match 140 of 140, the main pool matches 140 of 140, snipers 675 of 675, bundlers 891 of 891 and insiders 39 of 39. No Rust was compiled. The integration build checks it.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5091",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Did not run scripts/ci/task-ci.sh. The agent rules say not to run or wait for CI; the master's integration build compiles and tests."
+   ],
+   "found": []
+  }
+ },
+ "Z04": {
+  "state": "done",
+  "attempts": 1,
+  "session": "059baef9-5455-4cce-9be2-a8ac03c440b7",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z04",
+  "started": "2026-11-26 00:48:25",
+  "report": {
+   "summary": "Added scripts/hood/reconcile.sh and reconcile.sql: 12 checks, one PASS/FAIL line each with numbers, read only, 2 GB and two threads per query. Heavy checks run in 64 token ranges or in block ranges of at most 8 M trades. Live-written data is bounded by a snapshot block taken from ingest_log, so the live writer cannot make a check flap. Sample mode recounts N random tokens and checks the live range. Added a suspended hourly CronJob running --sample 200, a no-network test (router list and addresses match the Rust constants, slice planners) and doc 15. This session could not run scripts (permission prompt), so I could not run the script end to end. Instead I ran every SQL section literally on ft-1, read only, with snapshot upto=123,249,239 and handover=123,143,118. All passed except liquidity_unknown_is_zero (1,440 live v3/v4 tokens). For holders, I changed the rule after measuring: pool tokens and stocks carry ledger_ok=0 and are reported, not failed. No Rust change.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5089",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "I did not run the script end to end, in full or sample mode: running scripts in this session needed a permission approval that nobody could give. Every SQL section was run by hand on ft-1 instead (numbers above). The shell glue, slice loops and test script are not run.",
+    "The brief's Rust parts (foldv3/audit.rs with statements K4 and K5, an evm_fold sampler with a metric, a harness test that the sampler flags a corrupted state row) are not built. The session header defines the deliverable as shell + SQL + CronJob, so I followed it. A sampler mismatch is a failed Job and a log line, not a Prometheus metric.",
+    "scripts/ci/task-ci.sh was not run: the master rules forbid running CI here, and no Rust changed."
+   ],
+   "found": [
+    "Live fold stores v3/v4 virtual reserves in liquidity_quote_raw/liquidity_token_raw with liquidity_known=0 (state.rs refresh_pool_reserves, CL_LIQUIDITY_CLAIMED=false). On ft-1 that is 1,440 tokens (471 v3, 969 v4), all with liquidity_as_of_block after the hand-over. The rebuild stored zeros (master's check: 0). Either readers must gate on liquidity_known, or the fold must store zero while unknown. The rebuild and live paths disagree.",
+    "Tokenized stock 0x03dfbbe0ac4e7bcdafd08ed41a400326b77d8c80 has holders=0 and ledger_ok=0 in token_state while balances hold 8,556 positive holders. The ledger_ok=0 holder count is shown as 0, an unknown stored as zero unless readers gate on ledger_ok. About half of all tokens (pool tokens) carry ledger_ok=0 but have real holder counts, so the flag does not mean 'unknown' consistently."
+   ]
+  }
+ },
+ "Z06": {
+  "state": "done",
+  "attempts": 1,
+  "session": "a7c08055-bf54-43f1-b42d-eb0618d8ae45",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z06",
+  "started": "2026-11-26 00:48:28",
+  "report": {
+   "summary": "I measured the testing database robinhood read-only on 2026-11-25 19:20 UTC. token_meta holds 33,776 rows. 1,809,364 tokens are traded; 30,886 have known decimals and 1,778,478 do not. There are 0 retry and 0 gave_up rows. 13,735 rows are complete = 0, all settled and all waiting for an image, because the mirror is off as intended. The worker at RPS 20 wrote about 3.3 rows a second (system.query_log inserts, 16:30 to 19:15 UTC), so the backlog would take about 6 days (estimate). The limit was the call rate: 4 calls per token, 7 for Pons. The fix: with ST_EVM_ENRICH_MULTICALL set, stage 1 reads every contract call of its batch through Multicall3 aggregate3, 128 calls per request. Only byte answers are used, with the same decoders as single calls; anything else is asked alone under the existing rules, so no stored fact can change. On the public node, Multicall3 exists at 0xcA11...CA11, and one request of 128 inner calls answered all 128. Decimals 18 and 9 and the symbols flETH and NUKE matched the database. The testing manifest sets the address. Nothing was compiled locally.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5086",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The new rate was not measured on the cluster: it needs a deploy of this branch, which I may not do.",
+    "Fixes tracker entry not made: permission to use fixes_list was refused in this session. Entry to add by hand: 'Robinhood decimals backlog took about 6 days at RPS 20'; PR 5086 into feat/hood-v3; baseline 3.3 rows/s and 1,778,478 traded tokens without decimals; expected after deploy: st_evm_enrich_read_ahead_total rising and traded tokens without decimals under 1 percent within 2 days; check in 3 days, snooze if not deployed."
+   ],
+   "found": [
+    "With the image mirror off, 13,735 Pons rows stay complete = 0 for good (seal counts the image as owed when no mirror is configured). This is not a decimals problem.",
+    "The testing manifest says ST_EVM_ENRICH_RPS 2 and replicas 0, but the live worker runs at 20 on a paid node, so the file and the cluster differ."
+   ]
+  }
+ },
+ "Z07": {
+  "state": "done",
+  "attempts": 1,
+  "session": "be8dc288-1285-42df-bb44-1e219118ea28",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z07",
+  "started": "2026-11-26 00:48:30",
+  "report": {
+   "summary": "The /board 502 had a simple cause: the route had no new-schema switch, so it still read the old database. It now has a 'board' switch in ST_EVM_API_V3_ROUTES and reads the same B1/B2/T1/QR1 path as /pulse, in the /tokens/{t} row shape, newest trade first, through its own coalescer. Candles no longer answer 503 when decimals are unknown. They answer 200 with raw-unit bars (unit 'raw', unscaled_reason set, amount volumes null, dollar volume kept). CandlesRead::NoScale is removed. The evidence: 2,189,762 of 2,223,730 tokens with state (98.5 percent) have no known decimals on ft-1. Funding now answers 200 with trail_known=false and trail_error when the provider (Alchemy) fails, instead of 502. A database failure is still a 502. I ran the five trading-path statements (T1, P3, K1, P2, P1) on ft-1 for the six sample tokens, beside independent argMax and count queries. All of them return what the database holds. Docs updated in docs/architecture/robinhood-v3/10-api-reader.md. Nothing was compiled locally, per the program rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5087",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The HTTP route sweep over 6 tokens was not re-run. API pods were not reachable from this session (kubectl get needed approval), and the fixes need a deploy of this branch. Run it after the integration build and deploy, with ST_EVM_API_V3_ROUTES including 'board'.",
+    "scripts/ci/task-ci.sh was not run, per the program rule that agents do not run or wait for CI."
+   ],
+   "found": [
+    "Trading path: the directory refuses any token with more than MAX_POOLS_READ = 8 v4 pools (adapters.rs:508). On ft-1, pools_by_token holds 720 v4 pools for the busiest token 0xd0601ce1... and 7459 for the graduated Pons token 0x3ba500f1..., so the trading path cannot route either. It needs a choice rule (main market or deepest pool), not a bigger list.",
+    "Many v4 pools of the busiest token have venue 'unknown' in pools_by_token (the known N-01 labelling gap).",
+    "Token 0x923bfb0e... (pons-v2) has a v4 pool while P3 says graduated=0. Either the pool was made outside graduation or graduation was missed. Not investigated."
+   ]
+  }
+ },
+ "Z08": {
+  "state": "done",
+  "attempts": 1,
+  "session": "0a46c80c-bc03-4171-b469-920c2db231bf",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z08",
+  "started": "2026-11-26 00:48:33",
+  "report": {
+   "summary": "Added k8s/testing/evm/evm-lane-alerts.yaml, a PrometheusRule in the same format as the frankfurt alert files, with 24 rules for evm-fold, the live path, evm-enrich, evm-api and the ClickHouse disk. Thresholds come from the measured figures in rebuild-2026-11-25 RESULTS.md and doc 06 section 2.2; estimates are labelled in the file. Every rule on a series that is absent until known has an absent() twin, so unknown is not read as fine. Added one metric, evm_fold_window_failures_by_cause_total{cause}, in metrics.rs with a unit test, and one call line at the existing failure site in run.rs, so ClickHouse insert errors have a series. Added a Grafana dashboard ConfigMap in k8s/testing/evm/ following the frankfurt grafana-dashboard-*.yaml convention. Added a promtool unit test that nothing fires on the measured healthy baseline. Wrote doc section 2.4 in 06-evm-fold-milestone-1.md. scripts/ci/alert-metrics-exist.py passes locally; promtool and cargo were not run locally (permission), so the integration build checks them.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5085",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Did not measure live values on ft-1: kubectl exec and promtool needed approval that this session could not get. Thresholds use RESULTS.md figures instead.",
+    "Did not run scripts/ci/task-ci.sh: the session rules say not to run or wait for CI."
+   ],
+   "found": [
+    "EvmFoldBehindHead will fire on ft-1 today: on the public RPC the fold makes about 20 blocks a minute against a chain of about 10 blocks a second (RESULTS 4). That is a real state, not a rule bug."
+   ]
+  }
+ },
+ "Z11": {
+  "state": "done",
+  "attempts": 1,
+  "session": "a98c0b52-7d33-4ca6-affb-c34f99fdbe0a",
+  "worktree": "/home/anand/TrenchersAI/fe-wt-hood-z11",
+  "started": "2026-11-26 00:48:41",
+  "report": {
+   "summary": "Added the trades_retracted frame to the Hood parser. Its shape comes from backend publisher.rs RetractedBody. The terminal now removes retracted rows from the tape, from the live flow and from kept trader updates. The boards ignore the frame, and the resync and card frames that follow it correct them. Before this, an unknown kind fell through to the launch card branch. Checked live t-hood-ft-1 traffic (pulse, open, dev-tokens, early-buyers, candles unit=usd). Holder rows with null bought_usd and sold_usd (34 of the top 50 holders of a busy token) showed as $0 because legsKnown counted null as known. They now read unknown. Dev token figures the API does not state are now null instead of 0. Fixed the 2 outdated terminal-source.test.tsx expectations that T11b reported. pnpm build passed locally. Vitest on the changed areas: 206 pass, and the 2 that fail also fail on hood-v3-fe without this change.",
+   "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13651",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Did not check the preview in a browser. The checks were curl calls to the API it uses (t-hood-ft-1)."
+   ],
+   "found": [
+    "Live /dev-tokens on t-hood-ft-1 returns high_market_cap_usd 3.4e59 for token 0x3ba5...c09d (WORM). This is a backend ATH defect.",
+    "Live /pulse returns traders null on all 50 rows.",
+    "terminal-panels-read-only-chain.test.tsx has 2 tests that fail on hood-v3-fe: the '$0.0545' subscript format, and a Solana dev tokens test that throws a TypeError reading length."
+   ]
+  }
+ },
+ "Z05": {
+  "state": "done",
+  "attempts": 1,
+  "session": "45f14bba-2fd3-496c-81ad-a038939232ce",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z05",
+  "started": "2026-11-26 01:19:29",
+  "report": {
+   "summary": "The triage list for N-02, N-03 and N-04 is stale: the code on feat/hood-v3 already fixes most items. Already fixed in code: insert token carries window end (window.rs insert_token, F15), rate seed reads only minutes strictly before the window with a 7 day lower bound (fold.rs seed_rates_before, quotes.rs rate_seed_sql), seed sets swap_closed too (quotes.rs seed_quote, F25), ingest_log TTL removed and token_meta dedup window set (migration 0011), relay 0x387a...8755 on KNOWN_ROUTERS with ROUTER_LIST_VERSION 3, pool contracts excluded from holders and insiders with a test (fold.rs a_creator_transfer_into_the_tokens_own_pair_makes_no_insider_and_no_holder), usd_method honoured (F31), reorg repair deletes cohort_members from the fork block (correct.rs). The open gap I fixed: ingest_log had no row for cohort_members. ingest_rows now appends one, so a live window logs 11 rows and a replay window 8. Unit test in commit.rs and harness counts in fold_clickhouse.rs were updated. Doc 04c updated. No stored value of the data tables changes, so DECODER_VERSION is not raised; the rebuild will add one ingest_log row per window. Nothing was compiled locally, per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5094",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Rebuild of the rate minute that was open when the fold stopped (N-02). It needs the quote pool swaps from the minute start to the window start, which are only in raw_logs, so it means re-decoding raw logs through the rate path at boot. Effect is bounded to one quote_prices_1m row median per series per restart. Left as a follow up rather than a large change.",
+    "Harness fixture with a real WETH/USDG pool for the kill test and an insert above the server block size (N-02 F37): not added, needs fixture capture.",
+    "Seed of the 54 empty quote asset names, checkpoints prune rule, L1 block number decision (N-04): not done, they need owner input or N-15 data and do not affect correctness of reads.",
+    "Main market rule for a pool only token whose first pool dies, and post-reorg balances.last_block checks (N-03): not traced in this session."
+   ],
+   "found": []
+  }
+ },
+ "Z02b": {
+  "state": "done",
+  "attempts": 1,
+  "session": "35334fcb-9d65-4ea4-b14d-9ea604caf203",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z02b",
+  "started": "2026-11-26 01:38:03",
+  "report": {
+   "summary": "parse_pons_log now accepts TokenLaunched and PoolGraduated from an allow-list PONS_FACTORIES instead of the single V2 address. Every other emitter is still refused. Under the master's safety rule only one extra factory passed: 0xed355f423a5158347beb562c250f6095efcdb25b. I checked it with public-RPC eth_getCode. Its factory code and two of its curves match V2 byte for byte once PUSH32 immutables are masked, and they have the same compiler metadata hash. Its launch logs have the same shape (3 indexed topics, 96 data bytes). The other ten factories from the Z02 report run different code and stay refused. Measured on robinhood_raw, the rebuild will place 1,988 more curve trades on 241 curves and add 329 curve launches, so orphan_curve_trades should fall from about 53,756 to about 51,768. None of this factory's trades comes before its launch, so I made no ordering change. DECODER_VERSION was raised to 4. The fixture fingerprint does not change because the recorded windows hold no log from the new factory.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5100",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The scratch task-ci.sh run was not started. The agent rules say not to run or wait for CI; the master runs the integration build."
+   ],
+   "found": [
+    "Live log ingestion and the probe share parse_pons_log, so they change too. No live subscription pins the factory address, but the 'undecoded' labels in select.rs decoder_emitters still name only the V2 factory. That is harmless."
+   ]
+  }
+ },
+ "Z10": {
+  "state": "done",
+  "attempts": 1,
+  "session": "7010845f-a59e-4cbf-84e2-7cefbba878cc",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z10",
+  "started": "2026-11-26 01:23:53",
+  "report": {
+   "summary": "Added five ClickHouse harness tests to crates/st-indexerd-evm/tests/fold_clickhouse.rs from the N-10 list (TI-053). They cover the 0005 seed applied twice (58 rows, enums equal to the compiled list), launch_time read back from token_state, token_board and tokens_by_creator plus the 0007/0008 round trip through token_board_mv, load_boot restoring pons_pool and the graduated main market from token_board, a live fold that lost its writer lease stopping (readyz 503 stalled, still alive, no further window), and dry-run decoding a block from the node and a tx from the raw tables while writing nothing. All five passed in hood-fold-clickhouse run 45691173804. Fixed the header comment (--include-ignored). Added scripts/ci/test_hood_fold_verdict.py to the python job of ci.yml. Raised the verdict floors to 38 tests and 30 ClickHouse tests, counted from the file. The run is red only because of three kill tests that already fail on feat/hood-v3 at base 4153633f00 (run 45689673872, same ingest_log mismatch). No existing test was changed. Docs: 12-clickhouse-ci-gate.md.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5096",
+   "ci": "red",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45691173804",
+   "blocked_on": "",
+   "not_done": [
+    "Stall through run::run (10 failures then readyz 503): the back-off adds up to about 5 minutes, and no config knob shortens it. Needs a test-only back-off setting.",
+    "Halt at finalized through run::run, unfinished repair finished at next start, --balances undo then redo, window with receipts on, failure inside the restart guard insert, hand-over through load_archive_folder.sh, cohort_members through CM1: not written in this task, to keep it small.",
+    "Reorg test exact peg-row comparison, kill point counts printed with --nocapture, adjacent multi-block kill windows: these change existing tests. The kill tests are red on the base, so I did not touch them.",
+    "F17 harness case (boot before a Flap graduation): the unit test a_restart_before_graduation_gives_a_flap_token_the_same_main_market_as_no_restart covers it. The kill tests already reboot before every window."
+   ],
+   "found": [
+    "feat/hood-v3 is red in hood-fold-clickhouse since at least 4153633f00 (Z05 merge, run 45689673872). The three kill tests fail: ingest_log differs from the clean write after a retried window (same count 143, different content hash). Likely Z05 ingest_log cohort_members row differs between a first attempt and a retry."
+   ]
+  }
+ },
+ "Z12": {
+  "state": "done",
+  "attempts": 1,
+  "session": "d1d0a1ba-05cf-4f7f-9b1c-24499e495658",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z12",
+  "started": "2026-11-26 01:23:56",
+  "report": {
+   "summary": "Removed the evm-indexer Deployment (old pulse_evm writer) from k8s/testing/evm/evm-lane.yaml. Set ST_EVM_FOLD_LIVE=1 on evm-fold so it is the one publisher on robinhood:pulse:events, as the pair rule requires once evm-indexer is gone. evm-api now sets ST_EVM_API_DB_V3=robinhood and ST_EVM_API_V3_ROUTES to all 14 names in read_v3::V3_ROUTE_NAMES. migrate.sh applies the pulse_evm migrations and their MV pass only with EVM_LEGACY_LANE=1; by default it applies only migrations/clickhouse-robinhood. bootstrap.sh delegates to migrate.sh, so only its comments changed. README and docs/architecture/robinhood-v3/16-old-lane-retired.md document the retirement, the manual delete of the old Deployment and the rollback. pulse_evm is not dropped. A manifest test checks all of this. I did not compile or run CI, and bash -n was not permitted here, so I checked the script structure by reading it.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5095",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Roadmap 12.4 items outside the session scope (removing old read code, old migration files and the pins in crates/st-indexer/src/persistence/clickhouse.rs) were not done: the session header limits Z12 to the testing setup and forbids dropping pulse_evm.",
+    "deploy-ft-1st.yml still waits on rollout status deployment/evm-indexer. Not edited per the brief; the edit is described in the PR."
+   ],
+   "found": []
+  }
+ },
+ "Z01b": {
+  "state": "done",
+  "attempts": 1,
+  "session": "84321bf4-5db5-4914-9c6d-fe2a281fb962",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-z01b",
+  "started": "2026-11-26 00:54:16",
+  "report": {
+   "summary": "Added foldv3/launches.rs, which decodes the launch events of Doppler (Airlock Create), Long.xyz (LaunchCreated), Klik (ERC20TokenCreated(address)), Letscash (TokenLaunched) and Clanker v4 (TokenCreated). Doppler and Long.xyz reuse the existing st-evm-core decoders; the other three topics were confirmed in the public signature database and are pinned by keccak tests. The fold now uses a launch to fill in the first-pool tokens row its v4 pool registered in the same transaction. This works whether the launch is logged before the Initialize (Klik) or after it (Letscash, Clanker). It sets the creator, and the launchpad only when the hook rule said unknown, or doppler for a Long.xyz launch. Creator rule: Long.xyz uses the event creator word, Letscash topic2, Clanker topic2 tokenAdmin. Klik and Doppler name nobody, so the creator is tx.from only when tx.to is the factory or the Airlock, otherwise unknown (zero). asset_kind and launch_kind stay pool token and first pool, so the pool stays the main market at boot and in buildstate. DECODER_VERSION went from 2 to 3. Nothing was compiled locally.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5093",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "No EV_LAUNCH token_events row for these launches. Only the tokens row changes, to keep event counts unchanged downstream.",
+    "DECODER_OUTPUT in tests/fold_clickhouse.rs was set to (3, old fingerprint). I could not compute the new fingerprint without compiling. If the recorded windows contain one of these launch logs, the_decoder_version_names_the_decoder_output prints the new fingerprint to paste.",
+    "The brief asked for task-ci.sh; the agent rules forbid running CI, so it was not run.",
+    "Smaller launchpads were not given decoders (o1-stock, pair, lunch, pangea, based-bid, standard-reserve, coinbarrel, sentry, stonklauncher, bags, pools-instant). They are named by hook or rule already, and no launch event was sampled for them in this session."
+   ],
+   "found": [
+    "54,051 pools in robinhood.pools have venue doppler while their creating tx.to is the Long.xyz factory (Z01 measured long-xyz 31 tokens). Either the rebuild ran before Z01's backfill fix or classify_v4_launch fell back because the tx had two Airlock logs. The rebuild should be measured again after Z01 and Z01b.",
+    "15,996 Clanker-factory tokens and 2,347 Letscash-factory tokens are launchpad unknown in robinhood today, although both factories are in V4_LAUNCHERS. This points to the same pre-Z01 backfill evidence gap.",
+    "robinhood_raw.logs has no skip index on address or topic0, so a full scan by emitter times out at 60 s. Queries must filter by block_number."
+   ]
+  }
+ },
+ "FIX32": {
+  "state": "done",
+  "attempts": 1,
+  "session": "f8115a22-2665-4bd0-9b25-cbfeee5e7c4f",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix32",
+  "started": "2026-11-26 01:22:41",
+  "report": {
+   "summary": "The provided failure log was empty, so I read run 45684773820 on GitHub. Its only failed job, hood-fold-clickhouse, died because the self-hosted runner lost communication. That is infra, not code. A re-dispatch of hood-fold-clickhouse on this tree passed (run 45689717004). The first task CI run (45689735434) passed tests but failed clippy unnecessary_sort_by at crates/st-indexerd-evm/src/read_v3.rs:1434. I replaced sort_by with sort_by_key using Reverse on the u64 key. It is still a stable sort, so the board order is unchanged. cargo fmt check is clean. Task CI was re-run on the fix (45696271357) and is green. The scratch CI branch was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5102",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45696271357",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "Self-hosted runner lost communication during hood-fold-clickhouse in run 45684773820 (runner health or resource starvation)."
+   ]
+  }
+ },
+ "FIX33": {
+  "state": "done",
+  "attempts": 1,
+  "session": "ef9e8d5b-59b7-41d0-98e4-cc4fc54aad3b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix33",
+  "started": "2026-11-26 02:49:04",
+  "report": {
+   "summary": "The integration build failed three kill tests in fold_clickhouse.rs: ingest_log differed from the clean write (same count, different hash). Cause: Z05 added a cohort_members row to ingest_log. When a commit was killed after the cohort_members insert, the retried window read back the members its own first attempt had stored, treated them as known and emitted fewer, so the logged count differed. Fix: Fold::fetch_members now reads only members whose first_block is below the window being folded (new field window_start, set in process_window). The test-store path applies the same filter. Added unit test should_not_read_back_the_members_of_the_window_being_folded. Task CI (fmt, clippy, workspace tests) is green and the new unit test passed. The task CI does not run the ClickHouse kill tests (they are skipped there, run only in the integration build's hood-fold-clickhouse job), so the three original failures are confirmed only by the integration build.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5106",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45703867719",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "SYNC1": {
+  "state": "done",
+  "attempts": 1,
+  "session": "bf91e5f6-c120-4cf2-9319-2dd962990970",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-sync1",
+  "started": "2026-11-27 19:08:52",
+  "report": {
+   "summary": "Merged origin/dev (3a1d62e477) into feat/hood-v3 with a normal --no-ff merge on hood/SYNC1, commit dc6756ea95. The branch name follows the session header (hood/SYNC1), not hood/sync-dev from the brief. All 22 conflict blocks in 18 files were adjacent additions; both sides were kept in every case. Cargo.toml had k256 twice; dev's single entry with default features is kept. st-common had tokio twice in [dependencies]; the duplicate was removed. bot_lifecycle.rs carries both the ens and wallets_control fields and builders; st-api main.rs chains both. Task CI run 1 (46009629793) compiled and passed fmt and clippy on the whole workspace; tests failed. The ClickHouse migration number guard failed because of the merge, so the hood pulse_evm files 0192, 0193, 0194, 0196 and 0197 were renumbered to 0199 to 0203 in the same order (commit 163256b0af), with every reference updated. Run 2 (46012418632) is on that commit.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5212",
+   "ci": "red",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46012418632",
+   "blocked_on": "",
+   "not_done": [
+    "Task CI is not green. Two failures in run 1 are outside this merge (see found): the_old_lane_is_retired_from_the_testing_manifest, and the st-wallet-tracker live ClickHouse tests in scratch CI."
+   ],
+   "found": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs the_old_lane_is_retired_from_the_testing_manifest asserts ST_EVM_FOLD_LIVE=1 inline in the manifest. Commit 7621c0bcc1 (PR 5211, already on feat/hood-v3) moved that value into the evm-fold-secrets Secret, so the test fails on feat/hood-v3 itself.",
+    "The st-wallet-tracker live ClickHouse tests (card_ch_live and the others) panic in scratch task CI because WT_CH_TEST_URL is not set there. The ci.yml job supplies that service, so this is a gap in scratch CI, not a code defect."
+   ]
+  }
+ },
+ "FIX35": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c5a59257-bc42-41d6-b639-5ec7802c32c4",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix35",
+  "started": "2026-11-27 20:05:34",
+  "report": {
+   "summary": "There were no compile errors. Four st-wallet-tracker ClickHouse live tests failed: page_bounds_live, wallet_tx_count_live, version_probe_live and one card_ch_live test. Each panicked in card_ch_live::server_url because WT_CH_TEST_URL was unset while CI=true. That panic is intended: these tests must never skip in CI. ci.yml already runs a ClickHouse 24.8 service and sets the WT_CH_* and ST_INDEXER_CH_* variables. The Task CI template scripts/ci/task-ci.yml had neither. I added the same service and the same env vars to the Task CI test job. No Rust code or tests changed. I started the task CI run, but it was still queued when the session ended. This session could not wait on it, because background waits needed an approval nobody was there to give.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5215",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46017526099",
+   "blocked_on": "",
+   "not_done": [
+    "Did not wait for task CI to finish or run task-ci.sh clean hood-fix35. The background wait and Monitor tools needed an approval that no one could give in this unattended session."
+   ],
+   "found": []
+  }
+ },
+ "FIX36": {
+  "state": "done",
+  "attempts": 1,
+  "session": "80f30193-d46d-46fc-95a3-d92bae18323a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix36",
+  "started": "2026-11-27 20:24:15",
+  "report": {
+   "summary": "The integration build had one failure and no compile errors. The test the_old_lane_is_retired_from_the_testing_manifest asserted ST_EVM_FOLD_LIVE=1 in the evm-fold Deployment. Commit 7621c0bcc1 (owner decision 2026-11-27) moved that switch into the Secret evm-fold-secrets on purpose. The test was stale, not the manifest. The test now asserts the manifest does not set the switch and that evm-fold reads evm-fold-secrets. Task CI on 4aaa123a93 passed and the ci/hood-fix36 branch was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5216",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46020323380",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
  }
 }

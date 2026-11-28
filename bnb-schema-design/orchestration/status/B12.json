@@ -1,0 +1,44 @@
+{
+  "task": "B12",
+  "state": "done",
+  "branch": "bnb/B12",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5059",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added LogSource { GetLogs, Receipts } in foldv3/fetch.rs with env ST_EVM_FOLD_LOG_SOURCE. The default comes from the chain profile: bnb is Receipts, robinhood is GetLogs. The receipts path fetches one batch of blocks and one batch of eth_getBlockReceipts, takes the logs from the receipts and runs them through the same attach_logs, so WindowData has the same shape and receipt_known is 1. A removed log or a log naming another transaction fails the window. The live loop, the fork re-read and the dry run use the configured source; there is no other caller of fetch_logs. Every call goes through HttpRpc batch_calls, so the RPS cap counts it like the other path (10 calls per 5-block window). Recorded 5 real BSC blocks from publicnode with receipts and address-filtered eth_getLogs for WBNB (81 logs) and USDT (682 logs); a python check confirmed the receipt logs equal the filtered answers byte for byte before the Rust tests were written. Rust was not compiled locally, per the agent rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_receipts_5.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_receipts_record.py",
+    "k8s/testing/bnb/bnb-fold.yaml",
+    "docs/architecture/bnb-v3/03-rpc-limits.md"
+  ],
+  "tests_added": [
+    "fetch::tests::should_parse_the_log_source_and_refuse_anything_else",
+    "fetch::tests::should_take_every_log_from_the_receipts_in_canonical_order",
+    "fetch::tests::should_give_the_same_logs_as_filtered_get_logs_for_two_busy_contracts",
+    "fetch::tests::should_refuse_a_receipt_log_flagged_removed_or_naming_another_transaction",
+    "config::tests::should_take_the_log_source_from_the_profile_unless_the_env_names_one",
+    "profile::tests::should_take_bnb_logs_from_receipts_and_robinhood_logs_from_get_logs",
+    "fold_clickhouse_bnb::should_fold_the_four_meme_lifecycle_through_the_receipts_source_into_bnb"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5059, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "At ST_EVM_RPC_MAX_RPS=5 the receipts path needs 2 s of calls per ~2.25 s window; measure the real bsc-dataseed / publicnode limits before going live, there is little headroom.",
+    "The receipt fixture is about 4 MB; if repo size matters, trim transaction inputs (not read by these tests) in bnb_receipts_record.py.",
+    "fold_clickhouse_bnb.rs could run more of its existing tests through both sources once the receipts path is proven in CI."
+  ],
+  "found": [
+    "ST_EVM_FOLD_HTTP_URL in bnb-fold.yaml is bsc-dataseed, which also refuses some batched calls per the census; not checked by this task whether it serves eth_getBlockReceipts at batch 5 (publicnode does)."
+  ],
+  "blocked_on": ""
+}

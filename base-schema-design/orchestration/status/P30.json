@@ -1,0 +1,30 @@
+{
+  "task": "P30",
+  "state": "done",
+  "branch": "base/P30",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5120",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added a board switch to V3Routes and V3_ROUTE_NAMES. Added V3Reader::board(pads), which shares the B1/B2/T1/quote book read with pulse through a new generic board_rows helper. B1 is board_sql(pads, base), so a Base schema gets board_base_sql. Each row is built by TokenView::board, the same shape as /tokens/{t}. The /board handler returns early to a new board_from_v3 when the switch is on, with its own coalescer and filtered reads on V3Api. Its response type is now Vec<Served<BoardRowOut>>, so the old path serializes the same as before. Robinhood is unchanged because its routes do not list board. The Base lane manifest now lists board in ST_EVM_API_V3_ROUTES, and the env table in docs/architecture/st-indexerd-evm.md says so. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "k8s/testing/evm/base-lane.yaml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "http_server::tests::should_serve_the_board_from_the_new_schema_when_switched",
+    "read_v3::tests::should_serve_the_board_row_with_the_frontend_field_names"
+  ],
+  "acceptance": [
+    {"criterion": "board served by v3 (tests)", "met": true, "evidence": "should_serve_the_board_from_the_new_schema_when_switched asserts that with board switched the v3 board coalescer fetches once and the old one never runs, and that without the switch the old read runs. should_serve_the_board_row_with_the_frontend_field_names pins that the read goes through board_sql(pads, self.base()). Not yet compiled: checked by the integration build."},
+    {"criterion": "Field map in status", "met": true, "evidence": "HoodBoardRow (trenchers_fe origin/base-v3-fe src/lib/hood-api.ts:51) to v3: token=token_state.token; venue=launchpad slug; launchpad=launchpad slug; quote_token=quote_token; quote_symbol=quote book symbol; trades/buys/sells=token_state counts; traders=NULL (no v3 source); volume_quote=scaled volume_quote_raw, NULL when quote decimals unknown; last_price_quote=scaled last_price_raw (0 with priceable=0 when unknown); priceable=last price known; first_block=launch_block; last_block=last_trade_block; last_trade_ms=last_trade_time*1000; image_uri=token_meta image_uri; image_mirrored=token_meta image_key non-empty. Extra fields served: name, symbol, description, socials and the socials links."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Integration test against a real base schema (crates/st-indexerd-evm/tests/) that GETs /base/board and checks the rows."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -1,0 +1,314 @@
+
+## swaps per venue (fast sample: 988 blocks, 4042 swap logs)
+| venue | per block | per day (ESTIMATE) | share |
+|---|---|---|---|
+| unidentified factory 0x9cb22058... (v3-style) | 1.234 | 533.0k | 30.2% |
+| Uniswap v3 | 0.761 | 328.8k | 18.6% |
+| Uniswap v4 (all hooks) | 0.712 | 307.4k | 17.4% |
+| unidentified factory 0xf8f2eb49... (v3-style) | 0.366 | 158.3k | 9.0% |
+| Aerodrome Slipstream | 0.305 | 131.6k | 7.4% |
+| unprobed v3 | 0.261 | 112.8k | 6.4% |
+| Aerodrome v2 | 0.095 | 41.1k | 2.3% |
+| unprobed v2 | 0.066 | 28.4k | 1.6% |
+| Uniswap v2 | 0.059 | 25.4k | 1.4% |
+| SushiSwap v3 | 0.051 | 21.9k | 1.2% |
+| unidentified factory 0x70fe4a44... (v3-style) | 0.046 | 19.7k | 1.1% |
+| Aerodrome Slipstream (old) | 0.033 | 14.4k | 0.8% |
+| unprobed aero | 0.026 | 11.4k | 0.6% |
+| unidentified factory 0x0fd83557... (v3-style) | 0.024 | 10.5k | 0.6% |
+| unidentified factory 0x8e6a9fcd... (aero-style) | 0.019 | 8307.7 | 0.5% |
+| unidentified factory 0xf4502a98... (v3-style) | 0.018 | 7870.4 | 0.4% |
+| unidentified factory 0xaa5865dc... (v3-style) | 0.005 | 2186.2 | 0.1% |
+| unidentified factory 0xe84fa17c... (v3-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x38015d05... (v3-style) | 0.001 | 437.2 | 0.0% |
+| BaseSwap v2 | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x57592d44... (v2-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x3e84d913... (v2-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x02a84c1b... (v2-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x7456837f... (v2-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x9a9a171c... (v2-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0xb5e5a9e6... (v3-style) | 0.001 | 437.2 | 0.0% |
+| unidentified factory 0x6e606cf9... (v3-style) | 0.001 | 437.2 | 0.0% |
+pool-factory lookup covers 89.6% of v2/v3/aero swaps in the sample
+by event kind: {'v4': '307.4k', 'v3': '1.34M', 'v2': '56.4k', 'aero': '60.8k'} total/day 1.77M
+swaps/day over 19 full fast days: mean 1.76M min 1.23M max 2.52M sd 334.2k
+txs with >=1 swap log: 3231; swaps/tx mean 1.25; share of swaps in txs with >=2 swaps: 32.5%; max 23
+swap-bearing txs as share of all txs: 14.8%
+
+## distinct pools and tokens (sample; lower bounds)
+| day | blocks sampled | swaps sampled | distinct pools seen | Chao1 lower bound | distinct ERC-20 emitters seen | Chao1 |
+|---|---|---|---|---|---|---|
+| 2026-11-06 | 50 | 221 | 141 | 379 | 121 | 292 |
+| 2026-11-07 | 50 | 142 | 101 | 429 | 106 | 174 |
+| 2026-11-08 | 50 | 163 | 107 | 347 | 96 | 168 |
+| 2026-11-09 | 50 | 191 | 119 | 272 | 111 | 153 |
+| 2026-11-10 | 50 | 183 | 128 | 422 | 124 | 191 |
+| 2026-11-11 | 50 | 191 | 113 | 243 | 110 | 185 |
+| 2026-11-12 | 50 | 193 | 124 | 388 | 155 | 251 |
+| 2026-11-13 | 50 | 292 | 164 | 489 | 144 | 204 |
+| 2026-11-14 | 50 | 168 | 112 | 294 | 95 | 187 |
+| 2026-11-15 | 50 | 186 | 140 | 596 | 106 | 154 |
+| 2026-11-16 | 50 | 159 | 108 | 260 | 100 | 165 |
+| 2026-11-17 | 50 | 209 | 149 | 614 | 130 | 208 |
+| 2026-11-18 | 50 | 195 | 122 | 241 | 121 | 167 |
+| 2026-11-19 | 50 | 254 | 160 | 396 | 141 | 233 |
+| 2026-11-20 | 50 | 245 | 146 | 368 | 131 | 218 |
+| 2026-11-21 | 50 | 265 | 169 | 500 | 126 | 212 |
+| 2026-11-22 | 50 | 192 | 123 | 226 | 109 | 139 |
+| 2026-11-23 | 50 | 229 | 153 | 377 | 119 | 153 |
+| 2026-11-24 | 50 | 197 | 124 | 486 | 123 | 255 |
+mean over days: pools seen 132 Chao1 386 ; tokens seen 119 Chao1 195
+pool: distinct(k blocks) ~ 3.9 * k^0.92 ; k=30 observed 87; extrapolate to 432000 blocks: 571777 (ESTIMATE, wide)
+tok: distinct(k blocks) ~ 6.8 * k^0.74 ; k=30 observed 84; extrapolate to 432000 blocks: 103462 (ESTIMATE, wide)
+
+## contiguous 1,000-block runs
+| run | start UTC | seconds | tx | logs | log MB | swaps | distinct pools | distinct ERC-20 | parent breaks |
+|---|---|---|---|---|---|---|---|---|---|
+| peak_weekday | Tue 2026-11-24 14:20 | 199 | 25960 | 103755 | 16.7 | 4093 | 574 | 481 | 0 |
+| peak_weekend | Sun 2026-11-22 14:20 | 199 | 20772 | 81112 | 13.5 | 3546 | 633 | 522 | 0 |
+| quiet_weekday | Tue 2026-11-24 06:20 | 199 | 26747 | 102549 | 16.6 | 4587 | 616 | 456 | 0 |
+| quiet_weekend | Sun 2026-11-22 06:20 | 199 | 18104 | 70506 | 11.3 | 2388 | 471 | 430 | 0 |
+peak_weekday pool growth {100: 223, 250: 319, 500: 411, 1000: 574} top pool share % [8.9, 3.5, 2.6] nonquote token top [('0x8b7dde054be9d180c1be7fae0874697374a49832', 384, 9.4), ('0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee', 141, 3.4), ('0x07b3d902783c3c12b077508c3b5c00113d1291d0', 117, 2.9)] coverage 82% quote {'USDC': 60.8, 'cbBTC': 10.6, 'USDT': 2.1, 'WETH': 27.7, 'cbETH': 0.4, 'USDbC': 0.1, 'DAI': 0.0}
+peak_weekend pool growth {100: 133, 250: 253, 500: 423, 1000: 633} top pool share % [4.0, 2.5, 2.5] nonquote token top [('0x07b3d902783c3c12b077508c3b5c00113d1291d0', 225, 6.3), ('0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee', 127, 3.6), ('0x940181a94a35a4569e4529a3cdfb74e38fd98631', 126, 3.6)] coverage 76% quote {'WETH': 34.5, 'USDC': 47.4, 'cbBTC': 8.6, 'USDT': 2.8, 'cbETH': 0.8, 'DAI': 0.3, 'USDbC': 0.1}
+quiet_weekday pool growth {100: 223, 250: 326, 500: 427, 1000: 616} top pool share % [4.1, 2.0, 1.8] nonquote token top [('0x3f5bf3edac59d650d8fdf9657a71f2f904a3a4ee', 133, 2.9), ('0xb2000000000000000000004884b426556b92883d', 121, 2.6), ('0x07b3d902783c3c12b077508c3b5c00113d1291d0', 118, 2.6)] coverage 82% quote {'USDC': 59.3, 'WETH': 32.1, 'cbBTC': 10.2, 'USDT': 3.0, 'cbETH': 0.7, 'USDbC': 0.6, 'DAI': 0.3}
+quiet_weekend pool growth {100: 104, 250: 183, 500: 258, 1000: 471} top pool share % [5.2, 4.2, 3.5] nonquote token top [('0x07b3d902783c3c12b077508c3b5c00113d1291d0', 200, 8.4), ('0x5eaa448471337907e1ad83fcc4640a157da04b07', 100, 4.2), ('0x8b7dde054be9d180c1be7fae0874697374a49832', 92, 3.9)] coverage 75% quote {'WETH': 25.7, 'USDC': 56.2, 'USDT': 3.6, 'cbBTC': 10.1, 'cbETH': 0.3, 'USDbC': 0.2}
+
+## busiest pool / token share in day samples (fast full days)
+2026-11-20 swaps 245 top pool share 6.5% top non-quote token 0x07b3d902 share 3.7%
+2026-11-21 swaps 265 top pool share 7.9% top non-quote token 0x311935cd share 2.6%
+2026-11-22 swaps 192 top pool share 4.2% top non-quote token 0xacfe6019 share 6.2%
+2026-11-23 swaps 229 top pool share 3.1% top non-quote token 0x07b3d902 share 4.4%
+2026-11-24 swaps 197 top pool share 5.6% top non-quote token 0x07b3d902 share 6.6%
+
+### random 500 swaps from fast day samples (n=500 swaps)
+| property | share |
+|---|---|
+| from==recipient | 7.2% |
+| from==sender | 0.0% |
+| to_known_router_any | 19.0% |
+| entrypoint | 5.2% |
+| to_is_pool | 0.0% |
+| recipient==to | 47.2% |
+| recipient_is_router | 1.8% |
+| sender_is_router | 12.2% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=406) | 4.2% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=406) | 8.9% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=406) | 58.1% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=406) | 33.0% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '76.4%', 'known router/aggregator': '13.8%', 'ERC-4337 bundle (tx.to = EntryPoint)': '5.2%', 'unlisted contract, beneficiary is tx.from': '4.6%'}
+router split: {'Uniswap Universal Router': '5.6%', 'ERC-4337 EntryPoint v0.6': '4.0%', 'Uniswap SwapRouter02': '3.4%', '0x AllowanceHolder': '2.6%', 'Aerodrome Router': '1.0%', 'Kyber': '1.0%', 'ERC-4337 EntryPoint v0.7': '1.0%', 'ERC-4337 EntryPoint v0.8': '0.2%', 'LI.FI diamond': '0.2%'}
+top unlisted tx.to: [('0x278d858f05', '17.0%'), ('0x83d55acdc7', '5.0%'), ('0xb88bb63113', '4.8%'), ('0x29be31e7ef', '2.6%'), ('0x67d03631fe', '2.2%'), ('0x0bb5bf32ea', '1.6%'), ('0x563203867b', '1.4%'), ('0x4d4454cfaa', '1.2%'), ('0x08fb33543a', '1.2%'), ('0x07b0590260', '1.2%')]
+
+### all swaps in fast day samples (n=4042 swaps)
+| property | share |
+|---|---|
+| from==recipient | 9.5% |
+| from==sender | 0.3% |
+| to_known_router_any | 18.8% |
+| entrypoint | 5.5% |
+| to_is_pool | 0.0% |
+| recipient==to | 44.2% |
+| recipient_is_router | 1.8% |
+| sender_is_router | 12.3% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=3339) | 4.1% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=3339) | 11.6% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=3339) | 53.4% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=3339) | 35.1% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '74.3%', 'known router/aggregator': '13.3%', 'unlisted contract, beneficiary is tx.from': '6.9%', 'ERC-4337 bundle (tx.to = EntryPoint)': '5.5%'}
+router split: {'Uniswap Universal Router': '5.5%', 'ERC-4337 EntryPoint v0.6': '4.5%', 'Uniswap SwapRouter02': '2.9%', '0x AllowanceHolder': '2.4%', 'Aerodrome Router': '1.2%', 'ERC-4337 EntryPoint v0.7': '0.8%', 'Kyber': '0.8%', '1inch v6': '0.2%', 'ERC-4337 EntryPoint v0.8': '0.2%', 'ParaSwap Augustus v6': '0.2%', 'LI.FI diamond': '0.1%', 'Uniswap Universal Router (old)': '0.0%'}
+top unlisted tx.to: [('0x278d858f05', '16.0%'), ('0x83d55acdc7', '5.8%'), ('0xb88bb63113', '3.5%'), ('0x29be31e7ef', '2.8%'), ('0x9ee35bf1bd', '2.0%'), ('0x67d03631fe', '1.9%'), ('0x4752ba5dbc', '1.8%'), ('0x461063ad02', '1.6%'), ('0x07b0590260', '1.4%'), ('0x08fb33543a', '1.3%')]
+
+### kind v2 (n=129 swaps)
+| property | share |
+|---|---|
+| from==recipient | 37.2% |
+| from==sender | 0.0% |
+| to_known_router_any | 4.7% |
+| entrypoint | 3.1% |
+| to_is_pool | 0.0% |
+| recipient==to | 39.5% |
+| recipient_is_router | 0.8% |
+| sender_is_router | 2.3% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=129) | 7.8% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=129) | 37.2% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=129) | 40.3% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=129) | 22.5% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '58.9%', 'unlisted contract, beneficiary is tx.from': '36.4%', 'ERC-4337 bundle (tx.to = EntryPoint)': '3.1%', 'known router/aggregator': '1.6%'}
+router split: {'ERC-4337 EntryPoint v0.6': '3.1%', '1inch v6': '0.8%', 'Kyber': '0.8%'}
+top unlisted tx.to: [('0x4752ba5dbc', '57.4%'), ('0xb034f9844c', '6.2%'), ('0x563203867b', '5.4%'), ('0x278d858f05', '2.3%'), ('0xac4c6e212a', '2.3%'), ('0x5567954cd0', '1.6%'), ('0x57266d6c36', '1.6%'), ('0x639fa26d6b', '1.6%'), ('0xb88bb63113', '1.6%'), ('0x30805fea03', '1.6%')]
+
+### kind v3 (n=3071 swaps)
+| property | share |
+|---|---|
+| from==recipient | 10.8% |
+| from==sender | 0.4% |
+| to_known_router_any | 13.6% |
+| entrypoint | 4.7% |
+| to_is_pool | 0.0% |
+| recipient==to | 54.7% |
+| recipient_is_router | 2.2% |
+| sender_is_router | 7.2% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=3071) | 3.3% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=3071) | 10.8% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=3071) | 54.4% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=3071) | 34.8% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '78.9%', 'known router/aggregator': '8.9%', 'unlisted contract, beneficiary is tx.from': '7.5%', 'ERC-4337 bundle (tx.to = EntryPoint)': '4.7%'}
+router split: {'ERC-4337 EntryPoint v0.6': '3.8%', 'Uniswap SwapRouter02': '3.8%', '0x AllowanceHolder': '2.8%', 'Uniswap Universal Router': '0.8%', 'Kyber': '0.8%', 'ERC-4337 EntryPoint v0.7': '0.7%', '1inch v6': '0.3%', 'ParaSwap Augustus v6': '0.2%', 'ERC-4337 EntryPoint v0.8': '0.1%', 'LI.FI diamond': '0.1%', 'Uniswap Universal Router (old)': '0.0%'}
+top unlisted tx.to: [('0x278d858f05', '19.1%'), ('0x83d55acdc7', '7.3%'), ('0x29be31e7ef', '3.4%'), ('0xb88bb63113', '3.3%'), ('0x9ee35bf1bd', '2.6%'), ('0x461063ad02', '2.1%'), ('0x67d03631fe', '1.9%'), ('0x08fb33543a', '1.6%'), ('0x07b0590260', '1.5%'), ('0x0bb5bf32ea', '1.4%')]
+
+### kind v4 (n=703 swaps)
+| property | share |
+|---|---|
+| from==recipient | 0.0% |
+| from==sender | 0.0% |
+| to_known_router_any | 39.7% |
+| entrypoint | 9.5% |
+| to_is_pool | 0.0% |
+| recipient==to | 0.0% |
+| recipient_is_router | 0.0% |
+| sender_is_router | 30.9% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=0) | 0.0% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=0) | 0.0% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=0) | 0.0% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=0) | 0.0% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '60.3%', 'known router/aggregator': '30.2%', 'ERC-4337 bundle (tx.to = EntryPoint)': '9.5%'}
+router split: {'Uniswap Universal Router': '27.9%', 'ERC-4337 EntryPoint v0.6': '8.0%', 'ERC-4337 EntryPoint v0.7': '1.1%', '0x AllowanceHolder': '0.9%', 'Kyber': '0.9%', 'ERC-4337 EntryPoint v0.8': '0.4%', 'LI.FI diamond': '0.3%', '1inch v6': '0.1%', 'ParaSwap Augustus v6': '0.1%'}
+top unlisted tx.to: [('0x278d858f05', '5.4%'), ('0xb88bb63113', '4.6%'), ('0x215199f691', '4.4%'), ('0x066047b879', '2.8%'), ('0xe264430807', '2.7%'), ('0x563203867b', '2.3%'), ('0xd6145b2d3f', '2.1%'), ('0x67d03631fe', '2.0%'), ('None', '1.8%'), ('0xf849e0d4a7', '1.8%')]
+
+### kind aero (n=139 swaps)
+| property | share |
+|---|---|
+| from==recipient | 5.0% |
+| from==sender | 0.0% |
+| to_known_router_any | 42.4% |
+| entrypoint | 5.8% |
+| to_is_pool | 0.0% |
+| recipient==to | 41.7% |
+| recipient_is_router | 2.9% |
+| sender_is_router | 41.0% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=139) | 18.0% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=139) | 5.0% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=139) | 42.4% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=139) | 52.5% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '57.6%', 'known router/aggregator': '36.7%', 'ERC-4337 bundle (tx.to = EntryPoint)': '5.8%'}
+router split: {'Aerodrome Router': '33.8%', 'ERC-4337 EntryPoint v0.6': '3.6%', '0x AllowanceHolder': '1.4%', 'Kyber': '1.4%', 'ERC-4337 EntryPoint v0.7': '1.4%', 'ERC-4337 EntryPoint v0.8': '0.7%'}
+top unlisted tx.to: [('0x278d858f05', '15.1%'), ('0x08fb33543a', '3.6%'), ('0x01272bbf99', '2.9%'), ('0xb88bb63113', '2.9%'), ('0x891ce12e2f', '2.2%'), ('0x29be31e7ef', '2.2%'), ('0x9008d19f58', '2.2%'), ('0xb034f9844c', '1.4%'), ('0x728cf0bbee', '1.4%'), ('0x30805fea03', '1.4%')]
+
+### all swaps in the contiguous runs (4 runs) (n=14614 swaps)
+| property | share |
+|---|---|
+| from==recipient | 8.7% |
+| from==sender | 0.2% |
+| to_known_router_any | 16.7% |
+| entrypoint | 5.7% |
+| to_is_pool | 0.0% |
+| recipient==to | 50.2% |
+| recipient_is_router | 1.4% |
+| sender_is_router | 10.4% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=12249) | 3.2% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=12249) | 10.4% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=12249) | 59.7% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=12249) | 29.9% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '77.3%', 'known router/aggregator': '11.0%', 'unlisted contract, beneficiary is tx.from': '6.0%', 'ERC-4337 bundle (tx.to = EntryPoint)': '5.7%'}
+router split: {'Uniswap Universal Router': '5.8%', 'ERC-4337 EntryPoint v0.6': '4.7%', 'Uniswap SwapRouter02': '2.0%', 'Aerodrome Router': '1.1%', 'Kyber': '1.0%', 'ERC-4337 EntryPoint v0.7': '0.8%', '0x AllowanceHolder': '0.7%', 'ERC-4337 EntryPoint v0.8': '0.2%', '1inch v6': '0.1%', 'ParaSwap Augustus v6': '0.1%', 'LI.FI diamond': '0.1%', 'Uniswap Universal Router (old)': '0.0%', 'OpenOcean': '0.0%'}
+top unlisted tx.to: [('0x278d858f05', '20.5%'), ('0x83d55acdc7', '8.6%'), ('0x29be31e7ef', '4.0%'), ('0x0bb5bf32ea', '2.8%'), ('0xb88bb63113', '2.4%'), ('0x4752ba5dbc', '2.1%'), ('0x8d012fd2da', '1.6%'), ('0xe4a42541e0', '1.5%'), ('0xcaf22ce312', '1.4%'), ('0x9ee35bf1bd', '1.4%')]
+
+### run peak_weekday (n=4093 swaps)
+| property | share |
+|---|---|
+| from==recipient | 8.6% |
+| from==sender | 0.0% |
+| to_known_router_any | 11.3% |
+| entrypoint | 2.5% |
+| to_is_pool | 0.0% |
+| recipient==to | 52.2% |
+| recipient_is_router | 1.1% |
+| sender_is_router | 8.4% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=3536) | 3.4% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=3536) | 10.0% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=3536) | 60.0% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=3536) | 30.1% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '82.6%', 'known router/aggregator': '8.8%', 'unlisted contract, beneficiary is tx.from': '6.1%', 'ERC-4337 bundle (tx.to = EntryPoint)': '2.5%'}
+router split: {'Uniswap Universal Router': '4.2%', 'Uniswap SwapRouter02': '1.7%', 'Aerodrome Router': '1.5%', 'ERC-4337 EntryPoint v0.6': '1.5%', 'ERC-4337 EntryPoint v0.7': '0.8%', 'Kyber': '0.7%', '0x AllowanceHolder': '0.4%', 'ERC-4337 EntryPoint v0.8': '0.3%', 'LI.FI diamond': '0.1%', 'ParaSwap Augustus v6': '0.1%', '1inch v6': '0.1%'}
+top unlisted tx.to: [('0x278d858f05', '19.4%'), ('0x83d55acdc7', '9.8%'), ('0x29be31e7ef', '6.4%'), ('0x0bb5bf32ea', '5.4%'), ('0xb88bb63113', '2.7%'), ('0x4752ba5dbc', '2.7%'), ('0xe264430807', '2.4%'), ('0xe4a42541e0', '2.0%'), ('0x08fb33543a', '1.4%'), ('0xcaf22ce312', '1.4%')]
+
+### run peak_weekend (n=3546 swaps)
+| property | share |
+|---|---|
+| from==recipient | 9.2% |
+| from==sender | 0.1% |
+| to_known_router_any | 23.4% |
+| entrypoint | 9.1% |
+| to_is_pool | 0.0% |
+| recipient==to | 47.5% |
+| recipient_is_router | 1.9% |
+| sender_is_router | 14.1% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=2836) | 2.8% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=2836) | 11.5% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=2836) | 59.6% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=2836) | 28.9% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '70.7%', 'known router/aggregator': '14.2%', 'ERC-4337 bundle (tx.to = EntryPoint)': '9.1%', 'unlisted contract, beneficiary is tx.from': '6.0%'}
+router split: {'Uniswap Universal Router': '7.9%', 'ERC-4337 EntryPoint v0.6': '7.5%', 'Uniswap SwapRouter02': '2.5%', 'ERC-4337 EntryPoint v0.7': '1.6%', 'Kyber': '1.3%', '0x AllowanceHolder': '1.2%', 'Aerodrome Router': '0.8%', '1inch v6': '0.3%', 'Uniswap Universal Router (old)': '0.2%', 'ParaSwap Augustus v6': '0.1%', 'ERC-4337 EntryPoint v0.8': '0.1%'}
+top unlisted tx.to: [('0x278d858f05', '20.2%'), ('0x83d55acdc7', '6.1%'), ('0x8d012fd2da', '2.4%'), ('0x4752ba5dbc', '2.3%'), ('0x0bb5bf32ea', '1.9%'), ('0x9ee35bf1bd', '1.9%'), ('0x29be31e7ef', '1.7%'), ('0x08fb33543a', '1.3%'), ('0x215199f691', '1.2%'), ('0xb88bb63113', '1.1%')]
+
+### run quiet_weekday (n=4587 swaps)
+| property | share |
+|---|---|
+| from==recipient | 6.8% |
+| from==sender | 0.3% |
+| to_known_router_any | 11.4% |
+| entrypoint | 3.8% |
+| to_is_pool | 0.0% |
+| recipient==to | 54.5% |
+| recipient_is_router | 1.3% |
+| sender_is_router | 6.5% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=3963) | 3.3% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=3963) | 7.8% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=3963) | 62.8% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=3963) | 29.3% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '83.8%', 'known router/aggregator': '7.7%', 'unlisted contract, beneficiary is tx.from': '4.7%', 'ERC-4337 bundle (tx.to = EntryPoint)': '3.8%'}
+router split: {'ERC-4337 EntryPoint v0.6': '3.2%', 'Uniswap Universal Router': '3.1%', 'Uniswap SwapRouter02': '1.6%', 'Kyber': '1.1%', '0x AllowanceHolder': '0.7%', 'Aerodrome Router': '0.7%', 'ERC-4337 EntryPoint v0.7': '0.5%', 'ParaSwap Augustus v6': '0.2%', 'ERC-4337 EntryPoint v0.8': '0.1%', '1inch v6': '0.1%', 'LI.FI diamond': '0.1%', 'OpenOcean': '0.0%'}
+top unlisted tx.to: [('0x278d858f05', '23.7%'), ('0x83d55acdc7', '10.6%'), ('0x29be31e7ef', '4.5%'), ('0xb88bb63113', '3.4%'), ('0xe4a42541e0', '2.3%'), ('0x8d012fd2da', '2.1%'), ('0x4752ba5dbc', '1.8%'), ('0x461063ad02', '1.6%'), ('0x30a0515558', '1.5%'), ('0x0d596a6e2d', '1.4%')]
+
+### run quiet_weekend (n=2388 swaps)
+| property | share |
+|---|---|
+| from==recipient | 11.8% |
+| from==sender | 0.1% |
+| to_known_router_any | 26.1% |
+| entrypoint | 9.5% |
+| to_is_pool | 0.0% |
+| recipient==to | 42.6% |
+| recipient_is_router | 1.4% |
+| sender_is_router | 15.5% |
+| recipient_is_pool_in_sample (of v2/v3/aero swaps, n=1914) | 3.5% |
+| L8_recipient_is_from (of v2/v3/aero swaps, n=1914) | 14.7% |
+| L8_falls_back_to_tx_from (of v2/v3/aero swaps, n=1914) | 53.1% |
+| L8_recipient_other_address (of v2/v3/aero swaps, n=1914) | 32.2% |
+categories: {'unlisted contract, beneficiary differs from tx.from': '65.5%', 'known router/aggregator': '16.7%', 'ERC-4337 bundle (tx.to = EntryPoint)': '9.5%', 'unlisted contract, beneficiary is tx.from': '8.3%'}
+router split: {'Uniswap Universal Router': '10.8%', 'ERC-4337 EntryPoint v0.6': '8.8%', 'Uniswap SwapRouter02': '2.6%', 'Aerodrome Router': '1.4%', 'Kyber': '0.8%', '0x AllowanceHolder': '0.7%', 'ERC-4337 EntryPoint v0.8': '0.4%', 'LI.FI diamond': '0.2%', 'ERC-4337 EntryPoint v0.7': '0.2%', '1inch v6': '0.1%', 'ParaSwap Augustus v6': '0.0%'}
+top unlisted tx.to: [('0x278d858f05', '16.9%'), ('0x83d55acdc7', '6.4%'), ('0xcaf22ce312', '4.5%'), ('0x0bb5bf32ea', '3.5%'), ('0x29be31e7ef', '2.4%'), ('0x336fba719e', '2.0%'), ('0xb9a6ec042d', '1.9%'), ('0xb88bb63113', '1.8%'), ('0x6c6f13d731', '1.8%'), ('0x4752ba5dbc', '1.5%')]
+
+### top 15 tx.to of all swaps (sample + runs, n=18656); distinct tx.to 713
+| 0x278d858f05b94576c1e6f73285886876ff6ef8d2 | unlisted | 19.5% |
+| 0x83d55acdc72027ed339d267eebaf9a41e47490d5 | unlisted | 8.0% |
+| 0x6ff5693b99212da76ad316178a184ab56d299b43 | Uniswap Universal Router | 5.8% |
+| 0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789 | ERC-4337 EntryPoint v0.6 | 4.6% |
+| 0x29be31e7ef434a74d69da1cb6b51ad65c83e9a7b | unlisted | 3.7% |
+| 0xb88bb63113b50ff258138d8349e8521e2bf43654 | unlisted | 2.6% |
+| 0x0bb5bf32ea747f497e530ad1446db010aa15ae81 | unlisted | 2.5% |
+| 0x2626664c2603336e57b271c5c0b26f421741e481 | Uniswap SwapRouter02 | 2.2% |
+| 0x4752ba5dbc23f44d87826276bf6fd6b1c372ad24 | unlisted | 2.1% |
+| 0x9ee35bf1bd69a03c6f0393582030fce8bb93d418 | unlisted | 1.5% |
+| 0x8d012fd2da10442b73a4f930a8e43003cf4a3f8f | unlisted | 1.4% |
+| 0xe4a42541e0f1623539652d33c612e9aee950c827 | unlisted | 1.3% |
+| 0xcaf22ce31298cf2bf1d152862f80216478ad7c67 | unlisted | 1.3% |
+| 0x08fb33543ad633db94282df364ad80feb8d9fc35 | unlisted | 1.2% |
+| 0xcf77a3ba9a5ca399b7c97c74d54e5b1beb874e43 | Aerodrome Router | 1.1% |
+top 5 tx.to cover 41.7% of swaps, top 20 cover 63.9%
+
+### growth of distinct ERC-20 emitters and pools over contiguous windows (mean over runs)
+pool {50: 87, 100: 157, 250: 272, 500: 398, 1000: 574}
+   local log-log slopes [0.85, 0.6, 0.55, 0.53]
+tok {50: 91, 100: 141, 250: 238, 500: 337, 1000: 472}
+   local log-log slopes [0.63, 0.57, 0.51, 0.49]

@@ -1,0 +1,48 @@
+{
+  "task": "B31",
+  "state": "done",
+  "branch": "bnb/B31",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5200",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added table bnb.fourmeme_quote (migration 0008) and backfill step A0 (ST_EVM_FOLD_MODE=fourquote, foldv3/fourquote.rs). A0 lists every TokenManager2 TokenCreate in the raw database, skips tokens already stored, and reads _tokenInfos through Multicall3 aggregate3 with allowFailure true, 300 calls per eth_call (max 500), 4 in flight, under the rate cap. A revert, an unknown token or an undecodable answer is stored with quote_known 0. The registry loads each folder's known quotes before folding; the BNB replay looks a token up in the table. Only a missing or unknown token falls back to the single eth_call; the live fold is unchanged. history_decode.sh runs A0 before A1 with marker lane bf_fourquote. I verified Multicall3 is deployed on BSC (eth_getCode, 3,808 bytes) and that selector 0x82ad56cb and my encoding work: a Python twin of the A0 request read 1,304 recent four.meme tokens on bsc-rpc.publicnode.com, all known. Rust was not compiled locally (rule 3). The floor check script passes.",
+  "changed_files": [
+    "migrations/clickhouse-bnb/0008_fourmeme_quote.sql",
+    "crates/st-indexerd-evm/src/foldv3/fourquote.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "scripts/bnb/history_decode.sh",
+    "k8s/testing/bnb/bnb-decode-job.yaml",
+    "docs/architecture/bnb-v3/05-backfill-handover.md",
+    "/home/anand/TrenchersAI/architect/bnb-schema-design/design/PHYSICAL_SCHEMA_DESIGN.md"
+  ],
+  "tests_added": [
+    "fourquote::tests::should_encode_an_aggregate3_batch_of_token_infos_calls",
+    "fourquote::tests::should_decode_an_aggregate3_answer_and_mark_reverts_unknown",
+    "fourquote::tests::should_read_a_non_native_quote_from_a_result",
+    "fourquote::tests::should_skip_stored_tokens_and_read_only_known_quotes",
+    "fold_clickhouse_bnb::the_registry_reads_four_meme_quotes_from_the_table_with_no_node_call"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3 with every check green", "met": false, "evidence": "PR 5200 is open into feat/bnb-v3. Checks are confirmed by the integration build."},
+    {"criterion": "Status file states the measured tokens per second of A0 on a public BSC node sample", "met": true, "evidence": "Measured 2026-11-27 on bsc-rpc.publicnode.com with a Python script that sends the same aggregate3 request as A0 (/tmp/b31_measure.py). The sample was 1,304 four.meme tokens from the last 200,000 blocks. Batch 300 with 4 in flight: 1,304 tokens in 1.98 s, 659 tokens/s, 5 eth_calls. Batch 500 with 4 in flight: 1.47 s, 889 tokens/s. All 1,304 known. ESTIMATE: 2.3M tokens take about 1 h at 659 tokens/s. The Rust job's own rate was not measured: it was not run on the cluster."}
+  ],
+  "not_done": [
+    "The Rust A0 job was not run against clickhouse-bnb. Running it means applying a Job, and agents may not modify a cluster. The tokens/s figure comes from a Python twin of the request."
+  ],
+  "follow_ups": [
+    "Apply migration 0008 to bnb on clickhouse-bnb before the next history_decode.sh run. Without it the registry fails with a message that names migration 0008.",
+    "Log the A0 Job's tokens_per_s on the real run, and check how many rows have quote_known 0 (SELECT countIf(quote_known = 0) FROM bnb.fourmeme_quote FINAL).",
+    "Four.meme V1 launches are still counted four_quote_unknown and not registered. A0 could read V1 _tokenInfos once its layout is proven.",
+    "A0 uses latest for its reads. If a node refuses large aggregate3 calls, lower ST_EVM_FOURQUOTE_BATCH."
+  ],
+  "found": [
+    "Config change outside the brief's file list: Mode::FourQuote in config.rs, one line in replay.rs, and a comment in the Job template. The existing ClickHouse schema test expected 25 tables. I changed it to 26 and renamed it to the_bnb_schema_has_26_tables_7_views_and_the_20000_window."
+  ],
+  "blocked_on": ""
+}

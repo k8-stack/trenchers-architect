@@ -1,0 +1,37 @@
+{
+  "task": "RV1B",
+  "state": "done",
+  "branch": "bnb/RV1B",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5063",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV1-02 fixed: the BNB profile custodians are now bnb_venues::EXCLUDED_HOLDERS (7 addresses), and fold::excluded_addrs reads the active profile's custodians, so HO1 and token_state.holders use one list. RV1-09 fixed: ApiChain::legacy_db is None on BNB, evm-api opens its legacy handle on the bnb database instead of pulse_evm, reads quote symbols from bnb through the v3 reader, and refuses to start unless every route answers from the new schema. The testing manifest bnb-api.yaml already names all 13 routes, so it still starts. RV1-16 is valid but not fixed here: the candle and window SQL is shared with Robinhood, so a priced-trades count needs DDL on both schemas or chain-aware read SQL. Nothing was compiled locally, per the rules; cargo fmt was run. Tests were added for RV1-02 (unit and ClickHouse) and RV1-09 (unit).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_leave_every_fold_excluded_holder_out_of_the_bnb_holders_statement_rv1_02",
+    "read_v3::tests::should_open_no_legacy_pulse_evm_reader_for_bnb_rv1_09",
+    "fold_clickhouse_bnb::should_leave_every_bnb_custodian_out_of_the_holders_list_rv1_02",
+    "profile::tests::should_give_each_chain_its_own_custodians (now pins 7 and equality with EXCLUDED_HOLDERS)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5063, base feat/bnb-v3"},
+    {"criterion": "Every finding id listed in acceptance as fixed or disproved with evidence", "met": false, "evidence": "RV1-02 fixed (HO1 lacked TokenManager2, V1 manager and Infinity Vault; read_v3 test fails on old 4-entry list). RV1-09 fixed (evm_api.rs built EvmReader on pulse_evm unconditionally; new test needs legacy_db None for bnb). RV1-16 confirmed valid, not fixed: see not_done."},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "RV1-16: confirmed (candles_1m/1h volume_usd and high_usd treat an unpriced trade as 0; state.rs adds only usd > 0). Not fixed because windows_sql and candles_sql are shared with Robinhood: adding a priced_trades column to bnb candles breaks the Robinhood read unless the SQL becomes chain-aware or Robinhood gets the same column. That is a schema decision across both projects, larger than this brief's smallest change."
+  ],
+  "follow_ups": [
+    "RV1-16: add unpriced_trades (countIf(usd_per_quote_raw = 0)) to bnb candles_1m/1h and token_state (edit 0001, nothing applied yet, plus build_schema.py), make windows_sql/candles_sql chain-aware, and return volume_usd null when unpriced_trades > 0.",
+    "Fix DATA_MODEL.md:112 to list all 7 BNB custodians (RV1-02 doc part).",
+    "Other legacy EvmReader routes not covered by V3Routes would now error against bnb instead of reading pulse_evm; consider refusing them explicitly with 404 on BNB."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

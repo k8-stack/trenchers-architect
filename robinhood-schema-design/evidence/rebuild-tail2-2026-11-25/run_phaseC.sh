@@ -1,0 +1,17 @@
+#!/bin/bash
+set -o pipefail
+# Full rebuild of robinhood from robinhood_raw (v1 + v1-tail), 32 vCPU ClickHouse. Resumable.
+export KUBECONFIG=$HOME/.kube/hood-testing HOOD_DB=robinhood HOOD_ARCHIVES="v1 v1-tail v1-tail2" HOOD_RAW_SOURCE=clickhouse HOOD_RAW_DB=robinhood_raw
+export HOOD_IMAGE_SHA=8fd48adc44c711d4c97ed0aacf4156571a3ae5b7 HOOD_BF_BALANCE_PAR=8 HOOD_BF_THREADS=8 HOOD_BF_SPILL=16000000000
+cd /tmp/claude-1000/-home-anand-TrenchersAI/55d2b13c-46c1-40f0-a4c6-ab5d133de480/scratchpad/hoodv3-tree; R='s/sig=[A-Za-z0-9%]*/sig=***/g'
+step(){ echo "== $1 $(date -u +%T)" >> /home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/rebuild-tail2-2026-11-25/timeline.txt; }
+step "token state (16 shards)"
+N=16; names=""; for k in $(seq 0 $((N-1))); do n="bf-state-$k-$(date +%s)"; names="$names $n"; sed -e 's/__NS__/ft-1/g' -e "s/__SHA__/$HOOD_IMAGE_SHA/g" -e "s/__NAME__/$n/g" -e 's/__MODE__/build_state/g' -e 's/__FROM__/0/g' -e 's/__UNTIL__/123143118/g' -e 's/__DB__/robinhood/g' -e "s/__ARCHIVES__/v1 v1-tail v1-tail2/g" -e "s/__RAW_SOURCE__/clickhouse/g" -e "s/__RAW_DB__/robinhood_raw/g" -e "s#__SHARD__#$k/$N#g" k8s/testing/evm/evm-fold-backfill-job.yaml | kubectl apply -f - >/dev/null; done
+fail=0; for n in $names; do until [ "$(kubectl -n ft-1 get job $n -o jsonpath='{.status.succeeded}' 2>/dev/null)" = "1" ] || [ -n "$(kubectl -n ft-1 get job $n -o jsonpath='{.status.failed}' 2>/dev/null)" ]; do sleep 20; done; s=$(kubectl -n ft-1 get job $n -o jsonpath='{.status.succeeded}'); [ "$s" = "1" ] || fail=1; echo "$n ok=$s | $(kubectl -n ft-1 logs job/$n --tail=1 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200)"; done > /home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/rebuild-tail2-2026-11-25/phaseC.log
+[ $fail = 0 ] || { step "PHASE C FAILED"; exit 1; }
+step "hand-over checkpoint"
+scripts/hood/backfill_finish.sh ft-1 2>&1 | sed "$R" > /home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/rebuild-tail2-2026-11-25/finish.log
+step "merge closed months"
+q(){ kubectl -n ft-1 exec -i clickhouse-evm-0 -- sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --multiquery --max_execution_time=0' 2>&1; }
+for t in trades candles_1m; do for p in $(echo "SELECT DISTINCT partition FROM system.parts WHERE database='robinhood' AND table='$t' AND active AND partition < '202611' ORDER BY partition FORMAT TSV" | q); do echo "OPTIMIZE TABLE robinhood.$t PARTITION $p FINAL" | q | tail -1; done & done; wait
+step "DONE"

@@ -1,0 +1,75 @@
+{
+  "task": "B04",
+  "state": "done",
+  "branch": "bnb/B04",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5042",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Rewrote migrations/clickhouse-bnb/0001_init.sql as the final CREATEs of SCHEMA_CHANGES_FOR_B04.md section 5, verbatim: 25 tables, 7 views, no ALTER or INSERT. The 0002 seed is unchanged. The chain profile now carries window 5, depth 4, ring 64, health lag 140, cold lookback 450, socket silence 5 s, dedup window and custodians for BNB, and Robinhood keeps its old values. These are wired into config, health, run and ws. BlockRow gains block_ms and block_ms_known, filled from the header milliTimestamp. A new Row::BNB_TAIL writes them only into BNB databases, so Robinhood inserts are unchanged. In read_v3, custodians and the native symbol come from the profile of the database being read (DES-19, B06-01). On BNB, S1 reads token_search with a 3 character minimum, TP1a and EB1a widen 1 day, then 30 days, then no bound, and a new F1 statement exists. A Python check confirmed that every row COLUMNS list matches the new DDL; the only extra DDL columns are block_ms and block_ms_known (now written) and token_meta.launch_block and launch_log_index (not yet written). Nothing was compiled locally, by rule; cargo fmt was run.",
+  "changed_files": [
+    "migrations/clickhouse-bnb/0001_init.sql",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/ws.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "rows.rs: every_bnb_column_list_matches_the_bnb_ddl",
+    "rows.rs: a_block_row_carries_its_milliseconds_only_into_a_bnb_database",
+    "rows.rs: the_bnb_init_holds_25_tables_and_7_views_with_the_20000_window",
+    "rows.rs: the_bnb_partitions_and_ttls_are_the_designs",
+    "rows.rs: the_bnb_enums_carry_the_infinity_kinds_with_the_codes_numbers",
+    "rows.rs: the_bnb_search_copy_is_keyed_by_the_lower_case_text",
+    "fetch.rs: should_read_the_millisecond_part_of_a_bsc_header",
+    "fetch.rs: should_leave_the_milliseconds_unknown_without_an_agreeing_field",
+    "profile.rs: should_give_bnb_its_window_depth_ring_and_dedup_constants",
+    "profile.rs: should_give_each_chain_its_own_custodians",
+    "profile.rs: should_find_the_profile_of_a_database",
+    "health.rs: bnb_is_ready_within_140_blocks_and_not_beyond",
+    "read_v3.rs: should_leave_the_bnb_custodians_out_of_the_bnb_holders_statement",
+    "read_v3.rs: should_take_the_chain_constants_from_the_database",
+    "read_v3.rs: should_search_the_bnb_copy_by_key_prefix",
+    "read_v3.rs: should_bound_the_tape_by_time_only_when_asked",
+    "read_v3.rs: should_bound_the_early_buyers_to_the_launch_days_only_when_asked",
+    "read_v3.rs: should_read_the_newest_fee_percent_of_each_side_as_null_when_unknown",
+    "fold_clickhouse_bnb.rs (ClickHouse): the_bnb_schema_has_25_tables_7_views_and_the_20000_window",
+    "fold_clickhouse_bnb.rs (ClickHouse): token_search_gets_two_rows_per_named_token",
+    "fold_clickhouse_bnb.rs (ClickHouse): a_block_row_with_milliseconds_round_trips",
+    "fold_clickhouse_bnb.rs (ClickHouse): every_bnb_read_statement_runs_and_unknown_reads_as_null"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5042, base feat/bnb-v3"},
+    {"criterion": "Design-vs-DDL diff is empty or every difference is explained in the PR", "met": true, "evidence": "0001_init.sql is lines 100-848 of SCHEMA_CHANGES_FOR_B04.md copied verbatim, so the DDL diff is empty. The code gaps (token_meta launch position not written yet, F1 without a caller, P2 and the hot-set boot reads left to later tasks) are listed in the PR body."},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "token_meta.launch_block and launch_log_index are not written by the enrichment worker (enrich.rs is not in the brief's file list). They read 0, so the token_search ranking by launch position ties until a follow-up fills them.",
+    "P2 (st-api adapters.rs POOLS_OF_TOKEN_SQL on pools_by_token, LIMIT 200) is not changed. It is outside the brief's file list and needs st-api work.",
+    "The K7, K8, K11 and K12 hot-set boot reads in fold.rs load_boot, and the K9 7-day bound, are not done. They are registry work for a later task (SCHEMA_CHANGES section 3, 'B04 and the tasks after it').",
+    "The selection list, SELECTION_VERSION bump and raw-tail rules (raw_transactions only for kept non-Transfer logs, input only for launch and pool creation) are not done. That is fetch, select and commit work for a later task.",
+    "F1 has a statement (fee_pct_sql) but no route reads it. The header fee stays null as before, because wiring it changes the windows response.",
+    "evidence/phase4/schema/build_schema.py does not exist in the design folder, so it was not updated. The migration is the design's section 5 text verbatim.",
+    "The R3-1 guard test with window size 5 (REF-01) and the retried-window-in-every-view test were not added."
+  ],
+  "follow_ups": [
+    "Make the enrichment worker copy launch_block and launch_log_index from tokens into token_meta, so token_search ranks by launch position.",
+    "Wire F1 into the windows or header response with the 30-day-then-unbounded widening.",
+    "P2 in st-api: read pools_by_token, all kinds, LIMIT 200, with no pool-count refusal (REF-07, QRY-10).",
+    "Harness: a_half_written_window_of_5_blocks_refolded_with_another_size_is_refused and a_retried_window_is_dropped_in_every_view_target_including_token_search.",
+    "The k8s BNB manifests could drop ST_EVM_FOLD_WINDOW and ST_EVM_FOLD_COMMIT_DEPTH overrides now that the profile carries 5 and 4."
+  ],
+  "found": [
+    "foldv3/fold.rs excluded_addrs leaves out the Flap portal, the four.meme manager and the v4 manager from the venue set, but not the PancakeSwap Infinity CL and Bin managers. So token_state.holders on BNB can count them as holders, while HO1 now leaves them out."
+  ],
+  "blocked_on": ""
+}

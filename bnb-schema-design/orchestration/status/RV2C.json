@@ -1,0 +1,52 @@
+{
+  "task": "RV2C",
+  "state": "done",
+  "branch": "bnb/RV2C",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5151",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV2-03: when no head socket is set, the stall watch polls eth_blockNumber every 5 s on its own client, so a hung loop is seen in the shipped manifest. RV2-15 (a): the stall watch is now a profile switch, on for BNB and off for Robinhood. RV2-09: TokenFact carries discovered_at_block and the live frame never flags a buy of a discovered token as a snipe. RV2-13: pending trader lookups are capped at 256 and extra requests are shed and counted; B22 had already given the lookups their own client and budget. RV2-12: the supply refresh reads tokens with PREWHERE on discovered_at_block and cuts token_meta FINAL by its key. FAIL-05: the Redis bridge probes every 30 s while Redis is not known up and nothing is queued, logs a WARN on each failure, and exposes evm_fold_publish_errors_total and evm_fold_redis_up. The Redis connect is also bounded to 10 s. Nothing was compiled locally; cargo fmt was run. fold_clickhouse_bnb.rs did not change, so the test floors did not change.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs"
+  ],
+  "tests_added": [
+    "foldv3::health::tests::rv2_03_should_report_stalled_without_a_head_socket",
+    "foldv3::health::tests::rv2_03_head_poll_keeps_the_newest_head",
+    "foldv3::profile::tests::rv2_15_should_run_the_stall_watch_on_bnb_only",
+    "foldv3::live::tests::rv2_09_should_not_flag_buyers_of_a_discovered_token_as_snipers",
+    "foldv3::publish::tests::rv2_13_should_cap_the_pending_trader_lookups",
+    "foldv3::publish::tests::fail_05_should_report_an_unreachable_redis_with_no_frames_queued",
+    "foldv3::enrich::tests::rv2_12_should_bound_the_supply_refresh_read_by_key_and_prewhere"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5151, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "RV2-03 fixed or disproved", "met": true, "evidence": "fixed: health::spawn_head_poll and watch_head, wired in run.rs when ws is None; the tests fail before because the functions did not exist and the old head source stays 0"},
+    {"criterion": "RV2-09 fixed or disproved", "met": true, "evidence": "fixed: live.rs flags_of skips snipe_now when discovered_at_block != 0; run.rs fills it from the registry and the committed rows"},
+    {"criterion": "RV2-12 fixed or disproved", "met": true, "evidence": "partly fixed: the query now uses PREWHERE on tokens and the token_meta key. The tokens column is still scanned once per pass (cheap, one compressed column); a skip index or a discovered_tokens table is in follow_ups"},
+    {"criterion": "RV2-13 fixed or disproved", "met": true, "evidence": "fixed: LOOKUPS_PENDING_MAX 256 with admit and PendingSlot; own client was already B22 (FoldConfig::live_rpc). Skipping lookups of already committed blocks is not done, see not_done"},
+    {"criterion": "RV2-15 fixed or disproved", "met": true, "evidence": "(a) fixed with ChainProfile::stall_watch. (b), (c) and (d) are outside the brief's file list, see not_done"},
+    {"criterion": "FAIL-05 fixed or disproved", "met": true, "evidence": "fixed: bridge_probing probes every 30 s while Redis is down and WARNs on each failure; evm_fold_publish_errors_total and evm_fold_redis_up added; Redis connect has a 10 s timeout"}
+  ],
+  "not_done": [
+    "RV2-15 (b) migration 0004 backfill of priced_trades, (c) the read_v3 source-text test, (d) LP1 on /pulse and the token row: these need migrations or read_v3.rs, which are not in this brief's files.",
+    "RV2-13: lookups of transactions in blocks already committed are not skipped; the cap bounds the backlog instead.",
+    "No ClickHouse integration test was added; the unit tests cover each fix, so the test floors did not change."
+  ],
+  "follow_ups": [
+    "RV2-12: add a minmax skip index on tokens.discovered_at_block, or a small discovered_tokens table, in a new migration, and run the refresh statement at scale.",
+    "FAIL-05: run FIRST_RUN_FT1 test 3 again on ft-1 and confirm the WARN, evm_fold_redis_up 0 and the error counter going up.",
+    "RV2-03: an integration test with no socket and a node that still answers eth_blockNumber while the loop hangs."
+  ],
+  "found": [
+    "evidence/phase4/schema/build_schema.py named in COMMON rule 11 does not exist in the design folder.",
+    "migrations/clickhouse-bnb has no 0005 file (0004 then 0006)."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,55 @@
+{
+  "task": "B04B",
+  "state": "done",
+  "branch": "bnb/B04B",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5045",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "On BNB the live fold boot now reads only the hot set: K7 loads the tokens of the 7-day token_board active set, and K8 loads their pools through pools_by_token, with rows taken from pools. Each window then runs K11 (pools) and K12 (tokens) by key in batches of 1000 for whatever memory does not hold, and loads every pool of each token it finds. A key with no row is cached as absent for 24 h. Robinhood, backfill and corrections still read the whole registry. K9 was already bounded to 7 days. BNB now has its own selection version 3, and Robinhood stays at 2. Version 3 drops Transfers emitted by verified quote assets. A BNB live window writes raw_transactions only for transactions with a kept non-Transfer log. It keeps input only for transactions that wrote a tokens or pools row, and the rest get input_known 0. blocks.log_count now counts the logs kept in raw_logs. The enrichment worker writes token_meta.launch_block and launch_log_index from tokens, as a BNB-only column tail. excluded_addrs now leaves out the Infinity CL and Bin managers, and on BNB the whole bnb_venues::EXCLUDED_HOLDERS list, Infinity Vault included. Nothing was compiled locally, by rule. cargo fmt was run and the diff was re-read by hand.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_bnb.rs (ClickHouse): should_refuse_a_half_written_bnb_window_of_5_blocks_folded_again_with_another_end",
+    "fold_clickhouse_bnb.rs (ClickHouse): should_leave_every_view_sum_unchanged_when_a_bnb_window_is_retried",
+    "fold_clickhouse_bnb.rs (ClickHouse): should_never_count_a_bnb_venue_manager_among_the_holders",
+    "fold.rs: the_hot_set_reads_go_by_key_and_never_read_the_whole_registry",
+    "fold.rs: an_absent_token_or_pool_is_asked_again_after_a_day",
+    "fold.rs: the_raw_tail_keeps_only_the_transactions_and_calldata_the_design_names",
+    "rows.rs: a_token_meta_row_carries_its_launch_position_only_into_a_bnb_database",
+    "enrich.rs: should_copy_the_launch_position_from_tokens_into_the_meta_row",
+    "bnb_venues.rs: every_bnb_venue_manager_and_vault_is_excluded_from_the_holders"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5045, base feat/bnb-v3"},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "evidence/phase4/schema/build_schema.py was not updated. No schema change was made, and per B04 the file does not exist.",
+    "The quote-asset Transfer skip is done in the selection rule, so balances skips them too through window_balance_rows. No other balances change was needed."
+  ],
+  "follow_ups": [
+    "Registry entries loaded lazily by K11 and K12 are never evicted. A long-running BNB fold grows its registry with every cold token it meets. Add a least-recently-touched eviction like max_states.",
+    "K12 candidates include every Transfer emitter. Most are unregistered ERC-20s, each costing one key lookup per 24 h. Measure the K12 key count per window on live BNB and narrow the candidates if it is far above the design's 0 to 50.",
+    "Curve tokens found only through by_curve (Pons on Robinhood) have no lazy path. They are irrelevant on BNB but would matter if the hot set were turned on for Robinhood.",
+    "The view-sum retry test runs with token_search empty, because the fold never writes token_meta. A harness test that runs the enrichment worker would make that view's check non-trivial.",
+    "The input-kept rule uses the tokens and pools rows the window wrote. A rule based only on topics would not depend on registry state.",
+    "Existing BNB databases written under selection version 2 must be rebuilt, since ingest_log rows now say 3."
+  ],
+  "found": [
+    "QUERY_DESIGN K8 selects init_log_index from pools_by_token, but that table has no such column. The code reads pools through the pools_by_token key instead.",
+    "read_v3 HO1 custodians (profile.custodians) omit the Infinity Vault and both four.meme managers. The fold now excludes them from token_state.holders, so HO1 and the fold can disagree on those addresses.",
+    "The brief named only the test file and fold-side files. The change also had to touch rows.rs (token_meta BNB tail), run.rs (enable the hot set), metrics.rs and correct.rs (per-chain selection version), the BNB workflow floors, and the assert_raw_counts helper in the middle of fold_clickhouse_bnb.rs, which now models the kept tail."
+  ],
+  "blocked_on": ""
+}

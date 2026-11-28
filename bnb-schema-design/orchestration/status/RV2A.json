@@ -1,0 +1,42 @@
+{
+  "task": "RV2A",
+  "state": "done",
+  "branch": "bnb/RV2A",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5150",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/bnb-v3 into bnb/RV2A again to clear the conflict. Two conflicts: the test file (RV2-01 ClickHouse test and the new RV2D test were both appended at the same place; kept both) and the floors in bnb-fold-clickhouse.yml. Floors set to 41 tests and 38 ClickHouse tests, matching the counted tests in fold_clickhouse_bnb.rs. scripts/ci/test_hood_fold_verdict.py passes locally (18 tests, includes the floor equality check). cargo fmt --all --check is clean. PR now reports MERGEABLE. Earlier work: RV2-01, RV2-02, RV2-04, RV2-11, RV2-14 fixed with failing-before tests; RV2-08 fold part left unchanged with reasoning.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/discover.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "should_not_cache_a_failed_node_as_unresolvable_rv2_01",
+    "should_settle_nothing_when_a_batch_round_fails_rv2_01",
+    "should_retry_a_window_whose_discovery_the_node_failed_rv2_01 (ClickHouse)",
+    "should_not_read_a_node_error_as_not_a_pool_rv2_02",
+    "should_tell_a_revert_from_a_node_failure_rv2_02",
+    "should_not_load_a_giant_ledger_after_a_reboot_rv2_04",
+    "should_not_pre_resolve_a_pool_the_store_was_not_asked_about_rv2_11",
+    "should_refuse_receipts_of_another_block_rv2_14"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5150, base feat/bnb-v3, mergeable after the merge commit 647d8a8b79"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "RV2-01 fixed", "met": true, "evidence": "node failure is Outcome::Failed, not cached, fails the window; three tests"},
+    {"criterion": "RV2-02 fixed", "met": true, "evidence": "only HttpRpcError::is_revert reads as not a pool; two tests"},
+    {"criterion": "RV2-04 fixed", "met": true, "evidence": "ledger read LIMIT cap+1 BY token, giant joins giant_ledgers after reboot; one test"},
+    {"criterion": "RV2-08 fold part fixed or disproved", "met": true, "evidence": "disproved for the fold: a discovered token is already flagged via discovered_at_block; launch_block is a non-nullable sort-key column, so null must be served by the reader (read part, out of scope)"},
+    {"criterion": "RV2-11 fixed", "met": true, "evidence": "ahead pre-resolve asks only pools K11 found absent; one test"},
+    {"criterion": "RV2-14 fixed", "met": true, "evidence": "merge_receipts refuses receipts whose transactionHash or blockHash is not the block's; one test"}
+  ],
+  "not_done": [],
+  "follow_ups": ["RV2-08 read part: readers must serve unknown launch fields for tokens with discovered_at_block set."],
+  "found": [],
+  "blocked_on": ""
+}

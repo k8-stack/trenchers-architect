@@ -1,0 +1,23 @@
+{
+  "task": "B11P",
+  "state": "done",
+  "branch": "bnb/B11P",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5052",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Manifest comments now name the real live channel bnbv3:pulse:events, which comes from the profile channel_prefix. The ws relay needs no code change: WS_CHAINS=robinhood,bnbv3 makes it subscribe bnbv3:pulse:events through st_common::redis_keys::pulse_events. The stale venue comment in bnb-fold.yaml is fixed. ST_EVM_FOLD_RAW_ALL_LOGS is now 1 per decision D2 and REF-03. Readiness is /healthz and liveness is /livez on both fold and api; the fold serves /healthz with the readyz handler (foldv3/health.rs). The 5 rps RPC limit has a comment for the public BSC RPC. The image tag stays the single __SHA__ placeholder. New check.sh renders the manifests, strips comments and fails on robinhood, pulse_evm, bsc:pulse or a leftover placeholder. The runbook doc is updated. Nothing was applied to any cluster.",
+  "changed_files": ["k8s/testing/bnb/bnb-api.yaml", "k8s/testing/bnb/bnb-fold.yaml", "k8s/testing/bnb/check.sh", "docs/architecture/bnb-v3/01-first-run-ft1.md"],
+  "tests_added": ["k8s/testing/bnb/check.sh"],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5052 base feat/bnb-v3"},
+    {"criterion": "check.sh passes", "met": false, "evidence": "The session permission check refused to execute the script. The equivalent grep over non-comment lines of both manifests for robinhood, pulse_evm and bsc:pulse returned no match. Run it once before the apply."}
+  ],
+  "not_done": ["check.sh was not executed in this session: execution was refused by the permission check. Its logic was verified by an equivalent grep only."],
+  "follow_ups": [
+    "The tenant st-ws-server manifest (outside k8s/testing/bnb) must get WS_CHAINS=robinhood,bnbv3 when live push is turned on.",
+    "The frontend must request pulse chain bnbv3 (set_pulse_chains), since the relay labels frames with the WS_CHAINS entry, not bsc.",
+    "Wire check.sh into CI (python or safety job)."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -1,0 +1,19 @@
+{
+  "task": "FIX1",
+  "state": "done",
+  "branch": "bnb/FIX1",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5039",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The failing log has one error: clippy redundant_closure at crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs:309. No other compile errors or test failures appear in the log. I replaced map(|p| a(p)) with map(a), as clippy suggested. The line is in a unit test, so behaviour does not change. cargo fmt --check passes on the crate. I pushed scratch CI with task-ci.sh push bnb-fix1 origin/robinhood. The permission sandbox refused task-ci.sh status, so I could not read the result.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": false, "evidence": "Scratch CI was pushed to ci/bnb-fix1. The status command was refused by the permission sandbox. Checked by the integration build."},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "The diff is one line, the line clippy flagged."}
+  ],
+  "not_done": ["Could not wait on or read scratch CI: task-ci.sh status needs approval in this session. Run scripts/ci/task-ci.sh status bnb-fix1, then clean bnb-fix1."],
+  "follow_ups": ["Run scripts/ci/task-ci.sh clean bnb-fix1 after merge."],
+  "found": [],
+  "blocked_on": ""
+}

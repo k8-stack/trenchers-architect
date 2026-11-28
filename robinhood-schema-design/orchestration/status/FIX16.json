@@ -1,0 +1,49 @@
+{
+  "task": "FIX16",
+  "state": "done",
+  "branch": "hood/FIX16",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5051",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Migration 0012 adds three materialized views in robinhood that copy every live insert into robinhood.blocks, raw_transactions and raw_logs into robinhood_raw.blocks, transactions and logs, converted to the HyperSync archive bytes. The conversion is the one export_folder.sh already used: minimal big-endian quantities with zero as one 0x00 byte, raw FixedString bytes, NULL for a zero to, contract_address or sighash, NULL topics past n_topics, NULL receipt fields when receipt_known = 0, NULL parent_hash. The migration also creates the archive tables IF NOT EXISTS (for CI; left alone on the testing server), adds input and input_known, and sets non_replicated_deduplication_window = 10000 on the three so a retried window is not stored twice. The reorg repair (correct.rs remove_from) now deletes the replaced blocks from <db>_raw before the live raw tables. scripts/hood/raw_live_to_archive.sh copies a range written before the views existed and refuses if the range already has archive rows. A new ClickHouse test round-trips archive rows through the live tables and the views and requires byte-identical rows and no doubles on resend. The test harness now maps robinhood_raw to <db>_raw per test database. Doc 14 has the mapping table; doc 07 records D11. Nothing was compiled, formatted or run here: cargo, rustfmt, kubectl and chmod were refused by this session's permissions.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0012_raw_live_to_archive.sql",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "scripts/hood/raw_live_to_archive.sh",
+    "docs/architecture/robinhood-v3/14-raw-live-to-archive.md",
+    "docs/architecture/robinhood-v3/07-archive-replay.md",
+    "(design folder) evidence/phase4/schema/build_schema.py"
+  ],
+  "tests_added": [
+    "fold_clickhouse.rs: the_live_raw_rows_reach_the_archive_in_its_format",
+    "correct.rs: should_remove_the_archive_copies_of_the_replaced_blocks"
+  ],
+  "acceptance": [
+    {"criterion": "Exact archive encoding found and written into the doc", "met": true, "evidence": "From the Parquet schema in evidence/phase6/raw-archive-provenance-and-infra.md, load_archive_folder.sh, backfill.rs logs_sql and export_folder.sh. The table is in doc 14 section 2. Real rows were NOT sampled: kubectl was refused. Doc 14 gives the read-only query that confirms zero = 0x00."},
+    {"criterion": "Migration 0012: input/input_known, three views, byte-exact conversion", "met": true, "evidence": "migrations/clickhouse-robinhood/0012_raw_live_to_archive.sql"},
+    {"criterion": "parent_hash decision", "met": true, "evidence": "Left NULL. No reader of robinhood_raw uses it (grep). export_folder.sh rebuilds it by join when raw data moves to Blob. Doc 14 section 3."},
+    {"criterion": "Retries do not double rows in robinhood_raw", "met": true, "evidence": "Dedup window set on the three targets; the test resends the same inserts with the same tokens and checks counts. Runs in the ClickHouse CI job."},
+    {"criterion": "Reorg corrections handled in robinhood_raw", "met": true, "evidence": "correct.rs remove_from deletes <db>_raw rows from the fork window on; unit test; allow_mutations in the harness now also starts merges on <db>_raw."},
+    {"criterion": "One-time idempotent backfill statement and script", "met": true, "evidence": "scripts/hood/raw_live_to_archive.sh and doc 14 section 4. Refuses when the range already has archive rows."},
+    {"criterion": "Round-trip proof test", "met": true, "evidence": "the_live_raw_rows_reach_the_archive_in_its_format. Not run here."},
+    {"criterion": "Rebuild decodes the same trades from a converted range as from the live tables", "met": false, "evidence": "Not written; see not_done."},
+    {"criterion": "Docs 14 and 07", "met": true, "evidence": "both files in the PR"},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "End-to-end test that backfill logs_sql over the converted range decodes the same trades as replay over the live tables. Building a Blob value needs its private fields and a manifest. The round-trip test covers every column logs_sql reads.",
+    "cargo fmt was not run: rustfmt was refused by this session's permissions. The code was written to rustfmt style by hand; the integration build's fmt check may need a one-line fix.",
+    "Real robinhood_raw rows were not sampled: kubectl was refused. Zero as 0x00 comes from export_folder.sh and the provenance audit."
+  ],
+  "follow_ups": [
+    "Before applying 0012, run the zero-encoding check in doc 14 section 2 on robinhood_raw.transactions. If zero is empty, change unhex('00') to '' in the views and the script.",
+    "After applying 0012, run raw_live_to_archive.sh <ns> 123143118 <first block the views copied>.",
+    "End-to-end rebuild-equivalence test (logs_sql over <db>_raw against replay over the live tables).",
+    "Check whether HyperSync sets sighash on contract creations. The live side keeps the init code's first four bytes."
+  ],
+  "found": [
+    "load_archive_folder.sh inserting into a database that has the 0012 views would also copy the loaded history into <db>_raw (duplicates). Doc 14 says not to load archive folders into robinhood after 0012."
+  ],
+  "blocked_on": ""
+}

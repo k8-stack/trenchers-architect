@@ -1,0 +1,51 @@
+{
+  "task": "P14",
+  "state": "done",
+  "branch": "base/P14",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5033",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added migrations/clickhouse-base/0003_quote_assets_seed_v2.sql, the generator output for all 11 Base quote assets at list version 2, which deletes the version 1 rows. The pin tests now compare against this newest seed. Added 0004_usd_rate_nullable.sql: base.trades.usd_per_quote_raw becomes Nullable(Float64), and the three views over trades read it through ifNull(..., 0) via MODIFY QUERY, so aggregates keep their types. The fold writes NULL when usd_source is none. Ch reads the column type once from system.columns and TradeRow::encode_for writes the matching RowBinary, so Robinhood's Float64 column and bytes are unchanged. Refills in correct.rs and the buildstate binary read use the same ifNull. Pegged stables other than the anchor are now measured, and rate_for keeps the peg only within a 2 percent band or when no measurement exists in the last 60 minutes. prices_eth, eth_usd_from_pool and resolve_v3 now read the active profile's WETH, anchor and new v3_factory field, and the unregistered path only feeds is_usd_source pools. Nothing was compiled locally; I re-read the diff and ran cargo fmt.",
+  "changed_files": [
+    "migrations/clickhouse-base/0003_quote_assets_seed_v2.sql",
+    "migrations/clickhouse-base/0004_usd_rate_nullable.sql",
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/onchain_quotes.rs",
+    "crates/st-indexerd-evm/tests/base_usd_book.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "verified_quotes::tests::should_keep_the_base_seed_file_equal_to_the_base_list (now pins 0003, version 2, 11 tuples)",
+    "foldv3::rows::tests::an_unpriced_trade_row_carries_null_not_zero",
+    "foldv3::correct::tests::the_base_views_read_trades_as_the_refill_does",
+    "tests/base_usd_book.rs::should_hold_a_peg_only_while_the_chain_price_agrees",
+    "tests/base_usd_book.rs::should_price_eth_from_an_unregistered_base_weth_usdc_pool",
+    "tests/fold_clickhouse.rs::the_base_schema_is_the_robinhood_end_state_plus_the_l1_fee (extended: changed column type, nullable detection on both schemas, newest seed per asset)"
+  ],
+  "acceptance": [
+    {"criterion": "Four gaps closed with tests", "met": true, "evidence": "Seed 0003 + pin test; Nullable column 0004 + encoding unit test + schema test; depeg band unit test; Base WETH/USDC unregistered pricing unit test. Not compiled locally; checked by the integration build."},
+    {"criterion": "Robinhood unchanged", "met": true, "evidence": "No file under migrations/clickhouse-robinhood changed. The Float64 encoding is byte-identical (asserted in an_unpriced_trade_row_carries_null_not_zero). The Robinhood anchors and factory equal the old constants. The only peg is the anchor, which the depeg check never measures. The fold_clickhouse schema test asserts Robinhood's column is not Nullable. Refill SQL gains ifNull, which is a no-op on Float64."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "No stable/anchor pool (USDbC/USDC, DAI/USDC, USDT/USDC) is in BASE_USD_POOLS, so the depeg check has no Base measurement yet and every stable stays pegged. The pools need measuring and adding.",
+    "A depegged trade is stamped usd_source onchain although the asset's usd_method is peg. That is the rule the brief asked for, but it relaxes review finding F31 (source equals the asset's method).",
+    "0004 uses ALTER TABLE ... MODIFY QUERY on TO-views and a view FROM a subquery. Both are untested on the testing cluster's ClickHouse version. The fold_clickhouse base leg will show it.",
+    "k8s/testing/evm/migrate.sh does not list migrations/clickhouse-base; how the base files are applied on the cluster is outside this task.",
+    "A depeg integration test over ClickHouse (a stable trade folded while its pool is off peg) is not written."
+  ],
+  "found": [
+    "evm-fold --print-quote-assets-seed prints only the Robinhood seed; there is no flag for the Base seed (base_seed_sql exists now).",
+    "fold.rs still matches PoolCreated against the Robinhood V3_FACTORY constant (the registered-pool path), so Base v3 pools are never registered from a factory event."
+  ],
+  "blocked_on": ""
+}

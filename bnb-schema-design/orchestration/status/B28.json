@@ -1,0 +1,45 @@
+{
+  "task": "B28",
+  "state": "done",
+  "branch": "bnb/B28",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5165",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Cause of RUN-16: TokenState::refresh_pool_reserves set liquidity_known from CL_LIQUIDITY_CLAIMED, a display decision that is false, so a v3 or v4 pool whose reserves were read from its own events still read unknown and no trade in it was price-eligible. It now sets liquidity_known = 1 whenever the reserves are computed from the pool's swap or liquidity events, and 0 where they were never read or tracking broke. The header display is unchanged because read_v3::liquidity still gates kinds 3 and 4 on CL_LIQUIDITY_CLAIMED. The eligibility rule is unchanged. The six BNB-branch Postgres migrations and their reversals were renamed with git mv to 20261127000001..20261127000006, above origin/dev's newest 20261125200001, keeping their order, with no SQL change. Added a unit test and a ClickHouse test, updated three existing assertions that pinned the old known=0 behaviour, and raised the floors to 45 and 42. Nothing was compiled or run locally per the rules; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "migrations/20261127000001_evm_trading.sql (renamed from 20261122210001)",
+    "migrations/20261127000002_ens_usernames.sql (renamed from 20261122210002)",
+    "migrations/20261127000003_bot_ens_names.sql (renamed from 20261122210003)",
+    "migrations/20261127000004_evm_orders_route.sql (renamed from 20261122210004)",
+    "migrations/20261127000005_evm_trading_chains.sql (renamed from 20261123100001)",
+    "migrations/20261127000006_evm_l1_fee.sql (renamed from 20261123200001)",
+    "migrations/reversals/*.down.sql (the six matching reversals, renamed the same way)"
+  ],
+  "tests_added": [
+    "foldv3::state::tests::should_make_trades_in_a_read_v3_pool_price_eligible (unit)",
+    "fold_clickhouse_bnb::a_discovered_token_with_a_read_v3_pool_has_eligible_trades_b28 (ClickHouse)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5165, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "ci.yml safety job passes on the PR (duplicate migration versions)", "met": false, "evidence": "checked by the integration build; renamed versions all sort above origin/dev's newest 20261125200001 (git ls-tree origin/dev migrations/). scripts/check-migrations.sh could not be run locally (permission)."}
+  ],
+  "not_done": [
+    "Did not run scripts/check-migrations.sh locally: the sandbox required approval for it and nobody is present to approve."
+  ],
+  "follow_ups": [
+    "The ClickHouse test drives the real fold rule (TokenState::apply_pool_swap) and the real EH1 read on ClickHouse, but does not fold a recorded on-chain v3 swap of a discovered token through the live discovery lane; a recorded fixture for that (discovery fixture today is v2 only) would make it end to end.",
+    "Infinity CL/Bin pools: apply_pool_swap/apply_pool_liquidity only track kinds 3 and 4, so an Infinity main market still never gets liquidity_known = 1. Needs its own validated rule (D-S3).",
+    "Comments and docs still name the old migration versions (crates/st-db/src/pool.rs test message, crates/st-db/tests/it/*.rs, scripts/ci/ignored-tests.toml comments, docs/architecture/st-evm-exec.md, st-db.md, st-common.md, comments inside the SQL files). Text only, left because the brief allowed rename only.",
+    "docs/architecture doc for st-indexerd-evm should mention that liquidity_known for v3/v4 now means read-from-chain and CL_LIQUIDITY_CLAIMED gates display only.",
+    "After deploy, re-check BTCB on ft-1: token_state.liquidity_known should be 1 once its pool's next swap is folded, and its highs non-null."
+  ],
+  "found": [
+    "If these six migrations were already applied to any database under the old versions (e.g. a staging or testing Postgres that ran feat/bnb-v3), sqlx will see six new versions and try to re-apply them. Confirm none was applied before merging."
+  ],
+  "blocked_on": ""
+}

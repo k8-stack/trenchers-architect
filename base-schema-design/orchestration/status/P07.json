@@ -1,0 +1,40 @@
+{
+  "task": "P07",
+  "state": "done",
+  "branch": "base/P07",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5029",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/base-v3 into base/P07 with a normal merge (commit 5aec79a0d6) and pushed. Three files conflicted: foldv3/chain.rs, foldv3/mod.rs and docs/architecture/st-indexerd-evm.md. In chain.rs the BASE profile now keeps both the incoming usd_pools: BASE_USD_POOLS and this task's routers: BASE_ROUTERS with router_list_version: BASE_TRADER_RULE_VERSION. The Base profile test keeps the incoming 11 quote assets and usd_pools checks and asserts BASE_ROUTERS and the Base rule version instead of an empty router list. mod.rs declares both base_routers and base_venues. The doc keeps both new sections. cargo fmt was run; nothing was compiled locally. The P07 work itself is unchanged: BASE_ROUTERS from sampled chain data (200 blocks over 8 hours from head 62135043, see docs/architecture/base-v3/routers.md), the base_trader rule with ERC-4337 UserOperationEvent decoding, and per-chain trader rule version.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/base_routers.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "docs/architecture/base-v3/routers.md",
+    "docs/architecture/st-indexerd-evm.md",
+    "scripts/base/router_sampler.py"
+  ],
+  "tests_added": [
+    "base_routers::should_hold_only_well_formed_unique_addresses",
+    "base_routers::should_match_the_event_signatures",
+    "base_routers::should_give_the_wallet_for_a_universal_router_buy",
+    "base_routers::should_give_the_seller_not_the_pool_for_an_aggregator_sell",
+    "base_routers::should_give_the_smart_wallet_for_a_4337_bundle",
+    "base_routers::should_give_the_named_recipient_for_a_direct_pool_swap",
+    "base_routers::should_fall_back_to_the_sender_and_never_name_a_router"
+  ],
+  "acceptance": [
+    {"criterion": "Router list with evidence committed", "met": true, "evidence": "docs/architecture/base-v3/routers.md with sampler output (8 points, 25 blocks each from head 62135043, per-range swap log counts, eth_getCode and view-call checks) and scripts/base/router_sampler.py"},
+    {"criterion": "Trader rule tests pass", "met": false, "evidence": "checked by the integration build; not compiled locally per the rules"},
+    {"criterion": "No router appears as trader in fixtures", "met": true, "evidence": "should_fall_back_to_the_sender_and_never_name_a_router and the four fixture tests assert the trader is not in BASE_ROUTERS"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Wire base_trader into the Base venue decoders in fold.rs/base_venues.rs if the integration branch does not already call it per swap.",
+    "Integration test against the real ClickHouse harness for a Base window storing tx_from and router_list_version 1."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

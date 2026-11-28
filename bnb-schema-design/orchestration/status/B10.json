@@ -1,0 +1,46 @@
+{
+  "task": "B10",
+  "state": "done",
+  "branch": "bnb/B10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5017",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added BnbTokenDirectory in st-api, selected by tokens_schema = bnb on the BSC trading settings. Only BNB Chain may select it, and it needs tokens_state_max_age_blocks. It reads bnb.tokens, bnb.token_state, bnb.checkpoints, bnb.pools_by_token and bnb.pools by sort key. The statements are in st_evm_core::bnb_sql. A v2 pair is any kind v2 pool registered for the token, so there is no newest-5,000 RAM directory any more. A pools_by_token row is offered only when bnb.pools confirms it at its newest version with the same token. A main-market pair whose reserves are known to be empty is not offered. Unknown reserves (liquidity_known 0) are treated as unknown, never as zero. BNB has no pool-count cap. Robinhood and pulse_evm keep their exact statements and the cap, because push_pool was only split into checked_pool plus the cap. Nothing was compiled locally, following the rules. I re-read the diff against the signatures it calls.",
+  "changed_files": [
+    "crates/st-api/src/hood/bnb_directory.rs",
+    "crates/st-evm-core/src/bnb_sql.rs",
+    "crates/st-evm-core/src/lib.rs",
+    "crates/st-api/src/hood/adapters.rs",
+    "crates/st-api/src/hood/robinhood_directory.rs",
+    "crates/st-api/src/hood/mod.rs",
+    "crates/st-config/src/lib.rs",
+    "docs/architecture/st-api.md"
+  ],
+  "tests_added": [
+    "bnb_directory::tests::should_resolve_a_graduate_beyond_the_old_5000_cap",
+    "bnb_directory::tests::should_not_offer_an_evicted_or_emptied_pair",
+    "bnb_directory::tests::should_not_offer_a_pair_whose_reserves_are_known_empty",
+    "bnb_directory::tests::should_read_unknown_liquidity_as_unknown_not_zero",
+    "bnb_directory::tests::should_read_every_pool_of_a_token_with_no_cap",
+    "bnb_directory::tests::should_take_the_pair_address_from_a_padded_pool_id",
+    "robinhood_directory::tests::should_parse_the_bnb_schema_and_need_its_limit",
+    "st_evm_core::bnb_sql::tests::should_read_bnb_only_with_no_pool_cap"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5017 has base feat/bnb-v3"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "No ClickHouse integration test runs the bnb_sql statements against a real server. The mock tests match the exact SQL text only. See follow_ups."
+  ],
+  "follow_ups": [
+    "Add a harness test in crates/st-indexerd-evm/tests that runs every st_evm_core::bnb_sql::TRADING_STATEMENTS entry on rows the BNB fold wrote. Robinhood does the same in fold_clickhouse.rs.",
+    "Set ST__EVM_TRADING__BSC__TOKENS_SCHEMA=bnb and TOKENS_STATE_MAX_AGE_BLOCKS on the testing deploy once the bnb database is built and its token_state backfill is complete.",
+    "Decision recorded: unknown liquidity (liquidity_known 0) keeps a pair routable and is never shown as zero. Only known-empty reserves make a pair untradable. If the owner wants unknown to block trading too, change tradable_pairs in bnb_directory.rs.",
+    "Only the main market's liquidity is known in token_state. A secondary v2 pair's reserves are always unknown here."
+  ],
+  "found": [
+    "The trading-path statements on pulse_evm (adapters.rs) still scan v2_pairs and pools per quote under a 3 s timeout (API-09). This is fixed only when tokens_schema = bnb is set."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,44 @@
+ledger by dataset	blocks	243971488	243971488	0
+ledger by dataset	logs	2138008392	2138008392	0
+ledger by dataset	transactions	692030603	692030603	0
+stored rows (before full merge)	2138158311	671911304	164982752
+Received exception from server (version 25.3.8):
+Code: 241. DB::Exception: Received from localhost:9000. DB::Exception: Query memory limit exceeded: would use 55.88 GiB (attempt to allocate chunk of 8.00 MiB bytes), maximum: 55.88 GiB.: While executing AggregatingTransform. (MEMORY_LIMIT_EXCEEDED)
+(query: SELECT 'distinct keys' c, (SELECT uniqExact(block_number, log_index) FROM base_raw.logs) logs, (SELECT uniqExact(block_number, transaction_index) FROM base_raw.transactions) txs, (SELECT uniqExact(number) FROM base_raw.blocks) blocks;)
+command terminated with exit code 241
+logs per partition: stored, distinct keys	0	2239	2239
+logs per partition: stored, distinct keys	1	1386087	1381418
+logs per partition: stored, distinct keys	2	223306067	223148089
+logs per partition: stored, distinct keys	3	881915038	875374675
+logs per partition: stored, distinct keys	4	839785964	830282935
+logs per partition: stored, distinct keys	5	181435720	181021501
+logs per partition: stored, distinct keys	6	10327196	10318150
+logs stored per pass vs ledger (differing passes)	v4swaps	1084311319	1084434352	123033
+logs stored per pass vs ledger (differing passes)	poolswaps_g10	12786214	12815445	29231
+logs stored per pass vs ledger (differing passes)	prices	15581175	15570763	-10412
+same-pass duplicate keys in logs	v4swaps	829769	829769
+same-pass duplicate keys in logs	poolswaps_g10	65409	65409
+FINAL: parts per table	blocks	7	7	39803050
+FINAL: parts per table	logs	7	7	2121529007
+FINAL: parts per table	transactions	7	7	430188838
+FINAL: logs stored vs distinct per partition	0	2239	2239	0
+FINAL: logs stored vs distinct per partition	1	1381418	1381418	0
+FINAL: logs stored vs distinct per partition	2	223148089	223148089	0
+FINAL: logs stored vs distinct per partition	3	875374675	875374675	0
+FINAL: logs stored vs distinct per partition	4	830282935	830282935	0
+FINAL: logs stored vs distinct per partition	5	181021501	181021501	0
+FINAL: logs stored vs distinct per partition	6	10318150	10318150	0
+FINAL: transactions stored vs distinct	430188838	430188838	288182975
+FINAL: blocks stored vs distinct	39803050	39803050
+blocks	39803050	7	2.73 GiB
+loaded	5164	2	141.30 KiB
+logs	2121529007	7	87.41 GiB
+transactions	430188838	7	26.43 GiB
+5164
+default	386.21 GiB	502.89 GiB
+Received exception from server (version 25.3.8):
+Code: 48. DB::Exception: Received from localhost:9000. DB::Exception: Can't execute any of specified algorithms for specified strictness/kind and right storage type. (NOT_IMPLEMENTED)
+(query: SELECT 'logs whose block has no blocks row' c, count() FROM (SELECT DISTINCT block_number FROM base_raw.logs) l LEFT ANTI JOIN (SELECT number FROM base_raw.blocks) b ON l.block_number = b.number SETTINGS max_threads=2, max_memory_usage=2500000000, max_bytes_in_join=1000000000, join_algorithm='partial_merge';)
+command terminated with exit code 48
+distinct log blocks without a blocks row	0
+distinct tx blocks without a blocks row	0

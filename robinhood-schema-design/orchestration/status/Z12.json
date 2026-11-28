@@ -1,0 +1,39 @@
+{
+  "task": "Z12",
+  "state": "done",
+  "branch": "hood/Z12",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5095",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Removed the evm-indexer Deployment (old pulse_evm writer) from k8s/testing/evm/evm-lane.yaml. Set ST_EVM_FOLD_LIVE=1 on evm-fold so it is the one publisher on robinhood:pulse:events, as the pair rule requires once evm-indexer is gone. evm-api now sets ST_EVM_API_DB_V3=robinhood and ST_EVM_API_V3_ROUTES to all 14 names in read_v3::V3_ROUTE_NAMES. migrate.sh applies the pulse_evm migrations and their MV pass only with EVM_LEGACY_LANE=1; by default it applies only migrations/clickhouse-robinhood. bootstrap.sh delegates to migrate.sh, so only its comments changed. README and docs/architecture/robinhood-v3/16-old-lane-retired.md document the retirement, the manual delete of the old Deployment and the rollback. pulse_evm is not dropped. A manifest test checks all of this. I did not compile or run CI, and bash -n was not permitted here, so I checked the script structure by reading it.",
+  "changed_files": [
+    "k8s/testing/evm/evm-lane.yaml",
+    "k8s/testing/evm/migrate.sh",
+    "k8s/testing/evm/bootstrap.sh",
+    "k8s/testing/evm/README.md",
+    "docs/architecture/robinhood-v3/16-old-lane-retired.md",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs"
+  ],
+  "tests_added": ["crates/st-indexerd-evm/tests/fold_clickhouse.rs::the_old_lane_is_retired_from_the_testing_manifest"],
+  "acceptance": [
+    {"criterion": "Task CI green for the whole workspace", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "evm-indexer removed from evm-lane.yaml", "met": true, "evidence": "Deployment doc removed; test asserts it is absent"},
+    {"criterion": "migrate.sh/bootstrap.sh no longer apply pulse_evm migrations for the hood lane", "met": true, "evidence": "all _pulse_evm_ file names sit inside the EVM_LEGACY_LANE gate; test asserts it"},
+    {"criterion": "evm-api on the new reader with every route switched", "met": true, "evidence": "ST_EVM_API_V3_ROUTES equals V3_ROUTE_NAMES joined; test asserts it"},
+    {"criterion": "Rollback documented", "met": true, "evidence": "README section Rollback to the old lane and doc 16"},
+    {"criterion": "pulse_evm not dropped, no production or .github changes", "met": true, "evidence": "diff touches only k8s/testing, docs and one test file"}
+  ],
+  "not_done": [
+    "Roadmap 12.4 items outside the session scope (removing old read code, old migration files and the pins in crates/st-indexer/src/persistence/clickhouse.rs) were not done: the session header limits Z12 to the testing setup and forbids dropping pulse_evm.",
+    "deploy-ft-1st.yml still waits on rollout status deployment/evm-indexer. Not edited per the brief; the edit is described in the PR."
+  ],
+  "follow_ups": [
+    "Edit deploy-ft-1st.yml: delete deployment evm-indexer --ignore-not-found and wait on deployment/evm-fold instead of evm-indexer.",
+    "An operator must run kubectl -n ft-1 delete deployment evm-indexer once; apply does not prune, so the old pod keeps publishing beside the fold until then.",
+    "Token image CDN mirror stopped with evm-indexer; evm-enrich has no image-store credential on purpose. Decide whether test tenants need images.",
+    "bootstrap.sh quota raise still adds the old sums (2750m / 9.5Gi); harmless overshoot, can be lowered to the new totals.",
+    "Routes with no v3 form still read the frozen pulse_evm tables; list and retire them before pulse_evm is dropped."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -1,0 +1,41 @@
+trenchers-testing
+NAME                            READY   STATUS    RESTARTS   AGE    IP            NODE                               NOMINATED NODE   READINESS GATES
+clickhouse-evm-0                1/1     Running   0          23m    10.60.0.20    aks-ft1evm32-36682705-vmss000000   <none>           <none>
+evm-api-89c58c75f-pwcqd         1/1     Running   0          5h6m   10.60.0.148   aks-ft1evm-17066989-vmss000008     <none>           <none>
+evm-api-old-8444f98f8f-vphtr    1/1     Running   0          13h    10.60.0.149   aks-ft1evm-17066989-vmss000008     <none>           <none>
+redis-0                         1/1     Running   0          13h    10.60.0.145   aks-ft1evm-17066989-vmss000008     <none>           <none>
+st-ws-server-6bb8b485bf-gbf6t   0/1     Running   0          12h    10.60.0.147   aks-ft1evm-17066989-vmss000008     <none>           <none>
+
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/evm-api        1/1     1            1           77d
+deployment.apps/evm-api-old    1/1     1            1           13h
+deployment.apps/evm-enrich     0/0     0            0           13h
+deployment.apps/evm-fold       0/0     0            0           40h
+deployment.apps/evm-indexer    0/0     0            0           76d
+deployment.apps/grafana        0/0     0            0           66d
+deployment.apps/st-ai          0/0     0            0           78d
+deployment.apps/st-api         0/0     0            0           78d
+deployment.apps/st-botd        0/0     0            0           78d
+deployment.apps/st-indexerd    0/0     0            0           78d
+deployment.apps/st-ws-server   0/1     1            0           78d
+
+NAME                              READY   AGE
+statefulset.apps/clickhouse       0/0     78d
+statefulset.apps/clickhouse-evm   1/1     77d
+statefulset.apps/postgres         0/0     78d
+statefulset.apps/redis            1/1     78d
+
+NAME                                       SCHEDULE     TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/clickhouse-workload-rollup   20 * * * *   <none>     True      0        16d             66d
+
+NAME              STATUS   AGE
+default           Active   83d
+feed              Active   81d
+ft-1              Active   78d
+ft-2              Active   78d
+ft-3              Active   78d
+ingress-nginx     Active   81d
+kube-node-lease   Active   83d
+kube-public       Active   83d
+kube-system       Active   83d
+testing-system    Active   81d

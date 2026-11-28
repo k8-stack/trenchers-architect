@@ -1,0 +1,59 @@
+{
+  "task": "P06",
+  "state": "done",
+  "branch": "base/P06",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5026",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "BASE_QUOTE_ASSETS now holds the 11 R-17 assets with symbol, name, decimals, class and method, each read on chain. ETH and WETH are measured (one series); USDC stays the first peg and dollar anchor; USDbC, DAI, USDT are pegged; cbBTC, AERO, ZORA, DEGEN, VIRTUAL are measured one hop. The Base fold profile gained usd_pools: 8 pools found with the Uniswap v3 and Slipstream factories' getPool, checked by each pool's factory(), token0(), token1(), and ranked by v3 Swap-log count. quotes::is_usd_source gates the rate observation in fold.rs and live.rs; an empty list (Robinhood) keeps the old rule. The existing book code already does per-minute medians, the one-hop via WETH, and source none for unpriced, so no book logic changed. New tests pin every Base row, keep the Robinhood list unchanged, and in a separate test binary with Base active prove the WETH/USDC minute, the AERO one-hop rate, the DEGEN via-ETH rate and that unknown never becomes a 0 rate. Nothing was compiled locally, per the rules. The architecture doc is updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/tests/base_usd_book.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "verified_quotes::tests::should_hold_every_base_quote_asset_as_verified_on_chain",
+    "tests/base_usd_book.rs: should_anchor_base_on_usdc_and_weth",
+    "tests/base_usd_book.rs: should_feed_the_book_only_from_the_measured_pools",
+    "tests/base_usd_book.rs: should_write_a_usd_per_eth_minute_from_a_weth_usdc_swap",
+    "tests/base_usd_book.rs: should_price_a_trade_quoted_in_aero_by_one_hop",
+    "tests/base_usd_book.rs: should_price_degen_through_the_eth_rate_and_not_before_it",
+    "tests/base_usd_book.rs: should_never_store_an_unknown_rate_as_zero"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Quote list verified on chain",
+      "met": true,
+      "evidence": "2026-11-25, head 62,132,251, mainnet.base.org then base-rpc.publicnode.com: eth_getCode non-empty and symbol/name/decimals for all 10 ERC-20s: USDC 0x8335..2913 USD Coin 6; WETH 0x4200..0006 Wrapped Ether 18; USDbC 0xd9aa..b6ca USD Base Coin 6; cbBTC 0xcbb7..33bf Coinbase Wrapped BTC 8; DAI 0x50c5..b0cb Dai Stablecoin 18; USDT 0xfde4..9bb2 Tether USD 6; AERO 0x9401..8631 Aerodrome 18; ZORA 0x1111..fc69 Zora 18; DEGEN 0x4ed4..efed Degen 18; VIRTUAL 0x0b3e..7e1b Virtual Protocol 18. Pools: getPool on Uniswap v3 factory 0x33128a8f..f6fdfd and Slipstream factory 0x5e7bb104..406809a, each pool's factory() equal to its factory. Swap topic 0xc42079f9..bcca67 seen from every chosen pool in eth_getLogs over 12 samples of 100 blocks spread over the day before block 62,134,533 (1,200 blocks, 679 logs over all candidates). Chosen counts: WETH/USDC 0xb4cb 262, 0xd0b5 103, 0xb2cc 73; cbBTC/USDC 0xfbb6 53; AERO/USDC 0xe5b5 23; ZORA/USDC 0xedc6 11; DEGEN/WETH 0xc903 9; VIRTUAL/WETH 0x9c08 18."
+    },
+    {
+      "criterion": "USD book tests pass",
+      "met": false,
+      "evidence": "checked by the integration build (tests written in tests/base_usd_book.rs and verified_quotes.rs; not compiled locally)"
+    },
+    {
+      "criterion": "No unknown stored as 0 (test)",
+      "met": true,
+      "evidence": "should_never_store_an_unknown_rate_as_zero: unpriced quotes answer source none, a zero/negative/NaN/inf price writes no quote_prices_1m row, pegs are never measured, an unpriced trade feeds no token price. Caveat in not_done about the trades usd_per_quote_raw column."
+    }
+  ],
+  "not_done": [
+    "trades.usd_per_quote_raw stays Float64 0.0 beside usd_source = none (the flag) when unpriced; it is not Nullable. migrations/clickhouse-base does not exist on this branch yet, and the column type belongs to the Base schema task. Readers must treat usd_source none as unknown.",
+    "The depeg check (a peg holds only while the chain price agrees) is not built; the stables are pegged unconditionally, as Robinhood's USDG is.",
+    "Pool ranking used 1,200 sampled blocks across a day, not a full day of 432,000 blocks: the public RPC refused larger multi-address getLogs. The ranking gap between the first and second pool is large for every pair except DEGEN (9 vs 1) and ZORA (11 vs 3)."
+  ],
+  "follow_ups": [
+    "R-18: AERO, ZORA, DEGEN, VIRTUAL are class crypto, so token_and_quote gives no token for a pool where they meet WETH or USDC (both sides verified, lower side not a stock). They need a project-token rule to also get a token page.",
+    "Peg rows in quote_prices_1m are written only for the anchor (USDC); USDbC, DAI, USDT are pegged in rate_for but get no book rows.",
+    "Uniswap v4 and Aerodrome v2 WETH/USDC pools were not measured as ETH sources; only v3-style (Uniswap v3, Slipstream) pools emit the Swap the book reads.",
+    "Chained hops to depth 2 for Zora content coins (out of scope)."
+  ],
+  "found": [
+    "onchain_quotes::prices_eth and eth_usd_from_pool (used by fold.rs on_v3_swap_unregistered) compare against Robinhood's WETH/USDG constants, so the unregistered-pool ETH path never fires on Base."
+  ],
+  "blocked_on": ""
+}

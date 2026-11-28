@@ -1,0 +1,74 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: base-history-decode
+  namespace: base
+  labels:
+    app.kubernetes.io/part-of: base-lane
+    base-lane-tier: backfill
+spec:
+  backoffLimit: 20
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: base-history-decode
+        app.kubernetes.io/part-of: base-lane
+    spec:
+      restartPolicy: OnFailure
+      imagePullSecrets:
+      - name: ghcr-pull-secret
+      containers:
+      - name: base-history-decode
+        image: ghcr.io/trenchersai/solana-terminal/evm-indexer:780997c9c272beea6898718d62b272ecfb6db77f
+        command:
+        - evm-fold
+        env:
+        - name: ST_EVM_CHAIN
+          value: base
+        - name: ST_EVM_FOLD_MODE
+          value: replay
+        - name: ST_EVM_FOLD_DB
+          value: base
+        - name: ST_EVM_FOLD_REPLAY_SOURCE
+          value: base_raw
+        - name: HOOD_RAW_DB
+          value: base_raw
+        - name: ST_EVM_FOLD_START_BLOCK
+          value: '2009446'
+        - name: ST_EVM_FOLD_REPLAY_UNTIL
+          value: '61679573'
+        - name: ST_EVM_FOLD_REPLAY_WINDOW
+          value: '10000'
+        - name: ST_EVM_CH_URL
+          value: http://clickhouse-base:8123
+        - name: ST_EVM_CH_USER
+          valueFrom:
+            secretKeyRef:
+              name: evm-clickhouse
+              key: CH_USER
+        - name: ST_EVM_CH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: evm-clickhouse
+              key: CH_PASSWORD
+        - name: RUST_LOG
+          value: info
+        - name: ST_EVM_FOLD_MAX_STATES
+          value: '20000000'
+        - name: ST_EVM_FOLD_MAX_LEDGER_ENTRIES
+          value: '300000000'
+        resources:
+          requests:
+            cpu: '2'
+            memory: 8Gi
+          limits:
+            cpu: '4'
+            memory: 34Gi
+      nodeSelector:
+        workload: ft-1-decode
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: ft-1-decode
+        effect: NoSchedule

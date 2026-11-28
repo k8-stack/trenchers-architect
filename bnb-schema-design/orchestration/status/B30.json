@@ -1,0 +1,46 @@
+{
+  "task": "B30",
+  "state": "done",
+  "branch": "bnb/B30",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5199",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The BNB prices pass (A2) now reads the Chainlink BNB/USD AnswerUpdated logs of both aggregators from the raw source and writes one quote_prices_1m row per minute with an update, source 'chainlink', for WBNB and native BNB. The answer is topic1 over 10^8; per minute the newer aggregator wins the overlap, then the last update. New migration 0008 adds the Enum8 value 'chainlink' = 5 to quote_prices_1m.source. Feed rows have ver 0 or 1, below every onchain row, so an anchor row of the same minute replaces it. The trades worker loads the feed series (BNB only) and RateBook prices a WBNB or BNB trade from it when no anchor minute is as new, within 60 minutes; such trades get usd_source 'external'. Beyond 60 minutes the trade is unpriced (none, rate 0). history_decode.sh has a new step B3 between B2 and C that creates and fills bf_flap_progress and bf_v2_sync from bnb_raw.logs FINAL with insert tokens and a marker. Nothing was compiled or run locally (rules); cargo fmt was run. bash -n on the script was not allowed by the session's permissions.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "migrations/clickhouse-bnb/0008_quote_prices_chainlink.sql",
+    "scripts/bnb/history_decode.sh",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/05-backfill-handover.md",
+    "design/PHYSICAL_SCHEMA_DESIGN.md (design folder, not in the repo)"
+  ],
+  "tests_added": [
+    "quotes::tests::should_decode_a_chainlink_answer_with_eight_decimals_b30",
+    "quotes::tests::should_price_from_the_feed_within_an_hour_and_let_the_anchor_win_b30",
+    "chains::bnb_quotes::tests::should_name_the_answer_updated_topic_and_order_the_aggregators_b30",
+    "backfill::tests::should_take_the_newer_aggregator_in_the_overlap_b30",
+    "fold_clickhouse_bnb::should_price_wbnb_trades_from_the_chainlink_feed_and_not_after_three_hours_b30 (ClickHouse)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3 with every check green", "met": false, "evidence": "PR #5199 is open into feat/bnb-v3; checks are checked by the integration build"}
+  ],
+  "not_done": [
+    "Decimals (8) were not read on chain: the session was not allowed to call the public node. 8 is pinned in a unit test and documented as Chainlink's USD-pair convention; verify with decimals() of proxy 0x0567f2323251f0aab15c8dfb1967e4e8a7d42aee.",
+    "The exact first block of the newer aggregator was not measured; ranges are the brief's measured spans rounded outward to 0.1M, and the overlap is resolved per minute by rank, so the exact boundary does not matter."
+  ],
+  "follow_ups": [
+    "correct.rs (correction mode) still loads only the onchain series; give it load_feed_series too so a correction of a history range prices the same.",
+    "Run a trial decode with the new image and measure the share of WBNB trades priced, and how many minutes fall outside the 60 minute bound.",
+    "quote_prices_1m now has chainlink rows; any reader that should ignore them (none found) must filter by source."
+  ],
+  "found": [
+    "run_prices reads block_time of block (from/10000+1)*10000-1 and of until-1 from the raw source; bnb_raw is sparse, so a prices Job fails with 'no block N in the archive' if either block has no tx and no log. The new ClickHouse test inserts bare blocks to avoid it.",
+    "evidence/raw-load/bnb_state_inputs.sql reads bnb_raw.logs without FINAL (a log held by two passes becomes two rows) and its MergeTree tables have no dedup window, so its insert tokens did nothing. The B3 step fixes both."
+  ],
+  "blocked_on": ""
+}

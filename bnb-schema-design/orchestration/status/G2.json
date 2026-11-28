@@ -1,0 +1,33 @@
+{
+  "task": "G2",
+  "state": "done",
+  "branch": "bnb/G2",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5107",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Triage OD-2 and REF-06 were correct: cohorts.rs had SNIPER_WINDOW_BLOCKS = 20 for every chain. ChainProfile now carries sniper_window_blocks and sniper_detector_version. Robinhood keeps 20 and version 1; BNB gets 5 blocks and version 2. cohorts::detect, snipers and member_row take the window and version from the profile; fold.rs passes profile::active(), and live.rs flags_of reads the profile window too. The bundler rule stays at 4 distinct buy txs, detector version 1, per D6; only its comment changed. BNB sniper version 2 lets new rows beat window-20 rows already written on ft-1, as the triage asked. Two tests were added that do not compile or fail without the change. Not compiled locally per the rules; cargo fmt check is clean.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/cohorts.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/live.rs"
+  ],
+  "tests_added": [
+    "foldv3::cohorts::tests::should_judge_bnb_snipers_on_a_five_block_window_with_a_newer_version",
+    "foldv3::profile::tests::should_give_bnb_a_five_block_sniper_window_and_keep_robinhood_at_twenty"
+  ],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR #5107 base feat/bnb-v3"},
+    {"criterion": "OD-2 fixed or disproved with evidence", "met": true, "evidence": "Fixed: BNB profile sniper_window_blocks 5 (profile.rs), used by cohorts::detect via fold.rs and by live.rs; test names a buy at launch+5 and not launch+6 on BNB."},
+    {"criterion": "REF-06 fixed or disproved with evidence", "met": true, "evidence": "Fixed: cohort sniper window and version now come from the chain profile; bundler 4 kept per D6 (detector version 1). Profile test pins BNB (5,2) and Robinhood (20,1)."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "No ClickHouse integration test asserts the BNB sniper window end to end in fold_clickhouse_bnb.rs; adding one needs the CI floors bumped (rule 12a).",
+    "Bundler threshold 4 on 0.45 s blocks is flagged for product review per D6."
+  ],
+  "found": [
+    "src/config.rs still has ST_EVM_SNIPER_WINDOW_BLOCKS with default 20 for the old EVM lane config; the foldv3 path does not read it. Left untouched."
+  ],
+  "blocked_on": ""
+}

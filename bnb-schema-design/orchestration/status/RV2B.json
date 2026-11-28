@@ -1,0 +1,34 @@
+{
+  "task": "RV2B",
+  "state": "done",
+  "branch": "bnb/RV2B",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5147",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "All four findings were confirmed by reading the code and fixed. RV2-05: holder_rows falls back to lifetime trades when ledger_ok is 0, so a DES-17 giant takes the giant cache or the not-available gate. RV2-06: funding_trail_supported is now chain != Bsc, so Base keeps its trail. RV2-08 read part: a discovered token serves launch_block, launch_time_ms (pulse) and first_block (token row) as null, pulse uses cohort_reason 10 like HO1, and high_since_discovery moved onto PulseRowUsd so pulse and overview both carry it. RV2-10: early buyers of a discovered token answer rows_available=false with no rows, before EB1 is read. Each fix has a unit test named after its finding id. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": ["crates/st-indexerd-evm/src/read_v3.rs", "crates/st-indexerd-evm/src/http_server.rs"],
+  "tests_added": [
+    "read_v3::tests::rv2_05_should_gate_holders_of_a_giant_whose_ledger_is_not_vouched",
+    "http_server::tests::rv2_06_should_keep_the_funding_trail_on_base",
+    "read_v3::tests::rv2_08_should_not_serve_a_discovery_as_the_launch",
+    "read_v3::tests::rv2_10_should_not_rank_early_buyers_of_a_discovered_token"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5147, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build; no ClickHouse test added so floors unchanged"},
+    {"criterion": "RV2-05 fixed or disproved", "met": true, "evidence": "fixed; holder_rows uses trades when ledger_ok=0; before the fix it returned None and read as Normal"},
+    {"criterion": "RV2-06 fixed or disproved", "met": true, "evidence": "fixed; funding_trail_supported(base) was false, now true; bsc still false"},
+    {"criterion": "RV2-08 read part fixed or disproved", "met": true, "evidence": "fixed; launch fields null for discovered tokens, cohort_reason 10 on pulse matches HO1, high_since_discovery on pulse row"},
+    {"criterion": "RV2-10 fixed or disproved", "met": true, "evidence": "fixed; early_buyers gates on lifetime_tracked before EB1 and serves rows_available=false"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Frontend should read the new early buyers rows_available field and pulse high_since_discovery.",
+    "Integration test in fold_clickhouse_bnb.rs for a discovered token on /early-buyers and /pulse launch fields (floors must move with it).",
+    "RV2-05 pairs with RV2-04 persisted giant flag; trades is an upper-bound proxy, not the holder count."
+  ],
+  "found": [
+    "read_v3.rs near line 2575 serves launch_time_ms from facts.launch_time on another surface; not checked for discovered tokens, may need the same RV2-08 treatment."
+  ],
+  "blocked_on": ""
+}

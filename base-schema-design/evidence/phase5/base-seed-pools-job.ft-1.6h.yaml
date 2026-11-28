@@ -1,0 +1,73 @@
+# base-fold SEED POOLS Job (task P29). One-shot: fills `base.pools` from the
+# pool-creation events of every Base venue (v4 Initialize, Uniswap v3/v2,
+# Aerodrome v2, Slipstream and the P17 v3-style factories), read with
+# eth_getLogs from each factory's deployment block to 62463902 (first block
+# NOT read). It writes only `pools` (and its `checkpoints` lanes
+# `seed_pools:<address>`); tokens still register at their first trade.
+# A restart continues after the last chunk done; a second run adds nothing.
+#
+#   sed -e 's/ft-1/ft-1/g' -e 's/acba4dc009930431da051f8900146ab5c02a966f/<sha>/g' -e 's/62463902/62411000/g' \
+#       k8s/testing/evm/base-seed-pools-job.yaml | kubectl apply -f -
+#
+# The node URL comes from the Secret `base-seed-rpc` (key url), never from
+# this file. eth_getLogs must return `blockTimestamp` and `transactionIndex`
+# (base-rpc.publicnode.com does; checked 2026-11-26).
+#
+# The writer lease is shared, like a backfill phase: the live Deployment
+# `base-fold` must be scaled to 0 while this runs, and booted after it so its
+# registry reads the seeded pools.
+#
+# ESTIMATE of the run, from the 1,000,000-block slice 61,411,000..62,410,999
+# (MEASURED, 1,100 eth_getLogs of 10,000 blocks, 100 per source, 9,045 pools,
+# 8,133 of them v4): the 11 sources from their deployment blocks to
+# 62,411,000 are about 48,800 calls of 10,000 blocks (about 2.7 h at 5 a
+# second), or about 9,800 calls with ST_EVM_SEED_CHUNK=50000.
+# The node must serve ARCHIVE eth_getLogs: free base-rpc.publicnode.com
+# answers 403 "Archive requests require a personal token" for old ranges,
+# and mainnet.base.org answers 429 to eth_getLogs (both seen 2026-11-26).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: base-seed-pools
+  namespace: ft-1
+  labels: { app.kubernetes.io/part-of: base-lane, base-lane-tier: backfill }
+spec:
+  backoffLimit: 200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: base-seed-pools, app.kubernetes.io/part-of: base-lane }
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector: { workload: ft-1-evm, kubernetes.io/arch: arm64 }
+      tolerations:
+        - { key: workload, operator: Equal, value: ft-1-evm, effect: NoSchedule }
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      containers:
+        - name: base-seed-pools
+          image: ghcr.io/trenchersai/solana-terminal/evm-indexer:acba4dc009930431da051f8900146ab5c02a966f
+          command: ["evm-fold"]
+          env:
+            - { name: ST_EVM_CHAIN, value: "base" }
+            - { name: ST_EVM_FOLD_MODE, value: "seed_pools" }
+            - { name: ST_EVM_FOLD_DB, value: "base" }
+            - { name: ST_EVM_FOLD_UNTIL, value: "62463902" }
+            - { name: ST_EVM_SEED_CHUNK, value: "100" }
+            - { name: ST_EVM_RPC_MAX_RPS, value: "2" }
+            - name: ST_EVM_FOLD_HTTP_URL
+              valueFrom:
+                secretKeyRef: { name: base-seed-rpc, key: url }
+            - { name: ST_EVM_CH_URL, value: "http://clickhouse-evm:8123" }
+            - name: ST_EVM_CH_USER
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+            - name: ST_EVM_CH_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD }
+            - { name: RUST_LOG, value: "info" }
+          # ESTIMATE: one chunk's logs in memory at a time (at most a few
+          # thousand); not measured.
+          resources:
+            requests: { cpu: "250m", memory: 256Mi }
+            limits:   { cpu: "1", memory: 1Gi }

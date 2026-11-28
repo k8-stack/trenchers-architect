@@ -1,0 +1,87 @@
+# clickhouse-bnb steady state (D8-1, D8-5): node pool ft1chsmall (1 x Standard_D2ps_v6, 2 vCPU, 8 GB), disk ch-data-small (512 GiB Premium SSD).
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: clickhouse-bnb-config, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+data:
+  limits.xml: |
+    <clickhouse>
+      <max_server_memory_usage>28000000000</max_server_memory_usage>
+      <mark_cache_size>536870912</mark_cache_size>
+      <uncompressed_cache_size>0</uncompressed_cache_size>
+      <background_pool_size>2</background_pool_size>
+      <background_schedule_pool_size>8</background_schedule_pool_size>
+      <merges_mutations_memory_usage_soft_limit>2000000000</merges_mutations_memory_usage_soft_limit>
+      <max_concurrent_queries>40</max_concurrent_queries>
+      <merge_tree>
+        <max_bytes_to_merge_at_max_space_in_pool>21474836480</max_bytes_to_merge_at_max_space_in_pool>
+        <number_of_free_entries_in_pool_to_execute_mutation>1</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>1</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>1</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+      </merge_tree>
+    </clickhouse>
+  logs.xml: |
+    <clickhouse>
+      <logger><level>information</level><console>1</console><console_log_level>warning</console_log_level></logger>
+      <metric_log remove="1"/>
+      <text_log><level>information</level><ttl>event_date + INTERVAL 3 DAY</ttl></text_log>
+      <trace_log><ttl>event_date + INTERVAL 3 DAY</ttl></trace_log>
+      <query_log><ttl>event_date + INTERVAL 7 DAY</ttl></query_log>
+      <part_log><ttl>event_date + INTERVAL 7 DAY</ttl></part_log>
+    </clickhouse>
+  users-limits.xml: |
+    <clickhouse>
+      <profiles><default>
+        <max_memory_usage>12000000000</max_memory_usage>
+        <max_memory_usage_for_user>20000000000</max_memory_usage_for_user>
+        <max_execution_time>600</max_execution_time>
+        <max_threads>2</max_threads>
+        <max_bytes_before_external_group_by>1000000000</max_bytes_before_external_group_by>
+        <max_bytes_before_external_sort>1000000000</max_bytes_before_external_sort>
+      </default></profiles>
+    </clickhouse>
+  users-nc.xml: |
+    <clickhouse><users><evm><named_collection_control>1</named_collection_control></evm></users></clickhouse>
+---
+apiVersion: v1
+kind: Service
+metadata: { name: clickhouse-bnb, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+spec:
+  selector: { app: clickhouse-bnb }
+  ports: [ { name: http, port: 8123 }, { name: native, port: 9000 } ]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: clickhouse-bnb, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+spec:
+  replicas: 1
+  serviceName: clickhouse-bnb
+  selector: { matchLabels: { app: clickhouse-bnb } }
+  template:
+    metadata: { labels: { app: clickhouse-bnb, app.kubernetes.io/part-of: bnb-lane } }
+    spec:
+      nodeSelector: { workload: ft-1-bnblive }
+      tolerations: [ { key: workload, operator: Equal, value: ft-1-bnblive, effect: NoSchedule } ]
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: clickhouse
+          image: altinity/clickhouse-server:25.3.8.10042.altinitystable
+          env:
+            - { name: CLICKHOUSE_USER, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_USER } } }
+            - { name: CLICKHOUSE_PASSWORD, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD } } }
+          ports: [ { containerPort: 8123, name: http }, { containerPort: 9000, name: native } ]
+          readinessProbe: { httpGet: { path: /ping, port: 8123 }, initialDelaySeconds: 15, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /ping, port: 8123 }, initialDelaySeconds: 120, periodSeconds: 20, failureThreshold: 6 }
+          resources:
+            requests: { cpu: "3", memory: 24Gi }
+            limits:   { cpu: "6", memory: 32Gi }
+          volumeMounts:
+            - { name: ch-data, mountPath: /var/lib/clickhouse }
+            - { name: cfg, mountPath: /etc/clickhouse-server/config.d/limits.xml, subPath: limits.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/config.d/logs.xml, subPath: logs.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/users.d/users-limits.xml, subPath: users-limits.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/users.d/users-nc.xml, subPath: users-nc.xml }
+            - { name: blob, mountPath: /etc/clickhouse-server/config.d/named_collections.xml, subPath: named_collections.xml, readOnly: true }
+      volumes:
+        - { name: ch-data, persistentVolumeClaim: { claimName: ch-data-small } }
+        - { name: cfg, configMap: { name: clickhouse-bnb-config } }
+        - { name: blob, secret: { secretName: bnb-blob-nc } }

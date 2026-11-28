@@ -1,0 +1,32 @@
+{
+  "task": "FE1",
+  "state": "blocked",
+  "branch": "hood/FE1",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Deployed hood-v3-fe (commit 35a78825d, same as hood/FE1) as a Vercel PREVIEW of project trenchers-fe: https://trenchers-ooxj4p7xw-trenchers.vercel.app (inspect: https://vercel.com/trenchers/trenchers-fe/7kpnMfaA351JVLNWw8UFXHFn6cRh). It was built locally with vercel build using the ft-1 branch preview env, with one override: VITE_HOOD_API_BASE_URL=https://t-hood-ft-1.trenchers.ai (the ft-1 value is empty). I verified the host is in the built bundle. No Vercel env var was changed, nothing went to production, and no code change was needed, so there is no PR. evm-api on t-hood-ft-1 answers from outside with access-control-allow-origin *: pulse, tokens, terminal open, overview, trades, holders, top-traders, status, early-buyers, dev-tokens, candles and search all return 200. /robinhood/board returns 502 (Cloudflare 'error code: 502'). t-ws-ft-1 and t-api-ft-1 both return 503 (no ready endpoint). Every app route, including /trenches?chain=hood and /terminal/0x..., shows the logged-out gate in a headless browser and makes no hood API call, so the hood screens need a login, which needs st-api. I could not change ft-1: every kubectl call in this unattended session needed an approval that nobody was present to give.",
+  "changed_files": [],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Inventory env vars, backend hosts, CORS, ft-1 Vercel project env", "met": true, "evidence": "Hood REST reads VITE_HOOD_API_BASE_URL (src/lib/env.ts:97). Live frames use the shared socket VITE_WS_URL (src/lib/hood-env.ts note). VITE_HOOD_API_BASE is only used by hood-v2-api (chart datafeed imports only its type). Vercel project trenchers-fe has Preview (ft-1) env: VITE_HOOD_API_BASE_URL empty, VITE_WS_URL wss://t-ws-ft-1, VITE_API_BASE_URL https://t-api-ft-1. evm-api CORS is * (curl with Origin header)."},
+    {"criterion": "Backend reachable from outside (pulse, token route, WS terminal_trade frame)", "met": false, "evidence": "pulse and 11 token routes 200 by curl. board 502. t-ws-ft-1/ws 503, so no WS frame could be received."},
+    {"criterion": "Preview deployed from hood-v3-fe with the right env", "met": true, "evidence": "https://trenchers-ooxj4p7xw-trenchers.vercel.app returns 200; t-hood-ft-1.trenchers.ai found in built assets env-*.js."},
+    {"criterion": "In-app check: board, token page header/chart/trades/holders/top traders, live trades, pending trader", "met": false, "evidence": "Playwright headless: both /trenches?chain=hood and /terminal/0xab09...5b29 render the logged-out gate and make zero requests to t-hood-ft-1. Needs login, which needs st-api (503)."},
+    {"criterion": "Report with ft-1 changes and how to undo", "met": true, "evidence": "No ft-1 change was made (kubectl not permitted in this session)."}
+  ],
+  "not_done": [
+    "st-ws-server readiness not fixed: kubectl needs an interactive approval in this session. Suggested change: kubectl -n ft-1 scale sts/postgres --replicas=1, then confirm st-ws-server Ready. Undo: scale back to 0.",
+    "st-api not brought up, same reason. Login (Privy) needs it before any hood screen renders. Suggested: kubectl -n ft-1 scale deploy/st-api --replicas=1 after postgres is up; check the tenant login allowlist.",
+    "No WS terminal_trade frame captured and no live/pending-trader check, because t-ws-ft-1 has no endpoint.",
+    "Privy origin not tested because login could not be reached. The preview origin https://trenchers-ooxj4p7xw-trenchers.vercel.app may need to be in the Privy allowed origins for the ft-1 app id."
+  ],
+  "follow_ups": [
+    "Set VITE_HOOD_API_BASE_URL=https://t-hood-ft-1.trenchers.ai for Preview (ft-1) on Vercel so normal ft-1 builds reach the new reader (left unchanged here to avoid modifying the ft-1 branch env).",
+    "Re-run /tmp/fe1-check/check.cjs <preview-url> <token> with a logged-in session once st-api and st-ws-server are Ready."
+  ],
+  "found": [
+    "GET https://t-hood-ft-1.trenchers.ai/robinhood/board?limit=10 returns 502 fast (about 0.34 s) while every other route returns 200. Used by /trenches/hood/raw (diagnostic list), not by the card board."
+  ],
+  "blocked_on": "Cluster access: someone with approval to run kubectl in namespace ft-1 must scale postgres (sts) to 1 so st-ws-server becomes Ready, and bring st-api to 1 so login works. Then the in-app checks can be run against the existing preview."
+}

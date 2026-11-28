@@ -1,0 +1,37 @@
+    ┌─name──────────────┬─total_rows─┬─b──────────┐
+ 1. │ trades            │    8309413 │ 908.42 MiB │
+ 2. │ holders           │    2544472 │ 121.94 MiB │
+ 3. │ tokens            │     194203 │ 44.82 MiB  │
+ 4. │ wallet_cohorts    │     550919 │ 23.74 MiB  │
+ 5. │ image_mirror      │     134881 │ 15.61 MiB  │
+ 6. │ token_holders     │     139312 │ 7.16 MiB   │
+ 7. │ pools             │       1066 │ 327.45 KiB │
+ 8. │ trades_secondary  │       2355 │ 290.04 KiB │
+ 9. │ quote_assets      │         70 │ 5.65 KiB   │
+10. │ lane_cursors      │          3 │ 1.16 KiB   │
+11. │ watermark         │          1 │ 726.00 B   │
+12. │ candles_1m        │          0 │ 0.00 B     │
+13. │ candles_1s        │          0 │ 0.00 B     │
+14. │ derived_populated │          0 │ 0.00 B     │
+15. │ trader_daily      │          0 │ 0.00 B     │
+    └───────────────────┴────────────┴────────────┘
+    ┌─database──┬─table─────────────┬─name──┬─type───────────────────┐
+ 1. │ pulse_evm │ candles_1m        │ chain │ LowCardinality(String) │
+ 2. │ pulse_evm │ candles_1s        │ chain │ LowCardinality(String) │
+ 3. │ pulse_evm │ derived_populated │ chain │ LowCardinality(String) │
+ 4. │ pulse_evm │ holders           │ chain │ LowCardinality(String) │
+ 5. │ pulse_evm │ image_mirror      │ chain │ LowCardinality(String) │
+ 6. │ pulse_evm │ lane_cursors      │ chain │ LowCardinality(String) │
+ 7. │ pulse_evm │ pools             │ chain │ LowCardinality(String) │
+ 8. │ pulse_evm │ quote_assets      │ chain │ LowCardinality(String) │
+ 9. │ pulse_evm │ token_holders     │ chain │ LowCardinality(String) │
+10. │ pulse_evm │ tokens            │ chain │ LowCardinality(String) │
+11. │ pulse_evm │ trader_daily      │ chain │ LowCardinality(String) │
+12. │ pulse_evm │ trades            │ chain │ LowCardinality(String) │
+13. │ pulse_evm │ trades_secondary  │ chain │ LowCardinality(String) │
+14. │ pulse_evm │ wallet_cohorts    │ chain │ LowCardinality(String) │
+15. │ pulse_evm │ watermark         │ chain │ LowCardinality(String) │
+    └───────────┴───────────────────┴───────┴────────────────────────┘
+   ┌─name────┬───free_space─┬──total_space─┐
+1. │ default │ 148881317888 │ 540519292928 │
+   └─────────┴──────────────┴──────────────┘

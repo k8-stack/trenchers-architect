@@ -1,0 +1,276 @@
+# ---------------------------------------------------------------------------
+# The Base (chain 8453) v3 lane for an `ft` tenant (task P10).
+#
+# Three workloads beside the Robinhood lane (evm-lane.yaml), on the same
+# `<ns>-evm` node, using the same clickhouse-evm server:
+#
+#   base-fold     evm-fold, ST_EVM_CHAIN=base: writes ONLY database `base`
+#                 (raw rows into `base_raw`)
+#   base-enrich   evm-fold in mode `enrich`: fills base.token_meta
+#   base-api      evm-api, ST_EVM_CHAIN=base: reads database `base` (v3)
+#
+# NAMES. Every object here starts with `base-` and carries
+# app.kubernetes.io/part-of: base-lane, so applying or deleting this file
+# never touches a Robinhood object (evm-fold, evm-enrich, evm-indexer,
+# evm-api). The only shared objects are READ, never created here:
+# clickhouse-evm (Service), evm-clickhouse (Secret), ghcr-pull-secret.
+#
+# API LANE (P15). base-api is evm-api with ST_EVM_CHAIN=base and every v3
+# route on. ST_EVM_API_DB_V3 is left unset ON PURPOSE: V3Config::for_chain
+# then reads the Base profile's own database `base`, and refuses a database
+# of another chain. It logs in as a READ-ONLY ClickHouse user from the Secret
+# `base-api-clickhouse` (keys CH_USER, CH_PASSWORD), never the writer in
+# evm-clickhouse. Creating that user: docs/architecture/base-v3/runbook-testing.md.
+# Port 8796. No Ingress here (testing reaches it by port-forward).
+#
+# RPC. The URL is never in this file. base-fold reads ST_EVM_FOLD_HTTP_URL
+# from the Secret `base-fold-secrets` (REQUIRED: the fold has no Base default).
+# For testing it holds the public endpoint (decision D3-3), e.g.
+#   kubectl -n ft-1 create secret generic base-fold-secrets \
+#     --from-literal=ST_EVM_FOLD_HTTP_URL=https://mainnet.base.org
+# Optional key ST_EVM_FOLD_WSS_URL (head socket) in the same Secret.
+#
+# Placeholders: ft-1 tenant namespace (ft-1), acba4dc009930431da051f8900146ab5c02a966f image tag.
+#
+# SIZING: ESTIMATE, not measured. Base is 5 blocks a second against
+# Robinhood's ~10, but far more logs per block; the fold's real memory on Base
+# is unknown. Requests 600m / 1.25Gi together; limits 2.5 CPU / 4.5Gi. With
+# the Robinhood lane's limits (~17Gi) this oversubscribes the node's ~14.8Gi
+# allocatable on limits, as evm-lane.yaml already does; requests still fit.
+# Revisit once the fold's memory on Base is measured.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: base-fold
+  namespace: ft-1
+  labels: { app.kubernetes.io/part-of: base-lane, base-lane-tier: app }
+spec:
+  replicas: 1
+  # One fold per database (it holds a lease); never two pods at once.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: base-fold }
+  template:
+    metadata:
+      labels: { app: base-fold, app.kubernetes.io/part-of: base-lane }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8794"
+        prometheus.io/path: "/metrics"
+    spec:
+      nodeSelector: { workload: ft-1-evm, kubernetes.io/arch: arm64 }
+      tolerations:
+        - { key: workload, operator: Equal, value: ft-1-evm, effect: NoSchedule }
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      terminationGracePeriodSeconds: 30
+      initContainers:
+        - name: wait-clickhouse
+          image: busybox:1.37
+          command: ["sh", "-c"]
+          args:
+            - |
+              for i in $(seq 1 60); do
+                if nc -z clickhouse-evm 8123 2>/dev/null; then echo "clickhouse-evm up"; exit 0; fi
+                echo "waiting for clickhouse-evm ($i/60)"; sleep 5
+              done
+              echo "clickhouse-evm did not become ready in 5m"; exit 1
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
+      containers:
+        - name: base-fold
+          image: ghcr.io/trenchersai/solana-terminal/evm-indexer:acba4dc009930431da051f8900146ab5c02a966f
+          command: ["evm-fold"]
+          # Optional extra keys (ST_EVM_FOLD_WSS_URL). Secret values; never print them.
+          envFrom:
+            - secretRef: { name: base-fold-secrets, optional: true }
+          ports:
+            # /livez, /readyz and /metrics. 8794: not 8792/8793 (Robinhood's).
+            - { containerPort: 8794, name: health }
+          env:
+            - { name: ST_EVM_CHAIN, value: "base" }
+            - name: ST_EVM_FOLD_HTTP_URL
+              valueFrom:
+                secretKeyRef: { name: base-fold-secrets, key: ST_EVM_FOLD_HTTP_URL }
+            # Explicit, though both equal the base profile's defaults
+            # (foldv3/chain.rs). The fold refuses a database of another chain.
+            - { name: ST_EVM_FOLD_DB, value: "base" }
+            - { name: HOOD_RAW_DB, value: "base_raw" }
+            - { name: ST_EVM_FOLD_HEALTH_ADDR, value: "0.0.0.0:8794" }
+            # Public RPC: a few calls a second before HTTP 429 (L15). A batch
+            # of N counts as N. Raise only with a paid endpoint (R-27).
+            - { name: ST_EVM_RPC_MAX_RPS, value: "5" }
+            - { name: ST_EVM_FOLD_RPC_BATCH, value: "5" }
+            - { name: ST_EVM_FOLD_RAW_ALL_LOGS, value: "1" }
+            # The live push stays off until the Base live path is proven.
+            - { name: ST_EVM_FOLD_LIVE, value: "0" }
+            - { name: ST_EVM_CH_URL, value: "http://clickhouse-evm:8123" }
+            - name: ST_EVM_CH_USER
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+            - name: ST_EVM_CH_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD }
+            - { name: RUST_LOG, value: "info" }
+          resources:
+            requests: { cpu: "100m", memory: 512Mi }
+            limits:   { cpu: "1",    memory: 1536Mi }
+          # /livez: 200 whenever the process answers. Never follows progress,
+          # so a halted fold waits for an operator instead of crash-looping.
+          livenessProbe:
+            httpGet: { path: /livez, port: 8794 }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          # /readyz: 503 when far behind head, halted or stopped. Restarts nothing.
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8794 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+---
+# base-enrich: replicas 0 ON PURPOSE, like evm-enrich. It would share the
+# public RPC with base-fold. Set replicas to 1 here (never more: one worker per
+# database, it holds a lease) once the fold has caught up or an own node is in
+# base-enrich-secrets (key ST_EVM_ENRICH_HTTP_URL).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: base-enrich
+  namespace: ft-1
+  labels: { app.kubernetes.io/part-of: base-lane, base-lane-tier: app }
+spec:
+  replicas: 0
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: base-enrich }
+  template:
+    metadata:
+      labels: { app: base-enrich, app.kubernetes.io/part-of: base-lane }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8795"
+        prometheus.io/path: "/metrics"
+    spec:
+      nodeSelector: { workload: ft-1-evm, kubernetes.io/arch: arm64 }
+      tolerations:
+        - { key: workload, operator: Equal, value: ft-1-evm, effect: NoSchedule }
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: base-enrich
+          image: ghcr.io/trenchersai/solana-terminal/evm-indexer:acba4dc009930431da051f8900146ab5c02a966f
+          command: ["evm-fold"]
+          envFrom:
+            - secretRef: { name: base-enrich-secrets, optional: true }
+          ports:
+            - { containerPort: 8795, name: health }
+          env:
+            - { name: ST_EVM_FOLD_MODE, value: "enrich" }
+            - { name: ST_EVM_CHAIN, value: "base" }
+            - name: ST_EVM_FOLD_HTTP_URL
+              valueFrom:
+                secretKeyRef: { name: base-fold-secrets, key: ST_EVM_FOLD_HTTP_URL }
+            - { name: ST_EVM_FOLD_DB, value: "base" }
+            - { name: ST_EVM_ENRICH_HEALTH_ADDR, value: "0.0.0.0:8795" }
+            - { name: ST_EVM_ENRICH_RPS, value: "2" }
+            - { name: ST_EVM_RPC_MAX_RPS, value: "5" }
+            - { name: ST_EVM_CH_URL, value: "http://clickhouse-evm:8123" }
+            - name: ST_EVM_CH_USER
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+            - name: ST_EVM_CH_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD }
+            # No image-store keys: a test lane must not write production storage.
+            - { name: RUST_LOG, value: "info" }
+          resources:
+            requests: { cpu: "100m", memory: 256Mi }
+            limits:   { cpu: "500m", memory: 512Mi }
+          livenessProbe:
+            httpGet: { path: /livez, port: 8795 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8795 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: base-api
+  namespace: ft-1
+  labels: { app.kubernetes.io/part-of: base-lane, base-lane-tier: app }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: base-api }
+  template:
+    metadata:
+      labels: { app: base-api, app.kubernetes.io/part-of: base-lane }
+    spec:
+      nodeSelector: { workload: ft-1-evm, kubernetes.io/arch: arm64 }
+      tolerations:
+        - { key: workload, operator: Equal, value: ft-1-evm, effect: NoSchedule }
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      containers:
+        - name: base-api
+          image: ghcr.io/trenchersai/solana-terminal/evm-api:acba4dc009930431da051f8900146ab5c02a966f
+          ports:
+            - { containerPort: 8796, name: http }
+          env:
+            - { name: ST_EVM_CHAIN, value: "base" }
+            # Every v3 route (V3_ROUTE_NAMES in read_v3.rs). No
+            # ST_EVM_API_DB_V3: for_chain picks the profile's database `base`.
+            - name: ST_EVM_API_V3_ROUTES
+              value: "pulse,tokens,overview,holders,top-traders,dev-tokens,search,funding,balances,trades,candles,marks,status,board"
+            - { name: ST_EVM_CH_URL, value: "http://clickhouse-evm:8123" }
+            # READ-ONLY user (readonly=1 profile, SELECT on base.* only).
+            - name: ST_EVM_CH_USER
+              valueFrom:
+                secretKeyRef: { name: base-api-clickhouse, key: CH_USER }
+            - name: ST_EVM_CH_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: base-api-clickhouse, key: CH_PASSWORD }
+            - { name: ST_EVM_API_PORT, value: "8796" }
+            # The reader profile (task P20, QUERY_DESIGN 4.6 S-MEM): sent as
+            # URL parameters with every SELECT, like max_execution_time.
+            # HO1 and TT1 group one token's rows by the sort key's next
+            # column, so aggregation in key order needs no hash of every
+            # holder or trader (FIX9: 1.01 GiB to 327 MiB). Caps: 512 MiB a
+            # statement, spill a GROUP BY to disk past 256 MiB. To be
+            # measured on ft-1 (BM-3, BM-7).
+            - name: ST_EVM_READ_SETTINGS
+              value: "optimize_aggregation_in_order=1,max_memory_usage=536870912,max_bytes_before_external_group_by=268435456"
+            # No REDIS_URL (no wanted set for Base yet) and no RPC URL.
+            - { name: RUST_LOG, value: "info" }
+          resources:
+            requests: { cpu: "50m", memory: 256Mi }
+            limits:   { cpu: "500m", memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8796 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8796 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: base-api
+  namespace: ft-1
+  labels: { app.kubernetes.io/part-of: base-lane, base-lane-tier: app }
+spec:
+  selector: { app: base-api }
+  ports:
+    - { name: http, port: 80, targetPort: 8796 }

@@ -1,0 +1,60 @@
+{
+  "task": "P20",
+  "state": "done",
+  "branch": "base/P20",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5067",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "B1-Base board added (board_base_sql) with stages migrated, about (graduating), new from launch_known and launch_time, and active with floors of 10 trades and 500 dollars in 24 h from the hourly arrays aligned to vol_hour; launchpad filter kept. Unpriced USD now reads as unknown in H2 (usd_trades per window), HO2 and TT1 (new usd_trades column), and the board volume_usd; partly priced figures are documented as lower bounds. Migration clickhouse-base/0011 adds token_trader_stats.usd_trades and inexact_trades and replaces the wrapping toUInt256(quote - fee - tax) with a checked net; correct.rs refills Base rows with the same text, and an inexact top-trader row adds realized_pnl_exact to unknown. D1 orders launch_block DESC, token DESC; EB1 reads 10,000 buys; S1 ranks the current metadata version by exact symbol, 24 h trade, lifetime volume and launch before its one cut, and a prefix under 2 sends no statement. M1 writes a NULL rate as nan in the example text and reads at most 7 days before the window end. The reader sends allow-listed ST_EVM_READ_SETTINGS as URL parameters and base-api sets optimize_aggregation_in_order=1 and memory caps. The Base fold boots on the active set only and reads every other registry row by key per window and in the restart guard before netting. Nothing was compiled or run (program rule); I re-read the diff for types and signatures.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "migrations/clickhouse-base/0011_trader_stats_known.sql",
+    "k8s/testing/evm/base-lane.yaml",
+    "docs/architecture/st-indexerd-evm.md",
+    "/home/anand/TrenchersAI/architect/base-schema-design/design/QUERY_DESIGN.md (outside the repo: sections 4.6 note and 4.9)"
+  ],
+  "tests_added": [
+    "read_v3::should_build_the_base_board_from_the_launch_flags_and_the_floors",
+    "read_v3::should_leave_the_dollars_of_an_unpriced_window_and_token_unknown",
+    "read_v3::should_leave_unpriced_trader_dollars_unknown_and_flag_an_inexact_profit",
+    "read_v3::should_keep_the_example_text_of_an_unpriced_trade",
+    "read_v3::should_bound_the_marks_window_in_seconds",
+    "read_v3::should_parse_only_the_allowed_reader_settings",
+    "read_v3::should_not_search_for_a_one_letter_prefix",
+    "read_v3 extended: should_never_put_typed_text_into_the_search_statement, should_read_the_trader_totals_as_text_and_rank_by_realized_profit, should_write_the_remaining_panel_statements_on_the_new_tables (D1 order, EB1 10000), should_ask_h2_for_all_six_windows_with_wide_sums_as_text",
+    "fold::should_boot_on_the_active_set_only_on_base",
+    "fold::should_read_the_registry_by_key_for_the_windows_candidates",
+    "fold::should_read_no_registry_row_when_the_boot_loaded_everything",
+    "correct::should_refill_base_traders_with_the_text_of_base_migration_0011",
+    "fold_clickhouse::a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances (Base schema harness)",
+    "fold_clickhouse::the_read_api_serves_the_tape_the_chart_the_marks_and_the_status extended with an all-unpriced M1 bucket (Base schema)"
+  ],
+  "acceptance": [
+    {"criterion": "Every listed statement changed with a test", "met": true, "evidence": "B1-Base, H2, HO2, TT1, D1, EB1, S1, M1 and the boot reads each have a unit test of the SQL text or rule (tests_added); the restart guard and the unpriced M1 bucket have harness tests. Not executed here: checked by the integration build."},
+    {"criterion": "Boot reads active set only (test)", "met": true, "evidence": "fold::should_boot_on_the_active_set_only_on_base checks the SQL; the harness test a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances empties token_board, boots, and asserts registry.tokens is empty while tokens FINAL is not, then that balances equal an uninterrupted run. Run status: checked by the integration build."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "No measurement on ft-1 of any statement (BM-2, BM-3, BM-6, BM-7): all rows-read figures below are ESTIMATES from QUERY_DESIGN section 2 formulas.",
+    "The ClickHouse reader settings profile itself is not in the repo (the base-api reader user is made by hand), so the settings are sent as URL parameters from base-lane.yaml instead. If that user is readonly=1, ClickHouse refuses URL settings and the same values must go into its profile.",
+    "Zero creator for zap launches: not changed here. The fold already writes creator_known (0007) and dev tokens answers 404 for a zero creator; a decoder change was out of this task's files."
+  ],
+  "follow_ups": [
+    "Expected rows read (ESTIMATE, QUERY_DESIGN formula rows = parts x granule + own rows): B1-Base 30 k to 360 k (whole token_board FINAL); H2 6.5 k to 32 k; HO2 0.2 M to 0.5 M worst; TT1 all trader rows of the token, busiest 3 M; D1 1.3 k to 10 k read in key order even for a contract creator; EB1 up to 26 k (months x 512 + 20 k); S1 1 M to 3 M rows of two token_meta columns plus keyed reads of the candidates, up to about 2.6 M worst for a 2-letter prefix, typical under 0.1 M; M1 7 days of the busiest token, about 1.4 M before the bloom and under 0.3 M after; boot tokens 30 k to 120 k keys instead of 1 M to 3 M rows.",
+    "Choose the B1-Base active floors (10 trades, 500 dollars) again from the measured active-token count (workload open item Q1).",
+    "stage_of (single-token overview) still uses the Robinhood rule; align it with B1-Base if the token page must show 'active'.",
+    "S1 for a 2-letter prefix can match up to about 10 percent of token_meta; gate on BM-6 at 3 M and 10 M rows and consider a candidate cap if it is slow.",
+    "ensure_registry adds one keyed read per window for unknown addresses; measure its cost per window on Base live traffic, and the negative cache size (cap 1 M each).",
+    "The wire keeps 'about' for the graduating stage and adds 'active'; confirm the Base frontend shows 'active'."
+  ],
+  "found": [
+    "Robinhood statements changed too where strictly better: D1 order, EB1 10,000, S1 ranking and current version, minimum prefix 2, M1 ifNull and the 7-day bound. B1, H2, HO2, TT1 and the fold boot are unchanged on Robinhood.",
+    "Before 0011, a Base sell whose fee plus tax exceeded the quote amount stored about 2^256 in received_quote_raw (toUInt256 of a wrapped subtraction); 0011 fixes it for new rows only, so a database loaded before 0011 must be reloaded."
+  ],
+  "blocked_on": ""
+}

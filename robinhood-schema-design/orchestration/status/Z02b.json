@@ -1,0 +1,40 @@
+{
+  "task": "Z02b",
+  "state": "done",
+  "branch": "hood/Z02b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5100",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "parse_pons_log now accepts TokenLaunched and PoolGraduated from an allow-list PONS_FACTORIES instead of the single V2 address. Every other emitter is still refused. Under the master's safety rule only one extra factory passed: 0xed355f423a5158347beb562c250f6095efcdb25b. I checked it with public-RPC eth_getCode. Its factory code and two of its curves match V2 byte for byte once PUSH32 immutables are masked, and they have the same compiler metadata hash. Its launch logs have the same shape (3 indexed topics, 96 data bytes). The other ten factories from the Z02 report run different code and stay refused. Measured on robinhood_raw, the rebuild will place 1,988 more curve trades on 241 curves and add 329 curve launches, so orphan_curve_trades should fall from about 53,756 to about 51,768. None of this factory's trades comes before its launch, so I made no ordering change. DECODER_VERSION was raised to 4. The fixture fingerprint does not change because the recorded windows hold no log from the new factory.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/venues/pons.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/pons-factories.md"
+  ],
+  "tests_added": [
+    "venues::pons::tests::should_accept_launches_only_from_listed_pons_factories",
+    "foldv3::fold::tests::a_trade_on_a_curve_of_the_second_pons_factory_is_placed"
+  ],
+  "acceptance": [
+    {"criterion": "Allow-list only factories proven to have the same curve bytecode and TokenLaunched layout", "met": true, "evidence": "eth_getCode compare with PUSH32 masked and the metadata hash checked (evidence/z02b/cmp2.py). The V2 self-check passed. Only 0xed355f matched; the other 10 failed."},
+    {"criterion": "List rejected factories with counts and leave their trades unplaced", "met": true, "evidence": "Table in docs/architecture/robinhood-v3/pons-factories.md. The unit test refuses 0x7e1eab and 0x798daa."},
+    {"criterion": "Test with real samples", "met": true, "evidence": "Real factory and curve addresses were sampled from robinhood_raw and checked on chain. The tests use the real factory addresses."},
+    {"criterion": "Say how many trades the rebuild will place", "met": true, "evidence": "1,988 trades on 241 curves and 329 launches, from scratch tables built on robinhood_raw (now dropped)."},
+    {"criterion": "Handle the 38 same-block trades logged before launch if local and safe", "met": true, "evidence": "Not needed: 0 trades of the listed factory come before their launch. The 38 belong to factories that are not listed."},
+    {"criterion": "Task CI green", "met": false, "evidence": "Checked by the integration build."}
+  ],
+  "not_done": [
+    "The scratch task-ci.sh run was not started. The agent rules say not to run or wait for CI; the master runs the integration build."
+  ],
+  "follow_ups": [
+    "Classify pools behind the second factory's MemeHook 0x57387759ea3a3116330f4bd2cae48b03091a2044 as pons-v2, so these graduations get a known market. Today the market stays unknown (zero).",
+    "Verify the other factories (0x7e1eab: 27,038 trades, 0x798daa and 0xb45beb, which share one code: 17,660) from source or an explorer. If their event meaning matches, list them under their own venue slug.",
+    "1,770 trades on 188 contracts with no TokenLaunched remain unplaced, as Z02 recommended.",
+    "Integration test with ClickHouse for a second-factory launch in a recorded window (no recorded fixture holds one today)."
+  ],
+  "found": [
+    "Live log ingestion and the probe share parse_pons_log, so they change too. No live subscription pins the factory address, but the 'undecoded' labels in select.rs decoder_emitters still name only the V2 factory. That is harmless."
+  ],
+  "blocked_on": ""
+}

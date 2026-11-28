@@ -1,0 +1,71 @@
+{
+  "task": "P19",
+  "state": "done",
+  "branch": "base/P19",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5053",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added Base migrations 0005 to 0009 as the design specifies, plus BR-08 creator_known, BR-09 fee_known and BR-20 UTC buckets in the 0008 views. Added 0010, which sets the dedup window to 100000 on all 24 base tables (BR-17). The fold writes every new column, but only on a database that holds them all: Ch::base_schema reads system.columns once, and Ch::insert then appends Row::BASE_COLUMNS. On Robinhood the inserts, STATE_SELECT, CANDLE_AGGREGATES and the correct.rs pin test against Robinhood 0001 do not change (BR-01). Bar refills on Base use the 0008 text (usd_trades, UTC). Trader-total refills cover only the traders whose trades a run removed or added (BR-14). pool_created events are written only for registered tokens (BR-16). Known flags stay 0 unless the registration proves them. Nothing was compiled or run locally. Every check is by reading the code, and cargo fmt was run on the crate.",
+  "changed_files": [
+    "migrations/clickhouse-base/0005_trades_trader_step.sql",
+    "migrations/clickhouse-base/0006_pools_factory.sql",
+    "migrations/clickhouse-base/0007_state_board_flags.sql",
+    "migrations/clickhouse-base/0008_candles_usd_trades.sql",
+    "migrations/clickhouse-base/0009_quote_prices_depth.sql",
+    "migrations/clickhouse-base/0010_dedup_window_100k.sql",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_trader.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "rows.rs every_base_column_list_matches_the_base_ddl (column-list test for base, all 16 row types)",
+    "rows.rs the_base_only_columns_encode_to_their_widths",
+    "ch.rs should_pick_the_insert_column_list_by_the_schema",
+    "ch.rs the_base_schema_columns_are_the_ones_the_migrations_add",
+    "state.rs should_count_trades_per_hour_and_unpriced_trades",
+    "state.rs the_base_columns_encode_and_are_read_back",
+    "state.rs a_stored_row_gives_its_launch_time_back (extended: Robinhood row reads flags as unknown, Base row round-trips)",
+    "fold.rs should_set_the_known_flags_only_when_the_registration_proves_them",
+    "fold.rs should_not_take_the_v4_dynamic_fee_flag_for_a_fee",
+    "fold.rs should_read_only_the_newest_state_row_of_each_token (extended to the Base select)",
+    "base_trader.rs should_report_the_step_of_the_rule_that_named_the_trader",
+    "aerodrome.rs should_decode_real_aerodrome_pool_creations (extended: factory, stable, fee_known)",
+    "quotes.rs should_label_a_chained_price_with_its_hops_and_via",
+    "correct.rs should_refill_base_bars_with_the_text_of_base_migration_0008",
+    "correct.rs should_name_every_base_bar_column_in_the_refill",
+    "correct.rs bars_are_deleted_and_refilled_from_the_first_affected_bucket (updated for the trader-scoped refill)",
+    "fold_clickhouse.rs the_base_schema_is_the_robinhood_end_state_plus_the_l1_fee (extended: P19 columns on base only, base_schema true/false, UTC views with usd_trades, 100000 window)"
+  ],
+  "acceptance": [
+    {"criterion": "Migrations apply in the ClickHouse CI job (integration build)", "met": false, "evidence": "checked by the integration build. The statements are idempotent (ADD COLUMN IF NOT EXISTS, MODIFY QUERY, MODIFY SETTING), and the columns are added before the views name them."},
+    {"criterion": "Fold writes every new column (tests)", "met": true, "evidence": "Unit tests encode each Base-only column and check its width. every_base_column_list_matches_the_base_ddl proves that COLUMNS + BASE_COLUMNS equals the Base DDL for every row type. The 0008 refill text test, the trader step, flag, hops and unpriced tests cover the values. Running them is left to the integration build."},
+    {"criterion": "Column-list test passes on base", "met": false, "evidence": "checked by the integration build: rows.rs every_base_column_list_matches_the_base_ddl and the fold_clickhouse P08 test were written, not run"},
+    {"criterion": "Unit tests: each new column filled; all-unpriced bar has usd_trades 0 and no price", "met": true, "evidence": "Every new column has a fill test. For the bar, usd_trades = countIf(usd_per_quote_raw > 0), held equal to 0008 by a test, so an all-unpriced bar has usd_trades 0. The state test shows that unpriced trades add no dollars. The null price itself is a read (P20)."}
+  ],
+  "not_done": [
+    "No ClickHouse test of a whole bar where every trade is unpriced (usd_trades 0 in a real view). The unit tests hold the view text and the refill text together, but the stored-row check needs the server run. Returning null for such a bar is a read, which belongs to P20.",
+    "Design schema generator: there is none in the Base design folder, so nothing to update.",
+    "BR-14 'refill reads only the corrected range' is impossible for whole-life trader totals (min, max and sums over all of a pair's trades). Implemented the review's own fix instead: only the touched (token, trader) pairs are deleted and refilled."
+  ],
+  "follow_ups": [
+    "BR-09: read the Aerodrome pool fee (getFee on the factory or pool) and set fee_known = 1.",
+    "R-08 option c: a per-token backfill should set trades_history_known and balances_known on its own. Today both equal launch_known.",
+    "Fill trader_step for curve trades (Flap, Zora) if the board needs it. They are 'unset' now.",
+    "BR-20: partition keys (toYYYYMM(block_time), toYear(bucket)) still use the server zone and cannot be altered. Add a deploy check that SELECT timezone() returns UTC on ft-1.",
+    "Integration harness case: a correction on the base schema checks usd_trades on refilled bars and the trader-scoped token_trader_stats refill.",
+    "live.rs feeds its own RateBook with on_quote_swap (direct). If the live task ever writes quote_prices_1m rows, pass the via there too."
+  ],
+  "found": [
+    "R-01 (register a pool token at its first trade, not at pool creation) is not implemented: add_pool still registers every pool token at creation. So the BR-16 guard changes nothing today. It will hold when R-01 lands.",
+    "The design's 0010 (raw_logs bloom index, gated on BM-5) must take the next free number: 0010 is now the dedup window."
+  ],
+  "blocked_on": ""
+}

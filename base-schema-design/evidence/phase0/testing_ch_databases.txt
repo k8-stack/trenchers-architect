@@ -1,0 +1,22 @@
+   ┌─version()───────────────────┬─uptime_s─┐
+1. │ 25.3.8.10042.altinitystable │     1414 │
+   └─────────────────────────────┴──────────┘
+   ┌─name───────────────┐
+1. │ INFORMATION_SCHEMA │
+2. │ default            │
+3. │ information_schema │
+4. │ pulse_evm          │
+5. │ robinhood          │
+6. │ robinhood_raw      │
+7. │ system             │
+   └────────────────────┘
+   ┌─database──────┬─tables─┬───────rows─┬─disk───────┬─raw───────┐
+1. │ robinhood_raw │   3791 │ 6505224349 │ 317.13 GiB │ 1.25 TiB  │
+2. │ system        │     83 │  310563055 │ 6.96 GiB   │ 85.54 GiB │
+3. │ pulse_evm     │     51 │   11876695 │ 1.10 GiB   │ 3.03 GiB  │
+4. │ robinhood     │     10 │   34494954 │ 852.32 MiB │ 2.83 GiB  │
+   └───────────────┴────────┴────────────┴────────────┴───────────┘
+Received exception from server (version 25.3.8):
+Code: 206. DB::Exception: Received from localhost:9000. DB::Exception: JOIN , ... no alias for subquery or table function SELECT '' AS database. In scope SELECT database, formatReadableSize(total_space) AS ts, formatReadableSize(free_space) AS fs FROM (SELECT '' AS database), system.disks (set joined_subquery_requires_alias = 0 to disable restriction). (ALIAS_REQUIRED)
+(query: SELECT database, formatReadableSize(total_space) ts, formatReadableSize(free_space) fs FROM (SELECT '' database) , system.disks;)
+command terminated with exit code 206

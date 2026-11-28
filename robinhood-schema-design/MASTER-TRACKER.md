@@ -172,14 +172,36 @@ Do not skip a step. Each one needs the one before it.
 - [x] 16.1 Tail downloaded by Anand's session: `hood-backfill/v1-tail/`, blocks 120,626,216 to 122,923,203; 2,296,987 blocks, 18,614,979 txs, 22,191,022 logs; hash check complete; 30/30 blocks match RPC. Folders are NOT on million boundaries
 - [x] 16.2 FIX14 (PR 4995): backfill reads several archive prefixes (`HOOD_ARCHIVES="v1 v1-tail"`), folders on any boundary
 - [x] 16.3 ClickHouse disk 256 to 512 GiB; ClickHouse on the 16 vCPU node (12 CPU / 48 GiB, server memory 44 GB); live fold paused
-- [~] 16.4 Load all raw data into `robinhood_raw` (372 folders, 6 at a time, each checked against its manifest). Expected 122,923,203 blocks, 1,247,166,691 txs, 2,783,440,941 logs, about 170 to 190 GiB. Log: `evidence/raw-load-2026-11-25/`
+- [x] 16.4 372/372 folders, counts equal the manifests (204 GiB). Then re-keyed to `block_number` with 1M partitions (the first key was unusable by the rebuild: 7x over-read). Load all raw data into `robinhood_raw` (372 folders, 6 at a time, each checked against its manifest). Expected 122,923,203 blocks, 1,247,166,691 txs, 2,783,440,941 logs, about 170 to 190 GiB. Log: `evidence/raw-load-2026-11-25/`
 - [x] 16.5 FIX15 (PR 4996): backfill can read `robinhood_raw` (`HOOD_RAW_SOURCE=clickhouse`) instead of Blob
-- [~] 16.6 New image with FIX14 + FIX15 (building)
-- [ ] 16.7 Full rebuild of `robinhood` from `robinhood_raw`, history gets FIX7 prices and FIX8 relays. Time it against 2 h from Blob
-- [ ] 16.8 Data checks as stage 10
-- [ ] 16.9 Live from block 122,923,203
-- [ ] 16.10 Remove the 16 vCPU node; restore limits (disk stays 512 GiB while robinhood_raw exists)
-- [ ] 16.11 Later, Anand's call: drop `robinhood_raw`, shrink the disk
+- [x] 16.6 Image `8fd48adc44c7`. New image with FIX14 + FIX15 (building)
+- [x] 16.7 Done 20:23 IST on a 32 vCPU node, disk upgraded Standard SSD 100 MB/s -> Premium P50 250 MB/s. Trades phase 36 min (was 82). One disk-full stop (old copy left after swap) and one script bug (non-executable helper), both fixed. Full rebuild of `robinhood` from `robinhood_raw`, history gets FIX7 prices and FIX8 relays. Time it against 2 h from Blob
+- [x] 16.8 State vs recount 1,808,199/1,808,199; bars = trader totals = trades = 406,124,107; 0 duplicates; 400,115 Flap tokens, 0 without launch; 0 router traders; 0 unknown-but-nonzero liquidity; curve priced 99.97% (was 99.3%, FIX7). Data checks as stage 10
+- [x] 16.9 Started exactly at 122,923,203, no halt; contiguous, 0 duplicates. Live from block 122,923,203
+- [x] 16.10 ClickHouse back on the 4 vCPU node, limits and quota restored, pools ft1evm32 and ft1evmxl delete requested. Disk stays 512 GiB Premium P50 (lower the tier after 12 h). Remove the 16 vCPU node; restore limits (disk stays 512 GiB while robinhood_raw exists)
+- [~] 16.12 FIX16: materialized view copies live raw rows into `robinhood_raw` in the archive format, plus calldata (decision D11)
+- [ ] 16.11 Later, Anand's call: move all raw data to Blob once decoders are proven (D11); only then drop `robinhood_raw`
+
+### Stage 17: finish everything (started 2026-11-26 06:18 IST; paid RPC + socket available)
+Wave 1 (parallel sessions):
+- [~] Z01 launch decoders for remaining launchpads + historic pool naming (T06c, N-01, F03)
+- [~] Z02 unplaced curve trades: investigation (T06e)
+- [~] Z03 phase C builds historic cohorts and v3/v4 liquidity (N-09, decision D12)
+- [~] Z04 reconciliation suite and recount sampler (T12a)
+- [~] Z06 metadata worker round 2 (N-05)
+- [~] Z07 read API + trading path round 2 (N-06, N-07, 12.5)
+- [~] Z08 metrics and alert rules (N-14)
+- [~] Z11 frontend round 2 (N-12)
+Wave 2 (start automatically on their dependencies):
+- [ ] Z05 indexer correctness round 2 (N-02, N-03, N-04) after Z01, Z03
+- [ ] Z02b fix unplaced curve trades after Z02, Z01
+- [ ] Z10 missing harness tests (N-10) after Z05
+- [ ] Z12 retire the old lane from the test setup (T12c) after Z05
+Master (ops):
+- [~] T11m live push on the paid socket: 6 h metrics `evidence/live-paid-2026-11-26/` (start 00:49 IST: 23 blocks behind, 796,359 frames, 0 dropped, 0 reconnects, 0 gaps, 0 HTTP 429)
+- [ ] T11m recovery tests: indexer restart, Redis outage 1 min, ClickHouse outage 1 min, socket drop
+- [ ] Wave 3: image from the merged tip, rebuild from robinhood_raw, reconcile suite (Z04), load test (T12b), review 4 (N-18), docs + runbook (N-11, N-19)
+- [x] FE1 frontend preview on Vercel against the new backend (Anand confirmed Privy and data 2026-11-26)
 
 ### Stage 14: write up
 - [x] 14.1 `evidence/rebuild-2026-11-25/RESULTS.md` (to be extended with the 6 h run). Results document with every measured number
@@ -260,6 +282,7 @@ Not forgotten. Not worked until Anand asks. Each stays in the plan.
 | 11-25 05:15 | FIX5 | Rate limiter `ST_EVM_RPC_MAX_RPS` + batch size `ST_EVM_FOLD_RPC_BATCH`, defaults unchanged; "request limit reached" treated as throttling |
 | 11-25 05:20 | Metadata worker images | Image mirror OFF: the manifest points it at the production image store (`trenchersimg`). Tokens keep their source image URL |
 | 11-25 15:00 | D9 raw data in ClickHouse | Keep all raw data in `robinhood_raw` on the testing ClickHouse so rebuilds need no Blob read; Blob stays the permanent copy; drop only when Anand says decoding is reliable |
+| 11-25 22:00 | D11 all raw data in ClickHouse | Keep history AND live raw data in `robinhood_raw` until the decoders are proven. Cancelled: D1 daily export, trimming after 1 day or N blocks, FIX10 export. Later: move everything to Blob once. A view copies live raw rows into `robinhood_raw` (FIX16) |
 | 11-25 15:00 | D10 full rebuild | Rebuild the whole database from v1 + v1-tail so history gets FIX7 and FIX8 |
 | 11-25 05:20 | Old-API comparison | A second Deployment `evm-api-old` (same image, no new-schema routes) runs beside `evm-api` for side-by-side checks |
 | 11-25 04:50 | Holder check | Accepted: all 300 sampled tokens differ from raw positive balances by exactly 1 or 2, the excluded curve and pool contracts |

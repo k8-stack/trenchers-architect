@@ -1,0 +1,19 @@
+{
+  "task": "FIX10",
+  "state": "done",
+  "branch": "bnb/FIX10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5174",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45888186602",
+  "summary": "B28 made a v3 or v4 pool's liquidity known (liquidity_known 1) once a swap of it is folded. Four unit tests in foldv3/fold.rs still expected 0; they now expect 1, or for the reloaded graduation test, 1 exactly when a swap set the price, the rule B28 used in its own test. The decoder output fingerprint changed with that behaviour, so DECODER_VERSION was raised from 2 to 3 and DECODER_OUTPUT set to the new fingerprint, as the pin test instructs. No feature code changed. cargo fmt check passes. Task CI run 45888186602 is green and the CI branch was cleaned.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/fold.rs", "crates/st-indexerd-evm/tests/fold_clickhouse.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 45888186602 conclusion success"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "diff touches only the four stale assertions, DECODER_VERSION and the DECODER_OUTPUT pin"}
+  ],
+  "not_done": [],
+  "follow_ups": ["The test name a_graduated_pons_pool_is_tracked_from_its_first_swap_and_not_claimed still says not_claimed; it is not shown in the header but is now known. Rename if wanted."],
+  "found": ["The first CI log was truncated and did not show the fourth stale test; it surfaced only on the task CI run."],
+  "blocked_on": ""
+}

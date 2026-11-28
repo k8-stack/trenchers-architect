@@ -1,0 +1,39 @@
+{
+  "task": "B14",
+  "state": "done",
+  "branch": "bnb/B14",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5088",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "I could not read the ft-1 fold log, so I sampled Flap and four.meme trades on the public node bsc-rpc.publicnode.com at no more than 4 req/s. The sample was 30 windows of 50 blocks back from head 135,708,860, which gave 1,756 Flap and 85 four.meme trade events. I counted the trades whose beneficiary equals a tx.to that is not the launchpad. For each candidate I checked eth_getCode size, the sample tx selector and its Transfer logs to or from tx.from, and the Sourcify name. I classified 9 addresses as relays and added them to BNB_ROUTERS with comments. I classified 5 single-operator contracts as traders and left them off the list. BNB_ROUTER_LIST_VERSION went from 1 to 2. The evidence is in tests/fixtures/bnb_relays_b14.json, and the full table is in the PR body. I added two tests and ran cargo fmt --all --check, which is clean.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_routers.rs",
+    "crates/st-indexerd-evm/tests/bnb_pricing.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_relays_b14.json",
+    "docs/architecture/bnb-v3/00-overview.md"
+  ],
+  "tests_added": [
+    "tests/bnb_pricing.rs::should_resolve_each_b14_relay_to_the_tx_sender",
+    "foldv3::chains::bnb_routers::tests::should_be_router_list_version_2_with_the_b14_relays"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5088, base feat/bnb-v3"},
+    {"criterion": "A table of classified addresses with evidence in the PR body", "met": true, "evidence": "The PR body has 14 rows with trades, senders, code size, selector, transfers to and from tx.from, identity, sample tx and verdict"},
+    {"criterion": "Unit: each new relay address resolves the trader to tx.from", "met": true, "evidence": "should_resolve_each_b14_relay_to_the_tx_sender reads the fixture. Not compiled here: checked by the integration build"},
+    {"criterion": "Unit: the list version changed", "met": true, "evidence": "should_be_router_list_version_2_with_the_b14_relays asserts version 2 and 21 entries. Not compiled here: checked by the integration build"}
+  ],
+  "not_done": [
+    "The ft-1 warning addresses were not compared with this list, because reading the cluster log is not allowed in this task. The public-node sample was used instead, as the brief allows.",
+    "About 35 contracts with 1 to 4 sampled trades each were not classified. They stay traders."
+  ],
+  "follow_ups": [
+    "Compare the evm-fold warning lines on ft-1 against list version 2 and classify anything left.",
+    "The four.meme sample counted only 8-word TokenPurchase and TokenSale logs (85 events). Repeat the sample with topic filters for the four.meme v2 events.",
+    "Check more than one transaction per relay for forwarding, especially 0x90497450 (3 senders) and 0x6b96b83f (6 senders).",
+    "Add a ClickHouse test: a Flap trade whose beneficiary is a B14 relay folds with trader equal to tx_from."
+  ],
+  "found": [
+    "0x9689992f5b5c09447f15906d8d11214944488341 is a relay on BNB and on Robinhood (FIX8): the same forwarder address is deployed on both chains."
+  ],
+  "blocked_on": ""
+}

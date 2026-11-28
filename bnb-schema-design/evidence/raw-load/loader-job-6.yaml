@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: bnb-raw-loader-6, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+spec:
+  backoffLimit: 0
+  template:
+    metadata: { labels: { app: bnb-raw-loader, shard: "6" } }
+    spec:
+      restartPolicy: Never
+      nodeSelector: { workload: ft-1-chbnb }
+      tolerations: [ { key: workload, operator: Equal, value: ft-1-chbnb, effect: NoSchedule } ]
+      containers:
+        - name: loader
+          image: altinity/clickhouse-server:25.3.8.10042.altinitystable
+          command: ["bash", "/jobs/loader.sh"]
+          env:
+            - { name: PARALLEL, value: "12" }
+            - { name: SHARD, value: "shard6.tsv.gz" }
+            - { name: CLICKHOUSE_USER, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_USER } } }
+            - { name: CLICKHOUSE_PASSWORD, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD } } }
+          resources: { requests: { cpu: 300m, memory: 512Mi }, limits: { cpu: "2", memory: 2Gi } }
+          volumeMounts: [ { name: jobs, mountPath: /jobs } ]
+      volumes: [ { name: jobs, configMap: { name: bnb-raw-loader } } ]

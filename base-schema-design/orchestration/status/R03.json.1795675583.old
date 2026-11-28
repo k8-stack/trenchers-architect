@@ -1,0 +1,37 @@
+{
+  "task": "R03",
+  "state": "done",
+  "branch": "base/R03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5125",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45767509905",
+  "summary": "CR-01: state_sql takes a base flag and reads state_select(base), so the token page, overview and tape see the 0007 columns. D2 (states_sql) reads balances_known on Base. supply_of takes a base flag: on Base the ledger supply is used only when balances_known = 1, else the token_meta supply when supply_known = 1, else unknown. TokenView gains base and a ledger_ok() that also needs balances_known on Base, so holders, top 10, dev and cohort figures are null for a token registered at its first trade. Base pulse, overview and token/board rows carry launch_known, trades_history_known, balances_known, creator_known and unpriced_trades through a flattened Option<BaseKnown>; Robinhood rows have no new fields. CR-07: creator_tokens_sql orders launch_block DESC, token DESC, ver DESC. CR-10: search_sql names the candidate set once in a WITH, ranks matches by activity and keeps 500 before the registry join and the final cut. Nothing was compiled locally (agent rules); the diff was re-read by hand. Architecture doc updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_mark_holders_and_supply_partial_for_a_token_registered_at_first_trade",
+    "read_v3::tests::should_read_the_base_state_columns_on_base_only",
+    "read_v3::tests::should_bound_the_search_candidates_by_activity_before_the_joins",
+    "read_v3 D1 assertion updated to require ver DESC (CR-07)",
+    "fold_clickhouse::the_base_reader_marks_a_first_trade_token_partial_and_bounds_search (harness, Base schema)"
+  ],
+  "acceptance": [
+    {"criterion": "CR-01, CR-07, CR-10 fixed with tests", "met": true, "evidence": "Code and unit tests in read_v3.rs, harness test in fold_clickhouse.rs. The hood-fold-clickhouse run compiled them and the harness test passed on real ClickHouse. The workspace unit tests are checked by the integration build."},
+    {"criterion": "hood-fold-clickhouse green on head (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45767509905 passed on head d0412c0038: build, robinhood leg and base leg, including the new harness test."}
+  ],
+  "not_done": [
+    "Task CI (scripts/ci/task-ci.sh) was not started: the rules say not to run CI on this machine, and the hood-fold-clickhouse run covers the harness test."
+  ],
+  "follow_ups": [
+    "The /holders, top holders, early buyers and cohort panel routes (TokenFactsV3, holders_sql paths) do not yet add balances_known = 0 to unknown; only the token, board, pulse and overview rows do.",
+    "Volume and trade counts with trades_history_known = 0 are flagged by the row's field, not nulled; the frontend must show them as lower bounds.",
+    "Measure S1 at a two-letter prefix on ft-1 at real Base row count (B-P20-04). SEARCH_CANDIDATES_MAX = 500 is a chosen bound, not measured.",
+    "Within the 500 bound, inactive equal-volume matches are chosen by token address, not newest launch."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

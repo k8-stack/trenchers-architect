@@ -1,0 +1,590 @@
+{
+ "tasks": [
+  {
+   "id": "B01",
+   "phase": 5,
+   "repo": "st",
+   "title": "Bring evm-fold into feat/bnb-v3 and make chain identity configurable",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api st-evm-core st-common",
+   "cluster": false
+  },
+  {
+   "id": "B02",
+   "phase": 5,
+   "repo": "st",
+   "title": "Real ClickHouse CI gate for feat/bnb-v3",
+   "deps": [
+    "B01"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B03",
+   "phase": 5,
+   "repo": "st",
+   "title": "BNB venues and decoders: PancakeSwap v2/v3, four.meme, Flap, per-chain venue sets",
+   "deps": [
+    "B02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B03Q",
+   "phase": 5,
+   "repo": "st",
+   "title": "BNB quote assets, USD pricing and router list",
+   "deps": [
+    "B02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B05A",
+   "phase": 5,
+   "repo": "st",
+   "title": "Fold core correctness tests for BNB: crash mid-window, retry, window-size change, reorg, restart hash",
+   "deps": [
+    "B02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B06",
+   "phase": 7,
+   "repo": "st",
+   "title": "evm-api chain profile: read_v3 serves bnb from database bnb",
+   "deps": [
+    "B02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api",
+   "cluster": false
+  },
+  {
+   "id": "B10",
+   "phase": 7,
+   "repo": "st",
+   "title": "BNB trading path on the v3 schema: no pool caps, no evicted pairs, unknown not zero",
+   "deps": [
+    "B02"
+   ],
+   "gates": [],
+   "crates": "st-evm-exec st-api",
+   "cluster": false
+  },
+  {
+   "id": "B03X",
+   "phase": 5,
+   "repo": "st",
+   "title": "Remaining BNB venues: PancakeSwap Infinity CL/Bin, Uniswap v3, Uniswap v4; four.meme TokenSale2 and V1 manager",
+   "deps": [
+    "B03"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B05B",
+   "phase": 5,
+   "repo": "st",
+   "title": "Core correctness tests must cover decoded trades; record a deliberate red run",
+   "deps": [
+    "B05A",
+    "B03"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B04",
+   "phase": 4,
+   "repo": "st",
+   "title": "Implement the BNB physical schema and read statements from design/SCHEMA_CHANGES_FOR_B04.md",
+   "deps": [
+    "B03"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api",
+   "cluster": false
+  },
+  {
+   "id": "B04B",
+   "phase": 5,
+   "repo": "st",
+   "title": "Fold side of the BNB schema: hot-set registry, raw-tail selection, launch position, Infinity holder exclusion, R3-1 at window 5",
+   "deps": [
+    "B04"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B04C",
+   "phase": 7,
+   "repo": "st",
+   "title": "API side of the BNB schema: P2 on pools_by_token, F1 fee route",
+   "deps": [
+    "B04"
+   ],
+   "gates": [],
+   "crates": "st-api st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "F01",
+   "phase": 7,
+   "repo": "fe",
+   "title": "Frontend: BNB chain on the v3 pages, unknown shown as unknown",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "D01",
+   "phase": 12,
+   "repo": "st",
+   "title": "BNB v3 docs and runbooks",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "B11P",
+   "phase": 8,
+   "repo": "st",
+   "title": "BNB test-cluster manifests ready for the first run: live channel, relay, image, probes",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "B12",
+   "phase": 5,
+   "repo": "st",
+   "title": "Log source from eth_getBlockReceipts (BNB default): free BSC RPCs refuse unfiltered eth_getLogs",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV1A",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-1 fold fixes: graduation quote, Infinity kinds, one trader rule, four.meme quote, emitter cache",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV1B",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-1 read-side fixes: one custodian list, no legacy pulse_evm reader for bnb, unpriced USD stays unknown",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api",
+   "cluster": false
+  },
+  {
+   "id": "RV1C",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-1 chain-safety fixes: no Robinhood defaults on bnb (Flap portal, Blob archive), eth_chainId check, recursive literal test",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV1D",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-1 CI fixes: unit tests gated on feat/bnb-v3, honest test floors",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "B13",
+   "phase": 5,
+   "repo": "st",
+   "title": "On-demand discovery of BNB pools and tokens (live-only lane), pre-discovery state not tracked",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B14",
+   "phase": 5,
+   "repo": "st",
+   "title": "Classify the unknown BNB relay contracts and extend the BNB router list",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV1E",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-1 leftovers: API eth_chainId check (RV1-05), four.meme cost basis (RV1-15), unpriced USD in BNB candles (RV1-16)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api",
+   "cluster": false
+  },
+  {
+   "id": "B13N",
+   "phase": 7,
+   "repo": "st",
+   "title": "Not-tracked rule for wallet lifetime totals (HO2) and top traders (TT1) of discovered tokens",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B15",
+   "phase": 5,
+   "repo": "st",
+   "title": "Discovery without stalling windows: batch a window's lookups and resolve ahead",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B16",
+   "phase": 7,
+   "repo": "st",
+   "title": "API answers for discovered BNB tokens: no partial balances, real last price, consistent highs",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B17",
+   "phase": 7,
+   "repo": "st",
+   "title": "True supply for discovered BNB tokens (market cap never from a partial ledger)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B18",
+   "phase": 7,
+   "repo": "st",
+   "title": "Overview of discovered tokens: decimals, supply, USD price and ATH consistent; every traded token enriched",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G2",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G2: cohort constants per D6 (sniper 5 blocks on BNB)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G4",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G4: missing BNB quote assets and the 2% depeg guard",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G8",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G8: deploy config for the ws relay and the funding route",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G9",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G9: gas never defaults to 0 in the BNB trading store",
+   "deps": [],
+   "gates": [],
+   "crates": "st-evm-exec",
+   "cluster": false
+  },
+  {
+   "id": "G1",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G1: board eligibility (D6), giant-token gate and cache, ATH source consistency",
+   "deps": [
+    "B18"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G5",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G5: four.meme price basis, last price per quote, taxed tokens, unclassified Bin emitter",
+   "deps": [
+    "B18"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G6",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G6: ClickHouse dispatch tests for Pancake v3, Uniswap, Flap; remaining bnb_sql statements",
+   "deps": [
+    "G5"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-evm-exec",
+   "cluster": false
+  },
+  {
+   "id": "G3",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G3: liquidity for v3/v4/Infinity/Flap and the giant-token ledger rule",
+   "deps": [
+    "G1",
+    "G5"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G11",
+   "phase": 9,
+   "repo": "st",
+   "title": "Triage G11: keep BNB-only fields out of the Robinhood decoder fingerprint in code",
+   "deps": [
+    "G3"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "G10",
+   "phase": 9,
+   "repo": "fe",
+   "title": "Triage G10: frontend BNB gaps and a CI build of bnb-v3-fe",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "B19",
+   "phase": 8,
+   "repo": "st",
+   "title": "BNB live push: find and remove the 2-7 s delay; frames carry real millisecond block time",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B20",
+   "phase": 7,
+   "repo": "st",
+   "title": "Board route fails on ft-1 (FINAL on a MergeTree) and every read statement runs on a real bnb schema in CI",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B21",
+   "phase": 11,
+   "repo": "st",
+   "title": "Fold hangs before its first window on restart (regression since b702b0d429); stall detector misses it",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B22",
+   "phase": 11,
+   "repo": "st",
+   "title": "RPC failures: retry at start-up, prove the mid-run stall alarm, separate budget for live lookups",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV2A",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-2 fold fixes: no lost trades on a transient discovery error, error classes, giant set persisted, discovered launch fields, receipts match",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV2B",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-2 read fixes: giant holders bounded, funding gate only for BSC, discovered tokens labelled consistently, early buyers",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV2C",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-2 runtime fixes: stall watch works without a head socket, live snipe flag, enrich refresh bounded, lookup queue bounded",
+   "deps": [
+    "B22"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "RV2D",
+   "phase": 9,
+   "repo": "st",
+   "title": "REVIEW-2 CI: run the Robinhood fold ClickHouse tests on feat/bnb-v3; answer whether the depeg guard is fed",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B23",
+   "phase": 7,
+   "repo": "st",
+   "title": "All-time high, last price and chart highs from real markets only (no thin or off-market pool prints)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B24",
+   "phase": 8,
+   "repo": "st",
+   "title": "Live push tail latency regressed (p90 3.2 s): find what delays 19% of trade frames inside the fold",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B25",
+   "phase": 8,
+   "repo": "st",
+   "title": "Live path decodes every BNB venue: Flap, four.meme, PancakeSwap Infinity CL/Bin, Uniswap v4",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B26",
+   "phase": 7,
+   "repo": "st",
+   "title": "Recompute stored ATH and price highs under the B23 eligibility rule",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B27",
+   "phase": 7,
+   "repo": "st",
+   "title": "When no trade qualifies for the high, the high is unknown (never the stored thin-pool print)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B28",
+   "phase": 5,
+   "repo": "st",
+   "title": "liquidity_known for v3 / Infinity pools of discovered tokens; renumber BNB Postgres migrations",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B29",
+   "phase": 6,
+   "repo": "st",
+   "title": "Decode the BNB history from bnb_raw into bnb, fast: port Base R12/R14/R15 and make the parallel backfill read bnb_raw",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B30",
+   "phase": 6,
+   "repo": "st",
+   "title": "History decode: price WBNB from Chainlink BNB/USD (AnswerUpdated in bnb_raw); add the state-input step to the BNB decode runner",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "B31",
+   "phase": 6,
+   "repo": "st",
+   "title": "History registry without per-token RPC: pre-fetch every four.meme quote with Multicall3 into a table",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  }
+ ]
+}

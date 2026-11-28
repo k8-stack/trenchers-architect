@@ -1,0 +1,53 @@
+{
+  "task": "RV1A",
+  "state": "done",
+  "branch": "bnb/RV1A",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5066",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV1-01: native BNB and WBNB are one quote (quotes::same_quote). emit_trade stores a WBNB trade of a native-quoted token under the token's quote, so the post-graduation pair swap moves token_state and lands in the candles and trader stats the reads use. RV1-06: Infinity pools are written with pools.kind infinity_cl/infinity_bin and trades.market_kind infinity_cl/infinity_bin through market_kind_of. RV1-07: on BNB the v2 to and v3 recipient (topic 2) is the trader unless it is a known router, a registered pool or a venue manager, then tx_from. Robinhood keeps tx_from. RV1-08: four_quote now returns an error for no node, any node error, a bad answer or an unknown token, so the window fails and is folded again. RV1-10: on BNB an unregistered v3 emitter is resolved over RPC only when it is a listed WBNB/stable anchor pool. RV1-14: the in-memory one-hop TokenUsd price is off on BNB, so such quotes stay unpriced in every process. RV1-19: registering a token or pool drops its negative-cache entry. RV1-15 is left unchanged because both sides already follow gross = net + fee. Nothing was compiled locally (agent rule 3); cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs"
+  ],
+  "tests_added": [
+    "quotes::tests::should_treat_native_and_wrapped_native_as_one_quote_rv1_01",
+    "fold_clickhouse_bnb::should_follow_a_native_bnb_token_into_its_wbnb_pair_rv1_01",
+    "fold::tests::should_give_infinity_pools_their_own_market_kind_rv1_06",
+    "fold_clickhouse_bnb::should_write_infinity_pools_and_trades_with_their_own_kinds_rv1_06",
+    "fold::tests::should_take_the_named_beneficiary_of_a_bnb_pool_swap_rv1_07",
+    "fold::tests::should_fail_when_the_four_meme_quote_cannot_be_read_rv1_08",
+    "fold::tests::should_resolve_only_the_anchor_pools_of_bnb_rv1_10",
+    "quotes::tests::should_leave_an_unlisted_quote_unpriced_on_bnb_rv1_14",
+    "fold::tests::should_forget_that_a_token_was_absent_once_it_is_registered_rv1_19"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5066, base feat/bnb-v3"},
+    {"criterion": "RV1-01 fixed", "met": true, "evidence": "fold.rs emit_trade rewrites a same_quote trade to the registered quote. The ClickHouse test checks that trades, candles_1m/1h and token_trader_stats hold only quote 0x00, and that token_state volume and last price include the pancake-v2 swap."},
+    {"criterion": "RV1-06 fixed", "met": true, "evidence": "on_infinity writes POOL_KIND_INFINITY_CL/BIN. on_v4_like_swap and the Bin trade use market_kind_of(pool.kind). Covered by a unit test and a ClickHouse test on bnb_infinity_cl/bin.json."},
+    {"criterion": "RV1-07 fixed", "met": true, "evidence": "swap_beneficiary_trader/pool_swap_trader are used in on_v2_swap and on_v3_swap, gated to the BNB profile. v4 and Infinity keep tx_from, per DATA_MODEL 4.1 known gap."},
+    {"criterion": "RV1-08 fixed", "met": true, "evidence": "four_quote returns Result<A20> and the launch propagates the error with ?. The unit test covers the no-node case and a node revert."},
+    {"criterion": "RV1-10 fixed", "met": true, "evidence": "resolves_unregistered_v3 gates the unregistered path to WBNB_STABLE_POOLS on BNB. The review's other option (skip the path entirely) was rejected because the anchor pool is not seeded in pools and is created long before any fold window, so skipping would lose the WBNB USD rate."},
+    {"criterion": "RV1-14 fixed", "met": true, "evidence": "TokenUsd::for_chain(true) never observes or answers, so the result is usd_source none (unknown) and is the same in every process."},
+    {"criterion": "RV1-15 disproved", "met": true, "evidence": "bnb_venues.rs four_meme_trade: a buyer pays cost + fee (gross = cost + fee) and a seller gets cost - fee (gross = cost = net + fee). Both sides follow the platform's gross = net + fee + tax rule, the same as the Pons sell rule. The two sides are on the same footing, so there is no code change. The DATA_MODEL wording is a doc follow-up."},
+    {"criterion": "RV1-19 fixed", "met": true, "evidence": "register_token, register_token_again and add_pool remove the cold_*_absent entry. Covered by a unit test."},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "RV1-08: the quote is still read at latest, not at the launch block. The _tokenInfos struct is fixed at creation, so latest is deterministic, and a block-tag read would need an archive node for old launches. Requiring a node in replay is enforced at fold time (the window fails), not at config load.",
+    "RV1-08: V1 four.meme launches are still counted in four_quote_unknown and not registered. Their _tokenInfos layout is unproven and a guessed quote is forbidden.",
+    "RV1-19: a token registered by another process is still hidden for up to 24 h. There is no cross-process signal and no correction-run hook in this process."
+  ],
+  "follow_ups": [
+    "DATA_MODEL: state that four.meme buy gross = cost + fee and sell gross = cost (net + fee) (RV1-15).",
+    "Seed the WBNB/stable anchor pools into bnb.pools so the v3 unregistered path can be removed on BNB (RV1-10).",
+    "Read the four.meme V1 _tokenInfos layout and register V1 launches.",
+    "Consider applying the native/wrapped one-quote rule and the beneficiary trader rule to Robinhood after review (both are gated or generic: same_quote is generic, the trader rule is BNB-only)."
+  ],
+  "found": [
+    "RV1-01's same_quote rewrite is chain-generic. On Robinhood a native-ETH-quoted token's WETH trades also move under the native quote. This matches series_key and is believed correct, but Robinhood tests were not run."
+  ],
+  "blocked_on": ""
+}

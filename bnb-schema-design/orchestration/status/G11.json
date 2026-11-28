@@ -1,0 +1,18 @@
+{
+  "task": "G11",
+  "state": "done",
+  "branch": "bnb/G11",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5116",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "FIX5-01 was still open: the decoder fingerprint test stripped the text ', discovered_at_block: 0' from Debug output. Added rows::robinhood_debug, which drops a row's top-level BNB_TAIL fields from its Debug text using the Row trait's own BNB_TAIL list. The fingerprint test now uses it for every row kind and the string strip is gone. Every row in the fingerprint (TokenRow, PoolRow, TokenState carry discovered_at_block as the last field, value 0 on Robinhood) produces the same text as before, so the pinned DECODER_OUTPUT hash is unchanged by reasoning; not run, as compiling here is forbidden. Added a unit test in rows.rs covering tail removal, a lookalike inside a string value, and the remaining fields. cargo fmt run.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/rows.rs", "crates/st-indexerd-evm/tests/fold_clickhouse.rs"],
+  "tests_added": ["foldv3::rows::tests::should_leave_bnb_tail_fields_out_of_the_robinhood_decoder_text"],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR #5116 base feat/bnb-v3"},
+    {"criterion": "FIX5-01 fixed or disproved with evidence", "met": true, "evidence": "Fixed: rows.rs robinhood_debug excludes BNB_TAIL in code; fold_clickhouse.rs strip loop removed; DECODER_OUTPUT pin untouched. Hash equality is by reasoning, checked by the integration build."}
+  ],
+  "not_done": ["The test is not literally byte-for-byte its pre-d9676800ea form: it calls robinhood_debug(x) instead of {x:?}, since plain Debug would include the BNB field and move the hash."],
+  "follow_ups": [],
+  "found": []
+}

@@ -1,0 +1,46 @@
+{
+  "task": "Z08",
+  "state": "done",
+  "branch": "hood/Z08",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5085",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added k8s/testing/evm/evm-lane-alerts.yaml, a PrometheusRule in the same format as the frankfurt alert files, with 24 rules for evm-fold, the live path, evm-enrich, evm-api and the ClickHouse disk. Thresholds come from the measured figures in rebuild-2026-11-25 RESULTS.md and doc 06 section 2.2; estimates are labelled in the file. Every rule on a series that is absent until known has an absent() twin, so unknown is not read as fine. Added one metric, evm_fold_window_failures_by_cause_total{cause}, in metrics.rs with a unit test, and one call line at the existing failure site in run.rs, so ClickHouse insert errors have a series. Added a Grafana dashboard ConfigMap in k8s/testing/evm/ following the frankfurt grafana-dashboard-*.yaml convention. Added a promtool unit test that nothing fires on the measured healthy baseline. Wrote doc section 2.4 in 06-evm-fold-milestone-1.md. scripts/ci/alert-metrics-exist.py passes locally; promtool and cargo were not run locally (permission), so the integration build checks them.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "k8s/testing/evm/evm-lane-alerts.yaml",
+    "k8s/testing/evm/grafana-dashboard-evm-lane.yaml",
+    "k8s/frankfurt/monitoring/tests/evm_lane_test.yaml"
+  ],
+  "tests_added": [
+    "foldv3::metrics::tests::a_failed_window_is_sorted_by_cause_and_clickhouse_inserts_are_told_apart",
+    "k8s/frankfurt/monitoring/tests/evm_lane_test.yaml (promtool: healthy baseline fires nothing)"
+  ],
+  "acceptance": [
+    {"criterion": "Alert rules file in k8s/testing/evm/ in the repo's alert rule format", "met": true, "evidence": "evm-lane-alerts.yaml is a PrometheusRule like k8s/frankfurt/monitoring/st-labd-alerts.yaml; parses as YAML; check-alert-rules.sh scans all of k8s/"},
+    {"criterion": "Rules for behind head, no window committed, RPC 429 rate, live frames dropped, socket reconnects, trader lookups failing, enrichment backlog growing, ClickHouse insert errors, disk above 80%", "met": true, "evidence": "EvmFoldBehindHead, EvmFoldNoWindowCommitted, EvmRpc429RateHigh, EvmLiveFramesDropped, EvmLiveSocketReconnects, EvmLiveTraderLookupsFailing, EvmEnrichBacklogGrowing, EvmFoldClickHouseInsertErrors, EvmClickHouseDiskAbove80, plus evm-api and absence rules"},
+    {"criterion": "Thresholds from measured values in RESULTS.md and metrics.rs", "met": true, "evidence": "File header and doc 2.4 table cite each source; unmeasured ones are marked estimate"},
+    {"criterion": "Missing metrics added in metrics.rs only", "met": true, "evidence": "evm_fold_window_failures_by_cause_total in metrics.rs; one call line in run.rs was needed to feed it"},
+    {"criterion": "Grafana dashboard JSON if the repo has a dashboards convention", "met": true, "evidence": "k8s/testing/evm/grafana-dashboard-evm-lane.yaml, 21 panels, sidecar ConfigMap like frankfurt"},
+    {"criterion": "Doc section in 06-evm-fold-milestone-1.md", "met": true, "evidence": "Section 2.4 and a paragraph in 2.3"},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Did not measure live values on ft-1: kubectl exec and promtool needed approval that this session could not get. Thresholds use RESULTS.md figures instead.",
+    "Did not run scripts/ci/task-ci.sh: the session rules say not to run or wait for CI."
+  ],
+  "follow_ups": [
+    "Check that ft-1 has the prometheus-operator CRD and a Prometheus that keeps namespace and pod target labels, kube-state-metrics and kubelet volume stats; otherwise the rules load nowhere.",
+    "Apply the rule file and dashboard to ft-1 by hand (sed __NS__) or add them to bootstrap.sh.",
+    "evm-api serves no /metrics; add request and error counters if read errors need alerting.",
+    "Replay does not count evm_fold_window_failures_by_cause_total; add the call in replay.rs if wanted.",
+    "Add promtool firing tests per rule once someone can run promtool locally (needs exact annotations).",
+    "Measure a post-FIX5 baseline 429 rate and trader lookup failure rate over hours, then tighten the estimated thresholds."
+  ],
+  "found": [
+    "EvmFoldBehindHead will fire on ft-1 today: on the public RPC the fold makes about 20 blocks a minute against a chain of about 10 blocks a second (RESULTS 4). That is a real state, not a rule bug."
+  ],
+  "blocked_on": ""
+}

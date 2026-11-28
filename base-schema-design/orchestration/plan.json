@@ -1,0 +1,515 @@
+{
+ "tasks": [
+  {
+   "id": "P01",
+   "phase": 5,
+   "repo": "st",
+   "title": "Bring evm-fold onto feat/base-v3: merge feat/hood-v3, keep Base trading",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm st-evm-core st-evm-exec st-api st-common st-config st-db",
+   "cluster": false
+  },
+  {
+   "id": "P02",
+   "phase": 5,
+   "repo": "st",
+   "title": "Make evm-fold chain-generic: a chain profile, no Robinhood hard-wiring",
+   "deps": [
+    "P01"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-evm-core st-common st-config",
+   "cluster": false
+  },
+  {
+   "id": "P03",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base pools on the existing v2, v3 and v4 decoders",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P04",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base launchpads in the fold: Zora, Clanker v4/v5, Doppler, o1, Flaunch",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P05",
+   "phase": 5,
+   "repo": "st",
+   "title": "Aerodrome v2 and Slipstream decoders",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P06",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base quote assets and the USD book",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P07",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base trader rule: router list from data and ERC-4337 senders",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P08",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base ClickHouse schema folder and per-chain test harness",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P09",
+   "phase": 5,
+   "repo": "st",
+   "title": "Trading: Base L1 fee in the quote bound and fee-transfer accounting",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-evm-exec st-api st-db",
+   "cluster": false
+  },
+  {
+   "id": "P10",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base lane on the testing cluster: manifests and runbook",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "P11",
+   "phase": 5,
+   "repo": "st",
+   "title": "Read API and live relay for Base",
+   "deps": [
+    "P02"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api st-ws-server",
+   "cluster": false
+  },
+  {
+   "id": "F01",
+   "phase": 5,
+   "repo": "fe",
+   "title": "Frontend: Base chain parity with the Robinhood terminal",
+   "deps": [],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "P12",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base Transfers: balances and holders for registered tokens (R-22)",
+   "deps": [
+    "P03",
+    "P04"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P13",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base launchpads: Flaunch and Virtuals",
+   "deps": [
+    "P04"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P14",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base USD book follow-ups: quote seed migration, unknown not zero, depeg check, unregistered-pool ETH path",
+   "deps": [
+    "P06",
+    "P08"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P15",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base API lane manifest",
+   "deps": [
+    "P10",
+    "P11"
+   ],
+   "gates": [],
+   "crates": "",
+   "cluster": false
+  },
+  {
+   "id": "P16",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base restart guard gap and launchpad custody holder exclusions",
+   "deps": [
+    "P12",
+    "P13"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P17",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base v3-style factories: venue from the pool's factory, decode the unlisted Slipstream-style factories",
+   "deps": [
+    "P06"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P18",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base trader rule from data, not only a router list; exclude deposit transactions",
+   "deps": [
+    "P17"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P19",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base schema migrations 0005 to 0009 and the fold writes for them",
+   "deps": [
+    "P18"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P20",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base read statements: board B1-Base, marks, holders/top traders, creator tokens, search, early buyers, active-set boot",
+   "deps": [
+    "P19"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P21",
+   "phase": 5,
+   "repo": "st",
+   "title": "Trading path reads for Base: chain database, every venue, pool choice by liquidity (Q24, Q25, R-30)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-api st-evm-exec st-evm-core",
+   "cluster": false
+  },
+  {
+   "id": "P22",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base Flap curve and Zora creator-coin quotes",
+   "deps": [
+    "P17"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P23",
+   "phase": 5,
+   "repo": "st",
+   "title": "Time rules in seconds across Base's two eras; trading token with more than 64 pools",
+   "deps": [
+    "P18"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm st-api",
+   "cluster": false
+  },
+  {
+   "id": "P24",
+   "phase": 5,
+   "repo": "st",
+   "title": "No Robinhood-only decoder on the Base path: live.rs v4 swap and a crate-wide sweep",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm st-evm-core",
+   "cluster": false
+  },
+  {
+   "id": "P25",
+   "phase": 5,
+   "repo": "st",
+   "title": "R-01 token registration on Base: launchpad tokens at launch, other tokens at first trade against a verified quote",
+   "deps": [
+    "P20"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P26",
+   "phase": 5,
+   "repo": "st",
+   "title": "Trading core constants on Base: v4_fill and Universal Router legs",
+   "deps": [],
+   "gates": [],
+   "crates": "st-evm-core st-evm-exec",
+   "cluster": false
+  },
+  {
+   "id": "P27",
+   "phase": 5,
+   "repo": "st",
+   "title": "Read API custodians for Base: the read process sets its chain; Base PoolManager, hooks and launchpad custody never shown as holders",
+   "deps": [
+    "P20"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P28",
+   "phase": 5,
+   "repo": "st",
+   "title": "Base trading: Flap pair from the Base profile (or refused), quote target from the profile",
+   "deps": [],
+   "gates": [],
+   "crates": "st-api st-evm-core st-evm-exec",
+   "cluster": false
+  },
+  {
+   "id": "R01",
+   "phase": 5,
+   "repo": "st",
+   "title": "Make the real ClickHouse gate green on both schemas (five known causes)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R02",
+   "phase": 5,
+   "repo": "st",
+   "title": "Restart with the on-demand registry must give the same token_state as a clean run",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P29",
+   "phase": 6,
+   "repo": "st",
+   "title": "Seed the Base pool registry from on-chain creation events (cold start without history)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "P30",
+   "phase": 7,
+   "repo": "st",
+   "title": "Serve /{chain}/board from the v3 reader (Base trenches board 502s today)",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R03",
+   "phase": 9,
+   "repo": "st",
+   "title": "Review 2 reader fixes: Base state columns on the token page, supply when balances unknown, creator order, bounded search",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R04",
+   "phase": 9,
+   "repo": "st",
+   "title": "Review 2 trader fixes: no unverified router stored as trader, no zero-address trader",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R05",
+   "phase": 9,
+   "repo": "st",
+   "title": "Review 2 fold fixes: registry reads per window, Flap curve cache, guard ordering, boot pools, health in seconds",
+   "deps": [
+    "R04",
+    "P29"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R06",
+   "phase": 9,
+   "repo": "st",
+   "title": "Restart guard's main balances insert must not land before raw_logs (sibling of CR-05)",
+   "deps": [
+    "R05"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R07",
+   "phase": 10,
+   "repo": "st",
+   "title": "Clanker launch-transaction ordering: activity before the launch event must reach token state, holders and cohorts",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R08",
+   "phase": 9,
+   "repo": "st",
+   "title": "A real-ClickHouse CI test target that runs the fold with the BASE chain profile",
+   "deps": [
+    "R07"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R09",
+   "phase": 9,
+   "repo": "st",
+   "title": "Base restart on the Clanker launch window: token_state and token_board must equal a clean write",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R10",
+   "phase": 9,
+   "repo": "st",
+   "title": "Real Base fixtures for Aerodrome v2, Slipstream and PancakeSwap v3 in the Base-profile ClickHouse test",
+   "deps": [
+    "R09"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R11",
+   "phase": 10,
+   "repo": "st",
+   "title": "Flap curve trades on Base use the Base trader rule (a contract is never the trader)",
+   "deps": [
+    "R09"
+   ],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R12",
+   "phase": 6,
+   "repo": "st",
+   "title": "Base history replay from base_raw (multi-pass Blob load) into base, in parallel folders",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R13",
+   "phase": 6,
+   "repo": "st",
+   "title": "Base launchpad labels: Doppler integrators, Pools Instant vs CCA, majors excluded, cbBTC partial",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  },
+  {
+   "id": "R14",
+   "phase": 10,
+   "repo": "st",
+   "title": "History replay speed: no per-key ClickHouse lookups (balances, tokens, pools) when replaying from base_raw",
+   "deps": [],
+   "gates": [],
+   "crates": "st-indexerd-evm",
+   "cluster": false
+  }
+ ]
+}

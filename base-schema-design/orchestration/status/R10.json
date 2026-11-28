@@ -1,0 +1,40 @@
+{
+  "task": "R10",
+  "state": "done",
+  "branch": "base/R10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5154",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45869711680",
+  "summary": "Added five real Base fixtures under tests/fixtures/base: Aerodrome v2, Slipstream CLFactory, Slipstream 0xf8f2eb49, slipstream-like-a 0x9cb22058 and PancakeSwap v3. Each holds the factory PoolCreated of one pool and the pool's own logs of one successful real swap tx, with receipts (from, to). mainnet.base.org refuses eth_getLogs, so I swept about 1,000 recent blocks with eth_getBlockReceipts, read factory() of the swapping pools, and found each pool's creation block by binary search on eth_getCode, at about 4 requests a second. The swaps chosen have the tx sender as recipient, because the test windows carry no tx rows and the fold cannot see tx.to (see found). fold_clickhouse_base.rs now requires a stored trade with venue aerodrome-v2, aerodrome-slipstream, slipstream-like-a and pancakeswap-v3, and checks the five files are present. The new Aerodrome v2 fixture exposed a restart defect: a pair logs Sync before Swap, so the clean fold sets no liquidity for a token registered at that first trade, but a window redone after a kill already knew the token and set it. I fixed it in on_v2_sync with registered_after (about 15 lines, fold.rs) and documented it in docs/architecture/st-indexerd-evm.md. hood-fold-clickhouse is green on head a1a22af062: robinhood schema, base schema and BASE profile steps all passed, including both kill-at-every-insert tests.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fixtures/base/aerodrome_v2_pool_and_swap.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/slipstream_clfactory_pool_and_swap.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/slipstream_f8f2_pool_and_swap.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/slipstream_like_a_pool_and_swap.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/pancakeswap_v3_pool_and_swap.json",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_base::the_base_fixtures_fold_into_rows_that_keep_every_section_8_invariant now asserts a trade on aerodrome-v2, aerodrome-slipstream, slipstream-like-a, pancakeswap-v3",
+    "fold_clickhouse_base::the_base_fixtures_make_windows_with_every_sender_known now asserts the five venue fixtures are present",
+    "The kill tests (a_base_commit_killed_after_any_insert..., a_base_commit_whose_stored_insert_was_reported_failed...) now cover the new windows and are the regression test of the on_v2_sync fix: they failed on d3fdc9206d and pass on a1a22af062"
+  ],
+  "acceptance": [
+    {"criterion": "Invariant test covers all three venues", "met": true, "evidence": "assert_the_fixtures_reach_every_kind requires trades with venue aerodrome-v2, aerodrome-slipstream (CLFactory and 0xf8f2), slipstream-like-a and pancakeswap-v3; it passed in run 45869711680."},
+    {"criterion": "hood-fold-clickhouse green on head with the new fixtures (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45869711680 completed success on a1a22af06263034892ffcf90a960c02edc317f1d (push run); all three fold steps green."}
+  ],
+  "not_done": [
+    "fold.rs was changed although the brief lists only the fixtures and the test: the new Aerodrome v2 fixture made the existing kill tests fail on a real restart defect, and the brief requires the run green without weakening a test. The fix is the smallest one (skip a Sync for a token registered after it)."
+  ],
+  "follow_ups": [
+    "The fixture windows carry no tx rows (BlockData.txs is empty), so the fold never sees tx.to and the trader rule's tx.to exclusion is not exercised by this test. Feeding TxRow from the receipts would cover bot contracts that are the tx.to; it changes how every existing fixture folds, so it was left out.",
+    "v3 Mint/Burn liquidity of a token registered later in the same block may have the same restart difference as the v2 Sync; no fixture holds that case yet."
+  ],
+  "found": [
+    "With tx.to unknown, the fold names a bot contract that is the swap recipient and the tx.to as the trader (seen on 5 real swaps in run 45820829595). In production windows tx rows are present, so this is likely only a test-harness gap; not verified on live data.",
+    "The doc comment in aerodrome.rs says the real v2 PoolCreated is at block 61,999,082; its hex 0x3ae17ea is 61,741,034, which is where the log is."
+  ],
+  "blocked_on": ""
+}

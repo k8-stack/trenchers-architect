@@ -1,0 +1,27 @@
+{
+  "task": "Z02",
+  "state": "done",
+  "branch": "hood/Z02",
+  "pr": null,
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Report only, no code changed, as the brief asks. Measured on the test ClickHouse: 53,756 of 34,713,948 CurveBuy/CurveSell logs in robinhood_raw sit on 2,047 curve contracts not in robinhood.tokens (old figure 53,729; the 27 extra are in the newest blocks). 51,948 of them are on curves launched by other factory contracts that emit the same TokenLaunched topic; parse_pons_log in venues/pons.rs:208-216 rejects any launch not from the V2 factory 0x7ed598bc, so the curve never enters registry.by_curve. Top three factories (0x7e1eabd5, 0x798daaa0, 0xb45beb38) hold 83 percent. 38 more are same-block trades logged before such a launch; 1,770 on 188 contracts have no launch event at all. The V2 factory has zero unplaced trades and the archive selection is complete. Bytecode sizes show the other factories are Pons code families; who runs them is not verified. Report with counts, block ranges and the exact fix is at review/Z02-unplaced-curve-trades.md. Scratch database rh_scratch_z02 was dropped.",
+  "changed_files": ["/home/anand/TrenchersAI/architect/robinhood-schema-design/review/Z02-unplaced-curve-trades.md"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Measure current count on robinhood vs robinhood_raw.logs", "met": true, "evidence": "Scratch copy of all curve topic logs joined to robinhood.tokens curves: 53,756 unplaced on 2,047 contracts"},
+    {"criterion": "Group by contract and block range", "met": true, "evidence": "Tables by launching factory and by 10M-block bucket in the report"},
+    {"criterion": "Find the cause", "met": true, "evidence": "51,948 trades have a TokenLaunched from a non-V2 factory, rejected at venues/pons.rs:212"},
+    {"criterion": "Exact fix with file and function", "met": true, "evidence": "Report section The fix: parse_pons_log allow-list, venue slug from event in fold.rs on_pons and live.rs on_curve_log, known_token handling"},
+    {"criterion": "No code change, pr null", "met": true, "evidence": "Worktree unchanged"}
+  ],
+  "not_done": ["Operator of the extra factories not verified: no block explorer reachable; needs a check before allow-listing them."],
+  "follow_ups": [
+    "New task: allow-list verified Pons factories in parse_pons_log, carry the venue in the parsed launch, register by_curve for already-known tokens, with unit and fold tests. Expected rebuild effect: up to 51,986 more curve trades and up to 2,564 new curve tokens; orphan_curve_trades down to about 1,770.",
+    "Check the graduation executor and hook for each extra factory family; until known, graduation stays unknown for their tokens."
+  ],
+  "found": [
+    "1,770 curve-topic trades on 188 contracts have no TokenLaunched anywhere in the archive; cause unknown."
+  ],
+  "blocked_on": ""
+}

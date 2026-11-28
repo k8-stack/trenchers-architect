@@ -208,6 +208,11 @@ def launch(task, state, note=""):
         # Narrow, read-mostly access to the TESTING cluster's ClickHouse for the few tasks that need it.
         pre = "export KUBECONFIG=$HOME/.kube/hood-testing && "
         extra = " " + shlex.quote("Bash(kubectl -n ft-1 exec clickhouse-evm-0:*)")
+    if task.get("ops"):
+        # Testing-tenant operations: kubectl in namespace ft-1 only, the Vercel CLI and pnpm builds.
+        pre = "export KUBECONFIG=$HOME/.kube/hood-testing && set -a && . $HOME/.vercel.env && set +a && "
+        extra += " " + " ".join(shlex.quote(x) for x in ["Bash(kubectl -n ft-1:*)", "Bash(kubectl --namespace ft-1:*)",
+                 "Bash(vercel:*)", "Bash(npx vercel:*)", "Bash(pnpm:*)", "Bash(npm:*)", "Bash(node:*)"])
     cmd = (
         f"{pre}cd {shlex.quote(wt)} && cat {shlex.quote(prompt)} | {CLAUDE_BIN} -p "
         f"--session-id {session} -n hood-{tid} --add-dir {shlex.quote(DESIGN)} {CLAUDE_FLAGS}{extra} "

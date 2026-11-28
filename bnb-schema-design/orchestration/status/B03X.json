@@ -1,0 +1,62 @@
+{
+  "task": "B03X",
+  "state": "done",
+  "branch": "bnb/B03X",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5038",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The BNB venue set now decodes PancakeSwap Infinity CL and Bin (Initialize and Swap), Uniswap v4 at the BSC PoolManager, Uniswap v3 at its BSC factory, 7 v3 fork factories and 17 v2 fork factories, the four.meme V1 manager, and the TokenManager2 trade echoes. Every topic, emitter and data layout was read on chain from bsc-rpc.publicnode.com on 2026-11-25. The Infinity delta sign was checked on the fixtures: a negative delta is exactly the ERC-20 transfer into the Infinity Vault and a positive one the transfer out, as in Uniswap v4. The v2 fork fees were measured from a Sync and the Swap after it on 3 to 5 pairs per factory (PancakeSwap v2 measures its known 2500), not taken from memory. Coverage was measured on a holdout sample of 60 contiguous blocks (2,641 swap-family logs): 2,557 decoded, 96.8 percent, against 1,780 (67.4 percent) for the B03 venues alone; the forks were chosen on a separate earlier 60-block sample. CEN-07 is resolved: on a 24-slice day sample four.meme logged 192 TokenPurchase and 29 TokenSale (6.6 to 1); every TokenPurchase2 and TokenSale2 is a one-word echo at the next log index of the same transaction, and the V1 manager logged nothing there or in the 3M blocks before. So sells are not missed, and the echoes are now taken with no row instead of counted as undecoded. Nothing was compiled locally (agent rule); cargo fmt was run and the diff was re-read by hand.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/venues/four_meme.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_infinity_cl.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_infinity_bin.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_uniswap_v4.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_uniswap_v3.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_swap_census.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_four_meme_day.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_b03x_record/*.py",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::chains::bnb_venues::tests::should_decode_an_infinity_cl_pool_and_its_swaps_from_the_fixture",
+    "foldv3::chains::bnb_venues::tests::should_decode_an_infinity_bin_pool_and_its_swaps_from_the_fixture",
+    "foldv3::chains::bnb_venues::tests::should_decode_a_bsc_uniswap_v4_pool_and_its_swaps_from_the_fixture",
+    "foldv3::chains::bnb_venues::tests::should_decode_a_bsc_uniswap_v3_pool_and_its_swaps_from_the_fixture",
+    "foldv3::chains::bnb_venues::tests::should_decode_95_percent_of_the_swap_events_of_the_census_sample",
+    "foldv3::chains::bnb_venues::tests::should_decode_a_four_meme_v1_trade",
+    "foldv3::chains::bnb_venues::tests::should_recount_four_meme_buys_and_sells_on_the_day_sample",
+    "updated: foldv3::select::tests::the_bnb_selection_holds_the_bnb_venues_only (26 topics, Uniswap v3 Swap now in)",
+    "updated: foldv3::chains::bnb_venues::tests::should_name_the_pancake_factories_and_nothing_of_robinhood (BNB now has the BSC v4 PoolManager)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5038, base feat/bnb-v3"},
+    {"criterion": "Coverage >= 95% recorded with method", "met": true, "evidence": "96.8 percent (2,557 of 2,641 swap-family logs) on the holdout fixture bnb_swap_census.json, blocks 135,676,921 to 135,676,980. Method: every log of the ten census swap topics read with eth_getBlockReceipts; a log counts as decoded when the fold's dispatch takes it with BNB_VENUES (manager emitter, or the pool's recorded factory() answer is a listed factory, with the shape the decoder checks). Pinned by should_decode_95_percent_of_the_swap_events_of_the_census_sample. Fork factories were chosen on a separate earlier sample (blocks 135,675,030 to 135,675,089)."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "No fixture-backed test for the four.meme V1 manager: it logged nothing in the 3M blocks before 135,674,000, and the public node answers 403 for older logs. The V1 test encodes a log in the official layout instead.",
+    "A V1 TokenCreate registers no token: the V1 manager's _tokenInfos layout is not proven, so its quote asset is unknown (counted in four_quote_unknown, never guessed). With no V1 activity today this affects only a backfill of 2024 history.",
+    "No fold-level (dispatch) test with the BNB profile installed for the new venues: the unit tests cover the decoders and the venue set; an integration test in tests/fold_clickhouse_bnb.rs needs ClickHouse."
+  ],
+  "follow_ups": [
+    "Make SELECTION_VERSION (and DECODER_VERSION) per chain. Both stay 2: they are one constant for both chains, and raising them would mark Robinhood rows as stale. Any testing-cluster bnb database built from the B03 list must be rebuilt.",
+    "Decode Infinity liquidity events (CL ModifyLiquidity, Bin Mint/Burn) for pool liquidity state; today they count as undecoded (labels infinity_cl, infinity_bin).",
+    "Add the PancakeSwap Infinity Vault 0x238a358808379702088667322f80ac48bad5e6c4 to the holder exclusions (excluded_addrs); it holds every Infinity pool's tokens.",
+    "BNB live fast path (live.rs) and backfill filters (backfill.rs) still know only the Robinhood topics; add Infinity, the PancakeSwap v3 Swap and the BSC v4 PoolManager when BNB live decoding or backfill is enabled.",
+    "Integration test in tests/fold_clickhouse_bnb.rs that folds bnb_infinity_cl.json, bnb_infinity_bin.json and bnb_uniswap_v4.json into bnb_t_venues and checks pools and trade rows (needs B03Q quote assets for trade rows).",
+    "Long tail: pools whose factory() reverts (37 of 2,641 holdout logs) and unlisted factories. A factory() check by eth_call for unknown pools would cover more, but trusts any factory; that is a design decision.",
+    "Re-measure the fork list periodically: it reflects one sample on 2026-11-25. Biswap-style factories can have per-pair fees; every pair sampled here agreed.",
+    "Name the fork factories once verified on chain or from a trusted list (CEN-12); they are v2-fork / v3-fork for now."
+  ],
+  "found": [
+    "The census 'v2 (all forks)' family includes 37 swap logs per 60 blocks from contracts whose factory() reverts; they cannot be attributed to a factory.",
+    "Contract 0x7f8e5a02f9007b19408ef731982adbba7ae08eb1 emits the Infinity Bin Swap topic and is not the BinPoolManager (all 9 Bin-topic logs of the holdout came from it). Not decoded; its nature is unknown.",
+    "CHAIN_CENSUS.md CEN-07 can be closed: TokenSale2 is an echo of TokenSale, not a hidden sell (192 vs 29 on the day sample, 98 vs 23 on a 2,000-block probe)."
+  ],
+  "blocked_on": ""
+}

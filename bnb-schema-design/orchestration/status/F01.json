@@ -1,0 +1,41 @@
+{
+  "task": "F01",
+  "state": "done",
+  "branch": "bnb/F01",
+  "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13640",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added src/lib/evm-chain.ts. VITE_EVM_CHAIN picks robinhood (default, also for unknown values) or bnb. It sets the evm-api chain slug (robinhood or bsc), the API origin variable (VITE_HOOD_API_BASE_URL or VITE_BNB_API_BASE_URL), native symbol, explorer and trade route prefix (/hood/trade or /evm/bsc/trade, read from st-api hood/mod.rs on feat/bnb-v3). HOOD_CHAIN, HOOD_API_BASE_URL, the trade API routes, the trade panel buy unit and the zero-address quote label now read it. The chain ids come from st-evm-core chain.rs (Robinhood 4663, BSC 56). The adapters for top traders, holders and dev tokens now pass null through for native balance, PnL and money columns, and mark unstated trade counts as unknown. The tape adapter was already unknown-safe at this commit; a test pins it. tsc -b is clean locally and the new tests plus the hood adapter suites pass.",
+  "changed_files": [
+    "src/lib/evm-chain.ts",
+    "src/lib/env.ts",
+    "src/lib/hood-mint.ts",
+    "src/lib/hood-trade-api.ts",
+    "src/lib/hood-api.ts",
+    "src/components/hood/hood-trade-panel.tsx",
+    "src/lib/hood-terminal-adapter.ts",
+    "docs/evm-chain.md"
+  ],
+  "tests_added": [
+    "src/lib/evm-chain.test.ts",
+    "src/lib/hood-terminal-adapter-unknown.test.ts"
+  ],
+  "acceptance": [
+    {"criterion": "PR into bnb-v3-fe", "met": true, "evidence": "https://github.com/TrenchersAI/trenchers_fe/pull/13640 has base bnb-v3-fe"},
+    {"criterion": "pnpm build green in CI", "met": false, "evidence": "checked by the integration build; local pnpm exec tsc -b exited clean"}
+  ],
+  "not_done": [
+    "No explorer links were added to pages: the Robinhood pages link none today and the brief forbids new features. evmExplorerUrl exists for when they do."
+  ],
+  "follow_ups": [
+    "A BNB deploy needs VITE_EVM_CHAIN=bnb and VITE_BNB_API_BASE_URL set to the bnb evm-api origin.",
+    "Copy text that names Robinhood Chain or ETH in i18n strings was not made chain-aware.",
+    "hood-types.ts keeps its own HOOD_CHAIN = robinhood for the old v2 hood-sync path, which is unused (TRE-9051)."
+  ],
+  "found": [
+    "terminal-panels-read-only-chain.test.tsx: expected subscript price '$0.0₅45' but got '$0.0545' (format, not touched by F01).",
+    "terminal-panels-read-only-chain.test.tsx: Dev Tokens Solana test crashes, rows undefined in terminal-dev-tokens-v2.tsx:214.",
+    "trades-tab-labels.test.ts and terminal-liquidity-banner-coverage.test.ts fail on source text regexes; many terminal test files fail to load without VITE_PRIVY_APP_ID locally."
+  ],
+  "blocked_on": ""
+}

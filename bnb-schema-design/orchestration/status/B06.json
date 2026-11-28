@@ -1,0 +1,40 @@
+{
+  "task": "B06",
+  "state": "done",
+  "branch": "bnb/B06",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5016",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added read_v3::ApiChain, which resolves the served chain and the v3 database through foldv3::profile. ST_EVM_FOLD_CHAIN=bnb gives chain bsc and database bnb with the v3 reader on. ST_EVM_API_DB_V3 may override only with a database of the same chain; robinhood databases refuse via profile::check_db. A mismatching ST_EVM_CHAIN refuses. With ST_EVM_FOLD_CHAIN unset the old behaviour is kept, but a v3 database is still checked against the chain's profile. evm-api main uses ApiChain. Added a /livez route. Added k8s/testing/bnb/bnb-api.yaml (not applied) with liveness on /livez. Updated docs 10-api-reader.md. Nothing was compiled locally, per program rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "k8s/testing/bnb/bnb-api.yaml",
+    "docs/architecture/robinhood-v3/10-api-reader.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_resolve_chain_bnb_to_database_bnb",
+    "read_v3::tests::should_refuse_chain_bnb_with_database_robinhood",
+    "read_v3::tests::should_keep_the_old_deployments_unchanged_without_a_fold_chain",
+    "fold_clickhouse_bnb::should_read_empty_lists_from_an_empty_bnb_database (ignored, needs ClickHouse)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5016, base feat/bnb-v3"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "WS relay: no code change. The relay already subscribes per chain name via WS_CHAINS; the BNB profile chain name is bsc, so the channel is bsc:pulse:events. The brief mentions a bnbv3: prefix from B03, which is not on this branch; if B03 changes the prefix, WS_CHAINS must follow it. Documented in bnb-api.yaml and the doc."
+  ],
+  "follow_ups": [
+    "Add bsc to WS_CHAINS in the tenant st-ws-server manifest when the BNB live path (ST_EVM_FOLD_LIVE) is turned on.",
+    "Router-level test that /livez answers 200 (no tower oneshot helper in this crate's tests today).",
+    "The legacy reader in evm-api still points at pulse_evm for non-v3 routes on bnb."
+  ],
+  "found": [
+    "read_v3 holders_out and top-traders answers use a constant NATIVE_SYMBOL (not from the profile), so bnb answers may label native balances with the Robinhood gas asset.",
+    "evm-api's old reader reads quote_assets from pulse_evm keyed by chain; for bsc this is the old schema, not database bnb."
+  ],
+  "blocked_on": ""
+}

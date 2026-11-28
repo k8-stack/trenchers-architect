@@ -1,0 +1,22 @@
+{
+  "task": "P26",
+  "state": "done",
+  "branch": "base/P26",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5057",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The Base trade path does not call the Robinhood-pinned helpers. It already takes the PoolManager, router and WETH from the chain profile. st-api hood/trade.rs:480 calls routes::adapter_on(route, chain.profile()), and routes/mod.rs:259 builds v4::V4Venue::of(profile) (routes/v4.rs:144-151). Fills use parse_v4_fill_at and parse_v4_fill_hooked_at with V4Venue::fill_venue() (v4.rs:168, 293, 447). Legs use Leg::of_with(currency, self.wrapped_native) (v4.rs:177). Router calls use encode_exact_in_single_at with router_target() (v4.rs:160, 379). The Robinhood defaults are parse_v4_fill (v4_fill.rs:179), V4FillVenue::ROBINHOOD (v4_fill.rs:68), encode_exact_in_single (universal_router.rs:187), RouterTarget::ROBINHOOD (universal_router.rs:115), Leg::of (universal_router.rs:136), V4Venue::ROBINHOOD (v4.rs:132), V4Adapter::new (v4.rs:191) and routes::adapter (mod.rs:218). In non-test code they are only reached from Robinhood paths. I added one unit test that pins the Base values and checks that Robinhood is unchanged. No production code changed.",
+  "changed_files": ["crates/st-evm-exec/src/routes/v4.rs"],
+  "tests_added": ["st-evm-exec routes::v4::base_profile_tests::should_take_base_pool_manager_router_and_weth_from_the_profile"],
+  "acceptance": [
+    {"criterion": "Call-site trace in status", "met": true, "evidence": "Summary lists every call site with file:line, found by grep over crates/ for parse_v4_fill, encode_exact_in_single, Leg::of, the ROBINHOOD consts and registry imports."},
+    {"criterion": "Base path uses profile values (tests) or proven not to call them", "met": true, "evidence": "The new unit test asserts that V4Venue::of(Chain::Base.profile()) fill_venue, router_target and leg use BASE_POOL_MANAGER, BASE_UNIVERSAL_ROUTER and BASE_WETH. The existing crates/st-evm-core/tests/router_v4_base.rs decodes a real Base fill and rebuilds a real Base router call. Not compiled locally, per the rules. The integration build checks it."}
+  ],
+  "not_done": ["On-chain eth_getCode check of the Base addresses was not run: the shell command needed approval that this session could not get. The chain.rs comments cite real Base transactions for these addresses, and router_v4_base.rs replays a real receipt."],
+  "follow_ups": [],
+  "found": [
+    "st-api hood/trade.rs:944: the quote response reports market.route.target(), and that is Robinhood-only (routes/mod.rs:126-132 returns the registry UNIVERSAL_ROUTER for V4). On Base the quote target field would show the Robinhood router. It should use route.target_on(chain.profile()). Display only: the signed tx uses the adapter.",
+    "st-api hood/route.rs:234 uses ExecRoute::flap_dex(token), which derives the pair from Robinhood WETH (routes/mod.rs:101-106). It is harmless on Base today only because Base has no Flap Portal, and adapter_on refuses the route then."
+  ],
+  "blocked_on": ""
+}

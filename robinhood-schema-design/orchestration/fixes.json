@@ -136,5 +136,218 @@
   "deps": [],
   "gates": [],
   "crates": "st-indexerd-evm"
+ },
+ {
+  "id": "FIX16",
+  "phase": 0,
+  "repo": "st",
+  "title": "Live raw rows into robinhood_raw (archive format)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "FIX17",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "FE1",
+  "phase": 0,
+  "repo": "fe",
+  "title": "Frontend on Vercel against the new ft-1 backend",
+  "deps": [],
+  "gates": [],
+  "crates": "",
+  "ops": true
+ },
+ {
+  "id": "Z01",
+  "phase": 0,
+  "repo": "st",
+  "title": "Launch decoders for the remaining launchpads, and historic pool naming (T06c, N-01, F03)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z02",
+  "phase": 0,
+  "repo": "st",
+  "title": "Find where the 53,729 unplaced curve trades belong (T06e), report only",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z03",
+  "phase": 0,
+  "repo": "st",
+  "title": "Phase C builds historic cohorts and v3/v4 liquidity (N-09)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z04",
+  "phase": 0,
+  "repo": "st",
+  "title": "Reconciliation suite and recount sampler (T12a)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z06",
+  "phase": 0,
+  "repo": "st",
+  "title": "Metadata worker round 2 (N-05)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z07",
+  "phase": 0,
+  "repo": "st",
+  "title": "Read API and trading path round 2 (N-06, N-07)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z08",
+  "phase": 0,
+  "repo": "st",
+  "title": "Metrics and alert rules for the lane (N-14)",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "Z11",
+  "phase": 0,
+  "repo": "fe",
+  "title": "Frontend round 2 (N-12)",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "Z05",
+  "phase": 0,
+  "repo": "st",
+  "title": "Indexer correctness round 2 (N-02, N-03, N-04)",
+  "deps": [
+   "Z01",
+   "Z03",
+   "Z01b"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z02b",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the unplaced curve trades (from Z02)",
+  "deps": [
+   "Z02",
+   "Z01",
+   "Z01b"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z10",
+  "phase": 0,
+  "repo": "st",
+  "title": "Harness tests the agents listed as missing (N-10)",
+  "deps": [
+   "Z05"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "Z12",
+  "phase": 0,
+  "repo": "st",
+  "title": "Retire the old Robinhood lane from the test setup (T12c)",
+  "deps": [
+   "Z05"
+  ],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "Z01b",
+  "phase": 0,
+  "repo": "st",
+  "title": "Launch decoders for the remaining launchpads",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "FIX32",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "FIX33",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "SYNC1",
+  "phase": 0,
+  "repo": "st",
+  "title": "Sync feat/hood-v3 with dev",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "FIX35",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "FIX36",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
  }
 ]

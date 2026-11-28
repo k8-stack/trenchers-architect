@@ -1,0 +1,23 @@
+{
+  "task": "P28",
+  "state": "done",
+  "branch": "base/P28",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5062",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The Base resolver now refuses a Flap token (curve or graduated) with a new RouteRefusal::UntestedOnChain, mapped to 409 route_not_supported with a clear message. The gate is the const BASE_FLAP_FORK_PROVEN, set to false because no Base fork test can run in CI (no BASE_FORK_RPC_URL). A new flap_route_on builds a Flap route from the chain profile: Base's Portal and the Base WETH pair from ExecRoute::flap_dex_on. Robinhood still uses flap_route and ExecRoute::flap_dex, unchanged. st-evm-exec already had flap_dex_on and target_on, so it needed no change. The quote response target now uses route.target_on(chain.profile()) instead of the Robinhood-only target(). Unit tests were added in route.rs. One existing test listed flap as UnknownLaunchpad on Base; flap was removed from that list because the refusal is now typed on purpose. st-api.md was updated. Nothing was compiled locally, per the rules.",
+  "changed_files": ["crates/st-api/src/hood/route.rs", "crates/st-api/src/hood/trade.rs", "docs/architecture/st-api.md"],
+  "tests_added": [
+    "hood::route::tests::should_refuse_base_flap_and_derive_its_pair_from_base_weth",
+    "hood::route::tests::should_target_base_universal_router_for_a_base_v4_quote"
+  ],
+  "acceptance": [
+    {"criterion": "Both fixed with tests", "met": true, "evidence": "Base Flap is refused and flap_route_on builds from the profile; the quote uses target_on. Two unit tests cover them. Compile and test run is checked by the integration build."},
+    {"criterion": "No Base Flap trade built from Robinhood values", "met": true, "evidence": "resolve_base refuses flap. flap_route_on uses flap_dex_on(Chain::Base) and the test asserts the pair differs from pair_for(Robinhood WETH, token)."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": ["A Base Flap fork test was not added. No BASE_FORK_RPC_URL is available in CI, so Base Flap stays refused, as the brief asks."],
+  "follow_ups": ["Add a Base fork test for a Flap curve and graduated trade, then flip BASE_FLAP_FORK_PROVEN and flap_listed_on for Base."],
+  "found": ["flap_listed_on returns false for Base, so the engine store would also refuse a Base Flap route. This must change together with the fork-test flip."],
+  "blocked_on": ""
+}

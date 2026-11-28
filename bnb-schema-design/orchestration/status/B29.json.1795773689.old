@@ -1,0 +1,61 @@
+{
+  "task": "B29",
+  "state": "done",
+  "branch": "bnb/B29",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5197",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Ported Base R12, R14 and R15 onto feat/bnb-v3 with neutral names (ReplaySource::Handoff, handoff_*). ST_EVM_FOLD_REPLAY_SOURCE=raw reads HOOD_RAW_DB with FINAL, and the default database is the profile's raw_db (bnb_raw on bnb). R14 on BNB only needs the authoritative switch: the replay fold turns the B04B hot set off, so it boots the whole registry, and R14's full_registry_boot is not needed. The parallel backfill gets HOOD_RAW_SOURCE=handoff. It reads bnb_raw with FINAL (the rich transaction row, one copy of a repeated log) and needs no Blob or manifest, because folders are HOOD_FOLDER_BLOCKS ranges from 0. On BNB the registry and trades passes read the whole selection except Transfer, the price pass reads PancakeSwap and Uniswap v3 Swap topics, and the registry pass gets a node for the four.meme quote. scripts/bnb/history_decode.sh runs registry, prices, N trade workers, SQL balances, state shards, verify and the hand-over checkpoint against clickhouse-bnb. A new ClickHouse test loads the recorded four.meme lifecycle as a sparse two-pass bnb_raw load. It checks that the tokens, pools and trades match the live fold, and that a retried worker adds no duplicate. Nothing was compiled or run locally. The test floors were checked with the verdict script's own counter (46 tests, 43 ClickHouse) and the verdict unit tests pass.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "scripts/bnb/history_decode.sh",
+    "k8s/testing/bnb/bnb-decode-job.yaml",
+    "k8s/testing/bnb/check.sh",
+    "docs/architecture/bnb-v3/05-backfill-handover.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_bnb.rs: should_backfill_the_same_trades_from_a_bnb_raw_handoff_load_as_the_live_fold_b29 (ClickHouse)",
+    "config.rs: should_default_the_raw_replay_source_to_bnb_raw_for_the_bnb_profile",
+    "config.rs: should_choose_the_base_raw_replay_source (ported R12)",
+    "fetch.rs: should_make_a_sparse_base_raw_window_of_the_blocks_present, should_refuse_a_base_raw_log_or_tx_without_its_block, should_read_base_raw_with_final_and_parse_its_rows (ported R12)",
+    "replay.rs: should_checkpoint_a_base_raw_window_with_the_real_hash_of_its_last_block_or_none (R12), should_not_count_the_writer_lease_as_existing_state (R15)",
+    "fold.rs: should_read_only_evicted_tokens_when_the_fold_is_authoritative (R14)",
+    "backfill.rs: should_parse_the_handoff_raw_source, should_cut_a_handoff_database_into_folders_of_a_fixed_size, should_keep_the_robinhood_filters_and_leave_transfers_out_of_the_selection_filter"
+  ],
+  "acceptance": [
+    {
+      "criterion": "PR into feat/bnb-v3 with every check green (bnb-fold-clickhouse, hood-fold-clickhouse, Check CI)",
+      "met": false,
+      "evidence": "PR #5197 is open into feat/bnb-v3. CI was not run or awaited, per the agent rules: checked by the integration build."
+    },
+    {
+      "criterion": "Status file gives the exact commands to run a trial range and the full decode",
+      "met": true,
+      "evidence": "Trial (scratch database, folders 29,000,000 and 30,000,000): HOOD_IMAGE_SHA=<sha> BNB_DECODE_DB=bnb_scratch scripts/bnb/history_decode.sh 4 31000000 29000000. Full decode: HOOD_IMAGE_SHA=<sha> scripts/bnb/history_decode.sh 16 (decodes blocks 0 to 135,473,315 into bnb; the live lane takes over at 135,473,316). Before either run: apply migrations/clickhouse-bnb to the target database on clickhouse-bnb, make sure no bnb-fold runs against it, and check that Secrets ghcr-pull-secret and evm-clickhouse exist in namespace bnb. Optional: BNB_DECODE_RPC_URL (a keyed node without the key in the URL is not allowed; default the public publicnode endpoint), BNB_DECODE_RPS (default 8), BNB_DECODE_SKIP='A1 A2' to skip finished steps."
+    }
+  ],
+  "not_done": [
+    "k8s/testing/bnb/check.sh and bash -n on history_decode.sh were not run: the session needed approval for them. The script was reviewed by hand only.",
+    "No trial run on the cluster. That is out of scope (the main agent runs it)."
+  ],
+  "follow_ups": [
+    "The registry pass makes one eth_call per four.meme launch for its quote (RV1-08). Over all of pass1 at 8 rps on a public node this may take many hours (ESTIMATE, launch count not measured). Consider batching the calls or taking the quote from a raw field if pass1 carries one.",
+    "clickhouse-bnb now runs on a 2 vCPU / 8 GB node (ft1chbnbsm). 16 trade workers plus the SQL balances will be bound by it. Size the server for the decode, or start with fewer workers, and measure.",
+    "The Job template has no nodeSelector: pick the pool for the workers before applying it in namespace bnb.",
+    "Measure the per-folder read time of the FINAL reads on bnb_raw (FINAL over ReplacingMergeTree after OPTIMIZE FINAL should be cheap, but it was not measured).",
+    "The trial range does not start at 0, so tokens launched before it have no registry there. Compare a trial with the live fold only on tokens launched inside the range, or run A1 from 0 into the scratch database first.",
+    "Gap between the hand-over block (135,473,316) and the live lane's own start: needs a gap fill like Robinhood doc 13."
+  ],
+  "found": [
+    "The block timestamp in bnb_raw is assumed to be the Base handoff encoding (8 bytes, big-endian), as R12 and the Robinhood archive read it. Not checked against a real bnb_raw row in this task.",
+    "window_balance_rows counts every Transfer in a replay window (w.replay), while live BNB drops verified-quote Transfers (selection v3). If bnb_raw transfers* holds quote-asset Transfers, the replay and the SQL balances would include WBNB/USDT holders that live leaves out. Check what transfers* holds."
+  ],
+  "blocked_on": ""
+}

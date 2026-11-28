@@ -1,0 +1,41 @@
+{
+  "task": "G4",
+  "state": "done",
+  "branch": "bnb/G4",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5109",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "B03Q-01 confirmed: the BNB quote list had 7 assets and no BTCB, ETH or CAKE. I added BTCB, ETH (Binance-Peg) and Cake as onchain crypto quotes, list version 2, with the new seed migrations/clickhouse-bnb/0006_quote_assets_more.sql. Decimals (18), symbol and name were read on chain with eth_call on 2026-11-26 near block 135729407 and added to tests/fixtures/bnb_quote_assets.json. NEW-1 confirmed: every stable was peg forever. RateBook now keeps a measured series for peg stables other than the anchor USDT. v3_rate_observation already produces these observations from stable/USDT and stable/WBNB pools. When the latest closed book price is at most 60 minutes old and more than 2 percent off one dollar, rate_for returns that price with usd_source onchain, both live and from a preloaded backfill series. Robinhood behaviour is unchanged because its only peg row is the anchor USDG. Nothing was compiled, per the rules. cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_quotes.rs",
+    "crates/st-indexerd-evm/tests/bnb_pricing.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_quote_assets.json",
+    "migrations/clickhouse-bnb/0006_quote_assets_more.sql"
+  ],
+  "tests_added": [
+    "bnb_pricing::should_list_btcb_eth_and_cake_as_onchain_crypto_quotes_b03q_01",
+    "bnb_pricing::should_price_a_stable_more_than_two_percent_off_peg_onchain_new_1",
+    "bnb_pricing::should_keep_the_peg_within_two_percent_or_without_a_fresh_book_price_new_1"
+  ],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR 5109, base feat/bnb-v3"},
+    {"criterion": "B03Q-01 fixed or disproved with evidence", "met": true, "evidence": "Fixed: BTCB, ETH and Cake are in BNB_QUOTE_ASSETS and seed 0006 (ver 2). should_seed_exactly_the_listed_rows and should_match_every_seed_row_to_the_on_chain_record cover the seed and the fixture. The new b03q_01 test fails before the change because quote_info returns None."},
+    {"criterion": "NEW-1 fixed or disproved with evidence", "met": true, "evidence": "Fixed: RateBook::depegged_price in quotes.rs. The new_1 tests fail before the change because rate_for returned USD_PEG for FDUSD at a book price of 0.95."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Any other top quote of the census: no quote census (top pairs by quote token) was found in the design folder, so only the three named assets were added.",
+    "evidence/phase4/schema/build_schema.py does not exist in the design folder. 0006 is a data seed, not a schema change, so no DDL changed."
+  ],
+  "follow_ups": [
+    "Run a census of quote tokens by pair count on bnb_raw and add any further top quotes as list version 3.",
+    "Integration test in fold_clickhouse_bnb.rs: an FDUSD/USDT pool at 0.95 stamps an FDUSD-quoted trade onchain (would raise MIN_TESTS floors).",
+    "DEPEG_MAX_AGE_MINUTES = 60 is a chosen value. Confirm it with the owner.",
+    "Stable pools (FDUSD/USDT, USD1/USDT, USDC/USDT) must be registered pools for the guard to receive observations. Check that venue selection includes them."
+  ],
+  "found": [
+    "read_v3.rs:857 doc comment names only seed 0002 for BNB quote_assets. It is now 0006 as well (doc only)."
+  ],
+  "blocked_on": ""
+}

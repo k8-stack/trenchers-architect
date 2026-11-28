@@ -1,0 +1,47 @@
+{
+  "task": "P05",
+  "state": "done",
+  "branch": "base/P05",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5022",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added crates/st-indexerd-evm/src/foldv3/aerodrome.rs, declared as a child of fold.rs with #[path] so it can reuse the private add_pool, on_v2_swap and on_v2_sync. Aerodrome v2 PoolCreated registers a kind 2 pool with venue aerodrome-v2; its Swap and Sync have different topics from Uniswap v2 but the same data words, so the existing v2 handlers build the rows. Slipstream PoolCreated registers a kind 3 pool with venue aerodrome-slipstream; its Swap, Mint and Burn are Uniswap v3 events and go through the existing v3 arms. Pools are registered only from the two factories; an Aerodrome v2 swap of an unknown pool is not decoded and is counted in orphan_pool_swaps. fold.rs got one module line and one dispatch arm; select.rs makes Base select the Aerodrome logs and raises SELECTION_VERSION to 3 (Robinhood selection unchanged). Every address and topic was checked on Base mainnet with eth_getCode, eth_call and eth_getLogs. The fixture tests use real logs read from the chain. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::aerodrome::tests::the_aerodrome_topics_are_the_ones_on_the_chain",
+    "foldv3::fold::aerodrome::tests::should_decode_real_aerodrome_pool_creations",
+    "foldv3::fold::aerodrome::tests::should_select_aerodrome_logs_on_base",
+    "foldv3::fold::aerodrome::tests::should_decode_a_real_aerodrome_v2_swap_into_a_trade",
+    "foldv3::fold::aerodrome::tests::should_decode_a_real_slipstream_swap_into_a_trade",
+    "foldv3::fold::aerodrome::tests::should_count_and_not_decode_a_swap_of_an_unknown_aerodrome_pool"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Both venues decoded with fixture tests",
+      "met": true,
+      "evidence": "Fixture tests decode a real v2 PoolCreated (block 61999082 log 0x120) and a real Slipstream PoolCreated (block 62100734 log 0x42), a real Aerodrome v2 Swap (pool 0xcdac0d6c6c59727a65f871236188350531885c43, block 62132642 log 0x38) and a real Slipstream Swap (pool 0xb2cc224c1c9fee385f8ad6a55b4d94e92359dc59, block 62132701 log 0x32) into pool and trade rows. The swap tests register the pool against the test profile's WETH, because the unit tests run under the Robinhood profile, where Base's quote assets are not quotes. Tests are not run locally; the integration build checks them."
+    },
+    {
+      "criterion": "Addresses and topics verified on chain",
+      "met": true,
+      "evidence": "Base mainnet, 2026-11-25, head about 62132700. eth_getCode: PoolFactory 0x420dd381b31aef6683db6b902084cb0ffece40da 3516 bytes, CLFactory 0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a 4958 bytes. allPoolsLength(): 30043 and 3688. getPool(WETH,USDC) gave 0xcdac0d6c...5c43 (v2 volatile) and 0xb2cc224c...dc59 (CL tick spacing 100); both answer factory() with their factory. eth_getLogs: v2 PoolCreated 0x2128d88d... 6 logs from the PoolFactory in blocks 61732919-61782918; CL PoolCreated 0xab0d57f0... 1 log from the CLFactory in blocks 62082594-62132593; from the v2 pool in blocks 62132494-62132593: Swap 0xb3e27736... 1 log, Sync 0xcf2aa508... 1 log; from the CL pool in the same range: Swap 0xc42079f9... 24 logs, Mint 0x7a53080b... 9 logs, Burn 0x0c396cd9... 6 logs. Topics were computed with a local keccak checked against the Transfer topic."
+    }
+  ],
+  "not_done": [
+    "pools.fee is written as 0 for both Aerodrome venues: PoolCreated does not state the fee, Aerodrome fees are set per pool and can change, and the column has no known flag. Trades carry fee_known 0, as for Uniswap.",
+    "A Slipstream swap of an unknown pool is not counted as an orphan: it has the Uniswap v3 topic and cannot be told apart from any other v3 swap, so it goes the existing v3 way.",
+    "DECODER_VERSION was not raised: the Robinhood output is unchanged, and the Base database has no decoded rows yet."
+  ],
+  "follow_ups": [
+    "Integration test in crates/st-indexerd-evm/tests/ with ST_EVM_CHAIN=base: fold a real Base window with Aerodrome logs through process_window and is_selected (the unit tests call dispatch_log directly because the test process runs under the Robinhood profile).",
+    "Read the Aerodrome pool fee (getFee / fee()) during enrichment if reads need it.",
+    "prescan does not look at Aerodrome PoolCreated logs; a missed token costs one single read later, as its doc says."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

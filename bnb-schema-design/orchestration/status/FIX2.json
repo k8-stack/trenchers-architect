@@ -1,0 +1,19 @@
+{
+  "task": "FIX2",
+  "state": "done",
+  "branch": "bnb/FIX2",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5046",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45650729760",
+  "summary": "The integration run failed one test: should_fold_the_recorded_four_meme_lifecycle_into_bnb saw 5 decoded trades, want 4. The fixture bnb_four_meme.json also holds a later PancakeSwap v2 swap on the graduated pair (its note says so, and the log counts show a Swap topic on 0x32ea...). Since B05B the fold decodes PancakeSwap v2 swaps, so that swap became a fifth trade row. The test summed trade rows of every venue. It now counts only rows with venue four-meme, which matches its recorded count and its own stored-row SQL. No production code changed. Task CI run 45650729760 is green (fmt, clippy, workspace tests) and compiled fold_clickhouse_bnb.rs. That run skips the ignored ClickHouse tests, so the fixed test itself runs only in the integration build. The scratch branch was cleaned.",
+  "changed_files": ["crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 45650729760 concluded success; it skips the ClickHouse suite, which the integration build runs"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "one file, one filter on the trade count in the failing test"}
+  ],
+  "not_done": ["The ClickHouse test was not run against ClickHouse by the task CI (ignored there); the integration build checks it."],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

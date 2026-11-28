@@ -1,0 +1,50 @@
+{
+  "task": "R05",
+  "state": "done",
+  "branch": "base/R05",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5128",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45770063041",
+  "summary": "CR-03: registry_candidates no longer takes the sender and recipient topics of an ERC-20 Transfer as token or pool candidates, and curve candidates that a curve IN read did not find (the Flap Portal) go into a new curve_misses cache, so the tokens scan by curve runs once per process. CR-05: the balance rows of tokens first registered in the window in doubt are no longer inserted during the fold; they ride in WindowRows.first_registered_balances and commit_window writes them after tokens and pools, before balances; their ledgers start empty and apply the window from memory. CR-06: the Base boot read of pools drops the OR token = '' branch. CR-08: COLD_LOOKBACK and HEALTH_MAX_LAG are gone; the chain profile has health_max_lag_ms and cold_lookback_ms (Robinhood 60 s and 200 s, the same 600 and 2,000 blocks; Base 120 s and 400 s), turned into blocks of the head's era; unused window_ms, commit_depth_ms, window_at and commit_depth_at were removed. Added correct::remove_from_with_rule so the harness can undo as Base in a Robinhood-profile process. Nothing was compiled locally (rule 3); cargo fmt was run. The architecture doc is updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/commit.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "tests/fold_clickhouse.rs a_stop_after_the_guard_then_a_reorg_undo_leaves_no_orphan_balance_rows",
+    "fold.rs should_ask_only_emitter_keys_for_a_window_of_transfers",
+    "fold.rs should_read_the_registry_by_key_for_the_windows_candidates (updated: holder no longer a candidate)",
+    "fold.rs should_boot_on_the_active_set_only_on_base (updated: no tokenless pools)",
+    "health.rs should_give_the_lag_limit_in_seconds_per_era",
+    "chain.rs era tests now check health_max_lag_at and cold_lookback_at"
+  ],
+  "acceptance": [
+    {
+      "criterion": "CR-03, CR-05, CR-06, CR-08 fixed with tests",
+      "met": true,
+      "evidence": "Code and tests in PR 5128 as listed; not compiled locally, checked by the integration build."
+    },
+    {
+      "criterion": "hood-fold-clickhouse green on head (URL)",
+      "met": true,
+      "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45770063041 success on ae41a9bea5: 38 of 38 passed on the robinhood and base schemas, the new CR-05 test included, and its skip message is absent from the log"
+    }
+  ],
+  "not_done": [
+    "The curve miss cache in ensure_registry has no ClickHouse test of its own; the key count is proven by the unit test on registry_candidates only."
+  ],
+  "follow_ups": [
+    "Measure state_loads and load_queries on a real 10-block Base window to report the key count before and after (review suggested it)."
+  ],
+  "found": [
+    "The restart guard's main balances insert (settle_window_in_doubt) also lands before raw_logs when the first attempt stopped after blocks only; a reorg undo then finds no raw_logs and leaves those rows. Same class as CR-05, not fixed here."
+  ],
+  "blocked_on": ""
+}

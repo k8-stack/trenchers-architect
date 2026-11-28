@@ -1,0 +1,43 @@
+{
+  "task": "P02",
+  "state": "done",
+  "branch": "base/P02",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5015",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added crates/st-indexerd-evm/src/foldv3/chain.rs with a FoldChain profile for robinhood and base, chosen by ST_EVM_CHAIN (default robinhood). FoldConfig carries the profile; ST_EVM_FOLD_DB defaults to the chain slug and the raw database to <slug>_raw. Window and commit depth defaults come from the profile (robinhood 20/8, base 10/8). Quote assets, router list, sniper window, the Robinhood decoder selection and the live Redis channel read the process's active profile, set once at the start of run(). Base selects no logs, so it writes blocks and raw logs only. A database named after another chain is refused unless ST_EVM_FOLD_DB_ALLOW_MISMATCH=1. Robinhood values are unchanged and pinned by a snapshot test. Nothing was compiled locally (rule 3); I re-read the diff for types and signatures. The architecture doc config table is updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/src/foldv3/cohorts.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::chain::tests::should_keep_the_robinhood_profile_equal_to_the_old_constants",
+    "foldv3::chain::tests::should_give_base_its_own_values",
+    "foldv3::chain::tests::should_refuse_a_database_of_another_chain",
+    "foldv3::config::tests::should_select_database_base_and_chain_8453_for_st_evm_chain_base",
+    "foldv3::config::tests::should_refuse_a_database_of_another_chain_unless_allowed"
+  ],
+  "acceptance": [
+    {"criterion": "Status lists every Robinhood constant found, with file:line, and where it now comes from", "met": true, "evidence": "Inventory in follow_ups[0] (line numbers at base commit 5fc667a1a2)."},
+    {"criterion": "ST_EVM_CHAIN=base selects database base and chain id 8453 (unit test)", "met": true, "evidence": "config test should_select_database_base_and_chain_8453_for_st_evm_chain_base and chain test should_give_base_its_own_values."},
+    {"criterion": "Robinhood behaviour unchanged (all existing tests green; checked by the integration build)", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "INVENTORY (file:line at 5fc667a1a2 -> new source): database `robinhood` foldv3/config.rs:475 -> FoldChain.db; raw db `robinhood_raw` foldv3/backfill.rs:157 -> FoldChain.raw_db; chain slug crate::CHAIN_ROBINHOOD foldv3/run.rs:1544,1547 (live Redis channel) -> FoldChain.slug; chain id 4663 is not read by the fold (st-evm-core chain.rs:54) -> FoldChain.chain_id; quote assets ROBINHOOD_QUOTE_ASSETS foldv3/quotes.rs:35,113 -> FoldChain.quote_assets; routers KNOWN_ROUTERS foldv3/meaning.rs:42,83 -> FoldChain.routers; venues/decoders: Pons factory, Flap portal, Robinhood POOL_MANAGER, ARCHIVE_V1_EMITTERS/TOPICS in foldv3/select.rs:163-200 via is_selected:304 -> gated by FoldChain.robinhood_venues; window DEFAULT_WINDOW foldv3/config.rs:8 -> FoldChain.window; commit depth DEFAULT_COMMIT_DEPTH foldv3/config.rs:10 -> FoldChain.commit_depth; sniper window SNIPER_WINDOW_BLOCKS foldv3/cohorts.rs:52,140 -> FoldChain.sniper_window_blocks.",
+    "NOT moved, still Robinhood-only (unused on Base because no log is selected there): POOL_MANAGER in foldv3/fold.rs:50 and foldv3/live.rs:96, FLAP_TAX_PROCESSOR foldv3/meaning.rs:80, PEG_WINDOW and the USDG peg rows (on Base the peg anchor resolves to USDC), COLD_LOOKBACK 2000 and HEALTH_MAX_LAG 600 in config.rs (block counts tuned for Robinhood block time), block time and staleness: not found as fold constants. The Blob endpoint/container defaults and HOOD_* env names in backfill.rs are Robinhood-named.",
+    "Dedup tokens and checkpoint keys do not carry the chain id; isolation relies on each chain having its own database, now enforced by the mismatch refusal.",
+    "Migration-check messages in foldv3/run.rs name migrations/clickhouse-robinhood/; Base needs its own migration folder wording when its schema lands.",
+    "Integration test for ST_EVM_CHAIN=base against ClickHouse (blocks written, no decoded rows) is missing."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

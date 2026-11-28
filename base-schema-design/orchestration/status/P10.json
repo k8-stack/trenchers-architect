@@ -1,0 +1,29 @@
+{
+  "task": "P10",
+  "state": "done",
+  "branch": "base/P10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5024",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added base-lane.yaml with the base-fold Deployment (ST_EVM_CHAIN=base, ST_EVM_FOLD_DB=base, HOOD_RAW_DB=base_raw, port 8794, /livez liveness, /readyz readiness, ST_EVM_RPC_MAX_RPS=5) and base-enrich at replicas 0. The RPC URL comes only from Secret base-fold-secrets key ST_EVM_FOLD_HTTP_URL. Added base-fold-backfill-job.yaml, the Base copy of the backfill Job template, with Blob endpoint, container and SAS from Secret base-blob. Every object is named base-* with label part-of base-lane, so nothing collides with Robinhood objects. No API lane: evm-api reads only pulse_evm, not the v3 base database. Added a Base section to k8s/testing/evm/README.md and docs/architecture/base-v3/runbook-testing.md covering secrets, database creation, migrate.sh ft-1 base, backfill, start, check and stop. Both YAML files parse with python yaml.safe_load_all. Resource figures are estimates. Nothing was applied to any cluster.",
+  "changed_files": [
+    "k8s/testing/evm/base-lane.yaml",
+    "k8s/testing/evm/base-fold-backfill-job.yaml",
+    "k8s/testing/evm/README.md",
+    "docs/architecture/base-v3/runbook-testing.md"
+  ],
+  "tests_added": ["python yaml.safe_load_all parse of both new manifests (run locally; not a committed test)"],
+  "acceptance": [
+    {"criterion": "Manifests and runbook committed; YAML parses", "met": true, "evidence": "Committed on base/P10, PR 5024. yaml.safe_load_all returned Deployment base-fold, Deployment base-enrich and Job __NAME__."}
+  ],
+  "not_done": ["API lane not added: evm-api has no reader for the v3 base database, it reads pulse_evm only."],
+  "follow_ups": [
+    "Measure base-fold memory and CPU on Base and replace the estimated resource figures.",
+    "Add a base API Deployment when the v3 reader supports a chain.",
+    "Confirm whether migrations/clickhouse-base creates base_raw and base_scratch; the runbook creates them by hand with IF NOT EXISTS.",
+    "Fill the Base Blob account, container and archive prefixes into the base-blob Secret and runbook once known.",
+    "The backfill code names env vars HOOD_*; a chain-neutral name would be clearer."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

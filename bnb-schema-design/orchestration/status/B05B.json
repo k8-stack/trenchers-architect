@@ -1,0 +1,35 @@
+{
+  "task": "B05B",
+  "state": "done",
+  "branch": "bnb/B05B",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5034",
+  "ci": "red",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45645017004",
+  "summary": "The synthetic core fixture (bnb_core_gen.py) now opens block 50000000 with a PancakeSwap v2 PairCreated from the BNB factory (TOKEN_B/WBNB) and a four.meme TokenCreate. The mock node serves the manager's _tokenInfos answer (quote = native BNB), so every block's v2 swap and four.meme trade is decoded: 12 trades in 6 blocks. Every core test (kill after any insert, retry after a stored insert, window-size change, restart halt, fork repair at depth 1 and 8) now asserts the exact trade count per venue (pancake-v2, four-meme) worked out from the logs, 0 duplicate (block, log_index), and that candles_1m, candles_1h and token_trader_stats (buys + sells) sum to the trade count. Raw counts come from the fixture, not per-block constants. The fork test has a longer tail (post = (depth-4) rounded up to even), so the depth-8 fork starts at block 50000002 and the repaired chain keeps trades of both venues (8 of 12). It also checks the old chain's counts before the fork. Red run 45644103964: with the trades insert token made unique, the kill and retry tests failed with candles that differ from the clean write. After the revert (run 45645017004) all 5 core tests pass. The one remaining failure is should_fold_the_recorded_four_meme_lifecycle_into_bnb, which already fails on the feat/bnb-v3 tip 733f0ea867 (run 45638488881) and which I did not change.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_core_gen.py",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_core_contiguous.json"
+  ],
+  "tests_added": [
+    "should_hold_three_touching_bnb_windows_with_a_pair_a_launch_and_two_trades_per_block (renamed and strengthened fixture test)",
+    "assert_no_duplicates_and_trade_count now takes the wanted per-venue counts and checks trades, the trade key, candles_1m, candles_1h and token_trader_stats in all 5 core ClickHouse tests",
+    "fork test: exact counts on the old chain before the fork and on the repaired chain and the clean load"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5034, base feat/bnb-v3"},
+    {"criterion": "Red run URL and green run URL in the status file", "met": true, "evidence": "Red: https://github.com/TrenchersAI/solana-terminal/actions/runs/45644103964 at 5a6d986730 (trades insert token made unique). Kill and retry tests FAILED: candles_1m/1h hash differs from the clean write. 10 passed, 3 failed. Green for the core tests: https://github.com/TrenchersAI/solana-terminal/actions/runs/45645017004 at d3275bd5d8 (the revert): 12 passed, 1 failed. The one failure is the pre-existing four.meme lifecycle test, so the job as a whole is red."},
+    {"criterion": "ci green", "met": false, "evidence": "bnb-fold-clickhouse is red only because should_fold_the_recorded_four_meme_lifecycle_into_bnb fails (5 trade rows, wants 4). It fails the same way on the feat/bnb-v3 tip 733f0ea867, run 45638488881. All core tests this task touched pass. Final check is by the integration build."}
+  ],
+  "not_done": [
+    "Whole-job green: blocked by should_fold_the_recorded_four_meme_lifecycle_into_bnb, which already fails on feat/bnb-v3 (run 45638488881). It is outside this brief, so per rule 9 I did not fix it."
+  ],
+  "follow_ups": [
+    "Fix or re-baseline should_fold_the_recorded_four_meme_lifecycle_into_bnb (see found). Then bnb-fold-clickhouse is green on feat/bnb-v3.",
+    "The synthetic four.meme quote is native BNB. A core variant quoted in a BEP-20 (USD1 or CAKE) would cover the quote-from-manager path for non-native quotes."
+  ],
+  "found": [
+    "should_fold_the_recorded_four_meme_lifecycle_into_bnb fails on the feat/bnb-v3 tip 733f0ea867 (run 45638488881): decoded_trades is 5, the test wants 4 (fold_clickhouse_bnb.rs line 1819 on my branch). The B03 merge with B03Q probably made WBNB a quote asset, so a swap on the graduation PancakeSwap v2 pair now decodes as a fifth trade, while the test counts only four.meme curve trades. This is an estimate from reading the code, not a measurement."
+  ],
+  "blocked_on": ""
+}
