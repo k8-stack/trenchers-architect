@@ -203,6 +203,22 @@ Master (ops):
 - [ ] Wave 3: image from the merged tip, rebuild from robinhood_raw, reconcile suite (Z04), load test (T12b), review 4 (N-18), docs + runbook (N-11, N-19)
 - [x] FE1 frontend preview on Vercel against the new backend (Anand confirmed Privy and data 2026-11-26)
 
+### Stage 18: complete what is left (started 2026-11-28 21:01 IST)
+Parallel sessions:
+- [x] W1 review 4: 13 findings (2 high), report review/REVIEW-4.md; fixed by W6, W7, W8. W1 independent review 4 of everything since review 3 (N-18)
+- [x] W2 (PR 5234) load test harness (T12b)
+- [x] W4 (PR 5237, 9 tests) remaining harness tests + test-only back-off knob (Z10 leftovers)
+- [x] W5 (PR 5236) rebuild the open rate minute at restart (N-02 leftover)
+- [x] W6 (PR 5235) rebuild covers the live range in robinhood_raw without a manifest (blocks the rebuild)
+- [x] W3 (PR 5242) docs in line with code + rollout runbook (N-11, N-19), after W6
+Master (after W6 and a green build):
+- [x] Image 88b9aac (after Cargo.lock fix PR 5243). Rebuild 2026-11-29 from robinhood_raw incl. live range: 128 folders, blocks 0-125,206,299, 408,660,584 trades stored = decoded; state = recount 1,816,676/1,816,676; unknown launchpad 83,114 -> 66,680; historic cohorts filled; checkpoint 125,206,299. Finding: 558,335 v3/v4 tokens with reserves but liquidity_known=0 -> W9
+- [~] Reconcile full ran (snapshot bug -> W9); route sweep 55/63 200, 8 x 404 = dev-tokens/funding without creator (correct); /board and candles now 200; enrich with Multicall3 about 5,000 tokens/min (was about 200)
+- [x] Load tests: 0 errors up to 200 users, 388 req/s, every route p99 under about 130 ms (LOADTEST-2.md)
+- [x] W9 (PR 5248) + W11 (PR 5254) liquidity: unknown never carries a value (558,335 -> 0); reconcile snapshot fixed. W10 (PR 5251) holders/open/top-traders 1.5 s -> p99 about 125 ms
+- [x] Final report: FINAL_REPORT.md. Final reconcile sample: 12 of 12 PASS. Big nodes deleted, ClickHouse back on the 4 vCPU node, image ff6825071f62
+- [ ] Live push 6 h + recovery tests: needs ST_EVM_FOLD_LIVE=1 (Anand switched it off 11-27; ask before turning on)
+
 ### Stage 14: write up
 - [x] 14.1 `evidence/rebuild-2026-11-25/RESULTS.md` (to be extended with the 6 h run). Results document with every measured number
 - [x] 14.2 RESULTS.md section 5. What failed and what was fixed

@@ -1,0 +1,54 @@
+{
+  "task": "W6",
+  "state": "done",
+  "branch": "hood/W6",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5235",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46161156092",
+  "summary": "Added the archive kind ch:<db> as the last entry of HOOD_ARCHIVES, for example 'v1 v1-tail v1-tail2 ch:robinhood_raw'. Its folders run from the end of the previous archive to HOOD_BF_UNTIL in 1,000,000-block steps cut on the multiples of 1,000,000. Per-folder row counts are counted in the raw tables and written as a manifest of the same shape as a Blob manifest, so folder_list and expected_rows are unchanged; a folder whose blocks count is not its block count is refused. With HOOD_BF_UNTIL unset the stop is derived once as min(newest block in all three raw tables + 1, live ingest checkpoint - commit depth) and printed; deriving is refused once the target database holds backfill markers, so a resumed run and backfill_finish.sh must be given the same HOOD_BF_UNTIL. The scripts pass HOOD_BF_UNTIL to every Job (new template placeholder __BF_UNTIL__) and the Rust folder enumeration builds the same folders from it; a Job never derives the stop. backfill_finish.sh needed no logic change: azf already reads the last block hash from robinhood_raw.blocks for a ch folder. The stop-block query and the count query were run once read-only on the testing ClickHouse (measured 2026-11-28): raw data and the robinhood ingest checkpoint were both at block 125,116,879, and for a stop at 125,100,000 the three folders hold 856,882 / 1,000,000 / 100,000 blocks, equal to their block counts. The new shell tests were NOT executed: this session was not allowed to run shell scripts, so they are desk-checked only. Task CI was started (ci_run): its 'fmt + clippy' job finished green, so the crate and its tests compile; its 'tests' job was still in progress after about 25 minutes when this session ended, so ci is recorded as not_run. Nothing was compiled locally.",
+  "changed_files": [
+    "scripts/hood/_common.sh",
+    "scripts/hood/backfill_parallel.sh",
+    "scripts/hood/backfill_finish.sh",
+    "scripts/hood/backfill_balances.sh",
+    "scripts/hood/backfill_state_inputs.sh",
+    "scripts/hood/gapfill_prepare.sh",
+    "scripts/hood/archive_folders.sh",
+    "k8s/testing/evm/evm-fold-backfill-job.yaml",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "scripts/tests/hood-folder-list-test.sh",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md"
+  ],
+  "tests_added": [
+    "backfill.rs: should_cut_the_live_range_into_folders_on_the_million_boundaries",
+    "backfill.rs: should_append_the_live_range_after_the_manifest_archives",
+    "scripts/tests/hood-folder-list-test.sh: 24 ch_ cases (folder cut, counts, hole, double, empty range, gap before the live range, SQL text, stop rule, guards, load_folders with ClickHouse stubbed, derive once, refuse after markers, refuse without a live checkpoint). Not executed in this session."
+  ],
+  "acceptance": [
+    {"criterion": "Archive kind ch:<db> whose folders are derived from the raw database, from the end of the previous archive to a stop block, in 1,000,000-block folders", "met": true, "evidence": "_common.sh ch_manifest and load_folders; backfill.rs ch_manifest and with_ch_archive; unit tests added. Not compiled or run locally."},
+    {"criterion": "Stop block HOOD_BF_UNTIL, default = newest block with all three datasets and below the live checkpoint minus commit depth", "met": true, "evidence": "_common.sh ch_default_stop and ch_stop_of. The query text was run read-only on the testing server and returned 125116879 for all three tables and the checkpoint."},
+    {"criterion": "Per-folder row counts taken from the raw tables", "met": true, "evidence": "_common.sh ch_counts_sql; the query was run read-only on the testing server, counts are in doc 08 section 6."},
+    {"criterion": "Only valid with HOOD_RAW_SOURCE=clickhouse", "met": true, "evidence": "Refused in ch_archive_manifest (shell) and with_ch_archive (Rust); also refused when <db> is not HOOD_RAW_DB or the entry is not last."},
+    {"criterion": "Update _common.sh folder list, backfill_parallel.sh, backfill_finish.sh and the Rust folder enumeration", "met": true, "evidence": "See changed_files. backfill_finish.sh reads the hash of the last block from robinhood_raw.blocks through the existing azf path."},
+    {"criterion": "Tests for the folder builder", "met": true, "evidence": "Rust unit tests and shell tests added. The shell tests were not executed (script execution was not permitted in this session)."},
+    {"criterion": "Doc 08-parallel-backfill.md", "met": true, "evidence": "New section 6."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build. Run https://github.com/TrenchersAI/solana-terminal/actions/runs/46161156092: fmt + clippy green, tests still in progress when the session ended."}
+  ],
+  "not_done": [
+    "The shell tests in scripts/tests/hood-folder-list-test.sh were not run: the session refused to execute shell scripts. Run them once before the rebuild.",
+    "task-ci clean hood-w6 was not run because the run had not finished."
+  ],
+  "follow_ups": [
+    "Run scripts/tests/hood-folder-list-test.sh (jq and awk only, no network) and add it to CI; it is in no workflow today.",
+    "For the rebuild: note the stop block backfill_parallel.sh prints and pass it as HOOD_BF_UNTIL to any resumed run, to the build_state Jobs (__UNTIL__) and to backfill_finish.sh.",
+    "At the 2026-11-28 measurement the live range adds 3 folders: about 1.96 million blocks, 15.8 million transactions and 34.4 million logs up to block 125,100,000 (measured by the count query). The rebuild will decode these from robinhood_raw instead of leaving them to the live fold.",
+    "load_archive_folder.sh and replay_archive.sh (sequential v1 path) do not take a ch: archive.",
+    "An integration test that a ch: folder decodes the same trades as the live fold over the same blocks (already listed as a follow-up in doc 14).",
+    "Clean the scratch CI branch: scripts/ci/task-ci.sh clean hood-w6."
+  ],
+  "found": [
+    "The default stop subtracts the commit depth from the live ingest checkpoint, as the brief says. The checkpoint is already a committed block, so this margin is extra; it costs 8 blocks that the live fold of the new database refolds.",
+    "robinhood (the live database) holds 5707 backfill marker rows, so on that database the stop is never derived; this is intended (a rebuild targets a fresh database)."
+  ],
+  "blocked_on": ""
+}

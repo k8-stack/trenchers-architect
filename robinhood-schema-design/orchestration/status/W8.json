@@ -1,0 +1,76 @@
+{
+  "task": "W8",
+  "state": "done",
+  "branch": "hood/W8",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5239",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46167586591",
+  "summary": "R4-7 fixed: correct::window_start_of never starts a reorganisation repair below the first live block. It takes the newest logged window, else the start a repair of this epoch already wrote to correction_log, else max(aligned start, first live block); a fork below the first live block is refused with an error. R4-9 fixed: the new-schema /board reads the 500 most recently traded tokens of token_board (ORDER BY last_trade_block DESC), not the pulse set in another order. R4-8: no API change. The frontend branch hood-v3-fe at e18d22b99 was read: it refuses a chart unit it did not ask for and shows unknown for a null first funder, so nothing wrong is shown today; two tests pin the API side and the frontend change is described under follow_ups. R4-10 is documented in doc 08 and kept (phase C's answer is the complete one). R4-11, R4-12 and R4-13 are not changed; the reasons are in the new appendix of review/REVIEW-4.md. Nothing was compiled on this machine. Task CI on ci/hood-w8 (crate st-indexerd-evm) ended green on commit 5878496358: build, clippy, default tests, ignored tests and doctests. The hood-fold-clickhouse job on the pull request ended green on the same commit: 41 of 41 harness tests passed, with the new board block run on a real ClickHouse (https://github.com/TrenchersAI/solana-terminal/actions/runs/46167612951). ci/hood-w8 was cleaned. The testing cluster was not read (the session's permission mode refused kubectl), so no count was measured and the read time of the new board statement on the real data is unknown.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/robinhood-v3/11-lease-reorg-corrections.md",
+    "(design folder) review/REVIEW-4.md: appendix added"
+  ],
+  "tests_added": [
+    "foldv3::correct::tests::a_repair_never_starts_below_the_first_live_block",
+    "foldv3::correct::tests::an_aggregate_over_no_row_is_none_not_zero",
+    "read_v3::tests::should_read_the_board_as_the_most_recently_traded_tokens_of_every_stage (replaces should_order_the_board_newest_trade_first_and_keep_ties_in_order, whose function board_order was removed)",
+    "read_v3::tests::should_name_raw_bars_with_a_unit_no_client_asks_for",
+    "http_server::tests::should_keep_every_funding_key_with_null_firsts_on_an_unknown_trail",
+    "tests/fold_clickhouse.rs: a board block in the_read_api_serves_the_tape_the_chart_the_marks_and_the_status (needs ClickHouse)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "R4-7 to R4-13: each real defect fixed with a test, each one not changed explained in the review appendix",
+      "met": true,
+      "evidence": "R4-7 and R4-9 fixed with tests; R4-8 tests added and frontend change described; R4-10 documented in doc 08; R4-11, R4-12, R4-13 explained in the appendix of review/REVIEW-4.md, one row per finding"
+    },
+    {
+      "criterion": "R4-8: keep the 200 answers, make sure the frontend fields exist, describe a needed frontend change",
+      "met": true,
+      "evidence": "No API change. git grep on trenchers_fe origin/hood-v3-fe (e18d22b99, read only, no checkout): pulse-candles.ts lines 693 and 3650 refuse a unit that is not the one asked; hood-terminal-adapter.ts applyHoodFunding reads first_funded_ms, null means unknown; trail_known, unscaled_reason and unit raw are read nowhere. Tests pin the keys and the raw unit name. Frontend change is in follow_ups"
+    },
+    {
+      "criterion": "R4-9: /board is most recently traded first, per the original route contract",
+      "met": true,
+      "evidence": "read_v3::recent_board_sql orders token_board by last_trade_block DESC with LIMIT 500 over every stage; unit test on the statement, and the harness block ran it on a real ClickHouse in the green hood-fold-clickhouse run 46167612951 (newest trade first, every traded token, the cap cuts the same list)"
+    },
+    {
+      "criterion": "Unknown is never zero",
+      "met": true,
+      "evidence": "No new stored value. An aggregate over no ingest_log or correction_log row is read as none, not block 0 (test an_aggregate_over_no_row_is_none_not_zero)"
+    },
+    {
+      "criterion": "Say what the rebuild will change (counts measured)",
+      "met": false,
+      "evidence": "No decoder or phase C code changed, so the rebuild output is the same as before this task. No count was measured: the cluster could not be read from this session"
+    },
+    {
+      "criterion": "task CI green, then clean, then PR",
+      "met": true,
+      "evidence": "Task CI run 46167586591 on ci/hood-w8 completed with success on commit 5878496358, and hood-fold-clickhouse run 46167612951 on the pull request completed with success on the same commit. ci/hood-w8 was deleted with task-ci.sh clean. The integration build after the merge is the master script's"
+    }
+  ],
+  "not_done": [
+    "Read time of the new board statement on the testing database: not measured, kubectl was refused by the session's permission mode. It scans what the /pulse statement (B1) scans: all of token_board with FINAL.",
+    "How many tokens get other insiders from phase C than from live (R4-10): not measured, same reason."
+  ],
+  "follow_ups": [
+    "Frontend (trenchers_fe, branch hood-v3-fe), from R4-8: (1) in src/lib/tradingview/pulse-candles.ts accept unit = \"raw\" from /terminal/{t}/candles: draw the bars, put no currency on the price axis, show unscaled_reason; today the answer is refused and the user sees no chart. (2) add trail_known and trail_error to HoodTerminalFunding in src/lib/hood-api.ts and show \"funding unknown, try again\" apart from \"nobody funded it\" when trail_known is false. Nothing wrong is shown today, so this is an improvement, not a fix.",
+    "Measure B1r (read_v3::recent_board_sql) on the testing database before the board route is switched on, and add it to the read time table of doc 10.",
+    "Harness test for R4-7: a fork inside the first live window after a replay or backfill hand-over, checked equal to a clean load. Only the pure decision repair_start is unit tested.",
+    "If a cache is ever put in front of the API, /funding answers with trail_known false and raw-unit chart answers must not be kept (the API sends no Cache-Control on any route). A no-store header on the two degraded answers was left out as not needed for the goal.",
+    "Before the trading path on the new schema is switched on: prove the Pons buy and sell route against a curve of the second factory (R4-13).",
+    "Before any alert rule reads the enrich RPC failure counter: count failed batched (Multicall3) reads apart (R4-12)."
+  ],
+  "found": [
+    "The brief's ground rules name a cluster read (kubectl exec into clickhouse-evm-0) for measuring, but the session's permission mode refuses kubectl. Tasks that must measure need that permission.",
+    "correct::remove_from on a repeated run: after ingest_log is deleted from w on, a second run could not find the short first window again and fell back to the aligned start. W8 closes this for reorg repairs through the correction_log row; an operator correction (correct_range) does not use window_start_of and was not looked at."
+  ],
+  "blocked_on": ""
+}

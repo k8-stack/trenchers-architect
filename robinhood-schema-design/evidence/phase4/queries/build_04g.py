@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds ../../../04g-query-design-and-mapping.md from queries.py."""
 import os
-from queries import Q
+from queries import Q, SERVED
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 HEAD = """# Phase 4g: query design and mapping
@@ -12,9 +12,11 @@ This file is generated from `evidence/phase4/queries/queries.py`. The same file 
 
 **Checked.** __CHECKED__
 
-**Not measured.** No statement has run against Robinhood data, because none is loaded anywhere reachable. Every "expected read" below is an ESTIMATE from the table layout. The formula is the one measured on Solana (wallet tracker audit 06):
+**Run on real data (2026-11-25, task Q01).** Every statement the code runs, and the design statements of this file, were run on the test ClickHouse (25.3.8, database `robinhood`, 403.9 million trades): 300 statement and token combinations, 900 runs, 0 failed; 13 were over 100 ms warm or read a whole large table. The measured times and rows are in `review/Q01-statements-on-real-clickhouse.md` of the design folder, and the fixes of the slow ones in `review/FIX9-slow-queries.md`. Every "expected read" printed below is still the ESTIMATE made before any data was loaded; it was not replaced by the measured figure. The formula is the one measured on Solana (wallet tracker audit 06):
 
 > rows read = (parts that hold the key) x (rows per granule) + (the key's own rows)
+
+**Design form and served form.** The SQL printed for a statement is the design form: plain columns and a `robinhood.` prefix. The code sends the same statement without a database prefix (the client names the database: `ST_EVM_API_DB_V3` for the API, `ST_EVM_FOLD_DB` for the fold), with fixed bytes as `hex()`, 64-bit and 256-bit integers as `toString()` and times as `toUnixTimestamp()`. The row "Served by the code" of each statement names the function that holds the text and lists every other difference (columns, order, limits). It was written from the code at commit `2da6d7be2b` of `feat/hood-v3` (2026-11-28). The code is the truth; where this file and the code differ, the code wins.
 
 **Placeholders.** `{token}`, `{quote}`, `{creator}`, `{wallet}` are 20-byte values. `{pool}` is 32 bytes. `{tokens}`, `{wallets}` and `{excluded}` are lists of 20-byte values. `{from}`, `{to}` are times. `{b}`, `{l}` are a block number and a log index. `{prefix}` is a lower-case string. `{bucket_secs}` is a whole number of seconds. `{epoch}` is a fork epoch (a small whole number). The API holds addresses as bytes and converts to hex only in its responses.
 
@@ -68,7 +70,7 @@ The fold issues these once per 20-block window. Each INSERT carries its own toke
 
 ```sql
 -- settings on every insert of the fold
-SET insert_deduplication_token = 'trades:121480000:0';          -- '<table>:<window start>:<fork epoch>'
+SET insert_deduplication_token = 'trades:121480000-121480019:0'; -- '<table>:<window start>-<window end>:<fork epoch>'
 SET deduplicate_blocks_in_dependent_materialized_views = 1;
 
 INSERT INTO robinhood.blocks            (number, block_time, hash, tx_count, log_count, gas_used, base_fee_wei, l1_block_number) VALUES ...;
@@ -178,7 +180,7 @@ def checked_text():
             "production server's ClickHouse (24.8.14.39), read-only, nothing created "
             "(`evidence/phase4/validation/query_typecheck.txt`, `query_execute_empty.txt`), on 2026-11-24, in the form printed here.")
     if todo:
-        text += (f" The other {len(todo)} ({', '.join(todo)}) were added or changed after that run (roadmap phase 8, task T08). "
+        text += (f" The other {len(todo)} ({', '.join(todo)}) were added or changed after that run (roadmap phase 8, task T08, and tasks Z07 and W3 for B1r, QA1 and K1). "
                  "They have passed only the offline check, which needs no server "
                  "(`evidence/phase4/validation/check_queries_offline.py`, result in `query_offline_check.txt`): placeholders, "
                  "brackets, table names, and every column name against the schema. It does not check expression types or that a "
@@ -200,6 +202,8 @@ def main():
         out.append(f"| Expected read (ESTIMATE) | {q['reads']} |")
         if q["notes"]:
             out.append(f"| Notes | {q['notes']} |")
+        if SERVED.get(q["id"]):
+            out.append(f"| Served by the code | {SERVED[q['id']]} |")
         if not q.get("server_checked", True):
             out.append("| Checked | Offline only (names, tables, placeholders). NOT yet type-checked or run on a server |")
         out.append("\n```sql\n" + q["sql"] + "\n```\n")

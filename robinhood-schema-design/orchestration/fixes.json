@@ -349,5 +349,131 @@
   "deps": [],
   "gates": [],
   "crates": ""
+ },
+ {
+  "id": "W1",
+  "phase": 0,
+  "repo": "st",
+  "title": "Independent review 4 of everything merged since review 3 (N-18)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W2",
+  "phase": 0,
+  "repo": "st",
+  "title": "Load test harness for the read API and ClickHouse (T12b)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W3",
+  "phase": 0,
+  "repo": "st",
+  "title": "Docs in line with the code + rollout runbook (N-11, N-19)",
+  "deps": [
+   "W6",
+   "W7",
+   "W8"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm"
+ },
+ {
+  "id": "W4",
+  "phase": 0,
+  "repo": "st",
+  "title": "Remaining harness tests and a test-only back-off knob (Z10 leftovers)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W5",
+  "phase": 0,
+  "repo": "st",
+  "title": "Rebuild the open rate minute at restart (N-02 leftover)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W6",
+  "phase": 0,
+  "repo": "st",
+  "title": "Rebuild can cover the live range in robinhood_raw (no manifest)",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W7",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix review 4 findings R4-2 to R4-6 (before the rebuild)",
+  "deps": [
+   "W6"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W8",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix review 4 low findings R4-7 to R4-13",
+  "deps": [
+   "W7"
+  ],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "FIX45",
+  "phase": 0,
+  "repo": "st",
+  "title": "Fix the integration build",
+  "deps": [],
+  "gates": [],
+  "crates": ""
+ },
+ {
+  "id": "W9",
+  "phase": 0,
+  "repo": "st",
+  "title": "Liquidity known flag after phase C; reconcile snapshot",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W10",
+  "phase": 0,
+  "repo": "st",
+  "title": "holders/open/top-traders 1.5 s wait",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
+ },
+ {
+  "id": "W11",
+  "phase": 0,
+  "repo": "st",
+  "title": "Live fold writes reserves with known=0",
+  "deps": [],
+  "gates": [],
+  "crates": "st-indexerd-evm",
+  "cluster": true
  }
 ]

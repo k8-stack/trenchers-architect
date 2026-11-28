@@ -1484,5 +1484,272 @@
    "not_done": [],
    "found": []
   }
+ },
+ "W1": {
+  "state": "done",
+  "attempts": 1,
+  "session": "7a857b85-4d1a-4d9f-a0d5-9d9c57eb4dec",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w1",
+  "started": "2026-11-28 21:01:33",
+  "report": {
+   "summary": "Read-only review 4 of feat/hood-v3 at dbec77a00d, covering FIX13 to FIX17, Z01, Z01b, Z02b, Z03 to Z08, Z10, Z12, FIX32, FIX33, PR 5211, the dev merge SYNC1, FIX35 and FIX36. The report is review/REVIEW-4.md in the design folder: 13 ranked findings with file and line, failure scenario and proposed fix, a verified-correct list, a not-reviewed list and a table of what the rebuild will change. No code was changed, nothing was compiled, no CI was run, no pull request was opened. Two findings are high. R4-1: the rebuild cannot reach the live range in robinhood_raw, because the folder list comes only from the Blob manifests, which end at block 123,143,118, while robinhood_raw holds blocks up to the head (1,975,662 blocks more, measured). R4-2: folding a range again that robinhood_raw already holds stores its raw rows twice (the views remember only 10,000 insert tokens, live has written 98,906 windows), and the rebuild reader has no one-row-per-key guard, so the next rebuild would double trades and balances. Four are medium: backfill insert tokens and markers name the start only (R4-3), the bf side tables keep no insert tokens so a repeated folder doubles liquidity changes in phase C (R4-4), replay and correction windows carry no transaction to, so pool names and creators differ from live there (R4-5), and the manifest pins the public RPC over the Secret (R4-6, not verified on the cluster). Measured read-only on ft-1: robinhood_raw.blocks is complete with no double up to the head, the archive copies equal the live raw tables row for row over the whole live range, live trades have unique keys, the fold is 3 blocks behind the head, and the server default dedup window is 0. Multicall3 has code at the configured address on chain 4663 (public RPC). No secret and no production change was found in the hood tasks; the only file under k8s/frankfurt is a promtool unit test.",
+   "pr": null,
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The brief's ground rules name a task-CI push and a PR into feat/hood-v3. They do not apply: the task is read-only with no code change and pr null, and agent rule 3 forbids running CI.",
+    "R4-6 was not verified on the cluster: this session may only exec into clickhouse-evm-0 and could not read the evm-fold Deployment.",
+    "No finding was reproduced by running code. R4-1 to R4-5 come from reading the code, with the measurements stated in the report."
+   ],
+   "found": [
+    "backfill_balances.sh publishes a folder with one INSERT SELECT of many blocks under one token; a run that dies in the middle and is repeated can drop or double blocks because the rebuilt stage table may cut its blocks differently. Older than this review's range.",
+    "The robinhood database on ft-1 was built by an image older than Z01b, Z02b, Z03 and Z05: ingest_log has no cohort_members rows and the five v4 launchpads have no creators. Only the rebuild brings these changes into the data.",
+    "st-ws-server subscribes to robinhood:pulse:events by default when WS_CHAINS is unset (redis_bridge.rs:694). Harmless without a publisher, but it is a default that reaches every environment the binary is deployed to."
+   ]
+  }
+ },
+ "W2": {
+  "state": "done",
+  "attempts": 1,
+  "session": "dc430a06-7209-49c8-acb2-6d5e660be92a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w2",
+  "started": "2026-11-28 21:01:36",
+  "report": {
+   "summary": "Added scripts/hood/loadtest/loadtest.py, one Python file with the standard library only. It picks busiest, p99 and median tokens from robinhood.token_state read-only, sends a weighted mix of the 11 routes at 10, 50, 100 and 200 users, and records p50, p95, p99 and errors per route. After each step it reads the ClickHouse cost (statements, rows, bytes, memory, duration) from system.query_log and writes a markdown report and a JSON file. The API does not tag its statements, so they are recognised by HTTP Select, session database robinhood and max_execution_time 10; cost is per step and per statement shape, not per route. Any step above 1 user is refused without --confirm-load. I ran the 16 unit tests locally (pass), the token pick on ft-1 (1,816,199 tokens with a trade, median 6, p99 2,912, busiest 7,434,331 trades) and one 1-user 60 s smoke run against https://t-hood-ft-1.trenchers.ai (46 requests; query_log read returned 150 API statements, 16,939,037 rows, 1.2 GiB read). No load run was done and no Rust, schema or manifest was changed. No scratch database was created. The doc is docs/architecture/robinhood-v3/17-load-test.md. Decision: threads with http.client instead of asyncio, because the standard library has no asyncio HTTP client.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5234",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The load run itself and its results document (brief T12b): the task says the master runs it, and decisions.json APPROVE_load_test gates it.",
+    "task-ci.sh push was not run: there is no Rust change, and hard rule 3 says not to run CI."
+   ],
+   "found": [
+    "GET /robinhood/board on ft-1 answers 502 every time (4 of 4 in the smoke run, and by hand with limit=2 and with no limit). The body was Cloudflare's, so the API's own message was not seen. I could not read the evm-api logs.",
+    "GET /robinhood/terminal/{token}/candles answers 503 'the token's decimals are not known yet, so its bars cannot be scaled' for some tokens (3 of 10 in the smoke run, for example 0x08890ba668993ba913b1e8bf3845e6b8546261cf with res=1D). docs 10-api-reader.md says this case answers 200 with raw-unit bars since Z07. Either the deployed image is older than Z07 or the fallback does not cover this path.",
+    "The prefix search statement over token_meta and tokens was the largest reader in the smoke run: 4 statements read 13,891,191 rows and 765.1 MiB (p50 215 ms). It is likely the first thing to hurt under load.",
+    "Single requests from one user took 2.7 to 2.9 s for holders (1 request) and open (3 requests) on busy tokens, and 1.4 s p50 for pulse (6 requests). Small samples, network included."
+   ]
+  }
+ },
+ "W3": {
+  "state": "done",
+  "attempts": 1,
+  "session": "fc9fe3da-9389-4118-aade-7a5355628997",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w3",
+  "started": "2026-11-28 22:47:28",
+  "report": {
+   "summary": "Docs only. No Rust, migration, script or manifest changed. N-11: regenerated the repo copies of 04f and robinhood_v1.sql from the schema generator, which now equals migrations 0001 to 0012 (24 tables, 376 columns, 6 views, 0 differences by two independent checks), with a new section on robinhood_raw (D9, D11) and a true status line. Brought the statement file (queries.py, build_04g.py in the design folder) and 04g in line: K1 with written_at, new statements B1r (/board) and QA1 (quote_assets), K9 and the insert token as the code has them, and a row Served by the code on 34 statements that names the function and every difference in columns, order and limits. Fixed the hand-written pages: receipts off by default, the insert token format, every setting of foldv3/config.rs (18 were missing from doc 06, 2 from every doc), the live switch in the Secret since PR 5211, the retired old lane, raw data in ClickHouse, 58 quote assets. N-19: wrote 18-rollout-runbook.md with the merge order, what the branch carries against main (measured from git), production sizing from the measured rebuilds, 21 ClickHouse features to re-check on 24.8, migration order, backfill from raw, hand-over, routes, live switch, the 24 alert rules, a rollback per step and 13 owner approvals. Every figure in it is labelled measured, estimate or not measured. 22 mismatches fixed; the table is in the PR body. Task CI was not run: the diff touches no crate, and the common rules say not to run or wait for CI. No Linear issue and no Fixes tracker entry: docs only, and the program's issue is the open decision DN-19. The next rebuild changes nothing because of this task: no code changed.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5242",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The statements of 04g and queries.py stay in the design form (plain columns, robinhood. prefix) for the statements the API serves. They were not rewritten to the code's exact text, because the checkers bind the design form and a full rewrite of 25 statements could not be proven without a server. Each statement now lists its differences from the served text instead. N-11's line 'every statement in queries.py is the one the code runs' is therefore met by description, not by identical text.",
+    "The trading-path statements P1 to P3 (crates/st-evm-core/src/robinhood_sql.rs) and the fold's K2 were not re-read against the code; their rows say so.",
+    "Nothing was measured on the testing cluster. kubectl needs an approval this session could not get. The runbook's sizing uses only the evidence files and lists the three queries to run first.",
+    "N-11 items outside the brief's wording and not done: a CI check that the generator equals the migrations, a test comparing K6 to K10 with the fold's text, the benchmark harness, the kubectl context in the check scripts, dated notes in the audit and the matrix, robinhood-chain-facts.md. The first four are code or tooling; the brief says docs only.",
+    "The runbook asks for 'a rollback that was tried once' per step (triage N-19). No production rollback was tried: nothing was run. The page says which rollbacks were tried on testing."
+   ],
+   "found": [
+    "k8s/testing/evm/evm-lane.yaml gives evm-fold a memory limit of 3Gi (line 360). evidence/live-paid-2026-11-26/summary.log shows the fold with the live path on at 4.84 to 5.30 GB resident over 18 samples. Either the limit was raised by hand on ft-1 or the pod would be OOM-killed with live on after a redeploy. Not checked on the cluster.",
+    "The head comment of crates/st-indexerd-evm/src/read_v3.rs lists the served routes and statement ids without /board and B1r, although V3Routes has the board switch. Code comment only; not changed (docs-only task).",
+    "The statement F1 (fee percent) of the design is not served by any code: read_v3.rs answers buy_fee_pct and sell_fee_pct as null always. 04g now says so. Whether the token page should show the fee percent is a product question.",
+    "The design-folder statement file was already ahead of the repo copy of 04g on D2 (FIX9) and behind it on K9 and the insert token format: the two had drifted in both directions because the generator is outside git.",
+    "evidence/raw-load-2026-11-25/totals.txt prints two sizes without labels (204.09 GiB and 197.83 GiB). Only the first is explained (MASTER-TRACKER 16.4). The runbook says so.",
+    "hood-fold-clickhouse.yml runs only on robinhood and feat/hood-v3. feat/hood-v3 carries 29 pulse_evm files under migrations/clickhouse/ and 4 Postgres migrations that a promotion into main would bring to production; the runbook lists this as an owner decision (A8)."
+   ]
+  }
+ },
+ "W4": {
+  "state": "done",
+  "attempts": 1,
+  "session": "bb9eae47-2feb-4656-9d7f-af6aaa653b4a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w4",
+  "started": "2026-11-28 21:01:40",
+  "report": {
+   "summary": "Added the test-only setting ST_EVM_FOLD_TEST_RETRY_MAX_MS (FoldConfig::retry_max_ms). Unset, the back-off is unchanged. Set, each pause after a failed window is cut to it, never made longer, and the limit of ten stays. The loop changes in one line (cfg.retry_pause). Added nine tests to crates/st-indexerd-evm/tests/fold_clickhouse.rs: stall through run::run, halt at finalized through run::run, an unfinished repair finished at the next start, --balances undo then redo, a window with receipts on, a failure inside the restart guard insert, the hand-over through load_archive_folder.sh, cohort_members through phase C with CM1, and a plain test that no lane manifest sets the test setting. The mock node gained two opt-in abilities (eth_getBlockReceipts, a finalized block). No existing test was changed. The real ClickHouse job is green on the final head 7e67bebb34 (hood-fold-clickhouse, pull request run 46167358352): 50 tests passed, 40 against ClickHouse, in 610.24 s, verdict ok. History of the runs: the first run (46163147660) had one red test of mine, the unfinished repair, because its fork window held no trade. I moved the fork to the first recorded block and run 46165064493 was green. feat/hood-v3 moved twice while I worked (W5, then W7) and conflicted in the test file both times. I merged it twice, set the floors to 50 and 40, and made the phase C test fill in the $DEDUP variable that W7 added to backfill_state_inputs.sh. No decoder or phase C code changed, so the rebuild from robinhood_raw changes nothing because of this task. Nothing was compiled on this machine and no cluster was touched.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5237",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46167358352",
+   "blocked_on": "",
+   "not_done": [
+    "Three N-10 items were not in this brief and were not done: exact peg-row comparison in the reorganisation test, kill point counts in the log, adjacent multi-block kill windows. All three change existing tests."
+   ],
+   "found": [
+    "In the recorded contiguous fixture the last window (blocks 122362606 to 122362607) produces no trade. Seen in run 46163147660, where my own check of that window failed. The depth 1 case of a_fork_at_depth_1_and_20_is_repaired_to_equal_a_clean_load_of_the_new_chain forks in that window, so its trades_removed check compares 0 with 0. The depth 20 case does remove trades. Not fixed here: it is an existing test."
+   ]
+  }
+ },
+ "W5": {
+  "state": "done",
+  "attempts": 1,
+  "session": "3db34bf8-fd08-4e26-8629-e696aef11ef7",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w5",
+  "started": "2026-11-28 21:01:44",
+  "report": {
+   "summary": "At the first window of a newly booted fold, run::reopen_rates now rebuilds the rate minutes that were open when the fold stopped. It reads only data below the window: the stored blocks (at most 50,000) to find the first whole minute within 60 minutes, the seed rows strictly before that minute, the v3 Swap logs of the quote pools from raw_logs, and the first trade of each quote asset and minute from trades. Fold::refeed_rates feeds the swaps and the trade lookups in chain order through the same rate path as live (observe_v3_price, RateBook::rate_for) and drops the rows they produce, because committed windows stored them. I widened the brief from the one partial minute to an hour because a series' open minute is the minute of its last swap, which is often older, and because a trade lookup also closes minutes and writes carried rows. Measured on the testing database on 2026-11-28 (read only): 0.13 s per block (1,974,342 blocks over three days), the WETH series had a swap in 1,438 of 1,439 minutes and the next eight series in 479 to 1,265, and all v3 swap logs were 216,028 in the last 400,000 blocks. The lookup query and the blocks query ran in 0.010 s each on the testing database. Nothing was compiled or run locally; the unit tests and the harness test were checked by reading only. The rebuild of history changes no row and no count: an uninterrupted fold writes the same values as before, so DECODER_VERSION is not raised. The brief's ground rules ask for a task CI run, the program rules forbid running CI; I followed the program rules and did not run it.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5236",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Task CI (scripts/ci/task-ci.sh push hood-w5) was not run. Program rule 3 says not to run or wait for CI and the status rules say ci not_run; the brief's ground rules say to run it. I followed the program rules.",
+    "No fallback to robinhood_raw.logs. The rebuild reads raw_logs of the fold's own database. For the first live window after a rebuild from the archive the blocks below the window are not in robinhood.blocks (measured: robinhood.blocks starts at 123,143,118), so nothing is rebuilt there and the book is seeded as before. That is one window per rebuild, and the backfill's price phase runs as one fold with no restart."
+   ],
+   "found": [
+    "TokenUsd (FIX7, foldv3/quotes.rs), the last USD price of each traded token used to price curves quoted in an unlisted token, lives in memory only and is not rebuilt at boot. After a restart such a curve's trades are unpriced (usd_source none) until the quote token trades against a listed asset again. An uninterrupted fold prices them.",
+    "docs 06 said the ETH rate a WETH-quoted pool is priced with moves to the newest stored minute at once after a restart. That is still true for a series with no swap in the rebuilt hour."
+   ]
+  }
+ },
+ "W6": {
+  "state": "done",
+  "attempts": 1,
+  "session": "0491afcf-7ad9-4fce-b1be-72e03898ee27",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w6",
+  "started": "2026-11-28 21:01:48",
+  "report": {
+   "summary": "Added the archive kind ch:<db> as the last entry of HOOD_ARCHIVES, for example 'v1 v1-tail v1-tail2 ch:robinhood_raw'. Its folders run from the end of the previous archive to HOOD_BF_UNTIL in 1,000,000-block steps cut on the multiples of 1,000,000. Per-folder row counts are counted in the raw tables and written as a manifest of the same shape as a Blob manifest, so folder_list and expected_rows are unchanged; a folder whose blocks count is not its block count is refused. With HOOD_BF_UNTIL unset the stop is derived once as min(newest block in all three raw tables + 1, live ingest checkpoint - commit depth) and printed; deriving is refused once the target database holds backfill markers, so a resumed run and backfill_finish.sh must be given the same HOOD_BF_UNTIL. The scripts pass HOOD_BF_UNTIL to every Job (new template placeholder __BF_UNTIL__) and the Rust folder enumeration builds the same folders from it; a Job never derives the stop. backfill_finish.sh needed no logic change: azf already reads the last block hash from robinhood_raw.blocks for a ch folder. The stop-block query and the count query were run once read-only on the testing ClickHouse (measured 2026-11-28): raw data and the robinhood ingest checkpoint were both at block 125,116,879, and for a stop at 125,100,000 the three folders hold 856,882 / 1,000,000 / 100,000 blocks, equal to their block counts. The new shell tests were NOT executed: this session was not allowed to run shell scripts, so they are desk-checked only. Task CI was started (ci_run): its 'fmt + clippy' job finished green, so the crate and its tests compile; its 'tests' job was still in progress after about 25 minutes when this session ended, so ci is recorded as not_run. Nothing was compiled locally.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5235",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46161156092",
+   "blocked_on": "",
+   "not_done": [
+    "The shell tests in scripts/tests/hood-folder-list-test.sh were not run: the session refused to execute shell scripts. Run them once before the rebuild.",
+    "task-ci clean hood-w6 was not run because the run had not finished."
+   ],
+   "found": [
+    "The default stop subtracts the commit depth from the live ingest checkpoint, as the brief says. The checkpoint is already a committed block, so this margin is extra; it costs 8 blocks that the live fold of the new database refolds.",
+    "robinhood (the live database) holds 5707 backfill marker rows, so on that database the stop is never derived; this is intended (a rebuild targets a fresh database)."
+   ]
+  }
+ },
+ "W7": {
+  "state": "done",
+  "attempts": 1,
+  "session": "149e5d6b-130a-424e-a9f5-8f1c06aca2dc",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w7",
+  "started": "2026-11-28 21:32:55",
+  "report": {
+   "summary": "R4-2: the live fold now refuses at boot when <db>_raw.blocks holds a block above the end of its first window, so a range the raw archive holds is never folded and copied there again. Backfill, replay and correction write no live raw row, and load_archive_folder.sh refuses a folder the archive already holds. R4-3: backfill insert tokens name the first and the last block, a step that reaches past its marker starts after the marker, the state inputs marker is compared with the end, and the phase C lane names the stop block and the decoder and detector versions. R4-4: the five bf_ side tables keep 10,000 insert tokens, and phase C takes one liquidity change per log. R4-5: replay and correction windows carry each transaction's to. R4-6: the test manifest takes the fold's node, rate and batch from evm-fold-secrets and names no node or rate itself. Verified on GitHub for commit 7397205736: task CI run 46164461864 green (clippy with warnings denied, and the workspace tests, where the 7 new or extended unit tests passed), and hood-fold-clickhouse run 46164498757 green (41 of 41 tests on a real ClickHouse 25.3, with the new rebuild-twice test and the manifest test). Nothing was compiled on this machine. No schema migration was needed. The scratch branch ci/hood-w7 was cleaned. The cluster was not read: kubectl was not permitted in this session, so no row count was measured and the Secret's key names were not checked.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5238",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46164461864",
+   "blocked_on": "",
+   "not_done": [
+    "The fixes tracker entry the owner's global rules ask for was not written: the ops tool fixes_list was not permitted in this session.",
+    "No counts were measured on the testing cluster: kubectl was not permitted in this session. Expected effect of the rebuild from this change: no row count changes. The rebuild runs in a new database with one stop block, so every step runs once under the new token and lane names. This is reasoning, not a measurement.",
+    "scripts/tests/hood-folder-list-test.sh was not run: running shell scripts was not permitted in this session, and no CI job runs this file."
+   ],
+   "found": [
+    "robinhood.blocks, raw_transactions and raw_logs are plain MergeTree tables too, so a window stored twice under another token is doubled in the live raw tables as well as in the archive. The boot guard and half_written_window prevent it; nothing detects it afterwards except reconcile.",
+    "A2 (prices) has no progress lane: every run folds the whole range again. It is safe because quote_prices_1m keeps the newest row per key."
+   ]
+  }
+ },
+ "W8": {
+  "state": "done",
+  "attempts": 1,
+  "session": "da1aa622-3064-4fa0-ac33-c705b9b9b7f2",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w8",
+  "started": "2026-11-28 22:15:49",
+  "report": {
+   "summary": "R4-7 fixed: correct::window_start_of never starts a reorganisation repair below the first live block. It takes the newest logged window, else the start a repair of this epoch already wrote to correction_log, else max(aligned start, first live block); a fork below the first live block is refused with an error. R4-9 fixed: the new-schema /board reads the 500 most recently traded tokens of token_board (ORDER BY last_trade_block DESC), not the pulse set in another order. R4-8: no API change. The frontend branch hood-v3-fe at e18d22b99 was read: it refuses a chart unit it did not ask for and shows unknown for a null first funder, so nothing wrong is shown today; two tests pin the API side and the frontend change is described under follow_ups. R4-10 is documented in doc 08 and kept (phase C's answer is the complete one). R4-11, R4-12 and R4-13 are not changed; the reasons are in the new appendix of review/REVIEW-4.md. Nothing was compiled on this machine. Task CI on ci/hood-w8 (crate st-indexerd-evm) ended green on commit 5878496358: build, clippy, default tests, ignored tests and doctests. The hood-fold-clickhouse job on the pull request ended green on the same commit: 41 of 41 harness tests passed, with the new board block run on a real ClickHouse (https://github.com/TrenchersAI/solana-terminal/actions/runs/46167612951). ci/hood-w8 was cleaned. The testing cluster was not read (the session's permission mode refused kubectl), so no count was measured and the read time of the new board statement on the real data is unknown.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5239",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46167586591",
+   "blocked_on": "",
+   "not_done": [
+    "Read time of the new board statement on the testing database: not measured, kubectl was refused by the session's permission mode. It scans what the /pulse statement (B1) scans: all of token_board with FINAL.",
+    "How many tokens get other insiders from phase C than from live (R4-10): not measured, same reason."
+   ],
+   "found": [
+    "The brief's ground rules name a cluster read (kubectl exec into clickhouse-evm-0) for measuring, but the session's permission mode refuses kubectl. Tasks that must measure need that permission.",
+    "correct::remove_from on a repeated run: after ingest_log is deleted from w on, a second run could not find the short first window again and fell back to the aligned start. W8 closes this for reorg repairs through the correction_log row; an operator correction (correct_range) does not use window_start_of and was not looked at."
+   ]
+  }
+ },
+ "FIX45": {
+  "state": "done",
+  "attempts": 1,
+  "session": "d6fe958b-7f23-44ed-a5d3-64fc225aa112",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-fix45",
+  "started": "2026-11-28 22:30:14",
+  "report": {
+   "summary": "The failing log held no compile error and exactly one failing test out of 31879: st-solana metered_sender::tests::should_send_a_confirm_read_once_on_a_429, which saw 2 requests on its mock server where it expects 1. The file crates/st-solana/src/metered_sender.rs was byte-identical to main (git diff origin/main), so no hood change caused it. I read the sender, reqwest 0.12.28 and hyper-util 0.1.20: none of them re-sends a request on a fresh connection, so the sender did not send twice. The likely cause, not proven, is a stray request from another test process to a reused port number, because the test counted every request that reached the port. I changed only that test: it now counts requests whose JSON-RPC method is getSignatureStatuses and still requires exactly 1, and on failure it prints the method of every request the server saw. The mutant the test guards (stock HttpSender, 6 sends) still fails. No production code changed. Task CI on the branch is green: fmt and clippy passed, 31879 of 31879 default tests passed including the fixed one, and 1853 of 1853 registered ignored tests passed (read from the run log). The scratch branch ci/hood-fix45 was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5240",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46168281900",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "The test that failed is not hood code: it fails or passes the same on main. The first run was most likely a rare flake of an existing st-solana test, not a defect in feat/hood-v3."
+   ]
+  }
+ },
+ "W9": {
+  "state": "done",
+  "attempts": 1,
+  "session": "3cf4274d-a7cc-486e-bce4-0728249e6a15",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w9",
+  "started": "2026-11-29 01:14:35",
+  "report": {
+   "summary": "Found why v3 and v4 main markets carried reserves with liquidity_known = 0. It is not a missing input. TokenState::refresh_pool_reserves wrote the pool's virtual reserves and set the flag from the constant CL_LIQUIDITY_CLAIMED, which is false by the open owner decision 04k decision 8 (triage DN-12). Phase C and the live fold share that code, so both wrote an amount next to unknown. Fixed in one place (TokenState::set_pool_reserves): an unclaimed pool keeps its three tracked figures and stores 0 in both reserve columns with liquidity_known = 0; a claimed pool stores the virtual reserves with liquidity_known = 1. I did NOT set liquidity_known = 1 for v3 and v4 pools: the brief's condition (full history seen) is not what holds the flag down, and flipping it would take the owner's open product decision. DECODER_VERSION is raised from 4 to 5 because the stored state rows change (the pin test demanded it). reconcile.sh now reads the ingest checkpoint in its snapshot query; with no live blocks window the snapshot is the checkpoint, the live-range checks print INFO 'no live range yet', and with neither a live window nor a checkpoint it exits 2. Verified on GitHub for head 810e0e2111: hood-fold-clickhouse green (run 46184954266, 51 tests, the new phase C harness test passed), and the task CI green (run 46184959105: fmt + clippy and tests). The scratch branch ci/hood-w9 is deleted. Not verified: scripts/tests/hood-reconcile-test.sh was never executed (this session could not run shell test scripts and no CI job runs it), and the testing cluster was not queried.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5248",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46184959105",
+   "blocked_on": "",
+   "not_done": [
+    "liquidity_known = 1 for v3 and v4 pools whose whole history was read: not done on purpose. The flag is 0 because CL_LIQUIDITY_CLAIMED is false, an owner product decision that is still open (04k decision 8, triage DN-12: virtual reserves were 0.0003 to 191 times the tokens the sampled v3 pools hold, and no Axiom reading exists to compare with). History completeness is not the blocker: a Swap states price, tick and in-range liquidity, so the state after the last swap is exact. To claim, set CL_LIQUIDITY_CLAIMED = true in state.rs and rebuild; live then claims from each pool's next swap.",
+    "scripts/tests/hood-reconcile-test.sh was not executed: bash scripts were not permitted to run in this session (bash -n was refused too). Someone must run it once. reconcile.sh was also not run against the cluster.",
+    "No read of the testing cluster: kubectl exec was not permitted in this session. Every count in the PR and docs comes from evidence/rebuild-final-2026-11-28/ (checks_direct.txt, reconcile_full.txt).",
+    "No scratch database rh_scratch_w9 was created, so there is none to drop."
+   ],
+   "found": [
+    "reconcile.sh takes the hand-over from min(window_start) of the live `blocks` rows in ingest_log, and the stored-versus-decoded check sums ingest_log rows. If ingest_log still has the 14-day TTL of 0001_init.sql on the target database (migration 0011 is named 'keep_ingest_log', not checked here), both drift after 14 days unless HOOD_HANDOVER is set.",
+    "In the rebuild of 2026-11-28, checks_direct.txt line 24 shows 17 v2 main markets with liquidity_known = 0 (zero amounts, so not a reconcile failure): pairs with no Sync after they became the main market. Not looked into."
+   ]
+  }
+ },
+ "W10": {
+  "state": "done",
+  "attempts": 1,
+  "session": "2f7db23d-a3fe-4e23-b88d-7cf5cde5091b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w10",
+  "started": "2026-11-29 01:32:57",
+  "report": {
+   "summary": "The fixed 1.5 s is ENRICH_DEADLINE in http_server.rs. After the ClickHouse read, holders and top-traders (and open, which joins both) ask the chain for each wallet's gas balance and for the first 10 traders' funders, and waited for that under a 1.5 s deadline. When the provider does not answer in time the deadline cancels the call, nothing is remembered, and every request pays 1.5 s again; a throttled call retries after 2 s, always past the deadline. The chain read now runs off the response path: a spawned task (bounded by 10 s) fills the existing caches and the page waits for it 250 ms at most. A breaker leaves the chain alone for 30 s after a failed or slow fill, so a dead or throttling provider costs one page 250 ms per 30 s and every other page nothing. With ST_EVM_HTTP_URL unset nothing is asked and nothing is waited for (this was already so in the old code). Unknown stays null, never zero. The wallet-balances and funding routes are not changed. Six new tests cover unset, dead, throttling, slow and healthy chains and the breaker clock. Rust was not compiled locally. The scratch CI run (fmt, clippy, every test target, default, ignored and doc tests) is green on commit 78bda76e85, and the six new tests plus the updated one passed in it: the dead-chain test took 0.295 s and the throttling test 0.296 s in CI, against the 250 ms grace. The scratch branch ci/hood-w10 was cleaned. The latency on ft-1 after the change is not measured.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5251",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46185112003",
+   "blocked_on": "",
+   "not_done": [
+    "Latency on ft-1 after the change is not measured: it needs the new image deployed and the load test run again, and this session may not deploy.",
+    "The cause on ft-1 (which provider answer made the call run past 1.5 s) is not confirmed from the pod: kubectl get and logs were not permitted here. The brief says ST_EVM_HTTP_URL is empty on evm-api, but with it empty the old code did not wait, so the process most likely has the URL from the evm-secrets secret (evm-lane.yaml reads it with secretKeyRef, which shows no value in the manifest).",
+    "The fix is not logged in the ops Fixes tracker (the owner's standing rule): the fixes_list and fixes_add tools were not permitted in this session. To log by hand: title 'Hood holders, open and top-traders took 1.5 s per request', PR 5251, service evm-api, baseline p50 1,510 to 1,550 ms (LOADTEST.md 2026-11-29), expected p50 and p99 of the three routes near the other routes after the new image is on ft-1 and the load test is run again, check by hand."
+   ],
+   "found": [
+    "overview_core (old schema path) calls curve_reserve on the chain with no deadline at all; a hanging provider would hold /overview. Not seen in the load test (overview p50 16 to 31 ms).",
+    "The panels sent the provider one balance batch and up to 10 funding calls per request while it was throttling, because failures were not remembered. This change stops that for the panels; /terminal/{t}/funding still asks on every request when the trail is not cached."
+   ]
+  }
+ },
+ "W11": {
+  "state": "done",
+  "attempts": 1,
+  "session": "bfc8a944-bf49-4a32-b398-71d0b81c7de4",
+  "worktree": "/home/anand/TrenchersAI/st-wt-hood-w11",
+  "started": "2026-11-29 03:09:01",
+  "report": {
+   "summary": "Root cause: no writer of the reserve columns was missed. Every setter in TokenState already keeps the W9 rule. The bad rows came from states that were READ from rows the pre-W9 fold wrote (virtual reserves, flag 0), then written back unchanged by an event that is not a swap or in-range liquidity change of the main pool (a transfer, a trade on another market). Measured on the testing database (read-only, token_state FINAL): 84 such rows now (v3 14, v4 70), 0 of them with liquidity_as_of_block = as_of_block, newest liquidity_as_of_block 125,300,099, first offending write at 125,301,459. Fix: TokenState::drop_unknown_reserves zeroes the two amounts when liquidity_known = 0, and runs in from_json (every load) and finish (every write, live fold and phase C). Tracked liquidity, price and tick are kept. Known amounts are untouched: on the testing database no curve or v2 row has the flag 0 with an amount (measured, group by kind and flag). DECODER_VERSION was NOT raised: decoder output from the same logs is unchanged, so the pinned fingerprint stays; only a state carried from an older row is written differently. Task CI (scratch branch ci/hood-w11, crates st-indexerd-evm) finished green on commit b7fce5a6a1: fmt, clippy and the workspace tests, with the three new or extended tests passing. The scratch branch was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5254",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46192947779",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
  }
 }

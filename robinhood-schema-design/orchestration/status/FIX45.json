@@ -1,0 +1,32 @@
+{
+  "task": "FIX45",
+  "state": "done",
+  "branch": "hood/FIX45",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5240",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46168281900",
+  "summary": "The failing log held no compile error and exactly one failing test out of 31879: st-solana metered_sender::tests::should_send_a_confirm_read_once_on_a_429, which saw 2 requests on its mock server where it expects 1. The file crates/st-solana/src/metered_sender.rs was byte-identical to main (git diff origin/main), so no hood change caused it. I read the sender, reqwest 0.12.28 and hyper-util 0.1.20: none of them re-sends a request on a fresh connection, so the sender did not send twice. The likely cause, not proven, is a stray request from another test process to a reused port number, because the test counted every request that reached the port. I changed only that test: it now counts requests whose JSON-RPC method is getSignatureStatuses and still requires exactly 1, and on failure it prints the method of every request the server saw. The mutant the test guards (stock HttpSender, 6 sends) still fails. No production code changed. Task CI on the branch is green: fmt and clippy passed, 31879 of 31879 default tests passed including the fixed one, and 1853 of 1853 registered ignored tests passed (read from the run log). The scratch branch ci/hood-fix45 was cleaned.",
+  "changed_files": ["crates/st-solana/src/metered_sender.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "Your task CI run is green. Put its URL in ci_run and set ci to green.",
+      "met": true,
+      "evidence": "Run 46168281900 concluded success: jobs 'fmt + clippy' and 'tests' both success. Log shows should_send_a_confirm_read_once_on_a_429 PASS and 31879 tests run, 31879 passed."
+    },
+    {
+      "criterion": "Nothing outside the failures was changed.",
+      "met": true,
+      "evidence": "git diff is one file, 27 insertions and 1 deletion, all inside the one failing test."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The root cause of the second request is not proven. If the test fails again, its message now lists the JSON-RPC method of every request the mock server saw, which will name the cause. If the list shows two getSignatureStatuses, the sender or RpcClient really sent twice and that needs its own fix (TRE-9999).",
+    "Other tests in the workspace assert an exact received_requests() count on a wiremock server (91 files mention received_requests) and could hit the same rare failure. Not changed here."
+  ],
+  "found": [
+    "The test that failed is not hood code: it fails or passes the same on main. The first run was most likely a rare flake of an existing st-solana test, not a defect in feat/hood-v3."
+  ],
+  "blocked_on": ""
+}

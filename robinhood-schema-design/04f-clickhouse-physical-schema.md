@@ -4,7 +4,7 @@ Every table of the proposed design, with every column, and the reason for each p
 
 This file is generated from `evidence/phase4/schema/build_schema.py`, which also generates the DDL (`evidence/phase4/ddl/robinhood_v1.sql`). The two cannot drift.
 
-**Status: design only. Nothing has been created anywhere.** The DDL was parsed by the production server's own parser (`EXPLAIN SYNTAX`, which creates nothing) and every view body and every query in 04g was type-checked against empty typed inputs. It has NOT been executed against data. See section 4.
+**Status (2026-11-28): built and loaded on the testing cluster, not in production.** The schema is created by the migrations `0001` to `0012` under `migrations/clickhouse-robinhood/` in the code repository. This file describes their END STATE, and `check_queries_offline.py --migrations` proves the generator and the migrations agree (24 tables and 6 views, 0 differences, 2026-11-28). The migrations are applied and tested in CI on ClickHouse 25.3 (workflow `hood-fold-clickhouse.yml`), and on the testing cluster (ClickHouse 25.3.8) the database `robinhood` holds blocks 0 to 123,143,117 with 406,390,655 trades (`evidence/rebuild-tail2-2026-11-25/checks.txt`). Nothing has been created on the production server, which runs 24.8: what must be re-checked there is listed in `18-rollout-runbook.md` of the repository documents. The estimates printed in this file were made before any data was loaded and were not replaced by measurements; the measured sizes are in `18-rollout-runbook.md`. Section 4 keeps the first checks as they were made, with a dated note.
 
 Labels: **MEASURED** (Solana production, Phases 1 to 3, or the chain's RPC), **CODE** (read in the Robinhood branch at `d45e154138`), **ESTIMATE** (my arithmetic, formula in 04i), **HYPOTHESIS** (expected, not yet tested).
 
@@ -58,6 +58,8 @@ Labels: **MEASURED** (Solana production, Phases 1 to 3, or the chain's RPC), **C
 24 tables and 6 materialized views. The existing dead schema has about 20 tables in two overlapping sets. The count is not the goal: each table here has exactly one writer and at least one named reader (04e).
 
 Materialized views: `tokens_by_creator_mv`, `pools_by_token_mv`, `token_board_mv` (plain copies into another sort order) and `candles_1m_mv`, `candles_1h_mv`, `token_trader_stats_mv` (aggregates of `trades`).
+
+Migration 0012 adds three more views in `robinhood` (`raw_blocks_to_archive_mv`, `raw_transactions_to_archive_mv`, `raw_logs_to_archive_mv`) and the raw archive database `robinhood_raw` they write to. They are not in the count above: section 3a.
 
 ---
 
@@ -1269,7 +1271,7 @@ GROUP BY token, trader, quote_token
 | `detector` | `LowCardinality(String)` | `ZSTD(1)` | no | Name of the rule that decided, for example 'launch_window_v1'. Free text on purpose. |
 | `detector_version` | `UInt16` | `ZSTD(1)` | no | Version of that rule. |
 | `first_block` | `UInt64` | `T64, ZSTD(1)` | no | Block of the event that put the wallet in the cohort. |
-| `ver` | `UInt64` | `T64, ZSTD(1)` | no | detector_version * 2^48 + block position of the decision. Highest wins, so a newer detector overrides an older one. |
+| `ver` | `UInt64` | `T64, ZSTD(1)` | no | detector_version * 2^48 + the block NUMBER of the decision (`first_block`, the low 48 bits; `cohorts.rs` `member_ver`). The log index is not in it: block * 2^20 + log index would pass 2^48 at block 268 million. Highest wins, so a newer detector overrides an older one. |
 
 **Decisions.**
 
@@ -1284,7 +1286,27 @@ GROUP BY token, trader, quote_token
 
 ---
 
+## 3a. The raw archive database `robinhood_raw` (migration 0012)
+
+Owner decisions D9 and D11 (2026-11-25): while the decoders are being proven, ALL raw data stays inside ClickHouse, history and live, in a second database named after the product one (`<db>_raw`, so `robinhood_raw`). The product database can then be rebuilt from it without reading Blob (`HOOD_RAW_SOURCE=clickhouse`). The daily export of finished folders to Blob (decision D1) is cancelled until the owner says the decoding is reliable; the raw data then moves to Blob in one go.
+
+The three tables keep the archive's own shape, the HyperSync Parquet column names and types, every column Nullable, so a rebuild reads history and live rows with one reader. They break the rules of section 1 on purpose (Nullable, hashes as `String`, no codecs): they are a copy of the archive files, not product tables.
+
+| Table | Sort key | Partition | Filled by |
+|---|---|---|---|
+| `robinhood_raw.blocks` | `number` | `intDiv(ifNull(number, 0), 1000000)` | history: loaded by hand from Blob; live: view `robinhood.raw_blocks_to_archive_mv` on `robinhood.blocks` |
+| `robinhood_raw.transactions` | `(block_number, transaction_index)` | `intDiv(ifNull(block_number, 0), 1000000)` | history as above; live: `robinhood.raw_transactions_to_archive_mv` on `robinhood.raw_transactions` |
+| `robinhood_raw.logs` | `(block_number, log_index)` | `intDiv(ifNull(block_number, 0), 1000000)` | history as above; live: `robinhood.raw_logs_to_archive_mv` on `robinhood.raw_logs` |
+
+All three carry `allow_nullable_key = 1` and `non_replicated_deduplication_window = 10000`. `transactions` has two columns the Parquet files do not have: `input` (the full calldata) and `input_known`, NULL on every archive row. The column-by-column conversion, the reorganisation repair, the one-time copy and the boot guard that stops a range being stored twice are in `14-raw-live-to-archive.md` of the repository documents. The DDL is the migration's own text, appended to `robinhood_v1.sql` unchanged.
+
+Measured on the testing cluster, 2026-11-25, after the load of blocks 0 to 122,923,203 (`evidence/raw-load-2026-11-25/totals.txt`): 122,923,203 blocks, 1,247,166,691 transactions, 2,783,440,941 logs.
+
+---
+
 ## 4. What was checked, and what was not
+
+**Note, 2026-11-28 (task W3).** This section records the FIRST checks, made on 2026-11-24 before anything was created. It is kept as written. Since then: the DDL is executed by the migrations in CI on ClickHouse 25.3 and on the testing cluster (25.3.8); the tests of 04j section 4 were run there (`05-ft1-test-results.md`); every statement was run on loaded data (`review/Q01-statements-on-real-clickhouse.md`); and the database was rebuilt and checked (`evidence/rebuild-tail2-2026-11-25/checks.txt`). So the rows of "Not checked" below are now checked on 25.3. None of it has run on 24.8, the production version: the list of what to re-check there is in `18-rollout-runbook.md`. The table count below (23) is the count at that time; `correction_log` (migration 0006) made it 24.
 
 All checks ran on the production server (ClickHouse 24.8.14.39) in a read-only session. Nothing was created and no stored data was read.
 

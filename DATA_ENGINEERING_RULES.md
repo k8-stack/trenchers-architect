@@ -181,6 +181,12 @@ NEVER use `ReplacingMergeTree` to clean up a writer that inserts twice. Fix the 
 
 ---
 
+### 5.1 Lessons from the 2026-11-28 rebuild
+- After merging `dev` (or any base) into a lane, refresh `Cargo.lock` (`cargo metadata`, no compile) before building images: image builds use `--locked` and refuse a stale lock file, while test CI does not, so the tests stay green and the image fails.
+- Never copy a run script from an older rebuild without re-reading every path, namespace and placeholder in it. Three steps of one rebuild failed on a stale scratch path, a missing `HOOD_NS`, and a placeholder inside single quotes that was never expanded (`$END` reached the job as text).
+- A check suite that takes its snapshot from the live writer must handle "no live rows yet" (right after a rebuild): fall back to the checkpoint, never report every token as skipped and call it a pass.
+- Feature switches that take a value (an address) must refuse a boolean-looking value at start with a clear message, and the manifest must carry the real value (`ST_EVM_ENRICH_MULTICALL` needs the Multicall3 address, checked with `eth_getCode`).
+
 ## 6. Migrations
 
 - Every migration is `IF NOT EXISTS` / idempotent and safe to re-run.

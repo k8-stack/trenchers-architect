@@ -1,0 +1,108 @@
+{
+  "task": "W3",
+  "state": "done",
+  "branch": "hood/W3",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5242",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Docs only. No Rust, migration, script or manifest changed. N-11: regenerated the repo copies of 04f and robinhood_v1.sql from the schema generator, which now equals migrations 0001 to 0012 (24 tables, 376 columns, 6 views, 0 differences by two independent checks), with a new section on robinhood_raw (D9, D11) and a true status line. Brought the statement file (queries.py, build_04g.py in the design folder) and 04g in line: K1 with written_at, new statements B1r (/board) and QA1 (quote_assets), K9 and the insert token as the code has them, and a row Served by the code on 34 statements that names the function and every difference in columns, order and limits. Fixed the hand-written pages: receipts off by default, the insert token format, every setting of foldv3/config.rs (18 were missing from doc 06, 2 from every doc), the live switch in the Secret since PR 5211, the retired old lane, raw data in ClickHouse, 58 quote assets. N-19: wrote 18-rollout-runbook.md with the merge order, what the branch carries against main (measured from git), production sizing from the measured rebuilds, 21 ClickHouse features to re-check on 24.8, migration order, backfill from raw, hand-over, routes, live switch, the 24 alert rules, a rollback per step and 13 owner approvals. Every figure in it is labelled measured, estimate or not measured. 22 mismatches fixed; the table is in the PR body. Task CI was not run: the diff touches no crate, and the common rules say not to run or wait for CI. No Linear issue and no Fixes tracker entry: docs only, and the program's issue is the open decision DN-19. The next rebuild changes nothing because of this task: no code changed.",
+  "changed_files": [
+    "docs/architecture/robinhood-v3/04-architecture-overview.md",
+    "docs/architecture/robinhood-v3/04b-usecase-validation-and-scope.md",
+    "docs/architecture/robinhood-v3/04c-data-ownership-and-lifecycle.md",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+    "docs/architecture/robinhood-v3/04g-query-design-and-mapping.md",
+    "docs/architecture/robinhood-v3/04i-capacity-and-performance-model.md",
+    "docs/architecture/robinhood-v3/04j-design-decisions-and-open-questions.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/11-live-path.md",
+    "docs/architecture/robinhood-v3/13-gap-fill-plan.md",
+    "docs/architecture/robinhood-v3/18-rollout-runbook.md",
+    "docs/architecture/robinhood-v3/robinhood_v1.sql",
+    "DESIGN FOLDER (not in git): evidence/phase4/schema/build_schema.py",
+    "DESIGN FOLDER: evidence/phase4/schema/04f_footer.md",
+    "DESIGN FOLDER: evidence/phase4/queries/queries.py",
+    "DESIGN FOLDER: evidence/phase4/queries/build_04g.py",
+    "DESIGN FOLDER: evidence/phase4/ddl/robinhood_v1.sql, structures.json, statements.json (regenerated)",
+    "DESIGN FOLDER: 04f-clickhouse-physical-schema.md, 04g-query-design-and-mapping.md (regenerated, equal to the repo copies)"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "N-11: docs/architecture/robinhood-v3/*.md in line with the code on feat/hood-v3: migrations 0001 to 0012",
+      "met": true,
+      "evidence": "The generator output was compared with migrations/clickhouse-robinhood twice: the design folder's check_queries_offline.py --migrations prints OK for all 24 tables and 6 views and failed=0; a second comparison written for this task (ordered columns, dedup window, TTL) prints 24 tables, 376 columns, 0 differences, and 21 differences against the old repo copy. The repo 04f and robinhood_v1.sql are that generator output. Migration 0012 is appended as its own text and described in 04f section 3a."
+    },
+    {
+      "criterion": "N-11: every env var in foldv3/config.rs",
+      "met": true,
+      "evidence": "config.rs reads 34 settings (counted from from_lookup). Doc 06 section 2 had 16; a second table now lists the other 18 with defaults read from the code. ST_EVM_FOLD_BF_SALT and ST_EVM_FOLD_SHARD were in no document before. The HOOD_* settings of backfill.rs are listed there too."
+    },
+    {
+      "criterion": "N-11: every route in read_v3.rs",
+      "met": true,
+      "evidence": "Doc 10 already lists all 14 names of V3_ROUTE_NAMES and early-buyers (checked, not changed). 04g gained B1r for /board and QA1, and each statement names its function in read_v3.rs. The runbook section 10 lists the 14 names and the two routes without a switch."
+    },
+    {
+      "criterion": "N-11: D9/D11 raw-in-ClickHouse",
+      "met": true,
+      "evidence": "04f section 3a (new), dated notes in 04, 04c (top and section 9), 04j (row D15) and 13. Docs 07, 08 and 14 already said it."
+    },
+    {
+      "criterion": "N-11: the live switch in the Secret since PR 5211",
+      "met": true,
+      "evidence": "11-live-path.md section 9 and the measurement plan no longer describe the manifest pair ST_EVM_PUBLISH / ST_EVM_FOLD_LIVE; they describe the key ST_EVM_FOLD_LIVE of evm-fold-secrets, as k8s/testing/evm/evm-lane.yaml lines 330 to 343 do. Doc 06 says the same in its settings table."
+    },
+    {
+      "criterion": "N-11: the statement file in line with the code",
+      "met": true,
+      "evidence": "queries.py: K1 ordered by seq DESC, written_at DESC as run.rs, read_v3.rs and enrich.rs run it; K9 bounded as quotes.rs runs it; B1r and QA1 added with the code's text; SERVED lists, per statement, the function and the differences. 41 statements pass the offline check (failed=0). Partly: see not_done for what stays in design form."
+    },
+    {
+      "criterion": "List every mismatch you fixed",
+      "met": true,
+      "evidence": "22 rows in the PR body, each with file, what it said and what the code does."
+    },
+    {
+      "criterion": "N-19: 18-rollout-runbook.md: merge order, production sizing from the measured numbers, the ClickHouse version gap with features to check, migrations order, backfill from raw, hand-over, switching the API routes, the live switch, alerts (Z08 rules), rollback at every step, what needs Anand's approval",
+      "met": true,
+      "evidence": "Sections 3 (merge order), 4 (sizing, with source files), 6 (25.3.8 against 24.8, 21 features), 7 (migrations), 8 (raw and backfill), 9 (hand-over), 10 (routes), 11 (live switch), 12 (24 alert rules, counted in evm-lane-alerts.yaml), 14 (rollback per step), 13 (13 approvals)."
+    },
+    {
+      "criterion": "Docs only, no code",
+      "met": true,
+      "evidence": "git diff --name-only origin/feat/hood-v3...HEAD lists 12 files, all under docs/architecture/robinhood-v3/."
+    },
+    {
+      "criterion": "Task CI green (scripts/ci/task-ci.sh push hood-w3 ...)",
+      "met": false,
+      "evidence": "Not run, checked by the integration build. The diff touches no crate, so the crate job would test nothing of this change, and the common rules say not to run or wait for CI."
+    }
+  ],
+  "not_done": [
+    "The statements of 04g and queries.py stay in the design form (plain columns, robinhood. prefix) for the statements the API serves. They were not rewritten to the code's exact text, because the checkers bind the design form and a full rewrite of 25 statements could not be proven without a server. Each statement now lists its differences from the served text instead. N-11's line 'every statement in queries.py is the one the code runs' is therefore met by description, not by identical text.",
+    "The trading-path statements P1 to P3 (crates/st-evm-core/src/robinhood_sql.rs) and the fold's K2 were not re-read against the code; their rows say so.",
+    "Nothing was measured on the testing cluster. kubectl needs an approval this session could not get. The runbook's sizing uses only the evidence files and lists the three queries to run first.",
+    "N-11 items outside the brief's wording and not done: a CI check that the generator equals the migrations, a test comparing K6 to K10 with the fold's text, the benchmark harness, the kubectl context in the check scripts, dated notes in the audit and the matrix, robinhood-chain-facts.md. The first four are code or tooling; the brief says docs only.",
+    "The runbook asks for 'a rollback that was tried once' per step (triage N-19). No production rollback was tried: nothing was run. The page says which rollbacks were tried on testing."
+  ],
+  "follow_ups": [
+    "Run the real-ClickHouse harness once against clickhouse-server:24.8 (a copy of hood-fold-clickhouse.yml with the service image changed). It exercises features V1 to V14 of runbook section 6 and needs no cluster.",
+    "Put the generators in git or check them in CI: build_schema.py, 04f_footer.md, queries.py and build_04g.py live only in the design folder, so the repo copies of 04f, 04g and robinhood_v1.sql can drift again. This task proved equality by hand.",
+    "Put the raw loader (Parquet folders into robinhood_raw) and the rebuild wrapper scripts (run_rebuild.sh, run_resume.sh, run_phaseC.sh) into scripts/hood/. Production step 8.3 and 8.4 need them and they exist only in the evidence folders.",
+    "Add dev (and later main) with a scope job to the branch lists of hood-fold-clickhouse.yml before the lane merges into dev, or the lane's ClickHouse tests stop running on new pull requests.",
+    "Write the production manifests for the lane: nothing under k8s/frankfurt runs it (runbook section 5).",
+    "Measure before sizing the production disk: live raw bytes per block (live rows carry full calldata), the size of the bf_* side tables, and whether live raw rows are stored in both robinhood.raw_* and robinhood_raw.",
+    "Run check_queries.py and execute_empty.py on a test server for the 17 statements that have only passed the offline check (B1, B1r, H2, F1, HO1, D1, D2, S1, S3, M1, QA1, K1, K6 to K10).",
+    "Decide how the blocks after 123,143,117 reach production (runbook 8.2). They exist only in robinhood_raw on ft-1."
+  ],
+  "found": [
+    "k8s/testing/evm/evm-lane.yaml gives evm-fold a memory limit of 3Gi (line 360). evidence/live-paid-2026-11-26/summary.log shows the fold with the live path on at 4.84 to 5.30 GB resident over 18 samples. Either the limit was raised by hand on ft-1 or the pod would be OOM-killed with live on after a redeploy. Not checked on the cluster.",
+    "The head comment of crates/st-indexerd-evm/src/read_v3.rs lists the served routes and statement ids without /board and B1r, although V3Routes has the board switch. Code comment only; not changed (docs-only task).",
+    "The statement F1 (fee percent) of the design is not served by any code: read_v3.rs answers buy_fee_pct and sell_fee_pct as null always. 04g now says so. Whether the token page should show the fee percent is a product question.",
+    "The design-folder statement file was already ahead of the repo copy of 04g on D2 (FIX9) and behind it on K9 and the insert token format: the two had drifted in both directions because the generator is outside git.",
+    "evidence/raw-load-2026-11-25/totals.txt prints two sizes without labels (204.09 GiB and 197.83 GiB). Only the first is explained (MASTER-TRACKER 16.4). The runbook says so.",
+    "hood-fold-clickhouse.yml runs only on robinhood and feat/hood-v3. feat/hood-v3 carries 29 pulse_evm files under migrations/clickhouse/ and 4 Postgres migrations that a promotion into main would bring to production; the runbook lists this as an owner decision (A8)."
+  ],
+  "blocked_on": ""
+}

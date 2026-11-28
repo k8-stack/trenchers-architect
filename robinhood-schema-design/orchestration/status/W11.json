@@ -1,0 +1,33 @@
+{
+  "task": "W11",
+  "state": "done",
+  "branch": "hood/W11",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5254",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46192947779",
+  "summary": "Root cause: no writer of the reserve columns was missed. Every setter in TokenState already keeps the W9 rule. The bad rows came from states that were READ from rows the pre-W9 fold wrote (virtual reserves, flag 0), then written back unchanged by an event that is not a swap or in-range liquidity change of the main pool (a transfer, a trade on another market). Measured on the testing database (read-only, token_state FINAL): 84 such rows now (v3 14, v4 70), 0 of them with liquidity_as_of_block = as_of_block, newest liquidity_as_of_block 125,300,099, first offending write at 125,301,459. Fix: TokenState::drop_unknown_reserves zeroes the two amounts when liquidity_known = 0, and runs in from_json (every load) and finish (every write, live fold and phase C). Tracked liquidity, price and tick are kept. Known amounts are untouched: on the testing database no curve or v2 row has the flag 0 with an amount (measured, group by kind and flag). DECODER_VERSION was NOT raised: decoder output from the same logs is unchanged, so the pinned fingerprint stays; only a state carried from an older row is written differently. Task CI (scratch branch ci/hood-w11, crates st-indexerd-evm) finished green on commit b7fce5a6a1: fmt, clippy and the workspace tests, with the three new or extended tests passing. The scratch branch was cleaned.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/15-reconciliation.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::no_live_row_of_a_v3_or_v4_market_has_reserves_with_the_flag_0",
+    "foldv3::state::tests::a_state_is_never_written_with_reserves_and_the_flag_0",
+    "foldv3::state::tests::a_stored_row_gives_its_launch_time_back (extended: a pre-W9 row read by from_json)"
+  ],
+  "acceptance": [
+    {"criterion": "Find every writer of the reserve columns and route them all through the one rule", "met": true, "evidence": "grep of liquidity_quote_raw / liquidity_token_raw / liquidity_known over crates/st-indexerd-evm/src: all assignments are in state.rs (new, apply_graduation, set_graduation_market, apply_pons_reserve, set_v2_market, apply_sync, apply_pool_liquidity, set_pool_reserves, from_json). fold.rs and buildstate.rs only call those. The unguarded door was from_json plus the write of a carried state; both now pass drop_unknown_reserves. token_board is fed by the same rows."},
+    {"criterion": "Fold test drives a v3 and a v4 swap through the live path and asserts 0 with known 0 while CL_LIQUIDITY_CLAIMED is false", "met": true, "evidence": "no_live_row_of_a_v3_or_v4_market_has_reserves_with_the_flag_0 in fold.rs, on the recorded liquidity_v3.json and liquidity_v4.json fixtures, including an old state in memory, an old state in the store, and a transfer-only window."},
+    {"criterion": "Bump DECODER_VERSION if stored rows change", "met": true, "evidence": "Not bumped, on purpose: rows a fold writes from the same logs starting empty do not change, so the fingerprint test is unchanged. Decision recorded here."},
+    {"criterion": "Task CI green", "met": true, "evidence": "task CI run 46192947779 concluded success on b7fce5a6a1 (fmt + clippy, tests). The integration build after the merge is still the master script's check."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The 84 existing rows in robinhood.token_state stay until each token is touched by the new image or history is rebuilt from robinhood_raw. Either run the same one-time UPDATE again after deploying this image, or let the rebuild replace them. The rebuild will write 0 such rows (phase C never held such a state).",
+    "After deploy, verify with: SELECT liquidity_market_kind, count() FROM robinhood.token_state FINAL WHERE liquidity_known=0 AND (liquidity_quote_raw>0 OR liquidity_token_raw>0) AND as_of_block > <deploy block> GROUP BY 1. Expected: no rows."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

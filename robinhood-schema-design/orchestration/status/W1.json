@@ -1,0 +1,67 @@
+{
+  "task": "W1",
+  "state": "done",
+  "branch": "hood/W1",
+  "pr": null,
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Read-only review 4 of feat/hood-v3 at dbec77a00d, covering FIX13 to FIX17, Z01, Z01b, Z02b, Z03 to Z08, Z10, Z12, FIX32, FIX33, PR 5211, the dev merge SYNC1, FIX35 and FIX36. The report is review/REVIEW-4.md in the design folder: 13 ranked findings with file and line, failure scenario and proposed fix, a verified-correct list, a not-reviewed list and a table of what the rebuild will change. No code was changed, nothing was compiled, no CI was run, no pull request was opened. Two findings are high. R4-1: the rebuild cannot reach the live range in robinhood_raw, because the folder list comes only from the Blob manifests, which end at block 123,143,118, while robinhood_raw holds blocks up to the head (1,975,662 blocks more, measured). R4-2: folding a range again that robinhood_raw already holds stores its raw rows twice (the views remember only 10,000 insert tokens, live has written 98,906 windows), and the rebuild reader has no one-row-per-key guard, so the next rebuild would double trades and balances. Four are medium: backfill insert tokens and markers name the start only (R4-3), the bf side tables keep no insert tokens so a repeated folder doubles liquidity changes in phase C (R4-4), replay and correction windows carry no transaction to, so pool names and creators differ from live there (R4-5), and the manifest pins the public RPC over the Secret (R4-6, not verified on the cluster). Measured read-only on ft-1: robinhood_raw.blocks is complete with no double up to the head, the archive copies equal the live raw tables row for row over the whole live range, live trades have unique keys, the fold is 3 blocks behind the head, and the server default dedup window is 0. Multicall3 has code at the configured address on chain 4663 (public RPC). No secret and no production change was found in the hood tasks; the only file under k8s/frankfurt is a promtool unit test.",
+  "changed_files": [
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/review/REVIEW-4.md"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "Write review/REVIEW-4.md: findings ranked with file:line, failure scenario, proposed fix",
+      "met": true,
+      "evidence": "REVIEW-4.md holds R4-1 to R4-13, each with Where (file and line at dbec77a00d), a failure scenario and a proposed fix. Line numbers were checked with grep after writing."
+    },
+    {
+      "criterion": "A verified correct list",
+      "met": true,
+      "evidence": "Section 'Verified correct' of REVIEW-4.md, one entry per task reviewed, plus the measured state of the data."
+    },
+    {
+      "criterion": "Cover everything merged since review 3 in the task list, from the merge commits, reading code, SQL and tests",
+      "met": true,
+      "evidence": "Each merge was diffed against its first parent. Read in full: backfill.rs, buildstate.rs, launches.rs, the cohort detectors, the fold paths the changes touch, migration 0012, the hood scripts, reconcile.sql, the Z06 and Z07 diffs. What was not read is listed under 'Not reviewed'."
+    },
+    {
+      "criterion": "Focus points: data written twice or skipped, backfill vs live (Z03, Z01b, Z02b), unknown shown as zero, dedup tokens, Multicall in enrich, Z07 API, dev merge in the EVM lane, secrets, production",
+      "met": true,
+      "evidence": "Twice or skipped: R4-1 to R4-4, R4-7. Backfill vs live: R4-5, R4-10 and the verified entries for Z01, Z01b, Z02b, Z03. Unknown as zero: none found, see the Z03, Z06 and Z07 verified entries and R4-8. Dedup tokens: R4-2, R4-3, R4-4. Multicall: R4-12 and verified Z06. API: R4-8, R4-9. Dev merge, secrets, production: verified entries."
+    },
+    {
+      "criterion": "No code changes, status pr null",
+      "met": true,
+      "evidence": "git status of the worktree is clean; no branch was pushed; pr is null."
+    },
+    {
+      "criterion": "Say what the rebuild will change (counts measured)",
+      "met": true,
+      "evidence": "Table 'What the rebuild will change' in REVIEW-4.md, measured on robinhood on 2026-11-28: 2,232,646 tokens with a state, 9,637 with cohorts judged, 1,922 with insiders judged, 16,547 with a v3 or v4 market of which 6,416 tracked, 0 creators on the five v4 launchpads (doppler 213,001, letscash 9,193, klik 7,251, long-xyz 252, clanker 156), 1,975,662 blocks outside every manifest. Rows not counted are marked so."
+    }
+  ],
+  "not_done": [
+    "The brief's ground rules name a task-CI push and a PR into feat/hood-v3. They do not apply: the task is read-only with no code change and pr null, and agent rule 3 forbids running CI.",
+    "R4-6 was not verified on the cluster: this session may only exec into clickhouse-evm-0 and could not read the evm-fold Deployment.",
+    "No finding was reproduced by running code. R4-1 to R4-5 come from reading the code, with the measurements stated in the report."
+  ],
+  "follow_ups": [
+    "R4-1: with HOOD_RAW_SOURCE=clickhouse, extend the merged folder list past the last manifest from robinhood_raw.blocks (Rust merge_folders caller and _common.sh load_folders), with a unit test. Needed before the rebuild planned after this wave.",
+    "R4-2: LIMIT 1 BY key in the three subqueries of backfill::logs_sql and in backfill_state_inputs.sh and backfill_balances.sh; make the live fold refuse to fold a range that <db>_raw already holds, or delete it first as the repair does.",
+    "R4-3: put the end into every backfill insert token, store the end in the bf markers and refuse a different one; add a version to the phase C lane name.",
+    "R4-4: SETTINGS non_replicated_deduplication_window = 10000 on the five bf side tables and LIMIT 1 BY in cl_change_sql.",
+    "R4-5: read to_addr in replay.rs and add the to-only rows as backfill::window_of does; one test through replay::read_window.",
+    "R4-6: take the fold's HTTP URL and rate cap from evm-fold-secrets, or make the manifest say what runs.",
+    "R4-7: window_start_of must never answer a block at or below the hand-over block.",
+    "Frontend: read trail_known on /funding and unit raw with unscaled_reason on /candles.",
+    "Review what this pass did not read: tools/hood-archive/hood_archive.py, the export scripts, foldv3/metrics.rs, live.rs, publish.rs, ws.rs, tests/fold_clickhouse.rs line by line, and FIX7, FIX8, FIX10, FIX12 (merged after review 3, not in this task's list)."
+  ],
+  "found": [
+    "backfill_balances.sh publishes a folder with one INSERT SELECT of many blocks under one token; a run that dies in the middle and is repeated can drop or double blocks because the rebuilt stage table may cut its blocks differently. Older than this review's range.",
+    "The robinhood database on ft-1 was built by an image older than Z01b, Z02b, Z03 and Z05: ingest_log has no cohort_members rows and the five v4 launchpads have no creators. Only the rebuild brings these changes into the data.",
+    "st-ws-server subscribes to robinhood:pulse:events by default when WS_CHAINS is unset (redis_bridge.rs:694). Harmless without a publisher, but it is a default that reaches every environment the binary is deployed to."
+  ],
+  "blocked_on": ""
+}

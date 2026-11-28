@@ -24,6 +24,51 @@ def q(id, feature, replaces, sql, tables, reads, notes="", server_checked=True):
                   server_checked=server_checked))
 
 
+# What the code on feat/hood-v3 runs for each statement (task W3, 2026-11-28, read at
+# commit 2da6d7be2b). The SQL printed for a statement is the design form: plain columns
+# and a `robinhood.` prefix, which is what the checkers bind. The code sends the same
+# statement without a database prefix (the client's database is `ST_EVM_API_DB_V3`),
+# with fixed bytes as `hex()`, 64-bit and 256-bit integers as `toString()` and times as
+# `toUnixTimestamp()`, because the JSON reader cannot carry them otherwise. SERVED says
+# where the text lives and every difference beyond that encoding. A statement that is
+# not here has its code location in its Notes.
+SERVED = {
+    "B1": "`read_v3.rs` `board_sql`, route `/pulse`. Same stage rule, eligibility window, order and `LIMIT 100 BY stage`. The select list is `STATE_SELECT` of `foldv3/state.rs`: every column of the state row. It has no `volume_usd_24h` expression: `vol_hour` and `vol_usd_hourly` are returned as stored. An `AND launchpad IN (...)` follows the WHERE when the request filters by launchpad.",
+    "B1r": "`read_v3.rs` `recent_board_sql`, route `/board`. The text printed here is the code's, with the select list written as `*` for `STATE_SELECT`.",
+    "B2": "`read_v3.rs` `meta_sql`. Same filter, order and limit. The select list is `META_SELECT` of `foldv3/enrich.rs`: the columns printed here plus `curve_virtual_quote_raw`, `curve_initial_token_raw`, `curve_reserves_known` and `ver`. The retry columns of migration 0009 are not read by the API.",
+    "T1": "`read_v3.rs` `identity_sql`. It takes a set of tokens: `WHERE token IN ({tokens}) ORDER BY token, ver DESC LIMIT 1 BY token`. It selects `token`, `launch_block`, `launch_time`, `creator`, `launchpad`, `curve`, `quote_token` and `graduation_threshold_raw`. `launch_log_index`, `launch_tx`, `launch_tx_from` and `launch_kind` are not read by the API.",
+    "T2": "`read_v3.rs` `state_sql`. Same, with `STATE_SELECT` in place of `*`.",
+    "H2": "`read_v3.rs` `windows_sql`. Same expressions, windows and filter.",
+    "F1": "NOT SERVED. No code runs this statement: `/terminal/{t}/overview` answers `buy_fee_pct` and `sell_fee_pct` as `null` (`read_v3.rs`, the windows builder).",
+    "TP1": "`read_v3.rs` `tape_sql`, one text for TP1, TP2 and TP3, so every page carries the same columns (`TRADE_SELECT`): the columns printed here plus `fee_known` and `usd_source`. The limit is the page size the request asks for, plus one.",
+    "TP2": "`read_v3.rs` `tape_sql` with a cursor. The same columns as TP1 (`TRADE_SELECT`), not the shorter list printed here. The limit is the page size plus one.",
+    "TP3": "`read_v3.rs` `tape_sql` with a trader, and a cursor on later pages. The same columns as TP1 (`TRADE_SELECT`). The limit is the page size plus one, not a fixed 200.",
+    "C1": "`read_v3.rs` `candles_sql`, one builder for C1, C2, C3 and C2U. The bucket is `intDiv(toUnixTimestamp(bucket), <step>) * <step>`, not `toStartOfInterval`. Same figures.",
+    "C2": "`read_v3.rs` `candles_sql`. The bucket is computed with `intDiv` as in C1. The code also returns `volume_token_raw` and `buys`.",
+    "C2U": "`read_v3.rs` `candles_sql` without a quote asset. The bucket is computed with `intDiv`. The code also returns `volume_token_raw`, `trades` and `buys`. Below one minute the dollar bar is computed from `trades`: `price_raw * usd_per_quote_raw` over the trades that carry a rate (`usd_per_quote_raw > 0`).",
+    "C3": "`read_v3.rs` `candles_sql`. The bucket is computed with `intDiv`. The code also returns `sum(token_amount_raw)`.",
+    "HO1": "`read_v3.rs` `holders_sql`. Same exclusions; `{excluded}` is `chain_custodians()`: the v4 PoolManager and the Flap portal. `last_block` is not selected. The order is `sum(delta_raw) DESC, holder`, so equal balances keep one order. The limit is the request's, at most 100.",
+    "HO2": "`read_v3.rs` `trader_stats_sql`. Same, plus `min(first_time)` and `max(last_time)`.",
+    "EB1": "`read_v3.rs` `early_buyers_sql`, route `/terminal/{t}/early-buyers`. Same text (2,000 first buys read, 100 buyers kept), plus the `quote_token` of each first buy.",
+    "EB2": "`read_v3.rs` `balances_sql`. Same.",
+    "TT1": "`read_v3.rs` `top_traders_sql`. Same profit expression. The order is `realized_pnl_quote_raw DESC, trader`. The limit is the request's, at most 200, not 50.",
+    "D1": "`read_v3.rs` `creator_tokens_sql`. It selects `token`, `launch_block` and `launch_time`, not `launchpad`. The limit is the request's, at most 100, not 30. A second statement, `creator_total_sql`, counts the creator's launches: `SELECT uniqExact(token) FROM tokens_by_creator WHERE creator = {creator}`.",
+    "D2": "`read_v3.rs` `states_sql` with `DEV_STATE_SELECT`. Same nine columns, filter, order and limit.",
+    "S1": "`read_v3.rs` `search_sql`. Same joins and order. `image_key` and `launch_log_index` are not returned (the second still orders the hits). The prefix is sent as `unhex('<hex of the lowercase text>')`. The limit is the request's, at most 50, not 20.",
+    "S3": "`read_v3.rs` `search_facts_sql`. Same joins. It selects `token`, `launch_block`, `launch_time`, `state_known` and `graduated`. `launch_log_index`, `launchpad` and `asset_kind` are not read.",
+    "S2": "NO STATEMENT OF ITS OWN. A search by address reads the token's metadata with B2 (`read_v3.rs` `search`, the `Address` arm) and then S3.",
+    "CM1": "`read_v3.rs` `cohorts_sql`. It selects `wallet` and `cohort` only.",
+    "M1": "`read_v3.rs` `marks_sql`. The bucket is computed with `intDiv`. `sells` is not selected (it is the count minus the buys). Each of the top 3 trades of a group is one text: time, side, transaction, raw quote amount, quote asset and rate; they are ranked by dollar value, then by raw quote amount. The order is `bucket_ts, trader` and a `LIMIT` the caller passes bounds the answer.",
+    "P1": "`crates/st-evm-core/src/robinhood_sql.rs` (the trading path). Not re-read by task W3.",
+    "P2": "`crates/st-evm-core/src/robinhood_sql.rs` `POOLS_OF_TOKEN_SQL` (the trading path). Not re-read by task W3.",
+    "P3": "`crates/st-evm-core/src/robinhood_sql.rs` `STATE_SQL` (the trading path). Not re-read by task W3.",
+    "QR1": "`read_v3.rs` `RATES_SQL`. Same. The API reads the asset list beside it with QA1.",
+    "QA1": "`read_v3.rs` `QUOTE_ASSETS_SQL`. The text printed here is the code's.",
+    "K1": "`foldv3/run.rs` (the fold's start) runs this text. `read_v3.rs` `CHECKPOINT_SQL` (route `/terminal/{t}/status`) and the enrichment worker (`foldv3/enrich.rs`) run the same filter and order and select `block_number` (the worker also `written_at`).",
+    "K2": "`foldv3/fold.rs` (the boot read of the active set). Not re-read by task W3.",
+}
+
+
 q("B1", "Board: best 100 of each stage (new, graduating, graduated)",
   "`/pulse`: one statement over 7 days of all trades with FINAL, all tokens, all holder rows (7.7 M rows per call, authors' measurement)",
   """
@@ -52,6 +97,19 @@ LIMIT 100 BY stage
 """, ["token_board"],
   "The whole board table: 20,000 to 100,000 rows (ESTIMATE). Independent of the number of trades and of tokens ever launched.",
   "Runs once per 2 seconds for all browsers together (the API already coalesces). Counters are lifetime. `volume_usd_24h` is the current hour plus the 23 before it, summed from the row's own hourly array: no second table is read. Eligibility is per stage (new: 24 hours after the last trade or launch; graduating and graduated: 7 days) and lives only in this WHERE clause. Compute cost of this expression measured on synthetic rows: 10 ms at 20,000 rows, 25 to 41 ms at 100,000, 85 to 98 ms at 500,000. `launch_time` (migration 0007) is the token's age on the board: 0 means not known (a row written before the column existed and not yet rewritten or back-filled), and the API then shows no age, never 1970.",
+  server_checked=False)
+
+q("B1r", "Board, flat list: the most recently traded tokens",
+  "`/board`: the same 7-day scan as `/pulse`, in one flat list",
+  """
+SELECT 'recent' AS stage, *
+FROM robinhood.token_board FINAL
+WHERE last_trade_block > 0
+ORDER BY last_trade_block DESC, token ASC
+LIMIT 100
+""", ["token_board"],
+  "The whole board table, as B1 (ESTIMATE). NOT MEASURED on its own.",
+  "Added by task Z07 and changed by review finding R4-9: `/board` is the most recently TRADED tokens, never ordered by launch. A token that never traded (`last_trade_block = 0`) is not on it. The limit is the request's. An `AND launchpad IN (...)` follows the WHERE when the request filters by launchpad. Switch `board` of `ST_EVM_API_V3_ROUTES`.",
   server_checked=False)
 
 q("B2", "Board and token page: names, images, decimals for a set of tokens",
@@ -529,15 +587,27 @@ WHERE minute >= now() - INTERVAL 15 MINUTE
 GROUP BY quote_token
 """, ["quote_prices_1m"], "58 assets times 15 minutes: under 1,000 rows.", "Loaded by the API once a minute.")
 
+q("QA1", "The quote assets: address, symbol, decimals, how the dollar rate is found",
+  "The compiled list `verified_quotes.rs`",
+  """
+SELECT hex(address) AS j_address, symbol, decimals, toString(usd_method) AS j_usd_method
+FROM robinhood.quote_assets FINAL
+""", ["quote_assets"],
+  "The whole table: one row per quote asset, 58 seeded by migration 0005 (the count in the migration file).",
+  "Loaded by the API with QR1 and held for 60 seconds (`RATES_TTL`). The decimals here scale every quote amount; a quote asset without a row has no decimals and its amounts are served as `null`.",
+  server_checked=False)
+
 q("K1", "Restart: where did the fold stop",
   "`read_cursors` (read-modify-write of one row)",
   """
 SELECT block_number, block_hash, fork_epoch
 FROM robinhood.checkpoints
 WHERE lane = 'ingest'
-ORDER BY seq DESC
+ORDER BY seq DESC, written_at DESC
 LIMIT 1
-""", ["checkpoints"], "The last granule.", "")
+""", ["checkpoints"], "The last granule.",
+  "Two rows can share a `seq`: the replay's row for the archive's last block, and the row `scripts/hood/replay_archive.sh` adds with that block's real hash. The newer one wins, so the order has `written_at DESC` after `seq DESC` (changed 2026-11-28, task W3: the statement printed here before had `seq DESC` only).",
+  server_checked=False)
 
 q("K2", "Restart: state of the active tokens",
   "Boot reads Q1 to Q19 of the existing indexer (insert-once seed, media read-back, cohort read-back, 5,000 newest launches)",
@@ -625,10 +695,10 @@ q("K9", "Restart: the newest on-chain rate of every quote asset",
 SELECT hex(quote_token) AS j_q, toUnixTimestamp(max(minute)) AS j_m,
        argMax(usd_per_unit, minute) AS usd_per_unit
 FROM robinhood.quote_prices_1m
-WHERE source = 'onchain'
+WHERE source = 'onchain' AND minute >= {from} AND minute < {to}
 GROUP BY quote_token
-""", ["quote_prices_1m"], "Every row of `quote_prices_1m`: there is no time bound, so it grows by up to 525,600 rows per asset per year (ESTIMATE from one row per asset per minute). NOT MEASURED.",
-  "`foldv3/fold.rs` `load_boot`, so the first trade after a restart is priced. Not QR1: QR1 reads the last 15 minutes and every source; this reads all history and only measured rates, so a quote that last traded days ago still gets its last rate.",
+""", ["quote_prices_1m"], "At most 7 days of minutes per asset, up to 10,080 rows each (ESTIMATE from one row per asset per minute). NOT MEASURED. Until 2026-11-25 it had no time bound and read the whole table at every boot (review finding F23).",
+  "`foldv3/quotes.rs` `rate_seed_sql`, run by `Fold::seed_rates_before` when the first window of a newly booted fold is settled, so the first trade after a restart is priced. `{to}` is the start of the minute of that window's first block, `{from}` is 7 days before it (`RATE_SEED_LOOKBACK_SECS`). Only minutes strictly before the window are read: a retried window must not be seeded from a minute its own first attempt closed (review finding F06). Not QR1: QR1 reads the last 15 minutes and every source; this reads 7 days and only measured rates, so a quote that last traded days ago still gets its last rate. Since task W5 the boot also reads, below the window only, `blocks` (number and time of at most 50,000 blocks), the v3 `Swap` logs of the quote pools from `raw_logs`, and the first trade of each quote asset and minute from `trades` (`quotes::reopen_lookups_sql`), to rebuild the rate minutes that were open at the stop (`run::reopen_rates`, doc 06); the seed's `{to}` is then the first rebuilt minute.",
   server_checked=False)
 
 q("K10", "Restart: did the window in doubt already write its balances",

@@ -1,6 +1,26 @@
 ---
 
+## 3a. The raw archive database `robinhood_raw` (migration 0012)
+
+Owner decisions D9 and D11 (2026-11-25): while the decoders are being proven, ALL raw data stays inside ClickHouse, history and live, in a second database named after the product one (`<db>_raw`, so `robinhood_raw`). The product database can then be rebuilt from it without reading Blob (`HOOD_RAW_SOURCE=clickhouse`). The daily export of finished folders to Blob (decision D1) is cancelled until the owner says the decoding is reliable; the raw data then moves to Blob in one go.
+
+The three tables keep the archive's own shape, the HyperSync Parquet column names and types, every column Nullable, so a rebuild reads history and live rows with one reader. They break the rules of section 1 on purpose (Nullable, hashes as `String`, no codecs): they are a copy of the archive files, not product tables.
+
+| Table | Sort key | Partition | Filled by |
+|---|---|---|---|
+| `robinhood_raw.blocks` | `number` | `intDiv(ifNull(number, 0), 1000000)` | history: loaded by hand from Blob; live: view `robinhood.raw_blocks_to_archive_mv` on `robinhood.blocks` |
+| `robinhood_raw.transactions` | `(block_number, transaction_index)` | `intDiv(ifNull(block_number, 0), 1000000)` | history as above; live: `robinhood.raw_transactions_to_archive_mv` on `robinhood.raw_transactions` |
+| `robinhood_raw.logs` | `(block_number, log_index)` | `intDiv(ifNull(block_number, 0), 1000000)` | history as above; live: `robinhood.raw_logs_to_archive_mv` on `robinhood.raw_logs` |
+
+All three carry `allow_nullable_key = 1` and `non_replicated_deduplication_window = 10000`. `transactions` has two columns the Parquet files do not have: `input` (the full calldata) and `input_known`, NULL on every archive row. The column-by-column conversion, the reorganisation repair, the one-time copy and the boot guard that stops a range being stored twice are in `14-raw-live-to-archive.md` of the repository documents. The DDL is the migration's own text, appended to `robinhood_v1.sql` unchanged.
+
+Measured on the testing cluster, 2026-11-25, after the load of blocks 0 to 122,923,203 (`evidence/raw-load-2026-11-25/totals.txt`): 122,923,203 blocks, 1,247,166,691 transactions, 2,783,440,941 logs.
+
+---
+
 ## 4. What was checked, and what was not
+
+**Note, 2026-11-28 (task W3).** This section records the FIRST checks, made on 2026-11-24 before anything was created. It is kept as written. Since then: the DDL is executed by the migrations in CI on ClickHouse 25.3 and on the testing cluster (25.3.8); the tests of 04j section 4 were run there (`05-ft1-test-results.md`); every statement was run on loaded data (`review/Q01-statements-on-real-clickhouse.md`); and the database was rebuilt and checked (`evidence/rebuild-tail2-2026-11-25/checks.txt`). So the rows of "Not checked" below are now checked on 25.3. None of it has run on 24.8, the production version: the list of what to re-check there is in `18-rollout-runbook.md`. The table count below (23) is the count at that time; `correction_log` (migration 0006) made it 24.
 
 All checks ran on the production server (ClickHouse 24.8.14.39) in a read-only session. Nothing was created and no stored data was read.
 

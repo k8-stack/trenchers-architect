@@ -1,0 +1,14 @@
+snapshot	INFO	mode=sample	db=robinhood	upto=125335419	handover=125206300	source=live_windows
+trades_stored_eq_decoded	PASS	stored=408760614	decoded=408760614
+trades_duplicate_keys	PASS	live_range_trades=100030	live_range_dups=0	sample_trades=30258	sample_dups=0
+bars_eq_trades	PASS	trades=30258	candles_1m=30258	candles_1h=30258	trader_stats=30258	buys=17053	buys_1m=17053	buys_1h=17053	buys_trader_stats=17053
+token_state_eq_recount	PASS	tokens=500	skipped_moving=0	trades_eq=500	buys_eq=500	volume_usd_eq=500	last_block_eq=500	mismatch=0	examples=none
+holders_eq_balances	PASS	tokens=500	skipped_moving=0	equal=500	mismatch=0	ledger_not_ok=250	ledger_not_ok_mismatch=0	examples(state/recount)=none
+flap_tokens_have_launch	PASS	flap_tokens=87	without_launch=0
+no_router_as_trader	PASS	live_range=0	sample_all_history=0
+liquidity_unknown_is_zero	PASS	tokens=500	unknown_but_nonzero=0	v3=0	v4=0
+state_rows_eq_tokens	PASS	tokens=2233608	token_state=2233608
+blocks_contiguous_after_handover	PASS	blocks=129120	distinct=129120	expected=129120	min=125206300	max=125335419
+raw_archive_contiguous	PASS	from=125206300	blocks=129120	distinct=129120	expected=129120	min=125206300	max=125335419	null_numbers=0
+raw_archive_eq_live	PASS	range=125206300-125335419	blocks=129120/129120	logs=1362467/1362467	transactions=542111/542111	content_hash_equal=1
+summary	PASS	failed=0
