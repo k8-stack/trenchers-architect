@@ -64,3 +64,10 @@ docs/architecture/bnb-v3/ (overview and runbooks) and k8s/testing/bnb/ (fold, ap
 1. Anand: say when the BNB backfill is complete; then load it into `bnb_raw`, rebuild, and hand over to live (phase 6 and 10).
 2. Close the six open items in section 2.
 3. Promotion plan for feat/bnb-v3 (dev first, then main), with MIG-01 checked, when Anand approves.
+
+## 7. Update 2026-11-28: history + gap + live on one database, wired to the frontend
+- clickhouse-bnb holds blocks 39,000,000 .. head (683.4M trades at 13:00 IST). Integrity: no duplicate trades, contiguous blocks from 135,473,316, candles = trades, token_board = recount on 111,916 tokens, trades on both sides of every join (history|gap, copy, rounds 2-3, replay|live).
+- Live: bnb-fold (namespace bnb) on Dwellir at the head, 12-24 s block-to-commit; API at https://t-hood-ft-1.trenchers.ai/bsc/pulse; frontend https://ft-1.trenchers.ai (ft-1-hood).
+- Machines: 1 x E4ps_v6 (ClickHouse + fold, 291 GiB of 512 GiB); all decode/catch-up nodes deleted.
+- Code: PR #5223 (gap fill, metadata fetch, decode job knobs, live manifests, runbook docs/architecture/bnb-v3/history-and-gap-fill.md).
+- Open: QUOTE-01, FEAT-01, IMG-01, MON-01, LIVE-01, RAW-01, FE-01 (OPEN_ITEMS.md). Production untouched.

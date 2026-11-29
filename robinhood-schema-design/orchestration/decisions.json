@@ -19,5 +19,6 @@
  "D11_all_raw_in_clickhouse_until_decoders_proven": "Anand, 2026-11-25 22:00 IST: keep ALL raw data (history AND every new live block) in the testing ClickHouse database robinhood_raw. CANCELLED: the D1 daily export of finished folders to Blob, any trimming of raw data after a day or a block count, and the FIX10 export job (stays switched off). When the decoders and calculations are proven correct, move all raw data to Blob in one go. Live raw rows are copied into robinhood_raw by a materialized view in the archive format (task FIX16).",
  "D1": " [SUPERSEDED by D11 on 2026-11-25]",
  "D12_history_cohorts_and_liquidity": "Anand 2026-11-26 ('complete everything, no human interaction'): master decided to build historic cohorts and v3/v4 liquidity in phase C with the live rules (task Z03), so history matches live; where an input is missing the known flag stays 0.",
- "D13_F03_repair": "Master decision 2026-11-26: repair historic pool naming from data in robinhood_raw (task Z01, N-01); tokens that cannot be named from the archive stay 'unknown' and are listed."
+ "D13_F03_repair": "Master decision 2026-11-26: repair historic pool naming from data in robinhood_raw (task Z01, N-01); tokens that cannot be named from the archive stay 'unknown' and are listed.",
+ "DN-12_cl_liquidity": "Anand 2026-11-29: YES, show v3/v4 main-market liquidity from the pool's virtual reserves (known=1). Evidence given to him: on sampled v3 pools virtual reserves were 0.0003 to 191 times the tokens the pool holds."
 }

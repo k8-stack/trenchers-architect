@@ -101,3 +101,15 @@ The other engineer's BNB backfill is complete in Blob (hoodbfd1f2b8/hood-backfil
 
 ## D15 (2026-11-27) BNB raw right-sized after the load (Anand: reduce everything)
 After the load and dedup were verified, clickhouse-bnb moved to pool ft1chbnbsm (1 x Standard_D2ps_v6, 2 vCPU, 8 GB) with a 512 GiB Premium SSD (data 191 GiB); the E64ps_v6 pool ft1chbnb and the 2 TiB disk were deleted 14:58 IST. Counts re-checked exact on the small node. A big node returns only for a heavy job (decode) that will use it at 60-70 percent or more.
+
+## D16 (2026-11-27) History decode on a 32-vCPU node, B31 merged without waiting for CI (Anand: "leave this CI and go ahead")
+Decode ran on 1 x Standard_E32ps_v6 (256 GiB), 24 trade workers. The registry step (A1) needed up to ~37 GiB and state shards up to ~30-60 GiB, so caps were raised per step (A1 180Gi, C 64Gi). B31 was merged with its test fix pushed but CI unfinished; the test run on caba6ce448 later passed. Result: 668,882,918 trades 39M..135,473,315, 96% priced, all integrity checks pass. Node deleted afterwards.
+
+## D17 (2026-11-28) Gap 135,473,316..head filled by copy + parallel RPC fetch + replay, on Dwellir (paid RPC/WSS from Anand)
+The live fold's own catch-up (5-10 blocks/s, serial, one RPC fetch per window) would have taken ~28 h. Instead: 255,230 blocks copied with remote() from the old live db on clickhouse-evm (counts equal); ~435k blocks fetched by 9 parallel pods (scripts/bnb/gapfetch.py, ~100 blocks/s, byte-for-byte equal to live-written rows on a 20-block sample) into bnb.blocks/raw_transactions/raw_logs; folded with ST_EVM_FOLD_MODE=replay REPLAY_SOURCE=own (20-45 blocks/s, single core) in three rounds; then live. Four.meme quotes for the gap launches (12,041) were bulk-read in a side db bnb_fq because replay holds an exclusive writer lease. Dwellir refuses RPC_BATCH=25 ('response too large'); 5 works.
+
+## D18 (2026-11-28) BNB live lane moved to namespace bnb on an E4ps_v6 node; API/enrich repointed; /bsc ingress; FE ft-1-hood wired
+bnb-fold (15Gi; ~11 GiB used holding 7.36M tokens) and clickhouse-bnb share 1 x Standard_E4ps_v6 (workload=ft-1-bnblive). The 2-vCPU node is too small for live with full history. ft-1 bnb-api/bnb-enrich read clickhouse-bnb.bnb.svc; ingress t-hood-ft-1.trenchers.ai/bsc -> bnb-api; Vercel preview ft-1-hood got VITE_BNB_API_BASE_URL and was rebuilt (ft-1.trenchers.ai). Token metadata for 7.4M history tokens bulk-filled via Multicall3 (scripts/bnb/metafetch.py, 300/300 equal to enrich rows); 8,026 left to the enrich worker.
+
+## D19 (2026-11-28) DEC-04 closed as by design
+four.meme progress is unknown until graduation in LIVE too (refresh_progress computes progress only for Pons curves; four.meme offers/funds are dropped). History matches live. Computing four.meme progress needs _tokenInfos maxRaising/maxOffers per token: a new feature, recorded as FEAT-01, not a defect.
