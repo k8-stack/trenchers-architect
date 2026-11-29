@@ -1,0 +1,163 @@
+database	name	engine	partition_key	sorting_key	primary_key	sampling_key	storage_policy	total_rows	total_bytes	gran	ttl	deps	metadata_modification_time
+ops	query_burn_hourly	MergeTree	toYYYYMM(hour)	hour, normalized_query_hash, user, query_kind, exception_code	hour, normalized_query_hash, user, query_kind, exception_code		default	803714	79354588	8192	hour + toIntervalDay(400)		2026-09-26 10:38:55
+ops	ch_query_shapes_hourly	MergeTree	toYYYYMM(hour)	hour, lane, outcome, main_table, shape_hash	hour, lane, outcome, main_table, shape_hash		default	898318	33199978	8192	hour + toIntervalDay(400)		2026-11-23 11:20:00
+ops	ch_query_shapes	ReplacingMergeTree		shape_hash	shape_hash		default	106371	12894555	8192	last_seen + toIntervalDay(400)		2026-09-16 14:37:38
+ops	ch_scoreboard_reads_hourly	MergeTree	toYYYYMM(hour)	hour, family, shape, outcome	hour, family, shape, outcome		default	25098	12288316	8192	hour + toIntervalDay(400)		2026-10-02 18:48:49
+ops	ch_parts_hourly	MergeTree	toYYYYMM(hour)	hour, `table`, event_type	hour, `table`, event_type		default	226720	4421772	8192	hour + toIntervalDay(400)		2026-09-16 14:29:22
+ops	resource_pressure_hourly	MergeTree	toYYYYMM(hour)	hour, scope, target, resource, kind	hour, scope, target, resource, kind		default	231245	2498184	8192	hour + toIntervalDay(400)		2026-09-26 10:38:55
+ops	ch_storage_snapshot	MergeTree	toYYYYMM(ts)	ts, `table`, disk_name	ts, `table`, disk_name		default	108886	1961225	8192	ts + toIntervalDay(400)		2026-09-16 14:29:22
+ops	ch_server_snapshot	MergeTree	toYYYYMM(ts)	metric, ts	metric, ts		default	58676	345009	8192	ts + toIntervalDay(400)		2026-09-16 14:29:22
+ops	ch_partition_age_reads_hourly	MergeTree	toYYYYMM(hour)	hour, `table`, age_bucket	hour, `table`, age_bucket		default	19295	149555	8192	hour + toIntervalDay(400)		2026-09-16 14:29:22
+ops	ch_scoreboard_events_hourly	MergeTree	toYYYYMM(hour)	hour, measure	hour, measure		default	8869	34019	8192	hour + toIntervalDay(400)		2026-10-02 18:48:49
+ops	ch_scoreboard_daily	MergeTree	toYYYYMM(day)	day, measure	day, measure		default	212	2222	8192	day + toIntervalDay(400)		2026-10-02 18:48:49
+ops	v_ch_counters_daily	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_partition_age_daily	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_reads_daily	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_storage_latest	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_top_shapes_daily	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_trades_scans_daily	View						\N	\N				2026-11-23 11:20:01
+ops	v_ch_writes_daily	View						\N	\N				2026-11-23 11:20:01
+pulse	trades	ReplacingMergeTree	toYYYYMMDD(block_time)	slot, signature, event_index	slot, signature, event_index		hot_cold	2931828445	560826198407	8192	toDateTime(block_time) + toIntervalDay(60) TO VOLUME \'cold\'	trades_marks_mv,candles_usd_1s_mv,candles_1s_mv,mint_daily_gfee_mv,mint_first_fill_mv,mint_daily_mv,trader_pnl_daily_mv,mint_daily_high_mv,candles_q_1s_mv,pool_candles_1s_mv	2026-11-23 10:14:52
+pulse	trades_marks	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, block_time, slot, signature, event_index	mint, block_time, slot, signature, event_index		default	695243488	57725365136	1024	toDateTime(block_time) + toIntervalDay(30)		2026-11-23 10:14:52
+pulse	transfers_v2	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, slot, signature, event_index	mint, slot, signature, event_index		hot_cold	523150401	54693604302	8192	toDateTime(block_time) + toIntervalDay(30) TO VOLUME \'cold\'		2026-10-27 18:42:08
+pulse	transfers	ReplacingMergeTree	toYYYYMM(block_time)	mint, slot, signature, event_index	mint, slot		hot_cold	663736740	47829806297	2048	toDateTime(ingest_time) + toIntervalDay(45) TO VOLUME \'cold\'		2026-11-23 10:14:52
+pulse	trader_pnl_daily	AggregatingMergeTree	toYYYYMM(day)	mint, trader, day	mint, trader, day		default	473547986	45372276545	1024			2026-11-23 10:14:52
+pulse	holder_state	ReplacingMergeTree		mint, owner	mint, owner		default	482300520	28167857455	8192			2026-11-23 10:14:51
+pulse	candles_usd_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	214804973	16606530467	8192	ts + toIntervalDay(30)	candles_usd_1m_mv	2026-11-23 10:14:52
+pulse	candles_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	212849434	15002536211	8192	ts + toIntervalDay(30)	candles_1m_mv,mint_price_summary_mv	2026-11-23 10:14:52
+pulse	pool_candles_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, pool, ts	mint, pool, ts		default	195615136	12979553708	8192	ts + toIntervalDay(30)	pool_candles_1m_mv	2026-11-23 10:14:50
+pulse	candles_1m	AggregatingMergeTree	toYYYYMM(ts)	mint, ts	mint, ts		default	170423990	10163242110	1024	ts + toIntervalMonth(13)	candles_1m_last_close_mv,candles_1m_day_high_mv	2026-11-23 10:14:52
+pulse	cohorts	ReplacingMergeTree		mint	mint		default	8249712	8928130622	256			2026-11-23 10:14:52
+pulse	candles_1m_prev_day8192	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	107709448	8050404862	8192	ts + toIntervalDay(365)		2026-10-28 11:14:19
+pulse	candles_usd_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	55795265	4701680293	8192	ts + toIntervalDay(365)		2026-11-23 10:14:52
+pulse	trades_unpriced	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, slot, signature, event_index, reason	mint, slot		default	35771787	3738270806	1024	toDateTime(block_time) + toIntervalDay(30)		2026-11-23 10:14:51
+pulse	mint_daily	AggregatingMergeTree		mint, day	mint, day		default	18365831	3555818152	1024			2026-11-23 10:14:52
+pulse	candles_q_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	mint, quote_mint, ts		default	37644032	2963578933	8192	ts + toIntervalDay(30)	candles_q_1m_mv	2026-11-23 10:14:52
+pulse	pool_candles_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, pool, ts	mint, pool, ts		default	40184426	2880107106	8192	ts + toIntervalDay(365)		2026-11-23 10:14:50
+pulse	trader_pnl_fp	MergeTree	toDate(at)	run, day, mint	run, day, mint		default	13918301	2095454175	8192	at + toIntervalDay(3)		2026-10-23 12:43:05
+pulse	creates	ReplacingMergeTree	tuple()	mint	mint		default	6763136	2094847631	8192			2026-11-23 10:14:52
+pulse	token_card	ReplacingMergeTree	tuple()	chain, mint	chain, mint		default	6457563	1801650890	1024			2026-11-23 10:14:51
+pulse	candles_q_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	mint, quote_mint, ts		default	13697744	1184060656	8192	ts + toIntervalDay(365)		2026-11-23 10:14:52
+pulse	quote_price_log	MergeTree	toYYYYMM(ts)	mint, ts	mint, ts		default	41627704	1160888218	8192	toDateTime(ts) + toIntervalDay(400)		2026-11-23 10:14:52
+pulse	programs_undecoded	ReplacingMergeTree	toYYYYMMDD(window_start)	program, window_start	program, window_start		default	5326309	993245002	8192	toDateTime(window_start) + toIntervalDay(14)		2026-09-25 13:12:35
+pulse	holder_snapshots	ReplacingMergeTree		mint, ts	mint, ts		default	1983920	722480595	256			2026-11-23 10:14:52
+pulse	candles_1m_day_high	AggregatingMergeTree		mint, day	mint, day		default	14372092	622638206	256			2026-10-27 06:01:00
+pulse	candles_1m_last_close	AggregatingMergeTree		mint	mint		default	9850970	611689721	256			2026-10-24 09:23:25
+pulse	holder_snapshots_prev_g8192	ReplacingMergeTree		mint, ts	mint, ts		default	1707790	550785661	8192			2026-10-29 12:00:03
+pulse	pools	ReplacingMergeTree		mint, venue, pool	mint, venue, pool		default	3822624	437289877	8192			2026-11-23 10:14:51
+pulse	wallet_links	ReplacingMergeTree		wallet	wallet		default	4402496	401879144	256			2026-11-23 10:14:50
+pulse	slot_expected	ReplacingMergeTree	toYYYYMMDD(flushed_at)	slot, writer_epoch	slot, writer_epoch		default	27225941	355707798	8192	flushed_at + toIntervalDay(90)		2026-09-09 12:53:06
+pulse	wallet_links_prev_g8192	ReplacingMergeTree		wallet	wallet		default	3648166	325879133	8192			2026-10-21 14:25:43
+pulse	mint_price_summary	AggregatingMergeTree	tuple()	mint	mint		default	5028352	291029683	256			2026-11-23 10:14:52
+pulse	fee_claims	MergeTree		claimer, block_time, signature, event_index	claimer, block_time, signature, event_index		default	2989236	282044929	8192			2026-09-09 12:53:06
+pulse	holder_book_meta	ReplacingMergeTree		mint	mint		default	4011605	253884304	8192			2026-11-23 10:14:51
+pulse	coverage	ReplacingMergeTree		mint	mint		default	3842656	246783946	8192			2026-11-23 10:14:52
+pulse	candles_usd_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	1414580	111084812	8192			2026-10-24 09:23:24
+pulse	graduations	ReplacingMergeTree	tuple()	mint	mint		default	516842	77544022	8192			2026-11-23 10:14:52
+pulse	token_completeness	ReplacingMergeTree		mint, facet	mint, facet		default	5170162	67322720	8192			2026-10-05 08:24:03
+pulse	candles_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	851372	60983824	8192			2026-10-24 09:23:24
+pulse	candles_usd_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	565096	46256102	8192			2026-10-24 09:23:24
+pulse	candles_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts	mint, ts		default	565096	43006661	8192			2026-10-24 09:23:24
+pulse	dex_checked	ReplacingMergeTree		mint	mint		default	818068	29576087	8192			2026-08-14 16:30:43
+pulse	axiom_users	ReplacingMergeTree	tuple()	wallet	wallet		default	582375	28242988	8192			2026-10-05 08:24:03
+pulse	holder_book	MergeTree		mint, snap_ts, owner	mint, snap_ts, owner		default	424420	21313579	8192	toDateTime(snap_ts) + toIntervalHour(2)		2026-11-23 10:14:52
+pulse	candles_q_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	mint, quote_mint, ts		default	257164	20329339	8192			2026-10-24 09:23:24
+pulse	mint_first_fill	AggregatingMergeTree	tuple()	mint	mint		default	315810	19728371	8192			2026-11-19 18:43:43
+pulse	trade_key_breaks	MergeTree	toYYYYMM(detected_at)	day, mint, kind	day, mint, kind		default	151924	13538852	8192	toDateTime(detected_at) + toIntervalDay(400)		2026-11-23 10:14:52
+pulse	ingest_breaks	ReplacingMergeTree	tuple()	kind, slot_from, slot_to	kind, slot_from, slot_to		default	192413	6910642	8192			2026-09-09 12:53:06
+pulse	liquidity_events	ReplacingMergeTree		mint, block_time, signature, pool	mint, block_time, signature, pool		default	31668	6829613	8192			2026-11-19 18:43:43
+pulse	creates_mint_genesis	ReplacingMergeTree		mint	mint		default	21275	3968246	8192			2026-11-17 08:07:23
+pulse	creator_launch_history	ReplacingMergeTree		creator	creator		default	56459	3285179	8192			2026-09-25 13:12:35
+pulse	wallet_transfers	ReplacingMergeTree	toYYYYMMDD(block_time)	owner, slot, signature, event_index	owner, slot, signature, event_index		hot_cold	23855	3283254	8192	toDateTime(ingest_time) + toIntervalDay(90) TO VOLUME \'cold\'		2026-11-23 10:14:51
+pulse	dex_orders	MergeTree		mint, order_type, payment_at, observed_at	mint, order_type, payment_at, observed_at		default	105580	3058314	8192			2026-08-14 16:30:43
+pulse	candle_repair_queue	ReplacingMergeTree		day, mint	day, mint		default	42734	2472237	8192	makeDate(intDiv(day, 10000), intDiv(day, 100) % 100, day % 100) + toIntervalDay(400)		2026-11-23 10:14:51
+pulse	venue_reconciler_price_events	MergeTree		mint, observed_at	mint, observed_at		default	49395	2315124	1024	toDateTime(observed_at) + toIntervalDay(90)		2026-11-23 10:14:52
+pulse	token_boosts	MergeTree		mint, payment_at, boost_id	mint, payment_at, boost_id		default	138480	2169297	8192			2026-09-10 18:49:32
+pulse	candles_q_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	mint, quote_mint, ts		default	21128	1776639	8192			2026-10-24 09:23:24
+pulse	mint_daily_repair_pending	ReplacingMergeTree	tuple()	mint, day	mint, day		default	35468	1398369	8192	toDateTime(intDiv(ver, 1000)) + toIntervalDay(30) WHERE state = 0		2026-11-23 10:14:51
+pulse	transfers_backfill_capped	ReplacingMergeTree		lane, mint	lane, mint		default	14460	943463	8192			2026-09-27 16:50:06
+pulse	shed_ranges	ReplacingMergeTree	toYYYYMM(shed_at)	`table`, partition, min_slot, reason	`table`, partition, min_slot, reason		default	44806	853521	8192			2026-07-31 16:54:03
+pulse	sol_usd_minute	ReplacingMergeTree	toYYYYMM(minute)	minute	minute		default	50362	607484	8192			2026-10-05 08:24:03
+pulse	holder_walk_cursor	ReplacingMergeTree		mint	mint		default	7416	524150	8192			2026-10-12 07:15:41
+pulse	creates_provisional	ReplacingMergeTree		mint, signature	mint, signature		default	600	108699	8192			2026-11-23 10:14:51
+pulse	candle_repair_publish	ReplacingMergeTree		day	day		default	16	62644	8192	makeDate(intDiv(day, 10000), intDiv(day, 100) % 100, day % 100) + toIntervalDay(400)		2026-10-24 09:23:24
+pulse	txs_undecodable	ReplacingMergeTree	toYYYYMMDD(window_start)	venue, window_start	venue, window_start		default	171	45672	8192	toDateTime(window_start) + toIntervalDay(14)		2026-09-17 10:52:30
+pulse	transfers_rebuild_log	ReplacingMergeTree		kind, month, lo	kind, month, lo		default	192	21238	8192			2026-10-27 17:05:06
+pulse	candle_day_trust	ReplacingMergeTree		rung, day	rung, day		default	402	17161	8192			2026-11-23 10:14:51
+pulse	candles_1m_backfill_ledger	ReplacingMergeTree		day	day		default	420	8955	8192			2026-11-23 10:54:57
+pulse	mint_daily_backfill_ledger	ReplacingMergeTree		day	day		default	448	4219	8192			2026-08-08 06:10:52
+pulse	mint_daily_confirmed	ReplacingMergeTree	tuple()	day	day		default	116	3306	8192			2026-09-19 14:53:11
+pulse	watermark	ReplacingMergeTree		id	id		default	4	2899	8192			2026-11-23 10:14:50
+pulse	pool_candles_days	ReplacingMergeTree		version, day	version, day		default	46	2466	8192			2026-10-19 10:19:01
+pulse	slot_shortfall	ReplacingMergeTree	tuple()	slot	slot		default	17	1460	8192			2026-09-09 12:53:06
+pulse	token_card_backfill_ledger	ReplacingMergeTree		unit	unit		default	64	1194	8192			2026-09-09 12:53:23
+pulse	trades_marks_coverage	MergeTree		written_at	written_at		default	30	1042	8192	written_at + toIntervalDay(365)		2026-10-19 10:19:01
+pulse	transfers_backfill_cursor	ReplacingMergeTree		lane	lane		default	1	1034	8192			2026-09-27 16:50:06
+pulse	ingest_pins	MergeTree		name, pinned_at	name, pinned_at		default	17	986	8192			2026-09-26 10:38:55
+pulse	schema_fingerprint	ReplacingMergeTree		target	target		default	1	752	8192			2026-09-27 16:50:07
+pulse	slot_shortfall_judged	ReplacingMergeTree	tuple()	slot	slot		default	17	712	8192			2026-09-09 12:53:06
+pulse	candle_repair_owner	ReplacingMergeTree		lane	lane		default	3	492	8192			2026-09-26 10:38:55
+pulse	trader_pnl_backfill_ledger	ReplacingMergeTree		day	day		default	0	0	8192			2026-09-21 22:50:17
+pulse	trade_fee_legs_backfill_coverage	ReplacingMergeTree	tuple()	epoch	epoch		default	0	0	8192			2026-10-10 04:13:50
+pulse	trade_fee_legs_backfill	ReplacingMergeTree	toYYYYMM(block_time)	mint, signature, event_index	mint, signature, event_index		default	0	0	8192			2026-10-10 04:13:50
+pulse	mint_decimals	ReplacingMergeTree		mint	mint		default	0	0	8192			2026-08-17 20:19:51
+pulse	mint_daily_backfill_null	Null						0	0			mint_daily_gfee_backfill_mv,mint_daily_backfill_mv	2026-11-23 10:14:57
+pulse	exports	ReplacingMergeTree		table_name, partition_day	table_name, partition_day		default	0	0	8192			2026-06-12 19:22:29
+pulse	candles_q_days	ReplacingMergeTree		family, day	family, day		default	0	0	8192			2026-11-23 10:14:50
+pulse	candle_unsafe_mints	ReplacingMergeTree		mint, day, reason	mint, day, reason		default	0	0	8192			2026-08-17 20:19:51
+pulse	candle_unsafe_days	ReplacingMergeTree		day, reason	day, reason		default	0	0	8192			2026-08-17 20:19:51
+pulse	mint_decimals_conflicts	ReplacingMergeTree		mint, authority, existing_decimals, observed_decimals	mint, authority, existing_decimals, observed_decimals		default	0	0	8192			2026-08-17 20:19:51
+pulse	candles_q_1s_mv	MaterializedView						\N	\N				2026-11-17 21:05:22
+pulse	trader_pnl_daily_mv	MaterializedView						\N	\N				2026-10-24 13:31:13
+pulse	mint_daily_gfee_backfill_mv	MaterializedView						\N	\N				2026-11-23 10:14:57
+pulse	mint_daily_gfee_mv	MaterializedView						\N	\N				2026-10-24 13:31:13
+pulse	mint_daily_high_mv	MaterializedView						\N	\N				2026-10-20 12:12:57
+pulse	mint_daily_mv	MaterializedView						\N	\N				2026-10-24 13:31:13
+pulse	trades_marks_mv	MaterializedView						\N	\N				2026-11-23 10:14:51
+pulse	trades_ohlc	View						\N	\N				2026-11-23 10:14:50
+pulse	candles_1m_day_high_mv	MaterializedView						\N	\N				2026-10-27 06:01:00
+pulse	candles_1m_last_close_mv	MaterializedView						\N	\N				2026-10-24 09:23:25
+pulse	candles_q_1m_mv	MaterializedView						\N	\N				2026-10-24 13:31:11
+pulse	candles_usd_1m_mv	MaterializedView						\N	\N				2026-10-05 08:24:03
+pulse	mint_first_fill_mv	MaterializedView						\N	\N				2026-11-19 18:43:43
+pulse	candles_1m_mv	MaterializedView						\N	\N				2026-10-24 13:31:11
+pulse	mint_price_summary_mv	MaterializedView						\N	\N				2026-08-20 21:16:13
+pulse	candles_1s_mv	MaterializedView						\N	\N				2026-11-17 21:05:22
+pulse	pool_candles_1m_mv	MaterializedView						\N	\N				2026-10-19 10:19:01
+pulse	mint_daily_backfill_mv	MaterializedView						\N	\N				2026-11-23 10:14:57
+pulse	pool_candles_1s_mv	MaterializedView						\N	\N				2026-11-17 21:05:21
+pulse	candles_usd_1s_mv	MaterializedView						\N	\N				2026-11-17 21:05:22
+wallet_tracker	raw_tx	ReplacingMergeTree	chain	chain, wallet, height, signature	chain, wallet, height, signature		default	934309900	640991440266	1024			2026-10-14 18:29:17
+wallet_tracker	wallet_tx	ReplacingMergeTree	chain	chain, wallet, height, signature	chain, wallet, height, signature		default	1599472846	207084135342	2048			2026-11-23 10:17:06
+wallet_tracker	legs	ReplacingMergeTree	chain	chain, wallet, height, signature, asset	chain, wallet, height, signature, asset		default	839110215	115263216363	2048			2026-11-23 10:17:06
+wallet_tracker	pos_state	ReplacingMergeTree		chain, wallet, method, slot, asset	chain, wallet, method, slot, asset		default	35090821	18378073563	8192			2026-11-09 06:58:50
+wallet_tracker	wallet_bucket	ReplacingMergeTree		chain, wallet, method, slot, bucket	chain, wallet, method, slot, bucket		default	60008341	6745551399	8192			2026-11-23 10:17:06
+wallet_tracker	slot_log	MergeTree	toYYYYMMDD(observed_at)	chain, height, status	chain, height, status		default	24314950	256357261	8192	toDateTime(observed_at) + toIntervalDay(30)		2026-10-14 18:29:17
+wallet_tracker	pos_ckpt	ReplacingMergeTree		chain, wallet, method, slot, asset	chain, wallet, method, slot, asset		default	276574	111106288	256			2026-11-11 07:41:40
+wallet_tracker	wallet_card	ReplacingMergeTree		chain, wallet, method	chain, wallet, method		default	17851	11171709	8192			2026-11-23 10:17:06
+wallet_tracker	copy_outbox	MergeTree	toYYYYMMDD(emitted_at)	region, seq	region, seq		default	28284	4689583	8192	toDateTime(emitted_at) + toIntervalDay(14)		2026-10-14 18:29:17
+wallet_tracker	sol_usd_minute	ReplacingMergeTree	chain	chain, minute	chain, minute		default	51967	2515854	8192			2026-10-14 18:29:17
+wallet_tracker	armed_log	MergeTree		chain, wallet, at_height, at	chain, wallet, at_height, at		default	11011	579853	8192			2026-10-14 18:29:17
+wallet_tracker	quarantine	MergeTree	toYYYYMM(recorded_at)	chain, wallet, height, signature, reason	chain, wallet, height, signature, reason		default	156	183716	8192			2026-10-14 18:29:17
+wallet_tracker	writer_epochs	MergeTree		chain, role, epoch, nonce	chain, role, epoch, nonce		default	438	12674	8192			2026-10-14 18:29:17
+wallet_tracker	wallet_card_pending	ReplacingMergeTree		chain, wallet, method	chain, wallet, method		default	49	9130	8192			2026-11-23 10:16:38
+wallet_tracker	watermarks	ReplacingMergeTree		chain, name	chain, name		default	159	5817	8192			2026-10-14 18:29:17
+wallet_tracker	gap_log	MergeTree		chain, address, from_height	chain, address, from_height		default	162	5314	8192			2026-10-14 18:29:17
+wallet_tracker	schema_log	MergeTree		file	file		default	12	1650	8192			2026-10-14 18:29:17
+wallet_tracker	legacy_fills	ReplacingMergeTree		wallet, slot, signature, leg_index	wallet, slot, signature, leg_index		default	0	0	8192			2026-10-14 18:29:17
+wallet_tracker	wallet_card_coverage	ReplacingMergeTree		chain, wallet	chain, wallet		default	0	0	8192			2026-11-09 06:58:50
+wt	fills	ReplacingMergeTree	intDiv(slot, 216000)	wallet, slot, signature, leg_index	wallet, slot, signature, leg_index		default	13068867	1265344044	2048			2026-11-23 10:14:51
+wt	token_identity	ReplacingMergeTree		mint, chain	mint, chain		default	1860634	224165521	1024			2026-11-23 10:14:51
+wt	wallet_coverage	ReplacingMergeTree		wallet, parser_version	wallet, parser_version		default	688	103142	256			2026-11-23 10:14:51
+wt	flows	ReplacingMergeTree	intDiv(slot, 216000)	wallet, slot, signature, event_index	wallet, slot, signature, event_index		default	0	0	2048			2026-11-23 10:14:51
+wt	holdings	ReplacingMergeTree		wallet, mint, token_account	wallet, mint, token_account		default	0	0	8192			2026-11-23 10:14:51
+wt	mint_mark	ReplacingMergeTree		mint	mint		default	0	0	8192			2026-11-23 10:14:51
+wt	shed	ReplacingMergeTree		wallet, from_slot, kind, reason	wallet, from_slot, kind, reason		default	0	0	8192			2026-11-23 10:14:51
+wt	subs	ReplacingMergeTree		user_id, wallet, era	user_id, wallet, era		default	0	0	8192			2026-11-23 10:14:51
+wt	token_dim	ReplacingMergeTree		mint	mint		default	0	0	8192			2026-11-23 10:14:51
+wt	user_daily	AggregatingMergeTree	toYYYYMM(day)	user_id, wallet, day	user_id, wallet, day		default	0	0	8192			2026-11-23 10:14:51
+wt	user_feed	ReplacingMergeTree	intDiv(slot, 216000)	user_id, rslot, wallet, signature, leg_index	user_id, rslot, wallet, signature, leg_index		default	0	0	8192		user_daily_mv,user_wallet_position_mv	2026-11-23 10:14:51
+wt	user_wallet_position	AggregatingMergeTree	toYYYYMM(month)	user_id, wallet, mint, month	user_id, wallet, mint, month		default	0	0	8192			2026-11-23 10:14:51
+wt	watch	ReplacingMergeTree		wallet	wallet		default	0	0	8192			2026-11-23 10:14:51
+wt	user_daily_mv	MaterializedView						\N	\N				2026-08-17 20:19:52
+wt	user_wallet_position_mv	MaterializedView						\N	\N				2026-08-17 20:19:52

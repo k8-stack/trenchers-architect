@@ -1,0 +1,47 @@
+{
+  "task": "P04",
+  "state": "done",
+  "branch": "base/P04",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5021",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The launch proofs were already in st-evm-core (crates/st-evm-core/src/base_launch.rs, not in st-indexerd-evm as the brief said), so the new fold module reuses prove_launch instead of copying it. New foldv3/base_launch.rs is a child module of fold.rs (declared with #[path]) and registers Zora, Clanker v4, Clanker v5, o1 and Doppler tokens at their launch event. Each tokens row carries the launchpad slug, the creator the event proves (zero for Doppler), the quote, asset_kind launchpad token and launch_kind pool (2); the launch pool becomes the main market and a launch event row is written. A launch log counts only when it proves an Initialize of the Base PoolManager in the same tx. chain.rs got one field base_launchpads; select.rs selects the launchpad emitters and the Base PoolManager Initialize on Base only. Robinhood selection and decoding are unchanged. Nine real launch fixtures are under crates/st-indexerd-evm/tests/fixtures/base. Addresses and topics were checked against the public Base RPC. Nothing was compiled locally, so CI is not run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/base_launch.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/*.json (9 files)",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::base_launch::tests::should_register_each_base_launchpad_token_at_its_launch_event (zora content, clanker v5, o1 tax, o1 standard, o1 wsto, doppler hook, doppler decay)",
+    "foldv3::fold::base_launch::tests::should_register_clanker_v4_and_zora_creator_coins",
+    "foldv3::fold::base_launch::tests::should_emit_the_launch_event_again_when_the_window_is_retried",
+    "foldv3::fold::base_launch::tests::should_register_nothing_without_base_launchpads",
+    "foldv3::fold::base_launch::tests::should_not_register_a_launch_without_its_initialize",
+    "foldv3::fold::base_launch::tests::should_use_the_addresses_and_topics_verified_on_base",
+    "chain.rs profile tests extended with base_launchpads"
+  ],
+  "acceptance": [
+    {"criterion": "Each launchpad has a fixture test", "met": true, "evidence": "Zora (content and creator coin), Clanker v4, Clanker v5, o1 (3 suites), Doppler (hook and decay) each fold a real recorded launch tx and assert the launchpad, token, creator, quote and launch event. Flaunch and Virtuals are not decoded (see not_done). Tests not yet run: checked by the integration build."},
+    {"criterion": "Launch event emitted on retry", "met": true, "evidence": "should_emit_the_launch_event_again_when_the_window_is_retried folds every fixture twice, the second time over a registry read back from tokens, and asserts equal events and tokens rows. Not yet run: checked by the integration build."},
+    {"criterion": "Addresses verified on chain", "met": true, "evidence": "2026-11-25, public Base RPC, head 62132346. eth_getCode non-empty for ZoraFactory 0x7777...baf3 (130 bytes, a proxy), Clanker v4 0xe85a...83a9, Clanker v5 0x572e...09a0, Doppler Airlock 0x660e...8d12, PoolManager 0x4985...2b2b and all 9 o1 factories. eth_getLogs per emitter and topic: Zora CoinCreatedV4 0x2de43610 6 logs in 62123347-62132346; Zora CreatorCoinCreated 0x74b670d6 6 logs in 62087347-62096346; Clanker v4 TokenCreated 0x9299d1d1 1 log in 62123347-62132346; Clanker v5 Launched 0x207384e8 5 logs in 62123347-62132346; Doppler Create 0x68ff1cfc 41 logs in 62123347-62132346; o1 launchpad-v4-minimal Launched 1 log in 62087347-62096346; o1 tax-token-v2 Launched 1 log in 62114347-62123346. o1 wsto-burn-v1 had no Launched in the last 54,000 blocks, but its code is live and its fixture launch at block 61140104 was recorded from the RPC. The other 6 o1 suites have code but no recent launch logs."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Flaunch and Virtuals: the old code has no launch proof for them and I did not verify a factory event layout on chain, so they are left out as the brief allows.",
+    "Names and symbols from the launch event are not written: the fold's tokens row has no name or symbol column (enrichment owns them).",
+    "There is no launch_known column in the fold schema. A launchpad token is 'launch known' because it has asset_kind launchpad token and a launch event row (R-04). No schema change was made."
+  ],
+  "follow_ups": [
+    "SELECTION_VERSION and DECODER_VERSION were not raised. Robinhood output is unchanged and Base had no decoded windows before. Raise them on the first Base-wide selection or decoder change, once Base windows carry a version.",
+    "The Base PoolManager Initialize is selected but not yet decoded (P03). Until then it is counted as undecoded, and the launch's pools row comes from P03.",
+    "Integration test in crates/st-indexerd-evm/tests/fold_clickhouse.rs for a Base launch window written to ClickHouse.",
+    "Bankr launches read as doppler (no log tells them apart without an eth_call), as in st-evm-core."
+  ],
+  "found": [
+    "On Base, is_selected selected nothing before this change, so Transfer logs are not selected or decoded on Base either: no balances or holders for Base tokens yet. That is outside P04."
+  ],
+  "blocked_on": ""
+}

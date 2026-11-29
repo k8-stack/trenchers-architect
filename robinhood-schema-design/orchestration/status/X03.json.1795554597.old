@@ -1,0 +1,67 @@
+{
+  "task": "X03",
+  "state": "done",
+  "branch": "hood/X03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4963",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "All five findings are fixed with tests. F05 gap: an empty eth_call answer is trusted only when eth_getCode and the same call, both asked again at one block number at or past the launch block, show code and no bytes; a node without that block answers an error, which is retryable. F11: the store selects keys first and rows by key, the Pons-curve check has no subquery over tokens, the whole-table read of unresolved tokens runs at most once per 60 s into a list in memory, the idle pass is 60 s (was 15) and the backlog count 5 minutes (was 60 s); every ChStore statement now runs in the harness. F30: reserves need fee_known_trades = trades, a token with no state row stops waiting after 30 waits, an undecodable socials answer is retryable, and one worker per database is stated and enforced by a lease in its own checkpoints lane (enrich_lease). F31: I chose to honour usd_method in the rate book (the smaller change, no migration) instead of removing the column. F32: a seed of list version 2 or later deletes the rows of the older list, WETH and USDG are read from the verified list, and a test fails on an address that does not parse. Nothing was compiled on this machine. The workflow hood-fold-clickhouse passed twice on the PR: run 45483525478 on 7349a477d7 (24 tests, 19 against ClickHouse) and, after a merge of the integration branch that had conflicted with X04 in the harness file, run 45485799961 on the head 4aafdc00ad (25 passed, 0 failed, 0 ignored, 20 against ClickHouse, read from the log). The unit tests of the crate are NOT compiled by that workflow, so they have run nowhere yet. The cost of the worker's reads on a full database is not measured.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/verified_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/lease.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/09-enrichment-worker.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/11-lease-reorg-corrections.md",
+    "k8s/testing/evm/evm-lane.yaml"
+  ],
+  "tests_added": [
+    "harness (ran on ClickHouse 25.3, passed): every_statement_of_the_enrichment_store_runs_on_the_server",
+    "harness (ran, passed): a_second_enrichment_worker_on_the_same_database_refuses",
+    "harness (ran, passed): a_later_quote_seed_removes_an_asset_the_list_no_longer_holds",
+    "unit, not yet run anywhere: foldv3::enrich::tests::should_not_trust_an_empty_answer_that_another_node_vouched_for",
+    "unit, not yet run anywhere: foldv3::enrich::tests::should_ask_again_when_the_socials_answer_does_not_decode",
+    "unit, not yet run anywhere: foldv3::enrich::tests::should_leave_the_reserves_unknown_when_a_trade_has_no_known_fee",
+    "unit, not yet run anywhere: foldv3::enrich::tests::should_stop_waiting_for_a_state_row_that_never_comes",
+    "unit, not yet run anywhere: http_rpc::tests::a_call_and_a_code_read_at_a_block_name_the_block",
+    "unit, not yet run anywhere: foldv3::quotes::tests::an_asset_listed_without_a_method_stays_unpriced_when_it_has_a_pool",
+    "unit, not yet run anywhere: foldv3::quotes::tests::every_address_of_the_verified_list_parses_and_the_anchors_are_rows_of_it",
+    "unit, not yet run anywhere: verified_quotes::tests::should_delete_the_rows_of_an_older_list_in_a_later_seed"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each finding above is fixed with a test, or listed in not_done with the reason.",
+      "met": true,
+      "evidence": "F05 gap, F11, F30 (fees, deferral limit, socials, one replica), F31 and F32 each have a code change and a test named in tests_added. Three of the tests ran on ClickHouse and passed. The eight unit tests were written but have not been compiled or run: the PR workflow builds only the harness, and local builds are forbidden. The last point of F30 in the review (no de-duplication window on token_meta) is in not_done."
+    },
+    {
+      "criterion": "The ClickHouse workflow passes on your pull request.",
+      "met": true,
+      "evidence": "Check 'fold against clickhouse 25.3', run https://github.com/TrenchersAI/solana-terminal/actions/runs/45485799961 on the PR head 4aafdc00ad: conclusion success; log says 'test result: ok. 25 passed; 0 failed; 0 ignored; 0 filtered out' and 'VERDICT: ok' with 20 tests against ClickHouse. The earlier run 45483525478 on 7349a477d7 was also green (24 passed)."
+    }
+  ],
+  "not_done": [
+    "F30, last point of the review row: token_meta has no de-duplication window, so the worker's insert token does nothing. Not changed. Reason: the brief's list of worker points does not name it, the worker never sends the same insert twice (a failed write is built again with a new ver), and it needs a migration number the other X tasks may take. Recorded in the doc's known limits.",
+    "F11 'measure': the cost of the reads at 2.2 million tokens is not measured. Reason: it needs a loaded ClickHouse, which CI does not have and which I may not start. The doc says 'not measured'."
+  ],
+  "follow_ups": [
+    "Run the crate's unit tests (the integration build does): eight new unit tests and four changed assertions in enrich.rs have never been compiled.",
+    "Raise the floors of hood-fold-clickhouse.yml (MIN_TESTS 21, MIN_CLICKHOUSE_TESTS 16): the file now holds 25 and 20. Not raised here to stay out of the workflow file other tasks edit.",
+    "Measure the worker's key selections and the once-a-minute whole-table read on a loaded token_meta before the worker is scaled above 0. A cheaper pick needs a schema change (a skip index or a queue table).",
+    "A token registered just now is seen by the worker within about a minute, not within one pass. If that is too slow for new launches, add a cheap read of tokens by launch_block above a watermark.",
+    "When the quote list next changes, ship it as a new numbered seed with list version 2: the generator now adds the delete step. Readers of quote_assets see the old rows until that mutation is done (moments).",
+    "A gave_up row whose only failure is an undecodable socials answer is asked again every 24 hours for good and never completes. Decide whether such a token should settle after N days.",
+    "The count of waits for a missing token_state row is in memory, so a restart starts it again.",
+    "The proof of an empty answer assumes a node asked at a block number it does not have answers an error, not 0x. Not tested against the live node."
+  ],
+  "found": [
+    "foldv3/lease.rs is outside this task's file group and was changed (a lane parameter, Lease::acquire_lane; Lease::acquire is unchanged). The finding forced it: refusing a second worker needs a lease.",
+    "The worker's process now writes lease rows into checkpoints (lane enrich_lease). The data-ownership text that says the worker writes token_meta only was updated in doc 09 and doc 11; 04c in the design folder still says it writes no other table.",
+    "crates/st-indexerd-evm/src/http_rpc.rs, doc comment of pons_socials: it still speaks of a column socials_known that robinhood.token_meta does not have (text of the older lane). Not changed.",
+    "The PR workflow hood-fold-clickhouse compiles the library and the harness only. A unit test that does not compile reaches the integration branch unseen (the same hole review 2 lists as N4)."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,14 @@
+snapshot	INFO	mode=full	db=robinhood	upto=0	handover=0
+trades_stored_eq_decoded	PASS	stored=0	decoded=0
+trades_duplicate_keys	PASS	trades=0	dups=0
+bars_eq_trades	PASS	trades=408660584	candles_1m=408660584	candles_1h=408660584	trader_stats=408660584	buys=227821878	buys_1m=227821878	buys_1h=227821878	buys_trader_stats=227821878
+token_state_eq_recount	PASS	tokens=2233263	skipped_moving=2233263	trades_eq=0	buys_eq=0	volume_usd_eq=0	last_block_eq=0	mismatch=0	examples=none
+holders_eq_balances	PASS	tokens=2233263	skipped_moving=2233263	equal=0	mismatch=0	ledger_not_ok=0	ledger_not_ok_mismatch=0	examples(state/recount)=none
+flap_tokens_have_launch	PASS	flap_tokens=0	without_launch=0
+no_router_as_trader	PASS	router_trades=0
+liquidity_unknown_is_zero	FAIL	tokens=2233263	unknown_but_nonzero=558335	v3=368236	v4=190099
+state_rows_eq_tokens	PASS	tokens=2233263	token_state=2233263
+blocks_contiguous_after_handover	FAIL	blocks=0	distinct=0	expected=1	min=0	max=0
+raw_archive_contiguous	PASS	from=0	blocks=1	distinct=1	expected=1	min=0	max=0	null_numbers=0
+raw_archive_eq_live	FAIL	range=0-0	blocks=1/0	logs=0/0	transactions=0/0	content_hash_equal=0
+summary	FAIL	failed=3

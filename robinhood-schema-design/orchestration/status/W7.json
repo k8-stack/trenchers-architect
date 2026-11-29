@@ -1,0 +1,89 @@
+{
+  "task": "W7",
+  "state": "done",
+  "branch": "hood/W7",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5238",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46164461864",
+  "summary": "R4-2: the live fold now refuses at boot when <db>_raw.blocks holds a block above the end of its first window, so a range the raw archive holds is never folded and copied there again. Backfill, replay and correction write no live raw row, and load_archive_folder.sh refuses a folder the archive already holds. R4-3: backfill insert tokens name the first and the last block, a step that reaches past its marker starts after the marker, the state inputs marker is compared with the end, and the phase C lane names the stop block and the decoder and detector versions. R4-4: the five bf_ side tables keep 10,000 insert tokens, and phase C takes one liquidity change per log. R4-5: replay and correction windows carry each transaction's to. R4-6: the test manifest takes the fold's node, rate and batch from evm-fold-secrets and names no node or rate itself. Verified on GitHub for commit 7397205736: task CI run 46164461864 green (clippy with warnings denied, and the workspace tests, where the 7 new or extended unit tests passed), and hood-fold-clickhouse run 46164498757 green (41 of 41 tests on a real ClickHouse 25.3, with the new rebuild-twice test and the manifest test). Nothing was compiled on this machine. No schema migration was needed. The scratch branch ci/hood-w7 was cleaned. The cluster was not read: kubectl was not permitted in this session, so no row count was measured and the Secret's key names were not checked.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "k8s/testing/evm/evm-lane.yaml",
+    "scripts/hood/_common.sh",
+    "scripts/hood/backfill_state_inputs.sh",
+    "scripts/hood/load_archive_folder.sh",
+    "scripts/tests/hood-folder-list-test.sh",
+    "docs/architecture/robinhood-v3/07-archive-replay.md",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md",
+    "docs/architecture/robinhood-v3/11-live-path.md",
+    "docs/architecture/robinhood-v3/13-gap-fill-plan.md",
+    "docs/architecture/robinhood-v3/14-raw-live-to-archive.md"
+  ],
+  "tests_added": [
+    "tests/fold_clickhouse.rs: a_range_the_raw_archive_holds_is_rebuilt_twice_without_a_second_copy (harness, R4-2)",
+    "tests/fold_clickhouse.rs: the_old_lane_is_retired_from_the_testing_manifest, extended for R4-6",
+    "run.rs: should_refuse_a_live_start_below_the_newest_archived_block (R4-2)",
+    "backfill.rs: should_key_a_backfill_step_on_its_start_and_its_end (R4-3)",
+    "buildstate.rs: should_name_the_stop_block_and_the_versions_in_the_state_lane (R4-3)",
+    "buildstate.rs: should_apply_a_liquidity_change_stored_twice_once (R4-4), and the LIMIT 1 BY assertion in the_cl_and_creator_inputs_come_from_the_side_tables_or_the_hot_tail",
+    "fold.rs: a_replay_window_names_a_pool_like_live (R4-5)",
+    "replay.rs: should_give_a_replay_window_the_to_of_every_transaction, and blocks_and_senders_parse extended (R4-5)",
+    "scripts/tests/hood-folder-list-test.sh: 7 marker_ cases, 5 state_inputs_ cases, 1 loader_ case (R4-2, R4-3, R4-4)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "R4-2: a fold over a range already in <db>_raw creates no second copy there; harness test rebuilds a range twice with <db>_raw row counts unchanged",
+      "met": true,
+      "evidence": "hood-fold-clickhouse run 46164498757: a_range_the_raw_archive_holds_is_rebuilt_twice_without_a_second_copy passed. Live writes two windows and the views fill <db>_raw; the database is dropped and rebuilt from <db>_raw by the registry and trades passes twice; after each rebuild the three <db>_raw row counts are unchanged, no key is stored twice and the live raw tables are empty; a live start below the archive end fails at boot with the guard's message and writes nothing."
+    },
+    {
+      "criterion": "R4-3: backfill markers and tokens keyed on (start, end), a moved folder end is redone and not skipped",
+      "met": true,
+      "evidence": "bf_token and resume_at in backfill.rs, marker_resume in _common.sh, state_lane in buildstate.rs, each with a unit or shell test. Read from the diff, not run."
+    },
+    {
+      "criterion": "R4-4: bf_ side tables have insert tokens and dedup windows; phase C does not apply a liquidity change twice",
+      "met": true,
+      "evidence": "backfill_state_inputs.sh creates the five tables with non_replicated_deduplication_window = 10000 and sets it on old tables; cl_change_sql has LIMIT 1 BY and push_change drops a repeated position. Whether the window makes the server drop a repeated insert on bf_ tables is not tested on a server here; the same setting is tested for the archive tables by the existing harness test."
+    },
+    {
+      "criterion": "R4-5: replay and correction windows carry the transaction to",
+      "met": true,
+      "evidence": "replay::read_window reads to_addr and builds the window with window_of_raw; correct.rs reads through the same function. Tests a_replay_window_names_a_pool_like_live and should_give_a_replay_window_the_to_of_every_transaction."
+    },
+    {
+      "criterion": "R4-6: evm-lane.yaml does not pin the fold's HTTP RPC and rate over the Secret; key names documented",
+      "met": true,
+      "evidence": "The three settings are secretKeyRef entries on evm-fold-secrets (ST_EVM_FOLD_PAID_HTTP_URL, ST_EVM_FOLD_PAID_MAX_RPS, ST_EVM_FOLD_PAID_RPC_BATCH). The YAML parses (python yaml). Documented in the manifest and in 11-live-path.md section 9. The manifest test fails on a literal."
+    },
+    {
+      "criterion": "task CI green",
+      "met": true,
+      "evidence": "Task CI run 46164461864 and hood-fold-clickhouse run 46164498757 are both green on commit 7397205736, the PR head. The master script checks the integration build after the merge."
+    }
+  ],
+  "not_done": [
+    "The fixes tracker entry the owner's global rules ask for was not written: the ops tool fixes_list was not permitted in this session.",
+    "No counts were measured on the testing cluster: kubectl was not permitted in this session. Expected effect of the rebuild from this change: no row count changes. The rebuild runs in a new database with one stop block, so every step runs once under the new token and lane names. This is reasoning, not a measurement.",
+    "scripts/tests/hood-folder-list-test.sh was not run: running shell scripts was not permitted in this session, and no CI job runs this file."
+  ],
+  "follow_ups": [
+    "BEFORE APPLYING evm-lane.yaml on ft-1: check the key names of evm-fold-secrets. Only ST_EVM_FOLD_PAID_HTTP_URL was named in the brief. ST_EVM_FOLD_PAID_MAX_RPS and ST_EVM_FOLD_PAID_RPC_BATCH are names chosen in this task. If they are missing the fold runs with no rate limit and batch 25. If the URL key is missing too, the fold exits at start.",
+    "deploy-ft-1st.yml does not wait for the evm-fold rollout, so a fold that cannot start does not fail the deploy.",
+    "Run scripts/tests/hood-folder-list-test.sh in a CI job (it is run by none today).",
+    "A harness test that a repeated INSERT with the same token into a bf_ side table is dropped (needs the script's SQL to be runnable against the CI ClickHouse).",
+    "The readers of <db>_raw (logs_sql, backfill_balances.sh, backfill_state_inputs.sh) still take every row. A duplicate check for transactions and logs over the whole raw database (count against uniqExact per folder) is not in the rebuild run list; only the blocks count per ch: folder is checked.",
+    "evm-enrich still names the public RPC as a literal in the manifest."
+  ],
+  "found": [
+    "robinhood.blocks, raw_transactions and raw_logs are plain MergeTree tables too, so a window stored twice under another token is doubled in the live raw tables as well as in the archive. The boot guard and half_written_window prevent it; nothing detects it afterwards except reconcile.",
+    "A2 (prices) has no progress lane: every run folds the whole range again. It is safe because quote_prices_1m keeps the newest row per key."
+  ],
+  "blocked_on": ""
+}

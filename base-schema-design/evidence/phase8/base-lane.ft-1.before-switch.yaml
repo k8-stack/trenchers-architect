@@ -1,0 +1,305 @@
+apiVersion: v1
+items:
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "6"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/part-of":"base-lane","base-lane-tier":"app"},"name":"base-fold","namespace":"ft-1"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"base-fold"}},"strategy":{"type":"Recreate"},"template":{"metadata":{"annotations":{"prometheus.io/path":"/metrics","prometheus.io/port":"8794","prometheus.io/scrape":"true"},"labels":{"app":"base-fold","app.kubernetes.io/part-of":"base-lane"}},"spec":{"containers":[{"command":["evm-fold"],"env":[{"name":"ST_EVM_CHAIN","value":"base"},{"name":"ST_EVM_FOLD_HTTP_URL","valueFrom":{"secretKeyRef":{"key":"ST_EVM_FOLD_HTTP_URL","name":"base-fold-secrets"}}},{"name":"ST_EVM_FOLD_DB","value":"base"},{"name":"HOOD_RAW_DB","value":"base_raw"},{"name":"ST_EVM_FOLD_HEALTH_ADDR","value":"0.0.0.0:8794"},{"name":"ST_EVM_RPC_MAX_RPS","value":"20"},{"name":"ST_EVM_FOLD_RPC_BATCH","value":"5"},{"name":"ST_EVM_FOLD_RAW_ALL_LOGS","value":"1"},{"name":"ST_EVM_FOLD_LIVE","value":"1"},{"name":"ST_EVM_CH_URL","value":"http://clickhouse-evm:8123"},{"name":"ST_EVM_CH_USER","valueFrom":{"secretKeyRef":{"key":"CH_USER","name":"evm-clickhouse"}}},{"name":"ST_EVM_CH_PASSWORD","valueFrom":{"secretKeyRef":{"key":"CH_PASSWORD","name":"evm-clickhouse"}}},{"name":"RUST_LOG","value":"info"}],"envFrom":[{"secretRef":{"name":"base-fold-secrets","optional":true}}],"image":"ghcr.io/trenchersai/solana-terminal/evm-indexer:78c91fbd29f4c62086c8462b10ca8cc4261abed7","livenessProbe":{"failureThreshold":6,"httpGet":{"path":"/livez","port":8794},"initialDelaySeconds":30,"periodSeconds":20},"name":"base-fold","ports":[{"containerPort":8794,"name":"health"}],"readinessProbe":{"failureThreshold":3,"httpGet":{"path":"/readyz","port":8794},"initialDelaySeconds":10,"periodSeconds":20},"resources":{"limits":{"cpu":"1","memory":"1536Mi"},"requests":{"cpu":"100m","memory":"512Mi"}}}],"imagePullSecrets":[{"name":"ghcr-pull-secret"}],"initContainers":[{"args":["for i in $(seq 1 60); do\n  if nc -z clickhouse-evm 8123 2\u003e/dev/null; then echo \"clickhouse-evm up\"; exit 0; fi\n  echo \"waiting for clickhouse-evm ($i/60)\"; sleep 5\ndone\necho \"clickhouse-evm did not become ready in 5m\"; exit 1\n"],"command":["sh","-c"],"image":"busybox:1.37","name":"wait-clickhouse","resources":{"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"10m","memory":"16Mi"}}}],"nodeSelector":{"kubernetes.io/arch":"arm64","workload":"ft-1-evm"},"terminationGracePeriodSeconds":30,"tolerations":[{"effect":"NoSchedule","key":"workload","operator":"Equal","value":"ft-1-evm"}]}}}}
+    creationTimestamp: "2026-11-25T22:14:59Z"
+    generation: 13
+    labels:
+      app.kubernetes.io/part-of: base-lane
+      base-lane-tier: app
+    name: base-fold
+    namespace: ft-1
+    resourceVersion: "30870884"
+    uid: 29823b53-824c-457a-b2f4-2e42ead9d20c
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: base-fold
+    strategy:
+      type: Recreate
+    template:
+      metadata:
+        annotations:
+          kubectl.kubernetes.io/restartedAt: "2026-11-26T11:17:38+05:30"
+          prometheus.io/path: /metrics
+          prometheus.io/port: "8794"
+          prometheus.io/scrape: "true"
+        labels:
+          app: base-fold
+          app.kubernetes.io/part-of: base-lane
+      spec:
+        containers:
+        - command:
+          - evm-fold
+          env:
+          - name: ST_EVM_CHAIN
+            value: base
+          - name: ST_EVM_FOLD_HTTP_URL
+            valueFrom:
+              secretKeyRef:
+                key: ST_EVM_FOLD_HTTP_URL
+                name: base-fold-secrets
+          - name: ST_EVM_FOLD_DB
+            value: base
+          - name: HOOD_RAW_DB
+            value: base_raw
+          - name: ST_EVM_FOLD_HEALTH_ADDR
+            value: 0.0.0.0:8794
+          - name: ST_EVM_RPC_MAX_RPS
+            value: "20"
+          - name: ST_EVM_FOLD_RPC_BATCH
+            value: "5"
+          - name: ST_EVM_FOLD_RAW_ALL_LOGS
+            value: "1"
+          - name: ST_EVM_FOLD_LIVE
+            value: "1"
+          - name: ST_EVM_CH_URL
+            value: http://clickhouse-evm:8123
+          - name: ST_EVM_CH_USER
+            valueFrom:
+              secretKeyRef:
+                key: CH_USER
+                name: evm-clickhouse
+          - name: ST_EVM_CH_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                key: CH_PASSWORD
+                name: evm-clickhouse
+          - name: RUST_LOG
+            value: info
+          envFrom:
+          - secretRef:
+              name: base-fold-secrets
+              optional: true
+          image: ghcr.io/trenchersai/solana-terminal/evm-indexer:a371ae882eac60d0554f2cea0e549c8e3269fda7
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /livez
+              port: 8794
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: base-fold
+          ports:
+          - containerPort: 8794
+            name: health
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: 8794
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1536Mi
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        dnsPolicy: ClusterFirst
+        imagePullSecrets:
+        - name: ghcr-pull-secret
+        initContainers:
+        - args:
+          - |
+            for i in $(seq 1 60); do
+              if nc -z clickhouse-evm 8123 2>/dev/null; then echo "clickhouse-evm up"; exit 0; fi
+              echo "waiting for clickhouse-evm ($i/60)"; sleep 5
+            done
+            echo "clickhouse-evm did not become ready in 5m"; exit 1
+          command:
+          - sh
+          - -c
+          image: busybox:1.37
+          imagePullPolicy: IfNotPresent
+          name: wait-clickhouse
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 16Mi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        nodeSelector:
+          kubernetes.io/arch: arm64
+          workload: ft-1-evm
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        terminationGracePeriodSeconds: 30
+        tolerations:
+        - effect: NoSchedule
+          key: workload
+          operator: Equal
+          value: ft-1-evm
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-11-26T23:18:18Z"
+      lastUpdateTime: "2026-11-26T23:18:18Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-11-26T08:51:55Z"
+      lastUpdateTime: "2026-11-26T23:18:18Z"
+      message: ReplicaSet "base-fold-cd7b85c45" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 13
+    readyReplicas: 1
+    replicas: 1
+    updatedReplicas: 1
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    annotations:
+      deployment.kubernetes.io/revision: "4"
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"labels":{"app.kubernetes.io/part-of":"base-lane","base-lane-tier":"app"},"name":"base-api","namespace":"ft-1"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"base-api"}},"template":{"metadata":{"labels":{"app":"base-api","app.kubernetes.io/part-of":"base-lane"}},"spec":{"containers":[{"env":[{"name":"ST_EVM_CHAIN","value":"base"},{"name":"ST_EVM_API_V3_ROUTES","value":"pulse,tokens,overview,holders,top-traders,dev-tokens,search,funding,balances,trades,candles,marks,status,board"},{"name":"ST_EVM_CH_URL","value":"http://clickhouse-evm:8123"},{"name":"ST_EVM_CH_USER","valueFrom":{"secretKeyRef":{"key":"CH_USER","name":"base-api-clickhouse"}}},{"name":"ST_EVM_CH_PASSWORD","valueFrom":{"secretKeyRef":{"key":"CH_PASSWORD","name":"base-api-clickhouse"}}},{"name":"ST_EVM_API_PORT","value":"8796"},{"name":"ST_EVM_READ_SETTINGS","value":"optimize_aggregation_in_order=1,max_memory_usage=536870912,max_bytes_before_external_group_by=268435456"},{"name":"RUST_LOG","value":"info"}],"image":"ghcr.io/trenchersai/solana-terminal/evm-api:78c91fbd29f4c62086c8462b10ca8cc4261abed7","livenessProbe":{"failureThreshold":3,"httpGet":{"path":"/healthz","port":8796},"initialDelaySeconds":20,"periodSeconds":20},"name":"base-api","ports":[{"containerPort":8796,"name":"http"}],"readinessProbe":{"httpGet":{"path":"/healthz","port":8796},"initialDelaySeconds":5,"periodSeconds":10},"resources":{"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"50m","memory":"256Mi"}}}],"imagePullSecrets":[{"name":"ghcr-pull-secret"}],"nodeSelector":{"kubernetes.io/arch":"arm64","workload":"ft-1-evm"},"tolerations":[{"effect":"NoSchedule","key":"workload","operator":"Equal","value":"ft-1-evm"}]}}}}
+    creationTimestamp: "2026-11-25T22:15:00Z"
+    generation: 7
+    labels:
+      app.kubernetes.io/part-of: base-lane
+      base-lane-tier: app
+    name: base-api
+    namespace: ft-1
+    resourceVersion: "30870841"
+    uid: b8a0449a-976f-4381-ac54-c7f6f56dafdd
+  spec:
+    progressDeadlineSeconds: 600
+    replicas: 1
+    revisionHistoryLimit: 10
+    selector:
+      matchLabels:
+        app: base-api
+    strategy:
+      rollingUpdate:
+        maxSurge: 25%
+        maxUnavailable: 25%
+      type: RollingUpdate
+    template:
+      metadata:
+        labels:
+          app: base-api
+          app.kubernetes.io/part-of: base-lane
+      spec:
+        containers:
+        - env:
+          - name: ST_EVM_CHAIN
+            value: base
+          - name: ST_EVM_API_V3_ROUTES
+            value: pulse,tokens,overview,holders,top-traders,dev-tokens,search,funding,balances,trades,candles,marks,status,board
+          - name: ST_EVM_CH_URL
+            value: http://clickhouse-evm:8123
+          - name: ST_EVM_CH_USER
+            valueFrom:
+              secretKeyRef:
+                key: CH_USER
+                name: base-api-clickhouse
+          - name: ST_EVM_CH_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                key: CH_PASSWORD
+                name: base-api-clickhouse
+          - name: ST_EVM_API_PORT
+            value: "8796"
+          - name: ST_EVM_READ_SETTINGS
+            value: optimize_aggregation_in_order=1,max_memory_usage=536870912,max_bytes_before_external_group_by=268435456
+          - name: RUST_LOG
+            value: info
+          image: ghcr.io/trenchersai/solana-terminal/evm-api:a371ae882eac60d0554f2cea0e549c8e3269fda7
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: 8796
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 1
+          name: base-api
+          ports:
+          - containerPort: 8796
+            name: http
+            protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: 8796
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 256Mi
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+        dnsPolicy: ClusterFirst
+        imagePullSecrets:
+        - name: ghcr-pull-secret
+        nodeSelector:
+          kubernetes.io/arch: arm64
+          workload: ft-1-evm
+        restartPolicy: Always
+        schedulerName: default-scheduler
+        securityContext: {}
+        terminationGracePeriodSeconds: 30
+        tolerations:
+        - effect: NoSchedule
+          key: workload
+          operator: Equal
+          value: ft-1-evm
+  status:
+    availableReplicas: 1
+    conditions:
+    - lastTransitionTime: "2026-11-26T21:04:22Z"
+      lastUpdateTime: "2026-11-26T21:04:22Z"
+      message: Deployment has minimum availability.
+      reason: MinimumReplicasAvailable
+      status: "True"
+      type: Available
+    - lastTransitionTime: "2026-11-25T22:15:00Z"
+      lastUpdateTime: "2026-11-26T23:18:09Z"
+      message: ReplicaSet "base-api-78b56985d8" has successfully progressed.
+      reason: NewReplicaSetAvailable
+      status: "True"
+      type: Progressing
+    observedGeneration: 7
+    readyReplicas: 1
+    replicas: 1
+    updatedReplicas: 1
+kind: List
+metadata:
+  resourceVersion: ""

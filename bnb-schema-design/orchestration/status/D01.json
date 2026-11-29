@@ -1,0 +1,35 @@
+{
+  "task": "D01",
+  "state": "done",
+  "branch": "bnb/D01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5050",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added docs/architecture/bnb-v3/ with seven files: overview and six runbooks. The overview covers the lane, databases, the BNB profile against Robinhood's, venues and the reasons for each difference. Runbooks cover first run on ft-1, restart and reorg halt, RPC limits, rebuild from raw (marked UNPROVEN, REF-04), backfill hand-over (marked PARKED, D4) and rollback. Every env var is cited to foldv3/config.rs, profile.rs, ch_auth.rs or http_rpc.rs by line at 35ca91b523. Commands used are migrate.sh, kubectl on the bnb manifests and evm-fold correct/dry-run, all present in the repo. Table and column names in the SQL were checked against migrations/clickhouse-bnb/0001_init.sql. No code changed.",
+  "changed_files": [
+    "docs/architecture/bnb-v3/00-overview.md",
+    "docs/architecture/bnb-v3/01-first-run-ft1.md",
+    "docs/architecture/bnb-v3/02-restart-and-reorg.md",
+    "docs/architecture/bnb-v3/03-rpc-limits.md",
+    "docs/architecture/bnb-v3/04-rebuild-from-raw.md",
+    "docs/architecture/bnb-v3/05-backfill-handover.md",
+    "docs/architecture/bnb-v3/06-rollback.md"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5050 opened with base feat/bnb-v3"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "A BNB replay/correct Job manifest under k8s/testing/bnb/; the Robinhood evm-fold-replay-job.yaml targets robinhood.",
+    "BNB-aware versions of scripts/hood/replay_archive.sh and load_archive_folder.sh (they default to HOOD_DB=robinhood and check deploy/evm-fold).",
+    "st-ws-server relay for the bnbv3:pulse:events channel before the BNB live push is turned on.",
+    "Measure the public BSC RPC limit and replace the ST_EVM_RPC_MAX_RPS=5 estimate.",
+    "Prove the rebuild from raw on bnb_scratch (REF-04)."
+  ],
+  "found": [
+    "k8s/testing/bnb/bnb-fold.yaml header says the venue sets are empty until B03; BNB_VENUES is populated.",
+    "bnb-fold.yaml and bnb-api.yaml comments say frames go to bsc:pulse:events; the code publishes on bnbv3:pulse:events (profile.rs:178, publish.rs:60). bnb-api.yaml's WS_CHAINS=bsc advice is therefore wrong."
+  ],
+  "blocked_on": ""
+}

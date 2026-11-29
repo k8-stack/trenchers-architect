@@ -1,0 +1,91 @@
+## reorg: head blocks observed: 200 (rounds of 40), checks 800
+| recheck after | source | checks | replaced (hash differs) | no answer |
+|---|---|---|---|---|
+| 30s | innet.base.org | 200 | 0 | 0 |
+| 300s | innet.base.org | 200 | 0 | 0 |
+| 300s | publicnode.com | 200 | 0 | 0 |
+| 1800s | innet.base.org | 200 | 0 | 0 |
+parent-hash chain broken between adjacent head blocks fetched in one pass: 0 of 195
+age of block at first fetch (s): p50 21.9 p95 40.3
+tags polled 20 times
+| tag | lag blocks min/median/max | lag seconds min/median/max |
+|---|---|---|
+| safe | 77 / 203 / 586 | 16 / 40 / 117 |
+| finalized | 7300 / 8560 / 9979 | 1460 / 1712 / 1996 |
+safe advanced 2662 blocks in 536 s; finalized advanced 0 blocks in 536 s
+
+## L1 fee (sampled blocks: 1500 day-sample + 4000 run blocks)
+fast (0.2 s): txs 113348, deposit txs 9979 (2.00 per block), receipts with l1Fee field 100.0% of all, l1Fee==0 on 9979 (deposits 9979); non-deposit txs 103369
+   mean l1Fee per non-deposit tx 4.468e+09 wei (4.468e-09 ETH); mean L2 fee (gasUsed*effectiveGasPrice) per non-deposit tx 3.995e+12 wei; L1 share of total fee: overall 0.1%, per-block p5 0.0% p50 0.1% p95 0.5%
+   mean l1GasUsed per non-deposit tx 3408 ; failed txs 8.30%
+slow (2 s): txs 101944, deposit txs 518 (1.01 per block), receipts with l1Fee field 100.0% of all, l1Fee==0 on 518 (deposits 518); non-deposit txs 101426
+   mean l1Fee per non-deposit tx 4.301e+10 wei (4.301e-08 ETH); mean L2 fee (gasUsed*effectiveGasPrice) per non-deposit tx 3.624e+12 wei; L1 share of total fee: overall 1.2%, per-block p5 0.0% p50 0.1% p95 0.7%
+   mean l1GasUsed per non-deposit tx 3971 ; failed txs 5.60%
+receipt fields present (share of fast blocks having >=1 receipt with the field): {'blobGasUsed': '100%', 'daFootprintGasScalar': '100%', 'depositNonce': '100%', 'depositReceiptVersion': '100%', 'l1BaseFeeScalar': '100%', 'l1BlobBaseFee': '100%', 'l1BlobBaseFeeScalar': '100%', 'l1Fee': '100%', 'l1GasPrice': '100%', 'l1GasUsed': '100%'}
+tx types: {'0x2': '92.4%', '0x0': '5.1%', '0x7e': '2.0%', '0x4': '0.3%', '0x1': '0.1%'}
+contract creations: 0.20% of txs
+
+## creation events per day (MEASURED by eth_getLogs over the whole day; 30 days)
+| event | per full 0.2 s day: mean | min | max | per 2 s day: mean | min | max |
+|---|---|---|---|---|---|---|
+| Uniswap v2 PairCreated | 283.8 | 213.0 | 363.0 | 260.9 | 147.0 | 332.0 |
+| Uniswap v3 PoolCreated | 42.9 | 7.0 | 91.0 | 80.6 | 18.0 | 148.0 |
+| Aerodrome v2 PoolCreated | 7.7 | 0.0 | 41.0 | 5.5 | 0.0 | 17.0 |
+| Slipstream PoolCreated | 0.9 | 0.0 | 5.0 | 4.1 | 0.0 | 21.0 |
+| Pancake v3 PoolCreated | 3.1 | 0.0 | 15.0 | 3.8 | 0.0 | 11.0 |
+| Sushi v3 PoolCreated | 0.7 | 0.0 | 6.0 | 0.4 | 0.0 | 2.0 |
+| BaseSwap v2 PairCreated | 0.5 | 0.0 | 6.0 | 1.0 | 0.0 | 3.0 |
+| Uniswap v4 Initialize | 2698.7 | 1739.0 | 4999.0 | 2406.7 | 1902.0 | 2717.0 |
+| Zora coins (CoinCreatedV4 + CreatorCoinCreated) | 520.8 | 271.0 | 1092.0 | 502.3 | 439.0 | 600.0 |
+| Clanker v4 TokenCreated | 383.7 | 70.0 | 1507.0 | 322.4 | 162.0 | 747.0 |
+| Clanker v5 + o1 Launched | 308.7 | 117.0 | 654.0 | 73.2 | 13.0 | 138.0 |
+| Doppler Airlock Create | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+new pools/day (all listed factories + v4): mean 3038.4 min 2036.0 max 5314.0 ; launchpad launches/day: mean 1213.2 min 508.0 max 2726.0
+
+## history sample: 43 points, 523 blocks, 0 errors
+| block | UTC date | blk time s (to next pt) | tx/block | logs/block | log bytes/block | receipts JSON KB/block |
+|---|---|---|---|---|---|---|
+| 1.96M | 2023-07-30 | 2.00 | 20.1 | 128.5 | 17.0k | 105 |
+| 3.89M | 2023-09-13 | 2.00 | 9.3 | 71.2 | 9874.7 | 57 |
+| 3.89M | 2023-09-13 | 2.00 | 10.5 | 79.8 | 11.2k | 64 |
+| 5.85M | 2023-10-28 | 2.00 | 9.2 | 115.0 | 17.0k | 87 |
+| 5.85M | 2023-10-28 | 2.00 | 11.2 | 48.2 | 7232.0 | 45 |
+| 7.77M | 2023-12-11 | 2.00 | 7.3 | 29.7 | 4904.0 | 29 |
+| 7.77M | 2023-12-11 | 2.00 | 7.4 | 42.7 | 7114.7 | 39 |
+| 9.71M | 2024-01-25 | 2.00 | 8.2 | 17.2 | 2709.3 | 21 |
+| 9.71M | 2024-01-25 | 2.00 | 9.9 | 62.9 | 8352.0 | 51 |
+| 11.68M | 2024-03-11 | 2.00 | 12.2 | 43.3 | 6800.0 | 43 |
+| 11.68M | 2024-03-11 | 2.00 | 8.8 | 39.8 | 6848.0 | 39 |
+| 13.59M | 2024-04-24 | 2.00 | 59.5 | 187.1 | 29.4k | 197 |
+| 13.60M | 2024-04-24 | 2.00 | 50.7 | 167.6 | 27.2k | 176 |
+| 15.55M | 2024-06-09 | 2.00 | 49.4 | 204.6 | 34.0k | 201 |
+| 15.56M | 2024-06-09 | 2.00 | 53.7 | 190.7 | 27.5k | 188 |
+| 17.51M | 2024-07-24 | 2.00 | 79.8 | 308.9 | 45.8k | 300 |
+| 17.51M | 2024-07-24 | 2.00 | 58.2 | 246.8 | 35.4k | 231 |
+| 19.41M | 2024-09-06 | 2.00 | 85.1 | 297.7 | 47.0k | 304 |
+| 19.42M | 2024-09-06 | 2.00 | 132.4 | 565.1 | 91.0k | 548 |
+| 21.39M | 2024-10-22 | 2.00 | 153.4 | 484.4 | 79.5k | 518 |
+| 21.39M | 2024-10-22 | 2.00 | 120.9 | 381.8 | 56.8k | 396 |
+| 23.31M | 2024-12-05 | 2.00 | 201.5 | 571.5 | 88.8k | 627 |
+| 23.31M | 2024-12-05 | 2.00 | 170.7 | 473.3 | 76.2k | 529 |
+| 25.24M | 2025-01-19 | 2.00 | 210.1 | 564.8 | 92.3k | 639 |
+| 27.19M | 2025-03-05 | 2.00 | 151.4 | 536.8 | 80.0k | 536 |
+| 29.15M | 2025-04-19 | 2.00 | 112.0 | 630.2 | 99.3k | 565 |
+| 31.09M | 2025-06-03 | 2.00 | 284.7 | 1176.8 | 177.8k | 1129 |
+| 33.01M | 2025-07-18 | 2.00 | 247.3 | 972.0 | 173.1k | 997 |
+| 34.97M | 2025-09-01 | 2.00 | 400.7 | 790.0 | 128.0k | 1014 |
+| 36.90M | 2025-10-16 | 2.00 | 275.3 | 651.5 | 110.7k | 783 |
+| 38.87M | 2025-11-30 | 2.00 | 423.4 | 1204.1 | 195.6k | 1332 |
+| 40.80M | 2026-01-14 | 2.00 | 219.9 | 1421.7 | 273.9k | 1351 |
+| 42.72M | 2026-02-27 | 2.00 | 190.6 | 974.4 | 158.4k | 915 |
+| 44.70M | 2026-04-14 | 2.00 | 197.3 | 1110.6 | 177.2k | 1013 |
+| 46.61M | 2026-05-28 | 2.00 | 129.3 | 551.2 | 93.5k | 551 |
+| 48.56M | 2026-07-13 | 2.00 | 353.2 | 776.1 | 129.1k | 977 |
+| 50.52M | 2026-08-27 | 2.00 | 170.8 | 825.2 | 143.9k | 805 |
+| 52.43M | 2026-10-10 | 1.23 | 130.8 | 664.7 | 106.9k | 622 |
+| 54.41M | 2026-11-07 | 0.20 | 12.4 | 54.8 | 9218.7 | 56 |
+| 56.35M | 2026-11-12 | 0.20 | 18.3 | 68.1 | 10.8k | 72 |
+| 58.28M | 2026-11-16 | 0.20 | 29.8 | 84.2 | 13.7k | 98 |
+| 60.20M | 2026-11-21 | 0.20 | 19.5 | 73.2 | 11.7k | 77 |
+| 62.04M | 2026-11-25 | nan | 58.1 | 139.2 | 20.9k | 169 |
+integrated 0..head (ESTIMATE, trapezoid over 43 points; head 62120000): txs 8.34G logs 30.50G log bytes(topics+data) 5011.24G GB receipts-JSON 31.3 TB block-JSON 13.8 TB calldata 3945 GB

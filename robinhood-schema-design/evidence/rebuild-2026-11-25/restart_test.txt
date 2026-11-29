@@ -1,0 +1,16 @@
+== before kill 00:33:35
+ckpt	120626459
+live trades	352	0
+live blocks	244	244	244
+live balances rows	1078
+live candle trades	0
+pod "evm-fold-7649f9cf8f-tl8dm" force deleted from ft-1 namespace
+deployment "evm-fold" successfully rolled out
+== 5 min after kill 00:38:49
+ckpt	120626579
+live trades	535	0
+live blocks	364	364	364
+live balances rows	1777
+live candle trades	93
+2026-11-25T00:33:49.431012Z  INFO st_indexerd_evm::foldv3::run: evm-fold position next_window=120626480 head=122641408 resumed=true fork_epoch=0 hashes_held=1 finalized=Some(122630669)
+2026-11-25T00:34:15.278330Z  INFO st_indexerd_evm::foldv3::run: the window in doubt is not in ingest_log: its balance rows were stored before folding window=120626480 rows=173

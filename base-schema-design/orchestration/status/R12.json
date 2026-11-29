@@ -1,0 +1,49 @@
+{
+  "task": "R12",
+  "state": "done",
+  "branch": "base/R12",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5181",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896433845",
+  "summary": "Added ST_EVM_FOLD_REPLAY_SOURCE=base_raw (config.rs ReplaySource). The replay then reads each window from base_raw on the same server with FINAL. A window is the blocks present. The rich tx row wins over the lean one, and overlapping passes give one log per key. Windows carry tx from, to, type and contract_address, so the Base trader rule sees tx.to and deposits. The full fold runs, the same code as live, and writes no raw table. Each checkpoint carries the real hash of its window's last block when base_raw holds that block. The decode ends at a parameter X <= 61,679,572, snapped to the last block present. Added a Job manifest, a plan/render/finish driver script that checks the hand-over and cbBTC, and runbook section 3a. hood-fold-clickhouse is green on head 1f8ffb2040. The two new ClickHouse tests passed: a two-pass base_raw fixture replays to the same rows as the live fold, and it does again when restarted mid-folder. Robinhood is unchanged (own source).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs",
+    "k8s/testing/evm/base-backfill-job.yaml",
+    "scripts/base/history_decode.sh",
+    "docs/architecture/base-v3/runbook-testing.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_base::a_replay_from_base_raw_writes_the_rows_the_live_fold_writes",
+    "fold_clickhouse_base::a_replay_from_base_raw_restarted_mid_folder_writes_the_same_rows",
+    "fetch::should_make_a_sparse_base_raw_window_of_the_blocks_present",
+    "fetch::should_refuse_a_base_raw_log_or_tx_without_its_block",
+    "fetch::should_read_base_raw_with_final_and_parse_its_rows",
+    "replay::should_checkpoint_a_base_raw_window_with_the_real_hash_of_its_last_block_or_none",
+    "config::should_choose_the_base_raw_replay_source"
+  ],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on head (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896433845 on 1f8ffb2040, all steps green; BASE profile 7 passed, including both a_replay_from_base_raw tests"},
+    {"criterion": "Job manifest and scripts to run the decode on clickhouse-base", "met": true, "evidence": "k8s/testing/evm/base-backfill-job.yaml (namespace placeholder, default base; ST_EVM_CH_URL http://clickhouse-base:8123); scripts/base/history_decode.sh plan|render|finish. Not run against the cluster: agents may not apply Kubernetes resources"},
+    {"criterion": "Runbook section", "met": true, "evidence": "docs/architecture/base-v3/runbook-testing.md section 3a"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Parallel folders: not done. The Robinhood parallel phases (registry, prices, backfill_trades) filter Pons and Flap topics only and do not know the Base venues or launchpads. The full fold's state (registry, token state, balances) crosses folders. Making them Base-aware is a decoder design change, not a source change. The Base decode is one ordered replay.",
+    "Balances by SQL: not done. The ordered replay computes balances in the fold itself, under the Base transfer rule (registered tokens only), so there is nothing to backfill by SQL.",
+    "cbBTC: skipped rather than marked partial. It is a quote asset and never a registered token, so the fold writes no balance for it. The finish step refuses if any cbBTC balances row exists.",
+    "The decode was not run on clickhouse-base: starting Jobs is out of bounds for agents."
+  ],
+  "follow_ups": [
+    "Measure the replay speed on base_raw (rows_per_s in the logs) and size the Job. The resources in the manifest are an estimate.",
+    "If one ordered replay is too slow: make backfill phases A1/B1 Base-aware (filters from select::is_selected plus base_launch::selects, and tx.to joined into the logs query), then run them per 1M-block folder.",
+    "FINAL over 10k-block windows of a 2.1B-row table: check query time. If it is slow, use argMax per key with do_not_merge_across_partitions_select_final.",
+    "A window whose last block is missing from base_raw checkpoints a zero hash. Only the final hand-over needs the real hash, and the finish step ensures it."
+  ],
+  "found": [
+    "A log or transaction in base_raw whose block has no blocks row fails its window by design. If some pass loaded logs without the block rows, the decode stops at that window. The plan step does not count such orphans yet."
+  ],
+  "blocked_on": ""
+}

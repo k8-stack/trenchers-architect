@@ -1,0 +1,52 @@
+{
+  "task": "P03",
+  "state": "done",
+  "branch": "base/P03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5023",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added foldv3/base_venues.rs with per-chain Uniswap v4 PoolManager, v3 factory and v2 factory, and one new FoldChain field `venues` (Robinhood keeps its old addresses, pinned by tests). The fold's existing decoders now read the active chain's addresses: PoolManager dispatch, v3 PoolCreated, v2 PairCreated, holder exclusion, v4 creating-tx scan and prescan. On Base, is_selected uses Base's own list: PoolManager Initialize/Swap/ModifyLiquidity, v3 factory PoolCreated, v2 factory PairCreated, and v3 Swap/Mint/Burn and v2 Swap/Sync from any contract. A new select::selection_version() writes 3 on Base and 2 on Robinhood into ingest_log, the build info and the correction versions; the SELECTION_VERSION const is still 2. On Base the Robinhood WETH/USDG v3 RPC lookup for unregistered pools is skipped. Every Base address and topic was checked against Base mainnet over the public RPC. Real Base v4, v3 and v2 creation and swap logs are committed as a fixture, and an integration test folds them into trade rows. No Rust was compiled here; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/base_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/tests/base_venues.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/pools_v2_v3_v4.json",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::base_venues::tests::should_keep_robinhood_venues_equal_to_the_old_constants",
+    "foldv3::base_venues::tests::should_give_base_the_addresses_read_from_the_chain",
+    "foldv3::base_venues::tests::should_select_exactly_the_base_emitters_and_topics",
+    "foldv3::select::tests::should_keep_the_robinhood_selection_unchanged_by_the_base_venues",
+    "tests/base_venues.rs: should_run_the_base_selection_version",
+    "tests/base_venues.rs: should_decode_a_real_base_v4_swap_into_a_trade",
+    "tests/base_venues.rs: should_decode_a_real_base_v3_swap_into_a_trade",
+    "tests/base_venues.rs: should_decode_a_real_base_v2_swap_into_a_trade",
+    "tests/base_venues.rs: should_ignore_a_pool_creation_from_another_chains_factory"
+  ],
+  "acceptance": [
+    {"criterion": "Base v2/v3/v4 selected and decoded (fixture tests)", "met": true, "evidence": "tests/base_venues.rs folds a real Base v4 Initialize+Swap (pool 0xb1bb9ab3..., blocks 62,125,017-62,125,018), a v3 PoolCreated+Swap (pool 0xcf06cef7..., blocks 62,108,036-62,108,074) and a v2 PairCreated+Swap (pair 0xad07b8b1..., blocks 62,123,447-62,123,450). Each must give one pool row and one buy trade with token and quote amounts computed from the log words. Written, not compiled here: the integration build checks it."},
+    {"criterion": "Robinhood selection snapshot unchanged", "met": true, "evidence": "SELECTION_VERSION stays 2. On Robinhood, is_selected takes the old path with no change. The new test should_keep_the_robinhood_selection_unchanged_by_the_base_venues pins version 2, 40 topics, 50 emitters, the archive reconciliation, and that Base's v4 Swap is not selected. The existing the_selection_version_names_this_rule is unchanged."},
+    {"criterion": "Addresses verified on chain (evidence in status)", "met": true, "evidence": "Checked on 2026-11-25 against mainnet.base.org at head about 62,132,600. eth_getCode: PoolManager 0x498581ff718922c3f8e6a244956af099b2652b2b has 24,009 bytes, v2 factory 0x8909dc15e40173ff4699343b6eb8132c65e18ec6 has 13,859 bytes, v3 factory 0x33128a8fc17869897dce68ed026d694621f6fdfd has 24,535 bytes. v3 factory getPool(WETH,USDC,500) is 0xd0b53d92... and getPool(...,3000) is 0x6c561b44...; both pools' factory() returns 0x33128a8f.... feeAmountTickSpacing for 500/3000/10000 is 10/60/200. It emitted 6 PoolCreated in the last 50,000 blocks. PoolManager logs over blocks 62,130,594-62,132,593: Initialize 8, Swap 1,986, ModifyLiquidity 1,230. Receipts of blocks 62,132,474-62,132,493 held v3 Swap 243, v3 Mint 9, v3 Burn 102, v4 Swap 26, v4 ModifyLiquidity 5, v2 Swap 1, v2 Sync 1. factory() of the v2 pair 0xf4cc3153... returns 0x8909dc15..., and the v2 PairCreated used in the fixture was emitted by 0x8909dc15... at block 62,123,447. Topic hashes were computed with web3_sha3 on the node and match the constants in the code."}
+  ],
+  "not_done": [
+    "Rust was not compiled or tested on this machine, per the rules. The integration build checks the new unit and fixture tests."
+  ],
+  "follow_ups": [
+    "Base ETH/USD rate: the WETH/USDG v3 pool check is Robinhood only, so Base WETH-quoted trades have no measured on-chain USD rate yet. P02 set WETH to NoFeed.",
+    "Base does not select ERC-20 Transfer yet, so no balances or holders. Add it in the task that owns Base balances.",
+    "The doc comment on FoldChain::robinhood_venues in chain.rs still says that when it is off no log is selected. I left it so chain.rs edits stay as small as possible. Reword it when the file is next touched.",
+    "There is no ClickHouse integration test for Base windows yet. The fixture test uses Fold::process_window only."
+  ],
+  "found": [
+    "Most v3-shaped Swap logs in recent Base blocks (all 6 sampled pools) come from pools whose factory() is 0x9cb220581b91b0c83223012fe69688b92ad07a76. That is not the Uniswap v3 factory: it has no getPool for WETH/USDC, no feeAmountTickSpacing, and no PoolCreated in 50,000 blocks. Those swaps are selected but not decoded, because the pools are not registered. Identify this venue in a later task (perhaps P05 or router discovery).",
+    "The public Base RPCs refuse eth_getLogs without an address. Fixtures and evidence used eth_getBlockReceipts and address-scoped getLogs instead."
+  ],
+  "blocked_on": ""
+}

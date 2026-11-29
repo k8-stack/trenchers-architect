@@ -1,0 +1,24 @@
+{
+  "task": "R03",
+  "state": "done",
+  "branch": "base/R03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5125",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/base-v3 into base/R03 with a normal merge. The only conflict was in crates/st-indexerd-evm/tests/fold_clickhouse.rs, where both sides appended a new test at the end of the file. I kept both: the R03 Base reader test and the P29 seed_pools test. read_v3.rs and the architecture doc merged automatically. cargo fmt check on st-indexerd-evm passes. Merge commit afac04ad04 is pushed. The reader fixes from the earlier R03 commit d0412c0038 are unchanged.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": ["R03 Base reader harness test in crates/st-indexerd-evm/tests/fold_clickhouse.rs (from the earlier commit, kept in the merge)"],
+  "acceptance": [
+    {"criterion": "CR-01, CR-07, CR-10 fixed with tests", "met": true, "evidence": "Commit d0412c0038; kept intact through the merge"},
+    {"criterion": "hood-fold-clickhouse green on head (URL)", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

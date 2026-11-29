@@ -1,0 +1,30 @@
+# system.query_log, 2026-10-28 12:00Z..2026-10-29 12:00Z, QueryFinish, Select, current_database=pulse, grouped by log_comment (ch_shape lane tag)
+TOTAL: 1,553,088 selects, 16.14 TiB read; background lane 1,303,499 selects / 10.49 TiB; interactive 5.64 TiB; no comment 14.5 GiB
+shape | n | read | query-hours | avg mem MB
+cohort_rederive background | 213542 | 5.55 TiB | 5.18 | 8
+tape_page interactive | 2155 | 3.36 TiB | 0.33 | 59
+candle_backfill background | 5355 | 2.11 TiB | 1.35 | 36
+top_traders interactive | 997 | 759 GiB | 0.09 | 21
+terminal_pools interactive | 1274 | 548 GiB | 0.07 | 17
+candle_repair background | 7651 | 516 GiB | 0.37 | 21
+cohort_backfill background | 159140 | 460 GiB | 2.03 | 5
+search_mint_in interactive | 24467 | 366 GiB | 0.16 | 8
+coverage_lookup background | 97881 | 278 GiB | 0.34 | 3
+holder_meta background | 111910 | 219 GiB | 0.38 | 3
+quote_price_pool background | 720 | 216 GiB | 0.08 | 13
+chart_1s scroll_back interactive | 20437 | 179 GiB | 0.10 | 10
+token_card_lookup background | 162570 | 138 GiB | 1.04 | 3
+candle_trust background | 4927 | 115 GiB | 0.08 | 3
+graduations_lookup background | 78296 | 114 GiB | 0.13 | 3
+counters_reconcile background | 1864 | 106 GiB | 0.39 | 133
+creates_lookup background | 31835 | 95 GiB | 0.15 | 3
+chart_1s interactive | 41289 | 86 GiB | 0.17 | 6
+trader_pnl_check background | 1276 | 80 GiB | 0.02 | 17
+mint_daily_counters background | 160042 | 64 GiB | 0.54 | 3
+consistency_jobs background | 5592 | 63 GiB | 0.05 | 4
+fold_confirm background | 324 | 60 GiB | 0.06 | 8
+stonkfun_backfill background | 150 | 59 GiB | 0.01 | 32
+
+# Reads per table, same window (selects touching the table; a query touching several tables counts in each)
+trades_unpriced 64913 q / 3.36 TiB ; cohorts 103582 / 1.16 TiB ; transfers 199868 / 1.15 TiB ; trades_marks 71627 / 1.02 TiB ; pools 5247 / 775 GiB ; token_card 182898 / 235 GiB ; trader_pnl_daily 258 / 110 GiB ; holder_book_meta 21835 / 61 GiB ; wallet_links 19720 / 12.6 GiB ; quote_price_log 1616 / 2.5 GiB ; slot_expected 865 / 378 MiB
+holder_state 1865 q / 21.6 GiB (vs 25.5 M rows / 3.2 GiB written)

@@ -1,0 +1,16 @@
+criterion,w_base,w_scale,A,B,C,D,label
+Latency,2,2,4,4,3,4,Judgement (measured baseline identical; broker hop unmeasured)
+Throughput and burst tolerance,2,3,2,4,4,3,Modelled
+Correctness and ordering,3,3,3,4,3,3,Modelled+Judgement (C blocked on E9)
+Recovery and replay,2,3,2,3,4,3,"Modelled+Judgement (C unproven: E9,E10)"
+Horizontal scalability,1,3,1,4,5,3,Modelled
+CPU and memory efficiency,2,2,3,5,3,4,Modelled (parking gain unmeasured: E5)
+Redis and DB load,1,1,3,4,4,3,Judgement/Hypothesis
+Network egress,1,1,3,3,3,3,Judgement (not discriminating)
+Storage growth,1,1,3,3,2,3,Modelled
+Operational complexity (5=simplest),2,1,4,3,1,4,Judgement (component counts)
+Infrastructure cost (5=cheapest),2,1,4,4,1,4,Modelled
+Migration risk (5=lowest),3,2,4,3,1,4,Judgement (invariant list)
+Multi-chain isolation,2,2,3,3,4,3,Modelled+Judgement
+Developer productivity,1,1,4,3,2,4,Judgement
+Failure blast radius,3,3,3,4,4,3,Judgement

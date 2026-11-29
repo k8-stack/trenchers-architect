@@ -1,0 +1,965 @@
+{
+ "P01": {
+  "state": "done",
+  "attempts": 1,
+  "session": "f156091f-9fca-4148-b378-b3c1f00439e1",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p01",
+  "started": "2026-11-25 19:02:32",
+  "report": {
+   "summary": "Merged origin/feat/hood-v3 (e323b7d64e) into base/P01 (from feat/base-v3 281b81d25a) with a normal merge commit a559dd2bbc. Three files conflicted: st-api hood/mod.rs, st-indexerd-evm verified_quotes.rs and docs/architecture/st-evm-core.md. In build_trading I kept Base's HoodRpc::for_chain, chain-scoped ClickHouseTokenDirectory and five-argument PgOrderStore, and wrapped them in hood-v3's TokensSchema switch to RobinhoodTokenDirectory. robinhood_directory.rs (new from hood-v3) now passes Chain::Robinhood to Base's two-argument ClickHouseTokenDirectory::new. Base's BSC and Base quote tables were rewritten to hood-v3's six-field row; both sides' tests kept. The doc rows were joined. hood-fold-clickhouse.yml now also triggers on feat/base-v3 and base/**. No Postgres migration version collided. Task CI (fmt, clippy, tests for the seven named crates) is green and the scratch branch was cleaned.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5011",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45625154535",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "P02": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c8c58231-ca85-4c71-b2bb-61e31c2a7a68",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p02",
+  "started": "2026-11-25 19:29:47",
+  "report": {
+   "summary": "Added crates/st-indexerd-evm/src/foldv3/chain.rs with a FoldChain profile for robinhood and base, chosen by ST_EVM_CHAIN (default robinhood). FoldConfig carries the profile; ST_EVM_FOLD_DB defaults to the chain slug and the raw database to <slug>_raw. Window and commit depth defaults come from the profile (robinhood 20/8, base 10/8). Quote assets, router list, sniper window, the Robinhood decoder selection and the live Redis channel read the process's active profile, set once at the start of run(). Base selects no logs, so it writes blocks and raw logs only. A database named after another chain is refused unless ST_EVM_FOLD_DB_ALLOW_MISMATCH=1. Robinhood values are unchanged and pinned by a snapshot test. Nothing was compiled locally (rule 3); I re-read the diff for types and signatures. The architecture doc config table is updated.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5015",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "P03": {
+  "state": "done",
+  "attempts": 3,
+  "session": "55d0a2f9-21c5-4f55-becb-70ee7f50e054",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p03",
+  "started": "2026-11-25 20:09:16",
+  "report": {
+   "summary": "Merged origin/feat/base-v3 (with P05 Aerodrome, P09, P10) into base/P03 with a normal merge. The only conflict was select.rs is_selected: Base now selects base_venues (Uniswap v4, v3, v2) OR Aerodrome OR the launchpads. P05 had raised the shared SELECTION_VERSION to 3 for Base Aerodrome. Since P03 gives Base its own BASE_SELECTION_VERSION, I put Robinhood's SELECTION_VERSION back to 2 (unchanged, as the P03 snapshot test requires) and raised BASE_SELECTION_VERSION to 4 (3 = P03 Uniswap, 4 = plus Aerodrome). The version tables, the base_venues test and the Aerodrome note in docs/architecture/st-indexerd-evm.md say the same. PR 5023 now reports MERGEABLE. Nothing was compiled locally, per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5023",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "P05 raised the shared select::SELECTION_VERSION for a Base-only change, which would have changed Robinhood's ingest_log version. This merge undoes that by moving the bump to BASE_SELECTION_VERSION."
+   ]
+  }
+ },
+ "P04": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c12d5a83-ef69-43d9-83a2-e69cbf822e07",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p04",
+  "started": "2026-11-25 19:55:15",
+  "report": {
+   "summary": "The launch proofs were already in st-evm-core (crates/st-evm-core/src/base_launch.rs, not in st-indexerd-evm as the brief said), so the new fold module reuses prove_launch instead of copying it. New foldv3/base_launch.rs is a child module of fold.rs (declared with #[path]) and registers Zora, Clanker v4, Clanker v5, o1 and Doppler tokens at their launch event. Each tokens row carries the launchpad slug, the creator the event proves (zero for Doppler), the quote, asset_kind launchpad token and launch_kind pool (2); the launch pool becomes the main market and a launch event row is written. A launch log counts only when it proves an Initialize of the Base PoolManager in the same tx. chain.rs got one field base_launchpads; select.rs selects the launchpad emitters and the Base PoolManager Initialize on Base only. Robinhood selection and decoding are unchanged. Nine real launch fixtures are under crates/st-indexerd-evm/tests/fixtures/base. Addresses and topics were checked against the public Base RPC. Nothing was compiled locally, so CI is not run.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5021",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Flaunch and Virtuals: the old code has no launch proof for them and I did not verify a factory event layout on chain, so they are left out as the brief allows.",
+    "Names and symbols from the launch event are not written: the fold's tokens row has no name or symbol column (enrichment owns them).",
+    "There is no launch_known column in the fold schema. A launchpad token is 'launch known' because it has asset_kind launchpad token and a launch event row (R-04). No schema change was made."
+   ],
+   "found": [
+    "On Base, is_selected selected nothing before this change, so Transfer logs are not selected or decoded on Base either: no balances or holders for Base tokens yet. That is outside P04."
+   ]
+  }
+ },
+ "P05": {
+  "state": "done",
+  "attempts": 2,
+  "session": "d71d7df5-1623-46aa-abe4-5c1f07e0ebd1",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p05",
+  "started": "2026-11-25 20:05:43",
+  "report": {
+   "summary": "New foldv3/aerodrome.rs decodes Aerodrome v2 (PoolCreated, Swap, Sync) and Slipstream (PoolCreated, Swap, Mint, Burn) on Base into the same pool and trade rows as Uniswap, with its own venue ids. Swaps are accepted only from pools learned from the factory PoolCreated events; others are counted and skipped. fold.rs got one module line and one dispatch arm; select.rs routes non-Robinhood chains to the Aerodrome selector. Merged origin/feat/base-v3 (normal merge, commit e97cfa2f21) to clear the conflict with P04 base_launch. The conflict in fold.rs kept both module declarations. The conflict in select.rs now selects a log on Base when either the Aerodrome selector or the base_launch selector (when base_launchpads is on) accepts it. cargo fmt --all --check is clean. Nothing was compiled locally, per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5022",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "P06": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c5a1b522-452f-491e-899f-3fd7cf26fa92",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p06",
+  "started": "2026-11-25 19:55:23",
+  "report": {
+   "summary": "BASE_QUOTE_ASSETS now holds the 11 R-17 assets with symbol, name, decimals, class and method, each read on chain. ETH and WETH are measured (one series); USDC stays the first peg and dollar anchor; USDbC, DAI, USDT are pegged; cbBTC, AERO, ZORA, DEGEN, VIRTUAL are measured one hop. The Base fold profile gained usd_pools: 8 pools found with the Uniswap v3 and Slipstream factories' getPool, checked by each pool's factory(), token0(), token1(), and ranked by v3 Swap-log count. quotes::is_usd_source gates the rate observation in fold.rs and live.rs; an empty list (Robinhood) keeps the old rule. The existing book code already does per-minute medians, the one-hop via WETH, and source none for unpriced, so no book logic changed. New tests pin every Base row, keep the Robinhood list unchanged, and in a separate test binary with Base active prove the WETH/USDC minute, the AERO one-hop rate, the DEGEN via-ETH rate and that unknown never becomes a 0 rate. Nothing was compiled locally, per the rules. The architecture doc is updated.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5026",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "trades.usd_per_quote_raw stays Float64 0.0 beside usd_source = none (the flag) when unpriced; it is not Nullable. migrations/clickhouse-base does not exist on this branch yet, and the column type belongs to the Base schema task. Readers must treat usd_source none as unknown.",
+    "The depeg check (a peg holds only while the chain price agrees) is not built; the stables are pegged unconditionally, as Robinhood's USDG is.",
+    "Pool ranking used 1,200 sampled blocks across a day, not a full day of 432,000 blocks: the public RPC refused larger multi-address getLogs. The ranking gap between the first and second pool is large for every pair except DEGEN (9 vs 1) and ZORA (11 vs 3)."
+   ],
+   "found": [
+    "onchain_quotes::prices_eth and eth_usd_from_pool (used by fold.rs on_v3_swap_unregistered) compare against Robinhood's WETH/USDG constants, so the unregistered-pool ETH path never fires on Base."
+   ]
+  }
+ },
+ "P07": {
+  "state": "done",
+  "attempts": 2,
+  "session": "0144492c-a870-4e37-b0cc-6492b3108304",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p07",
+  "started": "2026-11-25 20:16:00",
+  "report": {
+   "summary": "Merged origin/feat/base-v3 into base/P07 with a normal merge (commit 5aec79a0d6) and pushed. Three files conflicted: foldv3/chain.rs, foldv3/mod.rs and docs/architecture/st-indexerd-evm.md. In chain.rs the BASE profile now keeps both the incoming usd_pools: BASE_USD_POOLS and this task's routers: BASE_ROUTERS with router_list_version: BASE_TRADER_RULE_VERSION. The Base profile test keeps the incoming 11 quote assets and usd_pools checks and asserts BASE_ROUTERS and the Base rule version instead of an empty router list. mod.rs declares both base_routers and base_venues. The doc keeps both new sections. cargo fmt was run; nothing was compiled locally. The P07 work itself is unchanged: BASE_ROUTERS from sampled chain data (200 blocks over 8 hours from head 62135043, see docs/architecture/base-v3/routers.md), the base_trader rule with ERC-4337 UserOperationEvent decoding, and per-chain trader rule version.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5029",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "P08": {
+  "state": "done",
+  "attempts": 1,
+  "session": "3f398f33-ef28-49ef-bd51-3069e0a9cd27",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p08",
+  "started": "2026-11-25 19:55:34",
+  "report": {
+   "summary": "Added migrations/clickhouse-base/0001_init.sql. It is the end state of robinhood 0001..0011 in one file, database base, generated by a script from 0001 plus the later ALTERs, with the column order kept. Every table has non_replicated_deduplication_window = 10000. The only TTL is on token_board (R-21), and the 0007 back-fills are dropped. Added raw_transactions.l1_fee_wei UInt256 and l1_fee_known UInt8 (B-IDX-10, R-15). 0002_quote_assets_seed.sql is the Base list seed, and a unit test pins it to seed_sql_for(BASE_QUOTE_ASSETS, 1). The harness now picks its schema folder from HOOD_TEST_SCHEMA (robinhood or base). Tests about a single Robinhood migration always use the Robinhood folder. A new ClickHouse test compares the two folders column by column and checks dedup windows, TTLs, the seed and check_schema. The workflow runs the whole test file once per schema in one job, so the check keeps its required name. migrate.sh takes an optional chain argument. The Robinhood migrations are unchanged. Nothing was compiled or run locally except the verdict self-tests (python, 15 passed).",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5019",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "I used two steps in one job instead of a matrix. A matrix would rename the required check hood-fold-clickhouse."
+   ],
+   "found": []
+  }
+ },
+ "P09": {
+  "state": "done",
+  "attempts": 1,
+  "session": "a0ddfa0f-50cf-4e71-b44a-42844b411637",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p09",
+  "started": "2026-11-25 20:03:55",
+  "report": {
+   "summary": "B-TRD-01: the st-api quote max_network_fee_wei now adds the trade's L1 bound, and with a fee transfer the transfer's own L1 bound, each once (quoted_network_fee). B-TRD-02: the engine reads the fee transfer's L1 bound from the oracle for an empty-data tx instead of adding the trade's bound twice; GasPlan has a new field fee_tx_l1_fee_wei and l1_fee_wei is the trade's alone. B-TRD-03: the code already settles the fee transfer as its own evm_orders row (kind fee) through the same follower path, writing its gas and L1 fee; I added an st-db test that pins it and documented it. Note: no code in st-api yet creates a fee order, so no fee transfer is sent today. B-TRD-05: new migration 20261125200001 makes evm_orders.l1_fee_wei nullable with no default, NULLs it for unlanded rows, and the orphan path now writes NULL; EvmOrderRow.l1_fee_wei is Option<U256> and st-api refuses a landed row with NULL as corrupt. evm_trades.l1_fee_wei is unchanged since trade rows exist only when landed. Robinhood and BSC keep both L1 bounds at 0. Nothing compiled locally; I re-read the diff and checked every constructor and reader of the changed types. cargo fmt is clean.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5025",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "No code path creates an OrderKind::Fee order yet (only st-db tests do), so the platform fee transfer is never sent; evm_fee_ledger rows stay owed."
+   ]
+  }
+ },
+ "P10": {
+  "state": "done",
+  "attempts": 1,
+  "session": "a06143c6-91c8-49d2-bd86-0ae134b02e86",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p10",
+  "started": "2026-11-25 20:05:05",
+  "report": {
+   "summary": "Added base-lane.yaml with the base-fold Deployment (ST_EVM_CHAIN=base, ST_EVM_FOLD_DB=base, HOOD_RAW_DB=base_raw, port 8794, /livez liveness, /readyz readiness, ST_EVM_RPC_MAX_RPS=5) and base-enrich at replicas 0. The RPC URL comes only from Secret base-fold-secrets key ST_EVM_FOLD_HTTP_URL. Added base-fold-backfill-job.yaml, the Base copy of the backfill Job template, with Blob endpoint, container and SAS from Secret base-blob. Every object is named base-* with label part-of base-lane, so nothing collides with Robinhood objects. No API lane: evm-api reads only pulse_evm, not the v3 base database. Added a Base section to k8s/testing/evm/README.md and docs/architecture/base-v3/runbook-testing.md covering secrets, database creation, migrate.sh ft-1 base, backfill, start, check and stop. Both YAML files parse with python yaml.safe_load_all. Resource figures are estimates. Nothing was applied to any cluster.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5024",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "API lane not added: evm-api has no reader for the v3 base database, it reads pulse_evm only."
+   ],
+   "found": []
+  }
+ },
+ "P11": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c11b5af3-e327-4e0f-a3cd-282e1f010999",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p11",
+  "started": "2026-11-25 20:08:04",
+  "report": {
+   "summary": "Read SQL in read_v3.rs already names no database; the client database decides. Added V3Config::for_chain: when routes are set and ST_EVM_API_DB_V3 is not, the reader uses the ST_EVM_CHAIN fold profile database (base for Base). A database belonging to another chain is refused at startup. from_env now reads ST_EVM_CHAIN; bsc has no fold profile and keeps the old parse. evm_api.rs needed no change because it calls V3Config::from_env and routes keep their paths. st-ws-server already relays any chain in WS_CHAINS on <chain>:pulse:events, default robinhood only; added a test for base. Doc row for ST_EVM_API_DB_V3 updated. Nothing compiled locally per rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5027",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "F01": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6f6a814f-4f83-4a30-b875-84c2cbcd0c6c",
+  "worktree": "/home/anand/TrenchersAI/fe-wt-base-f01",
+  "started": "2026-11-25 20:08:07",
+  "report": {
+   "summary": "Added src/lib/evm-chains.ts, a registry for robinhood (4663) and base (8453, basescan.org, native ETH) with one active EVM chain that defaults to robinhood. The Base read API comes from VITE_BASE_API_BASE_URL, separate from VITE_HOOD_API_BASE_URL, with no fallback between them. Every EVM read path (board, pulse, token, terminal overview, trades, holders, top traders, candles, marks, search), the room keys, the pulse-chain interest and the live-frame chain filter now use the active chain slug instead of the hard-coded robinhood. Trading routes take the chain's prefix, so Base calls go to /evm/base/trade/*. A quote's optional l1_fee_wei is parsed to a string or null, and the trade panel shows an L1 data fee row on Base, reading Unknown when the value is missing, never 0. The trenches chain pill has a Base tab (?chain=base), and token links honour ?chain=base or ?chain=hood. Wallet chrome checks now treat any non-Solana board as EVM (ETH units). Tests were not run locally: the worktree has no node_modules and the machine had about 2 GB free, so CI on the PR is the check.",
+   "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13615",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Local vitest and tsc not run: no node_modules in the worktree and about 2 GB of free memory; the brief also says to rely on PR CI.",
+    "The hood.v2 contract modules (hood-types.ts, hood-v2-api.ts, hood-env.ts) stay Robinhood only; they have no live reader (hood-sync.ts is dead per its own docs)."
+   ],
+   "found": []
+  }
+ },
+ "P12": {
+  "state": "done",
+  "attempts": 1,
+  "session": "9ecbcc1c-d667-4ec3-a63f-129655bcd2ec",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p12",
+  "started": "2026-11-25 20:12:44",
+  "report": {
+   "summary": "Base now folds ERC-20 Transfers into balances, supply and holders only for registered tokens, from each token's launch block on, and never for WETH, USDC, USDbC, DAI, USDT or cbBTC. The rule is one chain profile field (registered_transfers_except, None on Robinhood) and a pure function select::registered_transfer_selected. The fold nets Base Transfers at the end of the window against the registry the window built, because a launch mints before it logs the launch. window_balance_rows now takes the rule and a launch-block lookup, so the restart guard, correction runs and the reorg undo produce the rows the fold wrote; remove_from reads launch blocks from tokens FINAL. The brief said Robinhood selects Transfer by emitter = known token; the code selects every Transfer and keeps ledgers for registered tokens only. Robinhood behaviour is unchanged. Holder exclusions already cover Base (chain PoolManager, pool hooks, v2/v3/Aerodrome pool contracts, curve). Selected volume was measured on a public RPC. Code was formatted, not compiled, per program rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5032",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The exact count of registered-token Transfers per window was not measured: it needs the Base tokens table, and this task may not query the cluster. Only the upper bound (11,640 per 1,000 blocks) is reported."
+   ],
+   "found": [
+    "Restart guard gap on Base: settle_window_in_doubt asks the fold's registry BEFORE folding the window in doubt, so a token first registered in that same window has its Transfers missing from the guard's rows. The fold's later insert carries the same dedup token and is dropped, so those balance rows would be lost. This only happens on a restart that lands on a window where a token was launched. Robinhood is not affected.",
+    "Fee-on-transfer and rebasing tokens on Base: as on Robinhood, balances are summed from Transfer events, so a rebasing token's balances drift from balanceOf. No Base-specific handling exists and none was added.",
+    "Base launchpad custody contracts (for example a Clanker locker, a Zora or Doppler contract holding supply) count as holders unless they are the token's curve or a pool contract. excluded_addrs has no Base launchpad list.",
+    "The brief says Robinhood selects Transfer by emitter = known token. The code selects every Transfer by topic and keeps ledgers only for registered tokens."
+   ]
+  }
+ },
+ "P13": {
+  "state": "done",
+  "attempts": 1,
+  "session": "b28212e1-4c1d-4faf-9899-d3a3afdc241b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p13",
+  "started": "2026-11-25 20:09:26",
+  "report": {
+   "summary": "Flaunch and Virtuals tokens are now registered at their launch event in the Base fold. Flaunch: the PositionManager hook 0x588c683ecc450f8b2aadb13d7f63792b840425dc logs PoolCreated (topic 0xba4a1a74...) after the pool's Initialize; st-evm-core base_launch proves it by pool id, hook equal to emitter, and memecoin being one key currency, quote the other (flETH). Virtuals has no v4 pool at launch: the Bonding contract 0x1a540088125d00dd3990f9da45ca0859af4d3b01 logs PreLaunched and later Launched with token and pair indexed; the fold registers the token with launch_kind curve, the FPair as curve, VIRTUAL as quote, and a launch event whose market is the pair. Whichever of the two events comes first registers; the other is skipped. The selection takes only those launch topics from the hook and the Bonding contract, since both also log every trade. Addresses and topics come from eth_getLogs and receipts on base-rpc.publicnode.com; event names were matched on the sourcify 4byte database (verified-contract signatures). Three real launch txs were recorded as fixtures in both crates. Not compiled (rule 3); diff re-read and cargo fmt run.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5031",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Older Flaunch hook versions (0x51bb...afdc, 0xf785...efdc, 0xb903...6fdc, 0x2332...2fdc, 0x2ad4...25dc, 0x8dc3...e5dc, 0x6ea0...25dc, 0xe753...25dc) are not registered: none logged PoolCreated in the recent range I could read, and the public RPCs refused older ranges (publicnode: archive needs a token; mainnet.base.org: request limit). Their launch topics are unverified, so they are not added. Matters for the Blob history backfill.",
+    "Older Virtuals bonding contract 0xf66dea7b...3259 (Launched(address,address,uint256), topic 0x714aa393...) not added: no logs in the readable range, so not verified on chain.",
+    "Virtuals curve trades and graduation are not decoded (out of scope). The FPair is recorded as the token's curve only.",
+    "Flaunch deployer is not set: the params creator in the recorded launch is the zap contract (tx.to), not the user."
+   ],
+   "found": [
+    "st-evm-core launchpads.rs lists 'virtuals' as Unknown/Unproven (Robinhood L9 list) and has no 'flaunch' entry; not changed."
+   ]
+  }
+ },
+ "P14": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6b3baaa0-f120-45e8-8aa3-ee3af20efb4b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p14",
+  "started": "2026-11-25 20:11:29",
+  "report": {
+   "summary": "Added migrations/clickhouse-base/0003_quote_assets_seed_v2.sql, the generator output for all 11 Base quote assets at list version 2, which deletes the version 1 rows. The pin tests now compare against this newest seed. Added 0004_usd_rate_nullable.sql: base.trades.usd_per_quote_raw becomes Nullable(Float64), and the three views over trades read it through ifNull(..., 0) via MODIFY QUERY, so aggregates keep their types. The fold writes NULL when usd_source is none. Ch reads the column type once from system.columns and TradeRow::encode_for writes the matching RowBinary, so Robinhood's Float64 column and bytes are unchanged. Refills in correct.rs and the buildstate binary read use the same ifNull. Pegged stables other than the anchor are now measured, and rate_for keeps the peg only within a 2 percent band or when no measurement exists in the last 60 minutes. prices_eth, eth_usd_from_pool and resolve_v3 now read the active profile's WETH, anchor and new v3_factory field, and the unregistered path only feeds is_usd_source pools. Nothing was compiled locally; I re-read the diff and ran cargo fmt.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5033",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "evm-fold --print-quote-assets-seed prints only the Robinhood seed; there is no flag for the Base seed (base_seed_sql exists now).",
+    "fold.rs still matches PoolCreated against the Robinhood V3_FACTORY constant (the registered-pool path), so Base v3 pools are never registered from a factory event."
+   ]
+  }
+ },
+ "P15": {
+  "state": "done",
+  "attempts": 1,
+  "session": "f6542e0b-db62-463b-b4fc-16b8fb29a89a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p15",
+  "started": "2026-11-25 20:11:32",
+  "report": {
+   "summary": "Added a base-api Deployment and a base-api Service to k8s/testing/evm/base-lane.yaml, copied from the Robinhood evm-api lane. It runs the evm-api image with ST_EVM_CHAIN=base and all 13 v3 routes in ST_EVM_API_V3_ROUTES. ST_EVM_API_DB_V3 is left unset, so V3Config::for_chain reads the Base profile's database base and refuses another chain's database. It logs in to ClickHouse as a read-only user from a new Secret base-api-clickhouse, not the writer secret. Port 8796, no Ingress. The file header and the testing runbook now describe the lane and how to create the read-only user and Secret. I checked the YAML with python yaml.safe_load_all: 4 documents, every name starts with base-. No cluster was touched.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5028",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "P16": {
+  "state": "done",
+  "attempts": 1,
+  "session": "33d9ab34-2040-4bf0-b0c1-f52cc8de015d",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p16",
+  "started": "2026-11-25 20:25:07",
+  "report": {
+   "summary": "Restart guard: under Base's Transfer rule the guard nets the window in doubt against the boot registry, so tokens first registered in that window were missing and the commit's insert with the same dedup token was dropped. Now the guard gives the fold a second insert token balances_first_registered:<start>-<end>:<epoch>, and finish_transfers stores the rows of tokens register_token added in that window under it, after netting and before their ledgers are read. tokens is written before balances, so no earlier attempt can hold rows of such a token, and a retry hits its own token. I did not decode launch logs inside the guard (the brief's suggestion): the fold already knows the window's registrations at netting time, so this reuses the fold's own rows and cannot drift from them. Robinhood is unchanged (no rule, the step is skipped). Custody: base_launch::custody lists the Clanker v4 factory, LP locker and vault, Clanker v5 and o1 hooks, Zora factory and hooks, Doppler Airlock, both initializers and the decay hook, Flaunch PositionManager, Virtuals Bonding, and the token itself; excluded_addrs adds them only when the chain has Base launchpads. Every address was found as a supply recipient in the recorded launch fixtures, is named by those launch events, and holds code by eth_getCode on mainnet.base.org (11 requests, 4 per second). balanceOf on chain confirmed supply or dust held: a Zora creator coin holds 500,000,000 of itself, a Doppler hook token 15% of itself, the Clanker v4 locker 41,090 base units, Flaunch PM 195,698. Code formatted with cargo fmt, not compiled (rule 3); diff re-read.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5035",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "If a window both first-registers a token by first pool and the launch that replaces it changes its launch block, the guard rows for pre-registered tokens are unaffected but this was not separately tested."
+   ]
+  }
+ },
+ "P17": {
+  "state": "done",
+  "attempts": 1,
+  "session": "4ca14824-64a3-4666-acc1-7c6c2160dd0a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p17",
+  "started": "2026-11-25 20:44:55",
+  "report": {
+   "summary": "I sampled 200 Base blocks spread over one day (61,717,159 to 62,146,999) with eth_getBlockReceipts and read factory() on every pool with a v3-style Swap: 714 swaps. Shares: 0x9cb22058 43.8, Uniswap v3 17.4, PancakeSwap v3 0x0bfbcf9f 14.4, 0xf8f2eb49 13.2, CLFactory 0x5e7bb104 6.9, Sushi v3 0xc35dadb6 1.3, 0x70fe4a44 1.3, 0xade65c38 1.0, the rest below 0.5. 0xf8f2eb49 and 0xade65c38 answer the same owner() and voter() as Aerodrome's CLFactory, so they are labelled aerodrome-slipstream. 0x9cb22058 has its own voter (0x382409fa) and is labelled slipstream-like-a; 0x70fe4a44 is labelled univ3-like-a; both names are by behaviour, not verified. I read a real PoolCreated from each new factory: Slipstream layout (topic 0xab0d57f0) for 0x9cb22058, 0xf8f2eb49, 0xade65c38; Uniswap v3 layout (topic 0x783cca1c) for Pancake, Sushi, 0x70fe4a44. PancakeSwap pools emit a 7-word Swap (topic 0x19b47279, checked with web3_sha3); its first five words are Uniswap's, so it now goes to on_v3_swap. aerodrome.rs has a V3_FACTORIES table; the Slipstream decoder and fold.rs on_v3_pool_created take the venue from the emitting factory; the trade venue is the pool's. Base selection version is 5. Not compiled locally (rule 3).",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5036",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "fold.rs was edited (on_v3_pool_created, about 10 lines) although the brief lists only aerodrome.rs, base_venues.rs, select.rs, chain.rs: the Uniswap-layout factories (Pancake, Sushi, 0x70fe4a44) are decoded there. chain.rs was not changed: the list lives in aerodrome.rs like CL_FACTORY.",
+    "Names of 0x9cb22058 and 0x70fe4a44 not verified (no verified source read); labelled by behaviour."
+   ],
+   "found": [
+    "base-rpc.publicnode.com answered HTTP 403 after a few historic-block calls; mainnet.base.org serves historic eth_getCode and eth_getBlockReceipts, which were used instead.",
+    "BASE_CHAIN_WORKLOAD 6.2 does not list PancakeSwap v3 because its pools emit a different Swap topic; it is 14.4 percent of v3-style swaps in this sample."
+   ]
+  }
+ },
+ "P18": {
+  "state": "done",
+  "attempts": 1,
+  "session": "9d836564-189c-4fe7-b3e3-9277b2918aff",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p18",
+  "started": "2026-11-25 21:00:25",
+  "report": {
+   "summary": "New foldv3/base_trader.rs holds Base trader rule version 2, which decides by behaviour. An address is not the trader when it is zero, a listed router, the pool, tx.to (unless also the sender), a contract (7702 delegated EOAs count as EOAs), or an unknown intermediate hop. Then the named beneficiary, the single token Transfer party, the 4337 UserOperationEvent sender, then tx.from. Contract knowledge is a bounded cache learned from the window (senders are EOAs, log emitters and created addresses are contracts) plus one batched eth_getCode per window at the window's last block for the rest; measured 1 to 29 addresses per 10-block window. fold.rs emit_trade applies it to Base v2, v3 and v4 swaps and drops trades from type 0x7e deposit transactions; Robinhood has no base_trader and keeps trader_of. BASE_TRADER_RULE_VERSION is now 2. The old list-first rule and its tests moved out of base_routers.rs. A 500-swap fixture of real Base swaps is committed with the script that built it. The script's Python mirror of the rule gives 100 percent EOA traders on it. Nothing was compiled locally.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5043",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Replay windows carry no transaction rows, so on replay tx.to and the tx type are unknown: deposits are not excluded there and the tx.to signal is missing. Fixing it needs raw_transactions read into replay windows.",
+    "The Rust code was not compiled or run here (agent rules); the measured share comes from the script's mirror of the rule."
+   ],
+   "found": [
+    "cargo fmt reformats crates/st-indexerd-evm/src/foldv3/aerodrome.rs on the integration branch (it is not formatted); left untouched.",
+    "gh pr create failed with GraphQL 502 at the time; the PR was created by the REST call anyway."
+   ]
+  }
+ },
+ "FIX1": {
+  "state": "done",
+  "attempts": 1,
+  "session": "e2240f63-3632-4c5b-b058-858a478fdb05",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-fix1",
+  "started": "2026-11-25 20:47:11",
+  "report": {
+   "summary": "The failure in run 45636803269 (Base seed file test at c697583c) was already fixed on the branch tip 31fa1a1640 by P14. Task CI on the tip then showed three new failures, all fixed here. Clippy failed on two unused imports in foldv3: V3_FACTORY in fold.rs is removed, and ROUTER_LIST_VERSION in metrics.rs is now imported only under cfg(test). The test should_decode_a_real_base_v4_swap_into_a_trade failed because the fold called decode_initialize and decode_swap, which only accept Robinhood's PoolManager. The fold now calls decode_initialize_at and decode_swap_at with the active profile's PoolManager. Robinhood's profile has the same POOL_MANAGER, so Robinhood is unchanged. The ignored-test registry expected 57 st-db evm_trading tests, but P09 added a 58th, so the count is now 58. Task CI run 45651544989 is green for fmt, clippy and tests. The brief named origin/Base as the task CI base; I used origin/feat/base-v3, the integration branch.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5049",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45651544989",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs:1173 still calls v4::decode_swap, which only accepts Robinhood's PoolManager. If the live lane runs on Base, it ignores Base v4 swaps. Not changed here because no test failed on it."
+   ]
+  }
+ },
+ "P19": {
+  "state": "done",
+  "attempts": 1,
+  "session": "ebf508d7-ca9a-486a-b337-52a9ab868936",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p19",
+  "started": "2026-11-25 21:46:05",
+  "report": {
+   "summary": "Added Base migrations 0005 to 0009 as the design specifies, plus BR-08 creator_known, BR-09 fee_known and BR-20 UTC buckets in the 0008 views. Added 0010, which sets the dedup window to 100000 on all 24 base tables (BR-17). The fold writes every new column, but only on a database that holds them all: Ch::base_schema reads system.columns once, and Ch::insert then appends Row::BASE_COLUMNS. On Robinhood the inserts, STATE_SELECT, CANDLE_AGGREGATES and the correct.rs pin test against Robinhood 0001 do not change (BR-01). Bar refills on Base use the 0008 text (usd_trades, UTC). Trader-total refills cover only the traders whose trades a run removed or added (BR-14). pool_created events are written only for registered tokens (BR-16). Known flags stay 0 unless the registration proves them. Nothing was compiled or run locally. Every check is by reading the code, and cargo fmt was run on the crate.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5053",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "No ClickHouse test of a whole bar where every trade is unpriced (usd_trades 0 in a real view). The unit tests hold the view text and the refill text together, but the stored-row check needs the server run. Returning null for such a bar is a read, which belongs to P20.",
+    "Design schema generator: there is none in the Base design folder, so nothing to update.",
+    "BR-14 'refill reads only the corrected range' is impossible for whole-life trader totals (min, max and sums over all of a pair's trades). Implemented the review's own fix instead: only the touched (token, trader) pairs are deleted and refilled."
+   ],
+   "found": [
+    "R-01 (register a pool token at its first trade, not at pool creation) is not implemented: add_pool still registers every pool token at creation. So the BR-16 guard changes nothing today. It will hold when R-01 lands.",
+    "The design's 0010 (raw_logs bloom index, gated on BM-5) must take the next free number: 0010 is now the dedup window."
+   ]
+  }
+ },
+ "P20": {
+  "state": "done",
+  "attempts": 1,
+  "session": "f8000821-6617-4b28-a133-c91e60fd2260",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p20",
+  "started": "2026-11-25 22:08:17",
+  "report": {
+   "summary": "B1-Base board added (board_base_sql) with stages migrated, about (graduating), new from launch_known and launch_time, and active with floors of 10 trades and 500 dollars in 24 h from the hourly arrays aligned to vol_hour; launchpad filter kept. Unpriced USD now reads as unknown in H2 (usd_trades per window), HO2 and TT1 (new usd_trades column), and the board volume_usd; partly priced figures are documented as lower bounds. Migration clickhouse-base/0011 adds token_trader_stats.usd_trades and inexact_trades and replaces the wrapping toUInt256(quote - fee - tax) with a checked net; correct.rs refills Base rows with the same text, and an inexact top-trader row adds realized_pnl_exact to unknown. D1 orders launch_block DESC, token DESC; EB1 reads 10,000 buys; S1 ranks the current metadata version by exact symbol, 24 h trade, lifetime volume and launch before its one cut, and a prefix under 2 sends no statement. M1 writes a NULL rate as nan in the example text and reads at most 7 days before the window end. The reader sends allow-listed ST_EVM_READ_SETTINGS as URL parameters and base-api sets optimize_aggregation_in_order=1 and memory caps. The Base fold boots on the active set only and reads every other registry row by key per window and in the restart guard before netting. Nothing was compiled or run (program rule); I re-read the diff for types and signatures.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5067",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "No measurement on ft-1 of any statement (BM-2, BM-3, BM-6, BM-7): all rows-read figures below are ESTIMATES from QUERY_DESIGN section 2 formulas.",
+    "The ClickHouse reader settings profile itself is not in the repo (the base-api reader user is made by hand), so the settings are sent as URL parameters from base-lane.yaml instead. If that user is readonly=1, ClickHouse refuses URL settings and the same values must go into its profile.",
+    "Zero creator for zap launches: not changed here. The fold already writes creator_known (0007) and dev tokens answers 404 for a zero creator; a decoder change was out of this task's files."
+   ],
+   "found": [
+    "Robinhood statements changed too where strictly better: D1 order, EB1 10,000, S1 ranking and current version, minimum prefix 2, M1 ifNull and the 7-day bound. B1, H2, HO2, TT1 and the fold boot are unchanged on Robinhood.",
+    "Before 0011, a Base sell whose fee plus tax exceeded the quote amount stored about 2^256 in received_quote_raw (toUInt256 of a wrapped subtraction); 0011 fixes it for new rows only, so a database loaded before 0011 must be reloaded."
+   ]
+  }
+ },
+ "P21": {
+  "state": "done",
+  "attempts": 1,
+  "session": "4cd8cdc4-575c-4420-9ead-8aace2e4ac4d",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p21",
+  "started": "2026-11-25 20:55:09",
+  "report": {
+   "summary": "The new-schema trading statements now take the database from the chain: database_of(Chain) gives robinhood or base, and for_database renames the shared text. RobinhoodTokenDirectory::new takes the Chain and builds its Statements once, so Base reads base.* and Robinhood text is unchanged. MAX_POOLS_READ is 64 (was 8) and both schemas read LIMIT 65; more than 64 still fails closed, as the design S-P2 says. A new V1 read (POOL_VOLUME_SQL) gives each v4 market's 24 h dollar volume from trades, and v4_pools_of returns pools deepest first; if V1 fails the pools keep id order and a warning is logged. The engine routes v4 pools only, so the reads keep kind = 'v4' and v2, v3, Aerodrome and Slipstream pools are never offered. Routable today: Robinhood pons-v2 (curve and graduated v4), pools-instant, doppler, long-xyz, flap (Portal); Base clanker, doppler, o1 (zora refused as multi-hop). Nothing was compiled; I re-read the diff and ran cargo fmt.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5037",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Reading v2, v3, Aerodrome and Slipstream pools: the engine cannot route them (ExecRoute has V4, curve and Flap only), so per the brief they are filtered out (kind = 'v4'), not read and dropped."
+   ],
+   "found": []
+  }
+ },
+ "P22": {
+  "state": "done",
+  "attempts": 1,
+  "session": "8201d31f-fcb8-4ed7-bb17-0203187f504f",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p22",
+  "started": "2026-11-25 21:00:28",
+  "report": {
+   "summary": "Flap is on Base. The Portal 0x0000bc1c4fd15dd79029af8f5d77d68ae4490000 has code (eth_getCode on mainnet.base.org) and emits the same Flap topics. eth_getLogs on base-rpc.publicnode.com found 20 Portal logs (5 trades, tx 0xd6967650...2d62 among them) in blocks 61,000,384 to 61,049,999 and none in 62,131,467 to 62,151,467. The fold now takes the Portal from the chain profile (FoldChain::flap_portal), and Base selection version 6 selects every Base Portal log. Zora content coins do trade against creator coins: the recorded content coin's currency 0x8fa6...5878 answers currency() = ZORA (eth_call). Such a pool has no verified side, so it was stored with token zero and its swaps were dropped. Now base_launch::adopt_launch_pool gives the proven launch pool the coin as token and the creator coin as quote. Its trades are written in the creator coin, priced one hop through TokenUsd::rate_via (the existing FIX7 book), or unpriced with usd_source none. Two fixture tests in a new Base-profile test binary cover both. Nothing was compiled locally, per the program rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5041",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The Flap fixture test pre-registers the token in the registry, as load_boot would. A real Base Flap launch tx could not be found: no TokenCreated or TokenQuoteSet in blocks 60,967,266 to 61,049,999, and no mint of token 0x7beba7...7777 in 1,000,000 blocks back. So a Base launch (TokenCreated plus TokenQuoteSet) is decoded by the existing code but is not tested on a real Base fixture.",
+    "The priced path of a content-coin trade (creator coin with a direct USD price) is not tested with Base data: the fixture window holds no registered creator-coin trade. The one-hop rule itself is the existing FIX7 test in quotes.rs."
+   ],
+   "found": [
+    "cargo fmt --all reformats crates/st-indexerd-evm/src/foldv3/aerodrome.rs on the integration branch: it is not formatted. I reverted that change to stay in scope."
+   ]
+  }
+ },
+ "P23": {
+  "state": "done",
+  "attempts": 1,
+  "session": "a2335a60-f91f-4de0-bb43-dd8c661afac5",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p23",
+  "started": "2026-11-25 21:46:08",
+  "report": {
+   "summary": "The fold chain profile now holds sniper window, fold window and commit depth in milliseconds, plus the chain's block-time eras. Base has 2 s blocks before block 53,556,127 and 0.2 s from it. A helper blocks_at(ms, block) rounds up to whole blocks of that era, at least 1. The fold cohorts' sniper rule now uses the window of the launch block's era, so history launches are judged on the same 2 s as live ones. Base commit depth 1.6 s is an estimate pending a reorg measurement. Robinhood has one 0.1 s era and gives 20, 20 and 8 blocks, unchanged. The trading pools read P2 (st_evm_core::robinhood_sql) now joins 24 h v4 volume from trades and returns ORDER BY volume DESC, pool_id LIMIT 64, so a token with more than 64 pools gets its deepest 64 instead of an error. Nothing was compiled locally; cargo fmt was run.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5047",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "Fold window and commit depth are not switched per era in the run loop. Helpers window_at and commit_depth_at exist and equal the fixed live values in the live era. The window walk keeps one stride so stored windows and correction windows stay aligned, and commit depth only applies at the head, which is always the live era."
+   ],
+   "found": [
+    "The old EVM lane (indexer.rs, config.rs ST_EVM_SNIPER_WINDOW_BLOCKS) still uses a fixed block count, not era-aware."
+   ]
+  }
+ },
+ "P24": {
+  "state": "done",
+  "attempts": 1,
+  "session": "d559f73a-a7fb-4ece-9a24-d5b8f056161f",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p24",
+  "started": "2026-11-25 22:02:55",
+  "report": {
+   "summary": "foldv3/live.rs called v4::decode_swap and matched the emitter against registry::POOL_MANAGER, both Robinhood-only, so the live push dropped every Base v4 swap. Live now holds a pool_manager field set from base_venues::pool_manager() (the active profile) and calls decode_swap_at with it. Robinhood is unchanged because its profile has the same PoolManager. Two tests feed the real Base v4 Swap from tests/fixtures/base/pools_v2_v3_v4.json through the live task: with Base's PoolManager it becomes one terminal_trade frame with the expected raw amounts; with Robinhood's it yields nothing, and the production source may not call v4::decode_swap, v4::decode_initialize or registry::POOL_MANAGER. I swept st-indexerd-evm and st-evm-core for the named Robinhood-only symbols; the table is in follow_ups. Nothing else on a path Base runs was changed. Not compiled locally per the program rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5054",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "read_v3.rs:758 chain_custodians() leaves Robinhood's PoolManager out of the holders list. If the read API serves the base database, Base's PoolManager 0x4985...2b2b is not excluded and shows as a top holder. The read process does not call foldv3::chain::set_active, so a fix needs the read API to know its chain first.",
+    "st-evm-core v4_fill.rs and abi/universal_router.rs Leg::of hard-code Robinhood POOL_MANAGER, UNIVERSAL_ROUTER and WETH; a Base execution path would need profile values."
+   ]
+  }
+ },
+ "P25": {
+  "state": "done",
+  "attempts": 1,
+  "session": "b77c109f-cd6c-40c0-be3c-db173dfe0daf",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p25",
+  "started": "2026-11-25 22:28:55",
+  "report": {
+   "summary": "Added the chain profile flag register_at_first_trade: Base true, Robinhood false. On Base, add_pool still stores every pool row but no longer registers a non-launchpad token at pool creation. Tokenized stocks still register as listed. A new register_at_trade runs in the v4, v3 and v2 swap paths; the Aerodrome, Slipstream and Pancake swaps go through these same paths. The first swap of a stored pool with a verified quote registers the token at that swap's block and log, with launch_kind first-pool, so launch_known, trades_history_known and balances_known are 0. That pool becomes the main market, and that swap and every later one are folded as trades. Swaps before registration: none are lost, because the first swap is the one that registers. But pool liquidity events and v2 Sync before the first swap are not applied to the token state; the first swap's pool_swap_state sets price and liquidity. A refolded window writes the tokens row again through register_token_again. Launchpad tokens still register at launch. Nothing was compiled locally, per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5071",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "The share of new non-launchpad pools that trade is not in the phase 2 sample, so the daily estimate is a range, not a point."
+   ],
+   "found": []
+  }
+ },
+ "P26": {
+  "state": "done",
+  "attempts": 1,
+  "session": "98a54d17-3222-45ea-b7e1-69e1e2503272",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p26",
+  "started": "2026-11-25 22:08:59",
+  "report": {
+   "summary": "The Base trade path does not call the Robinhood-pinned helpers. It already takes the PoolManager, router and WETH from the chain profile. st-api hood/trade.rs:480 calls routes::adapter_on(route, chain.profile()), and routes/mod.rs:259 builds v4::V4Venue::of(profile) (routes/v4.rs:144-151). Fills use parse_v4_fill_at and parse_v4_fill_hooked_at with V4Venue::fill_venue() (v4.rs:168, 293, 447). Legs use Leg::of_with(currency, self.wrapped_native) (v4.rs:177). Router calls use encode_exact_in_single_at with router_target() (v4.rs:160, 379). The Robinhood defaults are parse_v4_fill (v4_fill.rs:179), V4FillVenue::ROBINHOOD (v4_fill.rs:68), encode_exact_in_single (universal_router.rs:187), RouterTarget::ROBINHOOD (universal_router.rs:115), Leg::of (universal_router.rs:136), V4Venue::ROBINHOOD (v4.rs:132), V4Adapter::new (v4.rs:191) and routes::adapter (mod.rs:218). In non-test code they are only reached from Robinhood paths. I added one unit test that pins the Base values and checks that Robinhood is unchanged. No production code changed.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5057",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "On-chain eth_getCode check of the Base addresses was not run: the shell command needed approval that this session could not get. The chain.rs comments cite real Base transactions for these addresses, and router_v4_base.rs replays a real receipt."
+   ],
+   "found": [
+    "st-api hood/trade.rs:944: the quote response reports market.route.target(), and that is Robinhood-only (routes/mod.rs:126-132 returns the registry UNIVERSAL_ROUTER for V4). On Base the quote target field would show the Robinhood router. It should use route.target_on(chain.profile()). Display only: the signed tx uses the adapter.",
+    "st-api hood/route.rs:234 uses ExecRoute::flap_dex(token), which derives the pair from Robinhood WETH (routes/mod.rs:101-106). It is harmless on Base today only because Base has no Flap Portal, and adapter_on refuses the route then."
+   ]
+  }
+ },
+ "P27": {
+  "state": "done",
+  "attempts": 1,
+  "session": "2683f1a8-5913-44a5-88d7-09cc91c7d2b4",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p27",
+  "started": "2026-11-25 22:28:58",
+  "report": {
+   "summary": "chain_custodians now takes the chain profile and the token. On Robinhood it returns the same two addresses as before (registry PoolManager and Flap Portal). On Base it returns the Base PoolManager, the Base Flap Portal and base_launch::custody(token), the P16 launchpad custody list including the token itself. holders_sql uses foldv3::chain::active(). Pool contracts and pool hooks were already excluded in the SQL from pools_by_token. evm_api calls set_active with the FoldChain for ST_EVM_CHAIN; bsc has no fold profile and keeps the Robinhood default. A unit test checks the Base list holds the Base PoolManager, the Clanker v4 locker, the token and the Base portal, and that the Robinhood list is unchanged. Not compiled locally per rules; types read from source.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5070",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": null,
+   "not_done": [],
+   "found": []
+  }
+ },
+ "FIX2": {
+  "state": "done",
+  "attempts": 1,
+  "session": "283bb52a-d61d-4d07-950d-0e9521464bb2",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-fix2",
+  "started": "2026-11-25 22:17:44",
+  "report": {
+   "summary": "The failing log had no compile errors and one failing test: foldv3::live::tests::the_live_task_cannot_reach_the_clickhouse_writer. live.rs called super::chain::active() for the Flap portal. The source guard bans the substring super::ch, and super::chain matches it. I imported chain with use super::{chain, metrics} and call chain::active(). The path crate::foldv3::chain would also fail, because the guard bans foldv3::ch too. The behaviour and the test are unchanged. I ran cargo fmt and grepped live.rs: the banned strings now appear only in the test's own list. The task CI run was pushed and queued. This session could not wait for it, because sleep, background jobs and Monitor all needed approval.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5060",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45658069141",
+   "blocked_on": "",
+   "not_done": [
+    "Did not see the task CI result and did not run task-ci clean. Waiting needs sleep, background jobs or Monitor, and each one required approval nobody was there to give."
+   ],
+   "found": []
+  }
+ },
+ "P28": {
+  "state": "done",
+  "attempts": 1,
+  "session": "8fa9f4b0-e828-43f5-a640-4b3da7a7c21f",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p28",
+  "started": "2026-11-25 22:19:03",
+  "report": {
+   "summary": "The Base resolver now refuses a Flap token (curve or graduated) with a new RouteRefusal::UntestedOnChain, mapped to 409 route_not_supported with a clear message. The gate is the const BASE_FLAP_FORK_PROVEN, set to false because no Base fork test can run in CI (no BASE_FORK_RPC_URL). A new flap_route_on builds a Flap route from the chain profile: Base's Portal and the Base WETH pair from ExecRoute::flap_dex_on. Robinhood still uses flap_route and ExecRoute::flap_dex, unchanged. st-evm-exec already had flap_dex_on and target_on, so it needed no change. The quote response target now uses route.target_on(chain.profile()) instead of the Robinhood-only target(). Unit tests were added in route.rs. One existing test listed flap as UnknownLaunchpad on Base; flap was removed from that list because the refusal is now typed on purpose. st-api.md was updated. Nothing was compiled locally, per the rules.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5062",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "A Base Flap fork test was not added. No BASE_FORK_RPC_URL is available in CI, so Base Flap stays refused, as the brief asks."
+   ],
+   "found": [
+    "flap_listed_on returns false for Base, so the engine store would also refuse a Base Flap route. This must change together with the fork-test flip."
+   ]
+  }
+ },
+ "FIX3": {
+  "state": "done",
+  "attempts": 1,
+  "session": "15b96f62-4f5a-42ab-b9a2-0d27dccd487e",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-fix3",
+  "started": "2026-11-25 22:45:42",
+  "report": {
+   "summary": "The logged failure was a clippy type_complexity error in an aerodrome.rs test; a type alias fixes it. Task CI then showed more failures from later merges (P20, P25, P28), fixed in turn. A read_v3 test called board_sql without the new base flag. A route.rs constant assert tripped clippy and became a const block. The unknown-launchpad route test now skips Base Flap, which P28 refuses on purpose and pins in its own test. The schema-columns test now reads migration 0011. Two statement-count tests expected a B1 that pulse no longer sends when the schema probe fails against an unreachable server; counts updated. The decoder golden fingerprint changed with P20/P25, so DECODER_VERSION went to 3 with the new fingerprint, as that test prescribes. Task CI run 45676367948 is green (fmt, clippy, all tests).",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5076",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45676367948",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "base_schema_from_count error text still says migrations 0005 to 0009, but BASE_SCHEMA_COLUMNS now includes 0011 columns.",
+    "Tests changed: three tests had expectations that later merges made stale (Base Flap refusal, schema probe before B1). They were updated to the intended behaviour, not weakened; the mutant guards (coalescer fetch count, other routes unchanged) remain."
+   ]
+  }
+ },
+ "FIX4": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c232c0e8-f38d-4216-b924-bdd8a8c9b06c",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-fix4",
+  "started": "2026-11-26 00:49:28",
+  "report": {
+   "summary": "The failing log showed two causes in the base-schema run of fold_clickhouse.rs. Base migration 0011 failed on every fresh database: ClickHouse types UInt256 minus UInt256 as Int256, so if(guard, quote_amount_raw - fee_raw - tax_raw, toUInt256(0)) had no supertype (Code 386). That broke 27 of 36 tests. The guarded branch is now CAST(... AS UInt256); the guard already prevents a wrap. The same text in foldv3/correct.rs BASE_TRADER_AGGREGATES was changed to match, since a unit test holds them equal and forbids the old toUInt256(...) wrap text. 0011 was edited in place because it has never applied on any server. every_migration_is_renamed_to_the_test_database checks Robinhood file names but read the HOOD_TEST_SCHEMA folder; it now reads the Robinhood folder always. Task CI was started but was still queued when the session ended.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5082",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45684323577",
+   "blocked_on": "",
+   "not_done": [
+    "Did not see the task CI result: the run was queued and a foreground wait loop was not permitted in this session. task-ci.sh clean base-fix4 not run for the same reason."
+   ],
+   "found": [
+    "The 60 KB log tail may hide other failing jobs; only the base-schema fold_clickhouse job was visible."
+   ]
+  }
+ },
+ "R01": {
+  "state": "done",
+  "attempts": 1,
+  "session": "c8c1eb0d-18e4-45a4-a49e-6878dbdb3a83",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r01",
+  "started": "2026-11-26 01:05:05",
+  "report": {
+   "summary": "Fixed the five named causes of the red hood-fold-clickhouse run 45684363789. Gate run https://github.com/TrenchersAI/solana-terminal/actions/runs/45687322585 on head 7b2ed0d22b: robinhood schema 36 of 36 passed; base schema 35 of 36 passed (was 24 of 36). The one base failure is a sixth, previously hidden defect (see found). Cause 1: the schema test now filters Base by one explicit typed list of every Base-only column, including the view columns 0006, 0007, 0008 and 0011 add, and maps three typed changes (Nullable USD rate, DateTime('UTC') bucket on both bar views); it also asserts every BASE_SCHEMA_COLUMNS pair has a typed entry. Cause 2: cityHash64 of a NULL argument is NULL, so the fingerprint of base trades (Nullable usd_per_quote_raw from 0004) was NULL; Nullable columns now hash as isNull plus ifNull(toString, ''). Cause 3: the test seeded a fixed version 2, but Base 0003 already seeded version 2, so the guarded insert and DELETE ver < 2 did nothing; the test now reads max(ver) and seeds that plus one. Cause 4: the positional 20-column INSERT ... SELECT was in the test, not in correct.rs (correct.rs already uses the base lists); it is now SELECT * REPLACE. Cause 5: CREATE MATERIALIZED VIEW IF NOT EXISTS still type-checks its SELECT, which no longer matched after 0004; 0001's three trade views now read trades through the same ifNull subquery as 0004, a no-op on Float64, so a first run ends in the same state. Task CI run 45689043361 is green.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5092",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45689043361",
+   "blocked_on": "",
+   "not_done": [
+    "Base step not fully green: a sixth failure appeared once cause 2 stopped the earlier panic. It is a difference in fold output (token_state) after a restart with an on-demand registry, which is fold behaviour outside this brief's five causes and files, so it is recorded under found and not fixed here."
+   ],
+   "found": [
+    "a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances fails on base: token_state after the restart has 5 rows like the clean run but a different hash (6132338654770387588 vs 3406614850155389148). This was hidden before because the test panicked earlier on the NULL hash. Balances matched (that assert passed first).",
+    "Why the changed tests' old expectations were wrong: the schema test ignored that views expose columns in system.columns; the seed test assumed every schema starts at list version 1; the correction test hard-coded Robinhood's 20 trade columns. None was weakened: each still fails on any other difference."
+   ]
+  }
+ },
+ "R02": {
+  "state": "done",
+  "attempts": 1,
+  "session": "731d6b08-0ba3-4352-a61d-a08ef67044ed",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r02",
+  "started": "2026-11-26 01:58:08",
+  "report": {
+   "summary": "The restart test now prints the differing token_state rows column by column, the state history, the holders and the raw balance rows on failure. The diff showed only supply_raw differed, on the Pons token C84B (1.005e27 clean, 2.005e27 after the restart). The raw balance rows showed the launch mint row (curve +1e27 at block 117090764) stored twice in BOTH databases, in two parts. Root cause: the first window after a boot goes through the restart guard. Under the Base Transfer rule the guard's rows come from the boot registry, which is empty, so ch.insert sent nothing and the server held no balances token for that window. The fold then stored the new token's rows under balances_first_registered, and the commit's balances insert with the same rows was kept too. The never-stopped fold's in-memory ledger read the DB between those two inserts, while a restart rereads the doubled rows. Only supply differed because the doubled holder is the curve, an excluded address. Fix: run::in_doubt_new_token_insert picks the commit's own balances token when the guard stored no rows, so the commit's insert is dropped. Robinhood has no Transfer rule and is unchanged. hood-fold-clickhouse is green on head 444def0ff1 with 36/36 on both schemas.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5105",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45702613460",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "The brief names origin/Base as the task CI base; I used origin/feat/base-v3, the integration branch in the header."
+   ]
+  }
+ },
+ "P29": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6b9b55e4-1c13-4dd8-8325-9a688837fd6a",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p29",
+  "started": "2026-11-26 11:25:13",
+  "report": {
+   "summary": "Added ST_EVM_FOLD_MODE=seed_pools (seed_pools.rs). It reads the pool-creation events of 11 Base contracts (v4 PoolManager, Uniswap v3 and v2, Aerodrome v2 and the 7 V3_FACTORIES of P17) with address and topic filtered eth_getLogs, from each deployment block to ST_EVM_FOLD_UNTIL. Each chunk's logs go through a fresh Registry fold, so add_pool builds the pools rows; only pools is written, no tokens. Chunk size is ST_EVM_SEED_CHUNK (default 10,000), calls go through the fold's HttpRpc under ST_EVM_RPC_MAX_RPS. A checkpoints row per chunk (lane seed_pools:<address>) makes a restart resume; the insert token seed_pools:<address>:<from>-<to> plus the ReplacingMergeTree makes a rerun add nothing. Block time comes from the log's blockTimestamp, or the block header if missing. Deployment blocks were found by binary search of eth_getCode on mainnet.base.org (297 calls). I measured a 1,000,000-block slice on publicnode: 1,100 calls, 9,045 pools. Not compiled locally (rule 3).",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5124",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [
+    "No ESTIMATE was written down before the measurement; only the MEASURED slice and the derived full-run ESTIMATE are reported.",
+    "config.rs and backfill.rs were edited although not listed: the mode needs a Mode variant, and progress_max was made pub(super) to reuse the checkpoint reader.",
+    "The full seed was not run: no cluster action is allowed, and it needs an archive node (see found)."
+   ],
+   "found": [
+    "Free base-rpc.publicnode.com answers 403 'Archive requests require a personal token' to eth_getLogs and eth_getCode on old ranges (block 1,371,680 refused; recent 1M blocks served). mainnet.base.org serves archive eth_getCode but answers 429 to eth_getLogs. The seed job needs an archive-capable node URL in Secret base-seed-rpc.",
+    "Base block time is not a constant 2 s from genesis: block 62,000,000 has timestamp 1,795,590,375, not genesis plus 2 s per block. Any code that derives Base time from the block number is wrong."
+   ]
+  }
+ },
+ "P30": {
+  "state": "done",
+  "attempts": 1,
+  "session": "92de3b4d-3494-4b18-a869-f4265494812b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-p30",
+  "started": "2026-11-26 11:27:46",
+  "report": {
+   "summary": "Added a board switch to V3Routes and V3_ROUTE_NAMES. Added V3Reader::board(pads), which shares the B1/B2/T1/quote book read with pulse through a new generic board_rows helper. B1 is board_sql(pads, base), so a Base schema gets board_base_sql. Each row is built by TokenView::board, the same shape as /tokens/{t}. The /board handler returns early to a new board_from_v3 when the switch is on, with its own coalescer and filtered reads on V3Api. Its response type is now Vec<Served<BoardRowOut>>, so the old path serializes the same as before. Robinhood is unchanged because its routes do not list board. The Base lane manifest now lists board in ST_EVM_API_V3_ROUTES, and the env table in docs/architecture/st-indexerd-evm.md says so. Nothing was compiled locally; cargo fmt was run.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5120",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "R03": {
+  "state": "done",
+  "attempts": 2,
+  "session": "f5ec9d84-0e02-420d-b9da-56f915df2734",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r03",
+  "started": "2026-11-26 12:16:24",
+  "report": {
+   "summary": "Merged origin/feat/base-v3 into base/R03 with a normal merge. The only conflict was in crates/st-indexerd-evm/tests/fold_clickhouse.rs, where both sides appended a new test at the end of the file. I kept both: the R03 Base reader test and the P29 seed_pools test. read_v3.rs and the architecture doc merged automatically. cargo fmt check on st-indexerd-evm passes. Merge commit afac04ad04 is pushed. The reader fixes from the earlier R03 commit d0412c0038 are unchanged.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5125",
+   "ci": "not_run",
+   "ci_run": "",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "R04": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6535bc8f-555a-4a1b-8bc3-9da5569310d4",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r04",
+  "started": "2026-11-26 11:41:25",
+  "report": {
+   "summary": "CR-02: learn_base_code now returns an error when an eth_getCode batch fails, gives the wrong number of answers, or an answer is not code. process_window propagates it, so the window fails and is retried under the existing back-off. I chose this over a new 'unverified' step because the retry path already exists, and an unverified trader would need every view and read to leave it out. CR-04: when no step names a trader and tx.from is unknown (zero), the Base rule returns trader_step 'unknown' (5), not step 4 with the zero address. Migration clickhouse-base/0012 adds the Enum8 value. The Base top-traders read (TT1) leaves out the zero bytes. Robinhood SQL is unchanged: the filter applies only when base is true. Nothing was compiled locally, following the rules. cargo fmt ran on the crate. hood-fold-clickhouse run 45766804587 was still in progress on head 16b9fd7a33 when this file was written.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5122",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45766804587",
+   "blocked_on": "",
+   "not_done": [
+    "Task CI (scripts/ci/task-ci.sh) was not run. The session rules say not to run CI here, and the integration build covers it.",
+    "Did not wait for hood-fold-clickhouse to finish. It was still in progress at the end of the session."
+   ],
+   "found": [
+    "CR-04 root cause: Base replay windows without raw_transactions have no tx.from at all (B-P18-01). With this fix such trades are stored as unknown traders, but tx_from is still stored as zero bytes."
+   ]
+  }
+ },
+ "R05": {
+  "state": "done",
+  "attempts": 1,
+  "session": "0023f369-f60c-46a1-a3d1-7c967ed23190",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r05",
+  "started": "2026-11-26 12:05:11",
+  "report": {
+   "summary": "CR-03: registry_candidates no longer takes the sender and recipient topics of an ERC-20 Transfer as token or pool candidates, and curve candidates that a curve IN read did not find (the Flap Portal) go into a new curve_misses cache, so the tokens scan by curve runs once per process. CR-05: the balance rows of tokens first registered in the window in doubt are no longer inserted during the fold; they ride in WindowRows.first_registered_balances and commit_window writes them after tokens and pools, before balances; their ledgers start empty and apply the window from memory. CR-06: the Base boot read of pools drops the OR token = '' branch. CR-08: COLD_LOOKBACK and HEALTH_MAX_LAG are gone; the chain profile has health_max_lag_ms and cold_lookback_ms (Robinhood 60 s and 200 s, the same 600 and 2,000 blocks; Base 120 s and 400 s), turned into blocks of the head's era; unused window_ms, commit_depth_ms, window_at and commit_depth_at were removed. Added correct::remove_from_with_rule so the harness can undo as Base in a Robinhood-profile process. Nothing was compiled locally (rule 3); cargo fmt was run. The architecture doc is updated.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5128",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45770063041",
+   "blocked_on": "",
+   "not_done": [
+    "The curve miss cache in ensure_registry has no ClickHouse test of its own; the key count is proven by the unit test on registry_candidates only."
+   ],
+   "found": [
+    "The restart guard's main balances insert (settle_window_in_doubt) also lands before raw_logs when the first attempt stopped after blocks only; a reorg undo then finds no raw_logs and leaves those rows. Same class as CR-05, not fixed here."
+   ]
+  }
+ },
+ "FIX5": {
+  "state": "done",
+  "attempts": 1,
+  "session": "0a73704c-975a-4f8f-a5fa-b644d2ac4a9b",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-fix5",
+  "started": "2026-11-26 12:44:25",
+  "report": {
+   "summary": "The integration build failed clippy in st-indexerd-evm read_v3.rs: bool::then with a closure in TokenView::known. I changed it to then_some. The first task CI run then showed a useless format! in a search_sql test (now a plain string) and six failing st-indexerd-evm tests. Those tests counted a T2 statement against a closed port, but R03 put the schema probe (Ch::base_schema) in front of T2, so the probe failed first and nothing was counted. I added a test-only assume_base_schema on Ch and V3Reader, and the failing tests answer the probe first, so the count again shows which reader was asked. There is no production behaviour change. Task CI on a4c1ab6565 is green: https://github.com/TrenchersAI/solana-terminal/actions/runs/45777850927. hood-fold-clickhouse on a4c1ab6565 is green: https://github.com/TrenchersAI/solana-terminal/actions/runs/45777848436. Task CI used base origin/feat/base-v3 (the PR base), not origin/Base as the brief text said.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5131",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45777850927",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "R06": {
+  "state": "done",
+  "attempts": 1,
+  "session": "638c230d-d887-40f0-a86a-cd0ada2bf6a8",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r06",
+  "started": "2026-11-26 12:45:12",
+  "report": {
+   "summary": "Root cause: settle_window_in_doubt stored the window's main balances rows before folding, so when the first attempt stopped after blocks only they landed before raw_logs; a stop then a reorg undo (which derives its rows from raw_logs) left them behind. Fix: in live mode, when the guard's rows are not empty and raw_logs holds no row of the window, the commit order proves balances lacks the window too (every log the rows come from is one the commit keeps). The guard then stores nothing and leaves skip_ledger_apply off, so the window folds as a normal one and the commit writes the rows after raw_logs. The decision is the pure fn guard_insert_needed with a unit test. The peg and rate seeding moved into seed_after_boot, shared by both paths. Robinhood and replay paths are unchanged except that Robinhood also gets the same live-mode check. Added a harness test with two arms: undo after a stopped retry leaves the clean net balances, and a completed retry equals an uninterrupted run. Nothing compiled locally; cargo fmt run. Architecture doc updated.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5132",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45774351747",
+   "blocked_on": "",
+   "not_done": [],
+   "found": [
+    "After a reorg undo, a re-fold of the same window start with the same fork epoch would have its balances insert dropped by the in-doubt token the undo stored; whether the epoch always bumps was not checked."
+   ]
+  }
+ },
+ "R07": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6068f4cc-4157-4a9a-84ad-7d57d8c34031",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r07",
+  "started": "2026-11-26 15:01:33",
+  "report": {
+   "summary": "Root cause: Clanker logs TokenCreated after the launch pool's first swap in the same tx. On Base that swap registers the token at its first trade (register_at_trade, a fresh first-pool registration), and the swap's trade is folded into that state. The launch event then went through replace_first_pool, which for a fresh registration called register_token and built a new TokenState, so token_state.trades was 0. Fix: replace_first_pool now keeps the in-memory state and only applies the launch identity (apply_info, tokens row, registry). Venue unknown: on_v4_initialize called the Robinhood-only classify_v4_launch, so every Base hook was unknown; it now calls classify_v4_launch_on with the active chain (Robinhood keeps the same rule). Balances were already right: Base nets Transfers from the launch block at window end. The two launch txs were fetched from mainnet.base.org (eth_getBlockReceipts) and committed as a fixture. In both txs the swap is the creator's own dev buy (TokenCreated msgSender = tokenAdmin = tx sender 0x81a6...1198), so it is correctly not a sniper; the test asserts it as the creator's holding instead. Nothing was compiled locally; the new test runs in the normal cargo test of st-indexerd-evm.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5136",
+   "ci": "not_run",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45793839133",
+   "blocked_on": "",
+   "not_done": [
+    "The harness test is not in fold_clickhouse.rs against real ClickHouse: that binary runs only the Robinhood chain profile (process-global), so it cannot fold a Base Clanker launch. The test folds the real fixture in its own Base test binary instead."
+   ],
+   "found": [
+    "replace_first_pool behaviour change also applies to Robinhood Flap launches after a first-pool Initialize in the same tx: rows are equal unless a swap sits between them, which is now counted instead of dropped."
+   ]
+  }
+ },
+ "R08": {
+  "state": "done",
+  "attempts": 1,
+  "session": "345e6f29-e06e-463b-9c91-7eac6b89013c",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r08",
+  "started": "2026-11-26 15:30:32",
+  "report": {
+   "summary": "Added crates/st-indexerd-evm/tests/fold_clickhouse_base.rs, its own test binary that calls chain::set_active(&BASE), applies migrations/clickhouse-base, folds every committed real Base fixture (one window per block) with Fold::process_window and commit_window, and asserts the section 8 invariants on the stored rows. The invariant test passes on real ClickHouse 25.3. every_invariant_check_catches_its_mutant breaks a copy of the clean write once per invariant (duplicate trade, doubled bar, wrong state count, extra holder, launchpad token with no launch, zero trader, USD 0, unknown venue on a v4 hook, one trade fewer decoded) and passes, so each check can fail. The kill and stored-but-reported-failed retry tests run under BASE on four windows. The first run found a real defect: after a restart on the o1 launch window, a pool_created event was written that the clean run never wrote. I fixed it in the fold (small, Base only): under R-01, pool_created is written only when the token was registered at or before the pool's log. The second run shows that fix holds, and the kill tests now fail on a second defect: after a restart on the R07 Clanker window (block 62,286,851), token_state holds different content from the clean write. I did not weaken the test. The workflow has one new step with its own verdict. The Robinhood and base-schema steps are unchanged and green.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5140",
+   "ci": "red",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45802286040",
+   "blocked_on": "",
+   "not_done": [
+    "The Base-profile step is red: the restart defect on the R07 Clanker window is not fixed. Finding its cause needs a ClickHouse to diff the token_state columns, and the fix is not obviously small. Per the brief it is reported, and the test is not weakened.",
+    "Aerodrome, Slipstream and Pancake are not folded: tests/fixtures/base/ has no committed fixture for them."
+   ],
+   "found": [
+    "FIXED (fold.rs add_pool): on Base, a restart on a window that registers a token after its pool's creation log (o1: pool, then Launched) wrote an extra pool_created event and a different ingest_log row count. The boot read already held the token. Run 45798618610.",
+    "OPEN: on Base, a commit of the R07 Clanker window (block 62,286,851) stopped after 3 inserts (BeforeSend) or 2 inserts (AfterSend), then rebooted and redone, leaves token_state and token_board with the same row count but different content from the clean write. Run 45802286040.",
+    "Small remaining edge of the pool_created fix: a token registered at its first trade, then given a second pool, then re-registered by a later launch in the same window, would still differ after a restart. Not seen in the fixtures."
+   ]
+  }
+ },
+ "R09": {
+  "state": "done",
+  "attempts": 1,
+  "session": "d473a9bf-93d9-46b6-b197-ab028c38ed9d",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r09",
+  "started": "2026-11-26 16:34:54",
+  "report": {
+   "summary": "Root cause: Clanker logs TokenCreated after the launch pool's first swap in the same tx. The clean fold registers the token at that swap with a fresh state, and the launch then replaces the registration and keeps the state (R07). After a restart the boot read already holds the launch's tokens row, at a later log of the same block, stored by the failed attempt. The redo's swap met a token known from another event, so it skipped the first-trade registration and took state and ledger from the database. Fix 1 in register_at_trade: when the registry holds the token from a non first-pool launch later in the same block and this attempt has not registered it, the fold forgets the boot read of the token (registry entry, state, ledger), so the redo takes the clean path. That made token_state and token_board equal but exposed a second defect: the restart guard had already stored the token's balance rows, and the fold's own in-doubt insert stored them again (52 vs 46 rows in run 45807697655). Fix 2: the fold's in-doubt first-registered insert leaves out tokens whose rows the guard stored. The Base kill tests now print the differing rows of each differing table, every column as name=value; their assertions are unchanged. hood-fold-clickhouse is green on head 8b2a02f6d4, all steps. Nothing was compiled locally.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5144",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45812641025",
+   "blocked_on": "",
+   "not_done": [
+    "The R08 edge (first-trade registration, then a second pool, then a later launch in the same window) has no fixture; launch_later_in_block covers it by the same rule (launch later in the block), but it is not proven by a test."
+   ],
+   "found": []
+  }
+ },
+ "R10": {
+  "state": "done",
+  "attempts": 1,
+  "session": "4ce9d4b9-db6a-4e1f-af72-58f48a85c13e",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r10",
+  "started": "2026-11-26 17:43:23",
+  "report": {
+   "summary": "Added five real Base fixtures under tests/fixtures/base: Aerodrome v2, Slipstream CLFactory, Slipstream 0xf8f2eb49, slipstream-like-a 0x9cb22058 and PancakeSwap v3. Each holds the factory PoolCreated of one pool and the pool's own logs of one successful real swap tx, with receipts (from, to). mainnet.base.org refuses eth_getLogs, so I swept about 1,000 recent blocks with eth_getBlockReceipts, read factory() of the swapping pools, and found each pool's creation block by binary search on eth_getCode, at about 4 requests a second. The swaps chosen have the tx sender as recipient, because the test windows carry no tx rows and the fold cannot see tx.to (see found). fold_clickhouse_base.rs now requires a stored trade with venue aerodrome-v2, aerodrome-slipstream, slipstream-like-a and pancakeswap-v3, and checks the five files are present. The new Aerodrome v2 fixture exposed a restart defect: a pair logs Sync before Swap, so the clean fold sets no liquidity for a token registered at that first trade, but a window redone after a kill already knew the token and set it. I fixed it in on_v2_sync with registered_after (about 15 lines, fold.rs) and documented it in docs/architecture/st-indexerd-evm.md. hood-fold-clickhouse is green on head a1a22af062: robinhood schema, base schema and BASE profile steps all passed, including both kill-at-every-insert tests.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5154",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45869711680",
+   "blocked_on": "",
+   "not_done": [
+    "fold.rs was changed although the brief lists only the fixtures and the test: the new Aerodrome v2 fixture made the existing kill tests fail on a real restart defect, and the brief requires the run green without weakening a test. The fix is the smallest one (skip a Sync for a token registered after it)."
+   ],
+   "found": [
+    "With tx.to unknown, the fold names a bot contract that is the swap recipient and the tx.to as the trader (seen on 5 real swaps in run 45820829595). In production windows tx rows are present, so this is likely only a test-harness gap; not verified on live data.",
+    "The doc comment in aerodrome.rs says the real v2 PoolCreated is at block 61,999,082; its hex 0x3ae17ea is 61,741,034, which is where the log is."
+   ]
+  }
+ },
+ "R11": {
+  "state": "done",
+  "attempts": 1,
+  "session": "6f7355d3-27ce-45fb-9d29-2b9a73754219",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r11",
+  "started": "2026-11-26 17:43:26",
+  "report": {
+   "summary": "On Base, Flap Portal trades now go through the Base trader rule in emit_trade: the event trader is the beneficiary and the Portal is the pool, and trader_step is stored. Robinhood Flap trades keep flap_trader, unchanged. The Flap event trader (word 2 of TokenBought and TokenSold) is added to the eth_getCode batch when nothing knows it. New fixture flap_trade_via_contract.json is the real Base tx 0xe9e80bf5... (block 0x3ba05aa, fetched with eth_getBlockReceipts on mainnet.base.org), whose event trader is the 212-byte contract 0x8994...6666, the tx.to; the codes of its parties are recorded by eth_getCode. The Base fold test now gives windows the tx rows of fixtures that record codes, adds the invariant that no trader has contract code (7702 delegation excepted), checks that this Flap trade names the sender 0x1b4e... with step tx_from, and adds a contract mutant. A unit test in base_trader.rs covers the same shape. Nothing was compiled locally; hood-fold-clickhouse run 45818603016 on head f0137324 completed with success, every step.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5152",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45818603016",
+   "blocked_on": "",
+   "not_done": [],
+   "found": []
+  }
+ },
+ "R12": {
+  "state": "done",
+  "attempts": 1,
+  "session": "85c3100e-098d-4dc7-9eb3-47b8e7c37892",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r12",
+  "started": "2026-11-27 02:33:16",
+  "report": {
+   "summary": "Added ST_EVM_FOLD_REPLAY_SOURCE=base_raw (config.rs ReplaySource). The replay then reads each window from base_raw on the same server with FINAL. A window is the blocks present. The rich tx row wins over the lean one, and overlapping passes give one log per key. Windows carry tx from, to, type and contract_address, so the Base trader rule sees tx.to and deposits. The full fold runs, the same code as live, and writes no raw table. Each checkpoint carries the real hash of its window's last block when base_raw holds that block. The decode ends at a parameter X <= 61,679,572, snapped to the last block present. Added a Job manifest, a plan/render/finish driver script that checks the hand-over and cbBTC, and runbook section 3a. hood-fold-clickhouse is green on head 1f8ffb2040. The two new ClickHouse tests passed: a two-pass base_raw fixture replays to the same rows as the live fold, and it does again when restarted mid-folder. Robinhood is unchanged (own source).",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5181",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896433845",
+   "blocked_on": "",
+   "not_done": [
+    "Parallel folders: not done. The Robinhood parallel phases (registry, prices, backfill_trades) filter Pons and Flap topics only and do not know the Base venues or launchpads. The full fold's state (registry, token state, balances) crosses folders. Making them Base-aware is a decoder design change, not a source change. The Base decode is one ordered replay.",
+    "Balances by SQL: not done. The ordered replay computes balances in the fold itself, under the Base transfer rule (registered tokens only), so there is nothing to backfill by SQL.",
+    "cbBTC: skipped rather than marked partial. It is a quote asset and never a registered token, so the fold writes no balance for it. The finish step refuses if any cbBTC balances row exists.",
+    "The decode was not run on clickhouse-base: starting Jobs is out of bounds for agents."
+   ],
+   "found": [
+    "A log or transaction in base_raw whose block has no blocks row fails its window by design. If some pass loaded logs without the block rows, the decode stops at that window. The plan step does not count such orphans yet."
+   ]
+  }
+ },
+ "R13": {
+  "state": "done",
+  "attempts": 1,
+  "session": "fed1a4ed-f2d5-4ddf-a9be-5c3aa13cc724",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r13",
+  "started": "2026-11-27 02:33:18",
+  "report": {
+   "summary": "Doppler launches whose tx calldata carries the Bankr integrator 0xf60633d02690e2a15a54ab919925f3d038df163e are now labelled bankr in the fold. The integrator was proven on chain: Airlock.getAssetData named it for 11 of 40 Create logs in blocks 62,674,057..62,684,057, and the IPFS metadata of 3 of those tokens says launch_provider bankr. The address is ABI-encoded in the calldata of all 11 txs, so the fold reads it from txs.input and needs no eth_call. A new chain list BASE_NOT_LAUNCHED (cbETH, cbBTC, USDT, ZORA, each checked on chain by symbol, decimals and code) keeps those majors from ever becoming a traded token on Base: a pool trading one gets no traded side, and a launch event naming one writes nothing. ZORA, cbBTC and USDT were already quote assets. cbETH was not, so a cbETH/WETH pool could register it before this change. cbBTC Transfers are already not folded, so cbBTC has no holder figure at all: it shows as absent, never as 0. Feel.cash, Stonx and Pools Instant vs CCA are not labelled because no launch of theirs could be proven on Base. hood-fold-clickhouse is green on head 6f258f53.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5182",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896964027",
+   "blocked_on": "",
+   "not_done": [
+    "Feel.cash and Stonx integrators are not labelled. The other 28 recent Airlock launches name integrator 0x18b94bdc6319705bbde92c5b8060ea14652a2117 (an EOA, sent through contract 0xe70247afed4be56e912c74c546dc90142bf96bed). Their metadata on turbo-gateway names no launchpad, so the integrator cannot be tied to a name on chain. The pass1 Feel.cash address 0x3879... is a 61-byte contract and is not an integrator in that window. No Stonx address exists in the pass1 list.",
+    "Pools Instant vs Pools CCA on Base is not built. On Base the Robinhood Pools token factory 0x000000e2... and CCA strategy 0xbf1ab81f... have no code, and the shared LiquidityLauncher 0x0000ffff... logged 0 events in blocks 62,646,371..62,686,371. No Pools launch exists to label, and the majors that the pass1 list labelled Pools CCA are excluded by BASE_NOT_LAUNCHED.",
+    "Task CI (ci.yml for st-indexerd-evm) was not watched. Only hood-fold-clickhouse ran on the branch, and that run compiled the crate's tests."
+   ],
+   "found": [
+    "mainnet.base.org refuses python urllib requests with 403 and then 429. base-rpc.publicnode.com works."
+   ]
+  }
+ },
+ "R14": {
+  "state": "done",
+  "attempts": 1,
+  "session": "22a3fc7f-0701-4a9a-9ab3-41f78328edf4",
+  "worktree": "/home/anand/TrenchersAI/st-wt-base-r14",
+  "started": "2026-11-27 04:38:49",
+  "report": {
+   "summary": "Root cause: the one-token fallback in Fold::ensure_ledger (crates/st-indexerd-evm/src/foldv3/fold.rs, fetch_ledgers(&[token]) with fetch_ledgers_sql) ran for every token prescan did not predict, mostly tokens first registered inside the window. The tokens and pools reads were ensure_registry by-key reads, made because load_boot on Base loads only the active set (registry_on_demand). The replay now boots its fold with replay::prepare_replay_fold: the whole registry is read once at boot, so ensure_registry makes no read. On an empty database (no checkpoint, no rows in tokens, pools, balances, token_state) the fold is authoritative: fetch_states, fetch_ledgers and fetch_members read only tokens this fold evicted. A restart or a reboot after a failed window finds rows and reads state as before (one batch per window plus the fallback). The live path is unchanged: run::boot_fold sets neither flag. Each replay window log line now carries tokens, pools, states, ledgers, ledger_entries, authoritative and load_queries. Nothing was compiled locally; code was checked by reading the signatures.",
+   "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5189",
+   "ci": "green",
+   "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45909708299",
+   "blocked_on": "",
+   "not_done": [
+    "Speed target (under 6 h, decode node above 60 percent CPU) not measured: needs a decode run on the test cluster, which this task may not start.",
+    "After a restart (checkpoint present) state and ledgers are not bulk-loaded and made authoritative; they keep the existing batched reads plus fallback. A bulk load of all balances would be very large; only the registry is bulk-loaded. A restart from an empty-database run is a rare case."
+   ],
+   "found": []
+  }
+ }
+}

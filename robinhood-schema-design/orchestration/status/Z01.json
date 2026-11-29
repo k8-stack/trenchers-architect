@@ -1,0 +1,43 @@
+{
+  "task": "Z01",
+  "state": "done",
+  "branch": "hood/Z01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5084",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "N-01 is fixed in code: the parallel backfill registry pass now reads every log of the contracts the v4 naming rule tests, and the transaction to. The evidence list comes from launchpads::V4_LAUNCHERS, the two Pools Instant contracts and SHARED_HOOK_FRONTENDS, so it cannot drift from the rule. The registry window carries to as a to-only TxRow; it is a replay window, so nothing extra is written. The trades and prices passes are unchanged. A fold test runs the five recorded fixtures through a backfill-shaped registry window and asserts the same venue as live. Measured on robinhood (tokens FINAL by launchpad): long-xyz 31, pools-instant 4, clanker 5, letscash 9,193, doppler 211,499, uniswap 284,743, unknown 84,037, so history is named by the hook as F03 said. No selection or decoder change, so SELECTION_VERSION and DECODER_VERSION stay at 2. New launch decoders were not written.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::the_backfill_registry_pass_names_a_pool_like_live",
+    "foldv3::backfill::tests::should_give_the_registry_window_one_to_per_transaction",
+    "foldv3::backfill::tests::should_read_the_naming_evidence_in_the_registry_pass",
+    "foldv3::backfill::tests::an_answer_row_parses_into_the_log_its_sender_and_its_time (extended with to)"
+  ],
+  "acceptance": [
+    {"criterion": "N-01: the backfill registry pass names historic pools with the same rule as live", "met": true, "evidence": "registry_filter adds the naming-evidence addresses, logs_sql reads transactions.to (Nullable(String) in robinhood_raw, checked in system.columns), test the_backfill_registry_pass_names_a_pool_like_live on 5 fixtures. Not compiled locally."},
+    {"criterion": "Inventory and measure mis-named or unknown tokens on robinhood", "met": true, "evidence": "Query on robinhood.tokens FINAL by launchpad, numbers in summary. F03 estimates after rebuild: about 59,100 long-xyz, 44,700 pools-instant, 12,700 clanker, 6,100 more letscash (ESTIMATE, F03 section 4.2)."},
+    {"criterion": "Each new launch decoder reproduces its fixture (T06c)", "met": false, "evidence": "No new decoder written, see not_done."},
+    {"criterion": "Bump DECODER_VERSION / SELECTION_VERSION as the code requires", "met": true, "evidence": "is_selected and decoders unchanged; the registry filter is backfill-only, so no bump is required."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Launch decoders for Doppler Airlock, Long.xyz, Klik, Letscash, Clanker and the smaller launchpads were not written. Each needs its event layout verified against real logs and recorded fixtures, and a rule for which field is the creator (the Doppler Create event does not name one). That is a separate job per launchpad and was not done in this session.",
+    "The sequential replay (replay.rs) still reads only from_addr, not to_addr. Not in my owned files. F03 measured that to changed no name in 1,649 pools, so replay naming is already right when raw_logs holds the archive selection.",
+    "No harness (ClickHouse) test of the new registry SQL; the column shape was checked by reading system.columns only."
+  ],
+  "follow_ups": [
+    "Add Clanker hook 0x48b8f6ad3a1b4aa477314c9a23035b8f84dde8cc and Letscash hook 0xefe669814e5eec33406bd50ffa8331618d076aec to the hook table after checking no other launchpad uses them (F03 section 8).",
+    "Harness test: run the registry pass against a small robinhood_raw fixture and compare pools.venue with live.",
+    "After the rebuild, compare pools.venue per launchpad with the F03 estimates and with an RPC receipt sample of about 2,000 pools.",
+    "Pass to_addr in replay.rs read_window too."
+  ],
+  "found": [
+    "robinhood.tokens: all 400,544 flap tokens have a zero creator, although Flap has a launch decoder. Either the creator is not written for Flap or it is stored elsewhere. Not investigated.",
+    "Every non-Pons launchpad row (doppler 211,499, uniswap 284,743, letscash 9,193, ...) has a zero creator: expected, as no decoder names one, but the column has no known flag, so unknown reads as zero address."
+  ],
+  "blocked_on": ""
+}

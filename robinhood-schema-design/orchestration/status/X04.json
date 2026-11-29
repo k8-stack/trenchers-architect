@@ -1,0 +1,53 @@
+{
+  "task": "X04",
+  "state": "done",
+  "branch": "hood/X04",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4960",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45481557657",
+  "summary": "The five trading statements (T1, P3, K1, P2, P1) moved unchanged from st-api to a new text-only module, st_evm_core::robinhood_sql, which both st-api and the fold harness read. A new harness test sends each statement the way st-api sends it, on rows the fold wrote from the fixtures, and checks column names, JSON types, hex widths, the pool key hash, P1 against P2, empty answers for unknown ids, and values against plain SELECTs. The workflow hood-fold-clickhouse passed on the PR head 3dccf31da0 (run 45481557657): 22 tests passed, 0 failed, 0 ignored, and the new test shows as ok in the log. The one change to the statement text in the harness is the database name, renamed as the migrations are, because a harness database named robinhood would be dropped on whatever server it is pointed at. Five mock-HTTP tests of RobinhoodTokenDirectory were added in st-api: joined reads, a missing state row, a failed head read, no checkpoint, and a failed read or a fold behind the limit. F13: the code already refused a token with a tokens row and no state row, so no behaviour changed; it now has a test and the rule is written in the module header, route.rs and st-api.md. The ordering rule (state build of a backfill completes before the switch is on) is documented with two operator queries. The task CI was not run: the st-api and st-evm-core unit tests have not been compiled or run anywhere yet, only the st-indexerd-evm harness binary was built and run by the workflow. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-evm-core/src/robinhood_sql.rs",
+    "crates/st-evm-core/src/lib.rs",
+    "crates/st-api/src/hood/robinhood_directory.rs",
+    "crates/st-api/src/hood/route.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-api.md",
+    "docs/architecture/st-evm-core.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "st-indexerd-evm tests/fold_clickhouse.rs: the_trading_path_statements_run_as_written_on_rows_the_fold_wrote (ClickHouse; passed in run 45481557657)",
+    "st-api hood::robinhood_directory::tests::should_answer_the_four_reads_from_the_joined_rows (not yet compiled or run)",
+    "st-api hood::robinhood_directory::tests::should_refuse_a_token_that_has_a_tokens_row_and_no_state_row (not yet compiled or run)",
+    "st-api hood::robinhood_directory::tests::should_refuse_a_listing_when_the_chain_head_cannot_be_read (not yet compiled or run)",
+    "st-api hood::robinhood_directory::tests::should_count_only_the_rows_own_block_when_the_fold_has_no_checkpoint (not yet compiled or run)",
+    "st-api hood::robinhood_directory::tests::should_refuse_a_listing_when_a_read_fails_or_the_fold_is_behind (not yet compiled or run)",
+    "st-evm-core robinhood_sql::tests::should_name_the_database_and_never_alias_a_filtered_column (not yet compiled or run)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The five statements pass against ClickHouse in the workflow on your pull request.",
+      "met": true,
+      "evidence": "Workflow hood-fold-clickhouse, run 45481557657, on PR head 3dccf31da009d22ecbfd31770f2cf9c80bb6c9dd, conclusion success. Log: 'test the_trading_path_statements_run_as_written_on_rows_the_fold_wrote ... ok' and 'test result: ok. 22 passed; 0 failed; 0 ignored'. The test asserts at its end that all five ids of TRADING_STATEMENTS were run. The statements are the constants st-api sends, with only the database name renamed to the harness database."
+    },
+    {
+      "criterion": "A token with no state row is refused (test).",
+      "met": false,
+      "evidence": "Test written: should_refuse_a_token_that_has_a_tokens_row_and_no_state_row in crates/st-api/src/hood/robinhood_directory.rs (mock ClickHouse answers a tokens row and no state row, the fold is at the head, listing_of must fail with 'no token_state row'). It is an st-api unit test, so the ClickHouse workflow did not compile or run it. Checked by the integration build. On the server side the harness test did pass two related checks: P3 answers no row for a token with no state, and every token the fold registered has a state row."
+    }
+  ],
+  "not_done": [
+    "The review's 'operator check' for F13 is delivered as two documented SQL queries in docs/architecture/st-api.md, not as code. Reason: the brief asks to document the ordering rule, and the switch is out of scope. The two queries have not been run on the full database."
+  ],
+  "follow_ups": [
+    "Before the switch is turned on, run the two F13 queries from docs/architecture/st-api.md ('Token directory on the new schema') on the full database. Both must answer 0. Both scan whole tables.",
+    "The code cannot tell a state row that exists from one that is complete (a backfill that folded half of a token's history). If the operator rule is not enough, a backfill-complete marker that listing_of reads would close it.",
+    "The harness renames the database in the statement text. A run of the unrenamed text needs a server where a database named robinhood may be created and dropped. Q01 already ran the unrenamed constants on the full database.",
+    "MIN_TESTS and MIN_CLICKHOUSE_TESTS in .github/workflows/hood-fold-clickhouse.yml are still 21 and 16. The file now has 22 tests, 17 of them against ClickHouse. The floors are 'at least', so nothing fails; raise them to 22 and 17 if wanted. I did not edit the workflow, it is outside my file group."
+  ],
+  "found": [
+    "Q01 section 6.1, still open and not part of this task: v4_pools_of refuses a token with more than 8 v4 pools (MAX_POOLS_READ in crates/st-api/src/hood/adapters.rs). Q01 measured 8,675 such tokens holding 48.7 percent of trades on the full database. With the switch on, trading those tokens is refused."
+  ],
+  "blocked_on": ""
+}

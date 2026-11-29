@@ -1,0 +1,47 @@
+{
+  "task": "P07",
+  "state": "done",
+  "branch": "base/P07",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5029",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added foldv3/base_routers.rs with the Base router list, the ERC-4337 EntryPoint list, the UserOperationEvent and Transfer topics, and the Base trader rule base_trader. The rule is: named beneficiary unless it is a router, then the single non-router token Transfer party (recipient on a buy, sender on a sell; pool and zero address excluded), then the UserOperationEvent sender when tx.to is an EntryPoint, then tx_from. chain.rs gets BASE.routers = BASE_ROUTERS and one new field router_list_version (Robinhood 3, Base 1); ingest_log rows and the build-info metric now read the active profile's version. tx_from was already stored on trades. The list was built by scripts/base/router_sampler.py: 8 points over 8 hours, 25 blocks each (blocks 61,990,972 to 62,134,993), 969 swap logs, 769 swap txs, ranked by tx.to, sender, recipient, with distinct callers, caller-paid share, eth_getCode and view calls (factory, WETH9, WETH, poolManager, owner, name). Bots that keep their output (0x278d858f, 0x0bb5bf32 and others) are traders and are not listed. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/base_routers.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "scripts/base/router_sampler.py",
+    "docs/architecture/base-v3/routers.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "base_routers::should_hold_only_well_formed_unique_addresses",
+    "base_routers::should_match_the_event_signatures",
+    "base_routers::should_give_the_wallet_for_a_universal_router_buy",
+    "base_routers::should_give_the_seller_not_the_pool_for_an_aggregator_sell",
+    "base_routers::should_give_the_smart_wallet_for_a_4337_bundle",
+    "base_routers::should_give_the_named_recipient_for_a_direct_pool_swap",
+    "base_routers::should_fall_back_to_the_sender_and_never_name_a_router",
+    "chain tests extended: router_list_version per profile"
+  ],
+  "acceptance": [
+    {"criterion": "Router list with evidence committed", "met": true, "evidence": "docs/architecture/base-v3/routers.md holds the sampler run (769 swap txs), ranking tables, view-call table and per-address classification; every listed address has code on Base (eth_getCode on mainnet.base.org, 2026-11-25). EntryPoint v0.6/v0.7/v0.8 emitted 77/126/14 UserOperationEvent logs (topic 0x49628fd1...) in the sampled 200 blocks."},
+    {"criterion": "Trader rule tests pass", "met": false, "evidence": "checked by the integration build (no local compile allowed)"},
+    {"criterion": "No router appears as trader in fixtures", "met": true, "evidence": "should_fall_back_to_the_sender_and_never_name_a_router asserts it for every BASE_ROUTERS entry; checked by the integration build"}
+  ],
+  "not_done": [
+    "base_trader is not yet called from fold.rs: there are no Base swap decoders on this branch (chain.rs: Base decoders come in later tasks). The decoder task must call base_trader with the tx logs and tx.to."
+  ],
+  "follow_ups": [
+    "Wire base_trader into the Base v3/v4/Aerodrome decode arm once it exists; the fold needs tx.to per transaction (only tx_from is carried in WindowData today).",
+    "Name the high-volume unlisted contracts with no router view (0x83d55acd 43 callers, 0x29be31e7 40 callers, 0x8d012fd2 28 callers, 0x215199f6 caller paid 71%) from an explorer label source; they stay traders until then.",
+    "The caller-paid metric ignores native ETH payouts; add internal-trace or WETH withdrawal checks if a router is suspected.",
+    "Integration test with ClickHouse for a real Base window once Base decoders write trades."
+  ],
+  "found": [
+    "meaning::known_routers() caches the active profile's list in a OnceLock on first use; if it is ever called before chain::set_active, the Robinhood list is cached for the whole process. Worth an assertion in run.rs."
+  ],
+  "blocked_on": ""
+}

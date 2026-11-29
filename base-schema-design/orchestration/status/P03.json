@@ -1,0 +1,33 @@
+{
+  "task": "P03",
+  "state": "done",
+  "branch": "base/P03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5023",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/base-v3 (with P05 Aerodrome, P09, P10) into base/P03 with a normal merge. The only conflict was select.rs is_selected: Base now selects base_venues (Uniswap v4, v3, v2) OR Aerodrome OR the launchpads. P05 had raised the shared SELECTION_VERSION to 3 for Base Aerodrome. Since P03 gives Base its own BASE_SELECTION_VERSION, I put Robinhood's SELECTION_VERSION back to 2 (unchanged, as the P03 snapshot test requires) and raised BASE_SELECTION_VERSION to 4 (3 = P03 Uniswap, 4 = plus Aerodrome). The version tables, the base_venues test and the Aerodrome note in docs/architecture/st-indexerd-evm.md say the same. PR 5023 now reports MERGEABLE. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_venues.rs",
+    "crates/st-indexerd-evm/tests/base_venues.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "crates/st-indexerd-evm/tests/base_venues.rs (from the first P03 push; should_run_the_base_selection_version now expects 4)",
+    "select.rs should_keep_the_robinhood_selection_unchanged_by_the_base_venues (expects Robinhood version 2, 40 topics, 50 emitters)"
+  ],
+  "acceptance": [
+    {"criterion": "Base v2/v3/v4 selected and decoded (fixture tests)", "met": true, "evidence": "tests/base_venues.rs folds the real Base logs in tests/fixtures/base/pools_v2_v3_v4.json. The merge keeps base_venues::is_selected_base first in is_selected. Run is checked by the integration build."},
+    {"criterion": "Robinhood selection snapshot unchanged", "met": true, "evidence": "SELECTION_VERSION is back to 2 after the merge. The snapshot test asserts (2, 2) and (40, 50). Run is checked by the integration build."},
+    {"criterion": "Addresses verified on chain (evidence in status)", "met": true, "evidence": "Fixture logs fetched with eth_getLogs from https://mainnet.base.org on 2026-11-25 (head 62133152), blocks 0x3b3b184 to 0x3b3f3da, one creation and one swap per venue from the Base PoolManager, v3 factory pool and v2 factory pair. Verified in the first P03 session. No addresses changed in this merge."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Aerodrome selects its Swap/Sync/Mint/Burn topics from any contract on Base, and base_venues selects Uniswap topics only from Base's Uniswap contracts. If any topic is shared, a log can match both rules. That is harmless for selection, but someone should check the two decoders together to make sure one log never makes two trades. Not checked in this merge."
+  ],
+  "found": [
+    "P05 raised the shared select::SELECTION_VERSION for a Base-only change, which would have changed Robinhood's ingest_log version. This merge undoes that by moving the bump to BASE_SELECTION_VERSION."
+  ],
+  "blocked_on": ""
+}

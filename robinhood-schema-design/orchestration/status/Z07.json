@@ -1,0 +1,46 @@
+{
+  "task": "Z07",
+  "state": "done",
+  "branch": "hood/Z07",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5087",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The /board 502 had a simple cause: the route had no new-schema switch, so it still read the old database. It now has a 'board' switch in ST_EVM_API_V3_ROUTES and reads the same B1/B2/T1/QR1 path as /pulse, in the /tokens/{t} row shape, newest trade first, through its own coalescer. Candles no longer answer 503 when decimals are unknown. They answer 200 with raw-unit bars (unit 'raw', unscaled_reason set, amount volumes null, dollar volume kept). CandlesRead::NoScale is removed. The evidence: 2,189,762 of 2,223,730 tokens with state (98.5 percent) have no known decimals on ft-1. Funding now answers 200 with trail_known=false and trail_error when the provider (Alchemy) fails, instead of 502. A database failure is still a 502. I ran the five trading-path statements (T1, P3, K1, P2, P1) on ft-1 for the six sample tokens, beside independent argMax and count queries. All of them return what the database holds. Docs updated in docs/architecture/robinhood-v3/10-api-reader.md. Nothing was compiled locally, per the program rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md"
+  ],
+  "tests_added": [
+    "http_server::tests::should_answer_the_board_from_the_new_schema_when_switched",
+    "http_server::tests::should_answer_an_unknown_trail_when_the_provider_fails",
+    "read_v3::tests::should_serve_raw_unit_bars_with_unknown_volumes_when_decimals_are_missing",
+    "read_v3::tests::should_order_the_board_newest_trade_first_and_keep_ties_in_order",
+    "fold_clickhouse harness: chart section now asserts raw bars plus reason where it asserted NoScale (changed, not new)"
+  ],
+  "acceptance": [
+    {"criterion": "/robinhood/board 502: find and fix", "met": true, "evidence": "Cause: board() in http_server.rs had no v3 switch and always read the old reader. The old API answered 502 on every old-schema route (routes.tsv old_code). Fix: a 'board' switch and board_from_v3. Covered by a handler test that runs against closed ports and counts which coalescer and reader were asked."},
+    {"criterion": "Candles 503 when decimals unknown: decide with evidence; raw-unit bars with a flag, unknown never zero", "met": true, "evidence": "ft-1 count: 33,968 known vs 2,189,762 unknown or missing decimals among 2,223,730 tokens with state. Of the 6 samples, busiest and pons have decimals (18); flap, pool, small and both do not. Decision: 200 with unit 'raw' and unscaled_reason, amount volumes null. Unit test plus harness assertions."},
+    {"criterion": "Funding 502 (external Alchemy limit) degrades with a clear unknown", "met": true, "evidence": "FundingOut::from_trail: on a provider error, trail_known=false, trail_error, empty transfers, null first_* fields. Unit test should_answer_an_unknown_trail_when_the_provider_fails."},
+    {"criterion": "Check every route on 6 kinds of token against the database", "met": false, "evidence": "Not re-run over HTTP. I could not reach the API pods: 'kubectl get pods' needed approval in this session, and only 'kubectl exec' into clickhouse-evm-0 was allowed. The fixed routes also need a deploy of this branch first. Database-side checks were done for the six tokens (decimals, trading statements). The earlier route run is routes.tsv."},
+    {"criterion": "Trading-path reads: four trading statements return what the database says on a sample of tokens", "met": true, "evidence": "Run read-only on ft-1, 2026-11-26, exact statement text from st_evm_core::robinhood_sql. T1 = argMax(launchpad, curve, quote_token by ver) on all 6. P3 = argMax(graduated by version) and max(as_of_block) on all 6 (pons graduated=1, the rest 0). K1 fold_block 123249559 = max ingest checkpoint. P2 returned 9 rows (the cap) for busiest (720 v4 pools) and pons (7459), 0 for flap, 5 for pool, 1 for small, 1 for both. Each equals uniqExact(pool_id) on pools_by_token, and for the small ones also the pools table. P1 for every P2 pool returns the same fee, tick_spacing, hooks and token."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "The HTTP route sweep over 6 tokens was not re-run. API pods were not reachable from this session (kubectl get needed approval), and the fixes need a deploy of this branch. Run it after the integration build and deploy, with ST_EVM_API_V3_ROUTES including 'board'.",
+    "scripts/ci/task-ci.sh was not run, per the program rule that agents do not run or wait for CI."
+  ],
+  "follow_ups": [
+    "Frontend (N-12): show unit 'raw' charts without a currency label and display unscaled_reason. Show funding trail_known=false as unknown, not as 'no funders'.",
+    "Deploy: add 'board' to ST_EVM_API_V3_ROUTES on ft-1. Without it /board still reads the old database and answers 502.",
+    "Decimals backfill: 98.5 percent of tokens still have no decimals_known, so most charts will be raw until the metadata worker catches up.",
+    "/tokens/{token}/trades is still the only route without a v3 switch."
+  ],
+  "found": [
+    "Trading path: the directory refuses any token with more than MAX_POOLS_READ = 8 v4 pools (adapters.rs:508). On ft-1, pools_by_token holds 720 v4 pools for the busiest token 0xd0601ce1... and 7459 for the graduated Pons token 0x3ba500f1..., so the trading path cannot route either. It needs a choice rule (main market or deepest pool), not a bigger list.",
+    "Many v4 pools of the busiest token have venue 'unknown' in pools_by_token (the known N-01 labelling gap).",
+    "Token 0x923bfb0e... (pons-v2) has a v4 pool while P3 says graduated=0. Either the pool was made outside graduation or graduation was missed. Not investigated."
+  ],
+  "blocked_on": ""
+}

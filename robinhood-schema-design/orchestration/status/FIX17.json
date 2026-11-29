@@ -1,0 +1,26 @@
+{
+  "task": "FIX17",
+  "state": "done",
+  "branch": "hood/FIX17",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5075",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45660005041",
+  "summary": "The failing log shows one failure only: cargo fmt --check, in crates/st-indexerd-evm/src/foldv3/correct.rs and crates/st-indexerd-evm/tests/fold_clickhouse.rs. The log has no compile errors and no failing tests. I ran cargo fmt on those two files and committed it as eaee3976c2. Nothing else changed. I pushed the branch, started task CI with task-ci.sh (scratch commit 43e0ae322f on top of eaee3976c2), and opened PR 5075 into feat/hood-v3. The task CI run was still queued after more than 30 minutes, with 20 runs queued ahead of it on the shared runners, so I have no result from it. I left the scratch branch in place so the run can still finish.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": false, "evidence": "Run 45660005041 was still queued behind 20 other runs when the session ended. The integration build will check it."},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "git diff 8a99b23b88..eaee3976c2 touches only the two files cargo fmt flagged, formatting only."}
+  ],
+  "not_done": [
+    "Did not see the task CI result: the run stayed queued on busy shared runners. Did not run task-ci.sh clean hood-fix17, because that would cancel the queued run; clean it after it finishes."
+  ],
+  "follow_ups": [
+    "Run scripts/ci/task-ci.sh clean hood-fix17 once run 45660005041 completes."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

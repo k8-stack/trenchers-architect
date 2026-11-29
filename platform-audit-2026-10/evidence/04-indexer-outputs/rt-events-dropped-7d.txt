@@ -1,0 +1,15 @@
+# rt_events_dropped_total{job=st-indexerd-metrics,namespace=trenchers}, increase over 7d (window 2026-10-22 ~18:00Z..2026-10-29 ~17:30Z), by hop/event_type/reason
+ingest  room_trades  not_viewed   12,873,680   (room feed gate: mint not viewed and no warm room; expected)
+published pulse_trade quality_floor 2,986,008  (data-quality gate; expected)
+produced room_stats  lagged        2,939,909   (room broadcast receiver lagged)
+published pulse_metadata quality_floor 2,518,522
+published other      lagged        2,204,836   (pulse bridge broadcast receiver lagged; events unknown)
+published pulse_migrated quality_floor 486,840
+ingest  room_open    unknown_mint     49,642
+ingest  room_trades  room_evicted     11,241
+published pulse_new quality_floor     11,183 ; pulse_final_stretch quality_floor 438
+ingest  room_trades  no_card             326
+rt_room_burst_dropped_rows_total increase 7d = 0
+last 24h (offset 30m): hop=published reason=lagged 246,407 ; hop=produced lagged 0
+
+# "lagged" per day: increase(...[1d]) evaluated at each timestamp t covers (t-24h, t]. t=2026-10-22T18:14Z 193,673 ; 10-23 416,806 ; 10-24 2,549 ; 10-25 698,525 ; 10-26 336,256 ; 10-27 3,088,497 (24h ending 10-27T18:14Z, the indexerd OOM flood day in memory notes) ; 10-28 356,458 ; 10-29 246,128

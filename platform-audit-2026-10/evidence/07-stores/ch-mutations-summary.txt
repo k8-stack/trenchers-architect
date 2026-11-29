@@ -1,0 +1,23 @@
+-- 2026-10-29T18:05:29Z UTC  query: mutations-summary
+-- SELECT database, table, countIf(NOT is_done) pending, count() total_in_log, min(create_time) oldest, max(create_time) newest, anyIf(latest_fail_reason, latest_fail_reason!='') fail FROM system.mutations GROUP BY ALL ORDER BY total_in_log DESC LIMIT 20
+database  table                        pending  total_in_log  oldest               newest               fail
+pulse     candles_usd_1s               0        100           2026-10-21 07:11:14  2026-10-29 08:18:00  
+pulse     txs_undecodable              0        100           2026-10-29 01:48:45  2026-10-29 17:15:24  
+pulse     candles_1s_repair_stage      0        100           2026-10-26 06:00:21  2026-10-29 08:18:07  
+pulse     candles_usd_1s_repair_stage  0        100           2026-10-26 06:00:21  2026-10-29 08:18:09  
+pulse     candles_q_1m_repair_stage    0        100           2026-10-26 06:00:21  2026-10-29 08:18:09  
+pulse     candles_1m_repair_stage      0        100           2026-10-26 06:00:21  2026-10-29 08:18:09  
+pulse     candles_1s                   0        100           2026-10-21 07:11:05  2026-10-29 08:17:49  
+pulse     candles_usd_1m               0        100           2026-10-21 07:11:02  2026-10-29 08:17:45  
+pulse     candles_q_1s_repair_stage    0        100           2026-10-26 06:00:21  2026-10-29 08:18:08  
+pulse     mint_daily                   0        100           2026-10-25 19:40:33  2026-10-27 15:00:23  
+pulse     candles_q_1s                 0        100           2026-10-21 07:11:10  2026-10-29 08:17:56  
+pulse     candles_usd_1m_repair_stage  0        100           2026-10-26 06:00:21  2026-10-29 08:18:09  
+pulse     candles_1m_prev_day8192      0        100           2026-10-20 10:40:45  2026-10-28 09:22:49  
+pulse     candles_q_1m                 0        100           2026-10-21 07:10:59  2026-10-29 08:17:40  
+pulse     candles_1m_last_close        0        89            2026-10-24 09:43:08  2026-10-29 08:18:07  
+pulse     mint_daily_backfill_ledger   0        35            2026-08-14 07:06:28  2026-08-26 18:40:27  
+pulse     trader_pnl_daily             0        14            2026-10-24 00:32:24  2026-10-28 02:10:35  
+pulse     candles_1m                   0        11            2026-10-29 05:19:15  2026-10-29 08:17:37  
+pulse     transfers                    0        2             2026-10-28 08:31:28  2026-10-28 10:22:01  
+system    asynchronous_metric_log      0        1             2026-07-13 13:00:45  2026-07-13 13:00:45  

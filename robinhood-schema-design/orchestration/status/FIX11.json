@@ -1,0 +1,24 @@
+{
+  "task": "FIX11",
+  "state": "done",
+  "branch": "hood/FIX11",
+  "pr": null,
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Read-only third review of feat/hood-v3 at 824da1d18d, covering X01 to X04, FIX4, FIX5 and FIX6. Report written to review/REVIEW-3-final.md. One high finding: the F15 insert token now names the window end, so a half-written window folded again with another end (changed window size, replay until, or the first deploy of a FIX4+ image over FIX3 data) stores trades, candles and balance deltas twice. The existing guard only catches fully logged windows. One medium finding: correction's in-doubt balance token uses the clipped raw_end. Rate limiter, batch throttle retry, fault-hook gating, migration 0011, migrate.sh 0007 skip and lease lanes were checked and look correct. No secrets and nothing touching production found. No code changed, nothing compiled.",
+  "changed_files": ["/home/anand/TrenchersAI/architect/robinhood-schema-design/review/REVIEW-3-final.md"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Write REVIEW-3-final.md with ranked findings, file:line, failure scenario, proposed fix", "met": true, "evidence": "File written, findings R3-1 to R3-6"},
+    {"criterion": "Short verified-correct list", "met": true, "evidence": "Section 'Verified correct' in the report"},
+    {"criterion": "Read only, no commit, no PR", "met": true, "evidence": "No commit on hood/FIX11, pr null"}
+  ],
+  "not_done": ["read_v3.rs and the new harness tests were not read line by line (size); listed in the report"],
+  "follow_ups": [
+    "Fix R3-1 in settle_window_in_doubt: refuse when blocks of the window are stored with another max than data.end; add a harness test with a window-size change after an injected half commit",
+    "Deploy the first FIX4+ image on ft-1 only after a graceful stop with the checkpoint caught up (R3-3)",
+    "Use window_end(start, size) for the in-doubt balance token in correct.rs (R3-2)"
+  ],
+  "found": [],
+  "blocked_on": ""
+}

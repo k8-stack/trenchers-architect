@@ -1,0 +1,31 @@
+rawsample (zstd -3 on column-split bytes): 71207 logs 17719 tx 600 blocks
+ B/log raw 271.8 zstd3 26.1 zstd19 22.3 | B/tx w/o calldata zstd3 56.2 | calldata raw 367 zstd3 65.9 B/tx | receipts 12.0 B/tx | blocks 41.7 B/block
+
+per full 0.2 s day (mean of 19 days; min..max): tx 9.51M (5.97M..12.22M) logs 37.54M (25.41M..51.13M) logbytes 6.0 GB receiptsJSON 39.0 GB blockJSON 15.7 GB swaps 1.77M
+trades/day mean 1.77M (min 1.23M max 2.52M over 19 days) ; per year x365 = 645.08M ; per 30 days 53.02M
+trades per second 20.5 ; peak-day 29.2
+
+== archive per day (compressed, parquet-zstd-like, ESTIMATE) ==
+(a) dense all logs: 0.98 GB/day (357 GB/yr)  [raw uncompressed 10.2 GB/day]
+    + tx table (no calldata) 0.53 GB + receipts 0.11 GB + blocks 0.018 GB => dense with receipts 1.64 GB/day (0.60 TB/yr); + calldata 0.63 GB => 2.27 GB/day (0.83 TB/yr)
+(b) topic-filtered DEX+launchpad logs (swap/sync/mint/burn/modifyLiquidity/Trade + pool+launch creations): 3.29M logs/day = 8.8% of dense logs; raw model 0.80 GB/day; compressed at dense ratio 0.096 => 0.08 GB/day (range x1 to x1.5 => 0.12 GB)
+MEASURED filtered sample (300 peak blocks, zstd-3): F1 logs 10.1/block = 8.3% of dense logs, 60.5 B/log compressed (raw 330 B/log); F1 txs = 21.4% of txs
+(b) measured: 3.12M logs/day => logs 0.189 GB/day ; txs 2.04M/day => tx no calldata 0.114 GB + calldata 0.134 GB + receipts 0.024 GB ; blocks 0.018 GB ; total no calldata 0.35 GB/day (126 GB/yr), with calldata 0.48 GB/day (175 GB/yr)
+    with the txs and receipts of swap-bearing txs only (~15% of txs, MEASURED 14.8%): + 0.10 GB/day (no calldata)
+    pass1-style: logs of the 194 launchpad addresses only: 202445 logs/day (MEASURED sample)
+(b2) F1 + ERC-20 Transfer: 14.54M logs/day => +0.29 GB/day compressed
+
+== RPC for live at head ==
+blocks/s 5.0 ; receipts call mean 374 ms 90 KB ; block+txs call mean 361 ms 36 KB
+1 call/block (eth_getBlockReceipts only): 5.0 req/s, 449 KB/s = 38.8 GB/day ; 2 calls/block (+block with txs): 10.0 req/s, 631 KB/s = 54.5 GB/day
+in flight at once to keep up: 5 blocks/s x 0.37 s = 1.9 (1 call) ; 3.7 (2 calls)
+what I achieved on the public RPC: 3.3 req/s = 1.65 blocks/s with 2 calls/block = 33% of chain speed
+
+== full history 0..head (ESTIMATE, 43 sample points) ==
+txs 8.34G logs 30.50G ; receipts JSON 31.3 TB ; block JSON 13.8 TB ; log bytes topics+data 5.0 TB ; calldata raw 3.9 TB
+compressed archive: logs 0.80 TB + tx 0.47 TB + receipts 0.10 TB + blocks 0.003 TB = 1.37 TB ; + calldata 0.71 TB => 2.07 TB
+requests: 2 per block x 62.12M blocks = 124.24M ; at 5 req/s = 288 days
+requests: 2 per block x 62.12M blocks = 124.24M ; at 50 req/s = 29 days
+requests: 2 per block x 62.12M blocks = 124.24M ; at 500 req/s = 3 days
+
+pass1 Blob (MEASURED phase0): logs 7,411,931,861 B / 100.6M logs = 73.7 B/log (launchpad addresses, with tx hash); 29.3M blocks range 19M..48.3M

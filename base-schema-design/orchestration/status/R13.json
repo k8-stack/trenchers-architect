@@ -1,0 +1,40 @@
+{
+  "task": "R13",
+  "state": "done",
+  "branch": "base/R13",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5182",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896964027",
+  "summary": "Doppler launches whose tx calldata carries the Bankr integrator 0xf60633d02690e2a15a54ab919925f3d038df163e are now labelled bankr in the fold. The integrator was proven on chain: Airlock.getAssetData named it for 11 of 40 Create logs in blocks 62,674,057..62,684,057, and the IPFS metadata of 3 of those tokens says launch_provider bankr. The address is ABI-encoded in the calldata of all 11 txs, so the fold reads it from txs.input and needs no eth_call. A new chain list BASE_NOT_LAUNCHED (cbETH, cbBTC, USDT, ZORA, each checked on chain by symbol, decimals and code) keeps those majors from ever becoming a traded token on Base: a pool trading one gets no traded side, and a launch event naming one writes nothing. ZORA, cbBTC and USDT were already quote assets. cbETH was not, so a cbETH/WETH pool could register it before this change. cbBTC Transfers are already not folded, so cbBTC has no holder figure at all: it shows as absent, never as 0. Feel.cash, Stonx and Pools Instant vs CCA are not labelled because no launch of theirs could be proven on Base. hood-fold-clickhouse is green on head 6f258f53.",
+  "changed_files": [
+    "crates/st-evm-core/src/base_launch.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_launch.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "st-evm-core base_launch::tests::should_name_a_doppler_launch_by_its_bankr_integrator",
+    "st-indexerd-evm foldv3 base_launch::tests::should_label_a_doppler_launch_by_its_bankr_integrator",
+    "st-indexerd-evm foldv3 chain::tests::should_list_the_base_majors_that_are_never_launched_tokens",
+    "st-indexerd-evm foldv3 aerodrome::tests::should_not_make_a_base_major_the_traded_token_of_a_pool"
+  ],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on head (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45896964027 conclusion success on 6f258f53f898fc509fbfc022088c3fcee40c95c3"}
+  ],
+  "not_done": [
+    "Feel.cash and Stonx integrators are not labelled. The other 28 recent Airlock launches name integrator 0x18b94bdc6319705bbde92c5b8060ea14652a2117 (an EOA, sent through contract 0xe70247afed4be56e912c74c546dc90142bf96bed). Their metadata on turbo-gateway names no launchpad, so the integrator cannot be tied to a name on chain. The pass1 Feel.cash address 0x3879... is a 61-byte contract and is not an integrator in that window. No Stonx address exists in the pass1 list.",
+    "Pools Instant vs Pools CCA on Base is not built. On Base the Robinhood Pools token factory 0x000000e2... and CCA strategy 0xbf1ab81f... have no code, and the shared LiquidityLauncher 0x0000ffff... logged 0 events in blocks 62,646,371..62,686,371. No Pools launch exists to label, and the majors that the pass1 list labelled Pools CCA are excluded by BASE_NOT_LAUNCHED.",
+    "Task CI (ci.yml for st-indexerd-evm) was not watched. Only hood-fold-clickhouse ran on the branch, and that run compiled the crate's tests."
+  ],
+  "follow_ups": [
+    "Name integrator 0x18b94bdc...2117 once someone can tie it to a launchpad (it may be Stonx: its tokens are oil and reserve themed). Then add one row to DOPPLER_INTEGRATORS.",
+    "An older live path (wire naming, docs section 'Base launch naming (base-wire)') still names Bankr launches doppler. Only the foldv3 path reads the integrator.",
+    "A ClickHouse integration test for the Bankr label on a real Bankr launch window with calldata, in fold_clickhouse_base.rs."
+  ],
+  "found": [
+    "mainnet.base.org refuses python urllib requests with 403 and then 429. base-rpc.publicnode.com works."
+  ],
+  "blocked_on": ""
+}

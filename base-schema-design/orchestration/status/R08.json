@@ -1,0 +1,42 @@
+{
+  "task": "R08",
+  "state": "done",
+  "branch": "base/R08",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5140",
+  "ci": "red",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45802286040",
+  "summary": "Added crates/st-indexerd-evm/tests/fold_clickhouse_base.rs, its own test binary that calls chain::set_active(&BASE), applies migrations/clickhouse-base, folds every committed real Base fixture (one window per block) with Fold::process_window and commit_window, and asserts the section 8 invariants on the stored rows. The invariant test passes on real ClickHouse 25.3. every_invariant_check_catches_its_mutant breaks a copy of the clean write once per invariant (duplicate trade, doubled bar, wrong state count, extra holder, launchpad token with no launch, zero trader, USD 0, unknown venue on a v4 hook, one trade fewer decoded) and passes, so each check can fail. The kill and stored-but-reported-failed retry tests run under BASE on four windows. The first run found a real defect: after a restart on the o1 launch window, a pool_created event was written that the clean run never wrote. I fixed it in the fold (small, Base only): under R-01, pool_created is written only when the token was registered at or before the pool's log. The second run shows that fix holds, and the kill tests now fail on a second defect: after a restart on the R07 Clanker window (block 62,286,851), token_state holds different content from the clean write. I did not weaken the test. The workflow has one new step with its own verdict. The Robinhood and base-schema steps are unchanged and green.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs",
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_base.rs::the_base_fixtures_make_windows_with_every_sender_known",
+    "fold_clickhouse_base.rs::the_base_fixtures_fold_into_rows_that_keep_every_section_8_invariant",
+    "fold_clickhouse_base.rs::every_invariant_check_catches_its_mutant",
+    "fold_clickhouse_base.rs::a_base_commit_killed_after_any_insert_ends_equal_to_a_clean_single_write",
+    "fold_clickhouse_base.rs::a_base_commit_whose_stored_insert_was_reported_failed_ends_equal_to_a_clean_single_write"
+  ],
+  "acceptance": [
+    {"criterion": "New Base-profile step green in hood-fold-clickhouse on head (URL)", "met": false, "evidence": "Run 45802286040 on head fe75cbc8a7: the invariant, mutant and fixture tests pass. The two kill tests fail on a real Base restart defect in token_state (see found). Robinhood and base-schema steps are green in the same run."},
+    {"criterion": "Each invariant asserted", "met": true, "evidence": "violations() checks all nine section 8 invariants. every_invariant_check_catches_its_mutant passed in runs 45798618610 and 45802286040: each mutant was caught."},
+    {"criterion": "Any Base defect it finds listed", "met": true, "evidence": "Two defects are listed in found. One (o1 pool_created on restart) is fixed in commit fe75cbc8a7, and run 45802286040 shows it no longer fails."}
+  ],
+  "not_done": [
+    "The Base-profile step is red: the restart defect on the R07 Clanker window is not fixed. Finding its cause needs a ClickHouse to diff the token_state columns, and the fix is not obviously small. Per the brief it is reported, and the test is not weakened.",
+    "Aerodrome, Slipstream and Pancake are not folded: tests/fixtures/base/ has no committed fixture for them."
+  ],
+  "follow_ups": [
+    "Fix the token_state difference after a restart on the R07 Clanker window, then re-run hood-fold-clickhouse. Start from replace_first_pool / register_at_trade: after the reboot, the boot read holds the tokens row (launch at log 50) that the failed attempt stored, so the first trade at log 42 no longer registers the token fresh.",
+    "Commit real Aerodrome, Slipstream and Pancake create+swap fixtures. The new target folds every file in tests/fixtures/base automatically.",
+    "The kill-test fingerprint prints only table hashes. A per-column diff would name the differing column at once."
+  ],
+  "found": [
+    "FIXED (fold.rs add_pool): on Base, a restart on a window that registers a token after its pool's creation log (o1: pool, then Launched) wrote an extra pool_created event and a different ingest_log row count. The boot read already held the token. Run 45798618610.",
+    "OPEN: on Base, a commit of the R07 Clanker window (block 62,286,851) stopped after 3 inserts (BeforeSend) or 2 inserts (AfterSend), then rebooted and redone, leaves token_state and token_board with the same row count but different content from the clean write. Run 45802286040.",
+    "Small remaining edge of the pool_created fix: a token registered at its first trade, then given a second pool, then re-registered by a later launch in the same window, would still differ after a restart. Not seen in the fixtures."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,36 @@
+{
+  "task": "R14",
+  "state": "done",
+  "branch": "base/R14",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5189",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45909708299",
+  "summary": "Root cause: the one-token fallback in Fold::ensure_ledger (crates/st-indexerd-evm/src/foldv3/fold.rs, fetch_ledgers(&[token]) with fetch_ledgers_sql) ran for every token prescan did not predict, mostly tokens first registered inside the window. The tokens and pools reads were ensure_registry by-key reads, made because load_boot on Base loads only the active set (registry_on_demand). The replay now boots its fold with replay::prepare_replay_fold: the whole registry is read once at boot, so ensure_registry makes no read. On an empty database (no checkpoint, no rows in tokens, pools, balances, token_state) the fold is authoritative: fetch_states, fetch_ledgers and fetch_members read only tokens this fold evicted. A restart or a reboot after a failed window finds rows and reads state as before (one batch per window plus the fallback). The live path is unchanged: run::boot_fold sets neither flag. Each replay window log line now carries tokens, pools, states, ledgers, ledger_entries, authoritative and load_queries. Nothing was compiled locally; code was checked by reading the signatures.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs",
+    "docs/architecture/base-v3/runbook-testing.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::should_read_only_evicted_tokens_when_the_fold_is_authoritative",
+    "tests/fold_clickhouse_base.rs: a_replay_from_an_empty_database_makes_no_point_reads_and_writes_the_same_rows",
+    "tests/fold_clickhouse_base.rs: replay_from_raw now boots as the replay does (fresh check, authoritative on the first boot only), so the R12 clean and restart-mid-folder tests run the new path against the live fold"
+  ],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on head (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45909708299 completed success on head acdad906ea; every step green, including the BASE profile suite with the new query-count test and the R12 clean and restart-mid-folder replay tests"},
+    {"criterion": "Query-count test", "met": true, "evidence": "a_replay_from_an_empty_database_makes_no_point_reads_and_writes_the_same_rows counts balances, token_state, tokens and pools point reads in system.query_log and asserts zero, plus rows equal to the live fold"},
+    {"criterion": "Root cause named with file:line", "met": true, "evidence": "crates/st-indexerd-evm/src/foldv3/fold.rs Fold::ensure_ledger single-token fetch_ledgers fallback (about line 1810 on this branch) and fetch_ledgers_sql (line 184); ensure_registry by-key reads (line 1254) with registry_on_demand set in load_boot (line 1503)"}
+  ],
+  "not_done": [
+    "Speed target (under 6 h, decode node above 60 percent CPU) not measured: needs a decode run on the test cluster, which this task may not start.",
+    "After a restart (checkpoint present) state and ledgers are not bulk-loaded and made authoritative; they keep the existing batched reads plus fallback. A bulk load of all balances would be very large; only the registry is bulk-loaded. A restart from an empty-database run is a rare case."
+  ],
+  "follow_ups": [
+    "Measure the 34M decode trial again with this build: windows per minute, balance query count in system.query_log, decode pod CPU.",
+    "Restart path: tokens first registered in the window under the Base Transfer rule cannot have earlier balance rows outside the window in doubt, so ensure_ledger could skip the read for them on all paths (live too).",
+    "Whole registry in memory at the end of history is about 6.7 GiB at 2.21M tokens (B-INH-03 figure); within the 30 GiB budget but worth watching in the per-window log."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

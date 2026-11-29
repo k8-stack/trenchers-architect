@@ -1,0 +1,48 @@
+{
+  "task": "P24",
+  "state": "done",
+  "branch": "base/P24",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5054",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "foldv3/live.rs called v4::decode_swap and matched the emitter against registry::POOL_MANAGER, both Robinhood-only, so the live push dropped every Base v4 swap. Live now holds a pool_manager field set from base_venues::pool_manager() (the active profile) and calls decode_swap_at with it. Robinhood is unchanged because its profile has the same PoolManager. Two tests feed the real Base v4 Swap from tests/fixtures/base/pools_v2_v3_v4.json through the live task: with Base's PoolManager it becomes one terminal_trade frame with the expected raw amounts; with Robinhood's it yields nothing, and the production source may not call v4::decode_swap, v4::decode_initialize or registry::POOL_MANAGER. I swept st-indexerd-evm and st-evm-core for the named Robinhood-only symbols; the table is in follow_ups. Nothing else on a path Base runs was changed. Not compiled locally per the program rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::live::tests::should_publish_a_real_base_v4_swap_as_a_live_trade",
+    "foldv3::live::tests::should_not_read_a_base_v4_swap_with_the_robinhood_only_decoder"
+  ],
+  "acceptance": [
+    {"criterion": "Base v4 swap reaches the live frame (test)", "met": true, "evidence": "should_publish_a_real_base_v4_swap_as_a_live_trade feeds the real Base Swap (block 62125018) and asserts one terminal_trade with mint 0xd367...6926, quote 166459, token 1128092703596888968691. Run is checked by the integration build."},
+    {"criterion": "Sweep table in status", "met": true, "evidence": "follow_ups lists every sweep hit with file, Base path yes/no, changed yes/no"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "SWEEP (file:line | Base path | changed): foldv3/live.rs:96,618 registry::POOL_MANAGER in pool_manager() | yes | yes, replaced by profile field",
+    "SWEEP: foldv3/live.rs:1173 v4::decode_swap | yes | yes, decode_swap_at(profile PoolManager)",
+    "SWEEP: foldv3/live.rs tests WETH const (Robinhood WETH) | test only | no",
+    "SWEEP: foldv3/fold.rs decode_swap_at/decode_initialize_at | yes | no, already profile (FIX1)",
+    "SWEEP: foldv3/fold.rs:56 KNOWN_ROUTERS import, tests only use it directly; production goes through chain profile routers | no | no",
+    "SWEEP: foldv3/chain.rs:96,112 KNOWN_ROUTERS and onchain_quotes::V3_FACTORY in the ROBINHOOD profile | Robinhood profile only | no",
+    "SWEEP: foldv3/select.rs:188 registry::POOL_MANAGER in decoder_emitters | no, used by the Robinhood branch of is_selected and is_selected_v1; Base selects via base_venues | no",
+    "SWEEP: foldv3/base_venues.rs:65,178-189 registry::POOL_MANAGER | Robinhood venues and tests | no",
+    "SWEEP: foldv3/quotes.rs:679-680 onchain_quotes WETH/USDG | test only | no",
+    "SWEEP: read_v3.rs:758 chain_custodians uses registry::POOL_MANAGER | yes if the read API serves base | no, see found",
+    "SWEEP: onchain_quotes.rs:240,607,926,933 V3_FACTORY, USDG, WETH | no, the legacy indexer quote scan (indexer.rs); foldv3 uses profile_anchors and chain usd_pools | no",
+    "SWEEP: pool_lane.rs:64,368,895,1647,1668 registry::POOL_MANAGER | no, legacy Robinhood pool lane | no",
+    "SWEEP: venues/uniswap_v4.rs:211,255 decode_initialize/decode_swap definitions (Robinhood wrappers) | definitions | no",
+    "SWEEP: http_rpc.rs:1660,1680 USDG | tests | no",
+    "SWEEP: st-evm-core chain.rs ROBINHOOD profile uses registry::POOL_MANAGER, doppler::AIRLOCK | Robinhood profile | no; Base profile uses BASE_POOL_MANAGER, BASE_DOPPLER_AIRLOCK",
+    "SWEEP: st-evm-core abi/doppler.rs:73 decode uses AIRLOCK; long_xyz.rs:225 doppler::AIRLOCK | Robinhood decoders; Base uses base_launch prove_launch(BASE_DOPPLER_AIRLOCK) | no",
+    "SWEEP: st-evm-core launchpads.rs:541,685,896,919,1019 doppler::AIRLOCK, registry::POOL_MANAGER | Robinhood identifier tables; Base entries use BASE_* constants | no",
+    "SWEEP: st-evm-core v4_fill.rs:55,70 registry POOL_MANAGER/UNIVERSAL_ROUTER/WETH | execution fill path, not the Base indexer | no",
+    "SWEEP: st-evm-core abi/universal_router.rs:137 Leg::of uses Robinhood WETH | execution, not the Base indexer | no"
+  ],
+  "found": [
+    "read_v3.rs:758 chain_custodians() leaves Robinhood's PoolManager out of the holders list. If the read API serves the base database, Base's PoolManager 0x4985...2b2b is not excluded and shows as a top holder. The read process does not call foldv3::chain::set_active, so a fix needs the read API to know its chain first.",
+    "st-evm-core v4_fill.rs and abi/universal_router.rs Leg::of hard-code Robinhood POOL_MANAGER, UNIVERSAL_ROUTER and WETH; a Base execution path would need profile values."
+  ],
+  "blocked_on": ""
+}

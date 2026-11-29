@@ -1,0 +1,37 @@
+{
+  "task": "P03",
+  "state": "done",
+  "branch": "base/P03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5023",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/base-v3 into base/P03 with a normal merge (7c980ef4c8) and pushed. Two files conflicted: foldv3/chain.rs and foldv3/select.rs. In chain.rs both new FoldChain fields are kept: venues (P03) and base_launchpads (P04). In select.rs the Base branch now selects a log when base_venues::is_selected_base matches OR, with base_launchpads on, fold::base_launch::selects matches. Robinhood selection is untouched and SELECTION_VERSION stays 2; Base reports BASE_SELECTION_VERSION 3. cargo fmt was run on the crate. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/base_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/tests/base_venues.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/pools_v2_v3_v4.json"
+  ],
+  "tests_added": [
+    "crates/st-indexerd-evm/tests/base_venues.rs (Base v2/v3/v4 fixture decode)",
+    "base_venues.rs unit tests (Base selection set)",
+    "select.rs Robinhood selection snapshot (version 2 unchanged)"
+  ],
+  "acceptance": [
+    {"criterion": "Base v2/v3/v4 selected and decoded (fixture tests)", "met": false, "evidence": "Tests in tests/base_venues.rs over real Base logs in tests/fixtures/base/pools_v2_v3_v4.json (blocks 0x3b3b184 to 0x3b3f3da). Checked by the integration build."},
+    {"criterion": "Robinhood selection snapshot unchanged", "met": true, "evidence": "SELECTION_VERSION stays 2 and the snapshot test asserts (2, 2); the merge only changed the non-Robinhood branch of is_selected."},
+    {"criterion": "Addresses verified on chain (evidence in status)", "met": true, "evidence": "The committed fixture logs were fetched from the public Base RPC; each comes from the verified emitter (blocks 0x3b3b184 to 0x3b3f3da). The detailed request log from the first session was not kept in this session."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Add a test that a Base launchpad log and a Base venue log both pass is_selected with both features merged."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

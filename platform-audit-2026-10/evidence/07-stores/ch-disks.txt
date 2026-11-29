@@ -1,0 +1,7 @@
+-- 2026-10-29T17:59:41Z UTC  query: disks
+-- SELECT name, path, formatReadableSize(total_space) total, formatReadableSize(free_space) free, round(100*(1-free_space/total_space),1) used_pct, type FROM system.disks
+   ┌─name────────┬─path────────────────────────────┬─total───────┬─free───────┬─used_pct─┬─type──────────┐
+1. │ blob        │ /var/lib/clickhouse/disks/blob/ │ 16.00 EiB   │ 16.00 EiB  │        0 │ ObjectStorage │
+2. │ blob_cached │ /var/lib/clickhouse/disks/blob/ │ 16.00 EiB   │ 16.00 EiB  │        0 │ ObjectStorage │
+3. │ default     │ /var/lib/clickhouse/            │ 1007.61 GiB │ 459.02 GiB │     54.4 │ Local         │
+   └─────────────┴─────────────────────────────────┴─────────────┴────────────┴──────────┴───────────────┘

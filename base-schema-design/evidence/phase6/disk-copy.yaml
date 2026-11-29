@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: ch-data-small, namespace: base, labels: { app.kubernetes.io/part-of: base-lane } }
+spec: { accessModes: [ReadWriteOnce], storageClassName: managed-csi-premium, resources: { requests: { storage: 512Gi } } }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: disk-copy, namespace: base, labels: { app.kubernetes.io/part-of: base-lane } }
+spec:
+  restartPolicy: Never
+  nodeSelector: { workload: ft-1-chbase }
+  tolerations: [ { key: workload, operator: Equal, value: ft-1-chbase, effect: NoSchedule } ]
+  containers:
+    - name: copy
+      image: altinity/clickhouse-server:25.3.8.10042.altinitystable
+      command: ["bash","-c","cd /src && tar cf - . | (cd /dst && tar xpf -) && sync && du -sb /src /dst && find /src -type f | wc -l && find /dst -type f | wc -l && echo COPY-DONE"]
+      resources: { requests: { cpu: "4", memory: 4Gi } }
+      volumeMounts: [ { name: src, mountPath: /src }, { name: dst, mountPath: /dst } ]
+  volumes:
+    - { name: src, persistentVolumeClaim: { claimName: ch-data-clickhouse-base-0 } }
+    - { name: dst, persistentVolumeClaim: { claimName: ch-data-small } }

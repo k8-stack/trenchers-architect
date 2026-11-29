@@ -1,0 +1,48 @@
+{
+  "task": "FIX9",
+  "state": "done",
+  "branch": "hood/FIX9",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4991",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45566791102",
+  "summary": "Re-measured the 13 slow statements of Q01 section 5 on the rebuilt robinhood database (ft-1, 403.9 M trades), warm, from system.query_log. Five got cheaper with the same rows: D2 states_sql 133-153 ms to 30-36 ms (narrow columns), fold fetch_states 384-422 ms to 94-96 ms (newest-version filter first), fold fetch_ledgers 1.07 GiB to 327 MiB server memory (in-order aggregation), enrich discovery 201-306 ms to 74-77 ms (LIMIT 1 BY), enrich backlog 329 MiB to 106-139 MiB memory. B1 and K2 are now 42-48 ms and need nothing; pending_curves was already fixed in code. TT1, M1, K7, K8 and K5 are left as they are, with reasons in the report. A trader-ordered projection for M1 was measured in rh_scratch on a copy of the busiest token: 2x faster but 66 percent more trades disk, so no migration is proposed. rh_scratch was dropped. 14 old-vs-new checks (3 tokens each plus full batch sizes) match on count and checksum. Report: review/FIX9-slow-queries.md. Nothing compiled locally. Scratch CI for st-indexerd-evm (fmt, clippy, tests) is green on ed812a4932, and the scratch branch was cleaned.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "docs/architecture/st-indexerd-evm.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/09-enrichment-worker.md",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "(design folder) evidence/phase4/queries/queries.py",
+    "(design folder) review/FIX9-slow-queries.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_build_the_same_dev_token_row_from_the_narrow_state_read",
+    "foldv3::fold::tests::should_read_only_the_newest_state_row_of_each_token",
+    "foldv3::fold::tests::should_aggregate_the_ledgers_in_key_order",
+    "foldv3::enrich::tests::should_discover_and_count_without_a_hash_table_of_every_token"
+  ],
+  "acceptance": [
+    {"criterion": "Re-measure the 13 on the rebuilt database (warm, read_rows, bytes, ms) from system.query_log", "met": true, "evidence": "Two full passes (before, final) via log_comment tags; table in review/FIX9-slow-queries.md section 3"},
+    {"criterion": "For each: rewrite or propose a projection / skip index / summary table; prove rewrites return the same rows on 3 tokens", "met": true, "evidence": "5 rewrites, each checked on median, 99th and busiest token plus full batch: 14 SAME (section 4). Others: reason or measured proposal (section 3 and 5)"},
+    {"criterion": "Apply statement rewrites in read_v3.rs (and queries.py to match) on a branch from feat/hood-v3", "met": true, "evidence": "D2 in read_v3.rs and queries.py; the fold and enrich rewrites are in fold.rs and enrich.rs, where those statements live"},
+    {"criterion": "New migrations in 0012_*.sql, not applied; measured in rh_scratch if feasible under 2 GB", "met": true, "evidence": "Projection measured in rh_scratch on 7.03 M rows (497 MiB); not worth its disk, so no migration file. rh_scratch dropped"},
+    {"criterion": "Report review/FIX9-slow-queries.md with before/after for all 13", "met": true, "evidence": "Written"},
+    {"criterion": "cargo fmt; push; task-ci push; wait green; clean; PR into feat/hood-v3", "met": true, "evidence": "Scratch run 45566791102 green (fmt + clippy, tests); ci/hood-fix9 deleted; PR #4991 into feat/hood-v3"}
+  ],
+  "not_done": [
+    "S4 marks: no fix shipped. A projection doubles the speed but adds about 66 percent to trades disk; bounding the window in seconds is a product decision.",
+    "S6 batch sizing by holders (Q01 proposal) not done: fold logic change, not a statement rewrite."
+  ],
+  "follow_ups": [
+    "Decide whether M1 marks on daily charts may be bounded to a recent window in seconds (S4).",
+    "Size fetch_ledgers batches by token_state.holders instead of 200 tokens (S6).",
+    "If top traders of the largest tokens must be faster than 110 ms, keep a ranked per-token summary (S3).",
+    "The ClickHouse integration harness does not run these statements against real data; an integration check of the new D2, fetch_states and backlog statements on a seeded database would make the equivalence permanent."
+  ],
+  "found": [
+    "Q01's S7 and S8 numbers are stale: the code already runs discovery at most once per discover_every and pending_curves without a subquery over tokens."
+  ],
+  "blocked_on": ""
+}

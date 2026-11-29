@@ -1,0 +1,382 @@
+{
+  "decisions": [
+    {
+      "id": "D0",
+      "date": "2026-11-25",
+      "title": "Full autonomy",
+      "decision": "Main agent decides everything without asking; logs rationale",
+      "floor": [
+        "production read-only",
+        "robinhood/pulse_evm untouched",
+        "Blob raw never deleted/overwritten",
+        "no new infra spend beyond existing test infra"
+      ]
+    },
+    {
+      "id": "D1",
+      "date": "2026-11-25",
+      "title": "Raw archive pass 2 shape",
+      "decision": "Keep pass1 untouched; choose pass2 shape after phase 2 swap-emitter census; new prefix only",
+      "status": "superseded by D4"
+    },
+    {
+      "id": "D2",
+      "date": "2026-11-25",
+      "title": "evm-fold replaces evm-indexer for BNB",
+      "decision": "own db bnb, migrations/clickhouse-bnb; keys from BNB census",
+      "status": "decided"
+    },
+    {
+      "id": "D3",
+      "date": "2026-11-25",
+      "title": "Integration branch feat/bnb-v3 from origin/BNB; merge feat/hood-v3 via task",
+      "status": "decided"
+    },
+    {
+      "id": "D4",
+      "date": "2026-11-25",
+      "title": "No raw download; other engineer backfilling all BNB data",
+      "decision": "Park archive download; wait for Anand's word; then inventory and load",
+      "status": "decided (Anand)"
+    },
+    {
+      "id": "D5",
+      "date": "2026-11-25",
+      "title": "Parallel execution, max 6 sessions; main agent resolves conflicts",
+      "status": "decided (Anand)"
+    },
+    {
+      "id": "D-S9",
+      "date": "2026-11-25",
+      "title": "One database `bnb` (owned tables) and one `bnb_raw` (archive copy); chain identity lives only in the database name, the profile and Redis keys; no `chain` column",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S10",
+      "date": "2026-11-25",
+      "title": "Amounts are raw `UInt256`, gross of fee and tax; price is `Float64` raw per raw unit after fee and tax; decimals applied at the API",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S11",
+      "date": "2026-11-25",
+      "title": "Dollar value is fixed on the trade from the previous closed minute's rate; stables are `peg` with a 2 percent depeg guard that switches to `onchain`; one hop only; no rate stays 0 with `usd_source = '",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S12",
+      "date": "2026-11-25",
+      "title": "Holder exclusions are written down: the token's curve, its pool hooks, its v2 and v3 pool contracts, the chain-wide custodians (v4 `PoolManager`, Infinity managers, Flap portal); `ledger_ok = 0` withh",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S13",
+      "date": "2026-11-25",
+      "title": "Time is the header `timestamp` as `DateTime` seconds plus `blocks.block_ms` (0 to 999) with `block_ms_known`; order is `(block_number, log_index)`; no row stores milliseconds except `blocks`",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S14",
+      "date": "2026-11-25",
+      "title": "The trader rule adds one clause to Robinhood's: a named beneficiary that is a registered pool, pair or manager is replaced by `tx_from`",
+      "source": "design/DATA_MODEL.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S38",
+      "date": "2026-11-25",
+      "title": "No data migration from `pulse_evm`; `bnb` is built from raw; the overlap comparison runs only when production is readable and is reported \"not run\" until then",
+      "source": "design/MIGRATION_MATRIX.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S39",
+      "date": "2026-11-25",
+      "title": "The old BNB lane stays untouched and keeps writing `pulse_evm` until the BNB API and frontend run on `bnb`",
+      "source": "design/MIGRATION_MATRIX.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S15",
+      "date": "2026-11-25",
+      "title": "`trades` is `MergeTree` ordered `(token, block_number, log_index)`; no `FINAL` on any read",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S16",
+      "date": "2026-11-25",
+      "title": "`trades` and `candles_1m` are partitioned by quarter; closed quarters are merged once to one part (`OPTIMIZE ... PARTITION ... FINAL`, a few days after the quarter ends)",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S17",
+      "date": "2026-11-25",
+      "title": "`trades` granule 512; skip indexes `bf_token`, `mm_time`, `bf_trader` as on Robinhood",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S18",
+      "date": "2026-11-25",
+      "title": "`tx_hash` stays on `trades` (`FixedString(32)`, no codec)",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S19",
+      "date": "2026-11-25",
+      "title": "Bars: `candles_1m` and `candles_1h` only, no TTL; sub-minute bars come from `trades`",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S20",
+      "date": "2026-11-25",
+      "title": "Commit window 5 blocks; insert token `<table>:<start>-<end>:<fork_epoch>`; `non_replicated_deduplication_window = 20000` on every written table including view targets and `token_search`; `deduplicate_",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S21",
+      "date": "2026-11-25",
+      "title": "Commit depth 4 blocks; hash ring 64 blocks; `blocks.hash` 90-day column TTL; a mismatch at or below `finalized` is an incident",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S22",
+      "date": "2026-11-25",
+      "title": "The hot raw tail keeps the logs a decoder selects (swaps, `Sync`, liquidity, creations, Transfers of non-quote tokens) and the transactions that hold a kept non-Transfer log; `input` only for launch t",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S23",
+      "date": "2026-11-25",
+      "title": "Raw tables and `bnb_raw` are partitioned by `intDiv(block_number, 1000000)` (5.2 days); `bnb_raw` is a bounded window of whole folders, selected logs only; its DDL waits for the archive inventory",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S24",
+      "date": "2026-11-25",
+      "title": "`balances` receives Transfers of every token except verified quote assets; before it is built for every token, a one-day count of Transfers by emitter and of new `(token, holder)` pairs decides: fold ",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S25",
+      "date": "2026-11-25",
+      "title": "The fold holds a hot-set registry (tokens and pools active or created in 7 days) and reads misses with one batched `pools` point read per window; boot loads the board's active set; no whole-table regi",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S26",
+      "date": "2026-11-25",
+      "title": "`token_search` is a replacing copy of `token_meta` keyed `(key, kind, token)` with two rows per token, filled by `token_search_mv`; `token_meta` gains `launch_block`, `launch_log_index`",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S27",
+      "date": "2026-11-25",
+      "title": "Enum values and the always-zero columns `l1_block_number`, `base_fee_wei` stay; only new values are added (`infinity_cl`, `infinity_bin`)",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S28",
+      "date": "2026-11-25",
+      "title": "Control tables have no TTL; `ingest_log` is partitioned by `intDiv(window_start, 10000000)`",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S29",
+      "date": "2026-11-25",
+      "title": "`token_board` keeps the 7-day TTL as a storage bound only; the conditional 1-day TTL rule is a lever, not applied",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S30",
+      "date": "2026-11-25",
+      "title": "The tape asks first for a 1-day window, then 30 days, then all time",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S31",
+      "date": "2026-11-25",
+      "title": "Reads of a token's whole holder set (HO1) or trader set (TT1) are cached 60 s for tokens above a row threshold and benchmarked first on a synthetic 5 M-holder token",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S32",
+      "date": "2026-11-25",
+      "title": "Search requires a prefix of at least 3 characters; address search is a point read",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S33",
+      "date": "2026-11-25",
+      "title": "`pools_by_token` is read with `LIMIT 200` and no application cap",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S34",
+      "date": "2026-11-25",
+      "title": "Boot reads are bounded: `quote_prices_1m` by 7 days; board by 7 days; creations by 7 days",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S35",
+      "date": "2026-11-25",
+      "title": "`migrations/clickhouse-bnb/0001_init.sql` is rewritten as final `CREATE`s (no `ALTER`s) and `0002_bnb_quote_seed.sql` is unchanged; any later schema change is `0003` and up",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S36",
+      "date": "2026-11-25",
+      "title": "`token_meta.launch_block` and `launch_log_index` are written by the enrichment worker from the `tokens` row it already reads",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S37",
+      "date": "2026-11-25",
+      "title": "Repair deletes carry a `block_time` bound as well as a block bound",
+      "source": "design/PHYSICAL_SCHEMA_DESIGN.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S1",
+      "date": "2026-11-25",
+      "title": "BNB ships the Robinhood product (11 features R-01..R-11, 9 inherited product decisions) on database `bnb` with no `chain` column; wallet page, tracker and portfolio stay out of scope",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S2",
+      "date": "2026-11-25",
+      "title": "Three eligibility layers: storage of every swap with a non-quote side, a page per registered token, the board as a WHERE clause",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S3",
+      "date": "2026-11-25",
+      "title": "Decoder priority follows the census share: Pancake v3, v2 forks, Infinity CL, Uniswap v3, v4, Flap, four.meme, Infinity Bin. A venue is \"supported\" only after its liquidity rule is validated on one re",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S4",
+      "date": "2026-11-25",
+      "title": "A swap of two quote assets is not stored (it feeds the per-minute rate book); a swap of two non-quote tokens with no verified quote is counted as unplaced and not stored",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S5",
+      "date": "2026-11-25",
+      "title": "One trader rule (named beneficiary unless a known router, then `tx_from`), both columns stored, router list version 1 (13 addresses)",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S6",
+      "date": "2026-11-25",
+      "title": "Timing constants of section 9.2 replace the Robinhood block-count constants (window 5, depth 4, ring 64, readiness 140 blocks, socket silence 5 s, cold lookback 450)",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S7",
+      "date": "2026-11-25",
+      "title": "Cohort thresholds default to the same time span as Robinhood (5 blocks); the detector and its version are stored with every member",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D-S8",
+      "date": "2026-11-25",
+      "title": "The test cluster load is bounded to whole recent quarters until more disk is approved",
+      "source": "design/REQUIREMENTS.md",
+      "status": "decided"
+    },
+    {
+      "id": "D6",
+      "date": "2026-11-25",
+      "title": "OD-1..3 design defaults adopted",
+      "status": "decided"
+    },
+    {
+      "id": "D7",
+      "date": "2026-11-25",
+      "title": "ft-1 disk: newest whole quarters only, 30% headroom",
+      "status": "decided"
+    },
+    {
+      "id": "D8",
+      "date": "2026-11-25",
+      "title": "BNB logs from eth_getBlockReceipts (public RPCs refuse unfiltered eth_getLogs)",
+      "status": "decided"
+    },
+    {
+      "id": "D9",
+      "date": "2026-11-25",
+      "title": "Window size change stays refused (R3-1 guard)",
+      "status": "decided"
+    },
+    {
+      "id": "D10",
+      "date": "2026-11-26",
+      "title": "On-demand pool/token discovery for live-only BNB; pre-discovery state not tracked (AL-01)",
+      "status": "decided"
+    },
+    {
+      "id": "D11",
+      "date": "2026-11-26",
+      "title": "run.py merges only after the PR's bnb-fold-clickhouse is green",
+      "status": "decided"
+    },
+    {
+      "id": "D12",
+      "date": "2026-11-27",
+      "title": "Merge gate: bnb-fold-clickhouse + hood-fold-clickhouse + Check \u00b7 CI",
+      "status": "decided"
+    },
+    {
+      "id": "D13",
+      "date": "2026-11-27",
+      "title": "Accept B28 liquidity_known semantics for both chains; Robinhood DECODER_VERSION 3",
+      "status": "decided; flagged ROB-01"
+    },
+    {
+      "id": "D14",
+      "date": "2026-11-27",
+      "title": "BNB raw load into dedicated clickhouse-bnb on 1 x E64ps_v6 + 2 TiB; Base recipe",
+      "status": "decided (Anand: big machine, 80-90%)"
+    },
+    {
+      "id": "D15",
+      "date": "2026-11-27",
+      "title": "clickhouse-bnb right-sized: D2ps_v6 + 512 GiB; E64 pool and 2 TiB disk deleted",
+      "status": "done"
+    }
+  ]
+}

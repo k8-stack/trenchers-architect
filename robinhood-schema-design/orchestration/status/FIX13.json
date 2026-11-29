@@ -1,0 +1,39 @@
+{
+  "task": "FIX13",
+  "state": "done",
+  "branch": "hood/FIX13",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4989",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45565742078",
+  "summary": "R3-1: settle_window_in_doubt now takes a writes_raw flag. In live mode, when the window is not in ingest_log, it reads count and max(number) of blocks from the window start to 100,000 blocks past it. If blocks are stored and the max is not this window's end, it refuses with the size-changed message (pure function half_written_window). Replay passes false because blocks is its input. R3-2: correction's in-doubt balance insert uses in_doubt_balance_token, built from window_end(start, size); the clipped end is used only for the read. R3-3 and R3-4: deploy note and per-key rate-cap note added to 06-evm-fold-milestone-1.md. Added unit tests for both functions and a ClickHouse harness test (window 2 killed after 3 inserts, restart with window 4, refused, physical counts unchanged, no duplicate blocks or trades). Nothing was compiled locally. The scratch CI run was queued when this session ended; its result was not seen.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::run::tests::a_half_written_window_of_another_size_is_refused",
+    "foldv3::correct::tests::the_in_doubt_balance_token_names_the_live_window_end",
+    "tests/fold_clickhouse.rs::a_half_written_window_folded_again_with_another_size_is_refused"
+  ],
+  "acceptance": [
+    {"criterion": "R3-1 NotLogged branch detects a half-written window stored under a different end and stops with a clear error", "met": true, "evidence": "half_written_window called in settle_window_in_doubt for live mode; unit test and harness test"},
+    {"criterion": "R3-1 old token format handled or refused with a graceful-stop message", "met": false, "evidence": "A same-size retry over old-format tokens cannot be detected from stored data. The refusal message and the doc deploy note say to stop gracefully first. Listed in not_done."},
+    {"criterion": "Harness test: window 20 killed mid-window, restart with window 40, no second copy", "met": true, "evidence": "Test uses the contiguous fixture with windows 2 and 4 (the fixture has 4 blocks). Same shape as proposed."},
+    {"criterion": "R3-2 in-doubt token from window_end(start, size), clip only for read; test", "met": true, "evidence": "in_doubt_balance_token in correct.rs with unit test"},
+    {"criterion": "R3-3 deploy note and R3-4 rate caps note", "met": true, "evidence": "06-evm-fold-milestone-1.md section 3, window-in-doubt bullets"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build; scratch run 45565742078 was queued at session end"}
+  ],
+  "not_done": [
+    "Old-format (pre-FIX4) token detection for a same-size half window: no stored data distinguishes the two token forms, so the code cannot refuse it without refusing every normal crash retry. Covered by the deploy note: switch images only after a graceful stop with the checkpoint equal to the last ingest_log window.",
+    "Waiting for scratch CI green: polling is not allowed in this session; run 45565742078 was queued. ci/hood-fix13 branch not cleaned (scripts/ci/task-ci.sh clean hood-fix13 after it finishes)."
+  ],
+  "follow_ups": [
+    "Replay mode has no half-written-window check (blocks is its input); a replay resumed with a different window or until over a half-written window is still exposed. A check on trades by block range could cover it.",
+    "IN_DOUBT_SCAN_BLOCKS is a constant 100,000; it assumes no window larger than that."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -1,0 +1,47 @@
+{
+  "task": "G1",
+  "state": "done",
+  "branch": "bnb/G1",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5113",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "OD-1: the BNB board new stage now shows only launchpad launches (tokens.asset_kind) or tokens with at least 3 trades by at least 2 traders in 24 h (candles_1m). Robinhood's board SQL is unchanged. OD-3 and DES-10: HO1 and TT1 are sized from token_state (holders when ledger_ok, lifetime trades for TT1). At or above 100,000 rows they are cached 60 s. Above 5,000,000 rows they are not read and the page says rows_available false, so the answer is not available and never zero. Both thresholds are estimates because no benchmark ran. RUN-08: the cause is in the fold, not the read. ath_price_usd_raw was raised by trades in every quote while ath_price_raw counted only primary-quote trades. Both now use primary-quote trades only. Nothing was compiled or run locally, per the rules. I re-read the diff and ran cargo fmt.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "foldv3::state::tests::should_take_the_dollar_high_from_primary_quote_trades_only",
+    "read_v3::tests::should_hold_bnb_new_tokens_to_the_d6_eligibility_rule",
+    "read_v3::tests::should_classify_panel_reads_by_set_size",
+    "read_v3::tests::should_answer_not_available_for_a_too_big_panel_never_an_empty_list",
+    "fold_clickhouse_bnb::should_show_only_d6_eligible_tokens_on_the_new_stage_of_the_bnb_board"
+  ],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR #5113, base feat/bnb-v3"},
+    {"criterion": "OD-1 fixed or disproved", "met": true, "evidence": "Fixed. board_sql_of adds the D6 WHERE rule for BNB. A ClickHouse test with 4 tokens expects exactly the launchpad launch and the 3-trades/2-traders token. Before the fix all 4 were new."},
+    {"criterion": "OD-3 fixed or disproved", "met": true, "evidence": "Fixed. Above PANEL_MAX_ROWS, HO1 and TT1 are not read and answer rows_available=false, never an empty list that means zero. Unit tests cover the classifier and the gate placed before the read."},
+    {"criterion": "DES-10 fixed or disproved", "met": true, "evidence": "Fixed in part. GIANT_TTL 60 s caches (holders_giant, traders_giant) serve tokens at or above GIANT_ROWS, with unit tests. The benchmark was not run (see not_done)."},
+    {"criterion": "RUN-08 fixed or disproved", "met": true, "evidence": "Fixed in foldv3/state.rs apply_trade. The USD ATH update moved inside the primary-quote branch. The unit test fails before the fix because a non-primary trade raised ath_price_usd_raw."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "DES-10 benchmark on a synthetic 5 M-holder token not run: no ClickHouse may be started from this session. GIANT_ROWS=100000 and PANEL_MAX_ROWS=5000000 are estimates and need the benchmark to set them.",
+    "No ClickHouse integration test for the HO1/TT1 gate. It is covered by unit tests only."
+  ],
+  "follow_ups": [
+    "Run the D-S31 benchmark of HO1 and TT1 on a synthetic 5 M-holder token and set GIANT_ROWS and PANEL_MAX_ROWS from it.",
+    "FE (bnb-v3-fe) must show 'not available' when holders/top-traders rows_available is false. TopTraders count is 0 in that case and must not be shown as zero traders.",
+    "TT1 uses lifetime trades as an upper bound on the trader rows. A real trader count in token_state would gate more exactly.",
+    "Add a ClickHouse integration test that seeds a token_state with holders above PANEL_MAX_ROWS and asserts rows_available=false over HTTP.",
+    "Existing token_state rows keep their old cross-quote ath_price_usd_raw until rebuilt. Rebuild BNB state, or accept it for the live-only lane."
+  ],
+  "found": [
+    "The RUN-08 fix is in foldv3/state.rs, which is shared with the Robinhood fold. Robinhood's dollar high is now primary-quote only too. I judged that correct for both chains, but it is a Robinhood behaviour change.",
+    "RUN-11 (named in the G1 group of the triage, not in this brief): its high_price_usd 63,572 is likely the same cross-quote cause as RUN-08. Not checked separately."
+  ],
+  "blocked_on": ""
+}

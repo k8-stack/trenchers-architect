@@ -1,0 +1,20 @@
+{
+  "task": "RV1D",
+  "state": "done",
+  "branch": "bnb/RV1D",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5061",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV1-12 confirmed at a8432e61d7: ci.yml pull_request branches lacked feat/bnb-v3, and the BNB floors were 18/15. The verdict's own parser counts 21 tests in fold_clickhouse_bnb.rs, 18 of them ClickHouse (ignored). I added feat/bnb-v3 to the ci.yml pull_request branches. I set MIN_TESTS 21 and MIN_CLICKHOUSE_TESTS 18 and changed the comment: the floors now equal the counts. Two new tests in scripts/ci/test_hood_fold_verdict.py check both fixes. They run in the first step of bnb-fold-clickhouse. Both fail against the old workflow files and pass now (17 tests OK, run locally with python3). No Rust changed.",
+  "changed_files": [".github/workflows/ci.yml", ".github/workflows/bnb-fold-clickhouse.yml", "scripts/ci/test_hood_fold_verdict.py"],
+  "tests_added": ["scripts/ci/test_hood_fold_verdict.py::Rv112BnbGateTests::test_rv1_12_bnb_floors_equal_the_real_counts", "scripts/ci/test_hood_fold_verdict.py::Rv112BnbGateTests::test_rv1_12_ci_runs_on_prs_into_feat_bnb_v3"],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5061, base feat/bnb-v3"},
+    {"criterion": "Every finding id listed in acceptance as fixed or disproved with evidence", "met": true, "evidence": "RV1-12 (a) and (c) fixed, tested failing-before. RV1-12 (b), Robinhood fold_clickhouse.rs on this branch, not done: hood-fold-clickhouse.yml is outside the brief's file list; see follow_ups"},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": ["RV1-12 part (b): run hood-fold-clickhouse.yml on feat/bnb-v3. The brief limits files to ci.yml and bnb-fold-clickhouse.yml, and turning it on may make the BNB gate red on an existing Robinhood regression, which needs its own task."],
+  "follow_ups": ["Add feat/bnb-v3 to hood-fold-clickhouse.yml pull_request and push branches so Robinhood's fold_clickhouse.rs runs on shared fold changes (RV1-12 b).", "ci.yml on feat/bnb-v3 PRs may surface pre-existing unit test or clippy failures on the integration branch; the first integration build will show them."],
+  "found": [],
+  "blocked_on": ""
+}

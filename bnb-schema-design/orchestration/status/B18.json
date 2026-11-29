@@ -1,0 +1,37 @@
+{
+  "task": "B18",
+  "state": "done",
+  "branch": "bnb/B18",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5108",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The ft-1 overview had no decimals, supply or last_price_usd keys; it served total_supply and price_usd, so the check read the missing keys as null. The overview now serves decimals (token_meta, decimals_known respected), supply and last_price_usd. A new consistent_prices step builds every price figure from one price. last_price_usd needs the quote price and the trade's dollar rate, market_cap_usd is that price times supply, and they are null together. high_price_usd is never below the last price, high_market_cap_usd uses the same supply, and high_since_discovery marks a discovered token's high as since discovery (AL-01). The fold ATH math is self-consistent: the USD high is a max over every trade, last included. 63,572 equals 108.79 BNB times about 584 USD per BNB, so it follows the stored WBNB rate (not checked against the cluster). For RUN-12 no queueing path skips a traded token: enrich candidates come from token_board, a full copy of token_state, then tokens. Nothing was compiled locally.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_serve_decimals_supply_and_one_consistent_usd_price_b18",
+    "fold_clickhouse_bnb::should_serve_one_consistent_price_supply_and_high_for_a_discovered_token_b18",
+    "fold_clickhouse_bnb::should_queue_every_traded_token_for_enrichment_b18"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5108, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build; floors raised to MIN_TESTS 33 and MIN_CLICKHOUSE_TESTS 30, matching a grep count of tests and ignore attributes in the file"}
+  ],
+  "not_done": [
+    "Did not measure on ft-1 why the BTCB high is 63,572. The brief forbids cluster work here, and the fold math is consistent. Check by hand whether the stored WBNB usd_per_quote_raw at those trades was about 584 USD.",
+    "RUN-12: the 1,171 vs 1,948 gap looks like enrich backlog (RPC budget, batch 64 per pass) or retry or gave_up rows, not a skipped path. This was not measured on the cluster."
+  ],
+  "follow_ups": [
+    "On ft-1, count the token_meta rows by enrich_state and check the st_evm_enrich_backlog metric to confirm RUN-12 is backlog.",
+    "The pulse and board rows still compute market_cap_usd without token decimals. Only the overview follows the new single-price rule."
+  ],
+  "found": [
+    "RUN-08 and RUN-09 still stand: the fold moves last_price_raw and ath_price_raw only on primary-quote trades, while ath_price_usd_raw uses all quotes."
+  ],
+  "blocked_on": ""
+}

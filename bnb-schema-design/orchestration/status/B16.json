@@ -1,0 +1,39 @@
+{
+  "task": "B16",
+  "state": "done",
+  "branch": "bnb/B16",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5101",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RUN-05 cause found in code: token_state.last_price_raw moves only on trades in the token's registered quote (fold.rs emit_trade primary flag), so a token discovered through one pool and traded in another quote keeps 0, and the read served unwrap_or(0.0). Pulse, board and overview now serve last_price_quote null when there is no price. On BNB the overview reads LP1 (the newest trade in any quote with a price and a USD rate) and converts it through USD into the row's quote, so a token with such trades gets a real price. RUN-04: holder rows of a discovered token serve balance_raw, pct and rank as null, and the page sets cohort_reason 10 (new COHORT_REASON_NOT_TRACKED). RUN-06: high_market_cap_usd is now high_price_usd times total_supply, so both are known or null together. The fold was not changed. I added 4 unit tests and 2 ClickHouse tests and raised the floors to 30 and 27; the floor check script passes locally. Nothing was compiled locally, per the rules. The ft-1 data was not queried, so I did not measure whether token decimals were also unknown for 0x9b8e...eea1; a null high_price_usd beside a set high_market_cap_usd suggests they were.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm-read.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_serve_null_holder_balances_for_a_discovered_token_and_real_ones_under_watch",
+    "read_v3::tests::should_serve_an_unknown_last_price_as_null_not_zero",
+    "read_v3::tests::should_fill_the_last_price_from_a_trade_in_another_quote",
+    "read_v3::tests::should_serve_both_highs_or_neither",
+    "fold_clickhouse_bnb::should_answer_a_discovered_token_with_a_real_price_and_no_partial_balance_b16",
+    "fold_clickhouse_bnb::should_keep_real_holder_balances_for_a_token_launched_under_watch_b16"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5101, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "The fold state was not changed. Storing a price for non-primary-quote trades needs a cross-quote conversion in the fold, and fold discovery is out of scope. The read-side LP1 fallback covers the overview only. Pulse and board rows serve null instead of 0.0."
+  ],
+  "follow_ups": [
+    "Consider registering a discovered token's quote from its most traded pool, or keeping a USD last price in token_state, so pulse and board rows also get a price.",
+    "The B16 ClickHouse test builds the USDT-trade case with a hand-inserted trade and state version. A recorded fixture with a real USDT pool after a WBNB discovery would be stronger."
+  ],
+  "found": [
+    "supply_of() prefers token_state.supply_raw when it is not zero. For a discovered token that ledger supply covers only the transfers since discovery, so market caps could use a partial supply. Not checked on ft-1.",
+    "high_price_quote (primary quote only) and high_price_usd (all quotes) come from different trade sets, so they can describe different trades."
+  ],
+  "blocked_on": ""
+}

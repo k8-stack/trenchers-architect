@@ -1,0 +1,87 @@
+{
+  "task": "W9",
+  "state": "done",
+  "branch": "hood/W9",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5248",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46184959105",
+  "summary": "Found why v3 and v4 main markets carried reserves with liquidity_known = 0. It is not a missing input. TokenState::refresh_pool_reserves wrote the pool's virtual reserves and set the flag from the constant CL_LIQUIDITY_CLAIMED, which is false by the open owner decision 04k decision 8 (triage DN-12). Phase C and the live fold share that code, so both wrote an amount next to unknown. Fixed in one place (TokenState::set_pool_reserves): an unclaimed pool keeps its three tracked figures and stores 0 in both reserve columns with liquidity_known = 0; a claimed pool stores the virtual reserves with liquidity_known = 1. I did NOT set liquidity_known = 1 for v3 and v4 pools: the brief's condition (full history seen) is not what holds the flag down, and flipping it would take the owner's open product decision. DECODER_VERSION is raised from 4 to 5 because the stored state rows change (the pin test demanded it). reconcile.sh now reads the ingest checkpoint in its snapshot query; with no live blocks window the snapshot is the checkpoint, the live-range checks print INFO 'no live range yet', and with neither a live window nor a checkpoint it exits 2. Verified on GitHub for head 810e0e2111: hood-fold-clickhouse green (run 46184954266, 51 tests, the new phase C harness test passed), and the task CI green (run 46184959105: fmt + clippy and tests). The scratch branch ci/hood-w9 is deleted. Not verified: scripts/tests/hood-reconcile-test.sh was never executed (this session could not run shell test scripts and no CI job runs it), and the testing cluster was not queried.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "scripts/hood/reconcile.sh",
+    "scripts/hood/reconcile.sql",
+    "scripts/tests/hood-reconcile-test.sh",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+    "docs/architecture/robinhood-v3/04k-product-decisions.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md",
+    "docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md",
+    "docs/architecture/robinhood-v3/15-reconciliation.md"
+  ],
+  "tests_added": [
+    "state.rs: an_unclaimed_pool_is_tracked_but_stores_no_reserves",
+    "state.rs: a_claimed_pool_stores_its_virtual_reserves_as_known",
+    "state.rs: a_pool_swap_starts_tracking_and_stores_reserves_only_when_claimed (renamed from ..._gives_virtual_reserves_not_claimed; asserts what the standing claim stores)",
+    "fold.rs: assert_pool_steps_equal_the_contract and a_graduated_pons_pool_is_tracked_from_its_first_swap_and_not_claimed now assert zero amounts while unclaimed",
+    "buildstate.rs: the phase C cl-market unit test asserts no amount without the claim",
+    "tests/fold_clickhouse.rs (harness): phase_c_and_the_live_fold_store_the_same_pool_liquidity_and_no_unknown_amount",
+    "scripts/tests/hood-reconcile-test.sh: resolve_snapshot cases, and reconcile_main against a stand-in for the queries (after a rebuild in full and sample mode, with a live range, with no live window and no checkpoint)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Find why phase C writes reserves but leaves liquidity_known 0",
+      "met": true,
+      "evidence": "Read state.rs: refresh_pool_reserves stored cl_virtual_reserves and set liquidity_known = u8::from(CL_LIQUIDITY_CLAIMED), a constant that is false (04k decision 8, DN-12). buildstate.rs apply_cl_market calls the same TokenState methods as fold.rs. The counts are from evidence/rebuild-final-2026-11-28/checks_direct.txt lines 22-23, not re-measured."
+    },
+    {
+      "criterion": "Set liquidity_known = 1 when phase C applied the pool's whole history since creation; otherwise store no reserves (0 with known 0)",
+      "met": false,
+      "evidence": "Only the second half is done, for every v3 and v4 pool. See not_done. The claimed branch (reserves with known 1) exists and is unit-tested, behind CL_LIQUIDITY_CLAIMED."
+    },
+    {
+      "criterion": "Live fold and phase C agree for the same case",
+      "met": true,
+      "evidence": "Both go through TokenState::set_pool_reserves. The harness test compared the two on the recorded Pons token (v4 pool, tracked) and passed in run 46184954266."
+    },
+    {
+      "criterion": "Harness test",
+      "met": true,
+      "evidence": "phase_c_and_the_live_fold_store_the_same_pool_liquidity_and_no_unknown_amount passed in hood-fold-clickhouse on the pull request head 810e0e2111 (run 46184954266, verdict green)."
+    },
+    {
+      "criterion": "With no live rows the reconcile snapshot is the ingest checkpoint, and hand-over checks report 'no live range yet' as PASS/INFO, not FAIL",
+      "met": true,
+      "evidence": "reconcile.sql @snapshot reads checkpoints lane 'ingest'; reconcile.sh resolve_snapshot and the LIVE guard around checks 10 and 11. Verified by reading the script and tracing the test's stand-in by hand. The script itself was not executed (see not_done)."
+    },
+    {
+      "criterion": "Test in scripts/tests/hood-reconcile-test.sh",
+      "met": false,
+      "evidence": "The test cases are written, but the test was never executed: this session was not permitted to run shell scripts, and no CI job runs this file."
+    },
+    {
+      "criterion": "task CI green",
+      "met": true,
+      "evidence": "Task CI run 46184959105 on head 810e0e2111: fmt + clippy success, tests success. hood-fold-clickhouse run 46184954266 on the same head: success. The first runs (46183603783, 46183659983) failed on one test only, the decoder output pin, fixed by raising DECODER_VERSION to 5."
+    }
+  ],
+  "not_done": [
+    "liquidity_known = 1 for v3 and v4 pools whose whole history was read: not done on purpose. The flag is 0 because CL_LIQUIDITY_CLAIMED is false, an owner product decision that is still open (04k decision 8, triage DN-12: virtual reserves were 0.0003 to 191 times the tokens the sampled v3 pools hold, and no Axiom reading exists to compare with). History completeness is not the blocker: a Swap states price, tick and in-range liquidity, so the state after the last swap is exact. To claim, set CL_LIQUIDITY_CLAIMED = true in state.rs and rebuild; live then claims from each pool's next swap.",
+    "scripts/tests/hood-reconcile-test.sh was not executed: bash scripts were not permitted to run in this session (bash -n was refused too). Someone must run it once. reconcile.sh was also not run against the cluster.",
+    "No read of the testing cluster: kubectl exec was not permitted in this session. Every count in the PR and docs comes from evidence/rebuild-final-2026-11-28/ (checks_direct.txt, reconcile_full.txt).",
+    "No scratch database rh_scratch_w9 was created, so there is none to drop."
+  ],
+  "follow_ups": [
+    "After the next rebuild run scripts/hood/reconcile.sh ft-1 --full: liquidity_unknown_is_zero should PASS with unknown_but_nonzero=0 (it was 558,335: v3 368,236, v4 190,099), and the snapshot line should name the checkpoint. If live has already written windows before the rebuild is checked, live rows written by an older image keep their amounts until each pool's next swap.",
+    "Owner decision DN-12: what liquidity means for a v3 or v4 pool. Until then 790,219 v3 and v4 main markets (416,081 + 374,138, measured 2026-11-28) show liquidity unknown.",
+    "No CI job runs scripts/tests/hood-*.sh. Add them to a workflow so the script tests are a gate.",
+    "DECODER_VERSION went from 4 to 5. If another task of this wave also raises it, the merge needs one number and the fingerprint the pin test prints (the_decoder_version_names_the_decoder_output)."
+  ],
+  "found": [
+    "reconcile.sh takes the hand-over from min(window_start) of the live `blocks` rows in ingest_log, and the stored-versus-decoded check sums ingest_log rows. If ingest_log still has the 14-day TTL of 0001_init.sql on the target database (migration 0011 is named 'keep_ingest_log', not checked here), both drift after 14 days unless HOOD_HANDOVER is set.",
+    "In the rebuild of 2026-11-28, checks_direct.txt line 24 shows 17 v2 main markets with liquidity_known = 0 (zero amounts, so not a reconcile failure): pairs with no Sync after they became the main market. Not looked into."
+  ],
+  "blocked_on": ""
+}

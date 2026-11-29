@@ -1,0 +1,12 @@
+Connection-seconds held by logged slow statements (sqlx::query WARN, elapsed_secs), both st-api pods, 2026-10-29 17:20:00Z-18:02:00Z (2520 s). Only statements over the slow threshold are logged, so this is a LOWER bound.
+    13571 conn-s    327 stmts  avg conns held   5.4  tracked_wallet_trades by (user,mint)  [position card]
+      922 conn-s    385 stmts  avg conns held   0.4  tuner closed_full_exits_since (bot_trades window)
+      377 conn-s     58 stmts  avg conns held   0.1  bot_trades by user (list trades)
+       90 conn-s      3 stmts  avg conns held   0.0  SELECT user_id FROM trades WHERE status IN ('confirmed', 'su
+       76 conn-s     21 stmts  avg conns held   0.0  bots balance reconcile
+       60 conn-s     15 stmts  avg conns held   0.0  WITH rev AS ( SELECT COALESCE(SUM(fee_lamports) FILTER (WHER
+       36 conn-s     15 stmts  avg conns held   0.0  SELECT id, bot_id, user_id, mint, side, tier_index, sol_amou
+       34 conn-s     21 stmts  avg conns held   0.0  users get_by_id (auth path)
+       31 conn-s     17 stmts  avg conns held   0.0  SELECT id, user_id, name, state, wallet_pubkey, signer_kind,
+       27 conn-s     12 stmts  avg conns held   0.0  INSERT INTO tracked_wallet_trades (id, tracked_wallet_id, us
+pool capacity both pods: 36 connections

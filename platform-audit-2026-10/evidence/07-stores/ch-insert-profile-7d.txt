@@ -1,0 +1,48 @@
+-- 2026-10-29T18:01:48Z UTC  query: insert-profile-7d
+-- SELECT if(length(tables)>3, tables[1]||'(+'||toString(length(tables)-1)||' MV tgts)', tables[1]) t, user, count() n, round(sum(written_rows)/count()) rows_per, round(sum(written_bytes)/count()) bytes_per, sum(written_rows) rows_total, round(quantile(0.5)(query_duration_ms)) p50ms, round(quantile(0.95)(query_duration_ms)) p95ms, countIf(exception_code!=0) failed, countIf(Settings['async_insert']='1') async_n FROM system.query_log WHERE type IN ('QueryFinish','ExceptionWhileProcessing','ExceptionBeforeStart') AND query_kind='Insert' AND event_time > now()-INTERVAL 7 DAY GROUP BY t,user ORDER BY n DESC LIMIT 45
+t                                    user       n        rows_per  bytes_per  rows_total  p50ms  p95ms  failed  async_n
+wallet_tracker.watermarks            wt_live    1230581  1         22         1230581     1      2      0       0
+wallet_tracker.wallet_tx             wt_live    525692   15        9940       8072127     3      11     0       0
+wallet_tracker.legs                  wt_live    468611   4         1753       1955902     3      8      0       0
+pulse.token_completeness             trenchers  197705   4         277        762079      1      6      0       0
+pulse.holder_book_meta               trenchers  123456   22        2477       2756337     1      6      0       0
+pulse.holder_state                   trenchers  122508   2136      287810     261637924   2      14     0       0
+pulse.pools                          trenchers  117371   289       65061      33912173    2      7      0       0
+wallet_tracker.slot_log              wt_live    114333   48        1773       5479599     2      7      0       0
+wallet_tracker.raw_tx                wt_live    113750   71        318887     8071920     4      10     0       0
+pulse.transfers                      trenchers  112965   6501      1879568    734405439   3      15     0       0
+pulse.candles_1m(+14 MV tgts)        trenchers  112233   5889      1454522    660949671   666    1512   0       0
+pulse.trades_unpriced                trenchers  111870   387       151398     43315862    3      9      0       0
+pulse.quote_price_log                trenchers  111774   38        4078       4222059     2      9      0       0
+pulse.token_card                     trenchers  110414   18        8537       1998992     3      10     0       0
+pulse.slot_expected                  trenchers  110246   25        695        2734740     2      8      0       0
+pulse.creates                        trenchers  101743   3         1148       350909      3      11     0       0
+pulse.cohorts                        trenchers  90960    165       554077     15036632    2      10     0       0
+pulse.coverage                       trenchers  83314    4         323        309547      1      2      0       0
+pulse.watermark                      trenchers  81758    1         50         81905       1      2      0       0
+pulse.fee_claims                     trenchers  62415    4         1045       258942      2      6      0       0
+pulse.dex_checked                    trenchers  54525    3         200        173653      1      5      0       0
+pulse.wallet_links                   trenchers  36106    12        1488       416275      1      6      0       0
+wt.token_identity                    trenchers  33188    57        16854      1884583     2      3      7170    0
+pulse.mint_daily                     trenchers  30891    1         175        30891       4      13     0       0
+pulse.holder_walk_cursor             trenchers  30268    1         145        30268       1      2      0       0
+pulse.shed_ranges                    trenchers  28906    16        608        450349      2      2      0       0
+wallet_tracker.legs                  wt_walker  21615    8272      3442332    178798902   29     194    0       0
+wallet_tracker.wallet_tx             wt_walker  21588    11304     7372025    244033483   63     250    0       0
+pulse.graduations                    trenchers  20891    2         276        34160       1      6      0       0
+pulse.candle_repair_owner            trenchers  14496    29912     6303986    433605013   10     6346   0       0
+pulse.axiom_users                    trenchers  13021    8         432        104345      1      2      0       0
+wallet_tracker.raw_tx                wt_walker  12349    13331     55437806   164621724   486    1176   18      0
+pulse.holder_snapshots               trenchers  12153    142       135243     1728354     1      4      0       0
+pulse.candles_1m(+13 MV tgts)        trenchers  9905     4620      1119126    45759515    683    1385   0       0
+wallet_tracker.sol_usd_minute        wt_live    9699     1         66         9745        2      3      0       0
+pulse.programs_undecoded             trenchers  9678     254       74817      2455718     2      9      0       0
+pulse.trader_pnl_fp                  trenchers  7187     4586      1095638    32960194    51     8044   0       0
+pulse.dex_orders                     trenchers  5759     2         168        12128       2      6      0       0
+pulse.candles_1m(+12 MV tgts)        trenchers  4885     5001      1245313    24427665    659    908    0       0
+pulse.mint_daily_repair_pending      trenchers  4018     22        1442       86965       1      5      0       0
+pulse.holder_book                    trenchers  3716     1346      164023     5002244     1      28     0       0
+pulse.venue_reconciler_price_events  trenchers  3536     1         108        3536        2      7      0       0
+pulse.token_boosts                   trenchers  2723     6         669        16423       2      9      0       0
+wt.fills                             trenchers  1954     606       185241     1183193     14     77     0       0
+pulse.ingest_breaks                  trenchers  1317     3         710        3825        1      8      0       0

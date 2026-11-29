@@ -1,0 +1,26 @@
+{
+  "task": "R01",
+  "state": "done",
+  "branch": "base/R01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5092",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45689043361",
+  "summary": "Fixed the five named causes of the red hood-fold-clickhouse run 45684363789. Gate run https://github.com/TrenchersAI/solana-terminal/actions/runs/45687322585 on head 7b2ed0d22b: robinhood schema 36 of 36 passed; base schema 35 of 36 passed (was 24 of 36). The one base failure is a sixth, previously hidden defect (see found). Cause 1: the schema test now filters Base by one explicit typed list of every Base-only column, including the view columns 0006, 0007, 0008 and 0011 add, and maps three typed changes (Nullable USD rate, DateTime('UTC') bucket on both bar views); it also asserts every BASE_SCHEMA_COLUMNS pair has a typed entry. Cause 2: cityHash64 of a NULL argument is NULL, so the fingerprint of base trades (Nullable usd_per_quote_raw from 0004) was NULL; Nullable columns now hash as isNull plus ifNull(toString, ''). Cause 3: the test seeded a fixed version 2, but Base 0003 already seeded version 2, so the guarded insert and DELETE ver < 2 did nothing; the test now reads max(ver) and seeds that plus one. Cause 4: the positional 20-column INSERT ... SELECT was in the test, not in correct.rs (correct.rs already uses the base lists); it is now SELECT * REPLACE. Cause 5: CREATE MATERIALIZED VIEW IF NOT EXISTS still type-checks its SELECT, which no longer matched after 0004; 0001's three trade views now read trades through the same ifNull subquery as 0004, a no-op on Float64, so a first run ends in the same state. Task CI run 45689043361 is green.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "migrations/clickhouse-base/0001_init.sql"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on your head commit, both schema steps", "met": false, "evidence": "Run 45687322585: robinhood step 36/36 ok; base step 35/36. The remaining failure is a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances (token_state differs after a restart), not one of the five causes."},
+    {"criterion": "task CI green (ci_run)", "met": true, "evidence": "scripts/ci/task-ci.sh status base-r01: run 45689043361, fmt+clippy and tests success."},
+    {"criterion": "Each of the five causes named with its root cause and fix", "met": true, "evidence": "See summary; all five tests named in the brief passed on the base step of run 45687322585."}
+  ],
+  "not_done": ["Base step not fully green: a sixth failure appeared once cause 2 stopped the earlier panic. It is a difference in fold output (token_state) after a restart with an on-demand registry, which is fold behaviour outside this brief's five causes and files, so it is recorded under found and not fixed here."],
+  "follow_ups": ["New task for the token_state mismatch in a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances (fold_clickhouse.rs, the assert after the restart): find which token_state columns differ (likely launch or creator fields when the registry is read on demand by Fold::ensure_registry)."],
+  "found": [
+    "a_restart_on_a_window_touching_an_inactive_token_keeps_its_balances fails on base: token_state after the restart has 5 rows like the clean run but a different hash (6132338654770387588 vs 3406614850155389148). This was hidden before because the test panicked earlier on the NULL hash. Balances matched (that assert passed first).",
+    "Why the changed tests' old expectations were wrong: the schema test ignored that views expose columns in system.columns; the seed test assumed every schema starts at list version 1; the correction test hard-coded Robinhood's 20 trade columns. None was weakened: each still fails on any other difference."
+  ],
+  "blocked_on": ""
+}

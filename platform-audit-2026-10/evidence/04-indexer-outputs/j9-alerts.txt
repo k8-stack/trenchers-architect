@@ -1,0 +1,7 @@
+# live at 2026-10-29 ~18:01Z
+st_indexer_integrity_duplicate_days{table=trades} = 13 ; duplicate_excess_ppm trades = 584998 ; transfers 0 ; wallet_transfers 0
+st_indexer_integrity_rollup_drift_days{rollup=candles_1m} = 1 (worst_ppm 283848) ; trader_pnl_daily = 0
+Loki 2026-10-29T12:09:14Z: J9: settled days hold duplicate keys table=trades days=[20260813,0811,0810,0809,0808,0807,0806,0805,0804,0803,0802,0801,0731] worst_excess_ppm=584998 frozen_partitions=120
+Loki 2026-10-29T12:11:57Z: J9: rollup disagrees with mint_daily rollup=candles_1m days=[20261010] worst_ppm=283848
+ch_query candles_1m trades vs mint_daily trades per day (whole day UTC): 10-08 1.0002 ; 10-09 1.0004 ; 10-10 0.7162 (13,275,646 vs 18,537,460) ; 10-11 1.0000 ; 10-12 0.9634 ; 10-13 0.9445 ; 10-14 0.9534 ; 10-15 0.9512 ; 10-16 0.9552 ; 10-17 0.9461 ; 10-18 0.9446 ; 10-19 0.9495 ; 10-20 0.9602 ; 10-21 0.9617 ; 10-22 0.9572 ; 10-23 0.9651 ; 10-24 0.9550 ; 10-25 0.9468 ; 10-26 0.9423 ; 10-27 0.9292 ; 10-28 0.9270
+ch_query pulse.trades 2026-10-28 10:00-11:00Z by ohlc_side_pool: 0 -> 548,945 ; 1 -> 49,039 (8.2% side-pool)

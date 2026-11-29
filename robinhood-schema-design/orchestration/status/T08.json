@@ -1,0 +1,91 @@
+{
+  "task": "T08",
+  "state": "done",
+  "branch": "hood/T08",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4933",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added launch_time as the last column of token_state, token_board and tokens_by_creator in a new migration 0007, with a one-statement back-fill from tokens for each of the two written tables. The fold now reads launch_time in its boot scan of tokens, sets it when a token is registered, and writes it on every state row, so a row stored with 0 is filled on the token's next write. The query file went from 32 to 39 statements: H2 prints all six windows with quote-unit volumes, F1 is the new fee percent statement, S1 orders by launch position and the new S3 reads launch fields and graduation, M1 takes the bucket size, HO1 leaves out contracts, B1 and D1 return launch_time, and K6 to K10 are the fold's own reads. 04f and 04g were regenerated with the existing generators and copied into the repo docs. No server was used: I wrote an offline checker (check_queries_offline.py) that checks placeholders, brackets, table names, every column name against the schema, view outputs, and that the migration files produce the generator's schema. It reports failed=0 for all 39 statements, 6 views and 23 tables (result in validation/query_offline_check.txt). The 13 new or changed statements are marked server_checked=False in queries.py and are labelled in 04g, because the real type-check needs a server. The branch merged feat/hood-v3 after T01 and T05a landed. Three files conflicted and I re-applied my edits on the integration version. Nothing was compiled or run here. cargo fmt --check passes, and I replayed the logic of the column-list tests in Python against the real files (13 of 13 row types match the DDL after 0001, 0002 and 0007). The PR is mergeable and clean as reported by GitHub at the time of writing.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0007_launch_time.sql (new)",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs (T01's column-list test now also reads migration 0007)",
+    "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+    "docs/architecture/robinhood-v3/04g-query-design-and-mapping.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "DESIGN FOLDER evidence/phase4/queries/queries.py",
+    "DESIGN FOLDER evidence/phase4/queries/build_04g.py",
+    "DESIGN FOLDER evidence/phase4/schema/build_schema.py",
+    "DESIGN FOLDER evidence/phase4/schema/04f_footer.md",
+    "DESIGN FOLDER evidence/phase4/validation/check_queries.py (binds {bucket_secs}, {excluded}, {epoch}; ignores a column DEFAULT when comparing view output types)",
+    "DESIGN FOLDER evidence/phase4/validation/check_queries_offline.py (new)",
+    "DESIGN FOLDER evidence/phase4/validation/query_offline_check.txt (new)",
+    "DESIGN FOLDER evidence/phase4/ddl/robinhood_v1.sql, structures.json, statements.json (regenerated)",
+    "DESIGN FOLDER 04f-clickhouse-physical-schema.md and 04g-query-design-and-mapping.md (regenerated)"
+  ],
+  "tests_added": [
+    "state.rs launch_time_is_the_last_column_and_the_last_four_bytes",
+    "state.rs the_insert_list_is_the_table_after_migration_0007",
+    "state.rs the_back_fill_of_migration_0007_rewrites_every_column",
+    "state.rs every_column_of_the_insert_list_is_read_back",
+    "state.rs a_stored_row_gives_its_launch_time_back",
+    "fold.rs a_state_row_takes_its_launch_time_from_the_registry",
+    "fold.rs the_boot_read_of_tokens_gives_the_launch_time",
+    "rows.rs every_column_list_matches_the_ddl_after_the_migrations (existing T01 test, extended to read migration 0007)",
+    "DESIGN FOLDER validation/check_queries_offline.py: the offline check of all 39 statements, the 6 view bodies and the migrations against the generator"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each gap in matrix section 5 has a statement or a recorded decision.",
+      "met": true,
+      "evidence": "Gap 1 launch time: migration 0007, B1 and D1 return launch_time, S3 returns it for search. Gap 2 lifetime traders: D6 is empty in decisions.json, so no column was added; a design is proposed under follow_ups. Gap 3 fee percent: new statement F1. Gap 4 window volumes: H2 prints six windows with volume_quote_raw and buy_volume_quote_raw each. Gap 5 search: S1 orders by exact symbol, then launch_block and launch_log_index; new S3 is the batched read. Gap 6 marks: M1 takes {bucket_secs}; the regroup by kind stays in the API and the note says why nothing is lost. Gap 7 holders: HO1 excludes the curve, hooks, v2 and v3 pool contracts, and the bound list {excluded} (pool manager, Flap Portal). Gap 8 market cap before the first trade: recorded decision, no statement, because it depends on token_meta.curve_* which the enrichment worker does not write yet. Gap 9 reason codes: recorded decision, product question, D6 is empty, no column added."
+    },
+    {
+      "criterion": "The generated documents are regenerated.",
+      "met": true,
+      "evidence": "Ran build_schema.py (prints: tables 23 views 6) and build_04g.py (prints: 39 queries). Before my edits I rendered 04g from its generator and it was byte-identical to the file, so the new diff is only this task. The regenerated 04f also carries T01's edits to build_schema.py, which T01 had made but not yet regenerated."
+    },
+    {
+      "criterion": "Task CI green for the Rust change.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    },
+    {
+      "criterion": "Tests to add: every changed statement passes the type check that can run offline.",
+      "met": true,
+      "evidence": "The two existing checkers (check_queries.py, execute_empty.py) and check_ddl.sh all call the production ClickHouse through kubectl, so none can run offline and I did not run them. I added check_queries_offline.py. It reports failed=0 for all 39 statements. I fed it a deliberately broken statement and it reported the unbound placeholder, the unbalanced bracket, the wrong tables list and the unknown column. It compares names, not expression types."
+    }
+  ],
+  "not_done": [
+    "Server type-check and empty-input execution of the 13 new or changed statements (B1, H2, F1, HO1, D1, S1, S3, M1, K6, K7, K8, K9, K10). Reason: check_queries.py and execute_empty.py need a ClickHouse server, the only one they are wired to is production, and the rules forbid touching it. No ClickHouse binary or image is on this machine.",
+    "Migration 0007 was not executed anywhere. Reason: same. It was checked by reading it against 0001 and by the offline comparison with the generator.",
+    "Benchmarks. Out of scope in the brief."
+  ],
+  "follow_ups": [
+    "NEEDS A SERVER: run validation/check_queries.py and validation/execute_empty.py against a test ClickHouse, then set server_checked=True for the 13 statements in queries.py and regenerate 04g. Both scripts hard-code the production kubectl context; point them at the test server first.",
+    "NEEDS A SERVER: run validation/check_ddl.sh. The CREATE TABLE text of token_state, token_board and tokens_by_creator changed (launch_time DateTime DEFAULT 0).",
+    "NEEDS A SERVER: apply migration 0007 on a copy of the loaded database and confirm four things. (1) ALTER TABLE ... MODIFY QUERY is accepted for tokens_by_creator_mv and token_board_mv on the server's version. (2) A new token_state insert reaches token_board with launch_time set. (3) The two back-fills fill the rows and a second run inserts 0 rows. (4) Time and memory of the token_state back-fill, which re-inserts every state row that has no launch time (about 2.2 million tokens on the loaded chain by the audit's count) and passes them through token_board_mv.",
+    "Missing integration test (no harness exists in crates/st-indexerd-evm/tests): fold one launch into a real ClickHouse and read launch_time back from token_state, token_board and tokens_by_creator.",
+    "Deploy order: apply migration 0007 before starting a fold built from this branch. The fold now refuses to start without the column and names the migration in the error.",
+    "After the back-fill, a read of token_state without FINAL can return the old row or the back-filled row of the same version until they merge. They differ only in launch_time. Readers that need the launch time of one token should keep using T1 (tokens), which is the authority.",
+    "D6 (lifetime distinct traders) is empty in decisions.json, so nothing was built. Proposed design if product wants it. Header only: one statement, SELECT uniqExact(trader) FROM token_trader_stats WHERE token = {token}, the same bounded range TT1 already reads, no schema change. On the board: I recommend not showing it, because the frontend used it only as a fallback when holders were missing and holders now exist for every token whose ledger is trusted. If it must be on the board, add traders UInt32 plus traders_known UInt8 to token_state, counted by the fold from a per-token trader set that is loaded on first touch from token_trader_stats the same way the holder ledger is loaded from balances. That is a memory cost in the fold that should be measured first. A sketch column cannot live in token_state because it is a replacing table.",
+    "D6 reason codes (cohort_reason, rate reason): still a product question. The three _known flags are the only signal today.",
+    "H2 gives no reference price for the 24-hour window, because it reads only 24 hours. Its old note said one extra read of candles_1h finds it, but no such statement exists in queries.py. The API port needs one if the header shows a 24-hour price change.",
+    "queries.py holds copies of the fold's own reads (K6 to K10). When foldv3 changes a read, change the copy. A small test that compares the two texts would stop drift.",
+    "The benchmark harness (evidence/phase4/ft1-tests/bench_reads.py) was not updated for the new and changed statements. Benchmarks were out of scope."
+  ],
+  "found": [
+    "HO1 and the fold disagree on who is a holder. The fold's excluded_addrs (foldv3/fold.rs) leaves out the zero address, the curve, the Flap Portal, the PoolManager and hooks, but not v2 or v3 pool contracts. HO1 now leaves those out too, as the brief asked. So for a token with a v2 or v3 pool, token_state.holders counts the pool and top10_raw can include its balance, while the holders list does not show it.",
+    "The audit's late-balances check (SELECT count() FROM balances WHERE last_block >= N) is no longer in the code. T01 replaced it with a read of ingest_log for the window in doubt (foldv3/run.rs settle_window_in_doubt). K10 in queries.py is that new read. The matrix and the audit still name the old one.",
+    "K1 in queries.py orders by seq DESC only. The code now orders by seq DESC, written_at DESC (foldv3/run.rs read_checkpoint, changed by T01). I did not change K1 because it was not in my brief.",
+    "The repo copy docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md does not carry T01's schema changes (receipt_known, the six dedup settings, checkpoints without a TTL). The design-folder 04f does, after my regeneration. I copied only my own hunks into the repo copy.",
+    "The head of 04g still says no statement has run against Robinhood data, while the migration matrix reports measurements on the loaded test database. The sentence is in build_04g.py and I left it.",
+    "S1 can return a token on the strength of an older token_meta version only if that older row matched the prefix and the newest does not. Both S1 subqueries filter before taking the newest version. This was already true of the old S1.",
+    "K9 (newest on-chain rate at boot) has no time bound, so it reads the whole quote_prices_1m table at every restart, and that table grows with time.",
+    "check_queries.py, execute_empty.py and check_ddl.sh are wired to the production cluster (kubectl context franktrench-production-admin). They are read-only, but a build agent cannot run them under the rules. A context taken from an environment variable would let them run against the test server."
+  ],
+  "blocked_on": ""
+}

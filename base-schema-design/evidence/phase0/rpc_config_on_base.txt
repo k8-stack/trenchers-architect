@@ -1,0 +1,127 @@
+Base 281b81d25a
+feat/base-v3 281b81d25a
+feat/hood-v3 e323b7d64e
+  origin/ci/robinhood-combined
+  origin/fix/robinhood-ci-red
+  origin/robinhood
+--- config RPC refs
+14:// CREDENTIAL rather than disappearing: `ST_EVM_WSS_URL` and `ST_EVM_HTTP_URL`
+21:use st_evm_core::Chain;
+70:/// Chain: the storage plane is a family database designed to take further EVM
+71:/// chains without a migration, so adding Base later should be a config row and
+101:    /// fetched with the tracked set as an address filter, so the per-range RPC
+111:    /// every flag in this codebase is, and turning it off is done by naming a
+148:        if !env_flag("ST_EVM_LANE") {
+155:            (env_string("ST_EVM_WSS_URL"), env_string("ST_EVM_HTTP_URL"))
+161:            env_string("ST_EVM_CHAIN").unwrap_or_else(|| crate::CHAIN_ROBINHOOD.to_string());
+168:            chain_id: env_u64("ST_EVM_CHAIN_ID", defaults.chain_id),
+171:            start_block: env_u64("ST_EVM_START_BLOCK", 0),
+172:            safe_depth: env_u64("ST_EVM_SAFE_DEPTH", defaults.safe_depth),
+173:            getlogs_max_range: env_u64("ST_EVM_GETLOGS_MAX_RANGE", defaults.getlogs_max_range),
+174:            holder_max_tokens: env_u64("ST_EVM_HOLDER_MAX_TOKENS", DEFAULT_HOLDER_MAX_TOKENS)
+177:                "ST_EVM_LIVE_TRANSFER_TOKENS",
+180:            holder_wanted_max: env_u64("ST_EVM_HOLDER_WANTED_MAX", DEFAULT_HOLDER_WANTED_MAX)
+183:            holder_addr_chunk: env_u64("ST_EVM_HOLDER_ADDR_CHUNK", DEFAULT_HOLDER_ADDR_CHUNK)
+185:            holder_top_n: env_u64("ST_EVM_HOLDER_TOP_N", DEFAULT_HOLDER_TOP_N) as usize,
+186:            bundle_min_txs: env_u64("ST_EVM_BUNDLE_MIN_TXS", DEFAULT_BUNDLE_MIN_TXS).max(2),
+188:                "ST_EVM_SNIPER_WINDOW_BLOCKS",
+207:    /// has (`robinhood` | `bsc` | `base`) and `chain_id` must be that chain's
+208:    /// id, so a BSC endpoint under a `base` slug (or the reverse) refuses to
+236:    /// 0.45 s a block is 5 blocks, Base at 0.2 s is 10. BSC's safe depth is
+239:    /// for a missed vote; Base is an L2 sequencer like Robinhood, so the same 8.
+254:            Chain::Base => ChainDefaults {
+255:                chain_id: Chain::Base.id(),
+274:/// names (`ST_EVM_LIVE_TRANSFER_TOKENS`; 0 turns it off). Named rather than
+280:/// BESIDE the newest launches (`ST_EVM_HOLDER_WANTED_MAX`; 0 turns it off).
+285:/// (`ST_EVM_HOLDER_WANTED_TTL_SECS`). Half an hour: long enough that a token
+293:pub const WANTED_TTL_ENV: &str = "ST_EVM_HOLDER_WANTED_TTL_SECS";
+297:/// at once and read none; "off" is `ST_EVM_HOLDER_WANTED_MAX=0`). The ONE
+326:    #[error("ST_EVM_CHAIN {0:?} has no chain profile (robinhood | bsc | base)")]
+328:    #[error("ST_EVM_CHAIN_ID {got} does not match chain {chain:?}, whose id is {want}")]
+456:        for (slug, id) in [("robinhood", 4663), ("bsc", 56), ("base", 8453)] {
+466:        cfg.chain = "base".into();
+486:            ChainDefaults::for_chain(Chain::Base).sniper_window_blocks,
+510:            !main.contains("\"ST_EVM_HOLDER_WANTED_TTL_SECS\", DEFAULT_HOLDER_WANTED_TTL_SECS"),
+525:                "ST_EVM_LIVE_TRANSFER_TOKENS_UNSET_IN_TESTS",
+--- k8s/testing/evm on Base
+.github/workflows/pulse-evm-clickhouse.yml
+crates/st-indexerd-evm/Cargo.toml
+docs/architecture/evm-chains.md
+docs/architecture/pulse-evm-schema.md
+docs/architecture/st-evm-core.md
+docs/architecture/st-evm-exec.md
+docs/architecture/st-evm-signing.md
+docs/architecture/st-indexerd-evm-enrich.md
+docs/architecture/st-indexerd-evm-heal.md
+docs/architecture/st-indexerd-evm-hot.md
+docs/architecture/st-indexerd-evm-read.md
+docs/architecture/st-indexerd-evm.md
+k8s/testing/evm/README.md
+k8s/testing/evm/bootstrap.sh
+k8s/testing/evm/evm-lane.yaml
+k8s/testing/evm/migrate.sh
+k8s/testing/evm/secrets.example.yaml
+migrations/20261122210001_evm_trading.sql
+migrations/20261122210004_evm_orders_route.sql
+migrations/20261123100001_evm_trading_chains.sql
+migrations/20261123200001_evm_l1_fee.sql
+migrations/clickhouse/0051_pulse_evm_init.sql
+migrations/clickhouse/0052_pulse_evm_tokens.sql
+migrations/clickhouse/0053_pulse_evm_backfill.sql
+migrations/clickhouse/0054_pulse_evm_fee.sql
+migrations/clickhouse/0055_pulse_evm_holders.sql
+migrations/clickhouse/0056_pulse_evm_token_holders.sql
+migrations/clickhouse/0057_pulse_evm_token_media.sql
+migrations/clickhouse/0058_pulse_evm_candles_1s.sql
+migrations/clickhouse/0059_pulse_evm_candles_1s_mv.sql
+--- base rpc env
+origin/Base:crates/st-config/src/lib.rs:2289:            ("ST__EVM_TRADING__BASE__CHAIN_ID", "8453"),
+origin/Base:crates/st-config/src/lib.rs:2307:        assert_eq!(base.chain_id, Some(8453));
+origin/Base:crates/st-db/src/repo_evm_orders.rs:520:        8453 => Some("base_trading_paused"),
+origin/Base:crates/st-db/src/repo_evm_orders.rs:1545:        assert_eq!(chain_pause_column(8453), Some("base_trading_paused"));
+origin/Base:crates/st-db/tests/it/evm_trading.rs:26:const BASE: u64 = 8453;
+origin/Base:crates/st-db/tests/it/evm_trading.rs:2277:/// Pins the widened `evm_wallets.chain_id` CHECK: bsc (56) and base (8453) wallets register
+origin/Base:crates/st-engine/tests/fixtures/boop_ground_truth.json:1:{"venue": "boop", "chains": [{"curve": "9ceF9fawTWn2W5ek7BHhDVHxdj1LnNFGFVA7NqA7nWKe", "curve_account_b64": "F7f4N2DYrGCE6zpCupGt2YEWXcGxWVKtV7XkzAPb2V
+origin/Base:crates/st-engine/tests/fixtures/launchlab_ground_truth.json:1:{"venue": "launchlab", "pools": [{"pool": "G61E57mtW9HoRqLtrd8jTSE8jKycwQM3pySw2HPpnKoe", "pool_account_b64": "9+3j9dfD3kYBBAAAAAAAAPoABgkBAIDGpH6
+origin/Base:crates/st-engine/tests/fixtures/moonit_ground_truth.json:1:{"venue": "moonit", "chains": [{"curve": "CqxZSVwrVBWqCwFTfEQJ5CR1YyoPqLCDCG8yS8zXhE1j", "curve_account_b64": "CFtTHITY+BYAAGSns7bgDbwWVobCBMkMGWA7eA
+origin/Base:crates/st-engine/tests/fixtures/pumpswap_ground_truth.json:328:   "curve_quote": 16584539,
+origin/Base:crates/st-engine/tests/fixtures/sugar_ground_truth.json:1:{"venue": "sugar", "state_b64": "2JJrXmhLtrH+AQHte0nFOcp3BE0Ozud2d04O12OwhaJGwHqfm6IoMeNi/QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADCd4AllSPt2v7EQy6
+origin/Base:crates/st-evm-core/src/abi/base.rs:1://! Base (chain 8453) constants the Base launch decoders share, plus the one PoolManager
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:136:    o1("base-mainnet-block-v1", 0),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:137:    o1("base-mainnet-timestamp-v2", 1),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:138:    o1("base-mainnet-rwa-timestamp-v3", 2),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:139:    o1("base-mainnet-rwa-timestamp-v4", 3),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:140:    o1("base-mainnet-launchpad-v4-minimal", 4),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:141:    o1("base-mainnet-tax-token-v1", 5),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:142:    o1("base-mainnet-tax-token-v2", 6),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:143:    o1("base-mainnet-wsto-burn-v1", 7),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:144:    o1("base-mainnet-pads-20261006", 8),
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:320:            suite: "base-mainnet-tax-token-v2",
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:332:            suite: "base-mainnet-launchpad-v4-minimal",
+origin/Base:crates/st-evm-core/src/abi/rwa_launchpad.rs:344:            suite: "base-mainnet-wsto-burn-v1",
+origin/Base:crates/st-evm-core/src/chain.rs:56:            Chain::Base => 8453,
+origin/Base:crates/st-evm-core/src/chain.rs:294:/// Base (8453).
+origin/Base:crates/st-evm-core/src/chain.rs:339:        assert_eq!(Chain::from_slug("base").map(Chain::id), Some(8453));
+origin/Base:crates/st-evm-core/tests/fixtures/base_launch/manifest.json:4: "chain_id": 8453,
+origin/Base:crates/st-evm-core/tests/fixtures/manifest.json:321:      "724096201210049051859426730306968453105856932990",
+origin/Base:crates/st-evm-core/tests/fixtures/manifest.json:985:      "724096201210049051859426730306968453105856932990",
+origin/Base:crates/st-evm-core/tests/fixtures/router_v4/doppler_weth_buy_1.json:2: "receipt": {"transactionHash": "0x07c8ba1f8bf09ff609ad5ee56eecf5654521309e6c6654c8784433e22d39a56d", "blockHash": "0xabd186780835e1285280
+origin/Base:crates/st-evm-core/tests/fixtures/router_v4_base/manifest.json:4: "chain_id": 8453,
+origin/Base:crates/st-evm-core/tests/router_v4.rs:252:        pool_out: 148540318421845302012789,
+origin/Base:crates/st-evm-core/tests/router_v4_base.rs:2://! (8453), one buy and one sell per hook the trade engine lists, recorded with the public RPC
+origin/Base:crates/st-evm-exec/src/routes/v4.rs:74:/// o1 `TaxLaunchHook` on Base (suite base-mainnet-tax-token-v2), the same code as Clanker v5's.
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:3://! and `BASE_FORK_RPC_URL`, an archive RPC for Base 8453 (the fork is pinned to
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:55:    chain_id: 8453,
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:364:#[ignore = "needs anvil >= 1.10 on PATH and BASE_FORK_RPC_URL (archive RPC for Base 8453)"]
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:371:#[ignore = "needs anvil >= 1.10 on PATH and BASE_FORK_RPC_URL (archive RPC for Base 8453)"]
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:379:#[ignore = "needs anvil >= 1.10 on PATH and BASE_FORK_RPC_URL (archive RPC for Base 8453)"]
+origin/Base:crates/st-evm-exec/src/tests_fork_base.rs:386:#[ignore = "needs anvil >= 1.10 on PATH and BASE_FORK_RPC_URL (archive RPC for Base 8453)"]
+origin/Base:crates/st-evm-signing/src/lib.rs:39:pub const BASE_CHAIN_ID: u64 = 8453;
+origin/Base:crates/st-evm-signing/src/local.rs:4://! mainnet it could otherwise sign for (Robinhood 4663, BSC 56, Base 8453), so
+origin/Base:crates/st-evm-signing/src/privy.rs:71:    /// (4663, 46630, 56, 8453). A staging signer that shares a Privy app with
+origin/Base:crates/st-evm-signing/src/verify.rs:441:    /// Pins the allow-list: BSC (56) and Base (8453) sign like Robinhood, each only under its
+origin/Base:crates/st-evm-signing/src/verify.rs:469:            [HOOD_MAINNET_CHAIN_ID, HOOD_TESTNET_CHAIN_ID, 56, 8453]
+origin/Base:crates/st-indexer-core/src/backfill.rs:78:/// Override with `HELIUS_RPC_MAX_RPS`. Free plan users should set this to ~9,
+origin/Base:crates/st-indexer-core/src/backfill.rs:92:/// Target Helius RPS for the backfill RPC lane (`HELIUS_RPC_MAX_RPS`, else
+origin/Base:crates/st-indexer-core/src/backfill.rs:95:    std::env::var("HELIUS_RPC_MAX_RPS")
+origin/Base:crates/st-indexer-core/src/backfill.rs:224:/// respect `HELIUS_RPC_MAX_RPS` instead of each running an independent budget.

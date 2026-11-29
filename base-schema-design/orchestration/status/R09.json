@@ -1,0 +1,19 @@
+{
+  "task": "R09",
+  "state": "done",
+  "branch": "base/R09",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5144",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45812641025",
+  "summary": "Root cause: Clanker logs TokenCreated after the launch pool's first swap in the same tx. The clean fold registers the token at that swap with a fresh state, and the launch then replaces the registration and keeps the state (R07). After a restart the boot read already holds the launch's tokens row, at a later log of the same block, stored by the failed attempt. The redo's swap met a token known from another event, so it skipped the first-trade registration and took state and ledger from the database. Fix 1 in register_at_trade: when the registry holds the token from a non first-pool launch later in the same block and this attempt has not registered it, the fold forgets the boot read of the token (registry entry, state, ledger), so the redo takes the clean path. That made token_state and token_board equal but exposed a second defect: the restart guard had already stored the token's balance rows, and the fold's own in-doubt insert stored them again (52 vs 46 rows in run 45807697655). Fix 2: the fold's in-doubt first-registered insert leaves out tokens whose rows the guard stored. The Base kill tests now print the differing rows of each differing table, every column as name=value; their assertions are unchanged. hood-fold-clickhouse is green on head 8b2a02f6d4, all steps. Nothing was compiled locally.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/fold.rs", "crates/st-indexerd-evm/src/foldv3/run.rs", "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs"],
+  "tests_added": ["Diagnostics only: row_diff in fold_clickhouse_base.rs. Existing kill tests now pass with unchanged assertions."],
+  "acceptance": [
+    {"criterion": "hood-fold-clickhouse green on head, all three steps (URL)", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45812641025 on 8b2a02f6d4: robinhood schema, base schema and BASE profile steps all success"},
+    {"criterion": "Root cause named", "met": true, "evidence": "Redo's first swap met the launch tokens row the failed attempt stored, so it skipped the first-trade registration and loaded state from the database; then the guard and the fold both stored the token's balance rows"}
+  ],
+  "not_done": ["The R08 edge (first-trade registration, then a second pool, then a later launch in the same window) has no fixture; launch_later_in_block covers it by the same rule (launch later in the block), but it is not proven by a test."],
+  "follow_ups": ["Unit test for launch_later_in_block and the guard-token filter with the in-memory test store.", "A committed fixture for the R08 second-pool edge."],
+  "found": [],
+  "blocked_on": ""
+}

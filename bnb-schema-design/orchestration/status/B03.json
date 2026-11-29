@@ -1,0 +1,51 @@
+{
+  "task": "B03",
+  "state": "done",
+  "branch": "bnb/B03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5030",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/bnb-v3 into bnb/B03 with a normal merge (commit 47a37a0008) and pushed. Three files conflicted. chains/mod.rs now declares bnb_quotes, bnb_routers and bnb_venues and keeps the B03 VenueSet types. profile.rs keeps the B03 venues field and live_venues flag and takes the B03Q quote assets, routers and router_list_version for BNB; the BNB profile test checks both. fold_clickhouse_bnb.rs keeps every B05A core test and its mock node, adds the recorded eth_call answers to that node, and appends the B03 four.meme fold test using the shared start_node helper. The stale comment saying BNB has no venues was updated. Earlier B03 work is unchanged: per-chain venue sets, PancakeSwap v2/v3, four.meme and Flap decoders, the bnbv3 channel prefix, and recorded fixtures. cargo fmt was run on the crate. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_flap.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_four_meme.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_pancake_v3.json",
+    "crates/st-indexerd-evm/tests/fixtures/record.py",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "bnb_venues::should_compute_the_topics_the_chain_logged",
+    "bnb_venues::should_name_the_pancake_factories_and_nothing_of_robinhood",
+    "bnb_venues::should_decode_a_pancake_v2_pair_and_its_swap_from_the_fixture",
+    "bnb_venues::should_decode_a_pancake_v3_pool_and_its_swaps_from_the_fixture",
+    "bnb_venues::should_decode_the_four_meme_lifecycle_from_the_fixture",
+    "bnb_venues::should_read_the_four_meme_quote_from_the_recorded_answer",
+    "bnb_venues::should_decode_flap_on_bsc_from_the_fixture",
+    "fold_clickhouse_bnb::should_fold_the_recorded_four_meme_lifecycle_into_bnb"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5030, base feat/bnb-v3, head 47a37a0008 pushed after merging origin/feat/bnb-v3"},
+    {"criterion": "Each venue has a fixture-backed test", "met": true, "evidence": "bnb_venues.rs tests for PancakeSwap v2, PancakeSwap v3, four.meme and Flap on the recorded bnb_*.json fixtures, plus the ClickHouse fold test"},
+    {"criterion": "Robinhood tests unchanged", "met": true, "evidence": "Merge touched only the BNB test file and BNB profile lines; Robinhood profile test keeps its assertions plus the router_list_version check from feat/bnb-v3"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Merge resolution not compiled locally (rule 3); the integration build checks it."
+  ],
+  "follow_ups": [
+    "The B05A core tests now run with the B03 decoders on; the synthetic fixture's pair has no PairCreated so it decodes no trade. A synthetic PairCreated would make those tests cover decoded trades.",
+    "Uniswap v4 / Pancake Infinity decoding if the census shows over 5 percent of swaps."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

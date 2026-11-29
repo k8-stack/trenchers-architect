@@ -1,0 +1,31 @@
+{
+  "task": "G6",
+  "state": "done",
+  "branch": "bnb/G6",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5114",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Both triage rows were confirmed still open by reading the code. Only POOLS_OF_TOKEN_SQL and V2_PAIRS_OF_TOKEN_SQL ran on ClickHouse, and no ClickHouse dispatch test covered Pancake v3, Uniswap v3/v4 or Flap. Added should_run_every_bnb_trading_statement_on_clickhouse_b10_01: runs all six bnb_sql statements on an empty database, then checks TOKEN, STATE, FOLD_POSITION and POOL_BY_ID return the newest version of seeded rows. Added should_store_pancake_v3_uniswap_and_flap_trades_on_the_bnb_profile_b03x_02: folds the four recorded fixtures through fold_and_commit on the BNB profile and asserts a pool of the right kind (or a flap token) and trades of the right venue and market_kind. Raised MIN_TESTS to 35 and MIN_CLICKHOUSE_TESTS to 32 (33 tests and 30 ignored before, counted by grep). Tests only, no production code changed. Nothing was compiled or run locally, as the rules require. The st-evm-exec harness named in the brief was not needed: bnb_sql lives in st-evm-core and the ClickHouse harness is in st-indexerd-evm.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "should_run_every_bnb_trading_statement_on_clickhouse_b10_01",
+    "should_store_pancake_v3_uniswap_and_flap_trades_on_the_bnb_profile_b03x_02"
+  ],
+  "acceptance": [
+    {"criterion": "PR into the integration branch", "met": true, "evidence": "PR 5114, base feat/bnb-v3"},
+    {"criterion": "B10-01 fixed or disproved with evidence", "met": true, "evidence": "Confirmed open (bnb_sql.rs only text tests; fold_clickhouse_bnb.rs used 2 of 6). Fixed by the new b10_01 test. Pass on real ClickHouse is checked by the integration build."},
+    {"criterion": "B03X-02 fixed or disproved with evidence", "met": true, "evidence": "Confirmed open (only four.meme, RV1-01 and Infinity CH dispatch tests). Fixed by the new b03x_02 test. Pass on real ClickHouse is checked by the integration build."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Not run against ClickHouse here (no compile allowed). The B03X-02 test assumes the fold stores trades for each fixture; the decoders are proven on these fixtures by unit tests in bnb_venues.rs, but fold-level selection on these fixtures was never run before. If it fails, that is a real dispatch gap the fixer should look at, not a test to weaken."
+  ],
+  "follow_ups": [
+    "The Uniswap v4 case asserts kind and market_kind only, because the v4 venue name comes from launchpads::classify_v4_launch; pin the venue name once it is known on BNB."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

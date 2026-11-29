@@ -1,0 +1,33 @@
+{
+  "task": "P25",
+  "state": "done",
+  "branch": "base/P25",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5071",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added the chain profile flag register_at_first_trade: Base true, Robinhood false. On Base, add_pool still stores every pool row but no longer registers a non-launchpad token at pool creation. Tokenized stocks still register as listed. A new register_at_trade runs in the v4, v3 and v2 swap paths; the Aerodrome, Slipstream and Pancake swaps go through these same paths. The first swap of a stored pool with a verified quote registers the token at that swap's block and log, with launch_kind first-pool, so launch_known, trades_history_known and balances_known are 0. That pool becomes the main market, and that swap and every later one are folded as trades. Swaps before registration: none are lost, because the first swap is the one that registers. But pool liquidity events and v2 Sync before the first swap are not applied to the token state; the first swap's pool_swap_state sets price and liquidity. A refolded window writes the tokens row again through register_token_again. Launchpad tokens still register at launch. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chain.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::should_register_a_pool_token_at_its_first_trade_on_base",
+    "foldv3::fold::tests::should_register_a_pool_token_at_its_pool_on_robinhood",
+    "foldv3::fold::tests::should_register_a_launchpad_token_at_its_launch_with_the_base_rule"
+  ],
+  "acceptance": [
+    {"criterion": "R-01 on Base with tests", "met": true, "evidence": "Flag in chain.rs, add_pool skip and register_at_trade in fold.rs, three unit tests: pool alone registers nothing, first trade against WETH registers with launch_known 0, launchpad at launch, Robinhood unchanged. Compilation and test pass are checked by the integration build."},
+    {"criterion": "Daily registered-token estimate in status", "met": true, "evidence": "ESTIMATE from evidence/phase2/output/out_part3.txt (30 days measured by eth_getLogs): new pools 3,038 a day, launchpad launches 1,213 a day. Today the fold registers about 1,213 launchpad tokens plus up to about 1,825 first-pool tokens (3,038 minus 1,213, as an upper bound: some pools reuse a known token or pair two quotes), so up to about 3,038 a day. With R-01 it registers 1,213 plus only the pool tokens that trade. The phase 2 sample does not measure what share of new non-launchpad pools ever trade, so the result is between 1,213 and 3,038 a day; the exact figure is unknown until the counter registered_at_first_trade is read on the testing cluster."}
+  ],
+  "not_done": [
+    "The share of new non-launchpad pools that trade is not in the phase 2 sample, so the daily estimate is a range, not a point."
+  ],
+  "follow_ups": [
+    "Read the counters pools_token_unregistered and registered_at_first_trade on the testing cluster to replace the estimate with a measurement.",
+    "launch_kind for a first-trade token reuses LAUNCH_FIRST_POOL (3). A separate first-trade kind would need a schema enum change.",
+    "Phased backfill: a FoldKind::Registry pass on Base no longer registers pool tokens; they register in the Trades pass. Check that the Trades pass commits tokens rows.",
+    "Integration test in crates/st-indexerd-evm/tests/ for a first-trade registration across two windows and a refold."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

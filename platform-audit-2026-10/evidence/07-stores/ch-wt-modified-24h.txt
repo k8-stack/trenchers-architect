@@ -1,0 +1,14 @@
+-- 2026-10-29T18:15:14Z UTC  query: wt-modified-24h
+-- SELECT table, formatReadableSize(sum(bytes_on_disk)) total, formatReadableSize(sumIf(bytes_on_disk, modification_time>now()-INTERVAL 24 HOUR)) modified_24h, sum(rows) rows FROM system.parts WHERE active AND database='wallet_tracker' GROUP BY table ORDER BY sum(bytes_on_disk) DESC
+table           total       modified_24h  rows
+raw_tx          150.75 GiB  98.66 GiB     239076437
+wallet_tx       35.40 GiB   23.93 GiB     292001239
+legs            25.07 GiB   18.09 GiB     194732106
+slot_log        90.91 MiB   18.02 MiB     9194335
+sol_usd_minute  778.63 KiB  778.63 KiB    16396
+armed_log       288.71 KiB  288.71 KiB    5838
+quarantine      34.11 KiB   34.11 KiB     16
+writer_epochs   5.33 KiB    5.33 KiB      110
+watermarks      4.02 KiB    4.02 KiB      60
+schema_log      1.01 KiB    0.00 B        5
+gap_log         911.00 B    0.00 B        2

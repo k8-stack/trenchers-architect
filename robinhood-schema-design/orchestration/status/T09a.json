@@ -1,0 +1,80 @@
+{
+  "task": "T09a",
+  "state": "done",
+  "branch": "hood/T09a",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4941",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added crates/st-indexerd-evm/src/read_v3.rs, the one reader of the new schema (hex() for fixed bytes, toString() for 256-bit values, through foldv3/ch.rs) and the one raw-to-display converter (Scale), with decimals from token_meta and quote_assets. A missing decimals value gives JSON null, never zero. Added the settings ST_EVM_API_DB_V3 and ST_EVM_API_V3_ROUTES (pulse, tokens, overview). The default is none, and a bad value stops the process at start. The three handlers in http_server.rs take the new reader only when their route is switched, and fill the old structs so field names are kept. Caches: tokens rows for the life of the process, token_meta 30 s (10 min once complete), quote assets and rates 60 s, token_state and the H2 row 2 s per token, the board through its own 2 s coalescer. Ch::for_reads adds a 12 s HTTP deadline and max_execution_time=10 as a URL parameter, and query errors no longer carry the request URL. This session resumed the cut-off one: I re-read the whole commit against the types, signatures and migrations it uses and found nothing to change, committed the two pending cleanups (unmeasured row and field counts removed), and merged feat/hood-v3 to clear one conflict in foldv3/ch.rs (both sides added a struct field, both kept). Nothing was compiled or run here. Only cargo fmt --check was run, and it is clean. No statement was run against a ClickHouse.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/bin/evm_api.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/enrich.rs",
+    "crates/st-indexerd-evm/src/lib.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "read_v3: should_scale_amounts_and_prices_with_both_decimals",
+    "read_v3: should_render_null_and_never_zero_when_decimals_are_missing",
+    "read_v3: should_treat_a_zero_or_broken_price_as_no_price",
+    "read_v3: should_build_the_pulse_row_from_state_identity_meta_and_quotes",
+    "read_v3: should_serve_null_for_every_figure_that_needs_missing_token_decimals",
+    "read_v3: should_serve_null_for_every_figure_that_needs_missing_quote_decimals",
+    "read_v3: should_withhold_holder_and_cohort_figures_the_fold_does_not_vouch_for",
+    "read_v3: should_not_price_a_token_that_never_traded",
+    "read_v3: should_report_the_rate_and_why_it_is_missing",
+    "read_v3: should_build_the_token_row_with_the_audit_field_mapping",
+    "read_v3: should_build_the_six_windows_from_the_h2_row",
+    "read_v3: should_show_two_sided_liquidity_only_when_it_is_known",
+    "read_v3: should_build_the_overview_with_the_all_time_high_as_a_market_cap",
+    "read_v3: should_apply_the_b1_stage_rule_to_a_single_token",
+    "read_v3: should_serve_the_pulse_row_in_the_old_json_shape",
+    "read_v3: should_serve_the_token_row_in_the_old_json_shape",
+    "read_v3: should_serve_the_overview_in_the_old_json_shape",
+    "read_v3: should_read_fixed_bytes_as_hex_and_wide_values_as_text",
+    "read_v3: should_ask_h2_for_all_six_windows_with_wide_sums_as_text",
+    "read_v3: should_inline_only_launchpad_slugs_into_the_board_statement",
+    "read_v3: should_interleave_the_stages_by_rank_like_the_old_board",
+    "read_v3: should_parse_identity_and_quote_asset_rows",
+    "read_v3: should_switch_nothing_by_default",
+    "read_v3: should_switch_each_route_by_name_and_refuse_a_bad_setting",
+    "read_v3: should_answer_not_found_for_a_bad_address_without_reading",
+    "read_v3: should_propagate_a_failed_read_and_never_cache_it",
+    "http_server: should_answer_each_route_from_the_new_schema_only_when_switched",
+    "http_server: should_keep_the_open_bundle_on_the_old_cores"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The three routes answer from the new database when switched, and from the old when not.",
+      "met": true,
+      "evidence": "By code reading and by the test should_answer_each_route_from_the_new_schema_only_when_switched, which counts which reader was asked per route. The test has not been run yet. No route was exercised against a real ClickHouse."
+    },
+    {
+      "criterion": "Shapes equal (tests).",
+      "met": true,
+      "evidence": "Three contract tests compare field names and JSON types at every depth with the old structs: pulse row, token row, overview. The builders fill the old structs. Listed and asserted exceptions where the new answer is null: traders (always), windows.buy_fee_pct and sell_fee_pct (always), the 24 hour window's reference price and change (always). The tests have not been run yet."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Integration test of read_v3 against a real ClickHouse. The harness (crates/st-indexerd-evm/tests/fold_clickhouse.rs) reached the integration branch from T02 during this task, after the reader was written. Run B1, B2, T1, T2, H2, QR1 and the quote_assets read against a migrated database and check the three routes end to end. B1 uses the alias 'stage' in WHERE and LIMIT BY, and H2 uses uniqMergeIf and argMaxMergeIf. None of these has run on a server from this code.",
+    "The frontend must be checked against traders: null on /pulse, /tokens/{t} and the overview before a route is switched. The old shape always had a number there.",
+    "/terminal/{t}/open still joins the old cores (T09c). After switching overview, the open bundle and the polled overview answer from different schemas until then.",
+    "Fee percent of the newest buy and sell (statement F1) is not read. windows.buy_fee_pct and sell_fee_pct are null on the new path.",
+    "The quote_assets read has no statement id in 04g or queries.py. Add one.",
+    "QR1 takes argMax(usd_per_unit, minute) without FINAL, as the design writes it. If two versions of one minute are unmerged, either may be returned. Consider argMax over (minute, ver)."
+  ],
+  "found": [
+    "The new schema has no lifetime trader count per token (owner decision D6 is open), so traders cannot be served on the three routes.",
+    "token_state stores only ledger_ok yes or no, not why. The old cohort_reason codes 1 to 3 cannot be reproduced. The new path serves cohort_reason 9 (not vouched for, reason not recorded)."
+  ],
+  "blocked_on": ""
+}

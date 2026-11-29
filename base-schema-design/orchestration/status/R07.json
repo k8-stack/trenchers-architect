@@ -1,0 +1,34 @@
+{
+  "task": "R07",
+  "state": "done",
+  "branch": "base/R07",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5136",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45793839133",
+  "summary": "Root cause: Clanker logs TokenCreated after the launch pool's first swap in the same tx. On Base that swap registers the token at its first trade (register_at_trade, a fresh first-pool registration), and the swap's trade is folded into that state. The launch event then went through replace_first_pool, which for a fresh registration called register_token and built a new TokenState, so token_state.trades was 0. Fix: replace_first_pool now keeps the in-memory state and only applies the launch identity (apply_info, tokens row, registry). Venue unknown: on_v4_initialize called the Robinhood-only classify_v4_launch, so every Base hook was unknown; it now calls classify_v4_launch_on with the active chain (Robinhood keeps the same rule). Balances were already right: Base nets Transfers from the launch block at window end. The two launch txs were fetched from mainnet.base.org (eth_getBlockReceipts) and committed as a fixture. In both txs the swap is the creator's own dev buy (TokenCreated msgSender = tokenAdmin = tx sender 0x81a6...1198), so it is correctly not a sniper; the test asserts it as the creator's holding instead. Nothing was compiled locally; the new test runs in the normal cargo test of st-indexerd-evm.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/base_clanker_launch_order.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/clanker_swap_before_launch.json",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "crates/st-indexerd-evm/tests/base_clanker_launch_order.rs::should_count_the_swap_logged_before_a_clanker_launch"
+  ],
+  "acceptance": [
+    {"criterion": "Fixture test passes in hood-fold-clickhouse on head (URL)", "met": false, "evidence": "checked by the integration build. The fixture test is a Base-profile test binary (tests/base_clanker_launch_order.rs), not in fold_clickhouse.rs: the chain profile is process-global and fold_clickhouse runs the Robinhood profile in both legs, so a Base launch (base_launch, Base PoolManager) cannot be folded there. hood-fold-clickhouse run 45793839133 was started on the head to check for regressions."},
+    {"criterion": "Root cause named", "met": true, "evidence": "replace_first_pool rebuilt the state of a token registered at its first trade earlier in the same tx; on_v4_initialize used Robinhood's classify_v4_launch on Base (see summary and PR body)."}
+  ],
+  "not_done": [
+    "The harness test is not in fold_clickhouse.rs against real ClickHouse: that binary runs only the Robinhood chain profile (process-global), so it cannot fold a Base Clanker launch. The test folds the real fixture in its own Base test binary instead."
+  ],
+  "follow_ups": [
+    "Let fold_clickhouse run a Base-profile process (separate test binary in the workflow) so Base launch windows can be committed to real ClickHouse.",
+    "Re-run the ft-1 section 8 checks (token_state.trades vs recount, holders vs positive balances) after this lands and the base database is refolded; stored rows of the two tokens stay wrong until refolded.",
+    "The holders-one-short finding was not reproduced in the fold (balances are netted at window end from the launch block); if it persists after refold, compare the check's exclusion list with excluded_addrs."
+  ],
+  "found": [
+    "replace_first_pool behaviour change also applies to Robinhood Flap launches after a first-pool Initialize in the same tx: rows are equal unless a swap sits between them, which is now counted instead of dropped."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,47 @@
+{
+  "task": "P29",
+  "state": "done",
+  "branch": "base/P29",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5124",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added ST_EVM_FOLD_MODE=seed_pools (seed_pools.rs). It reads the pool-creation events of 11 Base contracts (v4 PoolManager, Uniswap v3 and v2, Aerodrome v2 and the 7 V3_FACTORIES of P17) with address and topic filtered eth_getLogs, from each deployment block to ST_EVM_FOLD_UNTIL. Each chunk's logs go through a fresh Registry fold, so add_pool builds the pools rows; only pools is written, no tokens. Chunk size is ST_EVM_SEED_CHUNK (default 10,000), calls go through the fold's HttpRpc under ST_EVM_RPC_MAX_RPS. A checkpoints row per chunk (lane seed_pools:<address>) makes a restart resume; the insert token seed_pools:<address>:<from>-<to> plus the ReplacingMergeTree makes a rerun add nothing. Block time comes from the log's blockTimestamp, or the block header if missing. Deployment blocks were found by binary search of eth_getCode on mainnet.base.org (297 calls). I measured a 1,000,000-block slice on publicnode: 1,100 calls, 9,045 pools. Not compiled locally (rule 3).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/seed_pools.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "k8s/testing/evm/base-seed-pools-job.yaml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "foldv3::seed_pools::tests::should_chunk_a_range_into_inclusive_pieces",
+    "foldv3::seed_pools::tests::should_resume_after_the_checkpoint_and_never_before_deployment",
+    "foldv3::seed_pools::tests::should_parse_a_node_log_with_its_block_time",
+    "foldv3::seed_pools::tests::should_list_every_decoded_creating_contract_once",
+    "tests/fold_clickhouse.rs::seeding_pools_writes_the_pools_rows_the_fold_writes"
+  ],
+  "acceptance": [
+    {"criterion": "Seed mode with tests; hood-fold-clickhouse green on head (URL)", "met": false, "evidence": "Seed mode and tests are in PR 5124. The harness test folds the recorded windows, seeds their creation events into a second database twice, and compares pools rows (FINAL and physical count) and that tokens is empty. Green on head is checked by the integration build."},
+    {"criterion": "Deployment blocks per factory with evidence", "met": true, "evidence": "DEPLOY_BLOCKS in seed_pools.rs. Binary search of eth_getCode on mainnet.base.org at head 62,415,927 (code at the block, none at the block before): PoolManager 25,350,988; Uniswap v3 1,371,680; Uniswap v2 6,601,915; Aerodrome v2 3,200,559; CLFactory 13,843,704; 0xf8f2eb49 44,394,724; 0xade65c38 36,953,918; 0x9cb22058 52,881,649; PancakeSwap v3 2,912,007; Sushi v3 1,759,510; 0x70fe4a44 9,672,728."},
+    {"criterion": "Job manifest", "met": true, "evidence": "k8s/testing/evm/base-seed-pools-job.yaml (files only, not applied). Node URL from Secret base-seed-rpc."},
+    {"criterion": "Measure calls and rows per venue on a 1,000,000-block slice", "met": true, "evidence": "MEASURED with curl-equivalent python urllib on base-rpc.publicnode.com, blocks 61,411,000 to 62,410,999, 10,000-block chunks, under 5 requests a second: 100 calls per source, 1,100 total. Rows: v4 8,133; Uniswap v2 816; Uniswap v3 35; Slipstream 0xf8f2 20; PancakeSwap v3 11; Aerodrome v2 10; 0x9cb2 10; Sushi v3 6; CLFactory 4; 0xade6 0; 0x70fe 0. ESTIMATE for the full run: about 48,800 calls of 10,000 blocks (2.7 h at 5/s) or about 9,800 with 50,000-block chunks."}
+  ],
+  "not_done": [
+    "No ESTIMATE was written down before the measurement; only the MEASURED slice and the derived full-run ESTIMATE are reported.",
+    "config.rs and backfill.rs were edited although not listed: the mode needs a Mode variant, and progress_max was made pub(super) to reuse the checkpoint reader.",
+    "The full seed was not run: no cluster action is allowed, and it needs an archive node (see found)."
+  ],
+  "follow_ups": [
+    "v4 venue: the fold names a v4 pool from all emitters of the creating tx; the seed sees only Initialize, so launcher-named pools (not hook-named) get the hook rule's name. Fetching the receipt of each Initialize tx would close it (about 8,000 receipts per 1M blocks).",
+    "The harness test runs on the Robinhood fixtures (v2, v3, v4 creation events). A Base fixture with Aerodrome and Slipstream PoolCreated would also cover those layouts end to end.",
+    "The live fold must be rebooted after the seed so its registry boot reads the seeded pools."
+  ],
+  "found": [
+    "Free base-rpc.publicnode.com answers 403 'Archive requests require a personal token' to eth_getLogs and eth_getCode on old ranges (block 1,371,680 refused; recent 1M blocks served). mainnet.base.org serves archive eth_getCode but answers 429 to eth_getLogs. The seed job needs an archive-capable node URL in Secret base-seed-rpc.",
+    "Base block time is not a constant 2 s from genesis: block 62,000,000 has timestamp 1,795,590,375, not genesis plus 2 s per block. Any code that derives Base time from the block number is wrong."
+  ],
+  "blocked_on": ""
+}

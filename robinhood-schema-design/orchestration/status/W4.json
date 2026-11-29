@@ -1,0 +1,111 @@
+{
+  "task": "W4",
+  "state": "done",
+  "branch": "hood/W4",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5237",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46167358352",
+  "summary": "Added the test-only setting ST_EVM_FOLD_TEST_RETRY_MAX_MS (FoldConfig::retry_max_ms). Unset, the back-off is unchanged. Set, each pause after a failed window is cut to it, never made longer, and the limit of ten stays. The loop changes in one line (cfg.retry_pause). Added nine tests to crates/st-indexerd-evm/tests/fold_clickhouse.rs: stall through run::run, halt at finalized through run::run, an unfinished repair finished at the next start, --balances undo then redo, a window with receipts on, a failure inside the restart guard insert, the hand-over through load_archive_folder.sh, cohort_members through phase C with CM1, and a plain test that no lane manifest sets the test setting. The mock node gained two opt-in abilities (eth_getBlockReceipts, a finalized block). No existing test was changed. The real ClickHouse job is green on the final head 7e67bebb34 (hood-fold-clickhouse, pull request run 46167358352): 50 tests passed, 40 against ClickHouse, in 610.24 s, verdict ok. History of the runs: the first run (46163147660) had one red test of mine, the unfinished repair, because its fork window held no trade. I moved the fork to the first recorded block and run 46165064493 was green. feat/hood-v3 moved twice while I worked (W5, then W7) and conflicted in the test file both times. I merged it twice, set the floors to 50 and 40, and made the phase C test fill in the $DEDUP variable that W7 added to backfill_state_inputs.sh. No decoder or phase C code changed, so the rebuild from robinhood_raw changes nothing because of this task. Nothing was compiled on this machine and no cluster was touched.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "crates/st-indexerd-evm/tests/fixtures/kubectl_stand_in.sh",
+    ".github/workflows/hood-fold-clickhouse.yml",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md"
+  ],
+  "tests_added": [
+    "foldv3::config::tests::should_leave_the_back_off_alone_unless_the_test_setting_is_given",
+    "a_window_that_fails_ten_times_stops_the_fold_and_a_restart_goes_on",
+    "a_finalized_block_with_another_hash_halts_the_fold_and_removes_nothing",
+    "a_repair_stopped_after_any_insert_is_finished_at_the_next_start",
+    "a_balance_undo_then_redo_ends_equal_to_a_clean_load",
+    "a_window_with_receipts_on_stores_the_receipt_facts",
+    "a_failure_inside_the_restart_guard_insert_stores_the_balances_once",
+    "live_takes_over_from_a_folder_loaded_by_the_loader_script",
+    "phase_c_writes_the_cohort_members_the_live_fold_wrote_and_cm1_reads_them",
+    "no_manifest_sets_the_test_only_back_off_setting"
+  ],
+  "acceptance": [
+    {
+      "criterion": "A config knob that shortens back-off ONLY when set (default unchanged)",
+      "met": true,
+      "evidence": "FoldConfig::retry_pause returns the back-off unchanged when retry_max_ms is None and min(back-off, value) when set. Unit test should_leave_the_back_off_alone_unless_the_test_setting_is_given. The stall test runs a restarted fold without the setting. The limit MAX_WINDOW_FAILURES is not touched."
+    },
+    {
+      "criterion": "Stall through run::run",
+      "met": true,
+      "evidence": "a_window_that_fails_ten_times_stops_the_fold_and_a_restart_goes_on: ok in run 46167358352. It asserts /readyz 503 stalled within 60 s (302 s without the setting), exactly ten failures counted, no retry afterwards, checkpoint unmoved, and after a restart the physical row counts of seven tables equal one clean write."
+    },
+    {
+      "criterion": "Halt at finalized",
+      "met": true,
+      "evidence": "a_finalized_block_with_another_hash_halts_the_fold_and_removes_nothing: ok in run 46167358352. It waits about 30 s for the fold's comparison (33 s measured in the earlier green run 46165064493)."
+    },
+    {
+      "criterion": "Unfinished repair finished at next start",
+      "met": true,
+      "evidence": "a_repair_stopped_after_any_insert_is_finished_at_the_next_start: ok in run 46167358352. It stops run::repair_reorg after 1, 2, 3 ... inserts until the repair completes, and each time a live fold must finish it and equal a clean load. The test asserts at least 4 stop points. The exact count is printed but the workflow runs without --nocapture, so I do not know it."
+    },
+    {
+      "criterion": "--balances undo then redo",
+      "met": true,
+      "evidence": "a_balance_undo_then_redo_ends_equal_to_a_clean_load: ok in run 46167358352. The command line goes through config::cli_overrides."
+    },
+    {
+      "criterion": "Window with receipts on",
+      "met": true,
+      "evidence": "a_window_with_receipts_on_stores_the_receipt_facts: ok in run 46167358352. Receipt values are made up by the mock node from the transaction index."
+    },
+    {
+      "criterion": "Failure inside the restart guard insert",
+      "met": true,
+      "evidence": "a_failure_inside_the_restart_guard_insert_stores_the_balances_once: ok in run 46167358352. Both fault kinds, and the error text must name the guard."
+    },
+    {
+      "criterion": "Hand-over through load_archive_folder.sh",
+      "met": true,
+      "evidence": "live_takes_over_from_a_folder_loaded_by_the_loader_script: ok in run 46167358352. The script runs unchanged with HOOD_RAW_SOURCE=clickhouse. kubectl and clickhouse-client are replaced by tests/fixtures/kubectl_stand_in.sh (same SQL over HTTP) and no Parquet file is read from Blob. This limit is stated in the test comment, the doc and the PR."
+    },
+    {
+      "criterion": "cohort_members through phase C (Z03)",
+      "met": true,
+      "evidence": "phase_c_writes_the_cohort_members_the_live_fold_wrote_and_cm1_reads_them: ok in run 46167358352. Phase C runs as ST_EVM_FOLD_MODE=build_state for one shard of 16. backfill_state_inputs.sh itself is not run: the test uses its CREATE TABLE text and fills bf_creator_transfers itself."
+    },
+    {
+      "criterion": "The real ClickHouse job must be green",
+      "met": true,
+      "evidence": "hood-fold-clickhouse, pull_request run 46167358352 on head 7e67bebb34: conclusion success, 50 passed, 0 failed, 0 ignored, VERDICT ok, 40 against ClickHouse, 55437 INSERT statements counted by the server. All nine W4 tests show ok in its log. The pull request is MERGEABLE and CLEAN."
+    },
+    {
+      "criterion": "Do not weaken existing tests",
+      "met": true,
+      "evidence": "No existing test function was edited. The diff of the test file adds code only, plus two opt-in fields on the mock node and import lines. The floors went up (38 and 30 to 50 and 40, which includes one test each of W5 and W7)."
+    },
+    {
+      "criterion": "Do not touch fold logic except the knob",
+      "met": true,
+      "evidence": "git diff of crates/st-indexerd-evm/src: config.rs (field, parser line, retry_pause, test) and run.rs (a warning at start and one line at the retry sleep)."
+    },
+    {
+      "criterion": "Task CI green (scripts/ci/task-ci.sh push hood-w4 origin/robinhood --crates st-indexerd-evm)",
+      "met": true,
+      "evidence": "Task CI run 46167359779 on head 7e67bebb34 (crates st-indexerd-evm): fmt + clippy success, tests success. The scratch branch ci/hood-w4 was cleaned."
+    }
+  ],
+  "not_done": [
+    "Three N-10 items were not in this brief and were not done: exact peg-row comparison in the reorganisation test, kill point counts in the log, adjacent multi-block kill windows. All three change existing tests."
+  ],
+  "follow_ups": [
+    "The job and test step limits were raised to 45 and 30 minutes before the first run. Measured after: 50 tests in 610.24 s (run 46167358352), so the old limits of 30 and 20 would also hold. Lower them again if wanted.",
+    "Run the test step with --nocapture (or print the counts another way) so the stop points of the repair test and the kill points of the kill tests are in the log.",
+    "Sweep the repair with the stored-then-reported-failed fault too. Only the refused-before-send fault is swept.",
+    "A harness test that runs backfill_state_inputs.sh itself needs a stand-in that takes several statements at once and a Blob source. The phase C test checks cohorts only, not the liquidity or progress figures of a rebuilt state.",
+    "The memory rule of this machine asks for a Linear issue per task. This program reports through status files, so I created none."
+  ],
+  "found": [
+    "In the recorded contiguous fixture the last window (blocks 122362606 to 122362607) produces no trade. Seen in run 46163147660, where my own check of that window failed. The depth 1 case of a_fork_at_depth_1_and_20_is_repaired_to_equal_a_clean_load_of_the_new_chain forks in that window, so its trades_removed check compares 0 with 0. The depth 20 case does remove trades. Not fixed here: it is an existing test."
+  ],
+  "blocked_on": ""
+}

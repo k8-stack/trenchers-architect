@@ -1,0 +1,13 @@
+source: kubectl logs st-api pods (2 pods, 5a5c9f8a6), sqlx::query slow-statement WARN lines, 2026-10-29 16:11Z-18:02Z (5gcrt log starts 17:19Z)
+==== WITH legs AS
+WITH legs AS ( SELECT mint, side, created_at, id, SUM((side = 'buy')::int) OVER (PARTITION BY mint ORDER BY created_at, id) AS cycle FROM bot_trades WHERE bot_id = $1 AND status = 'confirmed' ), closes AS ( SELECT mint, MAX(created_at) AS closed_at FROM legs WHERE side <> 'buy' GROUP BY mint, cycle ) SELECT COUNT(*)::BIGINT FROM closes c WHERE c.closed_at > $2 AND NOT EXISTS (SELECT 1 FROM bot_positions p WHERE p.bot_id = $1 AND p.mint = c.mint AND p.opened_at <= c.closed_at)
+[('2026-10-29T17:10', 6), ('2026-10-29T17:20', 73), ('2026-10-29T17:30', 88), ('2026-10-29T17:40', 123), ('2026-10-29T17:50', 81), ('2026-10-29T18:00', 20)]
+n 391 median (1.745923022, 1) p90 (4.661695514, 1) max (12.110595617, 1)
+==== SELECT id, tracked_wallet_id, user_id, wallet, signature
+SELECT id, tracked_wallet_id, user_id, wallet, signature, program, venue, slot, detected_at, mint, amount, amount_token, price_sol_usd, side FROM tracked_wallet_trades WHERE user_id = $1 AND mint = $2 ORDER BY detected_at ASC
+[('2026-10-29T16:10', 6), ('2026-10-29T16:20', 5), ('2026-10-29T16:30', 3), ('2026-10-29T16:40', 11), ('2026-10-29T16:50', 12), ('2026-10-29T17:00', 8), ('2026-10-29T17:10', 33), ('2026-10-29T17:20', 72), ('2026-10-29T17:30', 80), ('2026-10-29T17:40', 88), ('2026-10-29T17:50', 72), ('2026-10-29T18:00', 15)]
+n 405 median (18.85321134, 99786) p90 (120.002760501, 63257) max (120.215815004, 84419)
+==== SELECT t.id, t.bot_id, t.user_id, t.mint, t.side, t.tier_index
+SELECT t.id, t.bot_id, t.user_id, t.mint, t.side, t.tier_index, t.sol_amount, t.token_amount, t.signature, t.status, t.pnl_lamports, t.reason, t.rationale, t.priority_fee_lamports, t.jito_tip_lamports, t.platform_priority_capture_lamports, t.fee_bps_applied, t.rank_at_trade, t.lander_won, t.slot, t.config_version, t.created_at, t.total_cost_lamports, t.fees_lamports, t.venue, t.position_pnl_lamports, t.market_cap_usd, t.price_usd, t.sol_usd, t.fill_price_lamports_per_token, t.entry_price_lamports_per_token, t.exit_price_lamports_per_token, t.peak_mult, t.hold_secs, t.fill_impact_bps, COALESCE(bw.address, pw.address) AS trading_wallet FROM bot_trades t JOIN bots b ON b.id = t.bot_id LEFT JOIN bot_wallets bw ON bw.bot_id = t.bot_id LEFT JOIN privy_wallets pw ON pw.user_id = t.user_id AND pw.role = 'agents' WHERE t.user_id = $1 AND NOT b.paper_mode ORDER BY t.created_at DESC LIMIT $2
+[('2026-10-29T17:10', 5), ('2026-10-29T17:20', 26), ('2026-10-29T17:40', 22), ('2026-10-29T17:50', 10)]
+n 63 median (3.157000587, 1187) p90 (14.966240817, 1373) max (43.144927761, 109)

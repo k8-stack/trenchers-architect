@@ -1,0 +1,334 @@
+# HELP evm_fold_build_info Always 1. The labels are the versions this binary writes into ingest_log
+# TYPE evm_fold_build_info gauge
+evm_fold_build_info{decoder_version="2",router_list_version="3",selection_version="2"} 1
+# HELP evm_fold_checkpoint_block Last block committed in full (the checkpoint). Absent until one exists
+# TYPE evm_fold_checkpoint_block gauge
+evm_fold_checkpoint_block 123250179
+# HELP evm_fold_consecutive_window_failures Failures of the current window in a row. 0 after a commit; the fold stops at 10
+# TYPE evm_fold_consecutive_window_failures gauge
+evm_fold_consecutive_window_failures 0
+# HELP evm_fold_decode_errors_total Selected logs a decoder refused
+# TYPE evm_fold_decode_errors_total counter
+evm_fold_decode_errors_total 0
+# HELP evm_fold_fetch_errors_total Window fetches that failed, after the RPC client's own retries, by kind
+# TYPE evm_fold_fetch_errors_total counter
+evm_fold_fetch_errors_total{kind="http"} 0
+evm_fold_fetch_errors_total{kind="malformed"} 0
+evm_fold_fetch_errors_total{kind="other"} 0
+evm_fold_fetch_errors_total{kind="rate_limited"} 0
+evm_fold_fetch_errors_total{kind="rpc"} 0
+# HELP evm_fold_halted 1 while the fold is stopped on a reorganisation (reorg_log needs_operator)
+# TYPE evm_fold_halted gauge
+evm_fold_halted 0
+# HELP evm_fold_head_block Newest chain head the fold has seen. Absent before the first read
+# TYPE evm_fold_head_block gauge
+evm_fold_head_block 123250187
+# HELP evm_fold_lag_blocks Head block minus checkpoint block. Absent until both are known
+# TYPE evm_fold_lag_blocks gauge
+evm_fold_lag_blocks 8
+# HELP evm_fold_lag_seconds Wall clock minus the chain time of the checkpoint block, at scrape time. Absent until the block time is known
+# TYPE evm_fold_lag_seconds gauge
+evm_fold_lag_seconds 4
+# HELP evm_fold_orphans_total Trades not written because their token or pool is not registered, by kind
+# TYPE evm_fold_orphans_total counter
+evm_fold_orphans_total{kind="curve"} 0
+evm_fold_orphans_total{kind="flap"} 0
+evm_fold_orphans_total{kind="pool"} 0
+# HELP evm_fold_rows_total Rows committed, by table
+# TYPE evm_fold_rows_total counter
+evm_fold_rows_total{table="balances"} 1233736
+evm_fold_rows_total{table="blocks"} 102740
+evm_fold_rows_total{table="cohort_members"} 1589
+evm_fold_rows_total{table="pools"} 691
+evm_fold_rows_total{table="quote_prices_1m"} 6639
+evm_fold_rows_total{table="raw_logs"} 3902469
+evm_fold_rows_total{table="raw_transactions"} 1927056
+evm_fold_rows_total{table="token_events"} 978
+evm_fold_rows_total{table="token_state"} 130808
+evm_fold_rows_total{table="tokens"} 725
+evm_fold_rows_total{table="trades"} 226199
+# HELP evm_fold_stage_seconds Time one window spent in a stage: rpc (fetch), fold, clickhouse (commit)
+# TYPE evm_fold_stage_seconds histogram
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.005"} 0
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.01"} 0
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.025"} 3
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.05"} 1626
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.1"} 4939
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.25"} 5077
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="0.5"} 5136
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="1"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="2.5"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="5"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="10"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="30"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="60"} 5137
+evm_fold_stage_seconds_bucket{stage="clickhouse",le="+Inf"} 5137
+evm_fold_stage_seconds_sum{stage="clickhouse"} 321.3710000000012
+evm_fold_stage_seconds_count{stage="clickhouse"} 5137
+evm_fold_stage_seconds_bucket{stage="fold",le="0.005"} 539
+evm_fold_stage_seconds_bucket{stage="fold",le="0.01"} 807
+evm_fold_stage_seconds_bucket{stage="fold",le="0.025"} 1276
+evm_fold_stage_seconds_bucket{stage="fold",le="0.05"} 2934
+evm_fold_stage_seconds_bucket{stage="fold",le="0.1"} 4124
+evm_fold_stage_seconds_bucket{stage="fold",le="0.25"} 4853
+evm_fold_stage_seconds_bucket{stage="fold",le="0.5"} 5022
+evm_fold_stage_seconds_bucket{stage="fold",le="1"} 5098
+evm_fold_stage_seconds_bucket{stage="fold",le="2.5"} 5122
+evm_fold_stage_seconds_bucket{stage="fold",le="5"} 5137
+evm_fold_stage_seconds_bucket{stage="fold",le="10"} 5137
+evm_fold_stage_seconds_bucket{stage="fold",le="30"} 5137
+evm_fold_stage_seconds_bucket{stage="fold",le="60"} 5137
+evm_fold_stage_seconds_bucket{stage="fold",le="+Inf"} 5137
+evm_fold_stage_seconds_sum{stage="fold"} 458.503
+evm_fold_stage_seconds_count{stage="fold"} 5137
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.005"} 0
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.01"} 0
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.025"} 0
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.05"} 2
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.1"} 400
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.25"} 2035
+evm_fold_stage_seconds_bucket{stage="rpc",le="0.5"} 2346
+evm_fold_stage_seconds_bucket{stage="rpc",le="1"} 3308
+evm_fold_stage_seconds_bucket{stage="rpc",le="2.5"} 4445
+evm_fold_stage_seconds_bucket{stage="rpc",le="5"} 5067
+evm_fold_stage_seconds_bucket{stage="rpc",le="10"} 5120
+evm_fold_stage_seconds_bucket{stage="rpc",le="30"} 5136
+evm_fold_stage_seconds_bucket{stage="rpc",le="60"} 5137
+evm_fold_stage_seconds_bucket{stage="rpc",le="+Inf"} 5137
+evm_fold_stage_seconds_sum{stage="rpc"} 5812.016999999982
+evm_fold_stage_seconds_count{stage="rpc"} 5137
+# HELP evm_fold_stalled 1 while the fold is stopped on a window that failed 10 times in a row
+# TYPE evm_fold_stalled gauge
+evm_fold_stalled 0
+# HELP evm_fold_undecoded_logs_total Selected logs no decoder took, by emitter and first four bytes of topic0 (bounded label set)
+# TYPE evm_fold_undecoded_logs_total counter
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x115c78ad"} 182
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x1546924f"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x37502bf2"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x445abee5"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x46cc246a"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x6b3125ac"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x6f10bbe1"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0x71a10912"} 151
+evm_fold_undecoded_logs_total{emitter="flap_portal",topic="0xcf2372b9"} 151
+evm_fold_undecoded_logs_total{emitter="other",topic="0x01bf263a"} 2
+evm_fold_undecoded_logs_total{emitter="other",topic="0x01d0093a"} 22
+evm_fold_undecoded_logs_total{emitter="other",topic="0x04c10fe2"} 41
+evm_fold_undecoded_logs_total{emitter="other",topic="0x05b67257"} 14
+evm_fold_undecoded_logs_total{emitter="other",topic="0x127280a0"} 1
+evm_fold_undecoded_logs_total{emitter="other",topic="0x1547f2bd"} 30
+evm_fold_undecoded_logs_total{emitter="other",topic="0x1d9f7b5e"} 2736
+evm_fold_undecoded_logs_total{emitter="other",topic="0x2e2b3f61"} 4
+evm_fold_undecoded_logs_total{emitter="other",topic="0x2f3c4357"} 311
+evm_fold_undecoded_logs_total{emitter="other",topic="0x3bc39a55"} 250
+evm_fold_undecoded_logs_total{emitter="other",topic="0x3c150631"} 7
+evm_fold_undecoded_logs_total{emitter="other",topic="0x4c209b5f"} 230
+evm_fold_undecoded_logs_total{emitter="other",topic="0x4ef8284e"} 5
+evm_fold_undecoded_logs_total{emitter="other",topic="0x573b6fe8"} 22
+evm_fold_undecoded_logs_total{emitter="other",topic="0x5be4f748"} 263
+evm_fold_undecoded_logs_total{emitter="other",topic="0x67226bac"} 5
+evm_fold_undecoded_logs_total{emitter="other",topic="0x68ff1cfc"} 263
+evm_fold_undecoded_logs_total{emitter="other",topic="0x6f4bd844"} 10
+evm_fold_undecoded_logs_total{emitter="other",topic="0x7edb7767"} 56
+evm_fold_undecoded_logs_total{emitter="other",topic="0x80a5a2ff"} 4
+evm_fold_undecoded_logs_total{emitter="other",topic="0x9299d1d1"} 5
+evm_fold_undecoded_logs_total{emitter="other",topic="0x94828ef2"} 6
+evm_fold_undecoded_logs_total{emitter="other",topic="0x951c2284"} 17
+evm_fold_undecoded_logs_total{emitter="other",topic="0x951cb665"} 15
+evm_fold_undecoded_logs_total{emitter="other",topic="0x9e08adfc"} 6
+evm_fold_undecoded_logs_total{emitter="other",topic="0xa69e8258"} 2
+evm_fold_undecoded_logs_total{emitter="other",topic="0xacffd0d5"} 10
+evm_fold_undecoded_logs_total{emitter="other",topic="0xad34f511"} 15
+evm_fold_undecoded_logs_total{emitter="other",topic="0xadc6f1f7"} 41
+evm_fold_undecoded_logs_total{emitter="other",topic="0xb224da65"} 263
+evm_fold_undecoded_logs_total{emitter="other",topic="0xb6af2cf6"} 1
+evm_fold_undecoded_logs_total{emitter="other",topic="0xc532c43b"} 9191
+evm_fold_undecoded_logs_total{emitter="other",topic="0xcea1bdc7"} 41
+evm_fold_undecoded_logs_total{emitter="other",topic="0xd58c3687"} 10
+evm_fold_undecoded_logs_total{emitter="other",topic="0xd6534da9"} 3
+evm_fold_undecoded_logs_total{emitter="other",topic="0xdb675a60"} 598
+evm_fold_undecoded_logs_total{emitter="other",topic="0xdcacba5e"} 128
+evm_fold_undecoded_logs_total{emitter="other",topic="0xdccd412f"} 29
+evm_fold_undecoded_logs_total{emitter="other",topic="0xe2835cd5"} 10
+evm_fold_undecoded_logs_total{emitter="other",topic="0xe4accbae"} 707
+evm_fold_undecoded_logs_total{emitter="other",topic="0xe80ed94c"} 5
+evm_fold_undecoded_logs_total{emitter="other",topic="0xed933ec5"} 41
+evm_fold_undecoded_logs_total{emitter="other",topic="0xf8d37a90"} 2
+evm_fold_undecoded_logs_total{emitter="other",topic="0xfa5b3e35"} 2
+evm_fold_undecoded_logs_total{emitter="other",topic="0xfe5434a0"} 7
+evm_fold_undecoded_logs_total{emitter="other",topic="other"} 0
+evm_fold_undecoded_logs_total{emitter="pons_factory",topic="0x308c390e"} 16
+evm_fold_undecoded_logs_total{emitter="pons_factory",topic="0xa0a18f5b"} 2
+evm_fold_undecoded_logs_total{emitter="v4_pool_manager",topic="0x1b3d7edb"} 8586
+evm_fold_undecoded_logs_total{emitter="v4_pool_manager",topic="0x29ef05ca"} 86
+evm_fold_undecoded_logs_total{emitter="v4_pool_manager",topic="0xe9c42593"} 116
+# HELP evm_fold_window_failures_total Window attempts that failed while folding or committing
+# TYPE evm_fold_window_failures_total counter
+evm_fold_window_failures_total 5
+# HELP evm_fold_windows_committed_total Windows committed
+# TYPE evm_fold_windows_committed_total counter
+evm_fold_windows_committed_total 5137
+# HELP evm_live_deltas_dropped_total Committed windows the commit loop could not hand to the live task (its queue was full)
+# TYPE evm_live_deltas_dropped_total counter
+evm_live_deltas_dropped_total 0
+# HELP evm_live_duplicate_logs_total Socket logs that were already published: one frame, not two
+# TYPE evm_live_duplicate_logs_total counter
+evm_live_duplicate_logs_total 0
+# HELP evm_live_enabled 1 when the live path runs in this process
+# TYPE evm_live_enabled gauge
+evm_live_enabled 1
+# HELP evm_live_frames_dropped_total Live frames lost (queue full or Redis unreachable). Each is owed a resync
+# TYPE evm_live_frames_dropped_total counter
+evm_live_frames_dropped_total 0
+# HELP evm_live_frames_late_total Trade frames published at reconcile, after their window committed
+# TYPE evm_live_frames_late_total counter
+evm_live_frames_late_total 2608
+# HELP evm_live_frames_published_total Live frames Redis acknowledged
+# TYPE evm_live_frames_published_total counter
+evm_live_frames_published_total 839036
+# HELP evm_live_frames_taken_back_total Trade frames taken back, by the signal that said so
+# TYPE evm_live_frames_taken_back_total counter
+evm_live_frames_taken_back_total{signal="head_ring"} 0
+evm_live_frames_taken_back_total{signal="reconcile"} 0
+evm_live_frames_taken_back_total{signal="removed_log"} 0
+# HELP evm_live_frames_total Live frames queued for Redis, by kind
+# TYPE evm_live_frames_total counter
+evm_live_frames_total{kind="bar"} 174388
+evm_live_frames_total{kind="cohort_update"} 9725
+evm_live_frames_total{kind="metadata_update"} 170795
+evm_live_frames_total{kind="new"} 510
+evm_live_frames_total{kind="resync"} 0
+evm_live_frames_total{kind="stats"} 164305
+evm_live_frames_total{kind="terminal_trade"} 163445
+evm_live_frames_total{kind="trader_update"} 155868
+evm_live_frames_total{kind="trades_retracted"} 0
+# HELP evm_live_gap_blocks_total Blocks the live socket did not deliver a header for
+# TYPE evm_live_gap_blocks_total counter
+evm_live_gap_blocks_total 0
+# HELP evm_live_gaps_total Gaps in the block numbers the live socket delivered
+# TYPE evm_live_gaps_total counter
+evm_live_gaps_total 0
+# HELP evm_live_hash_mismatches_total Headers whose parent is not the hash held for the block before, or a second hash for one block
+# TYPE evm_live_hash_mismatches_total counter
+evm_live_hash_mismatches_total 0
+# HELP evm_live_pending_traders Trade frames sent with the trader pending and not resolved yet
+# TYPE evm_live_pending_traders gauge
+evm_live_pending_traders 0
+# HELP evm_live_skipped_total Socket logs not published at the head, by reason
+# TYPE evm_live_skipped_total counter
+evm_live_skipped_total{why="already_committed"} 0
+evm_live_skipped_total{why="amount_overflow"} 0
+evm_live_skipped_total{why="bad_frame"} 0
+evm_live_skipped_total{why="below_floor"} 0
+evm_live_skipped_total{why="not_a_trade"} 1959
+evm_live_skipped_total{why="unknown_market"} 2511
+# HELP evm_live_socket_reconnects_total Live socket sessions that ended and were connected again
+# TYPE evm_live_socket_reconnects_total counter
+evm_live_socket_reconnects_total 0
+# HELP evm_live_socket_to_publish_seconds Socket message read to Redis acknowledging the frame, per frame the message caused
+# TYPE evm_live_socket_to_publish_seconds histogram
+evm_live_socket_to_publish_seconds_bucket{le="0.00005"} 0
+evm_live_socket_to_publish_seconds_bucket{le="0.0001"} 1081
+evm_live_socket_to_publish_seconds_bucket{le="0.00025"} 162437
+evm_live_socket_to_publish_seconds_bucket{le="0.0005"} 549918
+evm_live_socket_to_publish_seconds_bucket{le="0.001"} 632398
+evm_live_socket_to_publish_seconds_bucket{le="0.0025"} 643081
+evm_live_socket_to_publish_seconds_bucket{le="0.005"} 648545
+evm_live_socket_to_publish_seconds_bucket{le="0.01"} 652258
+evm_live_socket_to_publish_seconds_bucket{le="0.025"} 656274
+evm_live_socket_to_publish_seconds_bucket{le="0.05"} 656697
+evm_live_socket_to_publish_seconds_bucket{le="0.1"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="0.25"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="0.5"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="1"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="2.5"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="10"} 656708
+evm_live_socket_to_publish_seconds_bucket{le="+Inf"} 656708
+evm_live_socket_to_publish_seconds_sum 355.71301433800113
+evm_live_socket_to_publish_seconds_count 656708
+# HELP evm_live_socket_to_queue_seconds Socket message read to frame queued for Redis, per frame the message caused
+# TYPE evm_live_socket_to_queue_seconds histogram
+evm_live_socket_to_queue_seconds_bucket{le="0.00005"} 506705
+evm_live_socket_to_queue_seconds_bucket{le="0.0001"} 649510
+evm_live_socket_to_queue_seconds_bucket{le="0.00025"} 656260
+evm_live_socket_to_queue_seconds_bucket{le="0.0005"} 656538
+evm_live_socket_to_queue_seconds_bucket{le="0.001"} 656654
+evm_live_socket_to_queue_seconds_bucket{le="0.0025"} 656675
+evm_live_socket_to_queue_seconds_bucket{le="0.005"} 656694
+evm_live_socket_to_queue_seconds_bucket{le="0.01"} 656699
+evm_live_socket_to_queue_seconds_bucket{le="0.025"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="0.05"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="0.1"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="0.25"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="0.5"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="1"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="2.5"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="10"} 656708
+evm_live_socket_to_queue_seconds_bucket{le="+Inf"} 656708
+evm_live_socket_to_queue_seconds_sum 23.35940668699985
+evm_live_socket_to_queue_seconds_count 656708
+# HELP evm_live_time_estimated_total Trade frames stamped with the wall clock because the block header had not arrived
+# TYPE evm_live_time_estimated_total counter
+evm_live_time_estimated_total 0
+# HELP evm_live_trader_lookups_total Background transaction lookups for a pending trader, by outcome
+# TYPE evm_live_trader_lookups_total counter
+evm_live_trader_lookups_total{outcome="failed"} 0
+evm_live_trader_lookups_total{outcome="not_found"} 175
+evm_live_trader_lookups_total{outcome="ok"} 141172
+evm_live_trader_lookups_total{outcome="refused"} 0
+# HELP evm_live_trader_resolve_seconds Trade frame with a pending trader to its trader_update, by how it was resolved
+# TYPE evm_live_trader_resolve_seconds histogram
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.01"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.025"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.05"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.1"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.25"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="0.5"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="1"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="2.5"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="5"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="10"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="30"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="60"} 0
+evm_live_trader_resolve_seconds_bucket{how="commit",le="+Inf"} 0
+evm_live_trader_resolve_seconds_sum{how="commit"} 0
+evm_live_trader_resolve_seconds_count{how="commit"} 0
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.01"} 503
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.025"} 542
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.05"} 99551
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.1"} 121082
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.25"} 130009
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="0.5"} 137620
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="1"} 145265
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="2.5"} 150988
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="5"} 154048
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="10"} 155199
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="30"} 155868
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="60"} 155868
+evm_live_trader_resolve_seconds_bucket{how="lookup",le="+Inf"} 155868
+evm_live_trader_resolve_seconds_sum{how="lookup"} 49599.11404291599
+evm_live_trader_resolve_seconds_count{how="lookup"} 155868
+# HELP evm_rpc_http_429_total HTTP 429 (too many requests) answers from the node
+# TYPE evm_rpc_http_429_total counter
+evm_rpc_http_429_total 0
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 7323
+# HELP process_max_fds Maximum number of open file descriptors.
+# TYPE process_max_fds gauge
+process_max_fds 1048576
+# HELP process_open_fds Number of open file descriptors.
+# TYPE process_open_fds gauge
+process_open_fds 31
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 5179256832
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1795624764
+# HELP process_threads Number of OS threads in the process.
+# TYPE process_threads gauge
+process_threads 5
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 5686669312

@@ -1,0 +1,36 @@
+{
+  "task": "R06",
+  "state": "done",
+  "branch": "base/R06",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5132",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45774351747",
+  "summary": "Root cause: settle_window_in_doubt stored the window's main balances rows before folding, so when the first attempt stopped after blocks only they landed before raw_logs; a stop then a reorg undo (which derives its rows from raw_logs) left them behind. Fix: in live mode, when the guard's rows are not empty and raw_logs holds no row of the window, the commit order proves balances lacks the window too (every log the rows come from is one the commit keeps). The guard then stores nothing and leaves skip_ledger_apply off, so the window folds as a normal one and the commit writes the rows after raw_logs. The decision is the pure fn guard_insert_needed with a unit test. The peg and rate seeding moved into seed_after_boot, shared by both paths. Robinhood and replay paths are unchanged except that Robinhood also gets the same live-mode check. Added a harness test with two arms: undo after a stopped retry leaves the clean net balances, and a completed retry equals an uninterrupted run. Nothing compiled locally; cargo fmt run. Architecture doc updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "run.rs should_leave_the_balances_to_the_commit_when_no_raw_log_of_the_window_is_stored",
+    "tests/fold_clickhouse.rs a_stop_after_blocks_then_a_restart_and_a_reorg_undo_leaves_no_orphan_balance_rows"
+  ],
+  "acceptance": [
+    {
+      "criterion": "hood-fold-clickhouse green on head, both schemas (URL)",
+      "met": true,
+      "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45774351747 success on 14d9c43e43: 40 of 40 passed on the robinhood schema and 40 of 40 on the base schema, the new R06 test included"
+    },
+    {
+      "criterion": "Root cause and fix named",
+      "met": true,
+      "evidence": "See summary and PR 5132 body."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [
+    "After a reorg undo, a re-fold of the same window start with the same fork epoch would have its balances insert dropped by the in-doubt token the undo stored; whether the epoch always bumps was not checked."
+  ],
+  "blocked_on": ""
+}

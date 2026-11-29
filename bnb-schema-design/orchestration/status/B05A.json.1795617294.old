@@ -1,0 +1,41 @@
+{
+  "task": "B05A",
+  "state": "done",
+  "branch": "bnb/B05A",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5020",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Ported the Robinhood fold core tests to crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs, running on the BNB profile with bnb_t_* databases and migrations/clickhouse-bnb. Added a synthetic BNB fixture (6 blocks from 50000000, three 2-block windows, each block an ERC-20 Transfer and a v2-style Transfer/Transfer/Sync/Swap) and its generator script. New ClickHouse tests: kill after every insert, stored-then-failed insert retried, R3-1 window resize refused then the old size commits, parent-hash mismatch halting once across a restart, and fork repair at depth 1 and at profile::BNB.safe_depth (8) compared to a clean load. Every test checks exact row counts, zero duplicate keys in blocks, raw_transactions, raw_logs, trades and token_events, and that candles_1m and candles_1h carry exactly the trade count. The BNB profile has no venues yet, so the fold decodes no trade: the trade checks currently assert 0 equals 0. ST_EVM_FOLD_RAW_ALL_LOGS=1 keeps every log in raw_logs so the (block, log_index) checks have rows. Raised MIN_TESTS to 11 and MIN_CLICKHOUSE_TESTS to 8 in bnb-fold-clickhouse.yml. Nothing was compiled or run locally; cargo fmt was run on the file.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_core_contiguous.json",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_core_gen.py",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "should_hold_three_touching_bnb_windows_with_transfers_and_a_v2_swap",
+    "should_end_equal_to_a_clean_write_when_a_bnb_commit_is_killed_after_any_insert",
+    "should_store_nothing_twice_when_a_bnb_window_is_retried_after_a_stored_insert",
+    "should_refuse_a_half_written_bnb_window_folded_again_with_another_size",
+    "should_check_the_first_bnb_header_against_the_checkpoint_hash_across_a_restart",
+    "should_repair_a_bnb_fork_at_depth_1_and_safe_depth_to_equal_a_clean_load"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5020, base feat/bnb-v3"},
+    {"criterion": "CI job green with the new tests, red-run evidence recorded", "met": false, "evidence": "checked by the integration build. The agent rules forbid running or waiting on CI, so no green run and no deliberate red run were recorded."}
+  ],
+  "not_done": [
+    "Deliberate-break red run (drop the insert token, record run URLs): not done because the agent rules forbid running or waiting on CI from this session.",
+    "Decoded-trade coverage: the BNB profile has venues_enabled=false (TODO B03), so no log is selected or decoded and trades/aggregates are 0. The trade-count assertions are in place and will cover real trades once B03 lands. A test-only venue set was not added because it would mean changing profile.rs (fold code) without compiling."
+  ],
+  "follow_ups": [
+    "After B03: add a BNB v2 pair to the fixture's venue set and assert trades > 0 in the kill bed, as the Robinhood kill bed does.",
+    "Run the deliberate red run (for example remove insert_deduplication_token in Ch::insert on a throwaway branch) through workflow_dispatch and record both run URLs.",
+    "Port the double-kill test (a_commit_killed_twice) and the replay-to-live hand-over test to BNB.",
+    "MIN_TESTS was raised too (5 to 11), not only MIN_CLICKHOUSE_TESTS, so the floor matches the file."
+  ],
+  "found": [
+    "With the BNB profile, ERC-20 Transfers are not folded into balances, because balance folding is gated on is_selected and the BNB selection is empty (fold.rs, the topic_transfer check). Holder balances on BNB stay empty until B03 selects logs."
+  ],
+  "blocked_on": ""
+}

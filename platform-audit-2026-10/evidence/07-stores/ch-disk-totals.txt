@@ -1,0 +1,12 @@
+-- 2026-10-29T17:59:42Z UTC  query: disk-totals
+-- SELECT database, formatReadableSize(sum(bytes_on_disk)) disk, sum(bytes_on_disk) b FROM system.parts WHERE active GROUP BY database ORDER BY b DESC
+   ┌─database───────┬─disk───────┬────────────b─┐
+1. │ pulse          │ 671.71 GiB │ 721247040649 │
+2. │ wallet_tracker │ 207.32 GiB │ 222608014799 │
+3. │ system         │ 19.73 GiB  │  21188091849 │
+4. │ wt             │ 1.09 GiB   │   1166789695 │
+5. │ ops            │ 64.29 MiB  │     67411218 │
+6. │ athprobe       │ 49.06 MiB  │     51447477 │
+7. │ scratch_cg     │ 47.92 MiB  │     50251981 │
+8. │ scratch_ladder │ 29.00 MiB  │     30406156 │
+   └────────────────┴────────────┴──────────────┘

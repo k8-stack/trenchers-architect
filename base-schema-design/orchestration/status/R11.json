@@ -1,0 +1,34 @@
+{
+  "task": "R11",
+  "state": "done",
+  "branch": "base/R11",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5152",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45818603016",
+  "summary": "On Base, Flap Portal trades now go through the Base trader rule in emit_trade: the event trader is the beneficiary and the Portal is the pool, and trader_step is stored. Robinhood Flap trades keep flap_trader, unchanged. The Flap event trader (word 2 of TokenBought and TokenSold) is added to the eth_getCode batch when nothing knows it. New fixture flap_trade_via_contract.json is the real Base tx 0xe9e80bf5... (block 0x3ba05aa, fetched with eth_getBlockReceipts on mainnet.base.org), whose event trader is the 212-byte contract 0x8994...6666, the tx.to; the codes of its parties are recorded by eth_getCode. The Base fold test now gives windows the tx rows of fixtures that record codes, adds the invariant that no trader has contract code (7702 delegation excepted), checks that this Flap trade names the sender 0x1b4e... with step tx_from, and adds a contract mutant. A unit test in base_trader.rs covers the same shape. Nothing was compiled locally; hood-fold-clickhouse run 45818603016 on head f0137324 completed with success, every step.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_trader.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_base.rs",
+    "crates/st-indexerd-evm/tests/fixtures/base/flap_trade_via_contract.json",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "base_trader::tests::should_give_the_sender_for_a_flap_buy_through_a_6666_contract",
+    "fold_clickhouse_base.rs violations: contract invariant and flap trader check",
+    "fold_clickhouse_base.rs every_invariant_check_catches_its_mutant: contract mutant"
+  ],
+  "acceptance": [
+    {
+      "criterion": "hood-fold-clickhouse green on head, all steps (URL)",
+      "met": true,
+      "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45818603016 on head f0137324309b: status completed, conclusion success, no failed step (gh run view)."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The fixture's tx rows carry tx_type 2 and zero gas fields; only to and from are real."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

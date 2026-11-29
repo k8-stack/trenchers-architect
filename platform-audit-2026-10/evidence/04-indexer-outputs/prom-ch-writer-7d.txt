@@ -1,0 +1,8 @@
+# Prometheus (franktrench-production), instant queries at 2026-10-29 ~18:00Z, rate over 7d offset 30m (window 2026-10-22 ~17:30Z .. 2026-10-29 ~17:30Z; includes ~0 incident minutes)
+st_indexer_ch_rows_total rows/s by table (7d mean): trades 284.8 ; holder_state 422.9 ; transfers 46.6 ; trades_unpriced 16.5 ; slot_expected 9.0 ; cohorts 8.3 ; holder_book_meta 4.7 ; token_card 4.3 ; coverage 0.54 ; creates 0.77 ; dex_checked 0.57 ; fee_claims 0.71 ; wallet_links 0.72 ; shed_ranges 0.76 ; graduations 0.077 ; watermarks 0.085 ; token_boosts 0.072 ; dex_orders 0.05 ; holder_snapshots 0.049 ; wallet_transfers 0.002
+st_indexer_ch_inserts_total inserts/s (7d mean): trades 0.402 ; holder_state 0.190 ; token_card 0.336 ; transfers 0.240 ; trades_unpriced 0.375 ; slot_expected 0.365 ; creates 0.273 ; fee_claims 0.191 ; dex_checked 0.185 ; cohorts 0.188 ; holder_book_meta 0.191 ; coverage 0.144 ; watermark 0.085 ; wallet_links 0.062 ; shed_ranges 0.049 ; graduations 0.049
+last 1h at 17:59Z: trades 403.7 rows/s ; holder_state 364.5 ; transfers 43.2 ; trades_unpriced 17.8
+st_indexer_ch_flush_errors_total increase 7d = 1.02 (one flush error, all pods in ns trenchers)
+st_indexer_ch_dedup_probe_failures_total increase 7d = 0 ; st_indexer_ch_writer_abandoned_events_total increase 7d = 0
+st_indexer_ch_writer_channel_fill_ratio max over 7d, all prod pods (incl. previous rollouts): max 0.03787 (channel capacity 100000)
+st_indexer_ch_log_unacked_records max 6h (live pod) = 1 ; oldest_unacked_seconds max 6h = 1 ; ch_log_bytes = 760416

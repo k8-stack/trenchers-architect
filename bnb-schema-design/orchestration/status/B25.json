@@ -1,0 +1,38 @@
+{
+  "task": "B25",
+  "state": "done",
+  "branch": "bnb/B25",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5163",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The BNB live path now decodes Flap Portal events, Uniswap v4 swaps and PancakeSwap Infinity CL and Bin swaps from the socket log, beside the four.meme and v2/v3 swaps B19 added. It calls the fold's own decoders: flap::parse_flap_log_at with the launch and tax join and meaning::flap_trade, v4::decode_swap_at on BNB's PoolManager, bnb_venues::infinity_cl_swap with meaning::v4_trade, and bnb_venues::infinity_bin_swap with infinity_bin_trade. The BNB subscription adds the v4 Swap topic, the seven Flap Portal topics and the two Infinity Swap topics. A v4 or Infinity swap is matched by PoolId to a pool the view holds. An unknown pool sends nothing and makes no RPC call, so reconcile sends it. Pool swaps leave the trader pending, as v2 and v3 do. The Robinhood path is unchanged: on_v4_swap and the Flap handling were split into shared helpers. Six unit tests were added. Five replay a recorded fixture per venue and check that each terminal_trade frame equals the fold's reading (token, side, raw amounts, price). One checks that an unknown pool sends nothing. Nothing was compiled locally, per the agent rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "docs/architecture/bnb-v3/00-overview.md"
+  ],
+  "tests_added": [
+    "foldv3::live::tests::a_recorded_flap_trade_goes_out_at_once_as_the_fold_reads_it",
+    "foldv3::live::tests::a_recorded_four_meme_trade_goes_out_at_once_as_the_fold_reads_it",
+    "foldv3::live::tests::a_recorded_infinity_cl_swap_goes_out_at_once_as_the_fold_reads_it",
+    "foldv3::live::tests::a_recorded_infinity_bin_swap_goes_out_at_once_as_the_fold_reads_it",
+    "foldv3::live::tests::a_recorded_uniswap_v4_swap_goes_out_at_once_as_the_fold_reads_it",
+    "foldv3::live::tests::an_unknown_infinity_pool_sends_nothing_at_the_head"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5163, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "evm_live_frames_late_total under 2% of trade frames on ft-1 can only be measured after deploy to ft-1; not measured here.",
+    "No test in fold_clickhouse_bnb.rs was added, so the MIN_TESTS floors are unchanged. The live tests are unit tests in live.rs."
+  ],
+  "follow_ups": [
+    "After the deploy, measure evm_live_frames_late_total / trade frames on ft-1 and re-run the 60 s late sample by venue.",
+    "The live path does not register Infinity or v4 pools from their Initialize log at the head, so a swap in a pool's first window is late. A head-side Initialize registration could close that.",
+    "The live path takes no dollar-rate observation from v4 or Infinity CL swaps. v3 does."
+  ],
+  "found": [
+    "The test robinhood_does_not_read_the_bnb_venues asserted exactly 5 BNB topics. It now asserts 15 (B19's 5, v4 Swap, 7 Flap, 2 Infinity)."
+  ],
+  "blocked_on": ""
+}

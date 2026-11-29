@@ -1,0 +1,33 @@
+{
+  "task": "B27",
+  "state": "done",
+  "branch": "bnb/B27",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5164",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Removed the stored-ATH fallback from the BNB overview. A new without_high() sets high_price_quote, high_price_usd, high_market_cap_quote and high_market_cap_usd to null. The overview calls it when the token has no trades or when EH1 finds no qualifying trade. With qualifying trades the highs still come from EH1 as in B26. The path is gated on price_floor_usd, so Robinhood is unchanged. Added one unit test and one ClickHouse test, and raised the floors to 44/41. The verdict-floor Python test passes locally. Not compiled locally per the rules. The BTCB cause was not measured: no testing-cluster ClickHouse access from this session.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_read_the_highs_as_unknown_when_no_trade_qualifies_b27",
+    "fold_clickhouse_bnb::a_token_with_only_thin_pool_trades_has_unknown_highs_b27"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR #5164, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build; floors raised to 44/41 and scripts/ci/test_hood_fold_verdict.py passes locally"}
+  ],
+  "not_done": [
+    "Step 2 (why BTCB has no qualifying trade) was not measured. This session has no access to the testing-cluster ClickHouse. The qualifying rule was left unchanged, because changing it without the data would be a guess. Query to run on bnb: SELECT hex(liquidity_market), liquidity_known, toString(liquidity_quote_raw), last_usd_per_quote_raw, hex(graduation_market), hex(quote_token) FROM token_state FINAL WHERE token = unhex('7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c'); then SELECT hex(market), market_kind, hex(quote_token), count(), max(price_raw), sum(price_eligible) FROM trades WHERE token = unhex('7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c') GROUP BY market, market_kind, quote_token ORDER BY count() DESC. If the deepest pool (by trade count or quote volume) is not liquidity_market, or liquidity_known = 0, the rule should be widened."
+  ],
+  "follow_ups": [
+    "Run the two BTCB queries above. If the deep WBNB/USDT pool is not the tracked liquidity_market, the rule needs a per-market liquidity source, so a discovered token's deepest pool qualifies. That is likely a fold or state change, which is out of scope here.",
+    "After deploy, check by hand that the BTCB overview high_price_usd is null or a sane figure, not $468,331."
+  ],
+  "found": [
+    "Pulse, board and dev-token list rows still serve the stored ATH (known from B26, not changed here)."
+  ],
+  "blocked_on": ""
+}

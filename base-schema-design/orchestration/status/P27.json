@@ -1,0 +1,18 @@
+{
+  "task": "P27",
+  "state": "done",
+  "branch": "base/P27",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5070",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "chain_custodians now takes the chain profile and the token. On Robinhood it returns the same two addresses as before (registry PoolManager and Flap Portal). On Base it returns the Base PoolManager, the Base Flap Portal and base_launch::custody(token), the P16 launchpad custody list including the token itself. holders_sql uses foldv3::chain::active(). Pool contracts and pool hooks were already excluded in the SQL from pools_by_token. evm_api calls set_active with the FoldChain for ST_EVM_CHAIN; bsc has no fold profile and keeps the Robinhood default. A unit test checks the Base list holds the Base PoolManager, the Clanker v4 locker, the token and the Base portal, and that the Robinhood list is unchanged. Not compiled locally per rules; types read from source.",
+  "changed_files": ["crates/st-indexerd-evm/src/read_v3.rs", "crates/st-indexerd-evm/src/bin/evm_api.rs"],
+  "tests_added": ["read_v3::tests::should_leave_base_pool_manager_and_clanker_locker_out_of_base_holders"],
+  "acceptance": [
+    {"criterion": "Base custodians excluded (tests)", "met": true, "evidence": "new unit test on the BASE profile; existing Robinhood holders test updated to pass ROBINHOOD and still asserts the same 2 addresses"},
+    {"criterion": "Robinhood holders unchanged", "met": true, "evidence": "Robinhood branch returns registry POOL_MANAGER and flap::PORTAL, same as before; existing test kept"}
+  ],
+  "not_done": [],
+  "follow_ups": ["Integration test on a base database that the holders route never returns the Base PoolManager."],
+  "found": []
+}

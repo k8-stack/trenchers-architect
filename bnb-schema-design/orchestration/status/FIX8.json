@@ -1,0 +1,19 @@
+{
+  "task": "FIX8",
+  "state": "done",
+  "branch": "bnb/FIX8",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5135",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45779766997",
+  "summary": "The integration build failed on one clippy error and nothing else. The error was clippy::manual_is_multiple_of at crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs:4078. I replaced n % 40 == 0 with n.is_multiple_of(40). n is a u64, so the behaviour is the same. Clippy stopped the earlier run before the tests ran. The task CI run on this commit is green, including the tests. The scratch CI branch was cleaned up.",
+  "changed_files": ["crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "gh run view 45779766997 reports completed success"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "Diff is one line in fold_clickhouse_bnb.rs"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

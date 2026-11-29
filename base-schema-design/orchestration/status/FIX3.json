@@ -1,0 +1,33 @@
+{
+  "task": "FIX3",
+  "state": "done",
+  "branch": "base/FIX3",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5076",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45676367948",
+  "summary": "The logged failure was a clippy type_complexity error in an aerodrome.rs test; a type alias fixes it. Task CI then showed more failures from later merges (P20, P25, P28), fixed in turn. A read_v3 test called board_sql without the new base flag. A route.rs constant assert tripped clippy and became a const block. The unknown-launchpad route test now skips Base Flap, which P28 refuses on purpose and pins in its own test. The schema-columns test now reads migration 0011. Two statement-count tests expected a B1 that pulse no longer sends when the schema probe fails against an unreachable server; counts updated. The decoder golden fingerprint changed with P20/P25, so DECODER_VERSION went to 3 with the new fingerprint, as that test prescribes. Task CI run 45676367948 is green (fmt, clippy, all tests).",
+  "changed_files": [
+    "crates/st-api/src/hood/route.rs",
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 45676367948: fmt + clippy success, tests success"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "every hunk touches a failing line or test; the only non-test change is DECODER_VERSION 2 to 3, which the failing golden test requires when the fold output changes"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "DECODER_VERSION 3 marks windows folded by version 2 as older output; decide whether Base windows already folded need a refold.",
+    "The statements counter does not include the schema probe; if probe traffic should be visible, count it in V3Reader::base."
+  ],
+  "found": [
+    "base_schema_from_count error text still says migrations 0005 to 0009, but BASE_SCHEMA_COLUMNS now includes 0011 columns.",
+    "Tests changed: three tests had expectations that later merges made stale (Base Flap refusal, schema probe before B1). They were updated to the intended behaviour, not weakened; the mutant guards (coalescer fetch count, other routes unchanged) remain."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,83 @@
+# check_queries_offline.py, run 2026-11-24 by task T08. No server was used.
+# Migration files read: the four files of migrations/clickhouse-robinhood/ on branch hood/T08 after it
+# merged feat/hood-v3 (0001, 0002, 0005, 0007).
+# Exit status: 0
+== 39 statements, offline (names, tables, placeholders, brackets)
+OK   B1   [not yet through the server checkers]
+OK   B2
+OK   T1
+OK   T2
+OK   H2   [not yet through the server checkers]
+OK   F1   [not yet through the server checkers]
+OK   TP1
+OK   TP2
+OK   TP3
+OK   C1
+OK   C2
+OK   C2U
+OK   C3
+OK   HO1   [not yet through the server checkers]
+OK   HO2
+OK   EB1
+OK   EB2
+OK   TT1
+OK   D1   [not yet through the server checkers]
+OK   D2
+OK   S1   [not yet through the server checkers]
+OK   S3   [not yet through the server checkers]
+OK   S2
+OK   CM1
+OK   M1   [not yet through the server checkers]
+OK   P1
+OK   P2
+OK   P3
+OK   QR1
+OK   K1
+OK   K2
+OK   K3
+OK   K4
+OK   K5
+OK   K6   [not yet through the server checkers]
+OK   K7   [not yet through the server checkers]
+OK   K8   [not yet through the server checkers]
+OK   K9   [not yet through the server checkers]
+OK   K10   [not yet through the server checkers]
+== materialized view bodies: output column names against the target table
+OK   tokens_by_creator_mv
+OK   pools_by_token_mv
+OK   token_board_mv
+OK   candles_1m_mv
+OK   candles_1h_mv
+OK   token_trader_stats_mv
+== migrations against build_schema.py: 0001_init.sql, 0002_dedup_and_raw_flags.sql, 0005_quote_assets_seed.sql, 0007_launch_time.sql
+OK   blocks
+OK   raw_transactions
+OK   raw_logs
+OK   tokens
+OK   tokens_by_creator
+OK   tokens_by_creator_mv
+OK   token_meta
+OK   pools
+OK   pools_by_token
+OK   pools_by_token_mv
+OK   quote_assets
+OK   trades
+OK   token_events
+OK   token_state
+OK   token_board
+OK   token_board_mv
+OK   balances
+OK   candles_1m
+OK   candles_1m_mv
+OK   candles_1h
+OK   candles_1h_mv
+OK   token_trader_stats
+OK   token_trader_stats_mv
+OK   quote_prices_1m
+OK   checkpoints
+OK   ingest_log
+OK   reorg_log
+OK   archive_exports
+OK   cohort_members
+statements still to go through check_queries.py and execute_empty.py on a server: 13 (B1, H2, F1, HO1, D1, S1, S3, M1, K6, K7, K8, K9, K10)
+failed=0

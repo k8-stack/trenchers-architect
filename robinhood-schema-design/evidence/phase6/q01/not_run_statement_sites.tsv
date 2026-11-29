@@ -1,0 +1,41 @@
+file	line	kind	first line of the statement
+crates/st-indexerd-evm/src/foldv3/backfill.rs	134	read	SELECT l.bn, toUInt32(l.li), toUInt32(l.ti), toFixedString(l.th, 32), toFixedString(l.ad, 20),
+crates/st-indexerd-evm/src/foldv3/backfill.rs	299	read	SELECT count() AS n, toString(max(block_number)) AS m FROM checkpoints WHERE lane = '{lane}'"
+crates/st-indexerd-evm/src/foldv3/backfill.rs	430	read	SELECT toString(reinterpretAsUInt64(reverse(assumeNotNull(timestamp)))) AS ts FROM {} WHERE number = {block}",
+crates/st-indexerd-evm/src/foldv3/backfill.rs	496	read	SELECT hex(quote_token) AS j_q, toUnixTimestamp(minute) AS j_m, usd_per_unit
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	358	read	SELECT token, block_number, log_index, progress_raw FROM bf_flap_progress
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	364	read	SELECT toFixedString(substring(data, 13, 20), 20) AS token, block_number, log_index,
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	380	read	SELECT toFixedString(substring(pool_id, 13, 20), 20) FROM pools FINAL WHERE kind = 2 AND {pools}"
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	394	read	SELECT pair, argMax(block_number, (block_number, log_index)), argMax(log_index, (block_number, log_index)),
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	534	read	SELECT token, argMax(sniper_known, version), argMax(bundler_known, version),
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	551	read	SELECT token, toUInt8(cohort), wallet, first_block, is_member FROM cohort_members
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	598	read	SELECT token, launch_block, toUInt32(launch_time), curve, quote_token, launchpad, creator,
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	609	read	SELECT token, pool_id, toUInt8(kind), currency0, hooks, init_block, init_log_index FROM pools FINAL
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	630	read	SELECT token, block_number, log_index, block_time, toUInt8(kind), market FROM token_events
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	637	read	SELECT token, block_number, log_index, block_time, toUInt8(side), quote_token, toUInt8(market_kind), venue,
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	645	read	SELECT token, holder, sum(delta_raw), sum(transfers) FROM balances WHERE {range}
+crates/st-indexerd-evm/src/foldv3/buildstate.rs	752	read	SELECT count() AS n, toString(max(block_number)) AS m FROM checkpoints WHERE lane = '{lane}'"
+crates/st-indexerd-evm/src/foldv3/ch.rs	240	write	INSERT INTO {}.{} ({}) FORMAT RowBinary",
+crates/st-indexerd-evm/src/foldv3/correct.rs	309	write	DELETE FROM {} WHERE token IN ({tokens}) AND bucket >= {}",
+crates/st-indexerd-evm/src/foldv3/correct.rs	327	write	INSERT INTO {table} ({CANDLE_COLUMNS}) SELECT token, quote_token, {bucket} AS bucket,
+crates/st-indexerd-evm/src/foldv3/correct.rs	341	write	INSERT INTO token_trader_stats ({TRADER_COLUMNS}) SELECT token, trader, quote_token,
+crates/st-indexerd-evm/src/foldv3/correct.rs	378	write	DELETE FROM {table} WHERE {pred}"))
+crates/st-indexerd-evm/src/foldv3/correct.rs	387	read	SELECT hex(token) AS j_token, count() AS n FROM {table} WHERE {pred} GROUP BY token"
+crates/st-indexerd-evm/src/foldv3/correct.rs	407	read	SELECT toUnixTimestamp(block_time) AS j_t FROM blocks WHERE number = {number} LIMIT 1"
+crates/st-indexerd-evm/src/foldv3/correct.rs	466	read	SELECT count() AS n, toString(max(window_start)) AS j_s FROM ingest_log
+crates/st-indexerd-evm/src/foldv3/correct.rs	514	read	SELECT count() AS n, toString(max(number)) AS j_m FROM blocks WHERE number >= {w}"
+crates/st-indexerd-evm/src/foldv3/correct.rs	530	read	SELECT toString(window_start) AS j_s FROM ingest_log WHERE window_start >= {w}
+crates/st-indexerd-evm/src/foldv3/correct.rs	573	read	SELECT DISTINCT hex(token) AS j_token FROM token_board WHERE as_of_block >= {w}"
+crates/st-indexerd-evm/src/foldv3/correct.rs	588	read	SELECT hex(token) AS j_token FROM tokens FINAL WHERE token IN ({list})
+crates/st-indexerd-evm/src/foldv3/correct.rs	596	read	SELECT DISTINCT hex(token) AS j_token FROM token_state WHERE token IN ({list})
+crates/st-indexerd-evm/src/foldv3/correct.rs	684	read	SELECT count() AS n, min(selection_version) AS s, min(decoder_version) AS d,
+crates/st-indexerd-evm/src/foldv3/correct.rs	982	read	SELECT toString(block_number) AS j_b FROM raw_transactions WHERE tx_hash = unhex('{}') LIMIT 1",
+crates/st-indexerd-evm/src/foldv3/lease.rs	211	write	INSERT INTO checkpoints (lane, seq, block_number, block_hash, fork_epoch, written_at)
+crates/st-indexerd-evm/src/foldv3/lease.rs	333	write	ALTER TABLE checkpoints DELETE WHERE lane = '{LANE}' AND seq < {cut}"
+crates/st-indexerd-evm/src/foldv3/replay.rs	238	read	SELECT number, toUInt32(block_time) FROM blocks WHERE number >= {start} AND number <= {end} ORDER BY number"
+crates/st-indexerd-evm/src/foldv3/replay.rs	246	read	SELECT block_number, tx_index, from_addr FROM raw_transactions WHERE block_number >= {start} AND block_number <= {end}"
+crates/st-indexerd-evm/src/foldv3/replay.rs	257	read	SELECT block_number, log_index, tx_index, tx_hash, address, n_topics, topic0, topic1, topic2, topic3, data
+crates/st-indexerd-evm/src/foldv3/replay.rs	304	read	SELECT hex(hash) AS j_h FROM blocks WHERE number = {number} LIMIT 1"
+crates/st-indexerd-evm/src/foldv3/replay.rs	314	read	SELECT count() AS n FROM blocks WHERE number >= {start} AND number <= {end}"
+crates/st-indexerd-evm/src/foldv3/replay.rs	322	read	SELECT table, partition, sum(rows) AS r FROM system.parts
+crates/st-indexerd-evm/src/foldv3/run.rs	809	write	DELETE FROM checkpoints WHERE lane = 'ingest' AND seq >= {w}"

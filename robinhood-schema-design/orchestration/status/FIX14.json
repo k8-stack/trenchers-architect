@@ -1,0 +1,53 @@
+{
+  "task": "FIX14",
+  "state": "done",
+  "branch": "hood/FIX14",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4995",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "HOOD_ARCHIVES (default v1) names archive prefixes in block order. _common.sh builds one merged folder list (from, to, prefix, name, logs rows) from every manifest and refuses gaps and overlaps; the end is the last archive's meta.end_block. backfill_parallel, backfill_balances, backfill_state_inputs, backfill_finish and gapfill_prepare use that list instead of 1,000,000 steps; markers and dedup tokens key on the folder from block. backfill_finish and gapfill_prepare read the block hash from whichever folder holds it. The Rust backfill (foldv3/backfill.rs) fetches every manifest, merges the same list, requires FROM to be a folder start and reads overlapping folders from any prefix; the Job template passes HOOD_ARCHIVES. New archive_folders.sh prints the list. Docs 08 and 13 updated. The jq folder parser was checked by hand against the real manifest paths (raw/<ds>/<start10>-<end10>/part-N.parquet, v1 end 120626216, v1-tail 120626216..122923203). Nothing was compiled or executed locally: the session refused to run scripts, rustfmt, and the SAS download.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "scripts/hood/_common.sh",
+    "scripts/hood/archive_folders.sh",
+    "scripts/hood/backfill_parallel.sh",
+    "scripts/hood/backfill_balances.sh",
+    "scripts/hood/backfill_state_inputs.sh",
+    "scripts/hood/backfill_finish.sh",
+    "scripts/hood/gapfill_prepare.sh",
+    "scripts/tests/hood-folder-list-test.sh",
+    "k8s/testing/evm/evm-fold-backfill-job.yaml",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md",
+    "docs/architecture/robinhood-v3/13-gap-fill-plan.md"
+  ],
+  "tests_added": [
+    "backfill.rs should_merge_v1_and_the_tail_into_one_folder_list",
+    "backfill.rs should_refuse_a_gap_or_an_overlap_between_archives",
+    "backfill.rs should_read_the_archive_list_from_the_env_value",
+    "backfill.rs folders_and_windows_are_aligned_inside_the_range (extended to non-aligned tail folders)",
+    "backfill.rs the_blob_function_names_the_folder_and_keeps_the_sas_inside (per prefix)",
+    "scripts/tests/hood-folder-list-test.sh (synthetic manifests; with args, the two real manifests)"
+  ],
+  "acceptance": [
+    {"criterion": "HOOD_ARCHIVES builds one merged folder list, refuses gap or overlap, end = last archive end", "met": true, "evidence": "_common.sh folder_list/load_folders and backfill.rs merge_folders; unit tests cover gap, overlap, hole, short end"},
+    {"criterion": "Scripts loop over the folder list; markers and dedup tokens key on folder from", "met": true, "evidence": "backfill_parallel/balances/state_inputs use folder_from/folder_at; seq = START = folder from; no 1000000 step left in those scripts"},
+    {"criterion": "Rust reads parts overlapping FROM/UNTIL from any prefix", "met": true, "evidence": "folders(&blob.folders, from, until) + Blob::az(dataset, &Folder); test should_merge_v1_and_the_tail_into_one_folder_list checks a range across the seam"},
+    {"criterion": "backfill_finish: last block = end_block - 1 of last archive, hash from the folder holding it", "met": true, "evidence": "load_folders ARCHIVE_LAST_END, folder_at LAST, azf blocks"},
+    {"criterion": "SAS rules of _common.sh kept", "met": true, "evidence": "SAS only in curl -K stdin config and in query text sent on stdin; Rust strips URL from reqwest errors"},
+    {"criterion": "Shell unit check on the two real manifests", "met": false, "evidence": "test written (scripts/tests/hood-folder-list-test.sh <v1.json> <v1-tail.json>) but this session was not allowed to execute scripts or download with the SAS; copies of both manifests exist in a scratchpad and were inspected with jq"},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Shell test not executed and the real manifests not downloaded: the session's permission rules refused running scripts, rustfmt and the SAS curl. Run: scripts/tests/hood-folder-list-test.sh v1.json v1-tail.json",
+    "Task CI hood-fix14 not run, per the agent rules (CI is the integration build)."
+  ],
+  "follow_ups": [
+    "Add scripts/tests/hood-folder-list-test.sh (and hood-export-test.sh) to the ci.yml python/shell job.",
+    "replay_archive.sh, load_archive_folder.sh, drop_archive_folder.sh still assume v1 and million-aligned folders (sequential path, out of scope).",
+    "Rust Blob::from_env fetches manifests once per Job without retry; add backoff if Blob is flaky."
+  ],
+  "found": [
+    "export_folder.sh (FIX10 daily export) writes v1/raw/<ds>/0120000000-0121000000/ into the v1 manifest; with v1-tail present that folder overlaps the tail, and the new folder_list/merge_folders will refuse it. The export should target its own prefix or start after the last archive."
+  ],
+  "blocked_on": ""
+}

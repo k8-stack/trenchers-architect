@@ -1,0 +1,41 @@
+{
+  "task": "FIX8",
+  "state": "done",
+  "branch": "hood/FIX8",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4988",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Found the candidate relays from the testing ClickHouse, read only: curve and portal trades with trader != tx_from, joined to raw_transactions for the tx to. raw_transactions and raw_logs only cover blocks 120,626,216 to 120,696,459, so the to check holds only in that window. 19 contracts were the tx to on every joined trade. 12 are shared relays: many unrelated senders (157 to 152,572), and sellers usually also bought through the same contract, or they are sell-only helpers with thousands of senders. 7 are single-operator bot contracts that hold their own tokens (the selling key is usually not the buying key, or one owner only); they stay traders. Added the 12 to KNOWN_ROUTERS, raised ROUTER_LIST_VERSION to 3, moved the (version, length) assertions to (3, 16), added a test for both groups, and updated doc 06 item 16. The 12 relays name themselves on 12,194,598 historic trade rows (measured). Wrote review/FIX8-relay-contracts.md with the table, samples and the correction path. correct.rs re-decodes from raw tables, so it can only fix the live tail, not the backfilled history.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/review/FIX8-relay-contracts.md"
+  ],
+  "tests_added": [
+    "foldv3::fold::tests::the_fix8_relays_are_routers_and_the_self_holding_bot_contracts_are_not"
+  ],
+  "acceptance": [
+    {"criterion": "Collect every contract the fold logs as not on the router list", "met": true, "evidence": "kubectl logs was refused by session permissions; collected instead from robinhood.trades joined to raw_transactions (trader = tx to, trader != tx_from), the same condition the warning uses."},
+    {"criterion": "Classify each candidate with trade count, tokens, senders, sample tx, no RPC", "met": true, "evidence": "Table in review/FIX8-relay-contracts.md, all counts from ClickHouse queries on 2026-11-25."},
+    {"criterion": "Add relays to KNOWN_ROUTERS, bump ROUTER_LIST_VERSION, update tests", "met": true, "evidence": "12 addresses added, version 3, assertions (3, 16), new test."},
+    {"criterion": "Write FIX8-relay-contracts.md with verdicts, affected historic trades, correct.rs path", "met": true, "evidence": "File written in review/."},
+    {"criterion": "cargo fmt, push, PR into feat/hood-v3", "met": true, "evidence": "cargo fmt -p st-indexerd-evm run; PR 4988."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "scripts/ci/task-ci.sh push was not run: the build-agent rules say not to run or wait for CI, and the session cannot wait for it; the integration build covers it.",
+    "Did not read the evm-fold log lines: kubectl logs needed approval that was not given. The ClickHouse join uses the same condition."
+  ],
+  "follow_ups": [
+    "Historic rows (12,194,598) still name the relays: correct.rs needs raw rows, which exist only from block 120,626,216. Either re-run the Blob backfill for the range or add a stored-column rewrite command (trader := tx_from for listed routers, then refill trader totals).",
+    "Check one transaction each for 0xbb75f6e4..., 0xa639cbc9..., 0xa62eaa9c... (single-owner contracts) on the public node: if they forward tokens to the owner like F16, list them.",
+    "Re-run the candidate query after deploy: the unlisted_relay_trades counter should drop sharply; any remaining addresses are new candidates.",
+    "Integration test in tests/fold_clickhouse.rs for a relay buy through one of the new addresses."
+  ],
+  "found": [
+    "The ROUTER_LIST_VERSION comment in meaning.rs says earlier rows are corrected from stored columns with no chain re-read, but correct.rs re-decodes from raw tables; there is no stored-column rewrite command.",
+    "0xe8852602f84e04e284286d8db01a41edd0ccefb0 (56k Nov trades, to is 153 different contracts) and ERC-4337 smart wallets appear as curve traders through other routers; not relays under this rule, not touched."
+  ],
+  "blocked_on": ""
+}

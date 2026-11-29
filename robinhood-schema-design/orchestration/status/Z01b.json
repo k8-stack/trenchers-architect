@@ -1,0 +1,52 @@
+{
+  "task": "Z01b",
+  "state": "done",
+  "branch": "hood/Z01b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5093",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added foldv3/launches.rs, which decodes the launch events of Doppler (Airlock Create), Long.xyz (LaunchCreated), Klik (ERC20TokenCreated(address)), Letscash (TokenLaunched) and Clanker v4 (TokenCreated). Doppler and Long.xyz reuse the existing st-evm-core decoders; the other three topics were confirmed in the public signature database and are pinned by keccak tests. The fold now uses a launch to fill in the first-pool tokens row its v4 pool registered in the same transaction. This works whether the launch is logged before the Initialize (Klik) or after it (Letscash, Clanker). It sets the creator, and the launchpad only when the hook rule said unknown, or doppler for a Long.xyz launch. Creator rule: Long.xyz uses the event creator word, Letscash topic2, Clanker topic2 tokenAdmin. Klik and Doppler name nobody, so the creator is tx.from only when tx.to is the factory or the Airlock, otherwise unknown (zero). asset_kind and launch_kind stay pool token and first pool, so the pool stays the main market at boot and in buildstate. DECODER_VERSION went from 2 to 3. Nothing was compiled locally.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/launches.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "foldv3::launches::tests::should_decode_every_recorded_launch_with_its_creator_rule (9 real logs: 3 Klik, 3 Letscash, 3 Clanker)",
+    "foldv3::launches::tests::should_give_an_unknown_klik_creator_when_the_tx_did_not_call_the_factory",
+    "foldv3::launches::tests::should_keep_an_event_named_creator_whatever_the_tx_called",
+    "foldv3::launches::tests::should_refuse_a_launch_topic_from_another_contract_or_a_bad_layout",
+    "foldv3::launches::tests::should_pin_the_topics_to_their_signatures",
+    "foldv3::launches::tests::should_name_a_doppler_creator_only_for_a_direct_airlock_call",
+    "foldv3::fold::tests::should_give_a_klik_token_its_sender_as_creator_when_the_launch_comes_first",
+    "foldv3::fold::tests::should_give_a_letscash_token_the_creator_its_launch_event_names"
+  ],
+  "acceptance": [
+    {"criterion": "Find launch events in robinhood_raw.logs and record 3+ real samples per launchpad", "met": true, "evidence": "Klik, Letscash and Clanker: 3 real logs each (block, tx, topics, data, tx from/to) in launches.rs fixtures, read from robinhood_raw.logs and robinhood_raw.transactions. Doppler and Long.xyz already had 3 recorded fixture txs in st-evm-core/tests/fixtures."},
+    {"criterion": "Verify the field layout against the contract", "met": true, "evidence": "Signature database (api.4byte.sourcify.dev) gives ERC20TokenCreated(address), TokenLaunched(address,address,bytes32,uint256,uint256,uint256,address,address) and the Clanker v4 TokenCreated, each with a verified contract. Words were checked against the same tx: Letscash topic1 is the minted token and the Initialize currency, topic2 receives the dev-buy tokens. Clanker topic1 is the pool token, data word 1 is the string offset 0x1c0 = 14 head words. Doppler and Long.xyz layouts were already proven in st-evm-core (Sourcify for the Airlock)."},
+    {"criterion": "Creator rule per launchpad from evidence, never a router, unknown when it cannot be known", "met": true, "evidence": "Measured on robinhood_raw: Letscash topic2 = tx.from on 9,154 of 9,193 launches. Clanker tokenAdmin = tx.from on 5 of 5. Klik: 7,239 of 7,251 launch txs have tx.to = factory. Doppler: 20,154 of 246,349 Doppler-named pools have tx.to = Airlock. A non-direct Klik or Doppler launch gets creator zero (unknown), so insiders stay not judged."},
+    {"criterion": "Implement with unit tests on the fixtures and a version bump", "met": true, "evidence": "launches.rs decoder plus on_pool_launch / apply_pool_launch in fold.rs. 8 tests. DECODER_VERSION = 3."},
+    {"criterion": "Measure how many tokens the rebuild moves from unknown/wrong to each launchpad", "met": true, "evidence": "Join of launch logs to robinhood.tokens FINAL by token: Clanker 15,996 unknown (plus 5 already clanker), Letscash 2,347 unknown (plus 9,193 already letscash), Doppler 15 unknown (211,501 already doppler). Klik: 7,251, all already klik. Creators gained: Klik about 7,239, Letscash about 11,540, Clanker about 16,001, Doppler about 20,154 by tx.to (pool count, estimate for tokens), Long.xyz every LaunchCreated. Note: Clanker and Letscash factories are already in V4_LAUNCHERS, so Z01's backfill fix may name these unknowns on its own; the decoder names them either way."},
+    {"criterion": "Task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "No EV_LAUNCH token_events row for these launches. Only the tokens row changes, to keep event counts unchanged downstream.",
+    "DECODER_OUTPUT in tests/fold_clickhouse.rs was set to (3, old fingerprint). I could not compute the new fingerprint without compiling. If the recorded windows contain one of these launch logs, the_decoder_version_names_the_decoder_output prints the new fingerprint to paste.",
+    "The brief asked for task-ci.sh; the agent rules forbid running CI, so it was not run.",
+    "Smaller launchpads were not given decoders (o1-stock, pair, lunch, pangea, based-bid, standard-reserve, coinbarrel, sentry, stonklauncher, bags, pools-instant). They are named by hook or rule already, and no launch event was sampled for them in this session."
+  ],
+  "follow_ups": [
+    "A harness (ClickHouse) test of a Clanker and a Long.xyz launch through the backfill registry pass.",
+    "A test of the doppler to long-xyz refinement with a tx holding two Airlock Create logs.",
+    "A dev buy that trades between the Initialize and a later launch event (Letscash logs its dev buy before TokenLaunched) keeps the classifier's venue on that trade row when the launch renames an unknown pool. This only matters for windows where the classifier said unknown.",
+    "Decoders for the smaller v4-hook launchpads, if product wants their creators."
+  ],
+  "found": [
+    "54,051 pools in robinhood.pools have venue doppler while their creating tx.to is the Long.xyz factory (Z01 measured long-xyz 31 tokens). Either the rebuild ran before Z01's backfill fix or classify_v4_launch fell back because the tx had two Airlock logs. The rebuild should be measured again after Z01 and Z01b.",
+    "15,996 Clanker-factory tokens and 2,347 Letscash-factory tokens are launchpad unknown in robinhood today, although both factories are in V4_LAUNCHERS. This points to the same pre-Z01 backfill evidence gap.",
+    "robinhood_raw.logs has no skip index on address or topic0, so a full scan by emitter times out at 60 s. Queries must filter by block_number."
+  ],
+  "blocked_on": ""
+}

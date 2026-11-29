@@ -1,0 +1,58 @@
+{
+  "task": "F01",
+  "state": "done",
+  "branch": "base/F01",
+  "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13615",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added src/lib/evm-chains.ts, a registry for robinhood (4663) and base (8453, basescan.org, native ETH) with one active EVM chain that defaults to robinhood. The Base read API comes from VITE_BASE_API_BASE_URL, separate from VITE_HOOD_API_BASE_URL, with no fallback between them. Every EVM read path (board, pulse, token, terminal overview, trades, holders, top traders, candles, marks, search), the room keys, the pulse-chain interest and the live-frame chain filter now use the active chain slug instead of the hard-coded robinhood. Trading routes take the chain's prefix, so Base calls go to /evm/base/trade/*. A quote's optional l1_fee_wei is parsed to a string or null, and the trade panel shows an L1 data fee row on Base, reading Unknown when the value is missing, never 0. The trenches chain pill has a Base tab (?chain=base), and token links honour ?chain=base or ?chain=hood. Wallet chrome checks now treat any non-Solana board as EVM (ETH units). Tests were not run locally: the worktree has no node_modules and the machine had about 2 GB free, so CI on the PR is the check.",
+  "changed_files": [
+    "src/lib/evm-chains.ts",
+    "src/lib/env.ts",
+    "src/lib/hood-api.ts",
+    "src/lib/hood-mint.ts",
+    "src/lib/hood-trade-api.ts",
+    "src/lib/token-search.ts",
+    "src/lib/terminal-source.tsx",
+    "src/lib/trenches-feed-source.tsx",
+    "src/lib/tradingview/pulse-candles.ts",
+    "src/lib/tradingview/terminal-marks.ts",
+    "src/lib/tradingview/trenchers-datafeed.ts",
+    "src/pages/trenches-page.tsx",
+    "src/pages/hood-trenches-page.tsx",
+    "src/components/hood/hood-trade-panel.tsx",
+    "src/components/trenches/chain-switch.tsx",
+    "src/components/trenches/trenches-sol-balance-chip.tsx",
+    "src/components/wallet-balances-chip.tsx",
+    "src/components/wallet-portfolio-chip.tsx",
+    "src/components/wallet-value-popover-panel.tsx",
+    "src/stores/trenches-board-chain-store.ts",
+    "src/locales/*/terminal.json (10 locales)",
+    "docs/hood-chain.md",
+    "src/lib/hood-trade-api.test.ts",
+    "src/components/hood/hood-trade-panel.test.tsx"
+  ],
+  "tests_added": [
+    "src/lib/evm-chains.test.ts",
+    "src/lib/hood-trade-api.test.ts: Base trading routes (F01) block (route prefix per chain, L1 fee kept, unknown L1 fee is null)"
+  ],
+  "acceptance": [
+    {"criterion": "Base selectable", "met": true, "evidence": "Chain pill has a Base tab and ?chain=base selects it; FeedSourceFor sets the active EVM chain to base and remounts the feed provider. Covered by evm-chains.test.ts for the chain parsing; UI not run locally."},
+    {"criterion": "Robinhood unchanged", "met": true, "evidence": "Active chain defaults to robinhood; its slug, /hood/trade prefix and API env var are unchanged, and the L1 fee row is hidden on Robinhood unless the route sends a value. Existing tests not run locally."},
+    {"criterion": "PR CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Local vitest and tsc not run: no node_modules in the worktree and about 2 GB of free memory; the brief also says to rely on PR CI.",
+    "The hood.v2 contract modules (hood-types.ts, hood-v2-api.ts, hood-env.ts) stay Robinhood only; they have no live reader (hood-sync.ts is dead per its own docs)."
+  ],
+  "follow_ups": [
+    "Set VITE_BASE_API_BASE_URL in the dev and preview Vercel envs once the Base evm-api host exists.",
+    "Confirm the Base trade route sends l1_fee_wei under that name; the frontend reads it as optional.",
+    "Decide whether the buy-max reserve should add l1_fee_wei on top of max_network_fee_wei (today it uses max_network_fee_wei only).",
+    "Tokens keyed by bare 0x address with no chain: a long-term fix is a chain part in token routes and caches; today one EVM chain is active at a time.",
+    "A Base brand icon for the chain pill (the ETH mark stands in).",
+    "Test mocks of ./env without importOriginal would miss activeEvmApiBaseUrl if they reach an EVM fetch; CI will show any."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

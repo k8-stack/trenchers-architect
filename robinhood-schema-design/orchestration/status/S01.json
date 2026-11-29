@@ -1,0 +1,55 @@
+{
+  "task": "S01",
+  "state": "done",
+  "branch": "hood/S01",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Read-only study. No code changed, nothing compiled, no cluster touched, no PR (the header says documents only). I read origin/main at dc0fae9328, origin/robinhood at d45e154138 and origin/feat/hood-v3 at 1e91402fa6 through git objects and wrote review/S01-realtime-architecture-solana-and-robinhood.md. Solana publishes before the durable write: a processed-commitment frame is folded into the in-memory card and sent to the fan-out in one synchronous step, the ClickHouse row goes to a writer channel afterwards by try_send, and abandoned slots are taken back by a fork watch plus a trades_retracted frame. The old Robinhood indexer also publishes before the insert of the row, but not instantly: on the busy loop shape (the normal one per its own comment) the trade frame waits for a full walk step of RPC calls, the idle path has a fixed 150 ms settle sleep, stats and cards go out on the tick, v4 pool swaps are published after the write at depth 8, and a removed log is never taken back. The new indexer publishes nothing and its memory lacks token decimals, name, symbol and image because the fold never reads token_meta. The recommendation is a separate live task in evm-fold that publishes in the same turn as the socket read, never writes ClickHouse, never touches the fold, and reconciles against each committed window (published but not committed is taken back, committed but not published is published then). The report lists 21 places where brief T11a is wrong or incomplete and 4 decisions the owner must take. No latency was measured; every number in the report is labelled a code constant or a figure from a code comment. Cited line numbers were spot-checked after writing and corrected.",
+  "changed_files": [
+    "review/S01-realtime-architecture-solana-and-robinhood.md",
+    "orchestration/status/S01.json"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "The report traces a trade end to end in both existing systems with file and line.",
+      "met": true,
+      "evidence": "Report section 2 (Solana: stream commitment, registry and card, the six-step order per fill, fan-out and Redis channels, writer and confirmation gate, fork handling, restart) and section 3 (old Robinhood: socket task, channel drain, observe, build_rows publish before flush, both loop shapes, tick-driven frames, v4 pool lane, sources of decimals, rates and cohort flags, constants, 11 flaws). Each row cites file and line at the commit named in section 0. Not traced to the bottom and marked so: the st-ws-server hop and the frontend."
+    },
+    {
+      "criterion": "The comparison table and a concrete recommendation for evm-fold exist.",
+      "met": true,
+      "evidence": "Report section 5 is the comparison table over the eight asked dimensions plus the position of the durable write. Section 6 is the recommendation: the design, where the card lives, what triggers a publish, modules to reuse or port, where each frame fact comes from, how a frame is corrected on a replaced block, and 12 things that must not be done."
+    },
+    {
+      "criterion": "Every difference from the current T11a brief is listed.",
+      "met": true,
+      "evidence": "Report section 7 lists 21 items, each with what T11a says, what the code shows and the change to make to the brief."
+    }
+  ],
+  "not_done": [
+    "No latency figure is given for any of the three systems. The brief forbids invented numbers and nothing was run. The report gives code constants and figures quoted from code comments, labelled as such.",
+    "The Solana browser hop (st-ws-server) and the frontend handling of trades_retracted and of a Hood resync were not read to the bottom. The report says so in section 9.",
+    "The Solana board request handlers were not re-verified. The earlier phase 3 trace is quoted and marked NOT VERIFIED."
+  ],
+  "follow_ups": [
+    "Rewrite orchestration/briefs/T11a.md from report section 7 before T11a starts. The largest changes: extract the pure log-to-trade step from fold.rs so the fold and the live task share it; add a committed-window delta from the commit loop (run.rs Committed.rows) to the live task; reconcile published against committed as the complete reorg detector and as the socket-down fallback; add a head ring from newHeads parentHash; key dedup by block number, block hash and log index; add a token_meta reader for the live task.",
+    "Owner decision 1: D3 says the QuickNode WebSocket is a head signal only, but the live push needs a logs subscription on it. I assumed it is allowed because the logs feed frames only, never rows. Without it D8 cannot be met.",
+    "Owner decision 2: the new trader rule needs tx.from for every Uniswap swap and routed curve trade, and a socket log does not carry it. I recommend option A in report section 6.5: price, bar, stats and card frames at once; the tape row of such a trade after one block fetch, measured separately.",
+    "Owner decision 3: board cards were capped at one per token per 1,000 ms in the old code for fan-out. I recommend first card at once, then the cap, with 0 to remove it.",
+    "Owner decision 4: holder and cohort figures at the head. The old code pushed them from socket Transfer logs for the newest 200 tokens. The smallest design pushes them after the commit. A head overlay for holders is a second task.",
+    "Frontend task: a per-token trades_retracted frame for the Hood terminal, like Solana's. Today the only correction for the tape is the chain-wide resync.",
+    "Measure how often head blocks are replaced on Robinhood Chain once the head ring exists. The old code calls depth 8 conservative until measured.",
+    "T11a tests to add: reconciliation (phantom gives resync and corrected bar and stats; a committed trade never published is published once), head ring, publish floor, same log number in two blocks with different hashes, and the guard against two publishers on one channel."
+  ],
+  "found": [
+    "Old Robinhood indexer (origin/robinhood): a trade log flagged removed is ignored, so a published frame is never taken back and the fast path may already have stored the row (indexer.rs:1233-1237, 3571-3577).",
+    "Old Robinhood indexer: on the busy loop shape socket trade frames wait for a full walk step (eth_blockNumber, two eth_getLogs, eth_call batches, a possible ClickHouse lookup) before they are built (bin/evm_indexer.rs:874-985, indexer.rs:3150-3164). The phase 4 and phase 6 audits describe only the 150 ms idle path.",
+    "Old Robinhood indexer: v4 pool swap frames carry false for all four cohort flags and null market cap, and are published after the ClickHouse write (pool_lane/tape.rs:8-11, 66-103).",
+    "Solana (origin/main): the comment at bin/st-indexerd.rs:26962-26968 says the stream runs at confirmed. The default is processed (laser.rs:1304-1308) and no production manifest overrides it.",
+    "New indexer (origin/feat/hood-v3): the fold never reads token_meta, so nothing in the fold process knows token decimals, name, symbol or image. Any publisher built on the fold's memory alone cannot scale token amounts.",
+    "The existing resync frame has no token. It is chain-wide (publisher.rs:787-793; st-ws-server/src/redis_bridge.rs:675-678). Brief T11a and 04c section 6.2 step 9 assume a per-token resync."
+  ],
+  "blocked_on": ""
+}

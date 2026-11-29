@@ -1,0 +1,9 @@
+# sum(rate(st_indexer_ch_rows_total{namespace="trenchers",table="trades"}[30m])) rows/s, step 6h, 2026-10-22T18:10Z .. 2026-10-29T18:10Z (last point is 30 min into the 17:40Z incident window)
+min 133.6 (10-24T12:10Z) ; max 330.1 (10-28T18:10Z) ; evening (18:10Z) points 274.7, 289.5, 260.9, 307.9, 323.1, 317.7, 330.1, 318.1 ; morning/midday points 133.6-213
+st_indexer_ch_ingest_freshness_seconds (event to ClickHouse-visible), 7d offset 30m: p50 4.15 s, p99 9.95 s
+st_indexer_publish_lag_ms p99 (7d offset 30m) 390 ms
+indexerd pod st-indexerd-6f7b9b46f-692q4 (age ~6h at 18:00Z): CPU avg 2.98 cores, max 4.25 cores (5m rate, 6h); working set max 17.35 GB (limit 20Gi, request 13.8Gi); CFS throttled ratio 3.2e-5
+st_indexer_board_tick_published_total 9.63/s ; st_indexer_board_redis_publish_total ok 9.73/s, ambiguous/fenced/io/timeout/other 0 (6h)
+st_indexer_signals_stream_mirrored_total 238.8/s (6h) ; stream maxlen 30000
+st_indexer_terminal_http_requests_total (24h offset 30m) req/s: trades 0.665, candles 0.535, snapshot 0.233, token 0.145, tokens_batch 0.034, top_traders 0.024, holders 0.0096, pools 0.0068, status 0.0021, dev_tokens 0.0020, open 0.0005, search 0.00009
+p99 s: holders 10.1, pools 9.6, dev_tokens 2.36, top_traders 2.21, open 1.78, trades 1.75, token 0.41, candles 0.34, search 0.09, status 0.05

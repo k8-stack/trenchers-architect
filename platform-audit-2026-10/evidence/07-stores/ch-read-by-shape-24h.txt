@@ -1,0 +1,43 @@
+-- 2026-10-29T18:07:01Z UTC  query: read-by-shape-24h
+-- SELECT extract(log_comment,'shape=([a-z0-9_]+)') shape, extract(log_comment,'lane=([a-z_]+)') lane, count() n, round(sum(read_bytes)/1e12,2) read_TB, round(quantile(0.5)(query_duration_ms)) p50ms, round(quantile(0.99)(query_duration_ms)) p99ms, countIf(exception_code=159) timeouts, round(sum(ProfileEvents['ReadBufferFromAzureBytes'])/1e9) azure_GB, round(quantile(0.99)(memory_usage)/1e6) p99memMB FROM system.query_log WHERE type IN ('QueryFinish','ExceptionWhileProcessing') AND event_time>now()-INTERVAL 1 DAY AND query_kind='Select' AND user='trenchers' GROUP BY ALL ORDER BY read_TB DESC LIMIT 40
+shape                  lane         n       read_TB  p50ms  p99ms  timeouts  azure_GB  p99memMB
+tape_page              interactive  2741    6.66     104    5021   165       0         264
+cohort_rederive        background   63792   2.85     5      1999   0         454       133
+candle_backfill        background   5365    2.32     2      16266  0         0         931
+top_traders            interactive  777     1.02     189    8009   16        2         69
+terminal_pools         interactive  953     0.71     12     5002   12        0         253
+candle_repair          background   7621    0.61     24     9308   0         0         204
+cohort_backfill        background   157626  0.52     28     560    1         169       26
+search_mint_in         interactive  25351   0.46     15     150    2         1         28
+coverage_lookup        background   99070   0.34     7      70     120       9         3
+chart_1s               interactive  80009   0.33     14     191    0         0         30
+ai_token_summary       ai           1832    0.25     10     862    0         0         10
+quote_price_pool       background   719     0.23     284    3221   0         0         56
+holder_meta            background   112150  0.17     5      117    0         0         5
+chart_trades_exist     interactive  17576   0.15     8      166    0         0         13
+token_card_lookup      background   144832  0.14     9      520    0         0         9
+stonkfun_backfill      background   301     0.13     540    2116   0         0         44
+                                    2048    0.12     3      427    0         0         17
+candle_trust           background   4932    0.12     3      1248   1         7         4
+counters_reconcile     background   1864    0.11     3      11170  0         10        1342
+graduations_lookup     background   77135   0.11     3      33     0         0         3
+api_identity_lookup    interactive  6148    0.11     7      229    0         0         5
+creates_lookup         background   31276   0.1      8      250    0         0         3
+consistency_jobs       background   7344    0.1      18     969    0         5         24
+trader_pnl_check       background   1276    0.09     3      587    0         0         126
+fold_confirm           background   363     0.07     636    10279  0         3         20
+mint_daily_counters    background   160022  0.07     4      96     0         0         3
+api_kol_day_chunk      background   27      0.07     2967   65101  0         3         251
+card_base_bulk         background   32      0.06     3696   18447  0         0         118
+wt_token_identity      interactive  751     0.06     251    712    0         0         13
+pro_trader             background   54      0.05     30     90955  0         0         140
+dev_tokens             interactive  231     0.05     56     2242   0         0         158
+ai_pulse_window        ai           536     0.04     113    396    0         0         35
+cohort_birth           background   24467   0.04     28     358    0         2         15
+ai_token_traders       ai           129     0.04     197    1703   0         0         17
+ath_daily_high_read    background   8298    0.04     6      411    2         0         10
+ath_candle_floor       background   66900   0.03     4      194    0         0         12
+identity_lookup        interactive  14174   0.03     5      31     0         0         6
+terminal_completeness  interactive  8388    0.03     4      39     0         0         4
+token_completeness     background   25848   0.03     5      22     0         0         4
+chart_1m               interactive  23513   0.02     15     247    0         0         13

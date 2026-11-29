@@ -1,0 +1,19 @@
+{
+  "task": "FIX36",
+  "state": "done",
+  "branch": "hood/FIX36",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5216",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46020323380",
+  "summary": "The integration build had one failure and no compile errors. The test the_old_lane_is_retired_from_the_testing_manifest asserted ST_EVM_FOLD_LIVE=1 in the evm-fold Deployment. Commit 7621c0bcc1 (owner decision 2026-11-27) moved that switch into the Secret evm-fold-secrets on purpose. The test was stale, not the manifest. The test now asserts the manifest does not set the switch and that evm-fold reads evm-fold-secrets. Task CI on 4aaa123a93 passed and the ci/hood-fix36 branch was cleaned.",
+  "changed_files": ["crates/st-indexerd-evm/tests/fold_clickhouse.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 46020323380 conclusion success on 4aaa123a93"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "diff is 5 lines in one test"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

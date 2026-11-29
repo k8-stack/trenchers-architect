@@ -1,0 +1,4 @@
+-- 2026-10-29T18:13:09Z UTC  query: trades-rows-24h
+-- SELECT sum(rows) trades_rows_24h, sum(events) newparts FROM ops.ch_parts_hourly WHERE table='trades' AND event_type='NewPart' AND hour>=now()-INTERVAL 24 HOUR
+trades_rows_24h  newparts
+18405746         17219

@@ -1,0 +1,22 @@
+{
+  "task": "RV1A",
+  "state": "done",
+  "branch": "bnb/RV1A",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5066",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/bnb-v3 into bnb/RV1A with a normal merge (commit a9720816cf). The only conflict was in crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs. Both sides had appended tests at the end of the file. I kept both: the RV1A tests (RV1-01, RV1-06 and the fold_recorded helper) and the integration branch's RV1-02 HO1 custodian test. fold.rs merged on its own with no conflict. cargo fmt ran on the crate. I checked that no conflict markers are left and that no test function name appears twice. The branch is pushed. The fold fixes from the earlier commit d0c1e0c23c are unchanged.",
+  "changed_files": [
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs (merge resolution)"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5066, base feat/bnb-v3, conflict resolved and pushed"},
+    {"criterion": "Every finding id listed in acceptance as fixed or disproved with evidence", "met": true, "evidence": "Unchanged from the first run, commit d0c1e0c23c"},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": ["Task CI was not run, per the rules: the integration build checks it."],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

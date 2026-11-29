@@ -1,0 +1,71 @@
+Enable succeeded: 
+[stdout]
+#!/usr/bin/env bash
+# Usage: run_pass.sh <chain: bnb|base> <pass: pass1> <token=<r> [-- extra downloader args]
+# Downloads into /data/evm/<chain>/<pass>, syncs to Blob every 10 min and at the end, then
+# writes the manifest. Tokens come from ~/.envio-tokens.env (ENVIO_TOKENS=name:token,...).
+set -uo pipefail
+cd "$(dirname "$0")"
+set -a; . ~/.envio-tokens.env; set +a
+CHAIN=$1; PASS=$2; shift 2
+USE=(); while [[ $# -gt 0 && $1 != "--" ]]; do USE+=(--use "$1"); shift; done; [[ ${1:-} == "--" ]] && shift
+PREFIX=$([[ $CHAIN == bnb ]] && echo bsc || echo "$CHAIN")
+OUT=/data/evm/$CHAIN/$PASS
+DEST="https://hoodbfd1f2b8.blob.core.windows.net/hood-backfill/$PREFIX/v1/$PASS"
+mkdir -p "$OUT"
+sync_blob() { azcopy sync "$OUT" "$DEST?$(cat ~/.hood-sas)" --recursive --exclude-pattern "*.tmp" --log-level ERROR 2>&1 \
+  | sed -E 's/sig=<r>& ]*/sig=<r> | grep -E "Final Job Status|Bytes Transferred" | tr '\n' ' '; echo; }
+( while sleep 600; do echo "$(date -u +%T) blob: $(sync_blob)"; done ) & SYNC=$!
+.venv/bin/python -I downloader.py --out "$OUT" --chain "$CHAIN" --pass "$PASS" "${USE[@]}" "$@"
+kill $SYNC 2>/dev/null
+.venv/bin/python -I manifest.py --out "$OUT" --verify-hash | head -3
+echo "$(date -u +%T) final blob: $(sync_blob)"
+---
+"""Per-chain constants for the BNB Chain and Base launchpad backfill (and Hood, for reference).
+
+Giants: launchpad contracts where about half the logs are echo events. Pass 1 takes them with a
+topic0 allow-list (giants_census.json minus `echo`); every other launchpad contract is taken
+with all topics. Sources: bnb/STATUS.md section 4 and */verify_24h.json.
+"""
+
+CHAINS = {
+    "hood": {"url": "https://4663.hypersync.xyz", "chain_id": 4663},
+    "bnb": {
+        "url": "https://bsc.hypersync.xyz",
+        "chain_id": 56,
+        "giants": {
+            "0xe2ce6ab80874fa9fa2aae65d277dd6b8e65c9de0": {
+                "label": "Flap Portal", "from_block": 39_980_000,
+                "echo": [
+                    "0x115c78ad17c4763fb97bca94f3e59dc8cb2e59c9d3862f24a694ec401200f562",  # FlapTokenCirculatingSupplyChanged
+                    "0x4c35e20d1e9bce377c7d9ec1572d934e46d62961f4da8af5beb8002d5906742d",  # FlapTokenProgressChanged
+                ]},
+            "0x5c952063c7fc8610ffdb798152d69f0b9550762b": {
+                "label": "Four.meme TokenManager2", "from_block": 41_983_000,
+                "echo": [
+                    "0x48063b1239b68b5d50123408787a6df1f644d9160f0e5f702fefddb9a855954d",  # TokenPurchase2(uint256)
+                    "0x741ffc4605df23259462547defeab4f6e755bdc5fbb6d0820727d6d3400c7e0d",  # TokenSale2(uint256)
+                ]},
+            "0xec4549cadce5da21df6e6422d448034b5233bfbc": {
+                "label": "Four.meme TokenManager V1", "from_block": 40_138_000,
+                "echo": [
+                    "0x48063b1239b68b5d50123408787a6df1f644d9160f0e5f702fefddb9a855954d",
+                    "0x741ffc4605df23259462547defeab4f6e755bdc5fbb6d0820727d6d3400c7e0d",
+                ]},
+            "0x7383b244b416db16aa9dd0ab7c296aa60255b9a2": {
+                "label": "OpenFour fee router", "from_block": 102_418_000,
+                "echo": [
+                    "0x921889a4bc7e56ad521fd3b18632b3c2c1c4a21a5a1f767c11b01be418ed6aa3",  # per-trade fee split
+                ]},
+        },
+    },
+    "base": {"url": "https://base.hypersync.xyz", "chain_id": 8453, "giants": {}},
+}
+
+manifest.json
+meta.json
+raw
+state
+
+[stderr]
+

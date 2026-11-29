@@ -1,0 +1,47 @@
+{
+  "task": "B29",
+  "state": "done",
+  "branch": "bnb/B29",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5197",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45978704859",
+  "summary": "Ported Base R12, R14 and R15 into the generic replay: the raw database comes from the profile or HOOD_RAW_DB (bnb_raw for bnb). The parallel backfill reads the bnb_raw handoff format with FINAL and BNB-aware filters. Added scripts/bnb/history_decode.sh and k8s/testing/bnb/bnb-decode-job.yaml (not applied), with N trades workers over 1,000,000-block folders, registry first, balances by SQL, state last. The hood-fold-clickhouse failure was the Robinhood replay test: R14 authoritative mode (no per-key reads on an empty database) was also applied to the Robinhood own-raw replay and changed token_board. Fix: authoritative mode now applies only when the replay source is a handoff raw database, so Robinhood replay behaves as before. Robinhood test floors unchanged.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/05-backfill-handover.md",
+    "k8s/testing/bnb/bnb-decode-job.yaml",
+    "k8s/testing/bnb/check.sh",
+    "scripts/bnb/history_decode.sh"
+  ],
+  "tests_added": [
+    "fold_clickhouse_bnb.rs: should_backfill_the_same_trades_from_a_bnb_raw_handoff_load_as_the_live_fold_b29",
+    "fold.rs: should_read_only_evicted_tokens_when_the_fold_is_authoritative",
+    "replay.rs: should_not_count_the_writer_lease_as_existing_state",
+    "replay.rs: should_checkpoint_a_base_raw_window_with_the_real_hash_of_its_last_block_or_none"
+  ],
+  "acceptance": [
+    {
+      "criterion": "PR into feat/bnb-v3 with every check green (bnb-fold-clickhouse, hood-fold-clickhouse, Check CI)",
+      "met": false,
+      "evidence": "On commit 1d1cfd9a12: hood-fold-clickhouse green (run 45978704859), bnb-fold-clickhouse green (run 45978704831). Check CI (run 45978705012) was still in progress when this was written; the integration build checks it after merge."
+    },
+    {
+      "criterion": "Status file gives the exact commands to run a trial range and the full decode",
+      "met": true,
+      "evidence": "trial: HOOD_IMAGE_SHA=<sha> BNB_DECODE_DB=bnb_scratch scripts/bnb/history_decode.sh 4 30000000 29000000 ; full: HOOD_IMAGE_SHA=<sha> scripts/bnb/history_decode.sh 16 (until defaults to 135,473,316, the pass1 end; the live lane checkpoint is written at until - 1). Resume with BNB_DECODE_SKIP=<A1 A2 B1 B2 C F>."
+    }
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Investigate why the R14 authoritative mode gives a different token_board on the Robinhood replay test; the same cause could affect a bnb_raw replay of tokens whose board rows depend on reads the authoritative fold skips."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

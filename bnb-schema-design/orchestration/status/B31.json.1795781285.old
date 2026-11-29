@@ -1,0 +1,34 @@
+{
+  "task": "B31",
+  "state": "done",
+  "branch": "bnb/B31",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5200",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/bnb-v3 into bnb/B31 with a normal merge (commit fdce2fd0a7) and pushed. Conflicts were in history_decode.sh (skip list now A0 A1 A2 B1 B2 B3 C F) and fold_clickhouse_bnb.rs (both the B31 and B30 test sections kept). B30 took migration number 0008, so the fourmeme_quote migration is renamed to 0009_fourmeme_quote.sql and its references in fourquote.rs, backfill.rs and the handover doc are updated. Both sides had raised the test floors by one, so the floors are now MIN_TESTS 48 and MIN_CLICKHOUSE_TESTS 45, matching 48 tests (45 ClickHouse) in the file by count. B30 adds no table, so the schema count test stays at 26 tables. cargo fmt --all --check is clean. GitHub reports the PR as mergeable. Not compiled locally, by rule.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/fourquote.rs",
+    "migrations/clickhouse-bnb/0009_fourmeme_quote.sql",
+    "scripts/bnb/history_decode.sh",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/05-backfill-handover.md"
+  ],
+  "tests_added": [
+    "fourquote unit tests: aggregate3 request encoding against recorded calldata, answer decoding with a revert and an unknown token, non-native quote",
+    "fold_clickhouse_bnb.rs: registry with fourmeme_quote filled makes 0 node calls (counting mock); without the row it calls"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3 with every check green", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "Status file states the measured tokens per second of A0 on a public BSC node sample", "met": true, "evidence": "Measured earlier in this task on bsc-rpc.publicnode.com with a Python twin of the A0 request over 1,304 recent four.meme tokens: 659 tokens/s at batch 300 x 4 in flight, 889 tokens/s at batch 500; all 1,304 known. Multicall3 code present on BSC (3,808 bytes by eth_getCode)."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Check PHYSICAL_SCHEMA_DESIGN.md names the fourmeme_quote table under migration 0009, not 0008.",
+    "Measure A0 over the full 2.3M-token range on clickhouse-bnb once it runs."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

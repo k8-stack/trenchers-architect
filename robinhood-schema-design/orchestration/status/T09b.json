@@ -1,0 +1,71 @@
+{
+  "task": "T09b",
+  "state": "done",
+  "branch": "hood/T09b",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4944",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The tape, the chart, the chart marks and the status answer from the new database, each behind its own name in ST_EVM_API_V3_ROUTES (trades, candles, marks, status). The chart takes unit=usd on the new path (C2U). The marks are regrouped by kind and the status has the new verdict from the launch block and the fold's checkpoint. This session merged origin/feat/hood-v3 (which now holds T09c) into hood/T09b as a normal merge and pushed it as 89572f5fbd. Five files conflicted. read_v3.rs was rebuilt from the integration version plus the T09b blocks, because both tasks had added code at the same places and both had written their own Cohorts type and CM1 read. The merged file keeps one Cohorts and one CM1 read (T09c's) and thirteen route names. The switches of trades and status were moved from their handlers into terminal_trades_core and status_core, so the trades and status parts of /open follow their routes like the other parts, which is the rule T09c set for the open bundle. Nothing was compiled or run here (rule 3). I checked by hand: no conflict markers remain, cargo fmt --check passes on the crate, no item of either side was lost or doubled except the two duplicates removed on purpose, and GitHub reports the pull request as mergeable.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/candles.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "http_server.rs: should_answer_the_tape_chart_marks_and_status_from_the_new_schema_only_when_switched (updated in the merge: the trades and status switches are now asserted in their cores)",
+    "http_server.rs: should_read_each_switch_in_the_core_the_open_bundle_joins (T09c's test, extended in the merge with status_core and terminal_trades_core)",
+    "http_server.rs: should_answer_each_part_of_the_open_bundle_from_its_own_routes_schema (T09c's test, extended in the merge with the trades and status parts)",
+    "read_v3.rs: should_switch_the_tape_chart_marks_and_status_by_name",
+    "read_v3.rs: should_serve_the_tape_in_the_old_json_shape_plus_the_new_fields",
+    "read_v3.rs: should_serve_the_chart_in_the_old_json_shape_plus_unit_and_dollar_volume",
+    "read_v3.rs: should_serve_the_status_in_the_old_json_shape",
+    "read_v3.rs: should_build_a_tape_row_at_the_rate_fixed_when_the_trade_was_written",
+    "read_v3.rs: should_serve_null_on_a_tape_row_for_everything_that_is_not_known",
+    "read_v3.rs: should_page_the_tape_by_key_and_filter_it_by_trader",
+    "read_v3.rs: should_parse_a_trades_row_with_amounts_wider_than_128_bits",
+    "read_v3.rs: should_sort_cohort_members_into_their_cohorts (now runs against T09c's cohorts_of_rows)",
+    "read_v3.rs: should_read_bars_from_the_store_of_their_resolution",
+    "read_v3.rs: should_scale_a_bar_in_the_api_and_count_sells_as_trades_minus_buys",
+    "read_v3.rs: should_serve_dollar_bars_per_whole_token_and_drop_a_bucket_without_a_rate",
+    "read_v3.rs: should_say_which_decimals_are_missing_instead_of_serving_unscaled_bars",
+    "read_v3.rs: should_read_marks_per_bucket_and_wallet_with_examples_as_text",
+    "read_v3.rs: should_regroup_marks_by_kind_with_exact_counts_and_the_largest_examples",
+    "read_v3.rs: should_cut_a_capped_marks_read_at_a_whole_bucket",
+    "read_v3.rs: should_mark_only_the_kinds_the_fold_can_vouch_for",
+    "read_v3.rs: should_judge_status_from_the_launch_block_and_the_folds_checkpoint",
+    "read_v3.rs: should_answer_the_four_routes_for_a_bad_address_without_reading",
+    "read_v3.rs: should_fail_the_four_routes_when_the_store_cannot_be_read",
+    "candles.rs: should_read_each_resolution_from_one_store",
+    "candles.rs: should_cap_a_v3_window_by_bars_and_not_by_retention",
+    "candles.rs: should_serve_dollars_only_when_asked_for_by_name",
+    "tests/fold_clickhouse.rs: the_read_api_serves_the_tape_the_chart_the_marks_and_the_status (contract test against a real ClickHouse)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each route answers from the new database when switched.",
+      "met": true,
+      "evidence": "By reading the code and its tests, not by running them. Each of trades, candles, marks and status reads its own switch and calls the new reader. should_answer_the_tape_chart_marks_and_status_from_the_new_schema_only_when_switched asserts which reader is asked per route. The contract test in tests/fold_clickhouse.rs asserts the four answers against a real ClickHouse. None of these ran on this machine. They run in the integration build."
+    },
+    {
+      "criterion": "Task CI green.",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "Task CI was not re-run after the merge. The header note asks for it, rule 3 forbids running or waiting for CI from this session. The merged code was never compiled."
+  ],
+  "follow_ups": [
+    "The merge commit 89572f5fbd changes code beyond conflict text and was not compiled. Places the integration build should look at first if it breaks: read_v3.rs imports (merged by hand), the removed duplicate cohort code (Cohorts now derives Eq, the tape and marks use T09c's cohorts_of and cohorts_of_rows), and http_server.rs where status_core and terminal_trades_core now return Served<..> and OpenResponse.status and OpenResponse.trades changed type to match.",
+    "The status route's 'complete' trusts that the fold wrote every block from the launch to its checkpoint. It is not checked against ingest_log or the backfill lanes (written in 10-api-reader.md).",
+    "/board and /tokens/{token}/trades still have no switch. The wanted-set publisher and the in-memory rate refresher stay in the API process until they do."
+  ],
+  "found": [
+    "The header note says to re-run task CI after the merge and rule 3 says not to run CI. I followed rule 3.",
+    "T09c's documents said the open bundle's trades and status parts stay on the old schema until T09b gives those routes a switch. T09b had put those two switches in the handlers, which the open does not go through. The merge moved them into the cores. This changes the JSON source of /open's trades and status parts when the trades or status route is switched. It changes nothing when they are not."
+  ],
+  "blocked_on": ""
+}

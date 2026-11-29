@@ -1,0 +1,19 @@
+# ClickHouse system.query_log, log_comment shapes written by st-api (api_*, wt_*, ai_*), via MCP ch_query, 2026-10-23 00:00Z .. 2026-10-29 18:06Z (query_log retention ~6.75 d)
+# shape | lane | queries | errors | read_GB | p50_ms | p99_ms | max_ms
+api_kol_day_chunk | background | 612 | 3 | 1564.8 | 3547 | 105741 | 120050
+ai_token_summary | ai | 10064 | 5 | 1316.6 | 11 | 1299 | 9363
+api_identity_lookup | interactive | 43945 | 5 | 805.4 | 7 | 251 | 5555
+wt_token_identity | interactive | 5700 | 130 | 370.5 | 302 | 1990 | 3065
+ai_pulse_window | ai | 4182 | 3 | 319.7 | 130 | 762 | 1817
+ai_token_traders | ai | 903 | 0 | 281.1 | 234 | 1635 | 3285
+api_kol_day_increment | background | 1374 | 0 | 40.1 | 17 | 354 | 747
+wt_fills_read | interactive | 221 | 3 | 39.4 | 1123 | 7271 | 8003
+api_consistency_parity | background | 336 | 0 | 17.2 | 14 | 1666 | 2910
+api_kol_part_log | background | 630 | 0 | 10.5 | 42 | 245 | 459
+ai_migrations | ai | 2092 | 2 | 9.6 | 11 | 41 | 235
+api_created_mints | interactive | 65 | 0 | 3.0 | 31 | 415 | 449
+wt_fills_insert | writer | 1954 | 0 | 0.4 | 14 | 180 | 545
+wt_token_identity | writer | 33530 | 7176 (21.4%) | 0.2 | 2 | 12 | 543
+wt_coverage | interactive | 588 | 0 | 0 | 4 | 36 | 180
+api_kol_frontier | background | 1593 | 0 | 0 | 3 | 18 | 143
+# wt_token_identity writer error classes (7d): code 33 CANNOT_READ_ALL_DATA 3643+1007 ; code 32 ATTEMPT_TO_READ_AFTER_EOF 814 (BinaryRowInputFormat, i.e. truncated RowBinary INSERT body)

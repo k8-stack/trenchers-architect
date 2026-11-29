@@ -1,0 +1,86 @@
+{
+ "task": "T03",
+ "state": "done",
+ "branch": "hood/T03",
+ "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4951",
+ "ci": "not_run",
+ "ci_run": "",
+ "summary": "Added the setting ST_EVM_FOLD_RAW_ALL_LOGS (default off): on, every log of a live window is written to raw_logs and the selection decides only what is decoded. Migration 0004_raw_v2.sql adds blocks.gas_limit, blocks.total_log_count with total_log_count_known, and raw_transactions.input (full calldata, ZSTD(3)) with input_known; the fold fills them and refuses to start without them. Each log's blockHash is now checked against the fetched header's hash; a mismatch or a missing blockHash fails the window, and with receipts the two log counts are compared block by block. ST_EVM_FOLD_RECEIPTS unset now means the constant RECEIPTS_BY_DEFAULT, which is false because decision D3 keeps the lane on the public RPC; the off path still writes receipt_known = 0. The decode selection is a versioned list: SELECTION_VERSION is 2, version 1 plus the archive's 49 contracts and 29 topics (copied into st-evm-core launchpads.rs as frozen lists), 50 contracts and 40 topics in total. Replay now applies the selection too, so a replay of raw rows that hold every log decodes what live decoded. build_schema.py in the design folder carries the same five columns and was run; its generated DDL lines equal the migration's. Nothing was compiled or run (rule 3). cargo fmt --check passes for st-indexerd-evm and st-evm-core, which also means every touched file parses. The integration branch (R02) was merged into the branch with no conflict. RECONCILIATION (computed by /tmp/t03-scripts/reconcile.py from evidence/phase4/archive/meta.json and the code). Archive selection: 49 launchpad contracts plus the v4 PoolManager (every log), and from any contract 29 launchpad topics, Transfer, 5 Uniswap v2 topics and 4 Uniswap v3 topics. Code selection BEFORE this task (version 1): 3 contracts (Pons V2 factory 0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e, Flap Portal 0x26605f322f7ff986f381bb9a6e3f5dab0beaeb09, v4 PoolManager 0x8366a39cc670b4001a1121b8f6a443a643e40951) and 22 topics. IN THE CODE AND NOT IN THE ARCHIVE: contracts: none. Topics: 1, Flap TaxCharged 0xb4aa5d6b2390b2b8892ff84cb0ef9a64e969e1af22d049fa61cc2cf66c6ab7bd (the archive holds a TaxCharged log only when its emitter is one of the 49 contracts; the Flap Portal is one). IN THE ARCHIVE AND NOT IN THE CODE (version 1): 47 contracts: 0x000000e200088d55c39a11f609e5f667729ad49b, 0x0000ffffbe8efe702c8703ae3477ff5de3d319c0, 0x0310cfebe1d7a69f2414f6595bbe9d17c5342acc, 0x037bf303462bb3cde80038a1945cd10af1ebdacc, 0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865, 0x15e5e7206c661a1e881f5cd33a94eaf2328fa8cc, 0x16494a80e08bcb9285d87b67149d7b01774d82f8, 0x16cf6788b762ee8969744586ed16fc5705140dd7, 0x16d1560630ce74af4478d9b8ad46548a092a2000, 0x1eef016f22a943abc7dd11422edee9d235942104, 0x221a6239e40709792b0d4bdc140fa36158cd41c7, 0x2380abf72c17aabab76480244759ac7e2932eecc, 0x42b1f2fb09502b66ae21769b3384a7788d020d73, 0x4baf33510fcea58e827586b120f9085d326de044, 0x4e3468951d49f2eea976ed0d6e75ffcb44a9a544, 0x4eb1976978756bd56802d8162f2271844924e0cc, 0x5bd1fbe78a78fe8236fa00cf48fbeba74ae34661, 0x5daa88b65bd47199ec92d3cde01b56348e1270cc, 0x5fcc1df0dc020cf454e742e9a8ae2554c37a452c, 0x6ec95a3c6c7b8368c9bf37ff664672e55df3550d, 0x6f02324d20cc679d0e585290caa6b16bacbc0f77, 0x736d76699c26d0d966744cae304c000d471f7f35, 0x745d717620052a97a22deee2e5eba59583f3e0cc, 0x75a54357d9c78a2db19004a5fdc76c50f9242aec, 0x80b42aed46d73f47119dc444bea28a9e68f32bf4, 0x8660a7f019c7943b0b0a91b8e39aff3b6db6ae62, 0x91560876033d568d25cde98c78c33ff8fc43962c, 0x9a4a94bd3af6acf5567a3b22f264e08b0962b8c8, 0x9ef43bc1806458e9b9da3e89a5684d9dd8329acc, 0xbf1ab81f7d534b2cc0da76fcf4d541322bb0e000, 0xc70e510e14710ea535cab7b2414860af63feab79, 0xc7819b64a1daecd7ec19856d026cb14efbd89046, 0xd3f2cc1731b7fd17f28798835c2e02f0a1839a94, 0xd69a9fdee44a42c8e614128feda486128cb27222, 0xd861cb5dc71a0171e8f0f6586cadb069f3a35e4d, 0xd952a74c85a2221a7dab185c62cfd7eba8c94afc, 0xd9ec2db5f3d1b236843925949fe5bd8a3836fccb, 0xe0c4ceb92d08ca985bb70fe0a22feb121a9854a8, 0xe33e9e479df8802cb0866d5d05258bec4cf62948, 0xe5e702641ea86f4ae6cc3cdaed2b886f976be044, 0xe7206ecac3a51afe7e6179182ad4130a26068dd1, 0xeb7c034704ef8dcd2d32324c1545f62fb4ad0862, 0xeca5726dae1e53365c37ffc02369d947a91d71f9, 0xefcf476e8870fb3eb8680f039414fdcce6c2a117, 0xf03875b5ec5eac83cab83a6c2ab17844304aa7a0, 0xf667c59cd75ab1d7943fc8284edab51f3a76bfff, 0xfcd61b25bbf3abd6cf0070d6328e351cc30eec9f. 18 topics (the archive names none of them): 0x01bf263a1db1652580721573296e1a1fa70b3d4c87f61d02a69c4e1109d2d573, 0x115c78ad17c4763fb97bca94f3e59dc8cb2e59c9d3862f24a694ec401200f562, 0x1546924f4680b1b2e093fd251c437c8781d81a21ed8ad1895e1f2c9b78db0cd0, 0x2de6d6d1573ee69658d3daae2e752379e6eb0676622a5ade2812088d7cb56581, 0x37502bf23c59a12e1036e7580a8dc056803623dbcd0885abb882adfa069ac89e, 0x3bc39a5562b28f5fe8f36cecabfbaa12bb969acf05717994709225fc412a9934, 0x46cc246a238d1ca0951a15200994903e2d56cbb0389e63f09d66412a787aa3c0, 0x68ff1cfcdcf76864161555fc0de1878d8f83ec6949bf351df74d8a4a1a2679ab, 0x6f10bbe11587431707df676556a0551025a4f66551acdddc5793389e20f0d46e, 0x71a10912a55f73d3cced0d1515c2b33c396c80342522bad0e295ccbede556f37, 0xa0a18f5bf205becee8b268d7cf69addab8548ae8ef361791464cf0e0e17c1361, 0xa69e8258ccc7b9bbb70ab953fc2d1062b4ee28b8ca827534097e1732e87b0262, 0xadc6f1f726f7c710f77ec06adc75f3bb964e5be19581b072c67f7b9b4039267b, 0xba22b06917da96d20a8f4f80d45cbdaaf3294856de78268558edcce22e4298df, 0xc532c43b3423e14ef72748f1c8291238829ca0af8ba9b67975ad1483485a4b4d, 0xcf2372b9357f0d392563d2cedb11e2b3bf0c14d2b8b75eb8bad073bbea9b0ff9, 0xe2cd2f31ebc05ec28640102987f4c8fc5f20e269e1b3aa82577f3f2f0e35c7c6, 0xf8d37a90738ae063b8b8058b66f5880cf3cf7ab0c5d4fa78219696591dfbfb67. The Transfer topic, the 5 v2 topics and the 4 v3 topics are in both lists. AFTER this task (selection version 2 = version 1 plus the archive list, 50 contracts and 40 topics): nothing is in the archive and not in the code; the one code-only topic (TaxCharged) stays. The unit test select::tests::the_selection_holds_the_archive_selection_and_one_topic_more pins exactly this. Against st-evm-core launchpads.rs: all 39 IDENTIFIERS addresses are in the archive's 49; the other 10 archive addresses are the three Pools constants, four Pons V2 contracts (factory, graduation executor 0xc7819b64..., launch forwarder 0xe33e9e47..., hook 0xe5e70264...), the Doppler Airlock and hook initializer, and the Long.xyz factory.",
+ "changed_files": [
+  "migrations/clickhouse-robinhood/0004_raw_v2.sql",
+  "crates/st-evm-core/src/launchpads.rs",
+  "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+  "crates/st-indexerd-evm/src/foldv3/select.rs",
+  "crates/st-indexerd-evm/src/foldv3/fold.rs",
+  "crates/st-indexerd-evm/src/foldv3/rows.rs",
+  "crates/st-indexerd-evm/src/foldv3/config.rs",
+  "crates/st-indexerd-evm/src/foldv3/run.rs",
+  "crates/st-indexerd-evm/src/foldv3/replay.rs",
+  "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+  "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+  "crates/st-indexerd-evm/tests/fixtures/record.py",
+  "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+  "docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md",
+  "docs/architecture/st-evm-core.md",
+  "DESIGN FOLDER: evidence/phase4/schema/build_schema.py",
+  "DESIGN FOLDER (generated by build_schema.py): evidence/phase4/ddl/robinhood_v1.sql, evidence/phase4/ddl/structures.json, evidence/phase4/ddl/statements.json, 04f-clickhouse-physical-schema.md"
+ ],
+ "tests_added": [
+  "st-indexerd-evm tests/fold_clickhouse.rs: with_every_log_kept_the_raw_tables_hold_the_node_and_a_replay_reproduces_the_rows (ClickHouse, ignored by default)",
+  "st-indexerd-evm tests/fold_clickhouse.rs: logs_served_from_another_fork_fail_the_window (no ClickHouse)",
+  "foldv3::fold::tests::with_every_log_kept_a_block_has_one_raw_row_per_log_of_the_node",
+  "foldv3::fold::tests::a_replay_from_the_raw_rows_of_a_window_reproduces_its_decoded_rows",
+  "foldv3::fetch::tests::calldata_round_trips_byte_for_byte",
+  "foldv3::fetch::tests::calldata_that_cannot_be_read_is_refused_and_a_missing_one_is_not_known",
+  "foldv3::fetch::tests::every_log_of_a_block_is_counted_and_put_in_chain_order",
+  "foldv3::fetch::tests::a_log_from_another_block_hash_fails_the_window",
+  "foldv3::fetch::tests::with_receipts_the_two_log_counts_must_agree_block_by_block",
+  "foldv3::rows::tests::calldata_is_encoded_byte_for_byte",
+  "foldv3::rows::tests::the_raw_v2_migration_adds_the_header_and_calldata_columns",
+  "foldv3::rows::tests::a_transaction_row_ends_with_the_calldata_and_its_flag (renamed from a_transaction_row_ends_with_the_receipt_flag; the row is two columns longer)",
+  "foldv3::select::tests::the_selection_holds_the_archive_selection_and_one_topic_more",
+  "foldv3::select::tests::every_log_the_archive_selected_is_selected",
+  "foldv3::config::tests::receipts_follow_the_provider_default_unless_the_setting_says_otherwise",
+  "foldv3::config::tests::keeping_every_log_is_a_setting_that_defaults_to_off",
+  "st-evm-core launchpads::tests::the_archive_selection_holds_every_identifier_of_the_name_table"
+ ],
+ "acceptance": [
+  {
+   "criterion": "With the setting on, per block count(raw_logs) = blocks.total_log_count (harness test).",
+   "met": false,
+   "evidence": "The harness test with_every_log_kept_the_raw_tables_hold_the_node_and_a_replay_reproduces_the_rows asserts it per block and for all blocks in one query, and also against the number of logs the mock node served. It needs ClickHouse and was not run here (rule 3). Checked by the integration build. The same property without ClickHouse is asserted by the unit test with_every_log_kept_a_block_has_one_raw_row_per_log_of_the_node."
+  },
+  {
+   "criterion": "The reconciliation list is in the status file.",
+   "met": true,
+   "evidence": "See the RECONCILIATION paragraph in summary: 47 contracts and 18 topics were in the archive and not in the code, 1 topic (Flap TaxCharged) is in the code and not in the archive. Computed by script from meta.json, not typed by hand."
+  },
+  {
+   "criterion": "Task CI green.",
+   "met": false,
+   "evidence": "checked by the integration build"
+  }
+ ],
+ "not_done": [
+  "Receipts are NOT on by default. The brief says on by default when the provider in D3 serves eth_getBlockReceipts. D3 names the free public RPC and says receipts stay OFF by default because that endpoint throttles them. So the default is a named constant (config::RECEIPTS_BY_DEFAULT = false) to flip when a paid provider is chosen. The on path works and is tested.",
+  "The fixture recordings were not re-recorded with full calldata, gasLimit and blockHash. The tests put those back themselves (the mock node adds blockHash, one test adds a gas limit and a 4,352-byte calldata). Re-recording would have meant network reads and a large change to four fixture files for no extra coverage.",
+  "Roadmap phase 3 also lists sizing the ClickHouse disk for the hot tail at the September peak. The brief does not, rule 2 forbids touching a cluster, and the all-logs ratio is still not measured."
+ ],
+ "follow_ups": [
+  "Measure all logs against selected logs and calldata size on 10,000 recent and 10,000 peak blocks (design test 1) before turning ST_EVM_FOLD_RAW_ALL_LOGS on for longer than a test. The only count I have is of the test fixtures: 350 of 633 logs in 13 recorded windows are selected under version 2 (measured with /tmp/t03-scripts/count_unselected.py). That is not an estimate for the chain.",
+  "T04 (export): prove a folder holds every log with sum(blocks.total_log_count) = count(raw_logs) where total_log_count_known = 1, and write selection 'all' only for folders written entirely with the setting on. Nothing stored says per block whether the setting was on; the equality is the proof.",
+  "When a paid RPC is chosen (D3): set RECEIPTS_BY_DEFAULT to true, then run design test 5 (receipts at 10 blocks a second for an hour).",
+  "scripts/hood/load_archive_folder.sh names its columns, so archive-loaded rows take the new defaults (gas_limit 0, total_log_count_known 0, input_known 0). That is correct for the version 1 archive. A version 2 loader (T04) must fill them.",
+  "A replay still does not read the transaction's `to` (raw_transactions.to_addr), which classify_v4_launch uses. With selection version 2 the launchers' logs are in raw_logs, so most names now survive a replay, but a launcher found only by `to` does not.",
+  "The 18 archive-only topics have no names anywhere in the repo or the design folder. Naming them needs the producer's selection.py or a 4byte lookup.",
+  "The Flap TaxCharged topic from emitters outside the 49 contracts is not in the version 1 archive. If a Flap tax event is ever emitted by another contract, history before block 120,626,216 does not have it."
+ ],
+ "found": [
+  "Before this task a replay decoded every row of raw_logs (w.replay || is_selected). That was harmless only because raw_logs held just the selection. Changed here because step 1 needs it.",
+  "docs and the test fold::tests::without_the_creating_transactions_logs_the_name_is_the_hook_rule said the version 1 archive lacks the launcher evidence. The archive's 49 contracts include every launcher in V4_LAUNCHERS and both Pools contracts, so a replay of ARCHIVE rows did have it; it was live raw rows written under selection version 1 that lacked it. I reworded the test comment and kept its assertions by filtering with the version 1 rule.",
+  "blocks.log_count still has three meanings: receipts count with receipts on, eth_getLogs count without, 0 for archive-loaded rows. I left it and added total_log_count with a known flag instead of changing an existing column.",
+  "fetch.rs used to turn an unreadable `input` into a zero sighash without an error. It is now an error for the block.",
+  "The design folder file evidence/phase4/schema/build_schema.py is edited by several agents at once (its mtime changed during this session). I made four exact-string edits and ran it; only my five columns and one purpose line changed in its outputs. A concurrent writer could still lose an edit."
+ ],
+ "blocked_on": ""
+}

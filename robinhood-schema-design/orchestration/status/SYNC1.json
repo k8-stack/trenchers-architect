@@ -1,0 +1,22 @@
+{
+  "task": "SYNC1",
+  "state": "done",
+  "branch": "hood/SYNC1",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5212",
+  "ci": "red",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46012418632",
+  "summary": "Merged origin/dev (3a1d62e477) into feat/hood-v3 with a normal --no-ff merge on hood/SYNC1, commit dc6756ea95. The branch name follows the session header (hood/SYNC1), not hood/sync-dev from the brief. All 22 conflict blocks in 18 files were adjacent additions; both sides were kept in every case. Cargo.toml had k256 twice; dev's single entry with default features is kept. st-common had tokio twice in [dependencies]; the duplicate was removed. bot_lifecycle.rs carries both the ens and wallets_control fields and builders; st-api main.rs chains both. Task CI run 1 (46009629793) compiled and passed fmt and clippy on the whole workspace; tests failed. The ClickHouse migration number guard failed because of the merge, so the hood pulse_evm files 0192, 0193, 0194, 0196 and 0197 were renumbered to 0199 to 0203 in the same order (commit 163256b0af), with every reference updated. Run 2 (46012418632) is on that commit.",
+  "changed_files": [".github/workflows/ci.yml", "Cargo.toml", "Cargo.lock", "crates/st-api/src/lib.rs", "crates/st-api/src/main.rs", "crates/st-api/src/router.rs", "crates/st-api/src/routes/mod.rs", "crates/st-api/tests/integration.rs", "crates/st-common/Cargo.toml", "crates/st-common/src/lib.rs", "crates/st-config/src/lib.rs", "crates/st-sniper/src/bot_lifecycle.rs", "crates/st-ws-server/src/main.rs", "crates/st-ws/src/manager.rs", "docs/architecture/st-config.md", "docs/architecture/st-ws.md", "scripts/ci/ignored-tests.toml", "scripts/ghcr-prune.sh", "migrations/clickhouse/0199..0203_pulse_evm_* (renamed from 0192/0193/0194/0196/0197)", "crates/st-indexer/src/persistence/clickhouse.rs", "crates/st-indexerd-evm/src (comments and file names)", "k8s/testing/evm/migrate.sh", "scripts/ci-pulse-evm-acceptance.sh", "docs/architecture/hood-v2.md", "docs/architecture/pulse-evm-schema.md", "docs/architecture/st-indexerd-evm.md", "docs/architecture/st-indexerd.md"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Merge (not rebase) of origin/dev into feat/hood-v3, every conflict resolved keeping both sides", "met": true, "evidence": "merge commit dc6756ea95 with two parents; no conflict markers left; whole workspace passed clippy in run 46009629793"},
+    {"criterion": "No migration number collision", "met": true, "evidence": "Postgres: none. ClickHouse: hood files renumbered to 0199-0203; the remaining shared numbers are exactly the frozen MIGRATIONS_SHARING_A_NUMBER_BEFORE_THE_GUARD list"},
+    {"criterion": "Whole-workspace task CI green", "met": false, "evidence": "run 2 46012418632 (commit 163256b0af): fmt, clippy and the migration number guard pass; tests red only on the two failures listed in found, both outside this merge"},
+    {"criterion": "hood-fold-clickhouse green on the same commit", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "PR into feat/hood-v3 with conflict list", "met": true, "evidence": "PR 5212"}
+  ],
+  "not_done": ["Task CI is not green. Two failures in run 1 are outside this merge (see found): the_old_lane_is_retired_from_the_testing_manifest, and the st-wallet-tracker live ClickHouse tests in scratch CI."],
+  "follow_ups": ["Fix the_old_lane_is_retired_from_the_testing_manifest so it accepts ST_EVM_FOLD_LIVE coming from the evm-fold-secrets Secret."],
+  "found": ["crates/st-indexerd-evm/tests/fold_clickhouse.rs the_old_lane_is_retired_from_the_testing_manifest asserts ST_EVM_FOLD_LIVE=1 inline in the manifest. Commit 7621c0bcc1 (PR 5211, already on feat/hood-v3) moved that value into the evm-fold-secrets Secret, so the test fails on feat/hood-v3 itself.", "The st-wallet-tracker live ClickHouse tests (card_ch_live and the others) panic in scratch task CI because WT_CH_TEST_URL is not set there. The ci.yml job supplies that service, so this is a gap in scratch CI, not a code defect."],
+  "blocked_on": ""
+}

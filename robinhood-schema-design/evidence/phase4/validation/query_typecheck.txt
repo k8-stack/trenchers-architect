@@ -1,0 +1,41 @@
+== product and operational queries
+OK   B1
+OK   B2
+OK   T1
+OK   T2
+OK   H2
+OK   TP1
+OK   TP2
+OK   TP3
+OK   C1
+OK   C2
+OK   C2U
+OK   C3
+OK   HO1
+OK   HO2
+OK   EB1
+OK   EB2
+OK   TT1
+OK   D1
+OK   D2
+OK   S1
+OK   S2
+OK   CM1
+OK   M1
+OK   P1
+OK   P2
+OK   P3
+OK   QR1
+OK   K1
+OK   K2
+OK   K3
+OK   K4
+OK   K5
+== materialized view bodies: output columns against the target table
+OK   tokens_by_creator_mv
+DIFF pools_by_token_mv  kind: view gives Enum8(\'v2\' = 2, \'v3\' = 3, \'v4\' = 4), table wants Enum8('v2' = 2, 'v3' = 3, 'v4' = 4)
+DIFF token_board_mv  liquidity_market_kind: view gives Enum8(\'none\' = 0, \'curve\' = 1, \'portal\' = 2, \'v3\' = 3, \'v4\' = 4, \'v2\' = 5), table wants Enum8('none' = 0, 'curve' = 1, 'portal' = 2, 'v3' = 3, 'v4' = 4, 'v2' = 5)
+OK   candles_1m_mv
+OK   candles_1h_mv
+OK   token_trader_stats_mv
+failed=0

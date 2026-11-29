@@ -1,0 +1,27 @@
+{
+  "task": "FIX1",
+  "state": "done",
+  "branch": "base/FIX1",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5049",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45651544989",
+  "summary": "The failure in run 45636803269 (Base seed file test at c697583c) was already fixed on the branch tip 31fa1a1640 by P14. Task CI on the tip then showed three new failures, all fixed here. Clippy failed on two unused imports in foldv3: V3_FACTORY in fold.rs is removed, and ROUTER_LIST_VERSION in metrics.rs is now imported only under cfg(test). The test should_decode_a_real_base_v4_swap_into_a_trade failed because the fold called decode_initialize and decode_swap, which only accept Robinhood's PoolManager. The fold now calls decode_initialize_at and decode_swap_at with the active profile's PoolManager. Robinhood's profile has the same POOL_MANAGER, so Robinhood is unchanged. The ignored-test registry expected 57 st-db evm_trading tests, but P09 added a 58th, so the count is now 58. Task CI run 45651544989 is green for fmt, clippy and tests. The brief named origin/Base as the task CI base; I used origin/feat/base-v3, the integration branch.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "scripts/ci/ignored-tests.toml"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45651544989 completed success (fmt + clippy, tests)"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "Diff is two import lines, two decoder calls in fold.rs and one registry count with a comment line"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "st-indexerd-evm/tests/fold_clickhouse.rs test a_commit_whose_stored_insert_was_reported_failed_ends_equal_to_a_clean_single_write shows up as an unregistered ignored test in the ungated backlog."
+  ],
+  "found": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs:1173 still calls v4::decode_swap, which only accepts Robinhood's PoolManager. If the live lane runs on Base, it ignores Base v4 swaps. Not changed here because no test failed on it."
+  ],
+  "blocked_on": ""
+}

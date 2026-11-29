@@ -1,0 +1,20 @@
+{
+  "task": "FIX33",
+  "state": "done",
+  "branch": "hood/FIX33",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5106",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45703867719",
+  "summary": "The integration build failed three kill tests in fold_clickhouse.rs: ingest_log differed from the clean write (same count, different hash). Cause: Z05 added a cohort_members row to ingest_log. When a commit was killed after the cohort_members insert, the retried window read back the members its own first attempt had stored, treated them as known and emitted fewer, so the logged count differed. Fix: Fold::fetch_members now reads only members whose first_block is below the window being folded (new field window_start, set in process_window). The test-store path applies the same filter. Added unit test should_not_read_back_the_members_of_the_window_being_folded. Task CI (fmt, clippy, workspace tests) is green and the new unit test passed. The task CI does not run the ClickHouse kill tests (they are skipped there, run only in the integration build's hood-fold-clickhouse job), so the three original failures are confirmed only by the integration build.",
+  "changed_files": ["crates/st-indexerd-evm/src/foldv3/fold.rs"],
+  "tests_added": ["st-indexerd-evm foldv3::fold::tests::should_not_read_back_the_members_of_the_window_being_folded"],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": true, "evidence": "run 45703867719 concluded success; gh run watch --exit-status returned 0"},
+    {"criterion": "The three failing kill tests pass", "met": false, "evidence": "checked by the integration build; the task CI skips the ClickHouse kill tests"},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "diff touches only fetch_members, one new field and one unit test in fold.rs"}
+  ],
+  "not_done": [],
+  "follow_ups": ["The task CI scratch run reports the fold_clickhouse kill tests as unregistered ignored tests and does not run them; a FIX task cannot prove a ClickHouse failure is fixed before merge."],
+  "found": [],
+  "blocked_on": ""
+}

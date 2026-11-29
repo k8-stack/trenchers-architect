@@ -1,0 +1,23 @@
+{
+  "task": "FIX2",
+  "state": "done",
+  "branch": "hood/FIX2",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4954",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45472356571",
+  "summary": "The failing run had no compile error and one failing test out of 26,641. Lint was green. The test was st-evm-core launchpads::tests::the_archive_selection_holds_every_identifier_of_the_name_table. It contradicted itself: its loop required every name table address to be in ARCHIVE_V1_EMITTERS, and its last line asserts the Uniswap v4 PoolManager is not in that list, while the name table holds the PoolManager as the uniswap factory row. The data is right and the loop was wrong. I compared the 49 addresses in the code with selection.launchpad_addresses in evidence/phase4/archive/meta.json: same 49, same order, and the PoolManager is in selection.pool_manager, not in the 49. The fix makes the loop skip the PoolManager row and says so in the test's doc comment. No feature code changed and no assertion was removed. Task CI on commit 235817a00d is green: fmt + clippy and tests both succeeded, including default workspace tests, the canonical ignored tests and doctests. The scratch branch ci/hood-fix2 was cleaned.",
+  "changed_files": ["crates/st-evm-core/src/launchpads.rs"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Your task CI run is green. Put its URL in ci_run and set ci to green.", "met": true, "evidence": "Run 45472356571 completed with conclusion success. Jobs: fmt + clippy success, tests success. It ran on ci/hood-fix2, which is commit 235817a00d plus the throwaway workflow commit."},
+    {"criterion": "Nothing outside the failures was changed.", "met": true, "evidence": "The diff against feat/hood-v3 is one file, 4 lines added and 3 removed, all inside the failing test and its doc comment."}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [
+    "The test was weakened by one row, on purpose: it no longer requires the PoolManager to be in the 49 list. This is correct because the same test asserts the PoolManager is not in that list, and the archive selects it through selection.pool_manager.",
+    "The doc comment on ARCHIVE_V1_EMITTERS in crates/st-evm-core/src/launchpads.rs says the 49 are every address of IDENTIFIERS (39) plus the three Pools constants plus seven the name table does not hold. IDENTIFIERS has 46 id(...) rows by grep count, 39 of them with a literal address, and it also holds FACTORY, MEME_HOOK and POOL_MANAGER by constant. The breakdown in that comment may not add up as written. I did not recount it and did not change it.",
+    "The brief names the integration tip as 1e91402fa6. My branch started from 6992036169, which is feat/hood-v3 after PR 4950 (R03) merged. The green run therefore covers R03 as well."
+  ],
+  "blocked_on": ""
+}

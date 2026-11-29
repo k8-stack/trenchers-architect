@@ -1,0 +1,49 @@
+{
+  "task": "P13",
+  "state": "done",
+  "branch": "base/P13",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5031",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Flaunch and Virtuals tokens are now registered at their launch event in the Base fold. Flaunch: the PositionManager hook 0x588c683ecc450f8b2aadb13d7f63792b840425dc logs PoolCreated (topic 0xba4a1a74...) after the pool's Initialize; st-evm-core base_launch proves it by pool id, hook equal to emitter, and memecoin being one key currency, quote the other (flETH). Virtuals has no v4 pool at launch: the Bonding contract 0x1a540088125d00dd3990f9da45ca0859af4d3b01 logs PreLaunched and later Launched with token and pair indexed; the fold registers the token with launch_kind curve, the FPair as curve, VIRTUAL as quote, and a launch event whose market is the pair. Whichever of the two events comes first registers; the other is skipped. The selection takes only those launch topics from the hook and the Bonding contract, since both also log every trade. Addresses and topics come from eth_getLogs and receipts on base-rpc.publicnode.com; event names were matched on the sourcify 4byte database (verified-contract signatures). Three real launch txs were recorded as fixtures in both crates. Not compiled (rule 3); diff re-read and cargo fmt run.",
+  "changed_files": [
+    "crates/st-evm-core/src/base_launch.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_launch.rs",
+    "crates/st-evm-core/tests/fixtures/base_launch/manifest.json",
+    "crates/st-evm-core/tests/fixtures/base_launch/flaunch_pool_created.json",
+    "crates/st-evm-core/tests/fixtures/base_launch/virtuals_prelaunched.json",
+    "crates/st-evm-core/tests/fixtures/base_launch/virtuals_launched.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/flaunch_pool_created.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/virtuals_prelaunched.json",
+    "crates/st-indexerd-evm/tests/fixtures/base/virtuals_launched.json"
+  ],
+  "tests_added": [
+    "st-evm-core base_launch::tests::should_prove_flaunch_launch_by_pool_id_and_hook",
+    "st-evm-core base_launch::tests::should_read_virtuals_prelaunched_and_launched",
+    "st-indexerd-evm foldv3 base_launch::tests::should_register_virtuals_token_on_its_curve_at_prelaunched",
+    "st-indexerd-evm foldv3 base_launch::tests::should_register_virtuals_once_across_prelaunched_and_launched",
+    "flaunch case added to cases() so should_register_each_base_launchpad_token_at_its_launch_event and the retry test cover it",
+    "Flaunch and Virtuals addresses and topics added to should_use_the_addresses_and_topics_verified_on_base"
+  ],
+  "acceptance": [
+    {"criterion": "Both launchpads registered with fixtures, or a verified reason why one cannot be", "met": true, "evidence": "Flaunch fixture tx 0xfc7176c0...67fa block 62,120,520; Virtuals fixtures tx 0xea36c07f...014a block 62,129,305 (PreLaunched) and 0x22db8962...f3ee block 62,129,574 (Launched). eth_getLogs on publicnode: 8 Flaunch PoolCreated logs on 0x588c...25dc in blocks 62,058,370..62,136,194 (0 on the other 8 Flaunch hook addresses from base_pass1_meta.json); Virtuals Bonding logs in blocks 62,086,274..62,136,194 contained the PreLaunched and Launched above. Tests compile and pass only once the integration build runs them."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "Older Flaunch hook versions (0x51bb...afdc, 0xf785...efdc, 0xb903...6fdc, 0x2332...2fdc, 0x2ad4...25dc, 0x8dc3...e5dc, 0x6ea0...25dc, 0xe753...25dc) are not registered: none logged PoolCreated in the recent range I could read, and the public RPCs refused older ranges (publicnode: archive needs a token; mainnet.base.org: request limit). Their launch topics are unverified, so they are not added. Matters for the Blob history backfill.",
+    "Older Virtuals bonding contract 0xf66dea7b...3259 (Launched(address,address,uint256), topic 0x714aa393...) not added: no logs in the readable range, so not verified on chain.",
+    "Virtuals curve trades and graduation are not decoded (out of scope). The FPair is recorded as the token's curve only.",
+    "Flaunch deployer is not set: the params creator in the recorded launch is the zap contract (tx.to), not the user."
+  ],
+  "follow_ups": [
+    "Verify older Flaunch hook versions and the old Virtuals bonding contract against archive data (the Blob history) and add their topics.",
+    "Virtuals curve trade decoding on the FPair and graduation to the Uniswap v2 pool.",
+    "Virtuals tokens are registered with launch_kind curve, which marks them as new curve tokens with an empty starting ledger; the 1B mint to the Bonding contract comes before PreLaunched in the tx, so the holder ledger misses it. Check that ledger_ok ends up 0 for these tokens, or register from the mint.",
+    "Flaunch deployer: take params.creator when it equals tx.from.",
+    "Integration test in crates/st-indexerd-evm/tests/ against ClickHouse for the new rows."
+  ],
+  "found": [
+    "st-evm-core launchpads.rs lists 'virtuals' as Unknown/Unproven (Robinhood L9 list) and has no 'flaunch' entry; not changed."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,38 @@
+{
+  "task": "B22",
+  "state": "done",
+  "branch": "bnb/B22",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5146",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45812616819",
+  "summary": "At start-up the fold now retries eth_chainId with a backoff that starts at 1 s and doubles up to 60 s when the node cannot be reached. It logs a WARN on each try and reports not ready meanwhile. A node that answers with the wrong chain id still refuses to start (RV1-05). Live trader lookups now use their own HttpRpc client, set by ST_EVM_FOLD_LIVE_RPC_URL (default publicnode) and ST_EVM_FOLD_LIVE_RPS (default 4), and never use the fold client. A new ClickHouse harness test takes the mock node down mid-run. It asserts stalled:true and readyz 503 within the stall window, then asserts that commits resume with contiguous blocks and no duplicate trades. The first CI run failed because of test timing: the stall watch samples every 5 s, and the test moved the head before the watch had seen the last commit, so the moved head became the watch's reference. The fix makes the test wait two watch periods before starting the outage. The test's assertions are unchanged. bnb-fold-clickhouse is green on head 3ff368ee9e, with the B22 test ok and VERDICT ok.",
+  "changed_files": [
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "docs/architecture/bnb-v3/03-rpc-limits.md",
+    "k8s/testing/bnb/bnb-fold.yaml"
+  ],
+  "tests_added": [
+    "should_wait_for_an_unreachable_node_at_startup_b22",
+    "should_still_refuse_a_node_that_answers_the_wrong_chain_b22",
+    "should_double_the_chain_check_pause_up_to_60_s_b22",
+    "should_give_the_live_lookups_their_own_node_and_budget_b22",
+    "should_report_a_stall_during_a_node_outage_and_resume_without_a_gap_b22"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR #5146, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": true, "evidence": "run 45812616819 concluded success on head 3ff368ee9e; the log shows the B22 test ok and VERDICT ok"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The stall watch only counts head movement after it has observed the latest checkpoint. A single head jump that lands before the watch's next 5 s sample is never counted. In production the head keeps moving, so this is minor, but health.rs could record the head at commit time instead of at sample time."
+  ],
+  "found": [
+    "The ci.yml safety job fails on this PR with 'Duplicate migration versions in migrations/' and OUT OF ORDER evm migrations (20261122210001 to 20261123200001) against origin/dev. These files come from the integration branch, not from B22."
+  ],
+  "blocked_on": ""
+}

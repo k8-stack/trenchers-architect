@@ -1,0 +1,114 @@
+-- 2026-10-29T18:00:43Z UTC system.tables: db.name, engine, partition_key, sorting_key, TTL, storage_policy (TSV)
+pulse.axiom_users	ReplacingMergeTree	tuple()	wallet		
+pulse.candle_day_trust	ReplacingMergeTree		rung, day		
+pulse.candle_repair_owner	ReplacingMergeTree		lane		
+pulse.candle_repair_publish	ReplacingMergeTree		day	makeDate(intDiv(day, 10000), intDiv(day, 100) % 100, day % 100) + toIntervalDay(400)	
+pulse.candle_repair_queue	ReplacingMergeTree		day, mint	makeDate(intDiv(day, 10000), intDiv(day, 100) % 100, day % 100) + toIntervalDay(400)	
+pulse.candle_unsafe_days	ReplacingMergeTree		day, reason		
+pulse.candle_unsafe_mints	ReplacingMergeTree		mint, day, reason		
+pulse.candles_1m	AggregatingMergeTree	toYYYYMM(ts)	mint, ts	ts + toIntervalMonth(13)	
+pulse.candles_1m_backfill_ledger	ReplacingMergeTree		day		
+pulse.candles_1m_day_high	AggregatingMergeTree		mint, day		
+pulse.candles_1m_last_close	AggregatingMergeTree		mint		
+pulse.candles_1m_prev_day8192	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	ts + toIntervalDay(365)	
+pulse.candles_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts		
+pulse.candles_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	ts + toIntervalDay(30)	
+pulse.candles_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts		
+pulse.candles_q_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	ts + toIntervalDay(365)	
+pulse.candles_q_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts		
+pulse.candles_q_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts	ts + toIntervalDay(30)	
+pulse.candles_q_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, quote_mint, ts		
+pulse.candles_q_days	ReplacingMergeTree		family, day		
+pulse.candles_usd_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	ts + toIntervalDay(365)	
+pulse.candles_usd_1m_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts		
+pulse.candles_usd_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, ts	ts + toIntervalDay(30)	
+pulse.candles_usd_1s_repair_stage	MergeTree	toYYYYMMDD(ts)	mint, ts		
+pulse.cohorts	ReplacingMergeTree		mint		
+pulse.coverage	ReplacingMergeTree		mint		
+pulse.creates	ReplacingMergeTree	tuple()	mint		
+pulse.creates_provisional	ReplacingMergeTree		mint, signature		
+pulse.creator_launch_history	ReplacingMergeTree		creator		
+pulse.dex_checked	ReplacingMergeTree		mint		
+pulse.dex_orders	MergeTree		mint, order_type, payment_at, observed_at		
+pulse.exports	ReplacingMergeTree		table_name, partition_day		
+pulse.fee_claims	MergeTree		claimer, block_time, signature, event_index		
+pulse.graduations	ReplacingMergeTree	tuple()	mint		
+pulse.holder_book	MergeTree		mint, snap_ts, owner	toDateTime(snap_ts) + toIntervalHour(2)	
+pulse.holder_book_meta	ReplacingMergeTree		mint		
+pulse.holder_snapshots	ReplacingMergeTree		mint, ts		
+pulse.holder_snapshots_prev_g8192	ReplacingMergeTree		mint, ts		
+pulse.holder_state	ReplacingMergeTree		mint, owner		
+pulse.holder_walk_cursor	ReplacingMergeTree		mint		
+pulse.ingest_breaks	ReplacingMergeTree	tuple()	kind, slot_from, slot_to		
+pulse.ingest_pins	MergeTree		name, pinned_at		
+pulse.mint_daily	AggregatingMergeTree		mint, day		
+pulse.mint_daily_backfill_ledger	ReplacingMergeTree		day		
+pulse.mint_daily_backfill_null	Null				
+pulse.mint_daily_confirmed	ReplacingMergeTree	tuple()	day		
+pulse.mint_daily_repair_pending	ReplacingMergeTree	tuple()	mint, day	toDateTime(intDiv(ver, 1000)) + toIntervalDay(30) WHERE state = 0	
+pulse.mint_decimals	ReplacingMergeTree		mint		
+pulse.mint_decimals_conflicts	ReplacingMergeTree		mint, authority, existing_decimals, observed_decimals		
+pulse.mint_price_summary	AggregatingMergeTree	tuple()	mint		
+pulse.pool_candles_1m	AggregatingMergeTree	toYYYYMMDD(ts)	mint, pool, ts	ts + toIntervalDay(365)	
+pulse.pool_candles_1s	AggregatingMergeTree	toYYYYMMDD(ts)	mint, pool, ts	ts + toIntervalDay(30)	
+pulse.pool_candles_days	ReplacingMergeTree		version, day		
+pulse.pools	ReplacingMergeTree		mint, venue, pool		
+pulse.programs_undecoded	ReplacingMergeTree	toYYYYMMDD(window_start)	program, window_start	toDateTime(window_start) + toIntervalDay(14)	
+pulse.quote_price_log	MergeTree	toYYYYMM(ts)	mint, ts	toDateTime(ts) + toIntervalDay(400)	
+pulse.schema_fingerprint	ReplacingMergeTree		target		
+pulse.shed_ranges	ReplacingMergeTree	toYYYYMM(shed_at)	`table`, partition, min_slot, reason		
+pulse.slot_expected	ReplacingMergeTree	toYYYYMMDD(flushed_at)	slot, writer_epoch	flushed_at + toIntervalDay(90)	
+pulse.slot_shortfall	ReplacingMergeTree	tuple()	slot		
+pulse.slot_shortfall_judged	ReplacingMergeTree	tuple()	slot		
+pulse.sol_usd_minute	ReplacingMergeTree	toYYYYMM(minute)	minute		
+pulse.token_boosts	MergeTree		mint, payment_at, boost_id		
+pulse.token_card	ReplacingMergeTree	tuple()	chain, mint		
+pulse.token_card_backfill_ledger	ReplacingMergeTree		unit		
+pulse.token_completeness	ReplacingMergeTree		mint, facet		
+pulse.trade_fee_legs_backfill	ReplacingMergeTree	toYYYYMM(block_time)	mint, signature, event_index		
+pulse.trade_fee_legs_backfill_coverage	ReplacingMergeTree	tuple()	epoch		
+pulse.trade_key_breaks	MergeTree	toYYYYMM(detected_at)	day, mint, kind	toDateTime(detected_at) + toIntervalDay(400)	
+pulse.trader_pnl_backfill_ledger	ReplacingMergeTree		day		
+pulse.trader_pnl_daily	AggregatingMergeTree	toYYYYMM(day)	mint, trader, day		
+pulse.trader_pnl_fp	MergeTree	toDate(at)	run, day, mint	at + toIntervalDay(3)	
+pulse.trades	ReplacingMergeTree	toYYYYMMDD(block_time)	slot, signature, event_index	toDateTime(block_time) + toIntervalDay(60) TO VOLUME \'cold\'	hot_cold
+pulse.trades_marks	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, block_time, slot, signature, event_index	toDateTime(block_time) + toIntervalDay(30)	
+pulse.trades_marks_coverage	MergeTree		written_at	written_at + toIntervalDay(365)	
+pulse.trades_unpriced	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, slot, signature, event_index, reason	toDateTime(block_time) + toIntervalDay(30)	
+pulse.transfers	ReplacingMergeTree	toYYYYMM(block_time)	mint, slot, signature, event_index	toDateTime(ingest_time) + toIntervalDay(45) TO VOLUME \'cold\'	hot_cold
+pulse.transfers_backfill_capped	ReplacingMergeTree		lane, mint		
+pulse.transfers_backfill_cursor	ReplacingMergeTree		lane		
+pulse.transfers_rebuild_log	ReplacingMergeTree		kind, month, lo		
+pulse.transfers_v2	ReplacingMergeTree	toYYYYMMDD(block_time)	mint, slot, signature, event_index	toDateTime(block_time) + toIntervalDay(30) TO VOLUME \'cold\'	hot_cold
+pulse.txs_undecodable	ReplacingMergeTree	toYYYYMMDD(window_start)	venue, window_start	toDateTime(window_start) + toIntervalDay(14)	
+pulse.venue_reconciler_price_events	MergeTree		mint, observed_at	toDateTime(observed_at) + toIntervalDay(90)	
+pulse.wallet_links	ReplacingMergeTree		wallet		
+pulse.wallet_links_prev_g8192	ReplacingMergeTree		wallet		
+pulse.wallet_transfers	ReplacingMergeTree	toYYYYMMDD(block_time)	owner, slot, signature, event_index	toDateTime(ingest_time) + toIntervalDay(90) TO VOLUME \'cold\'	hot_cold
+pulse.watermark	ReplacingMergeTree		id		
+wallet_tracker.armed_log	MergeTree		chain, wallet, at_height, at		
+wallet_tracker.copy_outbox	MergeTree	toYYYYMMDD(emitted_at)	region, seq	toDateTime(emitted_at) + toIntervalDay(14)	
+wallet_tracker.gap_log	MergeTree		chain, address, from_height		
+wallet_tracker.legacy_fills	ReplacingMergeTree		wallet, slot, signature, leg_index		
+wallet_tracker.legs	ReplacingMergeTree	chain	chain, wallet, height, signature, asset		
+wallet_tracker.quarantine	MergeTree	toYYYYMM(recorded_at)	chain, wallet, height, signature, reason		
+wallet_tracker.raw_tx	ReplacingMergeTree	chain	chain, wallet, height, signature		
+wallet_tracker.schema_log	MergeTree		file		
+wallet_tracker.slot_log	MergeTree	toYYYYMMDD(observed_at)	chain, height, status	toDateTime(observed_at) + toIntervalDay(30)	
+wallet_tracker.sol_usd_minute	ReplacingMergeTree	chain	chain, minute		
+wallet_tracker.wallet_tx	ReplacingMergeTree	chain	chain, wallet, height, signature		
+wallet_tracker.watermarks	ReplacingMergeTree		chain, name		
+wallet_tracker.writer_epochs	MergeTree		chain, role, epoch, nonce		
+wt.fills	ReplacingMergeTree	intDiv(slot, 216000)	wallet, slot, signature, leg_index		
+wt.flows	ReplacingMergeTree	intDiv(slot, 216000)	wallet, slot, signature, event_index		
+wt.holdings	ReplacingMergeTree		wallet, mint, token_account		
+wt.mint_mark	ReplacingMergeTree		mint		
+wt.shed	ReplacingMergeTree		wallet, from_slot, kind, reason		
+wt.subs	ReplacingMergeTree		user_id, wallet, era		
+wt.token_dim	ReplacingMergeTree		mint		
+wt.token_identity	ReplacingMergeTree		mint, chain		
+wt.user_daily	AggregatingMergeTree	toYYYYMM(day)	user_id, wallet, day		
+wt.user_feed	ReplacingMergeTree	intDiv(slot, 216000)	user_id, rslot, wallet, signature, leg_index		
+wt.user_wallet_position	AggregatingMergeTree	toYYYYMM(month)	user_id, wallet, mint, month		
+wt.wallet_coverage	ReplacingMergeTree		wallet, parser_version		
+wt.watch	ReplacingMergeTree		wallet		

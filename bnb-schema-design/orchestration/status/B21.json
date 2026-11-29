@@ -1,0 +1,44 @@
+{
+  "task": "B21",
+  "state": "done",
+  "branch": "bnb/B21",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5130",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Root cause: B19 (d007874932) turned on BNB live decoding of v2 and v3 swaps. A v2 swap names no trader, so the live task looks each one up with eth_getTransactionByHash (foldv3/publish.rs RpcTraderLookup, 4 at once) on the same HttpRpc as the fold. RateWindow::take in crates/st-indexerd-evm/src/http_rpc.rs (the take/wait_limit loop, about line 156 and 220 before this change) let any caller through when the last second had room for it. On the ft-1 BNB lane (ST_EVM_RPC_MAX_RPS=10, ST_EVM_FOLD_RPC_BATCH=5, k8s/testing/bnb/bnb-fold.yaml) the 1-call lookups always got in before the fold's 5-call batch, so the first window fetch waited forever with no log line. run.rs itself did not change between b702b0d429 and 21356ce98a. Fix: RateWindow::reserve books calls in arrival order and wait_limit sleeps once. Added a stall watch in health.rs: no commit for max(60 s, 20 windows) while the head moves sets stalled:true, readyz 503, evm_fold_stalled 1, and a WARN each minute; it reads the socket head so a loop stuck in an await is still seen. Added unit tests and one ClickHouse restart test; floors raised to 38 and 35. Nothing was compiled or run locally (rules); the diff was re-read by hand.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/03-rpc-limits.md"
+  ],
+  "tests_added": [
+    "http_rpc::tests::should_not_starve_a_batch_behind_a_stream_of_single_calls",
+    "http_rpc::tests::should_book_within_the_cap_in_every_second",
+    "foldv3::health::tests::should_wait_at_least_60_s_or_20_windows_before_calling_a_stall",
+    "foldv3::health::tests::should_report_stalled_when_no_window_commits_while_the_head_moves",
+    "foldv3::health::tests::should_not_call_a_still_chain_stalled",
+    "foldv3::health::tests::should_answer_503_and_set_the_gauge_while_making_no_progress",
+    "fold_clickhouse_bnb::should_commit_the_window_in_doubt_after_a_restart_with_live_on_b21"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5130"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "Root cause and introducing commit named", "met": true, "evidence": "RateWindow::take first-fit admission in http_rpc.rs starved by the B19 trader lookups added in d007874932 (live.rs on_bnb_log / on_v2_swap -> publish.rs RpcTraderLookup)"}
+  ],
+  "not_done": [
+    "The restart test was not run here (no local compile allowed). That it fails on the old code is reasoned, not measured: it depends on the live task issuing lookups for the fixture's v2 swap fast enough to keep the 10 rps window from ever holding 5 free calls."
+  ],
+  "follow_ups": [
+    "Trader lookups still share the RPC cap with the fold, so busy trading slows window fetches. Give lookups a lower priority or their own small budget.",
+    "Cap or dedupe outstanding trader lookups: each v2 swap spawns a task that waits on the semaphore, so the queue can grow without bound.",
+    "Alert on evm_fold_stalled == 1 for the BNB lane."
+  ],
+  "found": [
+    "An aborted fetch task leaves its RPC booking in the window; harmless (conservative) but the slot is wasted for up to 1 s."
+  ],
+  "blocked_on": ""
+}

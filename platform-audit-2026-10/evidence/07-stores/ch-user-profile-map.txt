@@ -1,0 +1,12 @@
+-- 2026-10-29T18:04:32Z UTC  query: user-profile-map
+-- SELECT user_name, profile_name, setting_name, value, inherit_profile FROM system.settings_profile_elements WHERE user_name IS NOT NULL OR inherit_profile IS NOT NULL ORDER BY 1,2
+user_name     profile_name  setting_name  value  inherit_profile
+grafana_ro    \N            \N            \N     grafana_ro_profile
+ops_mcp_ro    \N            readonly      2      \N
+trenchers     \N            \N            \N     default
+wt_api        \N            \N            \N     wt_api
+wt_backup     \N            \N            \N     wt_backup
+wt_legacy_ro  \N            \N            \N     wt_legacy_ro
+wt_live       \N            \N            \N     wt_live
+wt_schema     \N            \N            \N     wt_schema
+wt_walker     \N            \N            \N     wt_walker

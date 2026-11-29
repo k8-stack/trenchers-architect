@@ -1,0 +1,40 @@
+{
+  "task": "RV2D",
+  "state": "done",
+  "branch": "bnb/RV2D",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5149",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV2-07 was confirmed and fixed. hood-fold-clickhouse.yml now runs on pull requests into feat/bnb-v3 and on pushes to it, and the chain stays Robinhood. Open question 4 was answered: no, the depeg guard was not fed. On a BNB replay no stable other than USDT got a book price, and WBNB got no rate from the anchor either. There were three causes. Discovery runs only in Live mode. resolves_unregistered_v3 listed only the WBNB/USDT and WBNB/USDC pools. resolve_v3 and on_v3_swap_unregistered also gated on Robinhood's WETH/USDG strings (prices_eth) and Robinhood's V3_FACTORY, so they refused every BNB pool. The fix adds bnb_quotes::STABLE_BOOK_POOLS with the deepest PancakeSwap v3 pool for each of USDC, BUSD, FDUSD and USD1. All four are against USDT. They were measured through the public BSC node at block 135840592 with getPool over the four fee tiers and balanceOf of both sides. On BNB, resolve_v3 now trusts the listed pools, and on_v3_swap_unregistered reads them with meaning::v3_rate_observation. Robinhood behaviour is unchanged. The Python verdict suite passes locally (18 tests). Rust was not compiled here, per the rules.",
+  "changed_files": [
+    ".github/workflows/hood-fold-clickhouse.yml",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "scripts/ci/test_hood_fold_verdict.py",
+    "docs/architecture/bnb-v3/00-overview.md"
+  ],
+  "tests_added": [
+    "scripts/ci/test_hood_fold_verdict.py::test_rv2_07_robinhood_fold_tests_run_on_feat_bnb_v3 (fails on the old workflow: 0 mentions of feat/bnb-v3)",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs::should_give_wbnb_and_a_non_anchor_stable_a_measured_book_price_rv2d (ClickHouse; floors raised to MIN_TESTS 39, MIN_CLICKHOUSE_TESTS 36)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5149, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build. The floors 39/36 equal the real counts according to test_hood_fold_verdict.py, run locally."},
+    {"criterion": "RV2-07 fixed or disproved", "met": true, "evidence": "Fixed. Both triggers list feat/bnb-v3, and the new Python test asserts it."},
+    {"criterion": "Open question 4 (depeg guard fed?) fixed or disproved", "met": true, "evidence": "Confirmed unfed at fold.rs resolves_unregistered_v3, resolve_v3 prices_eth/V3_FACTORY and on_v3_swap_unregistered prices_eth, plus config.rs where discovery is Live only. Fixed through STABLE_BOOK_POOLS and the BNB branch, with an integration test that asserts measured quote_prices_1m rows for USDC at 0.90 and WBNB at 600."}
+  ],
+  "not_done": [
+    "If a Robinhood ClickHouse test fails once the new trigger runs, that is not known yet: CI was not run, per the rules."
+  ],
+  "follow_ups": [
+    "The live push task (live.rs on_v3_swap) reads only registered pools, so its own rate book never sees the anchor or stable book pools. Live trades price from the fold's seeded book only.",
+    "Check that bnb_raw keeps the logs of the STABLE_BOOK_POOLS and anchor pools. If the archive filters by address, a replay still sees no swaps from them.",
+    "Re-measure pool depth periodically. The list is a snapshot from 2026-11-26."
+  ],
+  "found": [
+    "Before this change, WBNB itself had no rate from the unregistered anchor pool on a BNB replay (resolve_v3 used the Robinhood prices_eth and V3_FACTORY). Every WBNB-quoted trade was unpriced in replay. This change fixes it as a side effect."
+  ],
+  "blocked_on": ""
+}

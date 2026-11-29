@@ -1,0 +1,35 @@
+{
+  "task": "B26",
+  "state": "done",
+  "branch": "bnb/B26",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5162",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Chose the read side. The BNB overview no longer serves the stored token_state ATH. It runs EH1, a max over trades with price_eligible = 1 whose market qualifies now: curve or portal, the graduation market, or the tracked liquidity market with known liquidity at or above the profile floor at the last dollar rate. Pre-0007 trades read price_eligible = 1 by DEFAULT, so they count only if their pool qualifies now. When no trade qualifies the stored high is kept, because unknown is not zero. high_market_cap_quote and high_market_cap_usd follow the new high, and the dollar high is still never below the last price. No row is rewritten. The repair of the stored columns is the rebuild from raw, documented in 04-rebuild-from-raw.md. Not compiled locally per the rules. The verdict-floor Python test passes locally (18 tests OK).",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/04-rebuild-from-raw.md"
+  ],
+  "tests_added": [
+    "read_v3::tests::should_serve_the_eligible_high_instead_of_the_stored_ath_b26",
+    "read_v3::tests::should_take_only_markets_that_qualify_now_b26",
+    "fold_clickhouse_bnb::a_thin_pool_ath_from_before_b23_reads_as_the_eligible_pool_high"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR #5162, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build; floors raised to 43/40 and scripts/ci/test_hood_fold_verdict.py passes locally"}
+  ],
+  "not_done": [
+    "No in-place repair of token_state.ath_*. The fold only raises a running max, and re-deciding eligibility per historical trade needs historical liquidity, which only the replay has. The documented repair is the rebuild from raw.",
+    "Pulse, board and dev-token rows still show the stored ATH. One trades query per list row is too costly; they are fixed by the rebuild."
+  ],
+  "follow_ups": [
+    "Run the rebuild from raw on bnb_scratch so stored ath_* follows B23, then the list rows are correct too.",
+    "Born-here tokens whose first pool is not the tracked liquidity market and is thin now lose that pool from EH1; their stored high is kept only if no trade qualifies at all.",
+    "Check by hand after deploy: BTCB overview high_price_usd is no longer $468,331."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

@@ -1,0 +1,60 @@
+{
+  "task": "R05",
+  "state": "done",
+  "branch": "hood/R05",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Report written at review/F03-historic-pool-naming.md. No code, no cluster and no ClickHouse was touched. Main result: the version 1 archive already holds every input classify_v4_launch uses. The pool key is in the Initialize log, the transaction `to` is an archived column, and all eight contracts the rule tests for are among the 49 archived launchpad addresses. The defect is in the readers: the parallel backfill registry pass filters to nine topics and drops the launcher logs, and both history readers pass no `to`. Measured with 2,486 read-only public RPC calls: on 1,649 sampled v4 pools the archive content gives the same name as the full rule for all 1,649, and the hook-only rule misnames 184 of 316 targeted pools and 150 of 1,333 random pools. Estimate from the random sample: about 10.5 percent of the 1,169,644 v4 pools are misnamed by the hook rule, about 123,000. Four launchpads are hit, not two: Long.xyz, Pools Instant, Clanker and part of Letscash, plus the rare Pools CCA. The RPC count of every log of the Pools token factory and LiquidityLauncher over the archive range equals the archive's own counts exactly (75,094, 64,580, 90,088). Recommended recovery is option b, a naming pass from archive data inside the registry pass before any kept load, with zero RPC calls; option a would cost about 1.16 million receipt calls. The header names branch hood/R05 but the design folder is on master and untracked, so nothing was committed and no PR was opened, as the header instructs.",
+  "changed_files": [
+    "review/F03-historic-pool-naming.md",
+    "review/F03-evidence/rpc.py",
+    "review/F03-evidence/sample.py",
+    "review/F03-evidence/census.py",
+    "review/F03-evidence/analyse.py",
+    "review/F03-evidence/inspect.py",
+    "review/F03-evidence/targeted.json",
+    "review/F03-evidence/random_0_60.json",
+    "review/F03-evidence/random_60_121.json",
+    "review/F03-evidence/census.json",
+    "review/F03-evidence/analyse_output.txt",
+    "review/F03-evidence/inspect_output.txt"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "The report answers: what is missing, can it be recovered and how, what to archive from now on, and a recommended recovery approach with its cost.",
+      "met": true,
+      "evidence": "Report sections 1 to 3 (nothing is missing from the archive for this rule; the readers drop it), section 5 (four recovery options with needs, cost and risk), section 6 (going-forward archive content), section 7 (recommendation: option b, zero RPC calls for the repair, 2,000 to 5,000 calls for the check)."
+    },
+    {
+      "criterion": "Every number is measured (say how) or labelled an estimate.",
+      "met": true,
+      "evidence": "Each figure carries MEASURED, PRIOR (measured by an earlier phase, file cited), ESTIMATE or UNKNOWN. Section 9 lists the main numbers with their source. Scripts and raw results are in review/F03-evidence/."
+    }
+  ],
+  "not_done": [
+    "The archive side was not read from Blob or ClickHouse. It was computed by applying the selection in meta.json to RPC receipts, plus an exact log-count match for three of the eight evidence contracts. The other five contracts were not count-checked.",
+    "The old pulse_evm database was not queried, so the overlap for option d is UNKNOWN. This task queried no cluster.",
+    "The time of the naming pass is an estimate, not a measurement.",
+    "The Python port of classify_v4_launch used for the measurement is a hand copy. It was not run against the Rust unit tests (no Rust may be compiled here)."
+  ],
+  "follow_ups": [
+    "Fix task: make the parallel backfill registry pass read the logs of the evidence contracts (taken from the launchpads tables) and the transaction `to`, and make the sequential replay read to_addr. Do it before any history load that is kept.",
+    "Replace the unit test that pins the hook rule for replay (fold.rs 5086-5109) with one that pins replay names equal to live names on the five recorded fixtures, using the archive's real selection and `to`.",
+    "Before trusting the pass: count the logs of all eight evidence contracts in ClickHouse against the chain, compare a few thousand pools by RPC receipt with review/F03-evidence/sample.py, and compare pools.venue old against new where both databases hold the pool.",
+    "Widen the live raw_logs selection to at least the archive's 49 addresses and 29 topics and raise SELECTION_VERSION, until decision D2 (every log) is live. Otherwise raw rows archived from the live fold carry the F03 hole.",
+    "If a loaded history is to be kept instead of rebuilt, a correction of pools.venue, tokens.launchpad and trades.venue is needed for about 10.5 percent of v4 pools (estimate). The scoped rewrite procedure of design section 10.3 does not exist yet."
+  ],
+  "found": [
+    "F03 understates the damage. The hook rule also names Clanker pools `unknown` (46 of 46 sampled), 6 of 45 sampled Letscash pools `unknown`, and Pools CCA pools `uniswap` (11 of 11).",
+    "The review and the brief say the replay window has no transaction `to` because the archive lacks it. The archive has `to` (transactions.to, loaded as raw_transactions.to_addr). replay.rs and backfill.rs do not read it.",
+    "select.rs lines 1-2 say the live selection is the same as the archive. It is not: three contracts against 49, and it lacks the Doppler and Long.xyz topics. Replay of live-written raw_logs falls back to the hook rule.",
+    "The test comment at fold.rs 5086-5088 says version 1 of the archive is the selection the test models. It is not: the test filters with is_selected, which is narrower.",
+    "Clanker pools carry hook 0x48b8f6ad3a1b4aa477314c9a23035b8f84dde8cc (65 of 66 sampled) and the Letscash pools missed by the hook table carry 0xefe669814e5eec33406bd50ffa8331618d076aec (12 of 12). Neither is in the hook table.",
+    "Two of 40 sampled pools created with both Pools contracts in the transaction have fee 10,000 and tick spacing 200, so the full rule names them `uniswap`. Possibly early Pools launches. Not investigated.",
+    "The Pools token factory also emits in pool-creating transactions without the LiquidityLauncher (9 of 39 sampled). They are named `uniswap` under every rule. Whether they are a Pools product is unknown.",
+    "The full rule itself names about 8.4 percent of v4 pools `unknown` (estimate). The most frequent unknown hooks are listed in report section 8."
+  ],
+  "blocked_on": ""
+}

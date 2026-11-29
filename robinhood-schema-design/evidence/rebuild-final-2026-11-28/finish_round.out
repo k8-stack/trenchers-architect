@@ -1,0 +1,24 @@
+{"base":"fc899ff4e5919d5440c82f723371d546538c2578","image_tag":"ae0e45e57323139163101205c1a4e5f49b1e1d43","conclusion":"success","url":"https://github.com/TrenchersAI/solana-terminal/actions/runs/46189656968"}
+== deploy ae0e45e57323139163101205c1a4e5f49b1e1d43
+deployment "evm-fold" successfully rolled out
+deployment "evm-enrich" successfully rolled out
+deployment "evm-api" successfully rolled out
+fold commits last minute: 26
+== one-time liquidity encoding (W9 rule) on existing rows
+unknown but nonzero now	4
+== reconcile (full)
+snapshot	INFO	mode=full	db=robinhood	upto=125301479	handover=125206300	source=live_windows
+trades_stored_eq_decoded	PASS	stored=408737467	decoded=408737467
+trades_duplicate_keys	PASS	trades=408737467	dups=0
+bars_eq_trades	PASS	trades=408739039	candles_1m=408739039	candles_1h=408739039	trader_stats=408739039	buys=227865920	buys_1m=227865920	buys_1h=227865920	buys_trader_stats=227865920
+token_state_eq_recount	PASS	tokens=2233557	skipped_moving=271	trades_eq=2233286	buys_eq=2233286	volume_usd_eq=2233286	last_block_eq=2233286	mismatch=0	examples=none
+holders_eq_balances	PASS	tokens=2233559	skipped_moving=334	equal=2233194	mismatch=0	ledger_not_ok=1089113	ledger_not_ok_mismatch=31	examples(state/recount)=none
+flap_tokens_have_launch	PASS	flap_tokens=402870	without_launch=0
+no_router_as_trader	PASS	router_trades=0
+liquidity_unknown_is_zero	FAIL	tokens=2233561	unknown_but_nonzero=82	v3=15	v4=67
+state_rows_eq_tokens	PASS	tokens=2233561	token_state=2233561
+blocks_contiguous_after_handover	PASS	blocks=95180	distinct=95180	expected=95180	min=125206300	max=125301479
+raw_archive_contiguous	PASS	from=0	blocks=125301480	distinct=125301480	expected=125301480	min=0	max=125301479	null_numbers=0
+raw_archive_eq_live	PASS	range=125206300-125301479	blocks=95180/95180	logs=1006255/1006255	transactions=402397/402397	content_hash_equal=1
+summary	FAIL	failed=1
+DONE

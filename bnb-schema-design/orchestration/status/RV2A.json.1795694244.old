@@ -1,0 +1,50 @@
+{
+  "task": "RV2A",
+  "state": "done",
+  "branch": "bnb/RV2A",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5150",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "RV2-01: discovery now has Outcome::Failed for a node failure after the client's retries. It is never cached, and Fold::discover_pool returns an error so the window is folded again. RV2-02: only a revert (HttpRpcError::is_revert) reads as not a pool; header not found, timeouts and internal errors are failures, and a batch result that is not a string is Malformed. RV2-04: the ledger read is bounded with LIMIT cap+1 BY token, so a giant found on read joins giant_ledgers and is never held, also after a reboot. RV2-11: with the hot set on, the ahead pre-resolve asks only pools the cold lookup recently found absent. RV2-14: merge_receipts refuses a receipt whose transactionHash or blockHash is not the block's. RV2-08 fold part was not changed; see not_done. Nothing was compiled locally (agent rule); I re-read the diff for types and borrows. cargo fmt ran on the crate. Architecture doc updated.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/discover.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/http_rpc.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "discover::tests::should_not_cache_a_failed_node_as_unresolvable_rv2_01",
+    "discover::tests::should_settle_nothing_when_a_batch_round_fails_rv2_01",
+    "discover::tests::should_not_read_a_node_error_as_not_a_pool_rv2_02",
+    "discover::tests::should_tell_a_revert_from_a_node_failure_rv2_02",
+    "fold::tests::should_not_load_a_giant_ledger_after_a_reboot_rv2_04",
+    "fold::tests::should_not_pre_resolve_a_pool_the_store_was_not_asked_about_rv2_11",
+    "fetch::tests::should_refuse_receipts_of_another_block_rv2_14",
+    "fold_clickhouse_bnb::should_retry_a_window_whose_discovery_the_node_failed_rv2_01"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5150"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build. Floors raised to 39/36; counted 39 test attributes and 36 ignore attributes in the file."},
+    {"criterion": "RV2-01 fixed or disproved", "met": true, "evidence": "Fixed: Outcome::Failed, not cached, window fails. Unit tests plus a ClickHouse test where the first attempt errors and stores nothing and the retry stores the trade."},
+    {"criterion": "RV2-02 fixed or disproved", "met": true, "evidence": "Fixed: is_revert is the only answer; -32000 header not found no longer reaches the negative cache (unit tests)."},
+    {"criterion": "RV2-04 fixed or disproved", "met": true, "evidence": "Fixed by the bounded-read option in the review: LIMIT cap+1 BY token; rebooted fold finds the giant on read and holds no ledger (unit test with the test store)."},
+    {"criterion": "RV2-08 fold part fixed or disproved", "met": false, "evidence": "Not changed. See not_done."},
+    {"criterion": "RV2-11 fixed or disproved", "met": true, "evidence": "Fixed by the review's second option: discovery_wants (ahead) skips pools the store was not asked about when the hot set is on (unit test)."},
+    {"criterion": "RV2-14 fixed or disproved", "met": true, "evidence": "Fixed: receipt transactionHash and blockHash checked against the block (unit test; also covers a receipt with no logs)."}
+  ],
+  "not_done": [
+    "RV2-08 fold part: the fold already marks a discovered token (tokens.discovered_at_block equals the stored launch_block, token_state.discovered_at_block). launch_block is a non-nullable UInt64 in sort keys (tokens_by_creator ORDER BY creator, launch_block, token), and rule 10 forbids storing unknown as 0, so a stored null needs a schema decision (Nullable key or a launch_known flag column). I did not take that decision. The reader can serve null today from discovered_at_block = launch_block (pre_discovery_untracked). Needs a decision or the read-side task."
+  ],
+  "follow_ups": [
+    "RV2-08 read part: serve launch_block, launch_time_ms, first_block as null when pre_discovery_untracked; add high_since_discovery to /pulse and the token row; cohort_reason 10 in /pulse.",
+    "If a stored launch-unknown flag is wanted, add a migration with a launch_known column and update build_schema.py.",
+    "Expose the new DiscoveryCounters.failed as an evm_fold_discovery_total kind in metrics.rs.",
+    "RV2-14: receipts without transactionHash/blockHash are still accepted (the unit fixtures lack them); consider requiring both once fixtures are updated.",
+    "RV2-11: count ready entries never taken in a metric, as the review suggested."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

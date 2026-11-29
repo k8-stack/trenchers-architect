@@ -1,0 +1,46 @@
+{
+  "task": "W2",
+  "state": "done",
+  "branch": "hood/W2",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5234",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added scripts/hood/loadtest/loadtest.py, one Python file with the standard library only. It picks busiest, p99 and median tokens from robinhood.token_state read-only, sends a weighted mix of the 11 routes at 10, 50, 100 and 200 users, and records p50, p95, p99 and errors per route. After each step it reads the ClickHouse cost (statements, rows, bytes, memory, duration) from system.query_log and writes a markdown report and a JSON file. The API does not tag its statements, so they are recognised by HTTP Select, session database robinhood and max_execution_time 10; cost is per step and per statement shape, not per route. Any step above 1 user is refused without --confirm-load. I ran the 16 unit tests locally (pass), the token pick on ft-1 (1,816,199 tokens with a trade, median 6, p99 2,912, busiest 7,434,331 trades) and one 1-user 60 s smoke run against https://t-hood-ft-1.trenchers.ai (46 requests; query_log read returned 150 API statements, 16,939,037 rows, 1.2 GiB read). No load run was done and no Rust, schema or manifest was changed. No scratch database was created. The doc is docs/architecture/robinhood-v3/17-load-test.md. Decision: threads with http.client instead of asyncio, because the standard library has no asyncio HTTP client.",
+  "changed_files": [
+    "scripts/hood/loadtest/loadtest.py",
+    "scripts/tests/hood-loadtest-test.py",
+    "docs/architecture/robinhood-v3/17-load-test.md"
+  ],
+  "tests_added": [
+    "scripts/tests/hood-loadtest-test.py (16 tests: percentiles, weights, request paths, query_log statements, token pick, an end-to-end run against a local server, refusal of load without --confirm-load, unknown is never zero in the report)"
+  ],
+  "acceptance": [
+    {"criterion": "Load test tool under scripts/hood/loadtest/ that replays a realistic mix against evm-api (board, pulse, tokens, overview, trades, candles, holders, top-traders, search, status, open)", "met": true, "evidence": "loadtest.py run; the path test covers all 11 routes; 10 of 11 were hit in the smoke run (top-traders drew no request in 46). The weights are an assumption, stated in the doc and the report."},
+    {"criterion": "Token mix of median, p99 and busiest picked from robinhood.token_state read-only", "met": true, "evidence": "loadtest.py tokens ran on ft-1 and wrote 20 tokens per class; busiest list spans 965,707 to 7,434,331 trades."},
+    {"criterion": "Ramps concurrency 10, 50, 100, 200 virtual users", "met": true, "evidence": "Default --steps 10,50,100,200. Verified only with steps 1 and 3 against a local test server, by design."},
+    {"criterion": "Records per-route p50/p95/p99 and errors, and ClickHouse-side cost from system.query_log (rows, bytes, memory) during each step", "met": true, "evidence": "Smoke report shows both. Cost is per step and per statement shape; a per-route split is not possible without tagging in Rust."},
+    {"criterion": "Outputs a markdown report", "met": true, "evidence": "The smoke run wrote the report; its tables are copied into the doc."},
+    {"criterion": "Do not run it at load; a 1-user smoke run is fine", "met": true, "evidence": "Only one 1-user 60 s run was made. The tool refuses more without --confirm-load."},
+    {"criterion": "Doc docs/architecture/robinhood-v3/17-load-test.md", "met": true, "evidence": "In the PR."},
+    {"criterion": "No Rust changes", "met": true, "evidence": "The diff has three files, none Rust."},
+    {"criterion": "Results document written with measured figures (brief T12b)", "met": false, "evidence": "Only the smoke figures are written. The load results need the master's run."}
+  ],
+  "not_done": [
+    "The load run itself and its results document (brief T12b): the task says the master runs it, and decisions.json APPROVE_load_test gates it.",
+    "task-ci.sh push was not run: there is no Rust change, and hard rule 3 says not to run CI."
+  ],
+  "follow_ups": [
+    "Have evm-api set a log_comment per route on its ClickHouse reads, so the cost can be split by route (a Rust change).",
+    "No CI job runs scripts/tests/hood-loadtest-test.py (the other scripts/tests/hood-* tests are not wired either).",
+    "Run the load test from inside the cluster or through a port-forward: the public hostname adds Cloudflare and network time to every latency.",
+    "The route and token weights are assumptions. Replace them when real access logs exist.",
+    "The tool was not measured above 3 users, so check the load machine's CPU at the 200 step."
+  ],
+  "found": [
+    "GET /robinhood/board on ft-1 answers 502 every time (4 of 4 in the smoke run, and by hand with limit=2 and with no limit). The body was Cloudflare's, so the API's own message was not seen. I could not read the evm-api logs.",
+    "GET /robinhood/terminal/{token}/candles answers 503 'the token's decimals are not known yet, so its bars cannot be scaled' for some tokens (3 of 10 in the smoke run, for example 0x08890ba668993ba913b1e8bf3845e6b8546261cf with res=1D). docs 10-api-reader.md says this case answers 200 with raw-unit bars since Z07. Either the deployed image is older than Z07 or the fallback does not cover this path.",
+    "The prefix search statement over token_meta and tokens was the largest reader in the smoke run: 4 statements read 13,891,191 rows and 765.1 MiB (p50 215 ms). It is likely the first thing to hurt under load.",
+    "Single requests from one user took 2.7 to 2.9 s for holders (1 request) and open (3 requests) on busy tokens, and 1.4 s p50 for pulse (6 requests). Small samples, network included."
+  ],
+  "blocked_on": ""
+}

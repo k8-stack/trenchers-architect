@@ -1,0 +1,65 @@
+{
+  "task": "B13",
+  "state": "done",
+  "branch": "bnb/B13",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5083",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added foldv3/discover.rs: the live BNB lane resolves an unknown pool by eth_call the first time one of its swaps is folded (v2: factory, token0, token1; v3 and forks: also fee and tickSpacing; Infinity CL/Bin: poolIdToPoolKey; v4 has no getter and is counted unresolvable). A pool is accepted only when its factory or manager is in BNB_VENUES. Negatives are cached for good and unresolvable answers for 10 minutes, both caches bounded at 100,000 entries. Discovery uses its own client (ST_EVM_FOLD_DISCOVERY_URL, default the fold URL) and cap (ST_EVM_FOLD_DISCOVERY_RPS, default 3). It is on by default for BNB live (profile.discovery) and off for Robinhood, replay and backfill. The swap waits inline for its pool's answer, so a window commits only after its pools are resolved or marked unresolvable. Migration 0003 adds discovered_at_block to tokens, pools, token_state and token_board, written through BNB_TAIL only. A discovered pool writes no pool_created event and its token is not judged for cohorts. read_v3::pre_discovery_untracked serves holders, balances, cohorts and lifetime totals as null. Added the metric evm_fold_discovery_total{kind}. Merged origin/feat/bnb-v3, raised the floors to 26/23 and checked them with scripts/ci/test_hood_fold_verdict.py (passes). cargo fmt is clean; nothing was compiled locally.",
+  "changed_files": [
+    "migrations/clickhouse-bnb/0003_discovery.sql",
+    "crates/st-indexerd-evm/src/foldv3/discover.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/state.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_venues.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "docs/architecture/bnb-v3/00-overview.md",
+    "docs/architecture/bnb-v3/03-rpc-limits.md"
+  ],
+  "tests_added": [
+    "discover::tests::should_resolve_an_unknown_pancake_v2_pair",
+    "discover::tests::should_cache_a_non_venue_emitter_as_negative_after_one_call",
+    "discover::tests::should_count_an_unknown_v4_pool_as_unresolvable_without_a_call",
+    "discover::tests::should_keep_each_cache_within_its_bound",
+    "discover::tests::should_leave_unknown_decimals_unknown_never_18",
+    "discover::tests::should_read_an_infinity_pool_key_and_refuse_an_unknown_id",
+    "discover::tests::should_read_signed_and_unsigned_small_words",
+    "fold::tests::an_unknown_pair_of_a_venue_factory_is_discovered_and_its_swap_is_a_trade",
+    "fold::tests::a_pair_of_another_factory_is_negative_after_one_call",
+    "fold::tests::without_discovery_an_unknown_pair_costs_nothing",
+    "config::tests::should_turn_discovery_on_for_the_bnb_live_lane_only",
+    "read_v3::tests::should_read_a_token_discovered_after_its_launch_as_not_tracked",
+    "fold_clickhouse_bnb::should_discover_a_pair_created_before_the_live_start_b13"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5083, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "Floors raised per COMMON 12a", "met": true, "evidence": "MIN_TESTS 26, MIN_CLICKHOUSE_TESTS 23, equal to tests_in_source of fold_clickhouse_bnb.rs after the merge; python3 -m unittest scripts/ci/test_hood_fold_verdict.py passes"}
+  ],
+  "not_done": [
+    "Token decimals are not read by eth_call inside the fold. The discovered token's tokens row queues it for the existing enrichment worker, which already reads decimals() and writes decimals_known=0 when unknown (enrich.rs). discover::token_decimals holds the same rule and is unit tested. This saves one call per token on the discovery budget.",
+    "The per-window retry list is implemented as an inline await: the swap waits for its pool's answer, and the fold's HttpRpc retries transient errors (backoff, three retries) before the pool is marked unresolvable. A separate retry queue would add no correctness, because the window cannot commit before the answer anyway.",
+    "evidence/phase4/schema/build_schema.py does not exist in the design folder, so there was nothing to update. Migration 0003 is the only DDL source.",
+    "Trader-level lifetime totals (HO2 wallet totals, TT1 top traders) for a discovered token are not nulled. Only the token-level totals (pulse, board) and the holder, balance and cohort panel figures follow the not-tracked rule."
+  ],
+  "follow_ups": [
+    "Uniswap v4 pools on BSC stay unresolvable: the PoolManager has no id-to-key getter. A StateView or an Initialize-log lookup (eth_getLogs by pool id topic) could resolve them.",
+    "Measure trades per 5-block window on ft-1 with discovery on, against the census (~146), and tune ST_EVM_FOLD_DISCOVERY_RPS. The first windows after a cold start will be slow while the hot pools resolve (3 to 5 calls per pool at 3 rps).",
+    "token_board_mv is SELECT * of token_state. If ClickHouse expanded the column list when the view was created, token_board.discovered_at_block stays at its DEFAULT 0. Reads use tokens.discovered_at_block, so nothing depends on it, but the view could be recreated.",
+    "A discovered token's tokens.launch_block is the discovery block (a placeholder). A later historic backfill (D4) should overwrite it with the real launch and set discovered_at_block to 0.",
+    "buildstate.rs (rebuild from raw) writes discovered_at_block 0; a rebuild of a lane that discovered pools would lose the flag."
+  ],
+  "found": [
+    "On the base branch the BNB test floors already disagreed with the file (21/18 at the worktree start against 24/21 real tests). Upstream fixed this to 25/22 before the merge."
+  ],
+  "blocked_on": ""
+}

@@ -1,0 +1,14 @@
+-- 2026-10-29T18:05:15Z UTC  query: events-delayed
+-- SELECT event, value FROM system.events WHERE event IN ('DelayedInserts','RejectedInserts','DelayedInsertsMilliseconds','InsertQuery','MergedRows','MergedUncompressedBytes','DistributedConnectionFailTry','QueryTimeMicroseconds','ReadBufferFromS3Bytes','ReadBufferFromAzureBytes','AzureGetObject','AzureReadMicroseconds','FileCacheHits','FileCacheMisses','CachedReadBufferReadFromCacheBytes','CachedReadBufferReadFromSourceBytes','RejectedInserts','AsyncInsertQuery','FailedInsertQuery','FailedQuery','FailedSelectQuery') ORDER BY event
+event                                value
+AzureGetObject                       14010565
+CachedReadBufferReadFromCacheBytes   46456299798814
+CachedReadBufferReadFromSourceBytes  15222354507526
+FailedInsertQuery                    16806
+FailedQuery                          65939
+FailedSelectQuery                    46404
+InsertQuery                          6148183
+MergedRows                           227225604233
+MergedUncompressedBytes              24444335356571
+QueryTimeMicroseconds                2138499129408
+ReadBufferFromAzureBytes             15222354507532

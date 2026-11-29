@@ -1,0 +1,3 @@
+-- idx_scan = 0 and > 20 MB, public schema. CAVEAT: counters cover only 3h15m since the 14:54:14Z restart; NOT proof of disuse.
+tracked_wallet_trades_pkey 594 MB; bot_trades_accounting_audit.idx_bot_trades_accounting_audit_run 517 MB; bot_notifications.idx_bot_notif_user_bot_id_desc 371 MB; bot_notifications.idx_bot_notif_user_bot 314 MB; tracked_wallet_trades_tracker_idx 146 MB (prefix of unique (tracked_wallet_id, signature) -> redundant by construction); bot_trades.idx_bot_trades_paper_close_window 123 MB; portfolio_snapshots.idx_portfolio_snapshots_at 39 MB; bot_trade_failures_pkey 27 MB
+-- bot_notifications has 10 indexes (2.59 GB) over a 1.49 GB heap; bot_trades has 10 indexes (1.85 GB).

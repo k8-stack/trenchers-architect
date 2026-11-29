@@ -1,0 +1,21 @@
+-- 2026-10-29T18:06:59Z UTC  query: read-by-lane-24h
+-- SELECT user, extract(log_comment,'lane=([a-z_]+)') lane, query_kind, count() n, round(sum(read_bytes)/1e12,2) read_TB, round(sum(read_bytes)/sum(sum(read_bytes)) OVER (PARTITION BY 1)*100,1) pct_bytes, round(quantile(0.5)(query_duration_ms)) p50ms, round(quantile(0.99)(query_duration_ms)) p99ms, countIf(exception_code=159) timeouts, countIf(exception_code=202) toomany, round(sum(ProfileEvents['ReadBufferFromAzureBytes'])/1e9) azure_GB FROM system.query_log WHERE type IN ('QueryFinish','ExceptionWhileProcessing') AND event_time>now()-INTERVAL 1 DAY AND query_kind IN ('Select','Insert') GROUP BY ALL ORDER BY read_TB DESC LIMIT 20
+user        lane         query_kind  n        read_TB  pct_bytes  p50ms  p99ms  timeouts  toomany  azure_GB
+trenchers   interactive  Select      201956   9.67     47.4       13     320    195       0        4
+trenchers   background   Select      1138352  8.54     41.9       6      642    193       0        672
+wt_walker                Insert      33436    0.82     4          70     1515   0         0        0
+trenchers   writer       Insert      284894   0.45     2.2        2      708    0         0        4
+trenchers   ai           Select      2762     0.34     1.6        15     829    0         0        0
+wt_walker                Select      43642    0.2      1          4      1405   306       0        0
+trenchers                Select      2048     0.12     0.6        3      427    0         0        0
+trenchers   background   Insert      253      0.11     0.6        967    4825   0         0        0
+ops_mcp_ro               Select      2095     0.05     0.2        57     375    2         0        3
+trenchers                Insert      218      0.04     0.2        77     4062   0         0        0
+trenchers   writer       Select      33006    0.02     0.1        4      41     0         0        0
+wt_api                   Select      4484     0.01     0          6      116    0         0        0
+wt_live                  Insert      361160   0.01     0          2      11     0         0        0
+trenchers   ops          Insert      50       0.01     0          207    1714   0         0        0
+wt_live                  Select      11840    0.01     0          2      254    0         0        0
+grafana_ro               Select      99       0        0          4      139    0         0        0
+trenchers   ops          Select      817      0        0          12     397    0         0        0
+wt_schema                Select      32       0        0          1      5      0         0        0

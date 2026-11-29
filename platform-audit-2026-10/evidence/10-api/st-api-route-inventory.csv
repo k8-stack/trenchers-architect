@@ -1,0 +1,349 @@
+group,method,path,handler,router.rs_line,traits_heuristic
+liveness,GET,/health/live,routes::health::health_live,104,
+public,GET,/health,routes::health::health_check,108,pg redis/cache
+public,POST,/auth/privy,routes::auth::privy_login,112,rl:AuthAttempt pg redis/cache rpc
+public,POST,/auth/refresh,routes::auth::refresh,113,"rl:AuthAttempt,RefreshIp pg redis/cache ch"
+tokens,GET,/tokens/{mint}/metadata,routes::tokens::get_token_metadata,134,rpc ext-http
+tokens,GET,/tokens/{mint}/exec-context,routes::tokens::get_exec_context,138,
+tokens,GET,/tokens/{mint}/onchain-metadata,routes::tokens::get_onchain_metadata,142,rpc ext-http
+tokens,GET,/tokens/{mint}/market,routes::tokens::get_token_market,146,redis/cache rpc ext-http
+tokens,GET,/price/sol,routes::price::get_sol_price,150,redis/cache
+tokens,GET,/fees/recommendation,routes::fees::get_fee_recommendation,151,redis/cache rpc ext-http
+tokens,GET,/wallets/{addr}/created-mints,routes::wallets::get_created_mints,155,redis/cache ch rpc
+tokens,GET,/wallets/{addr}/sol-balance,routes::wallets::get_sol_balance,159,rl:Read redis/cache rpc
+public_reads,POST,PUBLIC_TOKENS_META_PATH,routes::trackers::post_tokens_meta_public,174,ext-http
+public_reads,GET,PUBLIC_KOLS_PATH,routes::trackers::kols_public,178,redis/cache
+public_reads,GET,/deletion-status/{receipt},routes::account_deletion::get_deletion_status,181,pg
+public_reads,GET,PUBLIC_KOLS_REGISTRY_PATH,routes::trackers::kols_registry_public,185,
+leaderboard,GET,/leaderboard/{period},routes::gamification::get_leaderboard,193,
+mcp_oauth,GET,/.well-known/oauth-authorization-server,crate::mcp::oauth::get_metadata,206,?
+mcp_oauth,GET,/oauth/authorize,crate::mcp::oauth::authorize,210,?
+mcp_oauth,POST,/oauth/token,crate::mcp::oauth::token,211,?
+mcp_oauth,POST,/oauth/revoke,crate::mcp::oauth::revoke,212,?
+mcp_oauth,POST,/oauth/register,crate::mcp::oauth::register,213,pg redis/cache rpc
+money,POST,/trade/swap,routes::trades::execute_swap,248,
+money,POST,/trade/preview,routes::trades::preview_swap,252,ext-http
+money,POST,/trade/swap/prepare,routes::trades::prepare_swap,256,
+money,POST,/trade/swap/complete,routes::trades::complete_swap,257,redis/cache rpc
+money,POST,/orders,routes::orders::create_order,263,rl:Trade pg redis/cache rpc
+money,DELETE,/orders/{order_id},routes::orders::cancel_order,264,pg
+public_watchlist,GET,/watchlist/{mint}/count,routes::watchlist::count,304,
+admin_jwt,GET,/admin/trading/status,routes::admin::get_trading_status,317,pg
+admin_jwt,POST,/admin/trading/pause,routes::admin::pause_trading,321,pg
+admin_jwt,POST,/admin/trading/resume,routes::admin::resume_trading,322,pg ch
+admin_jwt,POST,/admin/users/{user_id}/live-trading,routes::admin::set_user_live_trading,323,pg
+admin_jwt,GET,/admin/accounting/summary,routes::admin_accounting::get_accounting_summary,327,pg
+admin_jwt,GET,/admin/accounting/users,routes::admin_accounting::get_user_ledger,331,pg
+admin_jwt,GET,/admin/accounting/invariants,routes::admin_accounting::get_accounting_invariants,335,pg
+admin_jwt,GET,/admin/config/{namespace},routes::admin::list_runtime_config_namespace,339,pg
+admin_jwt,GET,/admin/config/{namespace}/{key},routes::admin::get_runtime_config,343,pg
+admin_jwt,POST,/admin/config/{namespace}/{key},routes::admin::write_runtime_config,347,pg redis/cache
+admin_jwt,GET,/admin/config/{namespace}/{key}/history,routes::admin::list_runtime_config_audit,351,pg
+ops_token_admin,GET,/admin/whitelist,routes::admin_whitelist::list_entries,364,pg
+ops_token_admin,POST,/admin/whitelist,routes::admin_whitelist::add_entry,364,pg
+ops_token_admin,PATCH,/admin/whitelist/{id},routes::admin_whitelist::set_enabled,368,pg
+ops_token_admin,DELETE,/admin/whitelist/{id},routes::admin_whitelist::remove_entry,368,pg
+ops_token_admin,GET,/admin/users,routes::admin_users::list_users,378,pg ch
+ops_token_admin,PATCH,/admin/users/{id},routes::admin_users::update_user,379,pg
+ops_token_admin,PATCH,/admin/users/{id}/flags,routes::admin_users::set_user_flag,382,pg
+ops_token_admin,PATCH,/admin/users/{id}/plus-tier,routes::admin_users::set_plus_tier,388,pg
+ops_token_admin,POST,/admin/users/{id}/view-token,routes::admin_users::mint_view_token,395,pg
+ops_token_admin,GET,/admin/user-volume,routes::admin_user_volume::list_user_volume,403,pg
+ops_token_admin,GET,/admin/daily-volume,routes::admin_user_volume::list_daily_volume,408,pg
+ops_token_admin,GET,/admin/wallet-migration/overview,routes::admin_wallet_migration::overview,413,pg ch rpc
+ops_token_admin,GET,/admin/wallet-migration/users/{id},routes::admin_wallet_migration::user_detail,417,pg rpc
+ops_token_admin,GET,/admin/ai-interactions,routes::admin_ai_chat::export_interactions,423,pg
+ops_token_admin,GET,/admin/privy/stats,routes::admin_privy::stats,428,pg
+ops_token_admin,GET,/admin/privy/assets,routes::admin_privy::assets,430,pg rpc
+ops_token_admin,GET,/admin/privy/deposits,routes::admin_privy::deposits,432,pg
+ops_token_admin,GET,/admin/ai/providers,routes::admin_ai_catalog::list_providers,438,pg
+ops_token_admin,POST,/admin/ai/providers,routes::admin_ai_catalog::configure_provider,438,pg st-ai
+ops_token_admin,PATCH,/admin/ai/providers/{id},routes::admin_ai_catalog::set_provider_enabled,443,pg
+ops_token_admin,GET,/admin/ai/models,routes::admin_ai_catalog::list_models,447,pg
+ops_token_admin,POST,/admin/ai/models,routes::admin_ai_catalog::create_model,447,pg
+ops_token_admin,PATCH,/admin/ai/models/{id},routes::admin_ai_catalog::update_model,451,pg
+ops_token_admin,PATCH,/admin/ai/models/{id}/enabled,routes::admin_ai_catalog::set_model_enabled,455,pg
+ops_token_admin,PATCH,/admin/ai/models/{id}/tunable,routes::admin_ai_catalog::set_model_tunable,459,pg
+ops_token_admin,GET,/admin/ai/model-sets,routes::admin_ai_catalog::list_model_sets,463,pg
+ops_token_admin,POST,/admin/ai/model-sets,routes::admin_ai_catalog::create_model_set,463,pg
+ops_token_admin,PATCH,/admin/ai/model-sets/{id},routes::admin_ai_catalog::update_model_set,468,pg
+ops_token_admin,DELETE,/admin/ai/model-sets/{id},routes::admin_ai_catalog::delete_model_set,468,pg
+ops_token_admin,PATCH,/admin/ai/model-sets/{id}/default,routes::admin_ai_catalog::set_default_model_set,473,pg
+ops_token_admin,GET,/admin/feature-flags,routes::feature_flags::list_flags,478,pg
+ops_token_admin,PATCH,/admin/feature-flags/{key},routes::feature_flags::update_flag,482,pg redis/cache
+ops_token_admin,GET,/admin/feature-updates,routes::feature_updates::admin_list,489,
+ops_token_admin,POST,/admin/feature-updates,routes::feature_updates::admin_create,489,
+ops_token_admin,GET,/admin/feature-updates/{id},routes::feature_updates::admin_get,493,
+ops_token_admin,PATCH,/admin/feature-updates/{id},routes::feature_updates::admin_update,493,
+ops_token_admin,DELETE,/admin/feature-updates/{id},routes::feature_updates::admin_delete,493,
+ops_token_admin,PATCH,/admin/users/{id}/paper-seed,routes::admin_users::set_user_paper_seed,500,pg
+ops_token_admin,POST,/admin/paper-wallet/credit,routes::admin_users::credit_user_paper_seed,505,pg
+ops_token_admin,GET,/admin/paper-seed-default,routes::admin_users::get_paper_seed_default,509,pg
+ops_token_admin,PATCH,/admin/paper-seed-default,routes::admin_users::set_paper_seed_default,509,pg
+ops_token_admin,GET,/admin/indexer/ingest-source,routes::indexer_control::get_ingest_source,517,rpc indexer-http
+ops_token_admin,PATCH,/admin/indexer/ingest-source,routes::indexer_control::set_ingest_source,517,rpc indexer-http
+ops_token_admin,GET,/admin/tuner/cap,routes::admin_tuner::get_cap,524,pg
+ops_token_admin,PATCH,/admin/tuner/cap,routes::admin_tuner::patch_cap,524,pg
+ops_token_admin,GET,/admin/tuner/runs,routes::admin_tuner::list_runs,528,pg
+ops_token_admin,GET,/admin/tuner/runs/{id},routes::admin_tuner::get_run,529,pg
+ops_token_admin,GET,/admin/tuner/lab/verdicts,routes::admin_tuner::list_lab_verdicts,532,pg
+ops_token_admin,GET,/admin/tuner/lab/verdicts/{id},routes::admin_tuner::get_lab_verdict,536,pg
+ops_token_admin,GET,/admin/tuner/lab/cycles,routes::admin_tuner::list_lab_cycles,540,pg
+ops_token_admin,POST,/admin/arena/paper-publications/bulk,routes::admin_arena_publications::bulk_publish,548,pg
+support_notify,POST,/internal/support/notifications,routes::support::store_support_notification,561,pg
+internal_ai,GET,/internal/ai/runtime-status/{bot_id},routes::internal_ai::internal_runtime_status,580,
+internal_ai,GET,/internal/ai/watching/{bot_id},routes::internal_ai::internal_watching,584,
+internal_ai,GET,/internal/ai/default-bot-config,routes::internal_ai::internal_default_bot_config,588,pg
+internal_ai,POST,/internal/ai/token-identity,routes::internal_ai::internal_token_identity,592,ch
+internal_ai,GET,/internal/ai/bots/{bot_id}/wallet-balance,routes::internal_ai::internal_wallet_balance,596,pg redis/cache rpc
+internal_ai,POST,/internal/ai/bots/spawn,routes::internal_ai::internal_spawn_bot,600,redis/cache
+internal_ai,POST,/internal/ai/bots/{bot_id}/start,routes::internal_ai::internal_start_bot,604,
+internal_ai,POST,/internal/ai/bots/{bot_id}/pause,routes::internal_ai::internal_pause_bot,608,
+internal_ai,POST,/internal/ai/bots/{bot_id}/fund,routes::internal_ai::internal_fund_bot,612,
+internal_ai,POST,/internal/ai/bots/{bot_id}/withdraw,routes::internal_ai::internal_withdraw_bot,616,
+internal_ai,POST,/internal/ai/bots/{bot_id}/config-applied,routes::internal_ai::internal_config_applied,620,redis/cache rpc
+internal_ai_market,GET,/internal/ai/market/recent-migrations,routes::internal_ai::internal_market_migrations,640,redis/cache ch rpc st-ai
+internal_ai_market,GET,/internal/ai/market/pulse,routes::internal_ai::internal_market_pulse,644,redis/cache ch
+internal_ai_market,GET,/internal/ai/market/token-analysis,routes::internal_ai::internal_market_token_analysis,648,redis/cache ch indexer-http
+internal_ai_market,GET,/internal/ai/market/token-traders,routes::internal_ai::internal_market_token_traders,652,redis/cache ch
+internal_ai_market,GET,/internal/ai/market/kol-leaderboard,routes::internal_ai::internal_market_kol_leaderboard,656,redis/cache ch rpc
+internal_ai_market,GET,/internal/ai/market/wallet-activity,routes::internal_ai::internal_market_wallet_activity,660,redis/cache st-ai
+internal_ai_market,GET,/internal/ai/market/guardrails,routes::internal_ai::internal_market_guardrails,666,redis/cache ch st-ai
+internal_ai_market,GET,/internal/ai/market/schema,routes::internal_ai::internal_market_schema,672,ch
+internal_ai_market,POST,/internal/ai/market/query,routes::internal_ai::internal_market_query,676,ch
+internal_lab,POST,/internal/ai/lab/cycles,routes::internal_lab::begin_cycle,690,pg
+internal_lab,POST,/internal/ai/lab/cycles/{id}/verdicts,routes::internal_lab::post_verdicts,694,pg ch
+internal_lab,POST,/internal/ai/lab/cycles/{id}/finish,routes::internal_lab::finish_cycle,698,pg
+ws,GET,/ws,routes::ws::ws_upgrade,709,pg
+protected,GET,/me,routes::users::get_me,860,
+protected,DELETE,/me,routes::account_deletion::delete_me,860,pg redis/cache
+protected,GET,/me/deletion,routes::account_deletion::get_deletion_preflight,864,rl:AccountDeletionRead redis/cache
+protected,POST,/me/deletion/confirmation,routes::account_deletion::post_deletion_confirmation,868,rl:AccountDeletionCommit redis/cache
+protected,POST,/me/onboarded,routes::users::complete_onboarding,872,pg
+protected,POST,/me/ai-onboarded,routes::users::complete_ai_onboarding,873,pg
+protected,PUT,/me/username,routes::users::set_username,877,pg
+protected,POST,/me/x/verify,routes::users::verify_x,878,rl:Read pg redis/cache
+protected,GET,/me/settings,routes::users::get_settings,879,pg
+protected,PUT,/me/settings,routes::users::set_settings,879,rl:SettingsWrite pg redis/cache
+protected,GET,/username/{username}/available,routes::users::username_available,889,pg
+protected,GET,/wallets,routes::wallets::list_wallets,893,
+protected,POST,/wallets,routes::wallets::create_wallet,894,
+protected,POST,/wallets/import,routes::wallets::import_wallet,895,
+protected,POST,/wallets/export,routes::wallets::export_wallet,896,rl:Export redis/cache
+protected,GET,/rewards,routes::rewards::get_rewards,897,rl:Read pg redis/cache rpc
+protected,POST,/rewards/claim,routes::rewards::claim_reward,898,rl:Trade pg redis/cache rpc
+protected,POST,/rewards/claim-all,routes::rewards::claim_all_rewards,899,rl:Trade pg redis/cache rpc
+protected,POST,/rewards/tier-claim,routes::tier_claim::claim_tier,906,pg
+protected,GET,/feature-updates/unseen,routes::feature_updates::get_unseen,908,ch
+protected,POST,/feature-updates/{id}/seen,routes::feature_updates::mark_seen,912,
+protected,GET,/solana/blockhash,routes::solana::get_blockhash,918,redis/cache rpc ext-http
+protected,POST,/solana/submit,routes::solana::submit_transaction,919,rpc
+protected,POST,/solana/rpc,routes::solana::rpc_proxy,920,rpc ext-http
+protected,POST,/wallets/sol-balances,routes::wallets::get_sol_balances,924,ch rpc
+protected,POST,/wallets/last-active,routes::wallets::get_last_active,928,ch rpc
+protected,PUT,/wallets/{wallet_id}/primary,routes::wallets::set_primary,932,
+protected,GET,/portfolio,routes::portfolio::get_portfolio,936,pg redis/cache ch rpc indexer-http ext-http
+protected,GET,/portfolio/positions,routes::portfolio::get_positions,937,pg redis/cache ch rpc indexer-http ext-http
+protected,GET,/portfolio/realized,routes::portfolio::get_realized,941,redis/cache rpc
+protected,GET,/portfolio/realized/history,routes::portfolio::get_realized_history,942,pg redis/cache
+protected,GET,/portfolio/holdings,routes::portfolio::get_holdings,946,pg
+protected,GET,/portfolio/onchain-activity,routes::portfolio::get_onchain_activity,947,pg redis/cache rpc
+protected,GET,/portfolio/transfers,routes::portfolio::get_transfers,951,pg redis/cache ch rpc
+protected,GET,/trades,routes::trades::list_trades,955,"rl:PrepareWarm,Trade pg rpc ext-http"
+protected,GET,/trades/{signature}/execution,routes::trades::get_trade_execution,958,pg
+protected,POST,/trade/quote,routes::trade_quote::quote_swap,965,rl:TradeQuote redis/cache ext-http
+protected,POST,/trade/sell-init/quote,routes::sell_init::quote_sell_init,968,rl:TradeQuote redis/cache
+protected,GET,/orders,routes::orders::list_orders,974,pg
+protected,GET,/orders/{order_id},routes::orders::get_order,975,
+protected,GET,/orders/{order_id}/events,routes::orders::get_order_events,976,pg
+protected,GET,/orders/{order_id}/slices,routes::orders::get_twap_slices,980,pg
+protected,GET,/gamification/me,routes::gamification::get_my_gamification,984,pg
+protected,GET,/gamification/referral,routes::gamification::get_my_referral,988,
+protected,GET,/gamification/referrals,routes::gamification::get_my_referrals,992,pg
+protected,POST,/gamification/claim,routes::gamification::claim_referral_commissions,996,
+protected,GET,/gamification/quests,routes::gamification::get_my_quests,1000,pg
+protected,POST,/gamification/quests/claim,routes::gamification::claim_my_quests,1004,pg
+protected,GET,/gamification/rakeback,routes::gamification::get_my_rakeback,1008,pg
+protected,POST,/gamification/rakeback/claim,routes::gamification::claim_rakeback,1012,rl:Trade pg redis/cache rpc
+protected,GET,/gamification/bots/{bot_id}/rewards,routes::gamification::get_bot_rewards,1019,pg
+protected,POST,/gamification/bots/{bot_id}/claim,routes::gamification::claim_bot_rewards,1023,rl:Trade pg redis/cache rpc
+protected,GET,/leaderboard/{period}/me,routes::gamification::get_my_leaderboard_rank,1031,
+protected,GET,/auth/agents-wallet,routes::agents_wallet::get_agents_wallet,1035,pg
+protected,POST,/auth/agents-wallet,routes::agents_wallet::register_agents_wallet,1035,pg rpc
+protected,GET,/auth/agents-wallet/summary,routes::bots::agents_wallet_summary,1044,pg
+protected,POST,/auth/agents-wallet/retire,routes::agents_wallet::retire_agents_wallet,1050,pg
+protected,GET,/auth/imported-wallet,routes::imported_wallet::get_imported_wallet,1054,pg
+protected,POST,/auth/imported-wallet,routes::imported_wallet::register_imported_wallet,1054,pg ch rpc
+protected,POST,/auth/session-wallet/challenge,crate::session_wallets::challenge,1059,redis/cache
+protected,POST,/auth/session-wallet,crate::session_wallets::register,1063,pg redis/cache rpc
+protected,GET,/auth/session-wallet,crate::session_wallets::list,1063,pg rpc
+protected,GET,/auth/managed-wallets,routes::managed_wallets::list_managed_wallets,1067,pg
+protected,POST,/auth/managed-wallets,routes::managed_wallets::register_managed_wallet,1067,pg rpc
+protected,POST,/bots,routes::bots::create_bot,1072,
+protected,POST,/bots/paper,routes::bots::create_paper_bot,1074,pg
+protected,GET,/bots,routes::bots::list_bots,1075,pg redis/cache
+protected,GET,/bots/defaults,routes::bots::get_bot_defaults,1076,
+protected,GET,/fees/bot-plan,routes::fees::get_bot_fee_plan,1077,
+protected,GET,/bots/launchpads,routes::bots::get_bot_launchpads,1078,redis/cache
+protected,POST,BOTS_CONFIG_IMPORT_PREVIEW_PATH,routes::bots::preview_bot_config_import,1081,
+protected,GET,BOTS_STATS_BATCH_PATH,routes::bots::get_bot_stats_batch,1093,rl:FleetStats pg redis/cache
+protected,GET,BOTS_LEADERBOARD_PATH,routes::bot_leaderboard::get_bot_leaderboard,1099,pg redis/cache
+protected,GET,/bots/{id}/arena-publication,routes::arena_paper_bots::get_publication,1103,pg
+protected,PUT,/bots/{id}/arena-publication,routes::arena_paper_bots::publish,1103,pg
+protected,DELETE,/bots/{id}/arena-publication,routes::arena_paper_bots::unpublish,1103,pg redis/cache
+protected,GET,/bots/notifications,routes::bots::list_notifications,1111,pg
+protected,POST,/bots/notifications/read,routes::bots::mark_notifications_read,1112,pg
+protected,GET,/bots/notifications/unread-count,routes::bots::notifications_unread_count,1116,pg rpc
+protected,GET,BOTS_BY_ID_PATH,routes::bots::get_bot,1122,pg
+protected,DELETE,BOTS_BY_ID_PATH,routes::bots::delete_bot,1122,pg
+protected,PUT,BOTS_BY_ID_CONFIG_PATH,routes::bots::update_bot_config,1126,pg rpc
+protected,PATCH,BOTS_BY_ID_CONFIG_PATH,routes::bots::patch_bot_config,1126,pg
+protected,POST,/bots/{id}/config/rollback,routes::bots::rollback_bot_config,1130,pg
+protected,POST,/bots/{id}/start,routes::bots::start_bot,1134,
+protected,POST,/bots/{id}/pause,routes::bots::pause_bot,1135,
+protected,POST,/bots/{id}/allocate,routes::bots::allocate_bot,1136,pg
+protected,POST,/bots/{id}/deallocate,routes::bots::deallocate_bot,1137,pg ch rpc
+protected,GET,/bots/{id}/withdrawable,routes::bots::bot_withdrawable,1141,pg
+protected,GET,/paper-wallet,routes::bots::get_paper_wallet,1147,pg
+protected,POST,/paper-wallet/request,routes::paper_request::request_paper_sol,1149,rl:PaperRequest redis/cache ext-http
+protected,POST,/bots/live-confirm,routes::bots::mint_live_confirmation,1155,pg
+protected,POST,/bots/{id}/resume,routes::bots::resume_bot,1159,
+protected,POST,/bots/{id}/pnl-limit/rearm,routes::bots::rearm_pnl_limit,1162,pg
+protected,GET,/bots/{id}/archive,crate::bot_archive::get_archive,1166,pg
+protected,POST,/bots/{id}/archive,routes::bots::archive_bot,1166,pg
+protected,POST,/bots/{id}/withdraw,routes::bots::withdraw_bot,1170,pg rpc
+protected,GET,/bots/{id}/wallet,routes::bot_wallet::get_bot_wallet,1175,pg
+protected,POST,/bots/{id}/wallet,routes::bot_wallet::create_bot_wallet,1175,pg
+protected,POST,/bots/{id}/wallet/delegated,routes::bot_wallet::confirm_bot_wallet_delegated,1179,pg rpc
+protected,POST,/bots/{id}/wallet/fund,routes::bot_wallet::fund_bot_wallet,1183,pg rpc
+protected,POST,/bots/{id}/wallet/withdraw,routes::bot_wallet::withdraw_bot_wallet,1187,pg rpc
+protected,GET,/bots/{id}/wallet/locked-rent,routes::bot_wallet::locked_rent::get_locked_rent,1195,rl:Read pg redis/cache rpc
+protected,POST,/bots/{id}/wallet/locked-rent/claim,routes::bot_wallet::locked_rent::claim_locked_rent,1199,rl:Trade redis/cache
+protected,GET,/bots/{id}/wallet/funding/{funding_id},routes::bot_wallet::get_bot_funding,1205,pg rpc
+protected,GET,/bots/wallets,routes::bot_wallet::list_bot_wallets,1211,pg rpc
+protected,GET,/bots/trades,routes::bot_mint_trades::list_agent_mint_trades,1215,pg ext-http
+protected,POST,/bots/{id}/wallet/sweep,routes::bot_wallet::sweep_bot_wallet,1221,rpc
+protected,GET,/bots/wallet-migration/eligible,routes::bot_wallet::migrate::list_migration_eligible,1227,pg
+protected,POST,/bots/{id}/wallet/migrate,routes::bot_wallet::migrate::migrate_bot_wallet,1231,pg rpc
+protected,GET,/bots/wallet-migration/dead-positions,routes::bot_wallet::writeoff::list_dead_positions,1238,pg rpc ext-http
+protected,POST,/bots/{id}/positions/{mint}/write-off,routes::bot_wallet::writeoff::write_off_position,1242,pg rpc ext-http
+protected,GET,/agents-wallet/retirement,routes::agents_wallet::agents_wallet_retirement,1249,
+protected,GET,/bots/{id}/positions,routes::bots::list_bot_positions,1253,
+protected,POST,/bots/{id}/positions/{mint}/close,routes::bots::close_bot_position,1257,
+protected,POST,/bots/{id}/positions/{mint}/hold,routes::bots::set_bot_position_hold,1261,pg redis/cache
+protected,GET,/bots/{id}/rejected-mints,routes::bots::list_bot_rejected_mints,1267,pg
+protected,PUT,/bots/{id}/rejected-mints/{mint},routes::bots::reject_bot_mint,1271,pg
+protected,DELETE,/bots/{id}/rejected-mints/{mint},routes::bots::allow_bot_mint,1271,pg
+protected,POST,/bots/{id}/positions/{mint}/buy,routes::bots::open_bot_position,1275,pg rpc
+protected,GET,/bots/{id}/trades,routes::bots::list_bot_trades,1279,
+protected,GET,/bots/{id}/trades/page,routes::bots::list_bot_trades_page,1280,
+protected,GET,/bots/{id}/stats,routes::bots::get_bot_stats,1284,pg
+protected,GET,/bots/{id}/pnl/window,routes::bot_pnl_window::get_bot_pnl_window,1286,pg
+protected,GET,/bots/{id}/reconciliation,routes::bots::get_bot_reconciliation,1290,pg
+protected,GET,/bots/{id}/notifications,routes::bots::list_bot_notifications,1294,pg
+protected,GET,/bots/{id}/watching,routes::bots::list_bot_watching,1298,indexer-http
+protected,GET,/bots/{id}/config-history,routes::bots::list_bot_config_history,1299,
+protected,GET,/bots/{id}/auto-tune,routes::tuner::get_auto_tune,1305,pg
+protected,PUT,/bots/{id}/auto-tune,routes::tuner::put_auto_tune,1305,pg
+protected,GET,/bots/{id}/auto-tune/transcript,routes::tuner::get_auto_tune_transcript,1309,pg
+protected,POST,/bots/{id}/auto-tune/pause,routes::tuner::pause_auto_tune,1313,pg
+protected,POST,/bots/{id}/auto-tune/resume,routes::tuner::resume_auto_tune,1317,pg
+protected,POST,/bots/{id}/auto-tune/detach,routes::tuner::detach_auto_tune,1321,pg
+protected,POST,/ai/chat/stream,routes::ai::general_chat_stream,1329,
+protected,POST,/ai/conversations,routes::ai::create_conversation,1333,pg
+protected,GET,/ai/conversations,routes::ai::list_conversations,1333,
+protected,GET,/ai/conversations/{id},routes::ai::get_conversation,1337,
+protected,PATCH,/ai/conversations/{id},routes::ai::patch_conversation,1337,
+protected,GET,/ai/conversations/{id}/sessions,routes::ai::list_conversation_sessions,1341,
+protected,POST,/ai/conversations/{id}/chat/stream,routes::ai::conversation_chat_stream,1345,
+protected,POST,/ai/conversations/{id}/regenerate/stream,routes::ai::conversation_regenerate_stream,1349,
+protected,POST,/bots/{id}/ai/chat/stream,routes::ai::chat_stream,1359,
+protected,POST,/bots/{id}/ai/insight/stream,routes::ai::bot_insight_stream,1364,
+protected,GET,/bots/{id}/ai/history,routes::ai::history,1368,
+protected,GET,/sniper/config,routes::sniper::get_config,1375,
+protected,PUT,/sniper/config,routes::sniper::put_config,1376,rl:Trade redis/cache
+protected,GET,/sniper/log,routes::sniper::get_log,1377,
+protected,POST,/sniper/enable,routes::sniper::enable,1378,rl:Trade redis/cache
+protected,POST,/sniper/disable,routes::sniper::disable,1379,rl:Trade redis/cache
+protected,GET,/sniper/presets,routes::sniper::list_presets,1380,
+protected,GET,/sniper/config/history,routes::sniper::get_history,1381,
+protected,POST,/sniper/config/revert,routes::sniper::revert_config,1382,rl:Trade redis/cache
+protected,GET,/copytrade/targets,routes::copytrade::list_targets,1383,
+protected,POST,/copytrade/targets,routes::copytrade::add_target,1384,rl:Trade redis/cache
+protected,PUT,/copytrade/targets/{target_id},routes::copytrade::update_target,1385,rl:Trade redis/cache
+protected,DELETE,/copytrade/targets/{target_id},routes::copytrade::delete_target,1389,rl:Trade redis/cache
+protected,GET,/copytrade/targets/{target_id}/history,routes::copytrade::target_history,1393,
+protected,GET,/callouts/gate,routes::callouts::gate,1398,pg
+protected,GET,/callouts,routes::callouts::global_feed,1399,pg
+protected,POST,/callouts,routes::callouts::create,1399,pg
+protected,DELETE,/callouts/{id},routes::callouts::delete,1403,pg
+protected,POST,/callouts/{id}/vote,routes::callouts::vote,1404,pg
+protected,GET,/tokens/{mint}/callouts,routes::callouts::token_feed,1405,pg
+protected,GET,/trackers,routes::trackers::list_trackers,1406,redis/cache ch rpc
+protected,POST,/trackers,routes::trackers::add_tracker,1407,redis/cache ch rpc ext-http
+protected,DELETE,/trackers,routes::trackers::delete_all_trackers,1409,
+protected,POST,/trackers/import,routes::trackers::import_trackers,1410,rl:Export redis/cache
+protected,GET,/trackers/export,routes::trackers::export_trackers,1411,rl:Read redis/cache
+protected,GET,/trackers/groups,routes::trackers::list_groups,1413,pg
+protected,POST,/trackers/groups,routes::trackers::create_group,1414,pg
+protected,PUT,/trackers/groups,routes::trackers::update_group,1415,pg
+protected,DELETE,/trackers/groups,routes::trackers::delete_group,1416,pg rpc ext-http
+protected,GET,/trackers/trades,routes::trackers::list_trades,1417,redis/cache rpc
+protected,POST,PROTECTED_TOKENS_META_PATH,routes::trackers::post_tokens_meta,1418,rl:Read redis/cache
+protected,GET,/trackers/monitor,routes::trackers::monitor,1422,redis/cache ch rpc indexer-http
+protected,GET,/trackers/transfers,routes::trackers::tracker_transfers,1425,redis/cache ch rpc
+protected,POST,/trackers/backfill,routes::trackers::backfill_trackers,1429,rl:Read redis/cache
+protected,GET,PROTECTED_KOLS_PATH,routes::trackers::kols,1433,
+protected,GET,PROTECTED_KOLS_REGISTRY_PATH,routes::trackers::kols_registry,1434,rl:Read redis/cache
+protected,GET,/trackers/{id}/scan,routes::trackers::scan_wallet,1438,redis/cache ch
+protected,GET,/trackers/{id}/scan/core,routes::trackers::scan_wallet_core,1442,redis/cache ch
+protected,GET,/wallets/{addr}/scan,routes::trackers::scan_any_wallet,1447,redis/cache ch rpc
+protected,GET,/wallets/{addr}/scan/core,routes::trackers::scan_any_wallet_core,1451,redis/cache ch ext-http
+protected,POST,/wallets/{addr}/prewarm,routes::wallet_ledger::prewarm_wallet,1458,rl:Read redis/cache ch rpc ext-http
+protected,GET,/wallets/{addr}/ledger/status,routes::wallet_ledger::ledger_status,1465,rl:Read redis/cache ch
+protected,GET,/wallets/{addr}/tracker/pnl,routes::wallet_tracker_proxy::tracker_pnl,1472,
+protected,GET,/wallets/{addr}/tracker/activity,routes::wallet_tracker_proxy::tracker_activity,1476,
+protected,GET,/wallets/{addr}/tracker/coverage,routes::wallet_tracker_proxy::tracker_coverage,1480,
+protected,POST,/wallets/{addr}/tracker/prewarm,routes::wallet_tracker_proxy::tracker_prewarm,1484,rpc
+protected,GET,/wallets/{addr}/transfers,routes::trackers::wallet_transfers,1489,redis/cache ch
+protected,GET,/trackers/{id}/balance,routes::trackers::scan_balance,1493,redis/cache
+protected,PUT,/trackers/{id},routes::trackers::update_tracker,1497,
+protected,DELETE,/trackers/{id},routes::trackers::delete_tracker,1498,
+protected,PUT,/trackers/{id}/group,routes::trackers::move_tracker_group,1499,rpc
+protected,GET,/x/subscriptions,routes::x::list_subscriptions,1505,rl:Read pg redis/cache
+protected,POST,/x/subscriptions,routes::x::subscribe,1506,rl:Read pg redis/cache
+protected,DELETE,/x/subscriptions,routes::x::unsubscribe_all,1507,rl:Read pg redis/cache
+protected,GET,/x/curated-handles,routes::x::curated_handles,1509,pg
+protected,POST,/x/subscriptions/import,routes::x::import_subscriptions,1510,rl:Export pg redis/cache
+protected,GET,/x/subscriptions/export,routes::x::export_subscriptions,1514,rl:Read pg redis/cache
+protected,PUT,/x/subscriptions/{handle_id},routes::x::update_toggles,1518,rl:Read pg redis/cache
+protected,DELETE,/x/subscriptions/{handle_id},routes::x::unsubscribe,1522,rl:Read pg redis/cache
+protected,GET,/x/top-subscriptions,routes::x::top_subscriptions,1526,pg redis/cache
+protected,GET,/x/feed,routes::x::feed,1527,rl:Read pg redis/cache
+protected,GET,/tax/summary,routes::tax::get_tax_summary,1528,
+protected,GET,/tax/trades,routes::tax::get_tax_trades,1529,
+protected,GET,/tax/export/schedule-vda,routes::tax::export_schedule_vda,1530,
+protected,GET,/alerts,routes::alerts::list_alerts,1534,pg
+protected,POST,/alerts,routes::alerts::create_alert,1535,rl:Trade pg redis/cache
+protected,DELETE,/alerts/{alert_id},routes::alerts::delete_alert,1536,pg
+protected,PUT,/alerts/{alert_id}/toggle,routes::alerts::toggle_alert,1537,pg
+protected,GET,/portfolio/history,routes::portfolio::get_history,1541,pg indexer-http
+protected,POST,/share/record,routes::share::record_share,1543,rl:Trade pg redis/cache ext-http
+protected,GET,/watchlist,routes::watchlist::list,1545,pg
+protected,POST,/watchlist/{mint},routes::watchlist::add,1546,pg
+protected,DELETE,/watchlist/{mint},routes::watchlist::remove,1547,pg
+protected,GET,/ai/reference/bot-config,routes::ai::bot_config_reference,1551,st-ai
+protected,GET,/mcp/whoami,crate::mcp::routes::whoami,1556,?
+protected,GET,/mcp/approvals/{id},crate::mcp::routes::get_mcp_approval,1557,?
+protected,GET,/oauth/consent/context,crate::mcp::oauth::consent_context,1563,?
+protected,POST,/oauth/consent,crate::mcp::oauth::consent,1567,?
+protected,GET,/me/mcp/grants,crate::mcp::routes::list_grants,1568,?
+protected,DELETE,/me/mcp/grants/{grant_id},crate::mcp::routes::revoke_grant,1569,?
+protected,GET,/me/mcp/tokens,crate::mcp::routes::list_tokens,1573,?
+protected,POST,/me/mcp/tokens,crate::mcp::routes::create_token,1573,?
+protected,DELETE,/me/mcp/tokens/{token_id},crate::mcp::routes::revoke_token,1577,?
+protected,POST,/me/mcp/step-up/challenge,crate::mcp::routes::open_step_up_challenge,1581,?
+protected,GET,/me/mcp/audit,crate::mcp::routes::list_audit,1585,?
+protected,GET,/me/mcp/approvals,crate::mcp::routes::list_approvals,1586,?
+protected,GET,/me/mcp/approvals/{id},crate::mcp::routes::get_approval,1587,?
+protected,POST,/me/mcp/approvals/{id}/decision,crate::mcp::routes::decide,1591,?

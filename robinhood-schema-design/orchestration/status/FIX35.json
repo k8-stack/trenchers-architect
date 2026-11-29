@@ -1,0 +1,19 @@
+{
+  "task": "FIX35",
+  "state": "done",
+  "branch": "hood/FIX35",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5215",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46017526099",
+  "summary": "There were no compile errors. Four st-wallet-tracker ClickHouse live tests failed: page_bounds_live, wallet_tx_count_live, version_probe_live and one card_ch_live test. Each panicked in card_ch_live::server_url because WT_CH_TEST_URL was unset while CI=true. That panic is intended: these tests must never skip in CI. ci.yml already runs a ClickHouse 24.8 service and sets the WT_CH_* and ST_INDEXER_CH_* variables. The Task CI template scripts/ci/task-ci.yml had neither. I added the same service and the same env vars to the Task CI test job. No Rust code or tests changed. I started the task CI run, but it was still queued when the session ended. This session could not wait on it, because background waits needed an approval nobody was there to give.",
+  "changed_files": ["scripts/ci/task-ci.yml"],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run is green", "met": false, "evidence": "Run 46017526099 was queued when the session ended. Checked by the integration build."},
+    {"criterion": "Nothing outside the failures was changed", "met": true, "evidence": "The diff only adds a clickhouse service and four env vars to the test job in scripts/ci/task-ci.yml."}
+  ],
+  "not_done": ["Did not wait for task CI to finish or run task-ci.sh clean hood-fix35. The background wait and Monitor tools needed an approval that no one could give in this unattended session."],
+  "follow_ups": ["After the run finishes, run scripts/ci/task-ci.sh clean hood-fix35."],
+  "found": [],
+  "blocked_on": ""
+}

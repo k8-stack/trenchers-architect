@@ -1,0 +1,47 @@
+{
+  "task": "RV2",
+  "state": "done",
+  "branch": "hood/RV2",
+  "pr": "",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45470959323",
+  "summary": "Reviewed feat/hood-v3 at commit 69920361691d23c09d0b4b1e757012b3d6d82a70 from a detached checkout, read only. The workflow hood-fold-clickhouse on that exact commit (run 45470959323, push event, ClickHouse 25.3.14.14) ended success: 21 tests ran, 21 passed, 0 failed, 0 ignored, 0 filtered out, 16 of them against the server; all names are in the report. I read the fixes myself: F01, F04, F07 and F08 are fixed; F05 is fixed for one node with a load-balancer gap left; F02 is fixed in the workflow and in the master script but feat/hood-v3 still has no branch protection. No test was weakened, skipped or deleted; one unit test that asserted the defect was replaced. Verdict: the ClickHouse checks pass, but the branch is NOT yet ready for full integration testing, because Task CI is red. Task CI run 45469526313 on the parent commit 1e91402fa6 failed on one unit test T03 added (st-evm-core launchpads::tests::the_archive_selection_holds_every_identifier_of_the_name_table, which contradicts itself about the PoolManager), the test is unchanged in the reviewed commit, and no Task CI has run on the reviewed commit. F03 (historic pool naming) is still open and blocks only a history load that is kept. The ci field holds the ClickHouse workflow conclusion, as the brief asks; it is not the Task CI result. Report written to review/REVIEW-2-after-fixes.md. No pull request: this task is documents only.",
+  "changed_files": [
+    "review/REVIEW-2-after-fixes.md",
+    "orchestration/status/RV2.json"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "The report states the commit, the ClickHouse workflow result on that commit with test names, the status of each blocker, and a clear verdict.",
+      "met": true,
+      "evidence": "review/REVIEW-2-after-fixes.md: commit in the header, verdict and blocker table in section 1, run 45470959323 with all 21 test names in section 2, Task CI in section 3, F01 F02 F04 F05 F07 F08 with file and line in section 4, every other critical, high and medium finding in section 5. The run was read from its full log with gh run view --log."
+    },
+    {
+      "criterion": "Status file `ci` field holds the ClickHouse workflow conclusion on that commit.",
+      "met": true,
+      "evidence": "ci is green: gh run view 45470959323 answers conclusion success, headSha 69920361691d23c09d0b4b1e757012b3d6d82a70, event push."
+    }
+  ],
+  "not_done": [
+    "The Task CI result on ci/hood-integ for the same commit could not be reported: no Task CI run existed for 6992036169 at 19:47 UTC. The report gives the newest run instead (45469526313, on the parent 1e91402fa6, failed) and shows that its failing test is unchanged in the reviewed commit.",
+    "The code of T09a, T09b, T09c, T07a and T03 was not reviewed line by line. The brief asks only whether it breaks the ClickHouse checks or contradicts a fix; that is answered in report section 6.",
+    "Low findings F31 to F37 were re-checked only by whether their files changed."
+  ],
+  "follow_ups": [
+    "Fix blocker B1: the unit test at crates/st-evm-core/src/launchpads.rs:991-1022 requires the PoolManager to be in ARCHIVE_V1_EMITTERS (line 1000-1007, through IDENTIFIERS) and not in it (line 1021). Leave the PoolManager entry out of the loop, then read Task CI and hood-fold-clickhouse green on one commit.",
+    "Owner: run the gh api ruleset command of docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md so the ClickHouse check is required on feat/hood-v3. Today the branch answers protected false.",
+    "Close F03 before any history load that is kept: make replay.rs and backfill.rs pass the transaction to-address and the launcher logs (plan in review/F03-historic-pool-naming.md).",
+    "Raise DECODER_VERSION before the first kept write: R01 changed what is written for Flap tokens under version 1.",
+    "Add a unit test run for pull requests into feat/hood-v3; the ClickHouse workflow runs only the integration test target, which is how the failing unit test was merged.",
+    "Apply migrations 0004, 0006, 0009 and 0010 to the EVM lane database before a binary of this branch starts there."
+  ],
+  "found": [
+    "N1: Task CI is red on the T03 unit test the_archive_selection_holds_every_identifier_of_the_name_table (run 45469526313). T03's status claim that all 39 IDENTIFIERS addresses are among the archive's 49 is wrong for the PoolManager entry.",
+    "N2: DECODER_VERSION is still 1 after R01 changed the Flap rows (fold.rs:94).",
+    "N3: replace_first_pool starts the state fresh, so a log between the pool creation and the launch event of one transaction loses its effect on the state (fold.rs:1795-1798). Stated by R01, confirmed by reading.",
+    "The kill tests compare cohort_members as 0 rows against 0 rows, because the recorded windows name no cohort member. The token test and the duplicate test cover the table with one built row.",
+    "Still open from review 1: F03, F06, F09, F10, F13, F14, F15, F16 and the low findings listed in report section 5. token_meta still has no de-duplication window."
+  ],
+  "blocked_on": ""
+}

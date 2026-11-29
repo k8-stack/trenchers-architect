@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: evm-secrets
+  namespace: ft-1
+type: Opaque
+stringData:
+  ST_EVM_WSS_URL: "wss://robinhood-mainnet.g.alchemy.com/v2/REPLACE_ME"
+  ST_EVM_HTTP_URL: "<url-redacted>"
+  ST_IMAGE_STORE_SAS: "<set via SOPS>"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: evm-clickhouse
+  namespace: ft-1
+type: Opaque
+stringData:
+  CH_USER: "evm"
+  CH_PASSWORD: "REPLACE_ME"
+---
+2:# The Robinhood Chain (EVM / Pons) lane for an `ft` tenant.
+9:#   evm-api          read API: /{chain}/board, /pulse, /tokens/{t}, /trades
+104:# (`ChCredentials`, ST_EVM_CH_USER / ST_EVM_CH_PASSWORD), so the namespace is
+155:                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+158:                secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD }
+206:# pass (seed the registry, hold the socket for ST_EVM_PROBE_SECS, write,
+209:# during which nothing was watching the chain. Measured on ft-1 on 2026-09-09
+211:# blocks in a 28,361-block span, 5.7% of the chain, as contiguous blackouts
+226:# ST_EVM_WRITER_EPOCH is no longer set here, and must not be set by hand. The
+228:# for this chain, floored at minutes since 2026-01-01 (which fits the 24-bit
+285:            - { name: ST_EVM_CHAIN, value: robinhood }
+286:            # Other profiled chains (docs/architecture/evm-chains.md); the
+287:            # chain id defaults to the slug's and a mismatch refuses to boot:
+288:            # - { name: ST_EVM_CHAIN, value: bsc }    # chain 56
+289:            # - { name: ST_EVM_CHAIN, value: base }   # chain 8453
+290:            - { name: ST_EVM_CH_URL, value: "<url>" }
+291:            - name: ST_EVM_CH_USER
+293:                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+294:            - name: ST_EVM_CH_PASSWORD
+296:                secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD }
+300:            # Publishing is on by default (ST_EVM_PUBLISH=0 opts out); with
+304:                secretKeyRef: { name: trenchers-secrets, key: REDIS_URL }
+306:            # walk may not read within ST_EVM_SAFE_DEPTH of the head anyway, so
+308:            - { name: ST_EVM_POLL_SECS, value: "2" }
+311:            - { name: ST_EVM_HOLDER_WANTED_TTL_SECS, value: "1800" }
+314:            - { name: ST_EVM_COLD_LOOKBACK, value: "20000" }
+318:            # a board that had only ever read 34 minutes of chain had never
+320:            - { name: ST_EVM_BACKFILL_DEPTH, value: "1000000" }
+328:            - { name: ST_EVM_BACKFILL, value: "0" }
+333:            - { name: ST_EVM_GETLOGS_MAX_RANGE, value: "10" }
+345:                secretKeyRef: { name: evm-secrets, key: ST_IMAGE_STORE_SAS, optional: true }
+376:            - { name: ST_EVM_CHAIN, value: robinhood }
+377:            # Other profiled chains (docs/architecture/evm-chains.md); the
+378:            # chain id defaults to the slug's and a mismatch refuses to boot:
+379:            # - { name: ST_EVM_CHAIN, value: bsc }    # chain 56
+380:            # - { name: ST_EVM_CHAIN, value: base }   # chain 8453
+381:            - { name: ST_EVM_CH_URL, value: "<url>" }
+382:            - name: ST_EVM_CH_USER
+384:                secretKeyRef: { name: evm-clickhouse, key: CH_USER }
+385:            - name: ST_EVM_CH_PASSWORD
+---
+3:`st-indexerd-evm` runs against Robinhood Chain, BNB Chain (BSC) or Base, picked by
+8:ST_EVM_CHAIN ("robinhood" | "bsc" | "base")
+16:       -> quote_usd / http_server          native symbol, coinbase spot pair
+21:`Chain { Robinhood, Bsc, Base }` with `from_slug`, `slug()`, `id()` (4663 / 56 / 8453) and
+43:| | Robinhood | BSC | Base |
+48:| Launchpad identifier rows | 46 (`IDENTIFIERS`) | none yet | 22 (`BASE_IDENTIFIERS`, base-wire) |
+50:| Launch metadata (`base_launch::prove_launch`) | - | - | Zora, Clanker v4, `Launched` (Clanker v5, o1), Airlock `Create` |
+52:| Native USD | onchain, coinbase `ETH-USD` fallback | coinbase `BNB-USD` | coinbase `ETH-USD` |
+54:On BSC and Base nothing Robinhood-only is subscribed: no Pons topic, no Robinhood Portal, no
+56:a v4 pool there is named `unknown`. Base's is filled by base-wire (below).
+58:stables are pegged and the native is the coinbase spot. WBNB / Base WETH are verified rows but
+67:| Base (0.2 s) | 8 | 500 | 10 |
+72:## BSC and Base values, and how each was verified (2026-11-23)
+74:Read on chain (`cast`, `<url> and `<url>
+83:| BSC | v4 PoolManager | `0x28e2ea090877bf75740558f6bfb36a5ffee9e9df` | code (24,010 bytes, same as Base's) |
+86:| Base | wrapped native | `0x4200000000000000000000000000000000000006` | `symbol()` WETH, 18 decimals |
+87:| Base | stable | `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913` | `symbol()` USDC, 6 decimals |
+88:| Base | v4 PoolManager | `0x498581ff718922c3f8e6a244956af099b2652b2b` | code |
+89:| Base | v2 factory (Uniswap) | `0x8909dc15e40173ff4699343b6eb8132c65e18ec6` | code; `getPair(WETH, USDC)` = `0x88a4...bb9c` = CREATE2 with Uniswap's standard hash (pinned) |
+90:| Base | Doppler Airlock | `0x660eaaedebc968f8f3694354fa8ec0b4c5ba8d12` | code; a real log with topic0 `Create(address,address,address,address)` |
+91:| Base | Flap Portal | `0x0000bc1c4fd15dd79029af8f5d77d68ae4490000` | code; real `TokenBought` tx `0xd6967650...2d62` block 61,005,049 |
+92:| Base | Permit2 | `0x000000000022d473030f116ddee9f6b43ac78ba3` | code |
+94:| Base | Doppler `DopplerHookInitializer` | `0xbdf938149ac6a781f94faa0ed45e6a0e984c6544` | code (24,384 bytes); `initializer` and pool hook of Airlock `Create` tx `0x12128a57...10e7` block 61,197,712 |
+95:| Base | Doppler `DecayMulticurveInitializer` | `0xd59ce43e53d69f190e15d9822fb4540dccc91178` | code (15,259 bytes); `initializer` of Airlock `Create` tx `0x508be1d2...ee1e` block 61,195,498, pool hook `0xbb77...adc0` |
+97:Left `None` (not verified for the chain, so off): BSC Doppler, Pons and Universal Router; Base
+100:## Base launches (base-wire)
+102:With `ST_EVM_CHAIN=base` the v4 pool lane names and registers the launches of the top Base
+103:launchpads (Zora, Clanker v4 + v5, Doppler incl. Bankr, o1), all Uniswap v4 pools on the Base
+108:  -> classify_v4_launch_on(Base, ..)   hook row, else the first launcher row in the tx, else unknown
+109:  -> base_launch::name_v4_launch       the launch event that proves this pool (id or pair) names it
+--- namespaces secrets in testing
+secret/evm-clickhouse
+secret/evm-fold-secrets
+secret/evm-secrets
+secret/ghcr-pull-secret
+secret/grafana-admin
+secret/grafana-clickhouse-ro
+secret/hood-blob-sas
+secret/trenchers-secrets
+configmap/ch-benchmark-params
+configmap/ch-benchmark-scripts
+configmap/clickhouse-config
+configmap/clickhouse-evm-config
+configmap/clickhouse-workload-rollup-sql
+configmap/grafana-dashboard-clickhouse-benchmark
+configmap/grafana-dashboard-clickhouse-workload
+configmap/grafana-dashboard-live-queries
+configmap/grafana-dashboard-rollup-gate
+configmap/grafana-provisioning
+configmap/indexer-ingest
+configmap/kube-root-ca.crt
+configmap/login-allowlist-seed
+configmap/rtbench-script
+configmap/seed-login-allowlist-code
+configmap/seed-registry-code

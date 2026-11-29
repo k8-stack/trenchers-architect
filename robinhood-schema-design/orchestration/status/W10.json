@@ -1,0 +1,65 @@
+{
+  "task": "W10",
+  "state": "done",
+  "branch": "hood/W10",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5251",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/46185112003",
+  "summary": "The fixed 1.5 s is ENRICH_DEADLINE in http_server.rs. After the ClickHouse read, holders and top-traders (and open, which joins both) ask the chain for each wallet's gas balance and for the first 10 traders' funders, and waited for that under a 1.5 s deadline. When the provider does not answer in time the deadline cancels the call, nothing is remembered, and every request pays 1.5 s again; a throttled call retries after 2 s, always past the deadline. The chain read now runs off the response path: a spawned task (bounded by 10 s) fills the existing caches and the page waits for it 250 ms at most. A breaker leaves the chain alone for 30 s after a failed or slow fill, so a dead or throttling provider costs one page 250 ms per 30 s and every other page nothing. With ST_EVM_HTTP_URL unset nothing is asked and nothing is waited for (this was already so in the old code). Unknown stays null, never zero. The wallet-balances and funding routes are not changed. Six new tests cover unset, dead, throttling, slow and healthy chains and the breaker clock. Rust was not compiled locally. The scratch CI run (fmt, clippy, every test target, default, ignored and doc tests) is green on commit 78bda76e85, and the six new tests plus the updated one passed in it: the dead-chain test took 0.295 s and the throttling test 0.296 s in CI, against the 250 ms grace. The scratch branch ci/hood-w10 was cleaned. The latency on ft-1 after the change is not measured.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "docs/architecture/robinhood-v3/10-api-reader.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "http_server::tests::should_not_wait_for_the_chain_when_it_is_not_configured",
+    "http_server::tests::should_answer_a_page_within_the_grace_when_the_chain_is_dead",
+    "http_server::tests::should_not_hold_a_page_while_the_provider_throttles",
+    "http_server::tests::should_fill_the_cache_off_the_response_path_when_the_chain_is_slow",
+    "http_server::tests::should_put_a_fast_chain_answer_on_the_same_page",
+    "http_server::tests::should_leave_the_chain_alone_for_the_cooloff_and_no_longer"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Find the exact wait",
+      "met": true,
+      "evidence": "ENRICH_DEADLINE (1,500 ms) is the only fixed 1.5 s in holders_core, top_traders_core and open. Read from the code: native_balances and funder_of ran under timeout_at(deadline). It fires only when the API has a chain URL and the call does not land in time. Not confirmed on the pod: kubectl was not permitted in this session, so the provider's answer on ft-1 was not read."
+    },
+    {
+      "criterion": "Routes must not wait on an unconfigured or slow dependency; unknown never zero",
+      "met": true,
+      "evidence": "Unset: no call and no wait (state.rpc.is_some() guard). Configured: the call is spawned off the response path, the page waits ENRICH_GRACE 250 ms at most, and a 30 s breaker removes even that while the chain fails. Missing values stay null."
+    },
+    {
+      "criterion": "Test that proves the route answers fast with the dependency unset or dead",
+      "met": true,
+      "evidence": "should_not_wait_for_the_chain_when_it_is_not_configured (under 100 ms) and should_answer_a_page_within_the_grace_when_the_chain_is_dead (first page under 1 s, next five under 100 ms each), plus the throttling and slow cases. They call the enrichment the routes call; a whole-route test needs ClickHouse."
+    },
+    {
+      "criterion": "Doc in 10-api-reader.md",
+      "met": true,
+      "evidence": "New section 'The chain is never on the response path of holders, open and top traders (W10)'; st-indexerd-evm.md updated too."
+    },
+    {
+      "criterion": "task CI green",
+      "met": true,
+      "evidence": "Scratch task CI run 46185112003 on 78bda76e85: fmt + clippy success, tests success (default workspace tests, canonical ignored tests, doctests). The integration build still checks the merge."
+    }
+  ],
+  "not_done": [
+    "Latency on ft-1 after the change is not measured: it needs the new image deployed and the load test run again, and this session may not deploy.",
+    "The cause on ft-1 (which provider answer made the call run past 1.5 s) is not confirmed from the pod: kubectl get and logs were not permitted here. The brief says ST_EVM_HTTP_URL is empty on evm-api, but with it empty the old code did not wait, so the process most likely has the URL from the evm-secrets secret (evm-lane.yaml reads it with secretKeyRef, which shows no value in the manifest).",
+    "The fix is not logged in the ops Fixes tracker (the owner's standing rule): the fixes_list and fixes_add tools were not permitted in this session. To log by hand: title 'Hood holders, open and top-traders took 1.5 s per request', PR 5251, service evm-api, baseline p50 1,510 to 1,550 ms (LOADTEST.md 2026-11-29), expected p50 and p99 of the three routes near the other routes after the new image is on ft-1 and the load test is run again, check by hand."
+  ],
+  "follow_ups": [
+    "Run the load test again on the new image and compare holders, open and top-traders p50 and p99 with LOADTEST.md.",
+    "Integration test (ClickHouse harness): GET holders, top-traders and open with a dead chain URL and assert the whole route answers under the grace.",
+    "HttpRpc::new has no request timeout and no User-Agent. The detached fill is bounded by 10 s here, but the wallet-balances, funding and overview reserve reads still rely on their own deadlines or have none.",
+    "funder null means both 'no funder' and 'not known yet' on top-traders rows. A funder_known flag would tell them apart."
+  ],
+  "found": [
+    "overview_core (old schema path) calls curve_reserve on the chain with no deadline at all; a hanging provider would hold /overview. Not seen in the load test (overview p50 16 to 31 ms).",
+    "The panels sent the provider one balance batch and up to 10 funding calls per request while it was throttling, because failures were not remembered. This change stops that for the panels; /terminal/{t}/funding still asks on every request when the trail is not cached."
+  ],
+  "blocked_on": ""
+}

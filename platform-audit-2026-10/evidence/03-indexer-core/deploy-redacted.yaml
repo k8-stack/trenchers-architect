@@ -1,0 +1,376 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "336"
+    kubectl.kubernetes.io/last-applied-configuration: |
+  creationTimestamp: "2026-06-15T21:31:47Z"
+  generation: 474
+  name: st-indexerd
+  namespace: trenchers
+  resourceVersion: "58728936"
+  uid: 1c2abd1b-dc71-4698-938b-92ece1a1fe80
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: st-indexerd
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-10-27T17:56:57+05:30"
+      labels:
+        app: st-indexerd
+    spec:
+      containers:
+      - env:
+        - name: ALT_FLEET_HOT_SOL_RESERVE_LAMPORTS
+          value: "25000000000"
+        - name: ST_IMAGE_STORE_SAS
+          valueFrom:
+              optional: true
+          valueFrom:
+              optional: true
+        - name: ST_BOARD_PAGES
+          value: "1"
+        - name: ST_DATA_QUALITY
+          value: "on"
+        - name: GLIBC_TUNABLES
+          value: glibc.malloc.arena_max=8:glibc.malloc.mmap_threshold=1048576:glibc.malloc.trim_threshold=524288
+        - name: IPFS_GATEWAYS
+          value: https://ipfs.filebase.io,https://ipfs.4everland.io,https://pump.mypinata.cloud,https://dweb.link
+        - name: ENVIRONMENT
+          value: frankfurt
+        - name: SENTRY_RELEASE
+          value: 5a5c9f8a62efcdd2618e310882a407541c4f8449
+        - name: HELIUS_PROJECT_ID
+          value: 4f235853-6acb-484d-ab34-34a18d9b556e
+        - name: LASERSTREAM_FALLBACK_ENDPOINT
+          value: https://laserstream-mainnet-ams.helius-rpc.com
+        - name: LASERSTREAM_FALLBACK_API_KEY
+          valueFrom:
+        - name: LASERSTREAM_FALLBACK_NAME
+          value: helius-ams
+        - name: ST_TEE_ENABLE
+          value: "true"
+        - name: WALLET_SOURCE
+          value: laserstream
+        - name: DAMM_POOL_ORIGIN_PROBE
+          value: "1"
+        - name: ST_RESUME_FROM_SLOT
+          value: "0"
+        - name: ST_RESUME_FROM_FRONTIER
+          value: "1"
+        - name: GAP_QUEUE_BACKFILL_SCAN
+          value: "1"
+        - name: GAP_QUEUE_BACKFILL_FROM
+          value: "441617872"
+        - name: ST_ATH_AUTO_REPAIR
+          value: "0"
+        - name: ST_STANDBY_SHADOW
+          value: "1"
+        - name: ST_CUTOVER_2C
+          value: "1"
+        - name: ST_ROOM_INTEREST_WS
+          value: "1"
+        - name: PUMPSWAP_RAW_INDEX_FROM_SLOT
+          value: "450826000"
+        - name: CANDLE_1M_BACKFILL
+          value: "1"
+        - name: CANDLE_REPAIR_BATCH_MINTS
+          value: "256"
+        - name: HOLDER_GPA_PAGINATED
+          value: "1"
+        - name: HOLDER_HYDRATE
+          value: "0"
+        - name: HOLDER_DURABLE_TRUST
+          value: "off"
+        - name: ST_TEE_BIND_ADDR
+          value: 0.0.0.0:50052
+        - name: PRO_TRADER_REFRESH_SECS
+          value: "21600"
+        - name: CH_COLD_COMPACT
+          value: "1"
+        - name: CH_QUERY_MEM_BYTES
+          value: "4000000000"
+        - name: CH_WRITER_MAX_BATCH_AGE_MS
+          value: "5000"
+        - name: CH_SMALL_TABLE_BATCHING
+          value: "1"
+        - name: CH_DURABLE_LOG_DIR
+          value: /var/lib/st-indexerd/chlog
+        - name: CH_DURABLE_LOG_MAX_BYTES
+          value: "51539607552"
+        - name: CH_POINT_LOOKUP_MAP
+          value: "1"
+        - name: CH_LIVE_LANE_DEDUP
+          value: "1"
+        - name: CH_MINT_DAILY_WRITE_FOLD
+          value: "1"
+        - name: CH_BOUND_RAW_READS
+          value: "1"
+          value: "1"
+        - name: CH_ZERO_AUTHORITATIVE
+          value: "1"
+        - name: CH_ZERO_EXACT_TRIP_ACK
+          value: "1792202486708"
+        - name: DEV_LIFETIME_ENABLED
+          value: "off"
+        - name: COHORT_REDERIVE
+          value: "off"
+        - name: COHORT_SCAN_MARKS
+          value: "on"
+        - name: COHORT_COVERAGE_STATE
+          value: "on"
+        - name: COHORT_PROOF_CLOSE
+          value: "on"
+        - name: COHORT_CARD_BIRTH
+          value: "on"
+        - name: CREATES_POOL_NATIVE_PROVISIONAL
+          value: "on"
+        - name: CH_TRADES_MINT_ORDERED
+          value: "0"
+        - name: CH_TRADES_RECENT
+          value: "0"
+        - name: CH_TRADES_RECENT_READ
+          value: "0"
+        - name: CH_QUERY_LANES
+          value: "1"
+        - name: CH_OLD_LANE_DEDUP
+          value: "1"
+        - name: CH_BOUND_REBUILD
+          value: "1"
+        - name: CH_BOUND_PROBES
+          value: "1"
+        - name: CH_BOUND_ATH
+          value: "1"
+        - name: CH_BOUND_COVERAGE
+          value: "1"
+        - name: CH_BOUND_ZERO_CONFIRM
+          value: "1"
+        - name: CH_ZERO_TRIP_PER_DAY
+          value: "3"
+        - name: CH_SHADOW_SAMPLE_PERMILLE
+          value: "10"
+        - name: CH_SHADOW_MAX_PER_DAY
+          value: "200"
+        - name: CH_COUNTERS_RECONCILE_MASS_CHUNK
+          value: "1000"
+        - name: ST_SLOT_STATUS
+          value: "1"
+        - name: CH_CONFIRMED_GATE_RPC_URL
+          value: https://api.mainnet-beta.solana.com
+        - name: CH_SMALL_TABLE_MAX_BATCH_AGE_MS
+          value: "5000"
+        - name: CH_SHED_LEDGER_HEARTBEAT_MS
+          value: "20000"
+        - name: CH_TRADES_RETENTION_FLOOR_DAYS
+          value: "0"
+        - name: CH_ROLLUP_ERROR_NO_RAW
+          value: "0"
+        - name: CH_MINT_DAILY_REPAIR_PER_HOUR
+          value: "60"
+        - name: CH_MINT_DAILY_REPAIR_EVIDENCE_PER_HOUR
+          value: "60"
+        - name: CH_MINT_DAILY_MV_SINCE
+          value: 20260813:137c0b37-f606-4a61-a6ad-5ea42071e769
+        - name: CH_WALLET_LINKS_RELAYOUT
+          value: "1"
+        - name: CH_MINT_PRICE_SUMMARY_RELAYOUT
+          value: "1"
+        - name: CH_COHORTS_RELAYOUT
+          value: "on"
+        - name: CH_HOLDER_SNAPSHOTS_RELAYOUT
+          value: "1"
+        - name: CH_CANDLE_DAY_HIGH_RELAYOUT
+          value: "1"
+        - name: CH_TRADES_UNPRICED_RELAYOUT
+          value: "on"
+        - name: CH_TRADES_MARKS_RELAYOUT
+          value: "on"
+        - name: CH_CANDLES_1M_RELAYOUT
+          value: "1"
+        - name: KOL_DAY_INCREMENT
+          value: "1"
+        - name: CH_TRADER_PNL_REBUILD
+          value: "1"
+        - name: CH_TRADER_PNL_CHECK
+          value: "1"
+        - name: PRO_TRADER_P1_FROM_ROLLUP
+          value: "1"
+        - name: TRADER_ROLLUP_READ
+          value: "on"
+        - name: SEARCH_METRICS_ROLLUP
+          value: "1"
+        - name: TERMINAL_SEARCH_METRICS_MAX_SECS
+          value: "5"
+        - name: DEV_RATIO_SWEEP_SECS
+          value: "300"
+        - name: CH_TRADES_RECENT_SEED
+          value: "0"
+        - name: CH_MINT_DAILY_BACKFILL
+          value: "0"
+        - name: TRADER_PNL_BACKFILL
+          value: "0"
+        - name: CH_MINT_PRICE_SUMMARY_BACKFILL
+          value: "0"
+        - name: ST_IMAGE_STORE_PUT_BASE
+        - name: ST_CH_BURN_LEDGER_PROM_URL
+          value: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+        - name: CH_MINT_DAILY_MV
+          value: "1"
+        - name: CH_MINT_DAILY_CUTOVER
+          value: "2026-08-07"
+        - name: GLOBAL_FEES_RECONCILE
+          value: "1"
+        - name: TRUNCATION_REFILL
+          value: "0"
+        - name: TRUNCATION_REFILL_MODE
+          value: write
+        - name: CH_MINT_DAILY_READ
+          value: "1"
+        - name: TRADER_PNL_MV
+          value: "1"
+        - name: TRADER_PNL_CUTOVER
+          value: "2026-08-08"
+        - name: TERMINAL_CANDLE_MV_TRUSTED_AFTER_UNIX
+          value: "1787011200"
+        - name: CANDLES_POOL_BACKFILL
+          value: "1"
+        - name: ST_STORE_SIDE_POOL_TRADES
+          value: "1"
+        - name: CANDLES_POOL_SCHEMA
+          value: "1"
+        - name: TERMINAL_POOL_CANDLE_MV
+          value: "1"
+        - name: CANDLES_POOL_REVERIFY_MAX_ROWS_PER_HOUR
+          value: "1500000000"
+        - name: TERMINAL_CANDLE_RING_MB
+          value: "64"
+        - name: CANDLE_ORD_CUTOVER
+          value: "2026-08-25 00:00:00"
+        - name: EVENT_INDEX_BAND_CUTOVER_SLOT
+          value: "452000000"
+        - name: TERMINAL_CANDLE_1M_READ
+          value: "1"
+        - name: TERMINAL_ATH_SUMMARY_READ
+          value: "1"
+        - name: TRADE_BACKFILL_MAX_INFLIGHT
+          value: "1"
+        - name: TRADE_BACKFILL_TX_BUDGET
+          value: "60"
+        - name: TRADE_BACKFILL_MAX_SIG_PAGES
+          value: "30"
+        - name: HOT_TRANSFERS_PAGES_PER_TICK
+          value: "2"
+        - name: HOT_TRANSFERS_MAX_TX_PER_MINT
+          value: "1000"
+        - name: TRANSFERS_BACKFILL_FROM
+          value: "2026-08-25 16:00:00"
+        - name: TRANSFERS_BACKFILL_TO
+          value: "2026-09-27 17:00:00"
+        - name: TRANSFERS_BACKFILL_SCOPE
+          value: traded
+        - name: TRANSFERS_BACKFILL_CREDITS_PER_HOUR
+          value: "60000"
+        - name: BACKFILL_7D
+          value: "1"
+        - name: BACKFILL_7D_PROGRAMS
+          value: trench
+        - name: BACKFILL_7D_TO_GENESIS
+          value: trench
+        - name: ST_LAUNCHLAB_GRAD_DISCOVERY
+          value: "on"
+          value: "0"
+        - name: CREATOR_SENTINEL_REPAIR
+          value: "0"
+        envFrom:
+        image: ghcr.io/trenchersai/solana-terminal/st-indexerd:5a5c9f8a62efcdd2618e310882a407541c4f8449
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /healthz/live
+            port: 8092
+            scheme: HTTP
+          periodSeconds: 30
+          successThreshold: 1
+          timeoutSeconds: 5
+        name: st-indexerd
+        ports:
+        - containerPort: 8082
+          protocol: TCP
+        - containerPort: 8092
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /readyz
+            port: 8092
+            scheme: HTTP
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: "7"
+            memory: 20Gi
+          requests:
+            cpu: "3"
+            memory: 13824Mi
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /healthz/started
+            port: 8092
+            scheme: HTTP
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 3
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /var/lib/st-indexerd/chlog
+          name: chlog
+      dnsPolicy: ClusterFirst
+      nodeSelector:
+        agentpool: dataarm8
+      priorityClassName: prod-critical
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 60
+      tolerations:
+      - effect: NoSchedule
+        operator: Equal
+        value: data
+      volumes:
+      - name: chlog
+        persistentVolumeClaim:
+          claimName: st-indexerd-chlog
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-10-16T20:54:32Z"
+    lastUpdateTime: "2026-10-29T11:59:38Z"
+    message: ReplicaSet "st-indexerd-6f7b9b46f" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  - lastTransitionTime: "2026-10-29T12:00:28Z"
+    lastUpdateTime: "2026-10-29T12:00:28Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 474
+  readyReplicas: 1
+  replicas: 1
+  updatedReplicas: 1

@@ -1,0 +1,114 @@
+{
+  "task": "T01",
+  "state": "blocked",
+  "branch": "hood/T01",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "All ten fixes of the brief are written and committed locally on hood/T01 (5 commits on top of 86252d654c, head e673810297). Nothing is pushed: this session refused every push and the task CI script, so no CI ran and no pull request exists. The Rust code has never been compiled. Only `cargo fmt --all --check` passes, which proves the syntax parses and nothing more. New migration 0002 adds the dedup window to the six tables, adds raw_transactions.receipt_known and removes the TTL on checkpoints. The fold now emits launch and pool-created rows again on a retried window, decided by the stored launch position. The restart guard reads ingest_log for the window in doubt and the balances scan at boot is gone. Window errors back off 2 s doubling to 60 s and stop the fold after 10 failures in a row. Health is split into /livez (always 200) and /readyz, and the Deployment's liveness probe points at /livez. The sequential replay writes the block hash it holds, the script writes the archive's hash at the end, and live treats a zero hash as no hash held.",
+  "changed_files": [
+    "migrations/clickhouse-robinhood/0002_dedup_and_raw_flags.sql",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/src/foldv3/fetch.rs",
+    "crates/st-indexerd-evm/src/foldv3/rows.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs",
+    "crates/st-indexerd-evm/src/foldv3/health.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "k8s/testing/evm/evm-lane.yaml",
+    "scripts/hood/load_archive_folder.sh",
+    "scripts/hood/replay_archive.sh",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/07-archive-replay.md",
+    "/home/anand/TrenchersAI/architect/robinhood-schema-design/evidence/phase4/schema/build_schema.py"
+  ],
+  "tests_added": [
+    "fold.rs: a_launch_folded_twice_over_a_registry_that_holds_the_token_is_emitted_both_times",
+    "fold.rs: a_launch_with_nothing_else_keeps_its_state_row_on_a_second_fold",
+    "fold.rs: a_launch_event_for_a_token_registered_elsewhere_is_not_emitted",
+    "fold.rs: a_pool_creation_folded_twice_is_emitted_both_times",
+    "fold.rs: the_balance_rows_of_a_window_are_a_function_of_its_logs_alone",
+    "fold.rs: a_token_launched_in_the_window_in_doubt_reads_its_ledger",
+    "run.rs: a_zero_held_hash_is_no_hash_held_and_never_a_mismatch",
+    "run.rs: the_pause_doubles_from_two_seconds_to_a_minute",
+    "run.rs: the_tenth_failure_of_one_window_in_a_row_stops_the_fold",
+    "run.rs: a_committed_window_or_a_different_window_starts_a_new_count",
+    "run.rs: ingest_log_decides_whether_the_balances_of_the_window_in_doubt_are_stored",
+    "fetch.rs: without_receipts_no_receipt_fact_is_made_up",
+    "fetch.rs: receipts_fill_gas_status_and_the_log_count (extended: receipt_known = 1)",
+    "rows.rs: a_transaction_row_ends_with_the_receipt_flag",
+    "rows.rs: every_column_list_matches_the_ddl_after_the_migrations",
+    "rows.rs: the_migration_adds_the_receipt_flag_and_the_dedup_windows",
+    "ch.rs: the_streaming_reader_yields_the_rows_of_the_whole_answer_reader",
+    "ch.rs: an_answer_that_breaks_off_or_reports_an_error_is_refused",
+    "ch.rs: a_failing_row_handler_stops_the_read",
+    "health.rs: a_halted_or_stalled_fold_is_alive_and_not_ready",
+    "replay.rs: the_checkpoint_hash_is_the_stored_hash_or_none"
+  ],
+  "acceptance": [
+    {
+      "criterion": "The migration applies cleanly after 0001 (checked by reading it against 0001; CI harness if present).",
+      "met": false,
+      "evidence": "Checked by reading only. Every table and column it names exists in 0001, and each statement is written to be safe on a second run because migrate.sh applies every file each time. It was NOT run against a ClickHouse: no CI harness for these migrations exists and no local server was available. Two points rest on my reading of ClickHouse and need one real run: that REMOVE TTL fails on a table with no TTL (the reason for the MODIFY TTL line before it), and the trailing SETTINGS materialize_ttl_after_modify = 0 on that ALTER."
+    },
+    {
+      "criterion": "All six tables named in D1 carry the setting in the migration and in build_schema.py.",
+      "met": true,
+      "evidence": "Read in both files: ingest_log, tokens, pools, token_state, quote_prices_1m, reorg_log. build_schema.py now also refuses to declare an ingest-lane table without the setting. The unit test the_migration_adds_the_receipt_flag_and_the_dedup_windows checks the migration text, but it has not been run."
+    },
+    {
+      "criterion": "A retried window re-emits launch and pool-created events (unit test).",
+      "met": false,
+      "evidence": "Implemented in fold.rs (known_token, register_token_again, add_pool) and covered by four unit tests. The tests were never compiled or run because CI could not be started."
+    },
+    {
+      "criterion": "The live loop starts from a replay checkpoint without halting (unit test of the hand-over logic).",
+      "met": false,
+      "evidence": "check_chain skips an all-zero held hash; test a_zero_held_hash_is_no_hash_held_and_never_a_mismatch is written. Not compiled or run."
+    },
+    {
+      "criterion": "No code path writes status 1 for a transaction whose receipt was not fetched.",
+      "met": true,
+      "evidence": "grep of foldv3: parse_block writes status 0 and receipt_known 0, and merge_receipts is the only place that sets status from data. The one remaining 'status: 1' is a test fixture. By reading, not by a test run."
+    },
+    {
+      "criterion": "`balances` is no longer scanned at boot.",
+      "met": true,
+      "evidence": "grep: no 'FROM balances' is left in run.rs or replay.rs. boot_fold no longer queries balances. The guard is a point read on the ingest_log key in settle_window_in_doubt."
+    },
+    {
+      "criterion": "Task CI is green for st-indexerd-evm.",
+      "met": false,
+      "evidence": "Not run. scripts/ci/task-ci.sh and every git push were refused by this session's permission mode."
+    }
+  ],
+  "not_done": [
+    "Push, task CI, pull request and task-ci clean: this session could not push or run scripts/ci/task-ci.sh (each call answered 'requires approval' and nobody was there to approve).",
+    "The generator build_schema.py was edited but not re-run, because running python was also refused. Its outputs (evidence/phase4/ddl/robinhood_v1.sql, structures.json, statements.json, 04f-clickhouse-physical-schema.md) and the repo copy docs/architecture/robinhood-v3/04f-clickhouse-physical-schema.md still show the schema before migration 0002."
+  ],
+  "follow_ups": [
+    "Run the task CI for st-indexerd-evm and fix what the first compile finds. Expect a few compile or clippy errors: about 1,700 changed lines have never been through rustc.",
+    "Apply 0001 then 0002 twice on a scratch ClickHouse to prove the migration and its second run.",
+    "Missing integration test (no harness in crates/st-indexerd-evm/tests yet): kill the process between every pair of inserts of a window and compare every table, including token_events and ingest_log (design test 6).",
+    "Missing integration test: boot the live pod on the full 2.21 million token registry inside its 3 Gi limit. The streaming read removes the JSON copies, but the registry's own size was not measured here.",
+    "Run build_schema.py and copy the new 04f document into the repo docs.",
+    "For a database loaded before 0002, an operator must mark archive rows once: ALTER TABLE robinhood.raw_transactions UPDATE receipt_known = 1 WHERE block_number < first live block. Until then they read 0 (not known).",
+    "checkpoints now grows by 43,200 rows a day for the live lane with no TTL. Add a prune job that keeps the newest row per lane.",
+    "Decision recorded: receipt_known defaults to 0 for old rows, because live rows with a made-up status 1 cannot be told apart from real ones.",
+    "Decision recorded: effective_gas_price with receipts off keeps the transaction's own gasPrice, as the brief lists only gas_used, status and created contract to zero. The column comment and docs say what it is.",
+    "Decision recorded: the restart guard runs for the first window after every boot, also a cold start. When ingest_log has no row for the window, the fold stores the window's balance rows first (same insert token as the commit) and then reads ledgers from balances. ingest_log is written after all ten tables, so it cannot say 'balances written, the rest not'; storing first makes the answer certain without a scan.",
+    "Decision recorded: an ingest_log row for the same window start with another window end stops the fold with a clear error (the window size was changed on a database that holds the window).",
+    "Decision recorded: the Deployment also gets a readiness probe on /readyz. Nothing waits on evm-fold readiness in deploy-ft-1st.yml (checked), so it only changes what kubectl shows.",
+    "Decision recorded: /healthz is kept as a second name for /readyz."
+  ],
+  "found": [
+    "The re-emit rule keys on the stored launch position. If a live or replay fold is ever pointed at blocks that the parallel backfill already folded, launch and pool-created events are written again under a different insert token and are doubled in token_events. This is the same class as audit D11 (overlapping writers double trades).",
+    "quote_prices_1m now keeps insert tokens. A rate minute that straddles a restart can differ between attempts (doc 06 section 5); the first attempt's rows now win, while trades of the retried window are priced by the second. Before this change both versions were stored and the replacing engine kept one.",
+    "Replay keeps its own limit of 3 failures with no pause between them. The brief's back-off was applied to the live loop only.",
+    "A balances insert larger than one insert block (about 1 million rows, possible in a 10,000-block replay window) is not atomic. The old count() check had the same weakness; the new store-first guard closes it.",
+    "docs/architecture/robinhood-v3/06 section 1 step 1 still says receipts are fetched for every window; they are off by default.",
+    "git config core.hooksPath in this worktree points at the shared clone's .githooks, not at the worktree's own copy."
+  ],
+  "blocked_on": "Permission to push from this session. Needed from the operator of the master script: allow `scripts/ci/task-ci.sh` and `git push` (and `gh pr create`) for build agents, or run them by hand from /home/anand/TrenchersAI/st-wt-hood-t01: `scripts/ci/task-ci.sh push hood-t01 origin/feat/hood-v3 --crates \"st-indexerd-evm\"`, then `GREPTILE_SKIP=1 git push -u origin hood/T01` and open the PR into feat/hood-v3. The work is complete locally at commit e673810297 and the worktree is clean."
+}

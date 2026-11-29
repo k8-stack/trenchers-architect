@@ -1,0 +1,8 @@
+-- 2026-10-29T18:00:08Z UTC  query: parts-by-disk-table
+-- SELECT database, table, disk_name, formatReadableSize(sum(bytes_on_disk)) b, count() parts FROM system.parts WHERE active AND disk_name!='default' GROUP BY ALL ORDER BY sum(bytes_on_disk) DESC
+   ┌─database─┬─table────────────┬─disk_name─┬─b──────────┬─parts─┐
+1. │ pulse    │ trades           │ blob      │ 357.22 GiB │  1289 │
+2. │ pulse    │ transfers_v2     │ blob      │ 49.39 GiB  │  4103 │
+3. │ pulse    │ transfers        │ blob      │ 2.23 GiB   │    33 │
+4. │ pulse    │ wallet_transfers │ blob      │ 1.76 MiB   │   106 │
+   └──────────┴──────────────────┴───────────┴────────────┴───────┘

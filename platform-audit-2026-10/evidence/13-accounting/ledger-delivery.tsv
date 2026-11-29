@@ -1,0 +1,29 @@
+leg	quantity	metric	value_72h	vs	compatible	note
+D1	signals mirrored by indexer	st_indexer_signals_stream_mirrored_total	51626789	writer_sent 51490306 (+0.26%)	yes	signals follow writer_sent population (excludes side-pool and PoolPoll)
+D1r	signals_stream_rejected	st_indexer_signals_stream_rejected_total	148	0.0003%	-	
+D2	botd signals dispatched + dropped	signals_dispatched_total 28213143 + signals_dispatcher_dropped_total 23230411	51443554	-0.35% vs D1 (183235 frames)	yes (same frame, pub/sub)	residual = pub/sub loss + botd restart/reconnect gaps (22 pods in 7 d)
+D2d	of which dropped by design (engine cannot run venue)	signals_dispatcher_dropped_total	23230411	45.2% of D2	-	label-less; reason not exposed
+P1	pulse_trade produced	rt_events_total{hop=produced,event_type=pulse_trade,job=st-indexerd}	89925637	vs registry live fills 60756303 = 1.48x; vs writer_sent 1.75x	NO (identity unknown)	
+P2	pulse_trade published	same, hop=published	7998718	-	-	keyframes
+P3	pulse_trade transformed to price_update	rt_events_transformed_total	72506916	-	-	not loss
+P4	pulse_trade quality_floor drops	rt_events_dropped_total	1516104	-	-	intentional (data quality gate)
+P5	pulse_trade residual	P1-P2-P3-P4	7903899 (8.8%)	of which lagged{event_type=other} 1810593 is the only candidate (type unknown)	-	6.09M (6.8%) unexplained
+P6	pulse_migrated residual	7376239 - 6403307 - 240694	732238 (9.9%)	-	-	unexplained or lag
+P7	pulse_metadata	27861366 - 26674915 - 1124970	61481 (0.2%)	-	-	ok
+R1	room_bar produced/published	89157702 / 89159772	+0.00%	-	yes	
+R2	room_stats produced/published (+ lagged at produced 1880519)	77043063 / 77043053	0.00%	-	yes	lagged counted at the produced hop but produced==published: semantics unclear
+R3	room_trades produced/published (not_viewed at ingest 5501945, room_evicted 3926)	55344479 / 55344471	0.00%	-	yes	
+R4	room_cohorts, terminal_trade	37335072 / 37335065 ; 12578593 / 12569086	0.00% ; -0.08%	-	yes	
+W0	average ws-server pods up	sum_over_time(up)*30/259200	2.194	-	-	multiplicity m
+W1	ws_received / published, by type	rt_events_total	room_bar 2.208; room_stats 2.232; room_trades 2.231; room_cohorts 2.235; terminal_trade 2.213; pulse_metadata 2.223; pulse_migrated 2.211; price_update 2.235	m=2.194 (+0.6..+3.4%)	yes after dividing by m	no loss detectable at this hop; precision about 3%
+W2	ws_room_frames_total all verdicts	ok 374354576 + unsequenced 201626749 + reset 29122 + dup 2564 + gap 0 + dropped_n 0	576013011	= m x room types published 259.0M (x2.22)	yes	
+W3	unsequenced share explained	201.6M / 2.22 = 90.8M	vs room_bar 89.16M + status/refresh 0.08M	+1.7%	yes	room_bar uses bar_seq, not room seq
+W4	ws_frames_conflated_total	-	2022136	-	-	intentional coalescing (same as rt dropped conflated sum)
+W5	ws_frames_dropped_total	-	0 (72 h); 10558 structural evictions in 7 d (doc 08)	-	-	one burst 10-24
+B1	browser client_applied samples	rt_client_latency_seconds_count{hop=client_applied}	8105061	vs ws_sent total 168263432 = 4.8%	NO (sampled)	reports accepted 31870, rejected_rate 91
+F1	bot facts persisted rows (opened/closed/tier)	bot_trade_rows_total	93061 / 92348 / 15298	-	-	
+F2	bot facts published	bot_trade_facts_published_total	93040 / 92242 / 15298	-0.02% / -0.11% / 0.00%	yes	
+F3	bot facts received per writer (notifications, gamification, posthog)	bot_trade_facts_received_total	93,0 k per writer: opened 92950/92944/92950; closed 92257x3; tier 15342x3	-0.1% / +0.0% / +0.3% vs F2	yes (per writer)	the 33.3% in doc 05 = 3 writers
+F4	persist failed	bot_trade_persist_failed_total	buy 198, sell 67	0.21% / 0.07% of rows	-	
+C1	commands applied	botd_control_applied_total	ok 6169, err 36, expired 0	-	-	NO producer-side counter exists
+X1	bot_events_publish_total decomposition	by service/channel/outcome	botd per_user ok 253051995 + botd aggregate skipped_no_subscriber 253051742 + botd critical ok 2139275 + st-api 3 x 787107 = 510.6M	-	-	same event counted on 2 channels: the 2.02x of doc 05

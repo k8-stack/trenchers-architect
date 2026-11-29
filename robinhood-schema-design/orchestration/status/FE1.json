@@ -1,0 +1,52 @@
+{
+  "task": "FE1",
+  "state": "blocked",
+  "branch": "hood/FE1",
+  "pr": "",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The preview from hood-v3-fe (commit 35a78825d) is live at https://trenchers-ooxj4p7xw-trenchers.vercel.app (HTTP 200). It was built with the ft-1 preview env plus VITE_HOOD_API_BASE_URL=https://t-hood-ft-1.trenchers.ai. No Vercel env var, no ft-1 resource and no code was changed in this session, so there is no PR. With the master's ft-1 fixes, t-api-ft-1 /health and t-ws-ft-1 /health both return 200. The live path works end to end: a raw WebSocket doing what the app does (set_pulse_chains robinhood, then subscribe_room robinhood:board and robinhood:<token>) got 144 terminal_trade, 147 bar, 144 stats, 800 trader_update and 841 metadata_update frames in 60 s. 93 trades arrived with trader_pending true, and the matching trader_update filled one in 27 ms (same tx_hash and log_index). evm-api answers /robinhood/pulse with 200 (100 rows) and access-control-allow-origin *. The in-app screens could not be checked: every route shows the logged-out landing page, and logging in needs a person (Privy email or wallet), with no test login in the app. Also, st-api CORS does not allow the preview origin: a preflight from https://dev.trenchers.ai gets access-control-allow-origin back, but one from the preview origin gets none. So login from the preview would fail even for a person until that origin is added.",
+  "changed_files": [],
+  "tests_added": [],
+  "acceptance": [
+    {
+      "criterion": "Inventory env vars, backend hosts, CORS, ft-1 Vercel project env",
+      "met": true,
+      "evidence": "Hood REST reads VITE_HOOD_API_BASE_URL (src/lib/env.ts). Live frames use the shared socket VITE_WS_URL=wss://t-ws-ft-1. Login uses VITE_API_BASE_URL=https://t-api-ft-1. evm-api CORS is *. st-api CORS is an exact list (CORS_ALLOWED_ORIGINS, crates/st-api/src/router.rs build_cors_layer, AllowOrigin::list) and does not include the preview origin (curl OPTIONS: no allow-origin header for the preview, allow-origin returned for dev.trenchers.ai)."
+    },
+    {
+      "criterion": "Backend reachable from outside (pulse, token route, WS terminal_trade frame)",
+      "met": true,
+      "evidence": "pulse 200 (100 rows, allow-origin *). t-api-ft-1 and t-ws-ft-1 /health 200. WS 101 upgrade. terminal_trade sample (no secrets): kind terminal_trade, chain robinhood, mint 0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea, side sell, quote_amount 24.681341, price_usd 122.79, block_number 123223530, log_index 20, tx_hash 0x26a3dd26...b8cfa, trader_pending true, seq 413316. /robinhood/board still 502 (not used by the card board)."
+    },
+    {
+      "criterion": "Preview deployed from hood-v3-fe with the right env",
+      "met": true,
+      "evidence": "https://trenchers-ooxj4p7xw-trenchers.vercel.app returns 200. t-hood-ft-1.trenchers.ai is in the built env asset (previous session)."
+    },
+    {
+      "criterion": "In-app check: board, token page header/chart/trades/holders/top traders, live trades, pending trader",
+      "met": false,
+      "evidence": "Playwright headless on /trenches?chain=hood and /terminal/0x4a0e...5eea: both show the logged-out landing page with demo content (Goblin Mode), zero requests to t-hood-ft-1 and no app WebSocket. The data behind these screens was checked at the API and WS level instead (see above): live trades and pending-trader fill work."
+    },
+    {
+      "criterion": "Report with ft-1 changes and how to undo",
+      "met": true,
+      "evidence": "This session made no ft-1 change. The master made: postgres sts 0->1, st-api 0->1, st-ws-server readiness probe /ready -> /health (annotation hood-test/readiness-was=/ready). Undo: scale both back to 0 and restore the probe path from that annotation."
+    }
+  ],
+  "not_done": [
+    "In-app visual check of board and token page. Needs a person to log in on the preview. No headless login exists in the app.",
+    "Login from the preview is blocked by st-api CORS. Needed in ft-1 (master or a person with kubectl): kubectl -n ft-1 set env deploy/st-api CORS_ALLOWED_ORIGINS=<current value>,https://trenchers-ooxj4p7xw-trenchers.vercel.app (read the current value first with kubectl -n ft-1 get deploy st-api -o jsonpath='{.spec.template.spec.containers[0].env}', or the ConfigMap or secret it comes from). Undo: set the old value back.",
+    "Privy: the origin https://trenchers-ooxj4p7xw-trenchers.vercel.app may also need to be in the Privy allowed origins of the ft-1 Privy app. Could not test, because Privy only loads after the login click and the headless run found no login button it could click. Not changed by me."
+  ],
+  "follow_ups": [
+    "Set VITE_HOOD_API_BASE_URL=https://t-hood-ft-1.trenchers.ai for Preview (ft-1) on Vercel so normal ft-1 builds reach the new reader.",
+    "Once CORS and Privy allow the preview origin, a person logs in and opens /trenches?chain=hood and /terminal/0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea. /tmp/fe1-check/check.cjs logs the hood calls and screenshots; /tmp/fe1-check/ws.mjs reproduces the live frame check."
+  ],
+  "found": [
+    "GET https://t-hood-ft-1.trenchers.ai/robinhood/board?limit=10 still returns 502, while pulse returns 200.",
+    "st-ws-server: a socket that sends set_pulse_chains and subscribe_room in the same tick as open was closed with code 1006 twice in a row. Sending subscribe_room 1 s later worked. Not reproduced in the app (it was not reachable), worth a look in ws-server logs."
+  ],
+  "blocked_on": "Someone with kubectl on ft-1 must add https://trenchers-ooxj4p7xw-trenchers.vercel.app to st-api CORS_ALLOWED_ORIGINS, the Privy dashboard owner may need to add the same origin, and then a person must log in on the preview to do the visual check."
+}

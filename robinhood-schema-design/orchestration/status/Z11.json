@@ -1,0 +1,44 @@
+{
+  "task": "Z11",
+  "state": "done",
+  "branch": "hood/Z11",
+  "pr": "https://github.com/TrenchersAI/trenchers_fe/pull/13651",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added the trades_retracted frame to the Hood parser. Its shape comes from backend publisher.rs RetractedBody. The terminal now removes retracted rows from the tape, from the live flow and from kept trader updates. The boards ignore the frame, and the resync and card frames that follow it correct them. Before this, an unknown kind fell through to the launch card branch. Checked live t-hood-ft-1 traffic (pulse, open, dev-tokens, early-buyers, candles unit=usd). Holder rows with null bought_usd and sold_usd (34 of the top 50 holders of a busy token) showed as $0 because legsKnown counted null as known. They now read unknown. Dev token figures the API does not state are now null instead of 0. Fixed the 2 outdated terminal-source.test.tsx expectations that T11b reported. pnpm build passed locally. Vitest on the changed areas: 206 pass, and the 2 that fail also fail on hood-v3-fe without this change.",
+  "changed_files": [
+    "src/lib/hood-pulse.ts",
+    "src/lib/terminal-source-hood.ts",
+    "src/lib/hood-terminal-adapter.ts",
+    "src/lib/trenches-feed-source.tsx",
+    "src/pages/hood-trenches-page.tsx",
+    "src/lib/hood-terminal-adapter.test.ts",
+    "src/lib/terminal-source.test.tsx",
+    "src/lib/hood-retraction-and-unknowns.test.ts",
+    "docs/hood-chain.md"
+  ],
+  "tests_added": ["src/lib/hood-retraction-and-unknowns.test.ts"],
+  "acceptance": [
+    {"criterion": "Unknown shown where data is missing, never 0 (E3)", "met": true, "evidence": "Counted nulls in live /pulse and /open answers. Fixed the two null-to-zero paths that live data reaches (holder legs, dev token figures). Covered by tests."},
+    {"criterion": "Pending trader then trader_update", "met": true, "evidence": "Already handled by T11c. Retracted rows also drop their kept updates (tested)."},
+    {"criterion": "trades_retracted handled", "met": true, "evidence": "Parser and terminal fold added, with tests."},
+    {"criterion": "Chain-wide resync", "met": true, "evidence": "The terminal and both boards already reload on a resync with any reason, head_reorg included (code read). Documented."},
+    {"criterion": "late frames", "met": true, "evidence": "No change needed. A late frame is placed by block then log index (T11c note). The time_estimated mark is listed in follow_ups."},
+    {"criterion": "Dollar chart and early buyers verified against live API", "met": true, "evidence": "curl on t-hood-ft-1 for /candles?unit=usd and /early-buyers. Both answer, and the USD candles include quote_usd. Checked with curl, not in a browser."},
+    {"criterion": "pnpm build passes", "met": true, "evidence": "Local pnpm build finished, with all bundle guards OK."}
+  ],
+  "not_done": [
+    "Did not check the preview in a browser. The checks were curl calls to the API it uses (t-hood-ft-1)."
+  ],
+  "follow_ups": [
+    "Search hits build a row with trades, buys, sells and traders set to 0 (hood-row-adapter.ts around line 145). Check whether the search UI shows them.",
+    "A wall-clock time on a trade is still not marked as estimated (time_estimated).",
+    "Fixes tracker: the fixes_list call was refused by this session's permissions, so nothing was logged. Suggested entry: 'Robinhood holders show $0 legs for transfer holders and a retracted trade stays on the tape', PR 13651, owner anand@trenchers.ai, check by hand after hood-v3 reaches production."
+  ],
+  "found": [
+    "Live /dev-tokens on t-hood-ft-1 returns high_market_cap_usd 3.4e59 for token 0x3ba5...c09d (WORM). This is a backend ATH defect.",
+    "Live /pulse returns traders null on all 50 rows.",
+    "terminal-panels-read-only-chain.test.tsx has 2 tests that fail on hood-v3-fe: the '$0.0545' subscript format, and a Solana dev tokens test that throws a TypeError reading length."
+  ],
+  "blocked_on": ""
+}

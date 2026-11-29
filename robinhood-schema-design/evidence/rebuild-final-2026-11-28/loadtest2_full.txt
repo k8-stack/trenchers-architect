@@ -1,0 +1,1586 @@
+step 10 users for 120.0 s ...
+  2,282 requests, 0 errors, 18.9 requests/s
+step 50 users for 120.0 s ...
+  11,658 requests, 0 errors, 96.6 requests/s
+step 100 users for 120.0 s ...
+  23,460 requests, 0 errors, 194.3 requests/s
+step 200 users for 120.0 s ...
+  46,859 requests, 0 errors, 388.0 requests/s
+wrote /tmp/report.md and /tmp/report.json
+# Robinhood read API load test
+
+Started 2026-11-28 21:38:13 UTC. Every figure below was measured by this run. `none` and `unknown` mean no value was measured, never zero.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Target | `http://evm-api`, chain `robinhood` |
+| Steps (virtual users) | 10, 50, 100, 200 |
+| Seconds per step | 120.0, then 20.0 s pause |
+| Think time per user | 500 ms mean (uniform 50 to 150 percent) |
+| Request timeout | 15 s |
+| Route weights | board 10, candles 15, holders 6, open 8, overview 8, pulse 15, search 6, status 5, tokens 10, top-traders 5, trades 12 |
+| Token weights | busiest 50, median 20, p99 30 |
+| ClickHouse cost source | `system.query_log` over HTTP |
+
+Tokens were picked from `robinhood.token_state`: 1,816,751 tokens with a trade, median 6 trades, 99th percentile 2,912, busiest 7,435,766.
+
+| Token class | Tokens | Lifetime trades (lowest to highest) |
+|---|---|---|
+| busiest | 20 | 965,766 to 7,435,768 |
+| p99 | 20 | 2,912 to 2,915 |
+| median | 20 | 6 to 6 |
+
+## Summary
+
+| Users | Requests | Requests/s | Errors | Error % | API statements in ClickHouse | Rows read | Bytes read | Peak statement memory |
+|---|---|---|---|---|---|---|---|---|
+| 10 | 2,282 | 18.9 | 0 | 0.0 | 3,983 | 292,044,878 | 23.4 GiB | 191.4 MiB |
+| 50 | 11,658 | 96.6 | 0 | 0.0 | 12,713 | 856,183,819 | 65.3 GiB | 191.4 MiB |
+| 100 | 23,460 | 194.3 | 0 | 0.0 | 19,938 | 1,202,788,373 | 93.0 GiB | 194.1 MiB |
+| 200 | 46,859 | 388.0 | 0 | 0.0 | 30,995 | 1,534,261,510 | 119.4 GiB | 191.4 MiB |
+
+## 10 users, 120.69 s
+
+Latency is the time to the full response body, for every request that got an HTTP answer (errors included). A request with no answer has no latency and is counted under Errors.
+
+| Route | Requests | Requests/s | p50 ms | p95 ms | p99 ms | max ms | Errors |
+|---|---|---|---|---|---|---|---|
+| board | 242 | 2.0 | 0.8 | 67.5 | 88.6 | 164.5 | 0 |
+| candles | 323 | 2.7 | 24.1 | 30.8 | 31.6 | 76.3 | 0 |
+| holders | 137 | 1.1 | 44.3 | 111.3 | 138.7 | 313.2 | 0 |
+| open | 155 | 1.3 | 42.2 | 109.0 | 309.8 | 323.1 | 0 |
+| overview | 194 | 1.6 | 29.6 | 33.6 | 39.5 | 42.6 | 0 |
+| pulse | 345 | 2.9 | 2.2 | 76.3 | 102.6 | 143.0 | 0 |
+| search | 149 | 1.2 | 82.9 | 112.2 | 116.9 | 117.7 | 0 |
+| status | 126 | 1.0 | 15.8 | 17.6 | 18.6 | 21.6 | 0 |
+| tokens | 232 | 1.9 | 15.6 | 22.7 | 28.5 | 33.5 | 0 |
+| top-traders | 121 | 1.0 | 36.5 | 96.3 | 122.7 | 283.2 | 0 |
+| trades | 258 | 2.1 | 16.4 | 27.1 | 35.5 | 65.7 | 0 |
+
+ClickHouse, statements of the read API that started in this step (server clock 1795901893 to 1795902015):
+
+| Statements | Failed | Rows read | Bytes read | Peak memory of one statement | Sum of statement memory | Statement p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 3,983 | 0 | 292,044,878 | 23.4 GiB | 191.4 MiB | 49.3 GiB | 12 | 57 | 79 | 113 |
+
+The statements that read the most bytes:
+
+| Tables | Statement starts with | Count | Failed | Rows read | Bytes read | Peak memory | p50 ms | p99 ms |
+|---|---|---|---|---|---|---|---|---|
+| robinhood.token_meta robinhood.tokens | `SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri` | 99 | 0 | 184,954,271 | 7.4 GiB | 22.8 MiB | 74 | 100 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 251 | 0 | 34,730,954 | 7.3 GiB | 191.4 MiB | 26 | 91 |
+| robinhood.token_board | `SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres` | 51 | 0 | 2,691,878 | 2.0 GiB | 59.6 MiB | 61 | 76 |
+| robinhood.token_board | `SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t` | 46 | 0 | 2,420,116 | 1.8 GiB | 59.6 MiB | 46 | 60 |
+| robinhood.balances robinhood.pools_by_token robinhood.tokens | `SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH` | 267 | 0 | 27,706,542 | 1.8 GiB | 151.5 MiB | 13 | 64 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 62 | 0 | 11,670,220 | 920.6 MiB | 4.5 MiB | 23 | 31 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 82 | 0 | 11,214,500 | 670.9 MiB | 4.4 MiB | 16 | 31 |
+| robinhood.trades | `SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time` | 413 | 0 | 2,288,920 | 502.0 MiB | 73.1 MiB | 8 | 17 |
+| robinhood.token_state | `SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a` | 1,057 | 0 | 1,051,861 | 223.1 MiB | 8.1 MiB | 14 | 16 |
+| robinhood.candles_1h | `SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o` | 126 | 0 | 1,366,149 | 178.4 MiB | 4.2 MiB | 9 | 10 |
+| robinhood.cohort_members | `SELECT hex(wallet) AS j_wallet, toString(cohort) AS j_cohort FROM cohort_members FINAL WHE` | 453 | 0 | 3,581,748 | 170.8 MiB | 8.3 MiB | 3 | 12 |
+| robinhood.candles_1m | `SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ` | 317 | 0 | 1,008,725 | 154.0 MiB | 4.2 MiB | 13 | 18 |
+
+Everything else on the server in the same window (the fold, other clients): 4,285 statements, 11.4 GiB read, 14.9 MiB written, peak statement memory 185.7 MiB.
+
+## 50 users, 120.65 s
+
+Latency is the time to the full response body, for every request that got an HTTP answer (errors included). A request with no answer has no latency and is counted under Errors.
+
+| Route | Requests | Requests/s | p50 ms | p95 ms | p99 ms | max ms | Errors |
+|---|---|---|---|---|---|---|---|
+| board | 1,173 | 9.7 | 0.7 | 52.3 | 66.3 | 245.8 | 0 |
+| candles | 1,735 | 14.4 | 12.6 | 30.3 | 40.9 | 237.5 | 0 |
+| holders | 723 | 6.0 | 28.8 | 95.2 | 128.2 | 534.0 | 0 |
+| open | 951 | 7.9 | 29.8 | 96.7 | 269.1 | 546.0 | 0 |
+| overview | 920 | 7.6 | 16.2 | 33.3 | 44.9 | 208.4 | 0 |
+| pulse | 1,803 | 14.9 | 2.1 | 45.7 | 75.4 | 244.2 | 0 |
+| search | 703 | 5.8 | 8.2 | 109.7 | 125.4 | 267.6 | 0 |
+| status | 595 | 4.9 | 0.3 | 17.6 | 25.1 | 91.0 | 0 |
+| tokens | 1,152 | 9.6 | 0.3 | 17.6 | 23.6 | 179.6 | 0 |
+| top-traders | 551 | 4.6 | 20.3 | 86.7 | 110.6 | 512.0 | 0 |
+| trades | 1,352 | 11.2 | 13.6 | 25.3 | 38.8 | 193.4 | 0 |
+
+ClickHouse, statements of the read API that started in this step (server clock 1795902044 to 1795902166):
+
+| Statements | Failed | Rows read | Bytes read | Peak memory of one statement | Sum of statement memory | Statement p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 12,713 | 0 | 856,183,819 | 65.3 GiB | 191.4 MiB | 160.4 GiB | 10 | 52 | 80 | 174 |
+
+The statements that read the most bytes:
+
+| Tables | Statement starts with | Count | Failed | Rows read | Bytes read | Peak memory | p50 ms | p99 ms |
+|---|---|---|---|---|---|---|---|---|
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 947 | 0 | 107,855,055 | 22.7 GiB | 191.4 MiB | 10 | 90 |
+| robinhood.token_meta robinhood.tokens | `SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri` | 267 | 0 | 508,084,264 | 20.3 GiB | 25.1 MiB | 75 | 140 |
+| robinhood.balances robinhood.pools_by_token robinhood.tokens | `SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH` | 1,027 | 0 | 103,520,723 | 6.7 GiB | 147.5 MiB | 14 | 66 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 235 | 0 | 45,227,766 | 3.4 GiB | 4.6 MiB | 23 | 34 |
+| robinhood.trades | `SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time` | 2,303 | 0 | 11,304,368 | 2.4 GiB | 73.1 MiB | 7 | 25 |
+| robinhood.token_board | `SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres` | 57 | 0 | 3,012,101 | 2.3 GiB | 59.7 MiB | 60 | 73 |
+| robinhood.token_board | `SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t` | 56 | 0 | 2,957,749 | 2.2 GiB | 64.5 MiB | 44 | 97 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 287 | 0 | 35,984,046 | 2.2 GiB | 4.4 MiB | 16 | 40 |
+| robinhood.candles_1h | `SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o` | 700 | 0 | 6,904,348 | 910.2 MiB | 4.3 MiB | 8 | 20 |
+| robinhood.candles_1m | `SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ` | 1,201 | 0 | 3,761,505 | 582.5 MiB | 4.2 MiB | 13 | 21 |
+| robinhood.candles_1m | `SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ` | 1,035 | 0 | 3,888,909 | 551.9 MiB | 4.2 MiB | 7 | 13 |
+| robinhood.token_state | `SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a` | 2,386 | 0 | 2,395,372 | 470.9 MiB | 8.1 MiB | 14 | 19 |
+
+Everything else on the server in the same window (the fold, other clients): 4,433 statements, 8.5 GiB read, 19.1 MiB written, peak statement memory 272.4 MiB.
+
+## 100 users, 120.73 s
+
+Latency is the time to the full response body, for every request that got an HTTP answer (errors included). A request with no answer has no latency and is counted under Errors.
+
+| Route | Requests | Requests/s | p50 ms | p95 ms | p99 ms | max ms | Errors |
+|---|---|---|---|---|---|---|---|
+| board | 2,344 | 19.4 | 0.7 | 18.0 | 71.3 | 272.4 | 0 |
+| candles | 3,505 | 29.0 | 11.7 | 29.5 | 38.0 | 232.7 | 0 |
+| holders | 1,352 | 11.2 | 21.8 | 91.8 | 269.0 | 592.3 | 0 |
+| open | 1,911 | 15.8 | 22.8 | 89.6 | 136.4 | 568.1 | 0 |
+| overview | 1,940 | 16.1 | 14.2 | 32.6 | 40.9 | 179.6 | 0 |
+| pulse | 3,481 | 28.8 | 2.1 | 23.2 | 79.2 | 315.6 | 0 |
+| search | 1,429 | 11.8 | 7.5 | 108.6 | 120.4 | 317.9 | 0 |
+| status | 1,189 | 9.8 | 0.3 | 17.4 | 25.2 | 143.8 | 0 |
+| tokens | 2,333 | 19.3 | 0.3 | 17.9 | 25.6 | 201.7 | 0 |
+| top-traders | 1,211 | 10.0 | 12.7 | 83.1 | 252.4 | 562.4 | 0 |
+| trades | 2,765 | 22.9 | 12.5 | 25.5 | 39.1 | 231.6 | 0 |
+
+ClickHouse, statements of the read API that started in this step (server clock 1795902195 to 1795902316):
+
+| Statements | Failed | Rows read | Bytes read | Peak memory of one statement | Sum of statement memory | Statement p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 19,938 | 0 | 1,202,788,373 | 93.0 GiB | 194.1 MiB | 260.3 GiB | 10 | 51 | 82 | 269 |
+
+The statements that read the most bytes:
+
+| Tables | Statement starts with | Count | Failed | Rows read | Bytes read | Peak memory | p50 ms | p99 ms |
+|---|---|---|---|---|---|---|---|---|
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 1,447 | 0 | 159,130,348 | 33.5 GiB | 194.1 MiB | 10 | 95 |
+| robinhood.token_meta robinhood.tokens | `SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri` | 364 | 0 | 706,873,221 | 28.3 GiB | 23.0 MiB | 76 | 119 |
+| robinhood.balances robinhood.pools_by_token robinhood.tokens | `SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH` | 1,479 | 0 | 141,667,199 | 9.1 GiB | 147.7 MiB | 15 | 78 |
+| robinhood.trades | `SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time` | 4,676 | 0 | 23,961,925 | 5.1 GiB | 74.0 MiB | 8 | 29 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 310 | 0 | 57,812,053 | 4.4 GiB | 4.6 MiB | 23 | 43 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 410 | 0 | 51,526,235 | 3.1 GiB | 4.5 MiB | 17 | 41 |
+| robinhood.token_board | `SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres` | 58 | 0 | 3,015,017 | 2.3 GiB | 59.5 MiB | 60 | 166 |
+| robinhood.token_board | `SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t` | 57 | 0 | 2,975,394 | 2.2 GiB | 62.9 MiB | 44 | 131 |
+| robinhood.candles_1h | `SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o` | 1,368 | 0 | 13,315,510 | 1.7 GiB | 4.4 MiB | 9 | 23 |
+| robinhood.candles_1m | `SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ` | 2,137 | 0 | 7,026,846 | 984.9 MiB | 4.2 MiB | 7 | 14 |
+| robinhood.candles_1m | `SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ` | 1,809 | 0 | 5,163,459 | 780.7 MiB | 4.2 MiB | 14 | 23 |
+| robinhood.token_state | `SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a` | 2,886 | 0 | 2,888,427 | 559.7 MiB | 8.1 MiB | 14 | 60 |
+
+Everything else on the server in the same window (the fold, other clients): 4,140 statements, 10.7 GiB read, 17.0 MiB written, peak statement memory 528.1 MiB.
+
+## 200 users, 120.77 s
+
+Latency is the time to the full response body, for every request that got an HTTP answer (errors included). A request with no answer has no latency and is counted under Errors.
+
+| Route | Requests | Requests/s | p50 ms | p95 ms | p99 ms | max ms | Errors |
+|---|---|---|---|---|---|---|---|
+| board | 4,575 | 37.9 | 0.7 | 9.5 | 65.1 | 375.7 | 0 |
+| candles | 6,935 | 57.4 | 12.2 | 28.9 | 42.1 | 615.3 | 0 |
+| holders | 2,840 | 23.5 | 2.0 | 82.9 | 123.0 | 651.0 | 0 |
+| open | 3,723 | 30.8 | 18.7 | 81.3 | 126.2 | 698.0 | 0 |
+| overview | 3,787 | 31.4 | 0.8 | 27.6 | 39.3 | 603.1 | 0 |
+| pulse | 7,002 | 58.0 | 2.1 | 12.6 | 73.5 | 364.1 | 0 |
+| search | 2,822 | 23.4 | 0.8 | 103.9 | 125.3 | 635.7 | 0 |
+| status | 2,371 | 19.6 | 0.3 | 17.3 | 24.7 | 156.4 | 0 |
+| tokens | 4,637 | 38.4 | 0.3 | 17.7 | 27.6 | 468.8 | 0 |
+| top-traders | 2,401 | 19.9 | 2.3 | 72.2 | 102.0 | 664.9 | 0 |
+| trades | 5,766 | 47.7 | 12.8 | 28.4 | 44.6 | 448.0 | 0 |
+
+ClickHouse, statements of the read API that started in this step (server clock 1795902346 to 1795902467):
+
+| Statements | Failed | Rows read | Bytes read | Peak memory of one statement | Sum of statement memory | Statement p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|---|
+| 30,995 | 0 | 1,534,261,510 | 119.4 GiB | 191.4 MiB | 402.4 GiB | 9 | 44 | 82 | 265 |
+
+The statements that read the most bytes:
+
+| Tables | Statement starts with | Count | Failed | Rows read | Bytes read | Peak memory | p50 ms | p99 ms |
+|---|---|---|---|---|---|---|---|---|
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 1,885 | 0 | 194,227,363 | 40.8 GiB | 191.4 MiB | 11 | 105 |
+| robinhood.token_meta robinhood.tokens | `SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri` | 462 | 0 | 898,156,575 | 35.8 GiB | 19.0 MiB | 78 | 198 |
+| robinhood.balances robinhood.pools_by_token robinhood.tokens | `SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH` | 1,953 | 0 | 171,331,817 | 11.0 GiB | 147.5 MiB | 16 | 84 |
+| robinhood.trades | `SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time` | 9,489 | 0 | 46,536,152 | 9.9 GiB | 74.1 MiB | 8 | 31 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 412 | 0 | 74,438,420 | 5.7 GiB | 4.7 MiB | 24 | 53 |
+| robinhood.token_trader_stats | `SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s` | 480 | 0 | 58,975,371 | 3.6 GiB | 4.5 MiB | 18 | 56 |
+| robinhood.candles_1h | `SELECT intDiv(toUnixTimestamp(bucket), 3600) * 3600 AS ts, argMinMerge(open) AS o, ` | 2,809 | 0 | 27,633,270 | 3.5 GiB | 4.3 MiB | 9 | 22 |
+| robinhood.token_board | `SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres` | 58 | 0 | 3,023,561 | 2.3 GiB | 59.5 MiB | 61 | 203 |
+| robinhood.token_board | `SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t` | 58 | 0 | 3,016,182 | 2.3 GiB | 59.7 MiB | 45 | 191 |
+| robinhood.candles_1m | `SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ` | 4,126 | 0 | 13,931,606 | 1.9 GiB | 4.5 MiB | 8 | 19 |
+| robinhood.candles_1m | `SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ` | 2,363 | 0 | 6,428,334 | 960.3 MiB | 4.3 MiB | 14 | 32 |
+| robinhood.token_state | `SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a` | 3,209 | 0 | 3,221,941 | 616.3 MiB | 8.1 MiB | 14 | 42 |
+
+Everything else on the server in the same window (the fold, other clients): 4,290 statements, 9.4 GiB read, 14.9 MiB written, peak statement memory 279.0 MiB.
+
+## How to read this
+
+* The route and token weights are assumptions, not recorded traffic.
+* The users are closed-loop: each waits for its answer, then thinks, then asks again. When the API slows down the request rate falls with it.
+* Latency includes the network between this machine and the target.
+* The ClickHouse figures cover every client of the read API in the window, not only this tool. A cached answer costs no statement, so statements are fewer than requests.
+* The cost cannot be split by route: the API does not tag its statements. The statement table groups by statement shape instead.
+===JSON===
+{
+ "started_at": 1795901893,
+ "config": {
+  "base_url": "http://evm-api",
+  "chain": "robinhood",
+  "steps": [
+   10,
+   50,
+   100,
+   200
+  ],
+  "step_seconds": 120.0,
+  "cooldown_seconds": 20.0,
+  "think_ms": 500,
+  "timeout_seconds": 15,
+  "mix": {
+   "board": 10,
+   "pulse": 15,
+   "tokens": 10,
+   "overview": 8,
+   "trades": 12,
+   "candles": 15,
+   "holders": 6,
+   "top-traders": 5,
+   "search": 6,
+   "status": 5,
+   "open": 8
+  },
+  "token_mix": {
+   "busiest": 50,
+   "p99": 30,
+   "median": 20
+  },
+  "ch": "`system.query_log` over HTTP",
+  "seed": 1
+ },
+ "tokens": {
+  "database": "robinhood",
+  "picked_at": 1795895438,
+  "distribution": {
+   "tokens": 1816751,
+   "median": 6,
+   "p99": 2912,
+   "busiest": 7435766
+  },
+  "trades": {
+   "busiest": [
+    7435768,
+    5813472,
+    5273041,
+    4241690,
+    3628498,
+    3015745,
+    2893508,
+    2481308,
+    1888825,
+    1596009,
+    1521273,
+    1470734,
+    1438594,
+    1211562,
+    1207777,
+    1169844,
+    1073476,
+    1006635,
+    979018,
+    965766
+   ],
+   "p99": [
+    2912,
+    2912,
+    2912,
+    2912,
+    2912,
+    2912,
+    2913,
+    2913,
+    2913,
+    2913,
+    2913,
+    2913,
+    2914,
+    2914,
+    2914,
+    2914,
+    2914,
+    2914,
+    2914,
+    2915
+   ],
+   "median": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+   ]
+  },
+  "busiest": [
+   "0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec",
+   "0x020bfc650a365f8bb26819deaabf3e21291018b4",
+   "0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea",
+   "0x39dbed3a2bd333467115de45665cc57f813c4571",
+   "0x117cc2133c37b721f49de2a7a74833232b3b4c0c",
+   "0xc6911796042b15d7fa4f6cde69e245ddcd3d9c31",
+   "0x2e8c31162b855a2ffa90f6f8634643ad6f111e18",
+   "0x1b0e319c6a659f002271b69db8a7df2f911c153e",
+   "0x385f4f8ae47651ce5f58f5265395a669f8281e18",
+   "0xaf3d76f1834a1d425780943c99ea8a608f8a93f9",
+   "0x3ba500f1ababbcf0f0247d06d1c56fd7e6c4c09d",
+   "0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e",
+   "0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3",
+   "0xc0d6457c16cc70d6790dd43521c899c87ce02f35",
+   "0x1d11f0496982706c5e14a514d4e79f2e6bde4516",
+   "0xc2362aff2a2a4cc1f48cf3dab2c4e2605eb94ba3",
+   "0x05a3d1cd21d0c88145e82600e62e7e496e0f222b",
+   "0xe934e36a439c94017b64a3fece66af12099abf50",
+   "0x322f0929c4625ed5bad873c95208d54e1c003b2d",
+   "0x6245e67affa44a23077f0ea7f981a8dc743a0c47"
+  ],
+  "p99": [
+   "0x08890ba668993ba913b1e8bf3845e6b8546261cf",
+   "0x3301d9fa643d1187553d98740e4611db8f38e900",
+   "0x54d91e729de2d3514dfaadfdd57600806d46c421",
+   "0x73375f4eb7521f4c3c2a298d1edaeaf199d90965",
+   "0x9fa4398f6af8bd5b7ace3a4a176faacaeb9942e6",
+   "0xff2692d5174e599e18430f14401ec98b243bfd41",
+   "0x4097b2de118f366b87a0a854764645ba1aec614f",
+   "0x4aa974b987feea4d7d095e1e7fcd5ffba48391ed",
+   "0x4c0905204c71d51858a85933ee49dcef1e4ca7ba",
+   "0x834ba413adbaecc6b59ab2bb0412519a1cfc3213",
+   "0xa7a78ec8aeee054bcb3b1846c1ae5efb9063fed9",
+   "0xa8a35bd77c093d5226bc5199fd1a1514d362dba3",
+   "0x012f0b6b61158dafbd274c3d5c1070520c9a7c6e",
+   "0x0886a2a7509f84a1140cde1f2f39f0cd9ed2a8e5",
+   "0x0f283eaccfeabfc9ccc466f7f2fbb1aa5c5ea051",
+   "0x657613cdf7f4a6e8131f60ff4c7c2eea9b228c83",
+   "0xb8471f9d21b462e76747c2aad5cd12072130c0af",
+   "0xbfad6175d9d0c24a7091b6e01cba7ac332e47d10",
+   "0xe3f2d439a862603e2b6b78c1a27d73c8e950810f",
+   "0x08f8d5713441a03de418186fe6f8cd433a4cc7d9"
+  ],
+  "median": [
+   "0x92b2f859d4daafe817e0f5212a512072d321b77a",
+   "0x1e8c485893732f8b4f5082e9eb644d2e781fada9",
+   "0x6bf7cd35b1ea75c4d599bc54a2b7e4695d581e18",
+   "0x3056efb07bcffd19b2aa8d642ac8dd0e51a92ace",
+   "0xcf9072b00c65b8ada9c45440e077c5cc6e8825bd",
+   "0x1aadaf840af3e57be27894681c94f9424c29a3bd",
+   "0x7281b88cb52e45a2b9089ac06768c19efde4b4b5",
+   "0x4840448c1cbfc79ef72f87b452333ddbfb4e7ddf",
+   "0x72d81173775289bddd26d820d4d478d5c08d94fd",
+   "0x674d457ceb802bf3cae9dfe87d024248997e3d58",
+   "0xc1e1b85897b9106cacaf45a0c260d8f2ad9527d0",
+   "0x1c2b868bdf24046d1670c0a32128105a9308fe1d",
+   "0xf9d5678af5a7e27b4608ba85776e5172e9d9391e",
+   "0x1204d6eeb89aab17b05d337b7b73d9ea0c2ba043",
+   "0xd11131d8ddcad6094c796794281af5c7a0aed78a",
+   "0x8a5adf3b2de96a5f611a57422621b4286c849e3c",
+   "0xc80ee98f2993536c398ea5064dde442bfc4b4626",
+   "0xdadb16cf14834026a37b624c1514e31d1994631e",
+   "0x0bcbb75c5e3bde737782fc0d2f313730d5c4556c",
+   "0xb98d435d144fa1f596d3a1008ef04ce2bc2acde6"
+  ]
+ },
+ "steps": [
+  {
+   "vus": 10,
+   "seconds": 120.69,
+   "routes": {
+    "board": {
+     "requests": 242,
+     "ok": 242,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 2.01,
+     "p50_ms": 0.8,
+     "p95_ms": 67.5,
+     "p99_ms": 88.6,
+     "max_ms": 164.5,
+     "bytes": 15247959
+    },
+    "candles": {
+     "requests": 323,
+     "ok": 323,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 2.68,
+     "p50_ms": 24.1,
+     "p95_ms": 30.8,
+     "p99_ms": 31.6,
+     "max_ms": 76.3,
+     "bytes": 19343069
+    },
+    "holders": {
+     "requests": 137,
+     "ok": 137,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.14,
+     "p50_ms": 44.3,
+     "p95_ms": 111.3,
+     "p99_ms": 138.7,
+     "max_ms": 313.2,
+     "bytes": 4126869
+    },
+    "open": {
+     "requests": 155,
+     "ok": 155,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.28,
+     "p50_ms": 42.2,
+     "p95_ms": 109.0,
+     "p99_ms": 309.8,
+     "max_ms": 323.1,
+     "bytes": 14659243
+    },
+    "overview": {
+     "requests": 194,
+     "ok": 194,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.61,
+     "p50_ms": 29.6,
+     "p95_ms": 33.6,
+     "p99_ms": 39.5,
+     "max_ms": 42.6,
+     "bytes": 701657
+    },
+    "pulse": {
+     "requests": 345,
+     "ok": 345,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 2.86,
+     "p50_ms": 2.2,
+     "p95_ms": 76.3,
+     "p99_ms": 102.6,
+     "max_ms": 143.0,
+     "bytes": 105666625
+    },
+    "search": {
+     "requests": 149,
+     "ok": 149,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.23,
+     "p50_ms": 82.9,
+     "p95_ms": 112.2,
+     "p99_ms": 116.9,
+     "max_ms": 117.7,
+     "bytes": 449607
+    },
+    "status": {
+     "requests": 126,
+     "ok": 126,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.04,
+     "p50_ms": 15.8,
+     "p95_ms": 17.6,
+     "p99_ms": 18.6,
+     "max_ms": 21.6,
+     "bytes": 31702
+    },
+    "tokens": {
+     "requests": 232,
+     "ok": 232,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.92,
+     "p50_ms": 15.6,
+     "p95_ms": 22.7,
+     "p99_ms": 28.5,
+     "max_ms": 33.5,
+     "bytes": 139929
+    },
+    "top-traders": {
+     "requests": 121,
+     "ok": 121,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 1.0,
+     "p50_ms": 36.5,
+     "p95_ms": 96.3,
+     "p99_ms": 122.7,
+     "max_ms": 283.2,
+     "bytes": 7608011
+    },
+    "trades": {
+     "requests": 258,
+     "ok": 258,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 2.14,
+     "p50_ms": 16.4,
+     "p95_ms": 27.1,
+     "p99_ms": 35.5,
+     "max_ms": 65.7,
+     "bytes": 9383121
+    }
+   },
+   "clickhouse": {
+    "from": 1795901893,
+    "to": 1795902015,
+    "api": {
+     "statements": 3983,
+     "failed": 0,
+     "read_rows": 292044878,
+     "read_bytes": 25080047560,
+     "max_memory": 200701863,
+     "sum_memory": 52910497122,
+     "total_ms": 59658,
+     "p50_ms": 12,
+     "p95_ms": 57,
+     "p99_ms": 79,
+     "max_ms": 113
+    },
+    "statements": [
+     {
+      "tables": "robinhood.token_meta robinhood.tokens",
+      "head": "SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri",
+      "statements": 99,
+      "failed": 0,
+      "read_rows": 184954271,
+      "read_bytes": 7911283848,
+      "max_memory": 23874053,
+      "p50_ms": 74,
+      "p99_ms": 100
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 251,
+      "failed": 0,
+      "read_rows": 34730954,
+      "read_bytes": 7854089636,
+      "max_memory": 200701863,
+      "p50_ms": 26,
+      "p99_ms": 91
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres",
+      "statements": 51,
+      "failed": 0,
+      "read_rows": 2691878,
+      "read_bytes": 2161537394,
+      "max_memory": 62536635,
+      "p50_ms": 61,
+      "p99_ms": 76
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t",
+      "statements": 46,
+      "failed": 0,
+      "read_rows": 2420116,
+      "read_bytes": 1943309327,
+      "max_memory": 62534255,
+      "p50_ms": 46,
+      "p99_ms": 60
+     },
+     {
+      "tables": "robinhood.balances robinhood.pools_by_token robinhood.tokens",
+      "head": "SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH",
+      "statements": 267,
+      "failed": 0,
+      "read_rows": 27706542,
+      "read_bytes": 1916767352,
+      "max_memory": 158902778,
+      "p50_ms": 13,
+      "p99_ms": 64
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 62,
+      "failed": 0,
+      "read_rows": 11670220,
+      "read_bytes": 965327200,
+      "max_memory": 4769804,
+      "p50_ms": 23,
+      "p99_ms": 31
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 82,
+      "failed": 0,
+      "read_rows": 11214500,
+      "read_bytes": 703471600,
+      "max_memory": 4627812,
+      "p50_ms": 16,
+      "p99_ms": 31
+     },
+     {
+      "tables": "robinhood.trades",
+      "head": "SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time",
+      "statements": 413,
+      "failed": 0,
+      "read_rows": 2288920,
+      "read_bytes": 526347515,
+      "max_memory": 76607996,
+      "p50_ms": 8,
+      "p99_ms": 17
+     },
+     {
+      "tables": "robinhood.token_state",
+      "head": "SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a",
+      "statements": 1057,
+      "failed": 0,
+      "read_rows": 1051861,
+      "read_bytes": 233970004,
+      "max_memory": 8503600,
+      "p50_ms": 14,
+      "p99_ms": 16
+     },
+     {
+      "tables": "robinhood.candles_1h",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o",
+      "statements": 126,
+      "failed": 0,
+      "read_rows": 1366149,
+      "read_bytes": 187022384,
+      "max_memory": 4455764,
+      "p50_ms": 9,
+      "p99_ms": 10
+     },
+     {
+      "tables": "robinhood.cohort_members",
+      "head": "SELECT hex(wallet) AS j_wallet, toString(cohort) AS j_cohort FROM cohort_members FINAL WHE",
+      "statements": 453,
+      "failed": 0,
+      "read_rows": 3581748,
+      "read_bytes": 179126392,
+      "max_memory": 8722846,
+      "p50_ms": 3,
+      "p99_ms": 12
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ",
+      "statements": 317,
+      "failed": 0,
+      "read_rows": 1008725,
+      "read_bytes": 161466912,
+      "max_memory": 4433108,
+      "p50_ms": 13,
+      "p99_ms": 18
+     }
+    ],
+    "background": {
+     "statements": 4285,
+     "read_bytes": 12280118401,
+     "written_bytes": 15675020,
+     "max_memory": 194764099
+    }
+   }
+  },
+  {
+   "vus": 50,
+   "seconds": 120.65,
+   "routes": {
+    "board": {
+     "requests": 1173,
+     "ok": 1173,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 9.72,
+     "p50_ms": 0.7,
+     "p95_ms": 52.3,
+     "p99_ms": 66.3,
+     "max_ms": 245.8,
+     "bytes": 73841726
+    },
+    "candles": {
+     "requests": 1735,
+     "ok": 1735,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 14.38,
+     "p50_ms": 12.6,
+     "p95_ms": 30.3,
+     "p99_ms": 40.9,
+     "max_ms": 237.5,
+     "bytes": 101446668
+    },
+    "holders": {
+     "requests": 723,
+     "ok": 723,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 5.99,
+     "p50_ms": 28.8,
+     "p95_ms": 95.2,
+     "p99_ms": 128.2,
+     "max_ms": 534.0,
+     "bytes": 23670815
+    },
+    "open": {
+     "requests": 951,
+     "ok": 951,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 7.88,
+     "p50_ms": 29.8,
+     "p95_ms": 96.7,
+     "p99_ms": 269.1,
+     "max_ms": 546.0,
+     "bytes": 85367769
+    },
+    "overview": {
+     "requests": 920,
+     "ok": 920,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 7.63,
+     "p50_ms": 16.2,
+     "p95_ms": 33.3,
+     "p99_ms": 44.9,
+     "max_ms": 208.4,
+     "bytes": 3344966
+    },
+    "pulse": {
+     "requests": 1803,
+     "ok": 1803,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 14.94,
+     "p50_ms": 2.1,
+     "p95_ms": 45.7,
+     "p99_ms": 75.4,
+     "max_ms": 244.2,
+     "bytes": 553977346
+    },
+    "search": {
+     "requests": 703,
+     "ok": 703,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 5.83,
+     "p50_ms": 8.2,
+     "p95_ms": 109.7,
+     "p99_ms": 125.4,
+     "max_ms": 267.6,
+     "bytes": 2052775
+    },
+    "status": {
+     "requests": 595,
+     "ok": 595,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 4.93,
+     "p50_ms": 0.3,
+     "p95_ms": 17.6,
+     "p99_ms": 25.1,
+     "max_ms": 91.0,
+     "bytes": 149963
+    },
+    "tokens": {
+     "requests": 1152,
+     "ok": 1152,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 9.55,
+     "p50_ms": 0.3,
+     "p95_ms": 17.6,
+     "p99_ms": 23.6,
+     "max_ms": 179.6,
+     "bytes": 676775
+    },
+    "top-traders": {
+     "requests": 551,
+     "ok": 551,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 4.57,
+     "p50_ms": 20.3,
+     "p95_ms": 86.7,
+     "p99_ms": 110.6,
+     "max_ms": 512.0,
+     "bytes": 35249157
+    },
+    "trades": {
+     "requests": 1352,
+     "ok": 1352,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 11.21,
+     "p50_ms": 13.6,
+     "p95_ms": 25.3,
+     "p99_ms": 38.8,
+     "max_ms": 193.4,
+     "bytes": 47083562
+    }
+   },
+   "clickhouse": {
+    "from": 1795902044,
+    "to": 1795902166,
+    "api": {
+     "statements": 12713,
+     "failed": 0,
+     "read_rows": 856183819,
+     "read_bytes": 70149469396,
+     "max_memory": 200688287,
+     "sum_memory": 172256717147,
+     "total_ms": 185245,
+     "p50_ms": 10,
+     "p95_ms": 52,
+     "p99_ms": 80,
+     "max_ms": 174
+    },
+    "statements": [
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 947,
+      "failed": 0,
+      "read_rows": 107855055,
+      "read_bytes": 24363804724,
+      "max_memory": 200688287,
+      "p50_ms": 10,
+      "p99_ms": 90
+     },
+     {
+      "tables": "robinhood.token_meta robinhood.tokens",
+      "head": "SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri",
+      "statements": 267,
+      "failed": 0,
+      "read_rows": 508084264,
+      "read_bytes": 21846207084,
+      "max_memory": 26266909,
+      "p50_ms": 75,
+      "p99_ms": 140
+     },
+     {
+      "tables": "robinhood.balances robinhood.pools_by_token robinhood.tokens",
+      "head": "SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH",
+      "statements": 1027,
+      "failed": 0,
+      "read_rows": 103520723,
+      "read_bytes": 7154930672,
+      "max_memory": 154703956,
+      "p50_ms": 14,
+      "p99_ms": 66
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 235,
+      "failed": 0,
+      "read_rows": 45227766,
+      "read_bytes": 3602405580,
+      "max_memory": 4850828,
+      "p50_ms": 23,
+      "p99_ms": 34
+     },
+     {
+      "tables": "robinhood.trades",
+      "head": "SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time",
+      "statements": 2303,
+      "failed": 0,
+      "read_rows": 11304368,
+      "read_bytes": 2575120579,
+      "max_memory": 76602956,
+      "p50_ms": 7,
+      "p99_ms": 25
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres",
+      "statements": 57,
+      "failed": 0,
+      "read_rows": 3012101,
+      "read_bytes": 2415985755,
+      "max_memory": 62557674,
+      "p50_ms": 60,
+      "p99_ms": 73
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t",
+      "statements": 56,
+      "failed": 0,
+      "read_rows": 2957749,
+      "read_bytes": 2372337311,
+      "max_memory": 67597934,
+      "p50_ms": 44,
+      "p99_ms": 97
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 287,
+      "failed": 0,
+      "read_rows": 35984046,
+      "read_bytes": 2322314392,
+      "max_memory": 4624484,
+      "p50_ms": 16,
+      "p99_ms": 40
+     },
+     {
+      "tables": "robinhood.candles_1h",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o",
+      "statements": 700,
+      "failed": 0,
+      "read_rows": 6904348,
+      "read_bytes": 954454688,
+      "max_memory": 4488339,
+      "p50_ms": 8,
+      "p99_ms": 20
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ",
+      "statements": 1201,
+      "failed": 0,
+      "read_rows": 3761505,
+      "read_bytes": 610798264,
+      "max_memory": 4441332,
+      "p50_ms": 13,
+      "p99_ms": 21
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ",
+      "statements": 1035,
+      "failed": 0,
+      "read_rows": 3888909,
+      "read_bytes": 578747056,
+      "max_memory": 4407948,
+      "p50_ms": 7,
+      "p99_ms": 13
+     },
+     {
+      "tables": "robinhood.token_state",
+      "head": "SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a",
+      "statements": 2386,
+      "failed": 0,
+      "read_rows": 2395372,
+      "read_bytes": 493780197,
+      "max_memory": 8522774,
+      "p50_ms": 14,
+      "p99_ms": 19
+     }
+    ],
+    "background": {
+     "statements": 4433,
+     "read_bytes": 9136096408,
+     "written_bytes": 20006231,
+     "max_memory": 285618169
+    }
+   }
+  },
+  {
+   "vus": 100,
+   "seconds": 120.73,
+   "routes": {
+    "board": {
+     "requests": 2344,
+     "ok": 2344,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 19.42,
+     "p50_ms": 0.7,
+     "p95_ms": 18.0,
+     "p99_ms": 71.3,
+     "max_ms": 272.4,
+     "bytes": 145387153
+    },
+    "candles": {
+     "requests": 3505,
+     "ok": 3505,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 29.03,
+     "p50_ms": 11.7,
+     "p95_ms": 29.5,
+     "p99_ms": 38.0,
+     "max_ms": 232.7,
+     "bytes": 192361406
+    },
+    "holders": {
+     "requests": 1352,
+     "ok": 1352,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 11.2,
+     "p50_ms": 21.8,
+     "p95_ms": 91.8,
+     "p99_ms": 269.0,
+     "max_ms": 592.3,
+     "bytes": 43841891
+    },
+    "open": {
+     "requests": 1911,
+     "ok": 1911,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 15.83,
+     "p50_ms": 22.8,
+     "p95_ms": 89.6,
+     "p99_ms": 136.4,
+     "max_ms": 568.1,
+     "bytes": 173783013
+    },
+    "overview": {
+     "requests": 1940,
+     "ok": 1940,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 16.07,
+     "p50_ms": 14.2,
+     "p95_ms": 32.6,
+     "p99_ms": 40.9,
+     "max_ms": 179.6,
+     "bytes": 7043662
+    },
+    "pulse": {
+     "requests": 3481,
+     "ok": 3481,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 28.83,
+     "p50_ms": 2.1,
+     "p95_ms": 23.2,
+     "p99_ms": 79.2,
+     "max_ms": 315.6,
+     "bytes": 1071325114
+    },
+    "search": {
+     "requests": 1429,
+     "ok": 1429,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 11.84,
+     "p50_ms": 7.5,
+     "p95_ms": 108.6,
+     "p99_ms": 120.4,
+     "max_ms": 317.9,
+     "bytes": 4168247
+    },
+    "status": {
+     "requests": 1189,
+     "ok": 1189,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 9.85,
+     "p50_ms": 0.3,
+     "p95_ms": 17.4,
+     "p99_ms": 25.2,
+     "max_ms": 143.8,
+     "bytes": 299649
+    },
+    "tokens": {
+     "requests": 2333,
+     "ok": 2333,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 19.32,
+     "p50_ms": 0.3,
+     "p95_ms": 17.9,
+     "p99_ms": 25.6,
+     "max_ms": 201.7,
+     "bytes": 1380319
+    },
+    "top-traders": {
+     "requests": 1211,
+     "ok": 1211,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 10.03,
+     "p50_ms": 12.7,
+     "p95_ms": 83.1,
+     "p99_ms": 252.4,
+     "max_ms": 562.4,
+     "bytes": 78085398
+    },
+    "trades": {
+     "requests": 2765,
+     "ok": 2765,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 22.9,
+     "p50_ms": 12.5,
+     "p95_ms": 25.5,
+     "p99_ms": 39.1,
+     "max_ms": 231.6,
+     "bytes": 98058008
+    }
+   },
+   "clickhouse": {
+    "from": 1795902195,
+    "to": 1795902316,
+    "api": {
+     "statements": 19938,
+     "failed": 0,
+     "read_rows": 1202788373,
+     "read_bytes": 99808621273,
+     "max_memory": 203488353,
+     "sum_memory": 279547300861,
+     "total_ms": 284762,
+     "p50_ms": 10,
+     "p95_ms": 51,
+     "p99_ms": 82,
+     "max_ms": 269
+    },
+    "statements": [
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 1447,
+      "failed": 0,
+      "read_rows": 159130348,
+      "read_bytes": 35931300672,
+      "max_memory": 203488353,
+      "p50_ms": 10,
+      "p99_ms": 95
+     },
+     {
+      "tables": "robinhood.token_meta robinhood.tokens",
+      "head": "SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri",
+      "statements": 364,
+      "failed": 0,
+      "read_rows": 706873221,
+      "read_bytes": 30402944885,
+      "max_memory": 24081609,
+      "p50_ms": 76,
+      "p99_ms": 119
+     },
+     {
+      "tables": "robinhood.balances robinhood.pools_by_token robinhood.tokens",
+      "head": "SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH",
+      "statements": 1479,
+      "failed": 0,
+      "read_rows": 141667199,
+      "read_bytes": 9769532998,
+      "max_memory": 154893761,
+      "p50_ms": 15,
+      "p99_ms": 78
+     },
+     {
+      "tables": "robinhood.trades",
+      "head": "SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time",
+      "statements": 4676,
+      "failed": 0,
+      "read_rows": 23961925,
+      "read_bytes": 5480266703,
+      "max_memory": 77640137,
+      "p50_ms": 8,
+      "p99_ms": 29
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 310,
+      "failed": 0,
+      "read_rows": 57812053,
+      "read_bytes": 4728740348,
+      "max_memory": 4788124,
+      "p50_ms": 23,
+      "p99_ms": 43
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 410,
+      "failed": 0,
+      "read_rows": 51526235,
+      "read_bytes": 3316490492,
+      "max_memory": 4681844,
+      "p50_ms": 17,
+      "p99_ms": 41
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres",
+      "statements": 58,
+      "failed": 0,
+      "read_rows": 3015017,
+      "read_bytes": 2417711390,
+      "max_memory": 62426418,
+      "p50_ms": 60,
+      "p99_ms": 166
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t",
+      "statements": 57,
+      "failed": 0,
+      "read_rows": 2975394,
+      "read_bytes": 2385896419,
+      "max_memory": 65966412,
+      "p50_ms": 44,
+      "p99_ms": 131
+     },
+     {
+      "tables": "robinhood.candles_1h",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 86400) * 86400 AS ts, argMinMerge(open) AS o",
+      "statements": 1368,
+      "failed": 0,
+      "read_rows": 13315510,
+      "read_bytes": 1834466404,
+      "max_memory": 4584201,
+      "p50_ms": 9,
+      "p99_ms": 23
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ",
+      "statements": 2137,
+      "failed": 0,
+      "read_rows": 7026846,
+      "read_bytes": 1032729192,
+      "max_memory": 4420860,
+      "p50_ms": 7,
+      "p99_ms": 14
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ",
+      "statements": 1809,
+      "failed": 0,
+      "read_rows": 5163459,
+      "read_bytes": 818631756,
+      "max_memory": 4444356,
+      "p50_ms": 14,
+      "p99_ms": 23
+     },
+     {
+      "tables": "robinhood.token_state",
+      "head": "SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a",
+      "statements": 2886,
+      "failed": 0,
+      "read_rows": 2888427,
+      "read_bytes": 586855641,
+      "max_memory": 8521705,
+      "p50_ms": 14,
+      "p99_ms": 60
+     }
+    ],
+    "background": {
+     "statements": 4140,
+     "read_bytes": 11471493788,
+     "written_bytes": 17784229,
+     "max_memory": 553715573
+    }
+   }
+  },
+  {
+   "vus": 200,
+   "seconds": 120.77,
+   "routes": {
+    "board": {
+     "requests": 4575,
+     "ok": 4575,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 37.88,
+     "p50_ms": 0.7,
+     "p95_ms": 9.5,
+     "p99_ms": 65.1,
+     "max_ms": 375.7,
+     "bytes": 289391902
+    },
+    "candles": {
+     "requests": 6935,
+     "ok": 6935,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 57.42,
+     "p50_ms": 12.2,
+     "p95_ms": 28.9,
+     "p99_ms": 42.1,
+     "max_ms": 615.3,
+     "bytes": 394246163
+    },
+    "holders": {
+     "requests": 2840,
+     "ok": 2840,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 23.52,
+     "p50_ms": 2.0,
+     "p95_ms": 82.9,
+     "p99_ms": 123.0,
+     "max_ms": 651.0,
+     "bytes": 92522515
+    },
+    "open": {
+     "requests": 3723,
+     "ok": 3723,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 30.83,
+     "p50_ms": 18.7,
+     "p95_ms": 81.3,
+     "p99_ms": 126.2,
+     "max_ms": 698.0,
+     "bytes": 332654935
+    },
+    "overview": {
+     "requests": 3787,
+     "ok": 3787,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 31.36,
+     "p50_ms": 0.8,
+     "p95_ms": 27.6,
+     "p99_ms": 39.3,
+     "max_ms": 603.1,
+     "bytes": 13775858
+    },
+    "pulse": {
+     "requests": 7002,
+     "ok": 7002,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 57.98,
+     "p50_ms": 2.1,
+     "p95_ms": 12.6,
+     "p99_ms": 73.5,
+     "max_ms": 364.1,
+     "bytes": 2145502571
+    },
+    "search": {
+     "requests": 2822,
+     "ok": 2822,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 23.37,
+     "p50_ms": 0.8,
+     "p95_ms": 103.9,
+     "p99_ms": 125.3,
+     "max_ms": 635.7,
+     "bytes": 8436670
+    },
+    "status": {
+     "requests": 2371,
+     "ok": 2371,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 19.63,
+     "p50_ms": 0.3,
+     "p95_ms": 17.3,
+     "p99_ms": 24.7,
+     "max_ms": 156.4,
+     "bytes": 597549
+    },
+    "tokens": {
+     "requests": 4637,
+     "ok": 4637,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 38.4,
+     "p50_ms": 0.3,
+     "p95_ms": 17.7,
+     "p99_ms": 27.6,
+     "max_ms": 468.8,
+     "bytes": 2767260
+    },
+    "top-traders": {
+     "requests": 2401,
+     "ok": 2401,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 19.88,
+     "p50_ms": 2.3,
+     "p95_ms": 72.2,
+     "p99_ms": 102.0,
+     "max_ms": 664.9,
+     "bytes": 156962436
+    },
+    "trades": {
+     "requests": 5766,
+     "ok": 5766,
+     "http_errors": {},
+     "transport_errors": 0,
+     "rps": 47.74,
+     "p50_ms": 12.8,
+     "p95_ms": 28.4,
+     "p99_ms": 44.6,
+     "max_ms": 448.0,
+     "bytes": 203416854
+    }
+   },
+   "clickhouse": {
+    "from": 1795902346,
+    "to": 1795902467,
+    "api": {
+     "statements": 30995,
+     "failed": 0,
+     "read_rows": 1534261510,
+     "read_bytes": 128242906261,
+     "max_memory": 200714995,
+     "sum_memory": 432044016673,
+     "total_ms": 425127,
+     "p50_ms": 9,
+     "p95_ms": 44,
+     "p99_ms": 82,
+     "max_ms": 265
+    },
+    "statements": [
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 1885,
+      "failed": 0,
+      "read_rows": 194227363,
+      "read_bytes": 43835275828,
+      "max_memory": 200714995,
+      "p50_ms": 11,
+      "p99_ms": 105
+     },
+     {
+      "tables": "robinhood.token_meta robinhood.tokens",
+      "head": "SELECT hex(m.token) AS j_token, m.name AS j_name, m.symbol AS j_symbol, m.image_uri",
+      "statements": 462,
+      "failed": 0,
+      "read_rows": 898156575,
+      "read_bytes": 38446344169,
+      "max_memory": 19967500,
+      "p50_ms": 78,
+      "p99_ms": 198
+     },
+     {
+      "tables": "robinhood.balances robinhood.pools_by_token robinhood.tokens",
+      "head": "SELECT hex(holder) AS j_holder, toString(sum(delta_raw)) AS j_balance_raw FROM balances WH",
+      "statements": 1953,
+      "failed": 0,
+      "read_rows": 171331817,
+      "read_bytes": 11774739379,
+      "max_memory": 154714752,
+      "p50_ms": 16,
+      "p99_ms": 84
+     },
+     {
+      "tables": "robinhood.trades",
+      "head": "SELECT toString(block_number) AS j_block, log_index, toUnixTimestamp(block_time) AS j_time",
+      "statements": 9489,
+      "failed": 0,
+      "read_rows": 46536152,
+      "read_bytes": 10586959975,
+      "max_memory": 77674964,
+      "p50_ms": 8,
+      "p99_ms": 31
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 412,
+      "failed": 0,
+      "read_rows": 74438420,
+      "read_bytes": 6070041780,
+      "max_memory": 4924663,
+      "p50_ms": 24,
+      "p99_ms": 53
+     },
+     {
+      "tables": "robinhood.token_trader_stats",
+      "head": "SELECT hex(trader) AS j_trader, toString(sum(buys)) AS j_buys, toString(sum(sells)) AS j_s",
+      "statements": 480,
+      "failed": 0,
+      "read_rows": 58975371,
+      "read_bytes": 3850633464,
+      "max_memory": 4733215,
+      "p50_ms": 18,
+      "p99_ms": 56
+     },
+     {
+      "tables": "robinhood.candles_1h",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 3600) * 3600 AS ts, argMinMerge(open) AS o, ",
+      "statements": 2809,
+      "failed": 0,
+      "read_rows": 27633270,
+      "read_bytes": 3778412312,
+      "max_memory": 4546345,
+      "p50_ms": 9,
+      "p99_ms": 22
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT multiIf(graduated = 1, 'migrated', progress_bps >= 5000 AND progres",
+      "statements": 58,
+      "failed": 0,
+      "read_rows": 3023561,
+      "read_bytes": 2427861764,
+      "max_memory": 62385398,
+      "p50_ms": 61,
+      "p99_ms": 203
+     },
+     {
+      "tables": "robinhood.token_board",
+      "head": "SELECT 'recent' AS stage, hex(token) AS j_token, toString(version) AS j_version, t",
+      "statements": 58,
+      "failed": 0,
+      "read_rows": 3016182,
+      "read_bytes": 2421934491,
+      "max_memory": 62579330,
+      "p50_ms": 45,
+      "p99_ms": 191
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT intDiv(toUnixTimestamp(bucket), 60) * 60 AS ts, argMinMerge(open) AS o, ",
+      "statements": 4126,
+      "failed": 0,
+      "read_rows": 13931606,
+      "read_bytes": 2060063220,
+      "max_memory": 4727132,
+      "p50_ms": 8,
+      "p99_ms": 19
+     },
+     {
+      "tables": "robinhood.candles_1m",
+      "head": "SELECT toString(sumIf(trades, bucket >= now() - INTERVAL 1 MINUTE)) AS trades_1m, ",
+      "statements": 2363,
+      "failed": 0,
+      "read_rows": 6428334,
+      "read_bytes": 1006904968,
+      "max_memory": 4509179,
+      "p50_ms": 14,
+      "p99_ms": 32
+     },
+     {
+      "tables": "robinhood.token_state",
+      "head": "SELECT hex(token) AS j_token, toString(version) AS j_version, toString(as_of_block) AS j_a",
+      "statements": 3209,
+      "failed": 0,
+      "read_rows": 3221941,
+      "read_bytes": 646252833,
+      "max_memory": 8518630,
+      "p50_ms": 14,
+      "p99_ms": 42
+     }
+    ],
+    "background": {
+     "statements": 4290,
+     "read_bytes": 10086213749,
+     "written_bytes": 15634221,
+     "max_memory": 292514288
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "task": "P15",
+  "state": "done",
+  "branch": "base/P15",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5028",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added a base-api Deployment and a base-api Service to k8s/testing/evm/base-lane.yaml, copied from the Robinhood evm-api lane. It runs the evm-api image with ST_EVM_CHAIN=base and all 13 v3 routes in ST_EVM_API_V3_ROUTES. ST_EVM_API_DB_V3 is left unset, so V3Config::for_chain reads the Base profile's database base and refuses another chain's database. It logs in to ClickHouse as a read-only user from a new Secret base-api-clickhouse, not the writer secret. Port 8796, no Ingress. The file header and the testing runbook now describe the lane and how to create the read-only user and Secret. I checked the YAML with python yaml.safe_load_all: 4 documents, every name starts with base-. No cluster was touched.",
+  "changed_files": ["k8s/testing/evm/base-lane.yaml", "docs/architecture/base-v3/runbook-testing.md"],
+  "tests_added": ["YAML parse check run by hand: python3 yaml.safe_load_all on base-lane.yaml, asserting every object name starts with base- (no test file added, the repo has no manifest test harness for this file)"],
+  "acceptance": [{"criterion": "API lane in base-lane.yaml", "met": true, "evidence": "base-api Deployment and Service present; yaml.safe_load_all lists Deployment base-fold, Deployment base-enrich, Deployment base-api, Service base-api"}],
+  "not_done": [],
+  "follow_ups": [
+    "Check that evm-api with ST_EVM_CHAIN=base boots without the legacy pulse_evm reader (routes not on v3, such as /board, may still query pulse_evm, which the read-only base_ro user cannot read).",
+    "Create the base_ro ClickHouse user and the base-api-clickhouse Secret on ft-1 before applying (runbook section).",
+    "Add an Ingress hostname for base-api when the frontend needs it."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

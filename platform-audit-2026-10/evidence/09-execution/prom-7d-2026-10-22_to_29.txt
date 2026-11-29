@@ -1,0 +1,35 @@
+# Stream 09 raw prom results. cluster franktrench-production, queried 2026-10-29 ~18:00-18:08Z.
+# Windows: [7d] ending 2026-10-29 ~18:01Z unless stated. namespace="trenchers" unless stated.
+# CAVEAT: increase() extrapolates at counter resets/pod restarts (22 distinct st-botd pods in 7d); treat as +-10%.
+
+bot_trades_total (LIVE only; paper is not counted)      buy 2523.95   sell 4483.02
+bot_trade_failures_total{side,reason} (live):
+  sell insufficient_balance 1492.59   sell tx_reverted 81.11   sell jupiter 19.06
+  buy not_fillable 297.35   buy jupiter 25.06   buy tx_unconfirmed 14.02   buy external_api 4.00   buy tx_reverted 2.00
+bot_trade_persist_failed_total{side} (NOT live-only, see log evidence)   buy 1452.14   sell 955.53   (namespace=trenchers)
+   (staging namespace also exports: sell 597 -- excluded)
+   current counters on pod st-botd-75757f64fd-qt6hj (started ~12:10Z): buy 264, sell 130
+   1h-increase sampled every 6h: buy 88.7 @10-24T18Z, 2.0 @10-25T00Z, 230.9 @10-29T18Z; sell 2..32 every sampled step 10-23..10-29 (steady, ~1 event/h class)
+botd_control_applied_total{action} (7d): spawn 3075, stop 2952, open_position 4157, close_position 2806, adjust_allocation 393,
+   archive_fence 20, archive_quiesce 17, set_mint_rejected 17
+botd_control_applied_total{outcome} (7d): applied_ok 13393.6, applied_err 44.1, expired 0
+botd_control_pending_entries max now: 0
+botd_control_consume_lag_seconds max_over_time 7d per pod: 0..30 s on 20 pods, 199 s on current pod st-botd-75757f64fd-qt6hj
+botd_manual_cmd_stage_seconds p95 (24h): consume 0.049  dispatch 0.00095  handle 0.445  mailbox 0.013
+signals_dispatched_total (accepted + fanned out) 7d: 69.35 M  (~115/s average); 12h-step hourly-rate samples 63..175 /s
+signals_dispatcher_dropped_total (7d, not executable by engine): meteora_dbc 28.1M, meteora_damm_v2_native 14.1M, raydium_clmm_native 2.73M,
+   stonkfun 1.80M, orca_native 1.56M, raydium_launchpad 0.70M, pumpswap_native 0.52M, meteora_dlmm_native 0.43M, bonk 62k, bags 18k (others < 6k)
+botd_signals_frame_age_ms p50 (1h) 31.6 ms ; p99 (24h) 246 ms
+botd_signals_frame_slot_lag p99 (24h) 1.05 slots
+botd_trade_landed_slot_delta p50 (24h) 4.6 slots ; p95 77.5 slots
+bot_live_buy_trigger_to_land_slots p95 (24h) 53.6 slots
+bot_buy_late_fill_total 7d 0 ; bot_buy_duplicate_total 7d 0 ; bot_position_oversell_total 7d 76.0
+botd pod state 18:00Z: bot_engine_tasks_running 577 ; botd_running_bots{mode=live} 10 ; botd_open_positions 1826 ; botd_blocked_bots 10
+   botd_dormant_bots{mode=live}: unfunded 62, below_exit_floor 6, pnl_limit 1, off_hours 0, paper_spent 0
+container CPU (sum over st-botd pods, 5m rate, 12h steps 10-22..10-29): 1.5..4.4 cores; last 4.44 @10-29T18:02Z (request 6, limit 8)
+container working-set max (GiB, 12h steps): 1.38 (10-22) -> 3.6 (10-26..10-29) -> 4.37 @10-29T18:02Z (request 4Gi, limit 8Gi)
+st_db_pool_connections (botd pod, 18:00Z): size 20, idle 17 ; per-minute min idle 17:32-18:02Z: 14..20 except 0 @17:51Z ; 30-min steps 12:32-18:02Z: 16,17,14,9,19,16,0(15:32Z),20,13,15,16,17
+kube_pod_start_time: st-botd-75757f64fd-qt6hj age 21121 s at 18:02Z => start ~12:10Z
+distinct st-botd pods that exported botd_running_bots in 7d: 22
+namespace_fact:bot_trade_facts_unpublished:ratio30m max_over_time 7d: bot_trade_opened 0.641, bot_trade_closed 0.218, bot_tier_filled 0.186
+   (30m ratio; low-volume windows inflate it; not a loss count)

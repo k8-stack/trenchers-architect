@@ -1,0 +1,37 @@
+{
+  "task": "B02",
+  "state": "done",
+  "branch": "bnb/B02",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5014",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45627556127",
+  "summary": "Added .github/workflows/bnb-fold-clickhouse.yml, a copy of hood-fold-clickhouse.yml with triggers pull_request and push on feat/bnb-v3, the same runner labels, a ClickHouse 25.3 service and ST_EVM_FOLD_CHAIN=bnb. The existing fold_clickhouse.rs harness is Robinhood only (its migrations dir, fixtures, seed and 0007 checks are Robinhood), so running it with the BNB profile would fail for reasons unrelated to the gate. I added a separate harness file fold_clickhouse_bnb.rs instead. It applies every file of migrations/clickhouse-bnb/ to throwaway bnb_t_* databases, checks the table count against the CREATE TABLE statements, checks that every fold row type table (const TABLE in src/foldv3) exists, and writes and reads back one block row. Green is decided by scripts/ci/hood-fold-verdict.py with floors MIN_TESTS=5 and MIN_CLICKHOUSE_TESTS=3, so a failed, ignored or missing test fails the job. There is no continue-on-error and no || true on a test step. A deliberately failing assert made run 45626612204 red in the test step (4 passed, 1 failed). After the revert, run 45627556127 was green with 5 of 5 tests passing. Documented in docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md.",
+  "changed_files": [
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "docs/architecture/robinhood-v3/12-clickhouse-ci-gate.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_bnb::should_select_the_bnb_profile_and_its_migrations",
+    "fold_clickhouse_bnb::should_find_the_fold_row_tables_in_the_code",
+    "fold_clickhouse_bnb::should_apply_the_bnb_schema_to_a_fresh_database (ClickHouse)",
+    "fold_clickhouse_bnb::should_hold_every_table_the_fold_writes (ClickHouse)",
+    "fold_clickhouse_bnb::should_store_and_read_back_a_block_row (ClickHouse)"
+  ],
+  "acceptance": [
+    {"criterion": "Workflow file merged", "met": false, "evidence": "Workflow is in PR 5014 into feat/bnb-v3. The master script does the merge."},
+    {"criterion": "Evidence: one red run (deliberate) and one green run URL in the status file", "met": true, "evidence": "Red: https://github.com/TrenchersAI/solana-terminal/actions/runs/45626612204 (commit 1ab194d, should_store_and_read_back_a_block_row FAILED with B02 DELIBERATE FAILURE). Green: https://github.com/TrenchersAI/solana-terminal/actions/runs/45627556127 (commit d21581a, 5 passed)."}
+  ],
+  "not_done": [
+    "The Robinhood fold tests (fold_clickhouse.rs: run loop, kill and retry, reorg halt) are not run with the BNB profile. They depend on Robinhood fixtures, venue decoders and the quote seed, and the BNB profile has venues disabled until B03. Porting them is new tests, out of scope."
+  ],
+  "follow_ups": [
+    "Once B03 adds BNB venues and recorded BNB fixtures, add fold run-loop, commit-kill and reorg tests to fold_clickhouse_bnb.rs and raise MIN_TESTS and MIN_CLICKHOUSE_TESTS.",
+    "split_sql is now duplicated between fold_clickhouse.rs and fold_clickhouse_bnb.rs; move it into a shared tests/common module.",
+    "Make the bnb-fold-clickhouse check a required check on feat/bnb-v3 if branch rules are wanted there."
+  ],
+  "found": [
+    "The first run on the PR (45626582750) was cancelled by the pull_request concurrency group when the next commit was pushed. This is expected behaviour copied from the hood workflow, not a defect."
+  ],
+  "blocked_on": ""
+}

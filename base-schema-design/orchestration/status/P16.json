@@ -1,0 +1,33 @@
+{
+  "task": "P16",
+  "state": "done",
+  "branch": "base/P16",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5035",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Restart guard: under Base's Transfer rule the guard nets the window in doubt against the boot registry, so tokens first registered in that window were missing and the commit's insert with the same dedup token was dropped. Now the guard gives the fold a second insert token balances_first_registered:<start>-<end>:<epoch>, and finish_transfers stores the rows of tokens register_token added in that window under it, after netting and before their ledgers are read. tokens is written before balances, so no earlier attempt can hold rows of such a token, and a retry hits its own token. I did not decode launch logs inside the guard (the brief's suggestion): the fold already knows the window's registrations at netting time, so this reuses the fold's own rows and cannot drift from them. Robinhood is unchanged (no rule, the step is skipped). Custody: base_launch::custody lists the Clanker v4 factory, LP locker and vault, Clanker v5 and o1 hooks, Zora factory and hooks, Doppler Airlock, both initializers and the decay hook, Flaunch PositionManager, Virtuals Bonding, and the token itself; excluded_addrs adds them only when the chain has Base launchpads. Every address was found as a supply recipient in the recorded launch fixtures, is named by those launch events, and holds code by eth_getCode on mainnet.base.org (11 requests, 4 per second). balanceOf on chain confirmed supply or dust held: a Zora creator coin holds 500,000,000 of itself, a Doppler hook token 15% of itself, the Clanker v4 locker 41,090 base units, Flaunch PM 195,698. Code formatted with cargo fmt, not compiled (rule 3); diff re-read.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/base_launch.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "tests/fold_clickhouse.rs::a_restart_on_a_launch_window_under_the_base_rule_keeps_the_new_tokens_balances",
+    "foldv3::fold::base_launch::tests::should_not_count_launchpad_custody_contracts_as_holders"
+  ],
+  "acceptance": [
+    {"criterion": "Restart test passes in the ClickHouse job", "met": false, "evidence": "Checked by the integration build. The test folds the recorded windows with the Base rule, stops the commit of the first window that registers a token with balance rows after its first insert, reboots and compares balances rows (no FINAL) and every table fingerprint with an uninterrupted run."},
+    {"criterion": "Custody exclusions verified on chain", "met": true, "evidence": "eth_getCode on mainnet.base.org 2026-11-25: Clanker v4 factory 12,375 bytes, locker 24,150, vault 0xf652...91e0 4,749, Doppler Airlock 5,707, decay initializer 15,259, hook initializer 24,384, Flaunch PM 23,479, Virtuals Bonding 1,167, Zora factory 130 (proxy), Zora hook 2.6.0 24,148, Clanker v5 hook 23,685. Each is a supply recipient in the recorded launch tx fixtures and named by their launch events. o1 hooks, the other Zora hooks and the decay hook were already verified constants in st-evm-core."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The harness test sets the Base rule on a Robinhood-profile fold with Robinhood fixtures (as P12's unit test does); a test on recorded Base windows with the Base profile would be stronger once the harness can switch profile.",
+    "Custody list covers addresses seen in the recorded launches. Other Clanker v4 extensions (airdrop, dev-buy, other vault versions) and older Zora hooks may exist; scan Clanker TokenCreated extension fields over a longer range to extend it."
+  ],
+  "found": [
+    "If a window both first-registers a token by first pool and the launch that replaces it changes its launch block, the guard rows for pre-registered tokens are unaffected but this was not separately tested."
+  ],
+  "blocked_on": ""
+}

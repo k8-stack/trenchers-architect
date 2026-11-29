@@ -1,0 +1,54 @@
+C1 trades stored vs ingest_log	2969	2969
+C1b duplicate (block,log_index) in trades	0
+C2 bars trades = trades with quote	2969	2969
+C2b trader_stats buys+sells = trades	2969	2969
+C3 token_state trades = recount (tokens differing)	2
+C3b tokens with trades but no state	0
+C5 launchpad tokens without launch event	46
+C5b tokens by launchpad	[('uniswap-v3',1),('uniswap-v2',39),('uniswap',3),('flap',47),('aerodrome-slipstream',1),('unknown',2),('virtuals',1),('doppler',72),('clanker',22),('o1',3),('zora',13)]
+C6 trader is a tx.to router or zero	0	0	0
+C6b trader_step mix	[('unset',47),('beneficiary',1178),('transfer',1606),('userop',14),('tx_from',124)]
+C7 usd unknown not zero: usd_source none with nonnull rate	0	2	2969
+C8 blocks contiguous and once	34100	34100	62270650	62304749	34100
+C4 holders = positive balances (tokens differing, before exclusions)	164
+C3 detail	E8BD18689F0DF66D32CB0DCBACB1791703B75B07	0	1	62286859
+C3 detail	1BA451DE47EE9EA4FB47355AA3295CDA7DB56B07	0	1	62288739
+C5 by asset/launch kind	[('launchpad_token','pool','doppler',72),('launchpad_token','curve','flap',47),('pool_token','first_pool','uniswap-v2',39),('launchpad_token','pool','clanker',22),('launchpad_token','pool','zora',13),('pool_token','first_pool','uniswap',3),('launchpad_token','pool','o1',3),('pool_token','first_pool','unknown',2),('launchpad_token','curve','virtuals',1),('pool_token','first_pool','uniswap-v3',1),('pool_token','first_pool','aerodrome-slipstream',1)]
+C5 real launchpad tokens without launch event	[]
+C5 event kinds	[('launch',158),('pool_created',9)]
+Received exception from server (version 25.3.8):
+Code: 47. DB::Exception: Received from localhost:9000. DB::Exception: Unknown expression identifier `pool_contract` in scope (SELECT pool_contract FROM base.pools_by_token). (UNKNOWN_IDENTIFIER)
+(query: SELECT 'C4 launch-known tokens: holders vs positive balances minus pools/curve' c, countIf(h != p) differing, count() tokens FROM (SELECT s.token, s.h, ifNull(b.p,0) p FROM (SELECT token, argMax(holders,version) h, argMax(launch_known,version) lk, argMax(balances_known,version) bk FROM base.token_state GROUP BY token HAVING bk = 1) s LEFT JOIN (SELECT token, countIf(bal>0 AND holder NOT IN (SELECT pool_contract FROM base.pools_by_token) ) p FROM (SELECT token, holder, sum(delta_raw) bal FROM base.balances GROUP BY token, holder) GROUP BY token) b ON s.token=b.token);)
+command terminated with exit code 47
+Code: 62. DB::Exception: Syntax error: failed at position 495 (FROM) (line 2, col 187): FROM (
+ SELECT s.token token, s.h h, ifNull(b.p,0) p FROM (SELECT token, argMax(holders,version) h, argMax(balances_known,version) bk FROM base.token_state GROUP... Expected end of query. (SYNTAX_ERROR)
+
+command terminated with exit code 62
+C4 balances_known tokens: holders vs positive balances minus PoolManager/hooks/curve/self	49	158	[('1A2D262C72E87F29CDDA8365DAA2689E28438345',103,103),('F6C74A94F0CEFBD1FBF82605400C36C308B52189',1,1),('4006F6ED74AAA91984CF09BC93DAF0BB79BBF4E0',105,105),('1D7406649BD7E0DC1B6BDED87355E79E3E017777',1,2),('25F1AA45FD659A0BF32AF05395D04573EF1EE375',104,104)]
+C4 balances_known count	158	204
+diff direction	0	49
+holders in balances, most common across differing tokens	0000BC1C4FD15DD79029AF8F5D77D68AE4490000	47	flap
+holders in balances, most common across differing tokens	E8C6037CFEB66B22235556D38DCFD51BB5346666	10	flap
+holders in balances, most common across differing tokens	8994EF9463667EE3BB7268758167C7E9468D6666	10	flap
+holders in balances, most common across differing tokens	D3DE039292DBE0BA6B845C6A22863F73C8906666	10	flap
+holders in balances, most common across differing tokens	4EC87B66F2A1543F5B3B3DE6E21894EE52906666	9	flap
+holders in balances, most common across differing tokens	641C1C78C256D4AA6D7E73C5FC0CDDEF035C6666	8	flap
+portal-excluded: diff direction	0	49
+portal-excluded: holders in balances, most common across differing tokens	0000BC1C4FD15DD79029AF8F5D77D68AE4490000	47	flap
+portal-excluded: holders in balances, most common across differing tokens	E8C6037CFEB66B22235556D38DCFD51BB5346666	10	flap
+portal-excluded: holders in balances, most common across differing tokens	8994EF9463667EE3BB7268758167C7E9468D6666	10	flap
+portal-excluded: holders in balances, most common across differing tokens	D3DE039292DBE0BA6B845C6A22863F73C8906666	10	flap
+portal-excluded: holders in balances, most common across differing tokens	4EC87B66F2A1543F5B3B3DE6E21894EE52906666	9	flap
+portal-excluded: holders in balances, most common across differing tokens	641C1C78C256D4AA6D7E73C5FC0CDDEF035C6666	8	flap
+typed: diff direction	0	2
+typed: holders in balances, most common across differing tokens	F652B3610D75D81871BF96DB50825D9AF28391E0	2	clanker
+typed: holders in balances, most common across differing tokens	FFA37784D619F228D8B379D287A4D7282E500762	2	clanker
+typed: holders in balances, most common across differing tokens	81A6E2DF6277E2B04B3FE9D69EB1A20D32D01198	2	clanker
+C6 (corrected) trader = tx.to contract and not the sender	80	5679
+C6b trader equals a tx.to used by 20+ distinct senders (router-like)	1293	3
+C6c trader is a known pool or the PoolManager	0
+Received exception from server (version 25.3.8):
+Code: 1. DB::Exception: Received from localhost:9000. DB::Exception: Resolved identifier 't.trader' in parent scope to expression 't.trader' with correlated column 'trader'. In scope (SELECT uniqExact(from_addr) FROM base.raw_transactions WHERE to_addr = t.trader) AS callers. (UNSUPPORTED_METHOD)
+(query: SELECT 'router-like traders' c, hex(t.trader) a, count() trades, groupUniqArray(t.trader_step) steps, groupUniqArray(t.venue) venues, (SELECT uniqExact(from_addr) FROM base.raw_transactions WHERE to_addr = t.trader) callers FROM base.trades t
+WHERE t.trader IN (SELECT to_addr FROM base.raw_transactions GROUP BY to_addr HAVING uniqExact(from_addr) >= 20) GROUP BY t.trader ORDER BY trades DESC;)
+command terminated with exit code 1

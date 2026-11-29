@@ -1,0 +1,34 @@
+{
+  "task": "P05",
+  "state": "done",
+  "branch": "base/P05",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5022",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "New foldv3/aerodrome.rs decodes Aerodrome v2 (PoolCreated, Swap, Sync) and Slipstream (PoolCreated, Swap, Mint, Burn) on Base into the same pool and trade rows as Uniswap, with its own venue ids. Swaps are accepted only from pools learned from the factory PoolCreated events; others are counted and skipped. fold.rs got one module line and one dispatch arm; select.rs routes non-Robinhood chains to the Aerodrome selector. Merged origin/feat/base-v3 (normal merge, commit e97cfa2f21) to clear the conflict with P04 base_launch. The conflict in fold.rs kept both module declarations. The conflict in select.rs now selects a log on Base when either the Aerodrome selector or the base_launch selector (when base_launchpads is on) accepts it. cargo fmt --all --check is clean. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/aerodrome.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/select.rs",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "aerodrome::tests::should_decode_real_aerodrome_pool_creations",
+    "aerodrome::tests::should_select_aerodrome_logs_on_base",
+    "aerodrome::tests::should_decode_a_real_aerodrome_v2_swap_into_a_trade",
+    "aerodrome::tests::should_decode_a_real_slipstream_swap_into_a_trade",
+    "aerodrome::tests::should_count_and_not_decode_a_swap_of_an_unknown_aerodrome_pool"
+  ],
+  "acceptance": [
+    {"criterion": "Both venues decoded with fixture tests", "met": true, "evidence": "Fixture tests use real Base logs: v2 PoolCreated block 61999082, Slipstream PoolCreated block 62100734, v2 Swap block 62132642, Slipstream Swap block 62132701. Results are checked by the integration build."},
+    {"criterion": "Addresses and topics verified on chain", "met": true, "evidence": "V2 factory 0x420dd381b31aef6683db6b902084cb0ffece40da and CL factory 0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a were checked on the public Base RPC in the first session. The fixture logs at the blocks above were read from that RPC with eth_getLogs."},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Liquidity values for Aerodrome pools are out of scope (R-06).",
+    "Add a ClickHouse integration test for Aerodrome rows in crates/st-indexerd-evm/tests/fold_clickhouse.rs."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

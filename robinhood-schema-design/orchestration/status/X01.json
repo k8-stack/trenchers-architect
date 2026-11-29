@@ -1,0 +1,60 @@
+{
+  "task": "X01",
+  "state": "done",
+  "branch": "hood/X01",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4961",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45488485228",
+  "summary": "Fixed review findings F14, F15, F16, F18, F06, F23, F25 and F22 in the fold core, each with a test. This turn merged origin/feat/hood-v3 (tip c10103cb02, after X02 and X04) into hood/X01 as a normal merge, commit 74ce8ea740, and pushed it. The only conflict was the import block of tests/fold_clickhouse.rs; both sides were kept (Fold, Health, metrics::{self, SERIES}). I checked by reading that the integration branch's new call sites (metrics::window_committed with cohort_members, fetch_failed, the fault-injection helpers in ch.rs) agree with my code, and that its rows.rs changes are test-only so the pinned decoder fingerprint is not affected. cargo fmt --check on the crate is clean. GitHub reports the pull request MERGEABLE and CLEAN at head 74ce8ea740. Nothing was compiled on this machine. The ClickHouse workflow has not finished on the pushed head and I did not wait for it, as the master script instructed. The last finished run (head 8384c065fd) passed 22 tests and failed only the F18 guard, because its fingerprint was not pinned yet; commit 1c88c716c0 pinned the value that run printed, so no test was marked ignore.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/cohorts.rs",
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/window.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/commit.rs",
+    "crates/st-indexerd-evm/src/foldv3/correct.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/04c-data-ownership-and-lifecycle.md",
+    "docs/architecture/robinhood-v3/04g-query-design-and-mapping.md",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md"
+  ],
+  "tests_added": [
+    "a_creator_transfer_into_the_tokens_own_pair_makes_no_insider_and_no_holder (F14)",
+    "the_pool_contracts_of_a_token_are_read_back_with_the_registry (F14)",
+    "a_window_of_another_size_at_the_same_start_has_another_token (F15)",
+    "the_recorded_relay_contract_is_a_router_and_its_buyer_is_the_sender (F16)",
+    "an_unlisted_relay_is_the_tx_to_that_is_neither_sender_nor_known_router (F16)",
+    "a_pons_buy_relayed_by_an_unlisted_contract_is_counted (F16)",
+    "the_decoder_version_names_the_decoder_output (F18, in tests/fold_clickhouse.rs)",
+    "a_retried_window_is_seeded_only_from_minutes_before_its_first_block (F06, F23)",
+    "the_boot_read_of_the_rates_is_bounded_by_the_window_and_by_the_lookback (F23)",
+    "a_seed_also_prices_weth_quoted_pools_after_a_restart (F25)",
+    "a_connection_error_is_retried_slowly_and_never_stops_the_fold (F22)",
+    "only_a_server_that_cannot_be_reached_is_a_connection_error (F22)"
+  ],
+  "acceptance": [
+    {
+      "criterion": "Each finding above is fixed with a test, or listed in not_done with the reason.",
+      "met": true,
+      "evidence": "One or more tests per finding, listed in tests_added and in the table of the pull request. The second half of F06 is in not_done. The unit tests were not compiled or run here; they first run in the integration build."
+    },
+    {
+      "criterion": "The ClickHouse workflow passes on your pull request.",
+      "met": false,
+      "evidence": "Not confirmed. The run on the merged head 74ce8ea740 was pending when I stopped (https://github.com/TrenchersAI/solana-terminal/actions/runs/45488485228) and the master script said not to wait. The last finished run, on 8384c065fd, was 22 passed, 1 failed: only the_decoder_version_names_the_decoder_output, whose fingerprint was then pinned in 1c88c716c0 from that run's output. Checked by the integration build."
+    }
+  ],
+  "not_done": [
+    "F06, second half: the swaps of a minute still open when the fold stopped are not rebuilt or stored, and there is no kill fixture with a real WETH/USDG pool, because the harness node makes every eth_call revert. A retried window is row-identical when it closed its own minutes, not for the straddling minute.",
+    "The ClickHouse workflow was not seen green on the final head. The owner asked for the merge now and the master script said not to wait for any check run."
+  ],
+  "follow_ups": [
+    "Export Counters::recipient_is_tx_to as a Prometheus series in metrics::add_counters. Today it is only in the window committed log line and one warning per contract.",
+    "If the F18 guard fails in the integration build, the decoder output changed after the pin: raise DECODER_VERSION and pin the fingerprint the failing test prints, together."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

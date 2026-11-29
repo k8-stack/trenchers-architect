@@ -1,0 +1,54 @@
+{
+  "task": "B03Q",
+  "state": "done",
+  "branch": "bnb/B03Q",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5018",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added the BNB verified quote list: BNB, WBNB, USDT, USDC, BUSD, FDUSD, USD1. Addresses, symbols, names and decimals were read on chain on 2026-11-25 through the public node at about 3 requests per second; all are 18 decimals. Stables are pegged; WBNB and native BNB are onchain from the per-minute median of WBNB/USDT swaps, anchored on the PancakeSwap v3 0.05% pool, which had the largest in-range liquidity of the five WBNB/stable v3 pools measured. Added a versioned BNB router list (PancakeSwap, four.meme helper, Flap router, 1inch, 0x, KyberSwap, OKX), each checked to have code on chain. The BNB profile now points at both lists and carries a router_list_version. Fixed v3_rate_observation so a pool ordered (stable, wrapped native), as BNB's (USDT, WBNB) is, prices WBNB instead of returning nothing; the Robinhood order gives the same answer as before. Added the bnb.quote_assets seed migration 0002, held to the list by a unit test. One hop uses the existing TokenUsd book. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/chains/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/chains/bnb_routers.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/meaning.rs",
+    "crates/st-indexerd-evm/tests/bnb_pricing.rs",
+    "crates/st-indexerd-evm/tests/fixtures/bnb_quote_assets.json",
+    "migrations/clickhouse-bnb/0002_bnb_quote_seed.sql"
+  ],
+  "tests_added": [
+    "tests/bnb_pricing.rs::should_match_every_seed_row_to_the_on_chain_record",
+    "tests/bnb_pricing.rs::should_price_stables_at_peg_and_take_the_anchors_from_the_bnb_list",
+    "tests/bnb_pricing.rs::should_give_a_wbnb_quoted_trade_usd_from_the_wbnb_book",
+    "tests/bnb_pricing.rs::should_price_a_trade_quoted_in_a_priced_token_by_one_hop_and_leave_others_unknown",
+    "tests/bnb_pricing.rs::should_never_give_a_zero_rate_with_a_price_source",
+    "tests/bnb_pricing.rs::should_resolve_a_router_beneficiary_to_the_tx_sender",
+    "chains::bnb_quotes::tests::should_list_unique_lower_case_addresses_with_one_wrapped_native_and_usdt_first_peg",
+    "chains::bnb_quotes::tests::should_seed_exactly_the_listed_rows",
+    "chains::bnb_routers::tests::should_hold_unique_lower_case_router_addresses"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5018, base feat/bnb-v3"},
+    {"criterion": "No unknown price stored as 0 (test)", "met": true, "evidence": "should_never_give_a_zero_rate_with_a_price_source asserts rate is 0 exactly when usd_source is none, for every BNB quote and an unlisted token; should_give_a_wbnb_quoted_trade_usd_from_the_wbnb_book asserts a token with no book is (0, none)"},
+    {"criterion": "task CI green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "CHAIN_CENSUS.md is absent, so the quote list is the brief's named assets plus USD1 (already in the old BSC list); no census-driven additions such as BTCB, ETH or CAKE.",
+    "Feeding the anchor pool's swaps into the RateBook depends on the venue selection and decoders (task B03, out of scope); the pricing code path is ready and tested with the on-chain slot0 price."
+  ],
+  "follow_ups": [
+    "rows.rs and metrics.rs still stamp meaning::ROUTER_LIST_VERSION (Robinhood's, 3) on every row; they should read profile::active().router_list_version so BNB rows carry the BNB list version 1.",
+    "peg_rows writes quote_prices_1m peg rows only for the first peg row (USDT); USDC, BUSD, FDUSD and USD1 are priced at peg by rate_for but get no peg rows.",
+    "One hop uses the token's last direct USD price (TokenUsd), not a per-minute series; consider a per-minute book if the read path needs it.",
+    "BUSD is no longer minted by Paxos; check its market price against peg before trusting peg pricing long term.",
+    "Router identities (which project runs each address) come from public deployment lists; only code presence was checked on chain. Confirm with the census which routers actually appear as beneficiaries.",
+    "Pricing WBNB also from the WBNB/USDC pools needs a second peg anchor in v3_rate_observation (today only the first peg row anchors).",
+    "evidence/phase4/schema/build_schema.py does not exist in the BNB design folder; the seed is data, not schema, so nothing was regenerated."
+  ],
+  "found": [
+    "verified_quotes::BSC_QUOTE_ASSETS (the old lane) lists WBNB and native BNB as NoFeed and lacks USDC, BUSD and FDUSD.",
+    "v3_rate_observation returned None for a pool ordered (peg, wrapped native); fixed here because the BNB anchor needs it."
+  ],
+  "blocked_on": ""
+}

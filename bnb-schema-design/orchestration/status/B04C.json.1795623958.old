@@ -1,0 +1,43 @@
+{
+  "task": "B04C",
+  "state": "done",
+  "branch": "bnb/B04C",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5044",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The code is done and pushed to origin bnb/B04C (commit 9d834d3146, 1 ahead and 0 behind feat/bnb-v3). GitHub answered 500 and 502 on create, but one attempt went through as PR 5044. P2: B10 had already moved the BNB directory onto bnb.pools_by_token, read by its (token, pool_id) key with the newest version per pool. The code now lives in st_evm_core::bnb_sql, not adapters.rs. This task adds the design's LIMIT 200 to the v4 and v2 reads (MAX_POOLS_OF_TOKEN). The Robinhood and pulse_evm statements in adapters.rs are unchanged. F1: on a BNB reader, the overview route runs fee_pct_sql next to H2, first over 30 days and then unbounded for a side that is still missing. It fills buy_fee_pct and sell_fee_pct. A NULL fee_pct stays null and is never 0. Robinhood keeps both fields null. http_server.rs needed no change. Nothing was compiled locally, by rule. cargo fmt passes and I re-read the diff.",
+  "changed_files": [
+    "crates/st-evm-core/src/bnb_sql.rs",
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "docs/architecture/st-api.md",
+    "docs/architecture/st-indexerd-evm.md"
+  ],
+  "tests_added": [
+    "bnb_sql.rs: should_read_the_pools_of_a_token_by_its_key_with_the_design_bound",
+    "read_v3.rs: should_read_a_null_fee_percent_as_unknown_never_zero",
+    "read_v3.rs: should_widen_the_fee_read_only_for_a_missing_side",
+    "fold_clickhouse_bnb.rs (ClickHouse): every_bnb_read_statement_runs_and_unknown_reads_as_null now runs P2 v4 and v2 on bnb_t_reads and checks the parsed F1 sides"
+  ],
+  "acceptance": [
+    {
+      "criterion": "PR into feat/bnb-v3",
+      "met": true,
+      "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5044, base feat/bnb-v3"
+    },
+    {
+      "criterion": "ci green",
+      "met": false,
+      "evidence": "checked by the integration build"
+    }
+  ],
+  "not_done": [
+    "P2 was not moved into adapters.rs. B10 had already put the BNB P2 in st_evm_core::bnb_sql, read by bnb_directory.rs, so the code outranks the brief's file list. The BNB read also confirms each id in bnb.pools (B10's API-08 guard) and is not the bare pools_by_token select the design shows."
+  ],
+  "follow_ups": [
+    "A 201st pool is now silently cut, as the design's LIMIT 200 gives. A metric or a warning when a token reaches 200 rows would show whether that ever happens.",
+    "The tax_pct column of F1 is read but nothing serves it yet."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

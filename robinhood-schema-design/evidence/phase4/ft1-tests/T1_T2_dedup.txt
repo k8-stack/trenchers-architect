@@ -1,0 +1,6 @@
+step 0: empty	0	0	0	0
+step 1: window A written once (expect 3)	3	3	3	3
+step 2 (T1): same token again (expect still 3 everywhere)	3	6	6	6
+step 3 (T2): different token, identical data (expect 6 everywhere)	6	9	9	9
+step 4: window B retried (expect still 6)	6	12	12	12
+step 5: window A with a new fork epoch (expect 9)	9	15	15	15

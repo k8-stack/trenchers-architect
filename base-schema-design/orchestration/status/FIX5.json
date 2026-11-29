@@ -1,0 +1,26 @@
+{
+  "task": "FIX5",
+  "state": "done",
+  "branch": "base/FIX5",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5131",
+  "ci": "green",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45777850927",
+  "summary": "The integration build failed clippy in st-indexerd-evm read_v3.rs: bool::then with a closure in TokenView::known. I changed it to then_some. The first task CI run then showed a useless format! in a search_sql test (now a plain string) and six failing st-indexerd-evm tests. Those tests counted a T2 statement against a closed port, but R03 put the schema probe (Ch::base_schema) in front of T2, so the probe failed first and nothing was counted. I added a test-only assume_base_schema on Ch and V3Reader, and the failing tests answer the probe first, so the count again shows which reader was asked. There is no production behaviour change. Task CI on a4c1ab6565 is green: https://github.com/TrenchersAI/solana-terminal/actions/runs/45777850927. hood-fold-clickhouse on a4c1ab6565 is green: https://github.com/TrenchersAI/solana-terminal/actions/runs/45777848436. Task CI used base origin/feat/base-v3 (the PR base), not origin/Base as the brief text said.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/src/http_server.rs",
+    "crates/st-indexerd-evm/src/foldv3/ch.rs"
+  ],
+  "tests_added": [],
+  "acceptance": [
+    {"criterion": "Task CI run green", "met": true, "evidence": "run 45777850927 conclusion success"},
+    {"criterion": "hood-fold-clickhouse green on head commit", "met": true, "evidence": "run 45777848436 on a4c1ab6565, conclusion success"},
+    {"criterion": "Nothing outside the failures changed", "met": true, "evidence": "diff touches only the two clippy sites, the six failing tests, and a cfg(test) helper they use"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "read_v3::tests::should_propagate_a_failed_read_and_never_cache_it now expects 3 statements (T2, T2, B1) after answering the probe, and separately asserts 0 before it."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

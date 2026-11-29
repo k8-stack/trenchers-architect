@@ -1,0 +1,4 @@
+# pulse.trades rows per venue, block_time 2026-10-28 17:00:00 .. 2026-10-29 17:00:00 (UTC), ch_query (MCP, read-only)
+SELECT venue, count() FROM pulse.trades WHERE block_time >= toDateTime('2026-10-28 17:00:00') AND block_time < toDateTime('2026-10-29 17:00:00') GROUP BY venue ORDER BY 2 DESC
+pump.fun 11,064,912 (includes PumpSwap rows stored under brand pump.fun per 02-decode) | meteora_damm_v2 5,070,361 | meteora_dlmm 1,080,683 | raydium_clmm 943,969 | whirlpool 919,229 | meteora_dbc 711,442 | raydium_cpmm 384,829 | stonkfun 141,724 | raydium_launchpad 133,990 | bonk 25,046 | meteora_damm_v1 22,626 | raydium 21,043 | moonshot 1,227 | bags 186 | jupiter_studio 104 | moonit 57 | send.fun 34 | heaven 22 | send_launchpad 20 | boop 5 | bonkers 4 | daos_fun 2
+Total ~20.5M rows/24h (~237/s). Elapsed 508 ms.

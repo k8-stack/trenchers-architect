@@ -1,0 +1,29 @@
+{
+  "task": "B13N",
+  "state": "done",
+  "branch": "bnb/B13N",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5090",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "PanelCtx gained a lifetime_tracked flag, false when pre_discovery_untracked holds. The holders tab (HO2) drops lifetime totals for a discovered token and names buy_count and sell_count as unknown, so they serialize as null. The early buyers tab drops the same HO2 money totals. The top traders tab (TT1) builds rows for a discovered token with only the wallet and flags; every lifetime total, count, PnL and first/last time is listed as unknown and serializes as null. The response shape has no since-discovery fields, so window figures are null too, as the brief allows. A new ClickHouse test folds the full four.meme lifecycle (numbers expected) and the discovery-only fixture (nulls expected) and reads both through V3Reader. The B13 discovery fixture was moved into a shared helper. Floors raised to MIN_TESTS 27 and MIN_CLICKHOUSE_TESTS 24. Nothing was compiled locally; cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/read_v3.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml"
+  ],
+  "tests_added": [
+    "should_read_null_lifetime_totals_for_a_discovered_token_b13n (fold_clickhouse_bnb.rs)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5090 with base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Early buyers rows (EarlyBuyerOut) have plain u64 buy_count and sell_count and no unknown list, so a discovered token shows 0 there. Add an unknown mechanism or make them Option.",
+    "Expose since-discovery window totals as separately labelled fields if the frontend wants them.",
+    "TT1 ranking for a discovered token still orders by partial realized PnL; consider ordering by wallet or flagging the order as since-discovery.",
+    "Update docs/architecture for st-indexerd-evm to describe the HO2/TT1 not-tracked rule (not in the brief's file list)."
+  ],
+  "found": []
+}

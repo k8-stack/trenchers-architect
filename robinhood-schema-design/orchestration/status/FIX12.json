@@ -1,0 +1,47 @@
+{
+  "task": "FIX12",
+  "state": "done",
+  "branch": "hood/FIX12",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/4990",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Added tools/hood-archive/hood_archive.py. It downloads blocks after the v1 archive from a JSON-RPC node (URL from env, rate limited, retried) and writes the v1 folder layout: Parquet zstd, the v1 column names and types, plus the D2 columns (every log, full calldata, gas_limit, miner, l1_block_number, tx and log counts, receipt_known). It checks each part before recording it: parent hash chain, receipts against transactions, and getLogs count against receipt logs per block. It resumes from a per-folder state file and appends to manifest.json. Wrote doc 13 (gap-fill plan). The plan stops live at its checkpoint C, deletes live's derived rows (they miss trades of tokens launched before live started), rebuilds 0..C from Blob with the parallel backfill bounded by HOOD_BF_UNTIL=C+1, keeps live's checkpoint, and restarts live. backfill_parallel, backfill_balances and backfill_state_inputs now take HOOD_BF_UNTIL and bound every Blob read to the folder range. backfill_finish accepts an existing ingest checkpoint at the backfill end with the archive's hash. New gapfill_prepare.sh runs the checks and, with --apply, the deletes. No Rust changed. The 4 pure unit tests pass locally. The 8 Parquet tests could not run here because pyarrow is not installed and installing it needed approval.",
+  "changed_files": [
+    "tools/hood-archive/hood_archive.py",
+    "tools/hood-archive/test_hood_archive.py",
+    "docs/architecture/robinhood-v3/13-gap-fill-plan.md",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md",
+    "scripts/hood/backfill_parallel.sh",
+    "scripts/hood/backfill_balances.sh",
+    "scripts/hood/backfill_state_inputs.sh",
+    "scripts/hood/backfill_finish.sh",
+    "scripts/hood/gapfill_prepare.sh"
+  ],
+  "tests_added": [
+    "tools/hood-archive/test_hood_archive.py: 4 pure tests (min big-endian encoding, part cutting, sighash rule, rate limiter) and 8 fake-chain Parquet tests (layout and columns, manifest append, no RPC on rerun, resume after outage gives identical files, refuse log/receipt mismatch, split refused log range, refuse non-contiguous start, verify reports a hole, receipt_known 0 without receipts)"
+  ],
+  "acceptance": [
+    {"criterion": "Download tool writes v1 layout, Parquet zstd, v1 columns plus D2 extras, appends manifest.json", "met": true, "evidence": "hood_archive.py download/record; checked by test_should_write_v1_layout_with_v1_and_d2_columns_and_append_the_manifest (needs pyarrow, not run locally)"},
+    {"criterion": "JSON-RPC source from env, rate limit, resumable per-folder markers", "met": true, "evidence": "HOOD_RPC_URL (--rpc-env), RateLimiter (unit test passes), v1/state/<folder>-full.json and resume tests"},
+    {"criterion": "Unit tests on a tiny fixture, not run against real container or RPC", "met": true, "evidence": "FakeChain fixture; nothing was run against Blob, RPC or a cluster"},
+    {"criterion": "13-gap-fill-plan.md covers stop/continue, block ranges, script changes for an existing checkpoint, dedup, token_state merge, verification queries", "met": true, "evidence": "doc sections 1 to 7"},
+    {"criterion": "Script changes in the same PR", "met": true, "evidence": "HOOD_BF_UNTIL in three backfill scripts, backfill_finish checkpoint acceptance, gapfill_prepare.sh"},
+    {"criterion": "PR into feat/hood-v3; task CI only if Rust changed", "met": true, "evidence": "PR 4990; no Rust changed so no CI"}
+  ],
+  "not_done": [
+    "The 8 pyarrow-backed tests were not executed: pyarrow is missing locally and uv, venv and pip installs needed approval. Run: uv run --no-project --with pyarrow --with pytest pytest -q tools/hood-archive",
+    "bash -n on the edited scripts was blocked by the sandbox. I re-read the diffs by hand instead."
+  ],
+  "follow_ups": [
+    "Add the tools/hood-archive tests to the CI python job (it needs pyarrow).",
+    "Integration test for the gap fill against the ClickHouse harness: bounded backfill plus finish with an existing checkpoint.",
+    "A wrapper script for the phase C build_state Jobs (doc 13 step 5 describes the sed by hand).",
+    "backfill_state_inputs.sh skips a folder whose marker has a different end; give it the same refusal backfill_balances.sh now has.",
+    "The D1 daily export must append to the same manifest starting at meta.end_block."
+  ],
+  "found": [
+    "load_archive_folder.sh and drop_archive_folder.sh match a folder by the glob <folder>-*. Once new parts exist in folder 0120000000, the loader would also load blocks live already wrote. Doc 13 says not to use the sequential path for the gap; the loader itself does not guard against it.",
+    "Unverified assumption in the doc's coverage query: B1 may not write an ingest_log row for a window with no trades."
+  ],
+  "blocked_on": ""
+}

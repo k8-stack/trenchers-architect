@@ -1,0 +1,38 @@
+{
+  "task": "B31",
+  "state": "done",
+  "branch": "bnb/B31",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5200",
+  "ci": "not_run",
+  "ci_run": "https://github.com/TrenchersAI/solana-terminal/actions/runs/45996385732",
+  "summary": "Migration 0009 adds bnb.fourmeme_quote (ReplacingMergeTree). New backfill mode fourquote (step A0, foldv3/fourquote.rs) lists every four.meme TokenCreate in the raw database, skips stored tokens, and reads _tokenInfos through Multicall3 aggregate3 in batches of 300, 4 in flight, under the rate cap. A revert or unknown token is stored quote_known 0. The registry and the BNB replay read the table first and fall back to one eth_call only for a missing token. history_decode.sh runs A0 before A1 with its own marker. The hood-fold-clickhouse gate failed because its schema test requires every fold row type to name a Robinhood table, and fourmeme_quote is BNB only. Fix: fold_clickhouse.rs now has an explicit BNB_ONLY_TABLES list; each entry must have a row type, be created by a BNB migration and by no Robinhood migration, so the list cannot hide a Robinhood table. No test was removed or weakened and the test count is unchanged.",
+  "changed_files": [
+    "migrations/clickhouse-bnb/0009_fourmeme_quote.sql",
+    "crates/st-indexerd-evm/src/foldv3/fourquote.rs",
+    "crates/st-indexerd-evm/src/foldv3/backfill.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/mod.rs",
+    "crates/st-indexerd-evm/src/foldv3/replay.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "scripts/bnb/history_decode.sh",
+    "k8s/testing/bnb/bnb-decode-job.yaml",
+    "docs/architecture/bnb-v3/05-backfill-handover.md"
+  ],
+  "tests_added": [
+    "fourquote unit tests: aggregate3 request encoding against recorded calldata, answer decoding with a revert and an unknown token, non-native quote",
+    "fold_clickhouse_bnb.rs: registry over the core fixture with fourmeme_quote filled makes 0 node calls (counting mock); without the row it calls"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3 with every check green", "met": false, "evidence": "checked by the integration build. Fix for hood-fold-clickhouse pushed as b04d760c3e; hood-fold-clickhouse run 45996385732 passed, and so did bnb-fold-clickhouse, lint, python, safety and scope. test-build was still pending when this file was written."},
+    {"criterion": "Status file states the measured tokens per second of A0 on a public BSC node sample", "met": true, "evidence": "Measured on bsc-rpc.publicnode.com with a Python twin of the A0 request over 1,304 recent four.meme tokens: 659 tokens/s at batch 300 x 4 in flight, 889 tokens/s at batch 500; all 1,304 known. Multicall3 code present on BSC (3,808 bytes via eth_getCode)."}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "Run A0 over the whole bnb_raw range on clickhouse-bnb and measure the registry time per folder afterwards."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

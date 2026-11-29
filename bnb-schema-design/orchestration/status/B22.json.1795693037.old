@@ -1,0 +1,40 @@
+{
+  "task": "B22",
+  "state": "done",
+  "branch": "bnb/B22",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5146",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Start-up now retries eth_chainId while the node cannot be reached: 1 s doubling to 60 s, a WARN each try. In live mode the health port starts before that check, so /livez is 200 and /readyz is 503 with stalled:true while it waits. A node that answers the wrong chain id, or answers with an error, still refuses at once (RV1-05). Live trader lookups now have their own HttpRpc client from ST_EVM_FOLD_LIVE_RPC_URL (default publicnode for BNB, the fold URL for Robinhood) and ST_EVM_FOLD_LIVE_RPS (default 4, 0 refused). start_live no longer receives the fold client. A new ClickHouse harness test makes the mock node answer only eth_blockNumber and eth_chainId, checks stalled:true and 503 within the stall window, then brings the node back and checks contiguous blocks and no duplicate trades. Test floors were raised to 39 and 36, matching the test count in the file. Nothing was compiled locally, per the rules. Only cargo fmt was run.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "k8s/testing/bnb/bnb-fold.yaml",
+    "docs/architecture/bnb-v3/03-rpc-limits.md"
+  ],
+  "tests_added": [
+    "foldv3::run::tests::should_double_the_chain_check_pause_up_to_60_s_b22",
+    "foldv3::run::tests::should_wait_for_an_unreachable_node_at_startup_b22",
+    "foldv3::run::tests::should_still_refuse_a_node_that_answers_the_wrong_chain_b22",
+    "foldv3::config::tests::should_give_the_live_lookups_their_own_node_and_budget_b22",
+    "tests/fold_clickhouse_bnb.rs::should_report_a_stall_during_a_node_outage_and_resume_without_a_gap_b22"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5146, base feat/bnb-v3"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [
+    "The stall watch only fires when it sees the head move. With no head socket and eth_blockNumber failing too, the head stays put and stalled is never set. Consider also calling it stalled when no head read has succeeded for the stall window.",
+    "The start-up wait in non-live modes (enrich, correct, replay with a node) has no health port, so it retries silently except for the WARN logs. Fine for jobs, but a bounded total wait may suit one-off correct runs better.",
+    "Integration test of the start-up wait itself (fold started against a dead node, readyz 503, then node comes up) was not added. Unit tests cover the retry logic."
+  ],
+  "found": [
+    "start_live is in run.rs; its signature changed (cfg instead of the fold rpc) to give the lookups their own client. The brief named run.rs for the start-up check only."
+  ],
+  "blocked_on": ""
+}

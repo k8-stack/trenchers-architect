@@ -1,0 +1,33 @@
+{
+  "task": "B22",
+  "state": "done",
+  "branch": "bnb/B22",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5146",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Merged origin/feat/bnb-v3 into bnb/B22 with a normal merge (commit 4ff032d603) and pushed. The only conflict was in k8s/testing/bnb/bnb-fold.yaml. I kept the integration value ST_EVM_FOLD_RPC_BATCH=8 and kept the B22 lines ST_EVM_FOLD_LIVE_RPC_URL and ST_EVM_FOLD_LIVE_RPS=4. GitHub now reports the PR as MERGEABLE. Test floors still match: fold_clickhouse_bnb.rs has 39 tests (38 on the integration branch plus the B22 outage stall test), MIN_TESTS 39, MIN_CLICKHOUSE_TESTS 36. Earlier B22 work is unchanged: eth_chainId start-up retry with 1 s doubling to 60 s backoff, a wrong chain id still refuses, a separate HttpRpc client and budget for live trader lookups, and the ClickHouse outage stall test. Nothing was compiled locally, per the rules.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/src/foldv3/publish.rs",
+    "crates/st-indexerd-evm/src/foldv3/config.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse_bnb.rs",
+    ".github/workflows/bnb-fold-clickhouse.yml",
+    "k8s/testing/bnb/bnb-fold.yaml",
+    "docs/architecture/bnb-v3/03-rpc-limits.md"
+  ],
+  "tests_added": [
+    "fold_clickhouse_bnb.rs: outage stall test (mock node stops answering, stalled:true and readyz 503, then contiguous resume with no duplicate trades)",
+    "run.rs: should_double_the_chain_check_pause_up_to_60_s_b22",
+    "run.rs: should_wait_for_an_unreachable_node_at_startup_b22",
+    "run.rs: should_still_refuse_a_node_that_answers_the_wrong_chain_b22"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "PR 5146 targets feat/bnb-v3, conflict resolved, gh reports MERGEABLE"},
+    {"criterion": "bnb-fold-clickhouse green on the PR", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [],
+  "follow_ups": [],
+  "found": [],
+  "blocked_on": ""
+}

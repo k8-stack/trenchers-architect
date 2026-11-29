@@ -1,0 +1,42 @@
+{
+  "task": "B19",
+  "state": "done",
+  "branch": "bnb/B19",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5117",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "The delay is caused by the BNB profile flag live_venues false (foldv3/profile.rs). With it, live::subscription_topics() is empty, so ws::live_session subscribes to newHeads only. No BNB trade log reaches Live::on_log, and every trade frame is published by Live::on_committed (the reconcile, flagged late) after a 5-block window commits at the 4-block depth. That matches 2.58 / 4.34 / 6.58 s on ft-1. The node is not the cause: measured from this machine against bsc-rpc.publicnode.com for 40 s, headers arrived p50 201 ms and swap logs p50 217 ms after milliTimestamp (p99 under 400 ms). There is no timer, batch window or header wait in live.rs, ws.rs or publish.rs. A new profile flag live_bnb_venues makes the live task subscribe to four.meme TokenPurchase/TokenSale, v2 Swap and both v3 Swap layouts, and publish them in the socket turn with the fold's own pure readings. Frames now take block_time_ms from the header milliTimestamp when the block's header is held. A new histogram evm_live_block_to_socket_seconds measures the node delivery stage next to the existing socket_to_queue and socket_to_publish histograms. Robinhood is unchanged. Nothing was compiled locally.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/live.rs",
+    "crates/st-indexerd-evm/src/foldv3/profile.rs",
+    "crates/st-indexerd-evm/src/foldv3/metrics.rs",
+    "docs/architecture/bnb-v3/00-overview.md"
+  ],
+  "tests_added": [
+    "foldv3::live::tests::a_bnb_socket_log_is_published_in_one_poll_with_no_commit_or_timer",
+    "foldv3::live::tests::a_frame_carries_the_header_milli_timestamp",
+    "foldv3::live::tests::a_header_milli_timestamp_is_read_and_checked_against_its_seconds",
+    "foldv3::live::tests::robinhood_does_not_read_the_bnb_venues",
+    "foldv3::profile tests: BNB live_bnb_venues true, Robinhood false (assertions added)"
+  ],
+  "acceptance": [
+    {"criterion": "PR into feat/bnb-v3", "met": true, "evidence": "https://github.com/TrenchersAI/solana-terminal/pull/5117, base feat/bnb-v3"},
+    {"criterion": "Status file names the delay's cause with code references", "met": true, "evidence": "profile.rs BNB profile live_venues: false -> live.rs subscription_topics() returns empty -> ws.rs live_session sends only subscribe_heads_request -> trades published only by Live::on_committed (late) after the window (window_blocks 5, safe_depth 4 in profile.rs). Node delivery measured at p50 about 200 ms, so not the cause."},
+    {"criterion": "ci green", "met": false, "evidence": "checked by the integration build"}
+  ],
+  "not_done": [
+    "No live measurement on ft-1 after the change: the PR is not deployed, and agents may not deploy. The p50 under 1 s target must be checked with tests/live_latency_sub.py once the image runs with ST_EVM_FOLD_LIVE=1.",
+    "No ClickHouse integration test added: the change is in the live task, which never touches ClickHouse, so it is covered by unit tests in live.rs."
+  ],
+  "follow_ups": [
+    "Decode PancakeSwap Infinity CL/Bin, Uniswap v4 on BSC and four.meme V1 trades live; today they arrive at the reconcile, flagged late.",
+    "Announce four.meme TokenCreate launches at the head (head_launch), so a new token's first trades before its first commit are published live.",
+    "A log read before its header (52 of 476 in the 40 s sample) carries blockTimestamp x 1000, not milliseconds. The header that follows could correct the overlay time (as retime does for estimated trades).",
+    "Re-run tests/live_latency_sub.py on ft-1 after deploy. Count only frames with late false, since reconcile frames are late by design. Read evm_live_block_to_socket_seconds next to it.",
+    "The latency script measures every frame with block_time_ms, including late reconcile frames. It should report late and not-late frames apart."
+  ],
+  "found": [
+    "meaning::v2_pays_tax_processor checks profile.live_venues, so the Flap tax-processor filter never applies on BNB, in the fold or live. Whether BNB Flap has a tax processor address was not checked."
+  ],
+  "blocked_on": ""
+}

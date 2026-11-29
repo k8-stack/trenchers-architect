@@ -1,0 +1,46 @@
+{
+  "task": "W5",
+  "state": "done",
+  "branch": "hood/W5",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5236",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "At the first window of a newly booted fold, run::reopen_rates now rebuilds the rate minutes that were open when the fold stopped. It reads only data below the window: the stored blocks (at most 50,000) to find the first whole minute within 60 minutes, the seed rows strictly before that minute, the v3 Swap logs of the quote pools from raw_logs, and the first trade of each quote asset and minute from trades. Fold::refeed_rates feeds the swaps and the trade lookups in chain order through the same rate path as live (observe_v3_price, RateBook::rate_for) and drops the rows they produce, because committed windows stored them. I widened the brief from the one partial minute to an hour because a series' open minute is the minute of its last swap, which is often older, and because a trade lookup also closes minutes and writes carried rows. Measured on the testing database on 2026-11-28 (read only): 0.13 s per block (1,974,342 blocks over three days), the WETH series had a swap in 1,438 of 1,439 minutes and the next eight series in 479 to 1,265, and all v3 swap logs were 216,028 in the last 400,000 blocks. The lookup query and the blocks query ran in 0.010 s each on the testing database. Nothing was compiled or run locally; the unit tests and the harness test were checked by reading only. The rebuild of history changes no row and no count: an uninterrupted fold writes the same values as before, so DECODER_VERSION is not raised. The brief's ground rules ask for a task CI run, the program rules forbid running CI; I followed the program rules and did not run it.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/quotes.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "crates/st-indexerd-evm/src/foldv3/run.rs",
+    "crates/st-indexerd-evm/tests/fold_clickhouse.rs",
+    "docs/architecture/robinhood-v3/06-evm-fold-milestone-1.md",
+    "docs/architecture/robinhood-v3/04g-query-design-and-mapping.md"
+  ],
+  "tests_added": [
+    "quotes.rs a_book_fed_the_stored_swaps_again_goes_on_as_one_that_never_stopped: a restarted book writes the same rows and rates as one that never stopped, with a seeded-only control that differs",
+    "quotes.rs the_rebuild_starts_at_a_whole_minute_of_stored_blocks",
+    "quotes.rs the_boot_read_of_the_lookups_is_bounded_by_the_rebuilt_blocks",
+    "fold.rs a_rebooted_fold_fed_the_stored_swaps_closes_the_open_minute_whole",
+    "fold_clickhouse.rs a_restart_inside_a_rate_minute_writes_the_row_an_uninterrupted_fold_writes (needs ClickHouse): restart before each of three windows over a registered WETH/USDG pool, compare quote_prices_1m with an uninterrupted write, FINAL rows and physical count"
+  ],
+  "acceptance": [
+    {"criterion": "At boot, the raw logs of the partial minute are decoded again through the rate path so a restart gives the same quote_prices_1m row as an uninterrupted run", "met": true, "evidence": "run::reopen_rates and Fold::refeed_rates; unit tests in quotes.rs and fold.rs compare rows and rates exactly. Not compiled or run in this session."},
+    {"criterion": "Harness test: restart mid-minute, compare", "met": true, "evidence": "a_restart_inside_a_rate_minute_writes_the_row_an_uninterrupted_fold_writes in tests/fold_clickhouse.rs. Written, not run; the integration build runs it."},
+    {"criterion": "Do not touch tests owned by W4 beyond adding your own test function", "met": true, "evidence": "Only a new section appended at the end of tests/fold_clickhouse.rs: two helpers and one test. No existing line changed."},
+    {"criterion": "Task CI and the ClickHouse job green", "met": false, "evidence": "checked by the integration build"},
+    {"criterion": "Docs in docs/architecture/robinhood-v3/", "met": true, "evidence": "06-evm-fold-milestone-1.md (new paragraph and the rewritten known-difference bullet), 04g-query-design-and-mapping.md (the boot reads)"}
+  ],
+  "not_done": [
+    "Task CI (scripts/ci/task-ci.sh push hood-w5) was not run. Program rule 3 says not to run or wait for CI and the status rules say ci not_run; the brief's ground rules say to run it. I followed the program rules.",
+    "No fallback to robinhood_raw.logs. The rebuild reads raw_logs of the fold's own database. For the first live window after a rebuild from the archive the blocks below the window are not in robinhood.blocks (measured: robinhood.blocks starts at 123,143,118), so nothing is rebuilt there and the book is seeded as before. That is one window per rebuild, and the backfill's price phase runs as one fold with no restart."
+  ],
+  "follow_ups": [
+    "A series whose last swap is more than 60 minutes before the window, and whose minute no trade and no later swap closed before the stop, still loses that minute's row. Raising REOPEN_LOOKBACK_MINUTES and REOPEN_SCAN_BLOCKS widens it at the cost of a larger boot read.",
+    "A swap of a WETH-quoted pool before the first WETH/USDG swap of the rebuilt hour is priced with the newest stored ETH minute, where an uninterrupted fold used the one before. It matters only when that asset has no later swap in the hour.",
+    "A WETH/USDG pool that no factory registered (resolved by eth_call on a fold started inside the chain's history) is not fed again at boot.",
+    "The harness test registers its pool by inserting a pools row. A recorded fixture with a real WETH/USDG pool and trades (N-02 F37) would also cover the trade lookup read against ClickHouse; today only unit tests cover the lookups."
+  ],
+  "found": [
+    "TokenUsd (FIX7, foldv3/quotes.rs), the last USD price of each traded token used to price curves quoted in an unlisted token, lives in memory only and is not rebuilt at boot. After a restart such a curve's trades are unpriced (usd_source none) until the quote token trades against a listed asset again. An uninterrupted fold prices them.",
+    "docs 06 said the ETH rate a WETH-quoted pool is priced with moves to the newest stored minute at once after a restart. That is still true for a series with no swap in the rebuilt hour."
+  ],
+  "blocked_on": ""
+}

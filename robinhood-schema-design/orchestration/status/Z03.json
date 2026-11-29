@@ -1,0 +1,43 @@
+{
+  "task": "Z03",
+  "state": "done",
+  "branch": "hood/Z03",
+  "pr": "https://github.com/TrenchersAI/solana-terminal/pull/5091",
+  "ci": "not_run",
+  "ci_run": "",
+  "summary": "Phase C (buildstate.rs) now runs the live cohort detectors (cohorts::detect, judged_at_registration, live exclusions plus known routers) over each token's whole history. It writes cohort_members rows per range, before the token_state rows, and sets the three known flags as live does. Buys come from trades, which are now read with tx_hash and trader. Creator transfers come from a new side table, bf_creator_transfers. For the v3/v4 main pool, phase C applies the last swap after the pool became the main market, then every Mint, Burn or ModifyLiquidity after that swap, with the live calls apply_pool_swap and apply_pool_liquidity. The main pool is picked as live picks it. backfill_state_inputs.sh builds bf_cl_last_swap (ReplacingMergeTree, one row per pool), bf_cl_liquidity and bf_creator_transfers, and refuses to run before A1. Token-list rebuilds read the v3/v4 inputs from raw_logs with the same expressions and still carry the stored cohorts. I checked the logic on the testing database with read-only SQL using the same expressions, for tokens born after block 123,143,118. v3/v4 liquidity, price and tick match 140 of 140, the main pool matches 140 of 140, snipers 675 of 675, bundlers 891 of 891 and insiders 39 of 39. No Rust was compiled. The integration build checks it.",
+  "changed_files": [
+    "crates/st-indexerd-evm/src/foldv3/buildstate.rs",
+    "crates/st-indexerd-evm/src/foldv3/fold.rs",
+    "scripts/hood/backfill_state_inputs.sh",
+    "docs/architecture/robinhood-v3/08-parallel-backfill.md"
+  ],
+  "tests_added": [
+    "buildstate::tests::a_range_build_judges_the_three_cohorts_with_the_live_rules",
+    "buildstate::tests::insiders_stay_unknown_without_a_creator_and_a_stock_gets_no_cohorts",
+    "buildstate::tests::the_last_swap_and_the_changes_after_it_equal_the_live_sequence",
+    "buildstate::tests::the_cl_and_creator_inputs_come_from_the_side_tables_or_the_hot_tail",
+    "fold::tests::the_state_built_from_the_tables_equals_the_sequential_state (extended: cohort flags, figures and member rows must equal live)"
+  ],
+  "acceptance": [
+    {"criterion": "Phase C computes snipers, bundlers and insiders per token, writes cohort_members and sets the known flags", "met": true, "evidence": "build_token_state_rows / judge_history in buildstate.rs; run_build_state inserts cohort_members per range. Unit tests plus the extended fold equivalence test."},
+    {"criterion": "Where an input is missing, leave the flag 0 and say which tokens", "met": true, "evidence": "insider_known stays 0 for tokens with no creator named (Flap and pool-only tokens, as live). Measured: 738,965 tokens have a creator, so 1,484,787 of 2,223,752 will keep insider unknown. Tokenized stocks get no cohorts. No rule needs calldata."},
+    {"criterion": "v3/v4 main-market reserves from Mint/Burn/Swap and ModifyLiquidity/Swap logs, same math as the live fold", "met": true, "evidence": "apply_cl_market uses TokenState::apply_pool_swap and apply_pool_liquidity. SQL check on the testing DB: 140 of 140 tokens born after 123,143,118 equal live's liquidity_active_raw, sqrt price and tick, 63 of them with changes after the last swap."},
+    {"criterion": "Set liquidity_known only when the full history of the pool was seen", "met": true, "evidence": "The archive starts at block 0, so the backfill side tables hold the full history. liquidity_known still follows CL_LIQUIDITY_CLAIMED (false) exactly as live, so it stays 0: the figures are tracked but not claimed (decision 8). Claiming them is an owner decision, not part of this task."},
+    {"criterion": "Phase C stays sharded and memory-bounded", "met": true, "evidence": "Same 4096 ranges and shards. bf_cl_last_swap keeps one row per pool, and per folder only the last swap is inserted: 2,294 pools for 100k blocks of about 190k swaps. Only changes after each pool's last swap are read. Trades carry 52 more bytes per row (estimate: about 5 MB for an average range of about 99k trades)."},
+    {"criterion": "Measure on real tokens that the result equals what the live fold computes for a token born after 123,143,118", "met": true, "evidence": "Read-only SQL on robinhood, mirroring the Rust expressions (not the compiled Rust): liquidity 140/140, main pool 140/140, snipers 675/675, bundlers 891/891 with the same first_block, insiders 39/39 (the 29 other creator transfers went to known routers, which the code excludes). No scratch database was needed, so rh_scratch_z03 was never created."},
+    {"criterion": "Task CI green", "met": false, "evidence": "Checked by the integration build."}
+  ],
+  "not_done": [
+    "Did not run scripts/ci/task-ci.sh. The agent rules say not to run or wait for CI; the master's integration build compiles and tests."
+  ],
+  "follow_ups": [
+    "Rebuild effect (measured now): 2,223,009 of 2,223,752 token_state rows have sniper_known = 0, and 10,172 of 11,693 v3/v4 main markets are untracked. After the rebuild sniper and bundler are known for every non-stock token, insider for the 738,965 with a creator, and every v3/v4 main market with a swap is tracked.",
+    "Run backfill_state_inputs.sh again for every folder before the next phase C. Folders already marked bf_state_inputs are skipped, so delete the bf_state_inputs checkpoints (or use a fresh namespace) so the three new tables are filled.",
+    "Per 1M blocks (122M to 123M): 1,127,139 v3 swaps, 768,388 v4 swaps and about 261k liquidity changes. Estimate: bf_cl_liquidity will be tens of millions of rows chain-wide.",
+    "Edge not mirrored: a v4 swap whose tick word is not a valid int24 is dropped by live's decoder but kept by the SQL. Price and liquidity range are checked. Never seen in data.",
+    "Integration-harness test (crates/st-indexerd-evm/tests/) that runs backfill_state_inputs SQL and phase C on a small ClickHouse fixture."
+  ],
+  "found": [],
+  "blocked_on": ""
+}

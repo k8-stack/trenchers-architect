@@ -1,0 +1,82 @@
+# BNB own ClickHouse for the raw history load (decision D14): node pool ft1chbnb (Standard_E64ps_v6, 64 vCPU,
+# 512 GB), 2 TiB Premium SSD. Holds bnb_raw (history from Blob). Credentials: evm-clickhouse Secret (copied to ns bnb).
+# Blob read SAS: Secret bnb-blob-nc (named collection bnb_blob), mounted, never in a query.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: clickhouse-bnb-config, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+data:
+  limits.xml: |
+    <clickhouse>
+      <max_server_memory_usage>420000000000</max_server_memory_usage>
+      <mark_cache_size>17179869184</mark_cache_size>
+      <background_pool_size>64</background_pool_size>
+      <background_merges_mutations_concurrency_ratio>2</background_merges_mutations_concurrency_ratio>
+      <max_concurrent_queries>300</max_concurrent_queries>
+    </clickhouse>
+  logs.xml: |
+    <clickhouse>
+      <logger><level>information</level><console>1</console><console_log_level>warning</console_log_level></logger>
+      <metric_log remove="1"/>
+      <text_log><level>information</level><ttl>event_date + INTERVAL 3 DAY</ttl></text_log>
+      <trace_log><ttl>event_date + INTERVAL 3 DAY</ttl></trace_log>
+      <query_log><ttl>event_date + INTERVAL 7 DAY</ttl></query_log>
+      <part_log><ttl>event_date + INTERVAL 7 DAY</ttl></part_log>
+    </clickhouse>
+  users-limits.xml: |
+    <clickhouse>
+      <profiles><default>
+        <max_memory_usage>40000000000</max_memory_usage>
+        <max_memory_usage_for_user>380000000000</max_memory_usage_for_user>
+        <max_execution_time>0</max_execution_time>
+        <max_threads>64</max_threads>
+        <max_insert_threads>16</max_insert_threads>
+      </default></profiles>
+    </clickhouse>
+  users-nc.xml: |
+    <clickhouse><users><evm><named_collection_control>1</named_collection_control></evm></users></clickhouse>
+---
+apiVersion: v1
+kind: Service
+metadata: { name: clickhouse-bnb, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+spec:
+  selector: { app: clickhouse-bnb }
+  ports: [ { name: http, port: 8123 }, { name: native, port: 9000 } ]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: clickhouse-bnb, namespace: bnb, labels: { app.kubernetes.io/part-of: bnb-lane } }
+spec:
+  replicas: 1
+  serviceName: clickhouse-bnb
+  selector: { matchLabels: { app: clickhouse-bnb } }
+  template:
+    metadata: { labels: { app: clickhouse-bnb, app.kubernetes.io/part-of: bnb-lane } }
+    spec:
+      nodeSelector: { workload: ft-1-chbnb }
+      tolerations: [ { key: workload, operator: Equal, value: ft-1-chbnb, effect: NoSchedule } ]
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: clickhouse
+          image: altinity/clickhouse-server:25.3.8.10042.altinitystable
+          env:
+            - { name: CLICKHOUSE_USER, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_USER } } }
+            - { name: CLICKHOUSE_PASSWORD, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD } } }
+          ports: [ { containerPort: 8123, name: http }, { containerPort: 9000, name: native } ]
+          readinessProbe: { httpGet: { path: /ping, port: 8123 }, initialDelaySeconds: 15, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /ping, port: 8123 }, initialDelaySeconds: 60, periodSeconds: 20, failureThreshold: 5 }
+          resources:
+            requests: { cpu: "56", memory: 440Gi }
+            limits:   { cpu: "62", memory: 460Gi }
+          volumeMounts:
+            - { name: ch-data, mountPath: /var/lib/clickhouse }
+            - { name: cfg, mountPath: /etc/clickhouse-server/config.d/limits.xml, subPath: limits.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/config.d/logs.xml, subPath: logs.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/users.d/users-limits.xml, subPath: users-limits.xml }
+            - { name: cfg, mountPath: /etc/clickhouse-server/users.d/users-nc.xml, subPath: users-nc.xml }
+            - { name: blob, mountPath: /etc/clickhouse-server/config.d/named_collections.xml, subPath: named_collections.xml, readOnly: true }
+      volumes:
+        - { name: cfg, configMap: { name: clickhouse-bnb-config } }
+        - { name: blob, secret: { secretName: bnb-blob-nc } }
+  volumeClaimTemplates:
+    - metadata: { name: ch-data }
+      spec: { accessModes: [ReadWriteOnce], storageClassName: managed-csi-premium, resources: { requests: { storage: 2Ti } } }

@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: base-raw-loader, namespace: base, labels: { app.kubernetes.io/part-of: base-lane } }
+spec:
+  backoffLimit: 6
+  template:
+    metadata: { labels: { app: base-raw-loader } }
+    spec:
+      restartPolicy: OnFailure
+      nodeSelector: { workload: ft-1-chbase }
+      tolerations: [ { key: workload, operator: Equal, value: ft-1-chbase, effect: NoSchedule } ]
+      containers:
+        - name: loader
+          image: altinity/clickhouse-server:25.3.8.10042.altinitystable
+          command: ["bash", "/jobs/loader.sh"]
+          env:
+            - { name: PARALLEL, value: "48" }
+            - { name: CLICKHOUSE_USER, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_USER } } }
+            - { name: CLICKHOUSE_PASSWORD, valueFrom: { secretKeyRef: { name: evm-clickhouse, key: CH_PASSWORD } } }
+          resources: { requests: { cpu: 300m, memory: 512Mi }, limits: { cpu: "2", memory: 2Gi } }
+          volumeMounts: [ { name: jobs, mountPath: /jobs } ]
+      volumes: [ { name: jobs, configMap: { name: base-raw-loader } } ]

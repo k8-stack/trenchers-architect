@@ -1,0 +1,20 @@
+tbl	engine	partition_key	sorting_key	gran	merge_cap	ttl	n_parts	n_partitions	n_rows	disk_bytes	raw_bytes	avg_part_mb	max_part_gb	tiny	wide_parts	compact_parts	max_level
+raw_tx	ReplacingMergeTree	chain	chain, wallet, height, signature	1024	17179869184		61	1	934424263	641084507762	4279222215902	10509.6	16.97	1	59	2	94
+wallet_tx	ReplacingMergeTree	chain	chain, wallet, height, signature	2048	17179869184		28	1	1600349152	207169938213	613954282820	7398.9	17.02	3	24	4	1901
+legs	ReplacingMergeTree	chain	chain, wallet, height, signature, asset	2048	17179869184		23	1	839147320	115268076976	307825757116	5011.7	11.37	1	22	1	6850
+pos_state	ReplacingMergeTree		chain, wallet, method, slot, asset	8192			13	1	39884200	20917687040	134840211784	1609.1	11.57	3	10	3	24921
+wallet_bucket	ReplacingMergeTree		chain, wallet, method, slot, bucket	8192			10	1	64653161	7258812624	59485238768	725.9	2.49	1	7	3	77
+slot_log	MergeTree	toYYYYMMDD(observed_at)	chain, height, status	8192		toDateTime(observed_at) + toIntervalDay(30)	70	31	24237168	255686853	678825169	3.7	0.01	25	32	38	4790
+pos_ckpt	ReplacingMergeTree		chain, wallet, method, slot, asset	256			11	1	384656	155846072	1752394333	14.2	0.05	4	7	4	22
+wallet_card	ReplacingMergeTree		chain, wallet, method	8192			5	1	18040	11659765	42726547	2.3	0.01	3	2	3	398194
+copy_outbox	MergeTree	toYYYYMMDD(emitted_at)	region, seq	8192		toDateTime(emitted_at) + toIntervalDay(14)	11	4	28641	4751163	25850847	0.4	0	7	0	11	3946
+sol_usd_minute	ReplacingMergeTree	chain	chain, minute	8192			3	1	52070	2519469	3853882	0.8	0	2	0	3	25068
+armed_log	MergeTree		chain, wallet, at_height, at	8192			2	1	11011	579853	759280	0.3	0	1	0	2	813
+quarantine	MergeTree	toYYYYMM(recorded_at)	chain, wallet, height, signature, reason	8192			2	2	156	183716	1155402	0.1	0	2	0	2	23
+wallet_card_pending	ReplacingMergeTree		chain, wallet, method	8192			4	1	80	17506	14721	0	0	4	0	4	25
+writer_epochs	MergeTree		chain, role, epoch, nonce	8192			4	1	441	14800	23697	0	0	4	0	4	137
+watermarks	ReplacingMergeTree		chain, name	8192			5	1	161	7204	8466	0	0	5	0	5	1240599
+gap_log	MergeTree		chain, address, from_height	8192			3	1	164	7052	11808	0	0	3	0	3	46
+schema_log	MergeTree		file	8192			1	1	12	1650	1250	0	0	1	0	1	5
+legacy_fills	ReplacingMergeTree		wallet, slot, signature, leg_index	8192			0	0	0	0	0	0	0	0	0	0	0
+wallet_card_coverage	ReplacingMergeTree		chain, wallet	8192			0	0	0	0	0	0	0	0	0	0	0
