@@ -1,0 +1,6 @@
+-- 2026-10-29T18:00:06Z UTC  query: parts-by-disk
+-- SELECT disk_name, formatReadableSize(sum(bytes_on_disk)) b, sum(bytes_on_disk) bb, count() parts FROM system.parts WHERE active GROUP BY disk_name
+   ┌─disk_name─┬─b──────────┬───────────bb─┬─parts─┐
+1. │ blob      │ 408.85 GiB │ 438997153728 │  5531 │
+2. │ default   │ 491.33 GiB │ 527562186861 │  5502 │
+   └───────────┴────────────┴──────────────┴───────┘

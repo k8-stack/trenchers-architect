@@ -1,0 +1,23 @@
+-- 2026-10-29T18:07:13Z UTC  query: toomany-by-hour-7d
+-- SELECT toStartOfHour(event_time) h, user, countIf(exception_code=202) toomany, countIf(exception_code=159) timeouts FROM system.query_log WHERE event_time>now()-INTERVAL 7 DAY AND exception_code IN (202,159) GROUP BY ALL HAVING toomany>10 OR timeouts>100 ORDER BY h DESC LIMIT 20
+h                    user       toomany  timeouts
+2026-10-29 12:00:00  trenchers  66       212
+2026-10-29 07:00:00  wt_walker  0        102
+2026-10-28 08:00:00  trenchers  19       12
+2026-10-28 07:00:00  trenchers  0        195
+2026-10-27 13:00:00  trenchers  0        139
+2026-10-27 12:00:00  trenchers  0        250
+2026-10-27 11:00:00  trenchers  29       143
+2026-10-27 06:00:00  trenchers  3        185
+2026-10-27 01:00:00  trenchers  701      32
+2026-10-25 18:00:00  trenchers  0        131
+2026-10-25 17:00:00  trenchers  0        109
+2026-10-25 16:00:00  trenchers  0        175
+2026-10-25 15:00:00  trenchers  0        200
+2026-10-25 14:00:00  trenchers  17       211
+2026-10-25 13:00:00  trenchers  0        236
+2026-10-25 12:00:00  trenchers  0        202
+2026-10-25 11:00:00  trenchers  0        245
+2026-10-25 10:00:00  trenchers  6        281
+2026-10-25 09:00:00  trenchers  0        267
+2026-10-25 08:00:00  trenchers  0        252

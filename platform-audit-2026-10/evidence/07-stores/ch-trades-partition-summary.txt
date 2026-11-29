@@ -1,0 +1,4 @@
+-- 2026-10-29T18:08:01Z UTC  query: trades-partition-summary
+-- SELECT countIf(parts=1) single_part_partitions, countIf(parts>1) multi_part_partitions, sum(if(parts>1,parts,0)) parts_in_multi FROM (SELECT partition, count() parts FROM system.parts WHERE active AND database='pulse' AND table='trades' AND partition < toString(toYYYYMMDD(today()-60)) GROUP BY partition)
+single_part_partitions  multi_part_partitions  parts_in_multi
+399                     65                     804

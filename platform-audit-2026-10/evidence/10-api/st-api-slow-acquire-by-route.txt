@@ -1,0 +1,28 @@
+source: kubectl logs st-api pods, sqlx::pool::acquire WARN 'time to acquire exceeded slow threshold', 2026-10-29 16:11Z-18:02Z (pod 5gcrt log starts 17:19Z); user ids/IPs not retained
+fields: ['message', 'aquired_after_secs', 'slow_acquire_threshold_secs']
+total 1135
+550 - bg:sqlx::pool::acquire
+152 - /bots/{id}/trades
+110 - /portfolio/holdings
+95 - /bots/{id}/stats
+23 - /bots/{id}/watching
+23 - /bots/{id}/rejected-mints
+16 - /bots/stats
+12 - /me
+11 - /bots/{id}/positions
+10 - /wallets
+10 - /trade/swap/prepare
+9 - /bots
+8 - /bots/wallets
+8 - /trackers/tokens-meta
+7 - /gamification/me
+6 - /bots/{id}/auto-tune
+6 - /portfolio
+6 - /orders
+6 - /watchlist
+6 - /me/settings
+5 - /bots/notifications/unread-count
+5 - /portfolio/realized
+5 - /auth/agents-wallet
+5 - /auth/managed-wallets
+4 - /trades

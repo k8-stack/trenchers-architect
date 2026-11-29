@@ -1,0 +1,18 @@
+-- 2026-10-29T18:09Z UTC extensions.pg_stat_statements joined to pg_roles; window = since 14:54:14Z (3h15m = 11,700 s)
+role               stmts  calls      total_s  avg_active_sessions  gb_read(8KiB blks)  wal_MB  max_ms
+postgres           501    1,233,804  66,433   5.67                 491                 2,841   119,653
+ops_mcp_readonly   31     25,215     2,838    0.24                 23                  25      80,423
+wt_app             33     2,179,705  199      0.02                 1                   241     2,965
+wt_shared_ro       11     2,949      47       0.00                 1                   0       1,281
+others             <1 s each
+-- top statements by total_exec_time (postgres role; text hidden by privilege):
+calls 73,844  total 34,166 s  mean 463 ms  max 119,653 ms  rows 61.7M  shared_blks_read 27.6M (211 GiB)
+calls 33,810  total 8,340 s   mean 247 ms  max 46,171 ms   shared_blks_read 12.5M
+calls 288     total 7,530 s   mean 26,145 ms max 118,876 ms shared_blks_read 8.5M
+calls 54,068  total 5,390 s   mean 100 ms  max 14,602 ms
+calls 11,296  total 3,234 s   mean 286 ms  wal 178 MB
+calls 333     total 1,714 s   mean 5,146 ms max 47,399 ms  "WITH trade_source AS (SELECT CASE WHEN t.paper_confirmed_at IS NOT NULL OR t.paper_profit_version ..." (bot trade list/summary read)
+calls 2,294 total 514 s mean 224 ms: SELECT count(*) FROM bot_trades t JOIN bots b ... WHERE t.bot_id=ANY($1::uuid[]) AND t.created_at >= ...
+calls 2,294 total 469 s mean 204 ms: SELECT t.id::text AS id, t.bot_id::text AS "botId", b.name ... (bot trade list)
+calls 173,208 total 471 s mean 2.7 ms wal 1,062 MB (hot single-row write)
+calls 2,143 total 776 s wal 1,178 MB rows 2.06M (bulk write)

@@ -1,0 +1,3 @@
+-- 2026-10-29T18:05:11Z UTC  query: partlog-errors-24h
+-- SELECT table, event_type, error, count() n, any(substring(exception,1,200)) ex FROM system.part_log WHERE event_time>now()-INTERVAL 1 DAY AND error!=0 GROUP BY ALL ORDER BY n DESC LIMIT 15
+table  event_type  error  n  ex

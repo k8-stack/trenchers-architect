@@ -1,0 +1,262 @@
+# st-api pool-timeout incident, kubectl logs of st-api-5f8ff95cff-{5gcrt,pnkmm} (image 5a5c9f8a6), fetched 2026-10-29 ~18:02Z with --since=6h
+# Redactions: UUIDs -> first 4 chars, client.ip removed, bot ids -> first 4 chars. Pod 5gcrt's retained log starts 17:19:08Z (container log rotation).
+# Windows: 17:13, 17:19, 17:47-17:48 UTC bursts.
+2026-10-29T17:13:31.265244Z | pnkmm | WARN | st_api::alerts | - | alert cache refresh failed; keeping stale
+2026-10-29T17:13:31.331299Z | pnkmm | WARN | st_api::wallet_chain_cache | /portfolio/holdings | chain cache: durable SPL persist failed
+2026-10-29T17:13:37.562729Z | pnkmm | ERROR | st_api::error | /bots/{id}/watching | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:13:37.625640Z | pnkmm | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:13:43.875172Z | pnkmm | WARN | st_api::rakeback_sweep | - | rakeback sweep: could not list unaccrued bot fees
+2026-10-29T17:13:43.875351Z | pnkmm | WARN | st_api::routes::bot_wallet | - | bot-wallet reconciler: could not list open funding rows
+2026-10-29T17:13:44.061829Z | pnkmm | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:13:44.079114Z | pnkmm | WARN | st_api::portfolio_pnl | - | portfolio_pnl: list_by_user failed
+2026-10-29T17:13:44.079160Z | pnkmm | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:13:44.207207Z | pnkmm | WARN | st_api::order_executor | - | DCA stranded sweep failed
+2026-10-29T17:13:44.380394Z | pnkmm | WARN | st_api::tuner::lab_metrics | - | tuner lab cycle gauges: refresh failed; outcome series reset to the sentinels
+2026-10-29T17:13:45.089600Z | pnkmm | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:19:11.771793Z | 5gcrt | ERROR | st_api::error | /bots/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:11.773173Z | 5gcrt | ERROR | st_api::error | /wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:11.776399Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:12.136507Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:12.163171Z | 5gcrt | WARN | st_api::tuner::scheduler | - | tuner scheduler: subject tick failed
+2026-10-29T17:19:12.821690Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:12.828315Z | 5gcrt | ERROR | st_api::error | /bots/{id}/watching | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:12.829337Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:13.103619Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:13.196362Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:13.402263Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:15.360409Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:15.376154Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:16.902005Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:17.020764Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:17.850252Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:18.104496Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:18.218202Z | 5gcrt | ERROR | st_db::repo_bots | /bots/stats | batched bot ownership read failed
+2026-10-29T17:19:18.219312Z | 5gcrt | ERROR | st_api::error | /bots/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:18.517471Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:18.584074Z | 5gcrt | WARN | st_api::trade_hooks | - | bot points: add_points failed
+2026-10-29T17:19:18.605289Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:18.614763Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:18.630211Z | 5gcrt | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:19:18.632011Z | 5gcrt | ERROR | st_api::error | /bots/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.114714Z | 5gcrt | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:19:28.209674Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:28.219795Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:28.276942Z | 5gcrt | WARN | st_api::wallet_chain_cache | /portfolio/holdings | chain cache: durable SPL read failed
+2026-10-29T17:19:28.290889Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:28.384796Z | 5gcrt | ERROR | st_api::error | /trade/swap/prepare | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.395214Z | 5gcrt | ERROR | st_api::error | /me | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.396650Z | 5gcrt | ERROR | st_api::error | /feature-updates/unseen | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.397764Z | 5gcrt | ERROR | st_api::error | /gamification/me | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.399226Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.403281Z | 5gcrt | ERROR | st_api::error | /bots/notifications/unread-count | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.421225Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:28.421271Z | 5gcrt | WARN | st_api::portfolio_snapshot | - | snapshot insert failed
+2026-10-29T17:19:28.445346Z | 5gcrt | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:19:28.518262Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:28.548779Z | 5gcrt | ERROR | st_api::error | /wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:28.626312Z | 5gcrt | WARN | st_api | - | bot_notifications batch insert failed; dropping
+2026-10-29T17:19:37.833466Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:19:37.842318Z | 5gcrt | WARN | st_api::portfolio_snapshot | - | snapshot lookup failed
+2026-10-29T17:19:37.846499Z | 5gcrt | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:19:37.853818Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:37.862081Z | 5gcrt | WARN | st_api::trade_hooks | - | tier volume rollup failed (bot)
+2026-10-29T17:19:37.871630Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:37.871768Z | 5gcrt | WARN | st_api::bot_archive | - | archive step incomplete
+2026-10-29T17:19:37.892878Z | 5gcrt | WARN | st_api::tuner::scheduler | - | tuner scheduler: subject tick failed
+2026-10-29T17:19:37.896942Z | 5gcrt | WARN | st_api::alerts | - | alert cache refresh failed; keeping stale
+2026-10-29T17:19:37.908806Z | 5gcrt | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:19:37.924267Z | 5gcrt | WARN | st_api::wallet_chain_cache | /portfolio/holdings | chain cache: durable SPL read failed
+2026-10-29T17:19:37.931212Z | pnkmm | WARN | st_api::wallet_chain_cache | /portfolio/holdings | chain cache: durable SPL read failed
+2026-10-29T17:19:37.931218Z | 5gcrt | WARN | st_api::wallet_tracker | - | backfill: insert_trade failed
+2026-10-29T17:19:37.931839Z | pnkmm | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:19:37.933918Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:19:37.935600Z | pnkmm | WARN | st_api::bot_archive | - | archive step incomplete
+2026-10-29T17:47:53.374688Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:53.376106Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:53.377275Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.176291Z | 5gcrt | ERROR | st_api::error | /bots/{id}/positions | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.185580Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.196253Z | 5gcrt | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:47:59.294109Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.312132Z | 5gcrt | WARN | st_api::trade_hooks | - | bot points: award_bot_points failed
+2026-10-29T17:47:59.334991Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.371183Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.379307Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.716968Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.812602Z | pnkmm | ERROR | st_api::error | /bots/wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.813713Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.814684Z | pnkmm | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:47:59.814748Z | pnkmm | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.815732Z | pnkmm | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.816653Z | pnkmm | ERROR | st_api::error | /bots/{id}/positions | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.817675Z | pnkmm | WARN | st_api::alerts | - | alert cache refresh failed; keeping stale
+2026-10-29T17:47:59.817725Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.818591Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.819469Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.820332Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.825685Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.827389Z | 5gcrt | WARN | st_db::live_config | - | live runtime_config refresh failed; keeping previous snapshot
+2026-10-29T17:47:59.835974Z | 5gcrt | WARN | st_api::alerts | - | alert cache refresh failed; keeping stale
+2026-10-29T17:47:59.994427Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:47:59.999919Z | 5gcrt | ERROR | st_api::error | /wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.024162Z | pnkmm | ERROR | st_api::error | /gamification/me | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.025112Z | pnkmm | ERROR | st_api::error | /feature-updates/unseen | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.025979Z | pnkmm | ERROR | st_api::error | /watchlist | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.033652Z | pnkmm | ERROR | st_api::error | /auth/agents-wallet | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.034486Z | pnkmm | ERROR | st_api::error | /auth/managed-wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.043545Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.046275Z | 5gcrt | ERROR | st_api::error | /me | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.048189Z | 5gcrt | ERROR | st_api::error | /auth/imported-wallet | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.055939Z | 5gcrt | ERROR | st_api::error | /me/settings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.085654Z | pnkmm | ERROR | st_api::error | /wallets | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.086605Z | pnkmm | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.091846Z | 5gcrt | WARN | st_api | - | bot_notifications batch insert failed; dropping
+2026-10-29T17:48:00.106528Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.107802Z | 5gcrt | ERROR | st_api::error | /ai/conversations | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.108874Z | 5gcrt | ERROR | st_api::error | /bots | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.161280Z | 5gcrt | ERROR | st_api::error | /bots/{id}/auto-tune | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.180335Z | pnkmm | WARN | st_api::portfolio_pnl | - | portfolio_pnl: list_by_user failed
+2026-10-29T17:48:00.183209Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.184280Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.185232Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.186316Z | pnkmm | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.187204Z | pnkmm | ERROR | st_api::error | /bots/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.188088Z | pnkmm | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.411768Z | pnkmm | ERROR | st_api::error | /bots | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.464319Z | pnkmm | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:48:00.524020Z | pnkmm | ERROR | st_api::error | /callouts | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:00.524651Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:00.536463Z | pnkmm | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:00.545116Z | 5gcrt | WARN | st_api::tuner::scheduler | - | tuner scheduler: subject tick failed
+2026-10-29T17:48:00.545310Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:06.823109Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:06.870453Z | 5gcrt | WARN | st_api::wallet_tracker | - | wallet meta: batched flush failed; window RETAINED for the next attempt (the flusher commits before it drains,
+2026-10-29T17:48:06.882474Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:06.884021Z | 5gcrt | WARN | st_api::trade_hooks | - | bot points: win-rate lookup failed
+2026-10-29T17:48:08.369463Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.370622Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.371606Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.372528Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.373579Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.374550Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.375490Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.391695Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.394695Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.395710Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:08.410343Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:10.382117Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382252Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382352Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382386Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382446Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382472Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382495Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382522Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382546Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382565Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382605Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382630Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382649Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382670Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382710Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382758Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382782Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382807Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382827Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382873Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382918Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382940Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.382957Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383000Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383022Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383041Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383063Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383104Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383127Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383144Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383165Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383187Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383206Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.383271Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:10.990805Z | 5gcrt | ERROR | st_api::error | /bots/{id}/rejected-mints | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:11.448118Z | 5gcrt | WARN | st_api::alerts | - | alert cache refresh failed; keeping stale
+2026-10-29T17:48:12.509161Z | 5gcrt | WARN | st_api::bot_archive | - | archive step incomplete
+2026-10-29T17:48:12.547026Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:12.621086Z | 5gcrt | ERROR | st_api::error | /bots/{id}/trades | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:12.622194Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:12.623232Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:12.704682Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:12.707218Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:12.724834Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:12.750176Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:14.174184Z | 5gcrt | ERROR | st_api::error | /bots/{id}/stats | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:14.181475Z | 5gcrt | WARN | st_api::tuner::scheduler | - | tuner scheduler: subject tick failed
+2026-10-29T17:48:14.184637Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:14.212200Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212335Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212361Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212382Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212403Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212417Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212434Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212449Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212507Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212529Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212544Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212603Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212626Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212644Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212680Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212703Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212720Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212762Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212784Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212800Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212836Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212880Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212919Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212942Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212960Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212980Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.212996Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213031Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213054Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213096Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213117Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213135Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213175Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213212Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213235Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213252Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213275Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213313Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213335Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.213352Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.516447Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.516538Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.517163Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:14.603498Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:14.610501Z | 5gcrt | ERROR | st_api::error | /portfolio/holdings | st-api internal error: database error: pool timed out while waiting for an open connection
+2026-10-29T17:48:15.383988Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384120Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384201Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384239Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384263Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384284Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384304Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384326Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384346Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384367Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384382Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384397Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384420Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384435Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384454Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384471Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384488Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384503Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384522Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:15.384538Z | 5gcrt | WARN | st_api::analytics | - | analytics: account-state read failed; event dropped (fail closed)
+2026-10-29T17:48:16.566535Z | 5gcrt | WARN | st_api::wallet_tracker | - | position card: trade fetch failed
+2026-10-29T17:48:16.886985Z | 5gcrt | ERROR | st_api::wallet_tracker | - | wallet meta: batched flush failing persistently - tracked-wallet balances are NOT being persisted; the window 
+2026-10-29T17:48:55.001342Z | 5gcrt | WARN | st_api::tuner::scheduler | - | tuner scheduler tick incomplete; freshness stamp held back

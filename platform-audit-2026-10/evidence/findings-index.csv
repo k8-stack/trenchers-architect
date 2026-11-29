@@ -1,0 +1,359 @@
+id,doc,severity,status,summary,primary_evidence,related_ids,dup_groups,notes
+PA-01-01,01,P1,Open,"Prod core runs 5a5c9f8a6, guarded services run b02340a44 (103 commits behind main)...","git rev-list, kubectl get deploy 17:55Z",EX-18 PA-09-12 FM-BX-18 FM-SO-08,D15,
+PA-01-02,01,P1,Open,data/clickhouse.yaml on main requests 48 Gi / 8 CPU / 40e9; live is 24 Gi / 4 CPU / 20e9 on E4ps_v6...,clickhouse.yaml:1-28 @ d0dc05d9a; sts.json,PA-07-12 FM-PS-02 FM-PS-06 FM-SO-08,D07,
+PA-01-03,01,P1,Open,"One 89-key Secret (trenchers-secrets) envFrom-ed by st-ws-server, st-ai, alt-fleetd etc.; contains treasury seed...","secret-trenchers-secrets-keynames.txt, deploy.json envFrom",PA-06-13 FM-RM-09 FM-SO-03 FM-SO-05 FM-SO-06 FM-WS-06 PA-12-05,D42,
+PA-01-04,01,P1,Open,"Zero NetworkPolicies and zero Ingress objects in all namespaces; staging, prod and obs share one flat network",<ns>/networkpolicy.json empty,PA-06-13 FM-RM-09 FM-SO-03 FM-SO-05 FM-SO-06 PA-12-05,D42,
+PA-01-05,01,P1,Open,"Grafana, GlitchTip, Chatwoot web, st-support-public are LoadBalancers with no loadBalancerSourceRanges...","svc.json, cloudflare-dns.md",PA-06-13 FM-RM-09 FM-SO-03 FM-SO-05 FM-SO-06 PA-12-05,D42,
+PA-01-06,01,P2,Open,Tempo OOM crash loop for 43 d (4129 restarts); Phoenix endpoint configured but no Phoenix pod; OTLP exports go nowhere,describe pod tempo-0; pods.txt,FM-SO-09 FM-SO-11,D48,
+PA-01-07,01,P2,Open,"wbf-import pool (3 nodes) and Jobs are unmanaged by repo; Jobs run image b4109070e, not on main...","job.json, git merge-base",PA-05-10 PA-07-02 FM-PS-01 FM-PS-13,D06,
+PA-01-08,01,P2,Open,"glitchtip-pg volume 92% (29.0 / 30 GB), Delete reclaim; error tracking will stop on full",infra_storage 18:05Z,FM-SO-11,,
+PA-01-09,01,P1,Open,"CH (593 GB), Redis (no AOF, no replica) and indexerd are single-instance with no backup/standby in the cluster...","§2.2, §8",PA-07-01 FM-PS-02 FM-RM-03,D08,
+PA-01-10,01,P2,Open,"Memory limits 254–299% of allocatable on apparm, 140% on labdchpool; botd node 81% CPU requests, indexerd 82% of limit","describe-nodes-summary.txt, top-pods-trenchers.txt",,,
+PA-01-11,01,P2,Open,st-api HPA max 3 x pool 18 = 54 pooled conns; other services default to 20 each with no env override...,§5,PA-05-15 PA-07-18 PA-10-02 PA-10-03 PA-10-04 PA-10-10 PA-10-14 PA-10-21,D50,
+PA-01-12,01,P3,Open,"Docs drifted: apparm/botdf/dataarm4/obsd4 md, NODEPOOL-MIGRATION.md, cloudflare-dns.md, workflow comments",§9,PA-04-12 PA-06-16 PA-08-17 PA-10-19 PA-10-20 PA-11-17 PA-14-11,D45,
+PA-01-13,01,P2,Open,"CI uses a cluster-admin kubeconfig; guarded services (mcpd, labd, tracker, alt-fleetd) can silently skip a roll","deploy-frankfurt.yml header, steps",FM-SO-04,,
+PA-01-14,01,P2,Open,st-ai lab-cycle + summary-prewarm suspended in prod; staging lab-cycle has 2 Error pods,cronjob.json,,,
+PA-02-01,02,P1,Open,In prod ST_RESUME_FROM_SLOT=0; mid-life reconnects replay from_slot only if the boot got a handover/frontier anchor...,"resume.rs:261, st-indexerd.rs:29810-29845, live env 18:00Z, resume_subscribes baseline",PA-04-09 FM-IN-01 FM-IN-11 PA-14-07,D40,
+PA-02-02,02,P1,Open,Live and fallback provider are the same vendor and key; no second vendor; failover never exercised in prod...,"manifest :283-297, stream_provider_failovers_total empty",FM-IN-10 FM-IN-11 FM-IN-14 PA-12-06,,
+PA-02-03,02,P1,Open,"F-001 fixed for ClickHouse via gate; processed-commitment phantoms still reach cards, WS fan-out, bot signals...","FINDINGS F-001 10-23, F-002; confirmed_gate.rs",FM-IN-12 FM-IN-14 PA-12-06,D39,
+PA-02-04,02,P1,Open,No insert-time dedup on live lane; registry has none; duplicates exist in storage...,"resume.rs:25-35, chain_catchup.rs header, 17:50Z alert list",PA-03-14 FM-IN-04 FM-IX-10,D38,
+PA-02-05,02,P1,Open,RPC is 83% of cycle credits; the estimated lane counter explains only ~60% of invoiced RPC...,"helius_usage 18:01Z, evidence file",PA-05-19 PA-10-07 FM-IN-09 PA-12-04,D24,
+PA-02-06,02,P2,Open,Vendor docs conflict on replay window (24 h vs 48 h) and delivery semantic; code/docs internally disagree...,"§10 URLs; gap_heal.rs:1-20, laser.rs:2113",FM-IN-04 FM-IN-11,,
+PA-02-07,02,P2,Open,No single received -> decoded -> dropped reconciliation; blockmeta_frames_total 4.7/s unexplained,"§9, evidence",PA-03-20 PA-04-10 PA-13-01 PA-13-08 PA-13-17 PA-14-12,D44,
+PA-02-08,02,P2,Open,"phantom_finalized (1,829), recount_delta, slot_missing_rows, expected_lost breaks have no close path...",CH ingest_breaks 7 d,PA-03-18 FM-IN-05 PA-13-15,D22,
+PA-02-09,02,P2,Open,Backpressure stalls the single gRPC read; queue saturation 5k-73k/6 h since 10-27 with no provider-side loss signal,"laser.rs:3405, prom",PA-03-02 FM-IX-06,D11,
+PA-02-10,02,P2,Open,Filter update write failure is counted but not self-healed; stale filters until next change,laser.rs note_filter_update_write_failed,FM-IN-03,,
+PA-02-11,02,P3,Open,account_include with wallets and quote mints widens firehose silently; byte cost only visible after the fact,"laser.rs:1950-2000, LaserStreamBytesSpike alert",FM-IN-03,,
+PA-02-12,02,P3,Open,Ping/pong liveness not checked; only data arrival,stream_supervision.rs:1-15,FM-IN-02,,
+PA-03-01,03,P1,Open,"Lane 0 is a single-thread bottleneck: 43% of updates, 1.31 ms/update, ceiling ~760/s, 7-day peak 0.96 core...",laser.rs:2704-2760; Prom 7d lane busy; 16:04-17:04Z rates,FM-IN-06 FM-IX-04 PA-14-01,D28,
+PA-03-02,03,P1,Open,One receive task + send().await on a full lane stalls every lane and the socket...,laser.rs:3406-3425; queue_saturated_total 6 h increases,PA-02-09 FM-IX-06 PA-14-02,D11,
+PA-03-03,03,P1,Open (design),A hot mint is pinned to one lane by hash; lane ceiling 0.8-1.3 ms/update; no per-mint isolation; neighbours...,"laser.rs:2509-2515 [Inferred, no hot-token event isolated]",FM-IX-06 PA-14-04,,
+PA-03-04,03,P1,Open,"Memory is the binding resource: 14.6-19.9 GiB of 20 GiB, 5 OOMKills in 7d, live heap 9.1 GB vs 16.1 GB resident (1.77x)","Prom memory_*, st_heap_live_bytes, kube-state",PA-04-17 PA-05-03 FM-IX-01 PA-14-06,D10,
+PA-03-05,03,P1,Mitigated,Read runtime (1 worker) accumulated 46k-102k tasks on four pods before OOMKill...,"tokio_runtime_alive_tasks{runtime=""read""} 7d; #4049 not re-read",PA-05-02 FM-IX-02 FM-PS-03,D47,
+PA-03-06,03,P2,Open,"""emergency"" eviction fires at the soft tier (>=75%); 419,777 emergency vs 8,167 budget evictions in 7d...",holder_reconciler.rs:655; memory_budget.rs:253; Prom 7d,FM-IX-07,,
+PA-03-07,03,P2,Open,Whole-registry sweeps run synchronously on shared ingest workers...,stall_probe; periodic_job_seconds_max,FM-IX-05 FM-IX-07,,
+PA-03-08,03,P2,Open,recompute_all_cards clones and recommits all changed cards every 600 s in one no-await loop,registry/mod.rs:29679; bin/st-indexerd.rs:26705,FM-IX-05,,
+PA-03-09,03,P2,Open,"Allocation amplification: 1.89 M allocs/s, 1.56 GB/s at 602 updates/s...",tx.rs:198-281; Prom st_heap_* (split Unknown),,,
+PA-03-10,03,P3,Open,"Five maps with no removal path (bc_pda_cache 611,584 and +100k/h; pool maps; uncarded_fill_slots)",grep at d0dc05d9a; side_map_entries,FM-IX-03,,
+PA-03-11,03,P1,Open,Planned-deploy freeze median 5.6 s but tail 19-269 s (6/24) and 7/24 with 78-163 slot gaps...,Loki handover: first stream frame,PA-05-12 PA-05-20 PA-09-06 FM-IX-11 FM-IX-12 FM-SO-08,D12 D51,
+PA-03-12,03,P1,Open,Any CH_* schema knob flip forces aborted_schema and a ~4.5 min no-writer window; ~30 such knobs live in the manifest,cutover.rs:1294; handover 10-28 11:18Z freeze 268.8 s,FM-IX-11 FM-IX-12 PA-14-02,D12,
+PA-03-13,03,P2,Open,Standby boot grew 141 s -> 227 s; the shutdown drain (18 s) is 90% of the 20 s zombie guard,logs 10-29 11:59-12:00Z,FM-IX-11 PA-14-09,,
+PA-03-14,03,P2,Open,No registry-level signature dedup; Trade frames and bot signals are emitted unconditionally (F-039 carried)...,prior F-039; Prom,PA-02-04 FM-IN-04 FM-IX-10,D38,
+PA-03-15,03,P2,Open,"Out-of-order live fills rose to 1.2e-4 (17,759 / 152.4 M in 7d), incl. 3.8k on single-mint routes...",Prom registry_out_of_order_fills_total [cause Hypothesis],FM-IN-06 PA-14-05,D29,
+PA-03-16,03,P2,Open,Writer overflow is drop + frontier note; room feeds and ATH have already applied the row...,"bin/st-indexerd.rs:560-600, 2656-2690",PA-05-02 FM-IX-02 FM-IX-09 FM-PS-03,D47,
+PA-03-17,03,P2,Open,"Board publisher overruns its 100 ms window (p99 163 ms, max 793 ms) on its own single thread",Prom board_window_seconds,FM-IX-05,,
+PA-03-18,03,P3,Open,"Open ingest_breaks for 30-50 days (gap_queue 17,296 now; slot_missing_rows 150,439)...",Prom ingest_breaks* (accounting in doc 13),PA-02-08 FM-IN-05 PA-13-15,D22,
+PA-03-19,03,P3,Open,"Rooms reached 4,529 (cap 2,000 + 256 headroom); each is a tokio task with a 1,024 mailbox",rt_rooms_active max 7d,PA-04-06 PA-08-07 FM-IX-03 FM-IX-07 PA-14-08,D37,
+PA-03-20,03,P3,Open,"Observability gaps: no per-mint/per-lane hot-key metric, no malloc_trim duration, no per-callsite allocation...",section 14,PA-02-07 PA-04-10 FM-IX-03 PA-13-01 PA-13-08 PA-13-17 PA-14-12,D44,
+PA-03-21,03,P3,Closed (scope),"""Paired-route leftovers block archive"" is bot-wallet archive in st-engine, not the indexer registry",project memory; doc 09,,,
+PA-04-01,04,P1,"Verified, live",holder-backfill candidate query is syntactically invalid (OFFSET {offset}{} with a guard that starts SETTINGS...,"holder_walk/lanes.rs:482-494, trade_backfill.rs:1742-1749, test :1153-1161 @ d0dc05d9a; Loki 17:46Z–18:01Z; introduced 0219aa00a (2026-10-12, in deployed image); holder-backfill-syntax-error.txt",PA-07-11 FM-IX-14,D01,
+PA-04-02,04,P1,Verified,"SettledDaysHoldDuplicateKeys: 13 pulse.trades days (07-31..08-13), 58.5 % worst excess...","consistency-alerts.yaml:546, history_integrity.rs:92, data-integrity-dedup-repair.md, j9-alerts.txt",PA-07-07 FM-IN-04 FM-PS-07,D02,
+PA-04-03,04,P2,"Verified numbers, Inferred cause",candles_1m holds 92.7–96.5 % of mint_daily trades every day since 10-12 (trend down: 0.9292 on 10-27...,"history_integrity.rs:122, 427-465, j9-alerts.txt",PA-07-09 FM-IN-05 FM-IX-09 FM-PS-08 PA-13-02,D35,
+PA-04-04,04,P3,Verified,"Small-table batching (TRE-4218) does not reach five tables: token_completeness 1,163 parts/h at 4 rows...",part_log 10-29 10:00–11:00Z; clickhouse.rs:1011-1044,PA-05-07 PA-05-08 PA-07-13 PA-07-24 FM-PS-04,D33,
+PA-04-05,04,P2,"Verified rates, Inferred consumers","holder_state is the largest non-trade write: 423 rows/s, 25.5 M rows and 3.2 GiB per day, 345 M rows stored...","ch-insert-queries-24h.txt, indexerd-live-env.txt, holder_durable.rs:1-60",PA-13-04,D36,
+PA-04-06,04,P2,"Verified counts, Hypothesis cost","2,000 pre-warm rooms (cap) plus 29 viewed rooms fold every trade of their mints, each room at 14 bar resolutions...","rt_rooms_active_by_class, prewarm.rs:20-40, room_bars.rs:60, room_feed.rs:975-985",PA-03-19 PA-08-07 FM-WS-08 PA-14-08,D37,
+PA-04-07,04,P2,Verified,65 % of ClickHouse read bytes (10.5 of 16.1 TiB/24 h) come from the indexer's own background lane...,ch-select-by-shape-*.txt,PA-07-04 PA-07-14 PA-10-09 FM-IX-15,D34,
+PA-04-08,04,P2,Verified,The pulse and room broadcast receivers lag every day (5.14 M events dropped in 7 d; 3.09 M on 10-26/27...,"redis_bridge.rs:652-672, 757-775, broadcast.rs:37, rt-events-dropped-7d.txt",FM-IX-13 PA-13-06 PA-14-04,D13,
+PA-04-09,04,P2,"Verified (code), Unknown (behaviour)",Crash between fold and flush loses ≤ 5 s of buffered trade rows...,"ch_wal.rs:1-35, clickhouse.rs:11-22, 21960-22050, env",PA-02-01 FM-IN-01 FM-IN-11 FM-IX-09 FM-PS-03 PA-14-07,D40,
+PA-04-10,04,P2,Verified,Output-side observability gaps: no per-channel Redis bytes/counts at the source; Redis HSET 5.2 k/s unattributed...,"prom-redis-24h.txt, prom-ch-writer-7d.txt",PA-02-07 PA-03-20 PA-05-04 PA-06-10 FM-PS-03 PA-13-01 PA-13-08 PA-13-17 PA-14-12,D44 D49,
+PA-04-11,04,P1,"Verified, prior finding","Candles K1 still open: 10-10 candles_1m has 13,275,646 trades vs 18,537,460 in mint_daily (5.26 M missing...",candles/REPORT.md K1; j9-alerts.txt,PA-07-08 FM-IX-09 FM-PS-08,D09,
+PA-04-12,04,P3,Verified,Postgres is nearly absent from the indexer. pf_oracle upsert (oracle.rs:1157) has no call site...,grep @ d0dc05d9a,PA-01-12 PA-06-16 PA-08-17 PA-10-19 PA-10-20 PA-11-17 PA-14-11,D45,
+PA-04-13,04,P2,Verified,"One trades flush writes ~4.8 MV rows per trade and mints ~17 parts (13.3 k parts/h, 3.7/s)...","query_views_log, part_log",PA-05-07 PA-05-08 PA-07-13 PA-07-24 FM-PS-04,D33,
+PA-04-14,04,P3,Verified,6.0 M frames in 7 d are built and then dropped by the data-quality floor at publish time (pulse_trade 2.99 M...,rt-events-dropped-7d.txt,,,
+PA-04-15,04,P3,Verified,"signals:frames XADD (239/s, 30,000 entries ≈ 125 s) is the only replayable stream...",signals_bridge.rs:36-77,FM-RM-10,,
+PA-04-16,04,P2,Verified,"tape_page reads 1.9 GiB per query (1,751 queries, 3.27 TiB in 12 h), p50 not measured...","ch-select-by-shape-steady-12h.txt, workload-map.md §3H",PA-07-16 FM-IX-15,D27,
+PA-04-17,04,P3,Verified,IndexerCgroupUsageHigh is firing: working set max 17.35 GB of 20 Gi (86.8 %) over 6 h on a 6 h-old pod,prom-trades-rows-7d.txt (03 owns the cause),PA-03-04 PA-05-03 FM-IX-01,D10,
+PA-05-01,05,P3,Open,Provider byte counter is overlap-counted (1.28× frames); no non-overlapping per-frame bytes,"metrics.rs:8092,8105; sums 145.1 M vs 113.4 M",,,
+PA-05-02,05,P1,Open,"5,114 trade rows dropped (counted) in the 10-27 OOM flood; restart-gap loss not measured here",ch_rows_total{dropped}; W3a,PA-03-05 PA-03-16 FM-IX-02 FM-PS-03,D47,
+PA-05-03,05,P2,Open,Indexer memory is the binding resource: single pod hit 20.39 GB of 21.47 GB; steady 14 to 16 GB...,"cAdvisor, W1/W3a",PA-03-04 PA-04-17 FM-IX-01,D10,
+PA-05-04,05,P2,Open,Redis input +40% on 10-26 (1.7 to 2.1-2.5 TB/day) with falling frames; 64 KB/frame; no byte attribution below Redis,daily trend,PA-04-10 PA-06-10,D49,
+PA-05-05,05,P2,Open,"Redis memory 2.3 → 3.4 GB in 14 d (89% of live 3,800 mb); noeviction risk",exporter,PA-06-01 FM-RM-01,D04,
+PA-05-06,05,P3,Open,Decode-funnel stages not additive (writer_sent < stored; 21% registry drop unlabelled),funnel,FM-IN-07 PA-13-02,D20,
+PA-05-07,05,P3,Open,query_log.written_rows per table is MV-inflated (25.6× for trades); do not use,query_log vs part_log,PA-04-04 PA-04-13 PA-07-13 PA-07-24,D33,
+PA-05-08,05,P2,Open,trades_marks writes 15.3 rows per trade row and 56% of organic new-part bytes,part_log,PA-04-04 PA-04-13 PA-07-13 PA-07-24,D33,
+PA-05-09,05,P3,Info,CH SELECT read bytes -59% vs 09-30 (24.8 TB/day vs 60.4); calls +38%,CH30 vs query_log,,,
+PA-05-10,05,P2,Open,"CH volume +144.5 GB in 24 h; 490.6 GB free of 1,082; relayout temporary share unknown",kubelet,PA-01-07 PA-07-02 FM-PS-01 FM-PS-13,D06,
+PA-05-11,05,P3,Info,up 0.944 on two flood-window pods,avg_over_time(up),,,
+PA-05-12,05,P3,Info,Restarts via sum of raw counter at two instants = 0; increase per series = 8.1 (indexerd),kube-state,PA-03-11 PA-09-06,D51,
+PA-05-13,05,P2,Open,"WS egress 425.6 GB for 21 to 35 connections (78 KB/s each); 92% uncompressed pulse msgpack; 35% frames ""unsequenced""",ws_egress_bytes_total,PA-08-11 FM-WS-05,D23,
+PA-05-14,05,P3,Info,bot_events_publish_total is 2.02× botd_events_published_total,counters,PA-13-09,D21,
+PA-05-15,05,P1,Open,"st-api latency/5xx started 17:10Z, before the stated 17:40Z; pool wait time not measurable",range query W3b,PA-01-11 PA-07-18 PA-10-02 PA-10-03 PA-10-04 PA-10-10 PA-10-14 PA-10-21 FM-PS-09,D50,
+PA-05-16,05,P3,Open,Series cardinality driven by pod churn; largest families 1.2 k to 1.7 k series per indexerd metric,count by (__name__),,,
+PA-05-17,05,P3,Open,Azure cost has no node-pool breakdown; run-rate ($4.4 k vs $3.8 k README) unreconciled; cache stale,azure_cost,,,
+PA-05-18,05,P3,Open,No CH PVC series at -30 d/-44 d; 30-day storage trend unavailable,prom_query offset,PA-07-25,D31,
+PA-05-19,05,P2,Open,Helius RPC is 83% of credits at 37 req/s (+49% vs 09-14); projected 264 M vs 200 M limit,helius_usage,PA-02-05 PA-10-07 FM-IN-09 PA-12-03,D24,
+PA-05-20,05,P2,Open,17 indexerd pods in 72 h; each handover double-counts memory and loses restart-gap data,kube_pod_created,PA-03-11 PA-09-06,D51,
+PA-06-01,06,P1,Open,"Redis 85% of maxmemory, +0.34 GB/day, no sawtooth since 10-26, ~1.7 days to full; third full event in 18 days...","s1/s3.info, memusage_estimator_spread.txt, Prom week series 18:03Z",PA-05-05 FM-RM-01 PA-12-03,D04,
+PA-06-02,06,P1,Open,"swap:idem fails open on any Redis error, and noeviction turns SET NX into an error at full...","crates/st-api/src/swap_idempotency.rs:~198-258 @ d0dc05d9a; errorstat_OOM 9,123,611",PA-10-05 FM-RM-02 PA-12-01 PA-12-02,D03 D41,
+PA-06-03,06,P1,Open,"One instance mixes durable-money, security, coordination, bus...",§7; manifest comments,FM-RM-01 FM-RM-03,,
+PA-06-04,06,P1,Open,auth:revoked:{user} (session tombstone read by ws-server) lives only in volatile Redis with a 15-min RDB horizon and...,st-common/src/account_state.rs:78-83; config,PA-10-05 FM-RM-04 PA-12-01,D41,
+PA-06-05,06,P2,Open,"Registry flush EVALSHA is 69% of command CPU, every call 10-44 ms (0.83 calls/s over 154 s)...",slowlog 128 entries; s1.cmdstats,FM-RM-08,,
+PA-06-06,06,P2,Open,bots:events:critical consumers assume no loss; the durable bots:facts stream is built and off in prod (key absent...,"bot_facts.rs; apps/st-api.yaml, apps/st-botd.yaml",EX-17 PA-09-14 FM-BX-17 FM-RM-05,D19,
+PA-06-07,06,P2,Open,botcmd publisher is best-effort and group starts at $; XADD rejected 182 times 10-29 under OOM...,"botd_control.rs:70, 968; control.rs ensure_group; Prom rejected counters",EX-01 EX-14 PA-09-10 PA-10-05 FM-BX-01 FM-BX-14 FM-RM-05 FM-RM-10 PA-12-01 PA-13-10,D18 D41,
+PA-06-08,06,P2,Open,A pub/sub client output buffer reached 27.3 MB (81% of the 32 MiB hard limit) within the last 24-48 h with no...,Prom redis_client_recent_max_output_buffer_bytes,FM-RM-07,,
+PA-06-09,06,P2,Open,No key/channel/hash carries a chain; price:updates consumer parses Pubkey...,§7.4; git grep result,PA-11-02 PA-11-03 PA-11-04 PA-11-14 FM-RM-12 PA-13-01,D25 D43,
+PA-06-10,06,P2,Open,"botd:watching + botd:watching_doc rewritten every 5 s for ~800 bots, mean 37-74 KB each...",status.rs:300-350; botd_watching_sizes.s1.txt,PA-04-10 PA-05-04 FM-RM-08,D49,
+PA-06-11,06,P3,Open,Dead surface: global bots:events has no subscriber; 8 legacy channels subscribed with no producer in tree...,"PUBSUB CHANNELS, git grep",,,
+PA-06-12,06,P3,Open,1.14 GB stale temp-233998.rdb (09-27) on the 7.8 GiB PVC; headroom at cap ~0.9 GB; BGSAVE time 19 -> 41 s in 12 min,"pvc.txt, s3.info",FM-RM-03,,
+PA-06-13,06,P3,Open,No client sets a name (125 of 125 name= empty); no auth (default nopass); timeout 0; redis:7-alpine floating,"s1.clients.txt, s1.config.txt",PA-01-03 PA-01-04 PA-01-05 FM-RM-09 FM-SO-03 FM-SO-05 FM-SO-06 PA-12-02 PA-12-05,D42,
+PA-06-14,06,P2,Open,ConnectionManager has no response/connection timeout in 0.27.6 defaults and no call site sets one...,redis-0.27.6/src/aio/connection_manager.rs:70-74; grep,FM-RM-07,,
+PA-06-15,06,P3,Open,Memory-by-key reporting is misleading by default: MEMORY USAGE registry:ledger says 0.38 GB...,memusage_estimator_spread.txt,,,
+PA-06-16,06,P3,Observed,"Prior claim ""botcmd ~41 entries"" in ADR-002 is stale: 2,270/day now (10,002 retained, 58,721 lifetime)",XINFO; ADR-002,PA-01-12 PA-04-12 PA-08-17 PA-10-19 PA-10-20 PA-11-17 FM-RM-10 PA-14-11,D45,
+PA-06-17,06,P2,Open,"While Redis is full, per-user bot events (incl. trade facts shown in the UI) stop...",crates/st-common/src/user_seq.rs:60-65 @ d0dc05d9a; s1.cmdstats,PA-10-05 FM-RM-06 PA-12-01,D41,
+PA-07-01,07,P1,Open (since 09-05),"ClickHouse has no backup and no replica; 902 GiB incl. whole wallet_tracker, candles, rollups on one disk...","ch-backups.txt, ch-replication.txt, ch-parts-by-disk.txt; kubectl get sts/cronjob; /etc/clickhouse-server/config.d listing; clickhouse.yaml:1397-1414,1617-1628 @ d0dc05d9a",PA-01-09 FM-PS-02 FM-RM-03,D08,
+PA-07-02,07,P1,"Open, new",wallet_tracker backfill burst: ~163 GB new parts on 10-29 vs ~2 GB/day before; PVC 445→600 GB in 24 h...,"ch-wt-growth-24h-by-day.txt, ch-wt-modified-24h.txt, ch-df-data-volume*.txt; coordinator figures",PA-01-07 PA-05-10 FM-PS-01 FM-PS-13 PA-12-03,D06,
+PA-07-03,07,P2,Open,MCP ch_query (ops_mcp_ro) cannot see wallet_tracker/wt/athprobe/scratch_* (23 % of bytes): the ops console...,ch-mcp-visibility-gap_…txt,FM-SO-11,D30,
+PA-07-04,07,P2,Open,"One trenchers user (profile default, 56 slots) carries writers, interactive, background and AI...","ch-profile-elements.txt, ch-user-profile-map.txt, ch-toomany-by-hour-7d.txt, ch-concurrency-24h.txt",PA-04-07 PA-10-09 FM-IX-15 FM-PS-05,D34,
+PA-07-05,07,P1,Open,Postgres restarted 2026-10-29 14:54:14Z; cold cache: 653 GiB read from storage in 3 h; tracked_wallet_trades...,"pg-settings…, pg-statio-hot-tables…, pg-activity-snapshot…",PA-10-01 PA-10-18 FM-PS-10,D32,
+PA-07-06,07,P1,Open,Pool arithmetic: 176 (254 at HPA max) client connections over 20 pooler server connections; acquire_timeout 5 s...,"pg-pool-metrics…, Loki 17:10–18:10Z, pool.rs:55-59, st-config/src/lib.rs:1474, st-api.yaml:341-344",EX-13 PA-09-02 PA-10-01 FM-BX-13 FM-PS-09 FM-PS-14,D05,
+PA-07-07,07,P1,Open,13 settled days of pulse.trades hold duplicate keys; 65 of 464 frozen partitions have 2–14 parts on Blob...,"ch-trades-frozen-partitions.txt, prom st_indexer_integrity_duplicate_days, data-integrity-dedup-repair.md",PA-04-02 FM-IN-04 FM-PS-07,D02,
+PA-07-08,07,P1,Open,candles_1m disagrees with mint_daily on 1 closed day (day unknown); trader_pnl_daily flickered to 0,prom st_indexer_integrity_rollup_drift_days 18:05Z,PA-04-11 FM-IX-09 FM-PS-08,D09,
+PA-07-09,07,P2,Open,35.2 % of per-mint rollup reads fall back to raw pulse.trades scans (threshold 30 %); ath_candle_floor 17.4 TB/7 d,"prom st_indexer_rollup_answer_total, ch-read-top-by-bytes-7d.txt",PA-04-03 FM-PS-08 PA-13-02,D35,
+PA-07-10,07,P3,Open,The only Code-452 source: wt:legacy_fills_wallets sets max_execution_time=30 against wt_api ceiling 10...,ch-constraint-violations-7d.txt; legacy_copy.rs:231-237,,,
+PA-07-11,07,P2,Open,Holder-walk backfill candidate query is a syntax error every 5 min (OFFSET 0SETTINGS)...,"ch-syntax-err-max-threads-7d.txt; lanes.rs:489, trade_backfill.rs:1748",PA-04-01 PA-09-01 PA-09-08 PA-10-15 FM-IX-14 FM-SO-09 PA-12-02,D01 D46,
+PA-07-12,07,P2,Open,Live CH sized 20 GB / 24 Gi on a 32 GB node; manifest on main says 40 GB / 48 Gi (E8ps_v6) and was never applied...,ch-server-memory.txt; memory.xml; clickhouse.yaml:1-27,PA-01-02 FM-PS-06,D07,
+PA-07-13,07,P2,Open,"Background write volume 8.3× new data (merge 1,030 + mutate 498 GB vs new 184 GB per 24 h)...","ch-partlog-24h.txt, ch-merge-write-amp-7d.txt, ch-insert-profile-24h.txt",PA-04-04 PA-04-13 PA-05-07 PA-05-08 FM-PS-04,D33,
+PA-07-14,07,P2,Open,"Candle repair UPDATE mutations rewrote ~460–498 GB/day (candles_1s 172–184, candles_usd_1s 151–162)...","ch-mutate-part-sources-24h.txt, ch-mutations-*.txt",PA-04-07 PA-10-09 FM-IN-07 FM-PS-04,D34,
+PA-07-15,07,P2,Open,"wt_walker raw_tx inserts hit the profile memory cap (476.84 MiB) 11×/24 h, SELECT deadline 2 s timed out 306×/24 h...","ch-insert-failures-7d.txt, ch-select-errors-24h.txt, ch-wt-growth-24h-by-day.txt",FM-PS-13,,
+PA-07-16,07,P2,Open,Interactive tape pages read 7.2 GB/call (6.66 TB/day = 33 % of reads); 165 deadline failures/day,"ch-read-top-by-bytes-24h.txt, ch-read-by-shape-24h.txt",PA-04-16 FM-IX-15,D27,
+PA-07-17,07,P2,Open,"tracked_wallet_trades (14.5 GB, 19.8 M rows) in the correctness database gets 14 inserts/s although st-api writes...","pg-table-sizes…, st-api env, pg-statio…",PA-10-01 PA-10-18 FM-PS-10,D32,
+PA-07-18,07,P2,Open,Per-row INSERT loops inside one transaction through the pooler in repo_bot_notifications.rs:105-125...,code @ d0dc05d9a; pg_stat_user_tables,PA-01-11 PA-05-15 PA-10-02 PA-10-03 PA-10-04 PA-10-10 PA-10-14 PA-10-21 FM-PS-11,D50,
+PA-07-19,07,P2,Open,"Bloated hot-update tables: tracked_wallets 22 KB/row, wallet_balances 9.5 KB/row, wallet_token_accounts 22 KB/row...",pg-table-sizes…,FM-PS-12,,
+PA-07-20,07,P3,Open,"Index excess: bot_notifications 10 indexes (2.59 GB), tracked_wallet_trades_tracker_idx redundant...",pg-unused-indexes…,FM-PS-12,,
+PA-07-21,07,P2,Open,"Seq scans on small tables: bot_tx_attempts 822 scans/64 M tuples, rakeback_accruals 824/48.7 M, fee_ledger 96/11 M...",pg-statio-hot-tables…,FM-PS-10 FM-PS-12,,
+PA-07-22,07,P3,Open,"idle_in_transaction_session_timeout = 0 on the shared role (idle-in-transaction 10,071 s in 3 h...","pg-settings…, pg-activity-snapshot…",FM-PS-11,,
+PA-07-23,07,P2,Open,The PG role used for observation cannot read other roles' sessions or query text...,pg-pgss-by-role…,FM-PS-11 FM-SO-09,,
+PA-07-24,07,P3,Open,"Async insert unused; 11 parts/s from small tables; 11,033 active parts; transfers_v2 4,145 parts/921 partitions...","ch-insert-profile-24h.txt, ch-active-parts-per-partition.txt",PA-04-04 PA-04-13 PA-05-07 PA-05-08 FM-PS-04,D33,
+PA-07-25,07,P3,Open,Query/part logs retain 7 d only; no 30-d insert or read history except the program's own ops.* hourly tables,"ch-qlog-range.txt, ch-partlog-range.txt",PA-05-18 FM-PS-04 FM-SO-11,D31,
+PA-08-01,08,P3,Open,"/ws decode, inflate and listener dispatch run on the main thread; only /pulse is in a Worker",ws.ts:2902-2940; pulse-worker.ts @ 96fd1238a,FM-WS-09,,
+PA-08-02,08,P1,Open,"Frame classes with no counter (marks_patch, dev_tokens, callout, terminal_trade...",manager.rs:1309-1330; rooms.rs:2521; RealtimeRoomFramesUnsequenced firing 18:05Z; ws-useq.ts:75-81 (Sept F14),FM-RM-05 FM-WS-04 PA-13-07,D14,
+PA-08-03,08,P2,Open,"10,558 structural frames evicted from the 4,096-key session backlog in 7 d (one burst, 2026-10-24)...","ws_frames_dropped_total{class=structural,path=evict_latest} 7 d; manager.rs:287",FM-WS-03,,
+PA-08-04,08,P2,Open,"36% of /ws sessions end by server reap (6,087 of 16,654 in 7 d), median lifetime 112 s, steady, cause unknown","ws_session_end_total, ws_session_lifetime_seconds 7 d; manager.rs:2761",FM-WS-02,,
+PA-08-05,08,P3,Open,RealtimeRoomFramesUndeliverable{kicked} counts cap-gated skips as kicked; 3 to 20/s while only 1 real kick in 7 d,"manager.rs:6126-6140, 6247-6258; evidence file",FM-SO-09,,
+PA-08-06,08,P2,Open,A global loss refresh makes every terminal refetch everything and has no scope or rate cap...,resync.rs:921-977; consistency-alerts.yaml:237,FM-IX-13 FM-WS-01,,
+PA-08-07,08,P2,Mitigated,"Room cap pinned (2,029 of 2,000), 430k evictions/7 d, room_evicted over-counts...","rooms.rs:2336, 6788; room_interest.rs; metrics 7 d",PA-03-19 PA-04-06 FM-WS-08 PA-14-08,D37,
+PA-08-08,08,P2,Unknown,VITE_WS_CLOSE_POLICY default off: restart jitter only 1.05 to 1.95 s unless prod sets it...,ws-reconnect-policy.ts; env.ts:354,FM-WS-01,,
+PA-08-09,08,P2,Open,"/ws has no total-session cap, no per-IP limit and no explicit inbound message size in st-ws-server",git grep negative; ws_route.rs:357,FM-SO-07 FM-WS-07,,
+PA-08-10,08,P2,Open,Every ws pod receives and probes all room:events (about 1.2k/s per pod) and discards 91% (no_subscriber)...,redis_bridge.rs:1379-1445; ws_room_frame_route_total; hpa.yaml,FM-WS-05,,
+PA-08-11,08,P2,Open,Egress per session is large (about 60 to 115 KB/s) and 89% is pulse kind...,"ws_egress_bytes_total, rt_events_total",PA-05-13 FM-WS-05,D23,
+PA-08-12,08,P3,Improved,"Client telemetry rejection is small now (92 of 69.8k reports in 7 d), but trimReport still deletes anomalies first...",rt_client_reports_total,FM-WS-09,,
+PA-08-13,08,P2,Open,Browser tail (p95 2.8 s) is 60x the server tail; the data cannot separate network...,"rt_client_latency_seconds, rt_hop_latency_seconds",FM-WS-09 PA-13-12,D26,
+PA-08-14,08,P3,Open,"Canary is in-cluster, msgpack only, one pod, 10 tokens; 3.9% of its checks truncate; it cannot see Cloudflare...",st-rt-canary.yaml; rt_canary_tape_checks_total,PA-13-12,D26,
+PA-08-15,08,P2,Open,RoomSeqTracker ignores epoch: a recreated room with seq above the old watermark reads ok...,room-tape.ts:160-203 @ 96fd1238a,FM-RM-13,,
+PA-08-16,08,P3,Open,"/pulse: 930 idle-timeouts and 672 errors against 2,649 connects (7 d); each costs a catch-up","ws_pulse_session_events_total, ws_pulse_catchup_total",FM-WS-01,,
+PA-08-17,08,P3,Open,"realtime-delivery.md is stale (says no worker, Phase 1 and 3 pending, lifecycle ring)",docs/architecture/realtime-delivery.md:100-125,PA-01-12 PA-04-12 PA-06-16 PA-10-19 PA-10-20 PA-11-17 PA-14-11,D45,
+PA-08-18,08,P3,Open,Room snapshot and WS stream share no watermark visible to the client; consistency relies on rehydrate-on-gap,terminal.md; room-tape.ts:208,FM-RM-13,,
+PA-09-01,09,P2,Confirmed,"PersistTradeFailed fires for paper trades (62+ lines at 17:48Z, all paper=true); text says ""executed on-chain""...","logs-excerpts.txt; B:15960, B:19842; loki-alerts.yaml:133-146",PA-07-11 PA-10-15 FM-BX-08 FM-SO-09 PA-12-02,D46,
+PA-09-02,09,P1,Confirmed,"One 20-connection Postgres pool serves 577 bot tasks (567 paper), dormancy sweep, resyncs and the live money path...",prom pool gauge; logs 17:48-17:52Z; retry.rs,PA-07-06 PA-10-01 FM-BX-08 FM-BX-13 FM-PS-09 FM-PS-14,D05,
+PA-09-03,09,P1,Confirmed (frequency Unknown),Buy re-sign after blockhash expiry treats HTTP/429/parse error as NotFound and signs a new tx: possible double buy,"SC:2550-2610; E:6909, E:7093-7232",FM-BX-02,D17,
+PA-09-04,09,P1,Confirmed,"record_buy/record_sell are non-transactional; landed-but-unpersisted live trades are RAM-only, not rehydrated...",B:25192-25365; B:15960-16010; B:19842,FM-BX-04 FM-BX-08,D16,
+PA-09-05,09,P1,Confirmed,"No durable buy intent; bot_tx_attempts insert is spawned and unawaited, so a crash after submit leaves no record",B:24105-24135; no intent table in migrations,FM-BX-04 FM-BX-08,D16,
+PA-09-06,09,P1,Confirmed mechanism,Drain budget 35 s vs 30 s uninterruptible confirm window + fill read + persist; about 21 restarts per week,"st-botd/src/lib.rs:621-637; E:4871, E:7036-7048; prom pod count",PA-03-11 PA-05-12 PA-05-20 FM-BX-04,D51,
+PA-09-07,09,P1,Confirmed,"Single replica enforced only by the manifest: REPLICA_COUNT unset, ledger in_memory, heartbeat check warns",boot log 12:10Z; lib.rs:258-275,FM-BX-15,,
+PA-09-08,09,P1,Confirmed,Manual trade DB-insert failure logs WARN only; PersistTradeFailed regex does not match; no counter,T:1219-1229,PA-07-11 PA-10-15 FM-BX-16 FM-SO-09 PA-12-02,D46,
+PA-09-09,09,P2,Confirmed,Decisions do not check signal age; landing delay p95 77.5 slots; queued frames processed in order after long swaps,"B:8890-8895, B:11608; prom",FM-BX-03,,
+PA-09-10,09,P2,Confirmed,botcmd ACKs before the trade completes; seq fence and HandledManualBuys are RAM; spawn/stop have no age bound...,"C:20-38, 98-118, 1053-1105; prom lag",PA-06-07 FM-BX-01 FM-BX-14 FM-RM-10 PA-13-10,D18,
+PA-09-11,09,P2,Confirmed,"No sell-side insufficient-balance latch; a live bot at 330 consecutive failures; 1,493 such failures in 7 days",logs 18:02Z; B:16174; prom,FM-BX-10,,
+PA-09-12,09,P2,Confirmed,Main manifest probes /startupz; running image lacks it; live Deployment hand-patched...,git show 5a5c9f8a6; kubectl; st-botd.yaml probes,PA-01-01 FM-BX-18 FM-SO-08,D15,
+PA-09-13,09,P2,Inferred,Admission TTL 45 s is shorter than a buy's worst case (~2 min of resign windows); relies on RAM rebuy guard,coordinator.rs:214; E:6909,,,
+PA-09-14,09,P2,Confirmed,bots:facts stream is off in prod; user side effects ride pub/sub only,st-botd.yaml:195-212; st-api.yaml:126-140,PA-06-06 FM-BX-17 FM-RM-05 FM-RM-06,D19,
+PA-09-15,09,P2,"Confirmed (botd-scaling S2, unchanged classifier)",Exhausted buy resign and rail transport timeouts are classed did-not-land and refunded though the tx may land,B:16920-16990; E:4407-4411,FM-BX-02 FM-BX-07,D17,
+PA-09-16,09,P3,Confirmed,"Metric/label asymmetry: most bot_* metrics live-only, persist-failed counter not...",prom,,,
+PA-09-17,09,P2,Hypothesis,A paper persist failure inflates the DB-derived paper balance after the next resync and suppresses points...,botd-scaling 03c formula; not traced,FM-BX-19,,
+EX-01,09,NR,Inferred (HandledManualBuys is RAM),Duplicate command: second trade for a click,"detection: botd_control_applied_total, no per-click dup metric",PA-06-07 FM-BX-01 FM-BX-14 FM-RM-02 PA-13-10,D18,doc09 does not rate; doc12 FM-BX-01 severity P2
+EX-02,09,NR,"Confirmed in code (SC:2550-2610, E:7093-7232), frequency Unknown","Retry ambiguity on buy: two buys, one tracked",detection: none,FM-BX-02 PA-12-04,D17,doc09 does not rate; doc12 FM-BX-02 severity P0
+EX-03,09,NR,"Confirmed mechanism, impact Unknown",Stale price / delayed signal: buy at stale price,detection: frame age histogram (producer side); no decision-time age,FM-BX-03,,doc09 does not rate; doc12 FM-BX-03 severity P2
+EX-04,09,NR,Confirmed mechanism,Restart with RAM state: landed trade with no row; reservations lost,detection: PersistTradeFailed only if the persist path runs; bot_tx_attempts vs bot_trades diff (missing),FM-BX-04 FM-BX-08,D16,doc09 does not rate; doc12 FM-BX-04 severity P1
+EX-05,09,NR,Confirmed (botd-scaling),Wallet-ledger inconsistency: under-buys until restart; double-spend if 2 replicas,"detection: wallet_ledger_resync_drift_lamports, bot_wallet_ledger_stale_open_total",FM-BX-05,,doc09 does not rate; doc12 FM-BX-05 severity P2
+EX-06,09,NR,"Confirmed, handled","Failed swap: failure event, claim released",detection: bot_trade_failures_total,FM-BX-06,,doc09 does not rate; doc12 FM-BX-06 severity P3
+EX-07,09,NR,"Confirmed, handled partially","Timeout / ambiguous outcome: ""buy_unconfirmed_may_land"", zero-basis position",detection: event + log,FM-BX-02 FM-BX-07,D17,doc09 does not rate; doc12 FM-BX-07 severity P1
+EX-08,09,NR,Confirmed (paper 17:48Z); live 0 in 24 h,"Persist-after-land failure: PersistTradeFailed, RAM-only position",detection: Loki rule + counter (paper and live mixed),FM-BX-04 FM-BX-08,D16,doc09 does not rate; doc12 FM-BX-08 severity P0
+EX-09,09,NR,"Confirmed, handled",Insufficient fee funds (buy): buy refused; breaker 60 s,detection: botd_dormant_bots{reason},FM-BX-09,,doc09 does not rate; doc12 FM-BX-09 severity P3
+EX-10,09,NR,Confirmed (live 18:02Z),"Insufficient fee funds (sell): sell retry loop (330 fails), position stuck","detection: ERROR logs; bot_trade_failures_total{sell,insufficient_balance}",FM-BX-10,,doc09 does not rate; doc12 FM-BX-10 severity P1
+EX-11,09,NR,Inferred (credit alerts firing),RPC/provider outage: quote/status reads fail,detection: RPC alerts,FM-BX-11 FM-IN-09,,doc09 does not rate; doc12 FM-BX-11 severity P1
+EX-12,09,NR,Inferred,Privy outage: no trades; sells blocked,detection: bot_signer_unhealthy_*,FM-BX-12,,doc09 does not rate; doc12 FM-BX-12 severity P1
+EX-13,09,NR,Confirmed (pool idle 0),"Pool starvation by paper load: PoolTimedOut, lagging frames","detection: pool gauge, pool timed out logs",PA-07-06 PA-10-01 FM-BX-13 FM-PS-09 FM-PS-14,D05,doc09 does not rate; doc12 FM-BX-13 severity P1
+EX-14,09,NR,Confirmed,Command lag after outage: spawn/stop applied 199 s late,detection: botd_control_consume_lag_seconds (no alert),PA-06-07 FM-BX-01 FM-BX-14 FM-RM-10 PA-13-10,D18,doc09 does not rate; doc12 FM-BX-14 severity P2
+EX-15,09,NR,Confirmed mechanism (botd-scaling),Second replica: every bot runs twice,detection: none (silent),FM-BX-15,,doc09 does not rate; doc12 FM-BX-15 severity P0
+EX-16,09,NR,Confirmed in code,Manual trade persist loss: WARN only,detection: none,FM-BX-16,,doc09 does not rate; doc12 FM-BX-16 severity P1
+EX-17,09,NR,Confirmed (stream off),Facts lost: missing bell row/points,detection: bot_trade_facts_* recording rules,PA-06-06 FM-BX-17,D19,doc09 does not rate; doc12 FM-BX-17 severity P2
+EX-18,09,NR,Confirmed mechanism,Probe/manifest skew: startup probe 404 → loop,detection: CriticalDeploymentZeroReplicas,PA-01-01 FM-BX-18,D15,doc09 does not rate; doc12 FM-BX-18 severity P1
+PA-10-01,10,P1,"Verified (cause), open","Position-card recompute list_trades_by_user_mint returns up to 99,786 rows per (user, mint) on the shared pool...","wallet_tracker.rs:635,1693-1800,2960,2985-3005 @ d0dc05d9a; repo_trackers.rs:1066-1082; evidence/10-api/pool-connection-seconds-by-statement.txt, st-api-slow-statements-1740Z.txt; logs 17:10-17:50Z",PA-07-05 PA-07-06 PA-07-17 EX-13 PA-09-02 FM-BX-13 FM-PS-09 FM-PS-14,D05 D32,
+PA-10-02,10,P1,Verified,"Every authenticated request makes two uncached PG reads (users, login_whitelist) before the handler...","middleware.rs:20-144,169-196; repo_whitelist.rs:86-116; 10 slow acquires on /trade/swap/prepare (st-api-slow-acquire-by-route.txt)",PA-01-11 PA-05-15 PA-07-18 FM-PS-09,D50,
+PA-10-03,10,P1,Verified,"No handler timeout; server statement_timeout 120 s, idle_in_transaction_session_timeout 0...",pool.rs:49-66; router.rs:23-32; db_query pg_settings 18:05Z; security-audit DOS-005/015,PA-01-11 PA-05-15 PA-07-18 FM-PS-09 FM-PS-15 FM-SO-07,D50,
+PA-10-04,10,P2,Verified,Tuner scheduler runs a full-history window query on bot_trades for each active bot every 60 s...,"repo_tuner.rs:1585-1610; tuner/scheduler.rs:44,507,536",PA-01-11 PA-05-15 PA-07-18 FM-PS-14,D50,
+PA-10-05,10,P2,Verified,Per-user rate limiting covers 54 call sites in 24 files; /portfolio/* (0 of 8 handlers) and /bots/*...,grep of check_rate_limit*; rate_limit.rs:140-148; section 4,PA-06-02 PA-06-04 PA-06-07 PA-06-17 FM-SO-02 PA-12-01,D41,
+PA-10-06,10,P2,"Verified (symptom), cause Verified","/internal/ai/market/guardrails returned 503 on 2,553 of 2,554 calls in 7 days...","log line ""guardrail probe could not be answered ... AUTHENTICATION_FAILED""; internal_ai.rs:3594-3680; Prom 7 d",FM-PS-16,,
+PA-10-07,10,P2,"Verified (volume), Inferred (callers)",st-api spends 5.89 M estimated Helius credits per 7 days; 2.06 M from getProgramAccounts (206 k calls...,"helius_credits_estimated_total 7 d; st-solana/src/client.rs:1628,1763; executor.rs:13987",PA-02-05 PA-05-19 FM-IN-09,D24,
+PA-10-08,10,P2,"Verified (rate), Hypothesis (cause)","21.4 % (7,176 of 33,530) of wt_token_identity ClickHouse INSERTs fail with CANNOT_READ_ALL_DATA /...","system.query_log 2026-10-23 to 10-29, ch-api-shapes-7d.txt",FM-PS-17,,
+PA-10-09,10,P2,Verified,api_kol_day_chunk background job reads 1.56 TB per 7 days with p99 105.7 s and max 120.05 s...,ch-api-shapes-7d.txt,PA-04-07 PA-07-04 PA-07-14 FM-SO-02,D34,
+PA-10-10,10,P2,Verified,HPA scales on CPU only (30 % vs 65 % target) while the binding limit is the 18-connection per-pod pool...,hpa.yaml:34-61; kube_pod_container_status_last_terminated_reason,PA-01-11 PA-05-15 PA-07-18,D50,
+PA-10-11,10,P2,"Verified (list), Unknown (sniper/copytrade)","Regional/read-only st-api blocked by boot run_migrations, singleton leaders, swap:idem, per-replica pubsub fan-in...",sections 10-11,,,
+PA-10-12,10,P2,Verified,"/tokens/{mint}/exec-context is 47 % of request volume (5.10 M per 7 d), unauthenticated, no per-IP budget...",router.rs:132-163; exec_context.rs:240-270; use-exec-context.ts:111,FM-SO-02,,
+PA-10-13,10,P2,Verified (symptom),"/wallets/{addr}/scan mean 4.1 s over 574 calls (2,361 busy-s); RPC walk on the request path with a shared 20-slot group",Prom 7 d,FM-SO-02,,
+PA-10-14,10,P3,Verified,"/health (public, 356 k per 7 d) takes a PG connection and a Redis PING per call and returns 503 under pool...",routes/health.rs:40-110; Prom 7 d,PA-01-11 PA-05-15 PA-07-18 FM-SO-13,D50,
+PA-10-15,10,P3,Verified,"AiClaimsFailingClosed fires on any single trip (>0 in 6 h), so it has been on since 13:47Z with 52 trips per 7 d...",monitoring-alerts.yaml:2268-2274; Prom 7 d,PA-07-11 PA-09-01 PA-09-08 FM-SO-09 PA-12-02,D46,
+PA-10-16,10,P3,"Verified (counts), Hypothesis (cause)","MCP OAuth refresh_reuse 2,182 vs 391 refreshes in 7 days; one registered client",mcp_oauth_events_total 7 d,FM-SO-07,,
+PA-10-17,10,P3,Verified,MCP_LIVE_SCOPE_ENABLED=true with MCP_LIVE_APPROVALS=off; earlier program verdict required one approved live action...,live env; memory st-mcp-public-mcp-server-program,FM-SO-07,,
+PA-10-18,10,P3,Verified,"wallet-tracker-api x2 idle (1 m CPU, 252-283 Mi each, 0 st-api read traffic, flags off)","kubectl top, Prom 7 d",PA-07-05 PA-07-17,D32,
+PA-10-19,10,P3,Verified,Edge config is not in the repo: cloudflare-dns.md lists 3 staging hostnames and one rule...,doc lines 7-45,PA-01-12 PA-04-12 PA-06-16 PA-08-17 PA-11-17 FM-SO-01 PA-14-11,D45,
+PA-10-20,10,P3,Verified,Prior docs stale: sell-path doc says st-ai pool fixed at 10 and st-api 3 replicas; now 2-10 and 2,section 9,PA-01-12 PA-04-12 PA-06-16 PA-08-17 PA-11-17 PA-14-11,D45,
+PA-10-21,10,P2,Verified,"Analytics events are dropped ""fail closed"" on account-state read failure when the pool is empty (97 in the 17:40 bucket)",log 17:40-17:50Z,PA-01-11 PA-05-15 PA-07-18,D50,
+PA-11-01,11,P1,Open,"""Robinhood integration"" scope is undefined (chain vs brokerage tokens; read vs trade); build plan cannot be sized","00-BRIEF.md:14,384; §A5",,,
+PA-11-02,11,P1,Open,Main has no chain type: TokenMint(Pubkey)/WalletAddress(Pubkey) on the bus,crates/st-common/src/types.rs:47-84 @ d0dc05d9a,PA-06-09 FM-RM-12 PA-13-01,D43,
+PA-11-03,11,P1,Open,Rollups sort by mint without chain; on a second EVM chain candles_1m/mint_daily/holder_state would merge chains for...,"0015:51, 0022:189, 0034:121",PA-06-09 FM-RM-12 PA-13-01,D43,
+PA-11-04,11,P1,Open,No Postgres table has a chain column; mint TEXT in 33 declarations; bot idempotency keyed on slot,migrations/20260428000001_bot_trades_idempotency.sql:25; grep @ d0dc05d9a,PA-06-09 FM-BX-20 FM-RM-12 PA-13-01,D43,
+PA-11-05,11,P1,Open,"ft-1 idempotency key (block_number, log_index) omits tx_hash; canonical trade can be lost after a reorg",code-trace-evm-lane.md §7 scenario 2 @ 379403d60,FM-IN-13,,
+PA-11-06,11,P1,Open,"ft-1 never retracts orphaned rows; removed:true ignored, block_hash dropped","§7, row.rs:185-198, indexer.rs:1129-1133",FM-IN-13,,
+PA-11-07,11,P1,Open,"No EVM signer, tx builder, nonce manager or router integration exists; Privy EVM support unverified",crates/st-signing/src/privy.rs grep: 0 EVM hits @ d0dc05d9a,FM-BX-20,,
+PA-11-08,11,P1,Open,"origin/robinhood is 11,004 commits behind main (317 ahead), merge base 2026-09-09...",git log counts 2026-10-29; ADR-015,,,
+PA-11-09,11,P2,Open,Chain id never verified against provider; wrong URL silently indexes another chain,evm_indexer.rs:303 @ 379403d60,,,
+PA-11-10,11,P2,Open,Block time undocumented by Robinhood; only a 09-14 measurement...,A1,FM-IN-13,,
+PA-11-11,11,P2,Open,Safe depth 8 (0.8 s) has no measured basis; no parent-hash/break histogram anywhere,§B5; ADR-009 §7,FM-IN-13,,
+PA-11-12,11,P2,Open,"Provider limits unknown: Alchemy method list/CU/getLogs range page returned 404; single provider, no failover in ft-1",A3,,,
+PA-11-13,11,P2,Open,October 2026 venue mix unknown; all venue facts are July (Pons/Uniswap/others),A4,,,
+PA-11-14,11,P2,Open,Redis keys and WS rooms in main carry no chain; a second EVM chain collides on address strings,"A6 #20-21, B1.3",PA-06-09 FM-RM-12,D25,
+PA-11-15,11,P2,Open,Name clash: main's SlotGate is a deploy-handover writer gate; ADR-009's finality FinalityGate is a different...,crates/st-indexer/src/slot_gate.rs:1-40,,,
+PA-11-16,11,P2,Open,Holder snapshot rewrites cost 300× trade bytes on the EVM lane: balance-from-logs model is inefficient as built,live-measurements-2026-09-14.md:106,,,
+PA-11-17,11,P3,Open,Doc of record architect/multi-chain-data-platform-final-architecture.md is missing from architect root...,ls architect 2026-10-29,PA-01-12 PA-04-12 PA-06-16 PA-08-17 PA-10-19 PA-10-20 PA-14-11,D45,
+PA-11-18,11,P3,Open,Prod chain-column presence not checked (MCP unavailable),A8,,,
+PA-12-01,12,P1,Open,Redis-full is a single common cause of at least four independent guard failures (swap:idem fail-open...,FM-RM-01/02/04/06; PA-06-02/04/07/17,PA-06-02 PA-06-04 PA-06-07 PA-06-17 PA-10-05,D41,
+PA-12-02,12,P1,Open,Detectability is lowest where consequences are highest: 9 of the top 20 rows have detectability <= 0.3...,"ranking table; PA-09-08, PA-06-02, PA-06-13",PA-06-02 PA-06-13 PA-07-11 PA-09-01 PA-09-08 PA-10-15,D46,
+PA-12-03,12,P1,Open,"Four capacity cliffs fall inside one fortnight: Redis full in about 1.7 days, ClickHouse disk in about 3 days...","PA-06-01, PA-07-02, PA-05-19, security-audit VND-001",PA-05-19 PA-06-01 PA-07-02,,
+PA-12-04,12,P2,Open,Recovery paths are coupled: ClickHouse and gap recovery depend on RPC credits that are 83 % consumed by background...,"FM-IN-09, FM-BX-02, FM-PS-01; PA-02-05",PA-02-05 EX-02,,
+PA-12-05,12,P2,Open,"'Validate in staging' is unsafe as a default: staging shares the AKS control plane, network, Prometheus...","PA-01-04, F-013, F-014; security-audit 01 §8",PA-01-03 PA-01-04 PA-01-05 PA-06-13,D42,
+PA-12-06,12,P2,Open,The confirmed-slot gate holds rows in the ClickHouse writer until a slots-only feed confirms...,"FM-IN-14; PA-02-02, PA-02-03",PA-02-02 PA-02-03,D39,
+PA-12-07,12,P3,Open,No poison-event quarantine in the ingest path; a lane panic re-raises through the supervisor and the replay band...,FM-IX-08; laser.rs:5120-5140 via doc 03,,,
+FM-BX-01,12,P2,Inferred,Duplicate command (EX-01),sources: EX-01,PA-06-07 EX-01 EX-14 PA-09-10 PA-13-10,D18,block BX; doc12 score 2.8 rank 92
+FM-BX-02,12,P0,Confirmed,Buy double-execution after blockhash expiry (EX-02),"sources: EX-02, PA-09-03, PA-09-15",EX-02 EX-07 PA-09-03 PA-09-15,D17,block BX; doc12 score 19.2 rank 3
+FM-BX-03,12,P2,Confirmed,Stale price / delayed signal (EX-03),"sources: EX-03, PA-09-09",EX-03 PA-09-09,,block BX; doc12 score 7.2 rank 48
+FM-BX-04,12,P1,Confirmed,Restart with RAM state and in-flight trade (EX-04),"sources: EX-04, PA-09-05, PA-09-06",EX-04 EX-08 PA-09-04 PA-09-05 PA-09-06,D16,block BX; doc12 score 9.0 rank 33
+FM-BX-05,12,P2,Confirmed,Wallet-ledger inconsistency (EX-05),sources: EX-05,EX-05,,block BX; doc12 score 4.0 rank 83
+FM-BX-06,12,P3,Confirmed,Failed swap (EX-06),sources: EX-06,EX-06,,block BX; doc12 score 0.3 rank 102
+FM-BX-07,12,P1,Confirmed,Timeout / ambiguous outcome (EX-07),"sources: EX-07, PA-09-15",EX-07 PA-09-15,,block BX; doc12 score 9.0 rank 34
+FM-BX-08,12,P0,Confirmed,Persist-after-land failure (EX-08),"sources: EX-08, PA-09-01, PA-09-02, PA-09-04",EX-04 EX-08 PA-09-01 PA-09-02 PA-09-04 PA-09-05,D16,block BX; doc12 score 18.0 rank 5
+FM-BX-09,12,P3,Confirmed,Insufficient fee funds on buy (EX-09),sources: EX-09,EX-09,,block BX; doc12 score 0.6 rank 100
+FM-BX-10,12,P1,Confirmed,Insufficient fee funds on sell,"sources: EX-10, PA-09-11",EX-10 PA-09-11,,block BX; doc12 score 4.5 rank 78
+FM-BX-11,12,P1,Inferred,RPC/provider outage during execution (EX-11),sources: EX-11,EX-11,,block BX; doc12 score 9.0 rank 37
+FM-BX-12,12,P1,Inferred,Privy signer outage (EX-12),sources: EX-12,EX-12,,block BX; doc12 score 3.6 rank 84
+FM-BX-13,12,P1,Confirmed,Pool starvation by paper load (EX-13),"sources: EX-13, PA-09-02",PA-07-06 EX-13 PA-09-02 PA-10-01,D05,block BX; doc12 score 10.8 rank 23
+FM-BX-14,12,P2,Confirmed,Command lag after outage (EX-14),sources: EX-14,PA-06-07 EX-01 EX-14 PA-09-10 PA-13-10,D18,block BX; doc12 score 4.2 rank 81
+FM-BX-15,12,P0,Confirmed,Second replica double-runs every bot (EX-15),"sources: EX-15, PA-09-07",EX-15 PA-09-07,,block BX; doc12 score 10.8 rank 22
+FM-BX-16,12,P1,Confirmed,Manual trade persist loss (EX-16),"sources: EX-16, PA-09-08",EX-16 PA-09-08,,block BX; doc12 score 5.4 rank 68
+FM-BX-17,12,P2,Confirmed,User-facing facts lost (EX-17),"sources: EX-17, PA-09-14",PA-06-06 EX-17 PA-09-14,D19,block BX; doc12 score 3.0 rank 90
+FM-BX-18,12,P1,Confirmed,Probe/manifest skew -> botd crash loop (EX-18),"sources: EX-18, PA-09-12, memory: botd-startup-probe-crashloop",PA-01-01 EX-18 PA-09-12,D15,block BX; doc12 score 8.1 rank 41
+FM-BX-19,12,P3,Hypothesis,Paper persist failure inflates paper balance after resync,sources: PA-09-17,PA-09-17,,block BX; doc12 score 1.6 rank 99
+FM-BX-20,12,P1,Hypothesis,Cross-chain transaction state mismatch,"sources: PA-11-04, PA-11-07",PA-11-04 PA-11-07,,block BX; doc12 score 5.4 rank 70
+FM-IN-01,12,P1,Confirmed,Mid-life stream reconnect rejoins at live edge (no replay),"sources: PA-02-01, F-012, F-043, F-053, F-061",PA-02-01 PA-04-09 PA-14-07,D40,block IN; doc12 score 9.0 rank 35
+FM-IN-02,12,P1,Inferred,Silent stall,"sources: PA-02-12, F-061, F-062, F-065",PA-02-12,,block IN; doc12 score 5.4 rank 69
+FM-IN-03,12,P2,Confirmed,Reconnect / resubscribe churn (stream A re-subscribed every ~2 s),"sources: F-016, F-017, PA-02-10, PA-02-11",PA-02-10 PA-02-11,,block IN; doc12 score 7.2 rank 49
+FM-IN-04,12,P1,Confirmed,"Duplicate events (replay overlap, healer + live double delivery)","sources: PA-02-04, PA-02-06, PA-04-02, PA-07-07, PA-03-14, F-039",PA-02-04 PA-02-06 PA-03-14 PA-04-02 PA-07-07,D38,block IN; doc12 score 9.0 rank 36
+FM-IN-05,12,P2,Confirmed,Missing events,"sources: F-008, F-068, PA-02-08, PA-03-18, PA-04-03",PA-02-08 PA-03-18 PA-04-03 PA-13-15,D22,block IN; doc12 score 6.0 rank 60
+FM-IN-06,12,P2,Confirmed,Out-of-order / delayed events,"sources: F-020, PA-03-15, PA-03-01",PA-03-01 PA-03-15 PA-14-05,D29,block IN; doc12 score 2.4 rank 94
+FM-IN-07,12,P3,Confirmed,Malformed payload / undecodable transaction,"sources: PA-02 §3, PA-03 §2, PA-05-06, PA-07-14",PA-05-06 PA-07-14,,block IN; doc12 score 0.4 rank 101
+FM-IN-08,12,P1,Inferred,Venue program upgrade / IDL or schema change,"sources: F-018, F-022, F-066, memory: venue-upgrade-early-signals, pump-idl-rss-feed",,,block IN; doc12 score 6.0 rank 59
+FM-IN-09,12,P1,Confirmed,Provider rate limit / credit exhaustion,"sources: PA-02-05, PA-05-19, PA-10-07, EX-11",PA-02-05 PA-05-19 EX-11 PA-10-07,D24,block IN; doc12 score 10.8 rank 24
+FM-IN-10,12,P1,Confirmed,Partial provider failure,"sources: PA-02-02, F-010",PA-02-02,,block IN; doc12 score 7.2 rank 47
+FM-IN-11,12,P1,Inferred,Gap during failover / region switch,"sources: PA-02-01, PA-02-02, PA-02-06",PA-02-01 PA-02-02 PA-02-06 PA-04-09 PA-14-07,D40,block IN; doc12 score 3.6 rank 85
+FM-IN-12,12,P1,Confirmed,Processed-commitment phantoms reach live consumers,"sources: PA-02-03, F-001, F-002, F-003, F-006",PA-02-03,D39,block IN; doc12 score 13.5 rank 16
+FM-IN-13,12,P1,Inferred,EVM reorg / finality change loses or duplicates logs,"sources: PA-11-05, PA-11-06, PA-11-11, PA-11-10",PA-11-05 PA-11-06 PA-11-10 PA-11-11,,block IN; doc12 score 9.6 rank 31
+FM-IN-14,12,P1,Hypothesis,Slot-status feed loss stalls or mis-gates ClickHouse rows,"sources: PA-02-03, PA-02-02, F-001",PA-02-02 PA-02-03,D39,block IN; doc12 score 4.5 rank 79
+FM-IX-01,12,P0,Confirmed,Indexerd OOMKill (memory is the binding resource),"sources: PA-03-04, PA-05-03, PA-04-17, memory: indexerd-oom-flood-2026-10-27, st-indexerd-memory-two-layer-fix",PA-03-04 PA-04-17 PA-05-03,D10,block IX; doc12 score 7.2 rank 43
+FM-IX-02,12,P1,Confirmed,Read-runtime task accumulation (46k-102k tasks before OOM),"sources: PA-03-05, memory: indexerd-oom-flood-2026-10-27",PA-03-05 PA-03-16 PA-05-02,D47,block IX; doc12 score 13.5 rank 17
+FM-IX-03,12,P2,Confirmed,Unbounded registry structures and maps,"sources: PA-03-10, PA-03-19, PA-03-20",PA-03-10 PA-03-19 PA-03-20,,block IX; doc12 score 7.2 rank 50
+FM-IX-04,12,P1,Confirmed,Lane 0 CPU starvation (single-thread ceiling),"sources: PA-03-01, F-021, F-022",PA-03-01,,block IX; doc12 score 9.0 rank 38
+FM-IX-05,12,P2,Confirmed,Lock contention and whole-registry sweeps on ingest workers,"sources: PA-03-07, PA-03-08, PA-03-17, F-023",PA-03-07 PA-03-08 PA-03-17,,block IX; doc12 score 6.0 rank 61
+FM-IX-06,12,P1,Confirmed,Hot-token burst / HOL blocking stalls the gRPC read,"sources: PA-03-02, PA-03-03, PA-02-09, F-025",PA-02-09 PA-03-02 PA-03-03,D11,block IX; doc12 score 13.5 rank 18
+FM-IX-07,12,P2,Inferred,Mass token creation / launch burst,"sources: PA-03-06, PA-03-07, PA-03-19, F-071",PA-03-06 PA-03-07 PA-03-19,,block IX; doc12 score 2.4 rank 95
+FM-IX-08,12,P1,Hypothesis,Poison event repeatedly crashes processing,"sources: PA-03 §2 (laser.rs:5120-5140), PA-02 §3",,,block IX; doc12 score 3.6 rank 86
+FM-IX-09,12,P1,Confirmed,Partial state update / inconsistent derived data,"sources: PA-03-16, PA-04-03, PA-04-09, PA-04-11, PA-07-08",PA-03-16 PA-04-03 PA-04-09 PA-04-11 PA-07-08,,block IX; doc12 score 10.8 rank 25
+FM-IX-10,12,P2,Confirmed,"Duplicate processing after retry, restart or handover","sources: PA-03-14, F-039, F-041, memory: counters-exact-build",PA-02-04 PA-03-14,D38,block IX; doc12 score 7.2 rank 51
+FM-IX-11,12,P1,Confirmed,Shutdown during in-flight work (deploy discard),"sources: PA-03-11, PA-03-13, F-011, F-043, F-055",PA-03-11 PA-03-12 PA-03-13,D12,block IX; doc12 score 7.2 rank 44
+FM-IX-12,12,P1,Confirmed,CH_* schema knob flip forces a 4-5 min no-writer window,"sources: PA-03-12, memory: indexerd-knob-flip-handover-gap",PA-03-11 PA-03-12,D12,block IX; doc12 score 13.5 rank 19
+FM-IX-13,12,P2,Confirmed,Pulse/room broadcast receiver lag -> global resync,"sources: PA-04-08, PA-08-06",PA-04-08 PA-08-06 PA-13-06,D13,block IX; doc12 score 4.8 rank 72
+FM-IX-14,12,P1,Confirmed,Holder-walk backfill silently never runs (SQL syntax error),"sources: PA-04-01, PA-07-11",PA-04-01 PA-07-11,D01,block IX; doc12 score 7.2 rank 45
+FM-IX-15,12,P2,Confirmed,Background jobs consume CH read and RPC budget (starve interactive),"sources: PA-04-07, PA-04-16, PA-07-04, PA-07-16",PA-04-07 PA-04-16 PA-07-04 PA-07-16,D27,block IX; doc12 score 7.2 rank 52
+FM-PS-01,12,P0,Confirmed,"ClickHouse disk full (wallet_tracker burst, 3 days to full)","sources: PA-07-02, PA-01-07, PA-05-10, memory: ch-full-disk-deadlock-and-old-parts-lever, clickhouse-p20-disk-expand",PA-01-07 PA-05-10 PA-07-02,D06,block PS; doc12 score 18.0 rank 6
+FM-PS-02,12,P0,Confirmed,ClickHouse has no backup and no replica (node/disk loss),"sources: PA-07-01, PA-01-09, PA-01-02, security-audit VND-004",PA-01-02 PA-01-09 PA-07-01,D08,block PS; doc12 score 9.6 rank 30
+FM-PS-03,12,P1,Inferred,Writer stall / delayed writes / restart recovery,"sources: PA-04-09, PA-04-10, PA-05-02",PA-03-05 PA-03-16 PA-04-09 PA-04-10 PA-05-02,D47,block PS; doc12 score 9.0 rank 39
+FM-PS-04,12,P2,Confirmed,Merge backlog and part explosion (write amplification),"sources: PA-04-13, PA-07-13, PA-07-14, PA-07-24, PA-04-04, PA-07-25",PA-04-04 PA-04-13 PA-07-13 PA-07-14 PA-07-24 PA-07-25,,block PS; doc12 score 7.2 rank 53
+FM-PS-05,12,P2,Confirmed,"ClickHouse concurrency cap shared by writers, interactive, background and AI",sources: PA-07-04,PA-07-04,,block PS; doc12 score 7.2 rank 54
+FM-PS-06,12,P1,Confirmed,ClickHouse OOM after deploy burst,"sources: PA-07-12, PA-01-02, memory: ch-oom-deploy-burst-2026-10-16",PA-01-02 PA-07-12,D07,block PS; doc12 score 3.6 rank 87
+FM-PS-07,12,P1,Confirmed,Duplicate keys on frozen cold-tier partitions; inflated additive MVs,"sources: PA-04-02, PA-07-07",PA-04-02 PA-07-07,D02,block PS; doc12 score 2.7 rank 93
+FM-PS-08,12,P1,Confirmed,Rollup/aggregate drift (candles_1m vs mint_daily; counters),"sources: PA-04-03, PA-04-11, PA-07-08, PA-07-09, memory: counters-exact-build",PA-04-03 PA-04-11 PA-07-08 PA-07-09,D09,block PS; doc12 score 7.2 rank 46
+FM-PS-09,12,P0,Confirmed,Postgres pool exhaustion (176-254 client conns over 20 server conns),"sources: PA-07-06, PA-10-01, PA-10-02, PA-10-03, PA-09-02, PA-05-15",PA-05-15 PA-07-06 EX-13 PA-09-02 PA-10-01 PA-10-02 PA-10-03,D05,block PS; doc12 score 18.0 rank 7
+FM-PS-10,12,P1,Confirmed,Postgres restart with cold cache,"sources: PA-07-05, PA-07-21, PA-07-17",PA-07-05 PA-07-17 PA-07-21,,block PS; doc12 score 16.2 rank 9
+FM-PS-11,12,P2,Confirmed,"Long transactions, idle-in-transaction and per-row loops through the pooler","sources: PA-07-18, PA-07-22, PA-07-23, memory: supabase-pooler-gate-stats-hotfix",PA-07-18 PA-07-22 PA-07-23,,block PS; doc12 score 6.0 rank 62
+FM-PS-12,12,P3,Confirmed,Postgres table bloat and seq scans on hot paths,"sources: PA-07-19, PA-07-20, PA-07-21",PA-07-19 PA-07-20 PA-07-21,,block PS; doc12 score 1.8 rank 98
+FM-PS-13,12,P1,Confirmed,"Unmanaged tenant jobs write into prod stores (wbf-import, wt_walker)","sources: PA-01-07, PA-07-15, PA-07-02",PA-01-07 PA-05-10 PA-07-02 PA-07-15,D06,block PS; doc12 score 10.8 rank 26
+FM-PS-14,12,P1,Confirmed,st-api position-card recompute and tuner scan saturate the pool,"sources: PA-10-01, PA-10-04",PA-07-06 EX-13 PA-09-02 PA-10-01 PA-10-04,D05,block PS; doc12 score 13.5 rank 20
+FM-PS-15,12,P1,Confirmed,No handler timeout; 120 s statement_timeout; 276 permits vs 18 conns,"sources: PA-10-03, security-audit DOS-005/DOS-015",PA-10-03,,block PS; doc12 score 10.8 rank 28
+FM-PS-16,12,P3,Confirmed,AI market-SQL guardrail permanently unavailable (CH auth),sources: PA-10-06,PA-10-06,,block PS; doc12 score 2.4 rank 96
+FM-PS-17,12,P2,Confirmed,wt_token_identity INSERT failures (21.4 %),sources: PA-10-08,PA-10-08,,block PS; doc12 score 4.2 rank 82
+FM-RM-01,12,P0,Confirmed,Redis memory exhaustion (noeviction) with mirror as the only growth,"sources: PA-06-01, PA-06-03, memory: redis-registry-snapshot-full-deadlock, PA-05-05",PA-05-05 PA-06-01 PA-06-03,D04,block RM; doc12 score 14.4 rank 13
+FM-RM-02,12,P0,Confirmed,swap:idem fails open on Redis error -> duplicate swap,"sources: PA-06-02, EX-01, I1",PA-06-02 EX-01,D03,block RM; doc12 score 16.8 rank 8
+FM-RM-03,12,P1,Confirmed,Redis pod restart,"sources: PA-06-03, PA-06-12, PA-01-09",PA-01-09 PA-06-03 PA-06-12 PA-07-01,D08,block RM; doc12 score 4.5 rank 80
+FM-RM-04,12,P1,Confirmed,Revoked-session tombstone lives only in volatile Redis,"sources: PA-06-04, PA-08 §1.1",PA-06-04,,block RM; doc12 score 4.8 rank 71
+FM-RM-05,12,P1,Confirmed,Pub/Sub message loss for non-sequenced consumers,"sources: PA-06-06, PA-06-07, PA-08-02, PA-09-14",PA-06-06 PA-06-07 PA-08-02 PA-09-14,,block RM; doc12 score 12.6 rank 21
+FM-RM-06,12,P2,Confirmed,Per-user bot events stop while Redis is full,"sources: PA-06-17, PA-09-14",PA-06-17 PA-09-14,,block RM; doc12 score 4.8 rank 75
+FM-RM-07,12,P1,Confirmed,Slow consumer / output-buffer blow-up / unbounded pubsub backlog,"sources: PA-06-08, PA-06-14, memory: st-api-oom-redis-pubsub-leak, st-ws-server-oom-pubsub-backlog",PA-06-08 PA-06-14,,block RM; doc12 score 3.0 rank 89
+FM-RM-08,12,P2,Confirmed,Single-thread stalls from registry flush EVALSHA and hot keys,"sources: PA-06-05, PA-06-10",PA-06-05 PA-06-10,,block RM; doc12 score 7.2 rank 55
+FM-RM-09,12,P0,Confirmed,Redis unauthenticated in a flat network,"sources: PA-06-13, PA-01-04, security-audit 01 §8 items 1-2",PA-01-03 PA-01-04 PA-01-05 PA-06-13,D42,block RM; doc12 score 21.6 rank 2
+FM-RM-10,12,P2,Confirmed,"Consumer lag and stream retention (botcmd, signals)","sources: PA-09-10, EX-14, PA-04-15, PA-06-07, PA-06-16",PA-04-15 PA-06-07 PA-06-16 EX-14 PA-09-10,,block RM; doc12 score 7.2 rank 56
+FM-RM-12,12,P1,Inferred,"Cross-chain namespace collision in Redis keys, channels and hashes","sources: PA-06-09, PA-11-14, PA-11-02",PA-06-09 PA-11-02 PA-11-03 PA-11-04 PA-11-14 PA-13-01,D25 D43,block RM; doc12 score 8.1 rank 42
+FM-RM-13,12,P2,Inferred,"Snapshot/delta inconsistency (room snapshot vs stream, pulse epoch)","sources: PA-08-15, PA-08-18",PA-08-15 PA-08-18,,block RM; doc12 score 4.8 rank 76
+FM-SO-01,12,P0,Confirmed,Abusive request pattern at the edge (candles flood) and over-tight mitigation,"sources: memory: indexerd-oom-flood-2026-10-27, security-audit 17 CF-014/CF-015, PA-10-19",PA-10-19,,block SO; doc12 score 21.6 rank 1
+FM-SO-02,12,P2,Confirmed,Expensive API endpoints without per-user limits,"sources: PA-10-05, PA-10-12, PA-10-13, PA-10-09",PA-10-05 PA-10-09 PA-10-12 PA-10-13,,block SO; doc12 score 7.2 rank 57
+FM-SO-03,12,P0,Confirmed,Secret leakage through a shared 89-key Secret and env inlining,"sources: PA-01-03, security-audit 01 §8 items 1,3,4, 17 AGT-001/002",PA-01-03 PA-01-04 PA-01-05 PA-06-13,D42,block SO; doc12 score 19.2 rank 4
+FM-SO-04,12,P1,Confirmed,"Over-privileged identities (CI cluster-admin, operator agents)","sources: PA-01-13, security-audit 01 §8 items 3, 17 AGT-001/002/004",PA-01-13,,block SO; doc12 score 16.2 rank 10
+FM-SO-05,12,P1,Confirmed,Publicly exposed admin surfaces without source ranges,"sources: PA-01-05, security-audit 01 §8 item 5",PA-01-03 PA-01-04 PA-01-05 PA-06-13,D42,block SO; doc12 score 14.4 rank 14
+FM-SO-06,12,P1,Confirmed,"No network isolation (no NetworkPolicies, staging beside prod)","sources: PA-01-04, F-013, F-014",PA-01-03 PA-01-04 PA-01-05 PA-06-13,D42,block SO; doc12 score 16.2 rank 11
+FM-SO-07,12,P2,Inferred,Malicious or malformed API/WS input,"sources: PA-08-09, PA-10-03, PA-10-16, PA-10-17",PA-08-09 PA-10-03 PA-10-16 PA-10-17,,block SO; doc12 score 5.6 rank 66
+FM-SO-08,12,P1,Confirmed,Deployment-induced downtime across services,"sources: PA-03-11, PA-09-12, PA-01-01, PA-01-02",PA-01-01 PA-01-02 PA-03-11 PA-09-12,,block SO; doc12 score 10.8 rank 27
+FM-SO-09,12,P1,Confirmed,Alert gaps and misleading alerts,"sources: PA-09-01, PA-09-08, PA-07-11, PA-10-15, PA-08-05, PA-01-06, PA-07-23",PA-01-06 PA-07-11 PA-07-23 PA-08-05 PA-09-01 PA-09-08 PA-10-15,,block SO; doc12 score 6.3 rank 58
+FM-SO-10,12,P2,Confirmed,"Ineffective recovery procedures (classifier-blocked patches, manual recipes)","sources: memory: botd-startup-probe-crashloop, ch-full-disk-deadlock-and-old-parts-lever, security-audit VND-004",,,block SO; doc12 score 6.0 rank 63
+FM-SO-11,12,P2,Confirmed,"Observability stack failure (Tempo, GlitchTip PG 92 %)","sources: PA-01-06, PA-01-08, PA-07-03, PA-07-25",PA-01-06 PA-01-08 PA-07-03 PA-07-25,D30 D48,block SO; doc12 score 3.6 rank 88
+FM-SO-12,12,P1,Confirmed,"Vendor and business-continuity cliff (Azure credit, single region/vendor)","sources: security-audit 17 VND-001/VND-004/VND-008, memory: azure-startup-credits-balance",,,block SO; doc12 score 10.8 rank 29
+FM-SO-13,12,P2,Confirmed,Health endpoint takes a PG connection; readiness flaps under pool saturation,sources: PA-10-14,PA-10-14,,block SO; doc12 score 6.0 rank 64
+FM-SO-14,12,P1,Hypothesis,Supabase Data API / anon exposure unknown,"sources: security-audit 01 §8 item 7, memory: supabase-rls-anon-exposure",,,block SO; doc12 score 16.2 rank 12
+FM-WS-01,12,P2,Hypothesis,Reconnect storm after ws or indexer restart,"sources: PA-08-08, PA-08-06, PA-08-16",PA-08-06 PA-08-08 PA-08-16,,block WS; doc12 score 4.8 rank 77
+FM-WS-02,12,P2,Confirmed,Stale connections,sources: PA-08-04,PA-08-04,,block WS; doc12 score 8.4 rank 40
+FM-WS-03,12,P2,Confirmed,Slow-client backpressure and structural frame loss,sources: PA-08-03,PA-08-03,,block WS; doc12 score 4.8 rank 73
+FM-WS-04,12,P1,Confirmed,Lost frames on classes with no counter; useq gap accepted,sources: PA-08-02,PA-08-02 PA-13-07,D14,block WS; doc12 score 14.4 rank 15
+FM-WS-05,12,P2,Confirmed,Oversized payloads and excessive fan-out cost,"sources: PA-08-10, PA-08-11, PA-05-13",PA-05-13 PA-08-10 PA-08-11,D23,block WS; doc12 score 6.0 rank 65
+FM-WS-06,12,P2,Inferred,Auth failure and unauthorized subscription,"sources: PA-08 §1.1, PA-01-03",PA-01-03,,block WS; doc12 score 5.6 rank 67
+FM-WS-07,12,P2,Confirmed,No total session cap / per-IP limit / inbound size on /ws,"sources: PA-08-09, security DOS",PA-08-09,,block WS; doc12 score 9.6 rank 32
+FM-WS-08,12,P2,Confirmed,"Subscription churn, room cap and eviction","sources: PA-08-07, PA-04-06",PA-04-06 PA-08-07,,block WS; doc12 score 3.0 rank 91
+FM-WS-09,12,P3,Confirmed,Browser tail latency and duplicate rendering/CPU on main thread,"sources: PA-08-01, PA-08-13, PA-08-12",PA-08-01 PA-08-12 PA-08-13,,block WS; doc12 score 2.4 rank 97
+FM-WS-10,12,P2,Confirmed,Deploy flap,sources: memory: indexerd-knob-flip-handover-gap,,,block WS; doc12 score 4.8 rank 74
+PA-13-01,13,P1,Open,"No event identity crosses the Redis boundary (no slot, signature or chain in pulse/room frames or in any Prometheus...","Part 1.1, 5.1, 6.1; count({chain=~"".+""}) = 0",PA-02-07 PA-03-20 PA-04-10 PA-06-09 PA-11-02 PA-11-03 PA-11-04 FM-RM-12 PA-14-12,D43 D44,
+PA-13-02,13,P1,Open,15.3% of pulse.trades (9.42 M of 61.5 M rows in W1) bypasses writer_sent: side-pool early return...,"st-indexerd.rs:463 vs :582, :33909; clickhouse.rs:22572; CH split; per-venue funnel",PA-04-03 PA-05-06 PA-07-09,D20 D35,
+PA-13-03,13,P2,Open,The parse-to-persist leg cannot be closed: ≈ 18.7 M PumpSwap fills...,funnel-by-venue.tsv,,,
+PA-13-04,13,P2,Open,"ch_rows_total{inserted} counts at Inserter buffer accept, not commit; holder_state has +7.5 M...","clickhouse.rs:25897, :588-640; L9; part_log",PA-04-05,D36,
+PA-13-05,13,P2,Open,"rt_events_total{pulse_trade,produced} = 1.48× live registry fills and 1.75× writer_sent; its identity is undefined...",L7,,,
+PA-13-06,13,P2,Open,Broadcast Lagged drops are booked under event_type=other at the published hop...,rt_events_dropped_total; redis_bridge.rs:652-672; doc 04 §5.2,PA-04-08 FM-IX-13,D13,
+PA-13-07,13,P2,Open,"The relay tracker reads only the room seq; room_bar frames (bar_seq) are the 35% ""unsequenced""...",L8; redis_bridge.rs:1592-1668; doc 08 §1.4,PA-08-02 FM-WS-04,D14,
+PA-13-08,13,P1,Open,No per-channel publish counter and no subscriber count from PUBLISH replies; Pub/Sub has no replay...,doc 06; Part 2.4,PA-02-07 PA-03-20 PA-04-10 PA-14-12,D44,
+PA-13-09,13,P3,Open,Metric definitions that mislead: bot_events_publish_total counts the same event on two channels (2.02×)...,"Part 5.4, 5.5",PA-05-14,D21,
+PA-13-10,13,P1,Open,"No producer-side counter for botcmd commands; issued vs applied (6,205 applied in W1) cannot be computed...",doc 09 §3; botd_control_applied_total,PA-06-07 EX-01 EX-14 PA-09-10 FM-BX-01 FM-BX-14,D18,
+PA-13-11,13,P2,Open,45% of signals:trades frames (23.2 M in W1) cross Redis and are dropped at botd by design (engine_cannot_execute)...,L10,,,
+PA-13-12,13,P2,Open,"The browser leg is unmeasured: 4.8% sampled client_applied, no exact applied counter; the canary covers 10 tokens...",L11; doc 08 PA-08-13/14,PA-08-13 PA-08-14,D26,
+PA-13-13,13,P2,Open,The realtime ledger has four hops and no persisted or acked; live frames are published before the CH commit...,metrics_realtime.rs:135; doc 08 §3.1 hop 3,,,
+PA-13-14,13,P3,Open,Counter resets and 30 s scrapes bound but do not remove error: ≤ 0.19% lost tails over 16 restarts...,Part 5.3,,,
+PA-13-15,13,P2,Open,"The slot ledger is the only id-level loss accounting, covers trades only, and has a structural +6.8%...","L6; pulse.slot_expected, ingest_breaks; PA-03-18",PA-02-08 PA-03-18 FM-IN-05,D22,
+PA-13-16,13,P3,Open,"Gauges miss sub-scrape saturation (counter +58,853 vs gauge max 4,096 equals the cap); peak rates are 5-minute rates",Part 5.2,,,
+PA-13-17,13,P3,Open,No provider-omission measurement exists; nothing compares provider truth with arrival; ledger starts from what arrived,L0→L1,PA-02-07 PA-03-20 PA-04-10 PA-14-12,D44,
+PA-13-18,13,P3,Open,"Cardinality is safe (59,077 series, no mint/user/wallet labels) but pod churn multiplies series...",Part 5.1,,,
+PA-13-19,13,P1,Proposed,"Adopt the contract in Part 7 (5 counters per stage, closed reasons, chain/adapter/lane labels, (chain, stream...",Part 7,,,
+PA-14-01,14,P1,Open [Modelled],"Lane 0 bound (1,556 frames/s) and process CPU envelope (1,217-1,750 frames/s) nearly coincide...",§2.1-2.2; 03 §8.1; 05 §2.1,PA-03-01,D28,
+PA-14-02,14,P1,Open [Modelled],"Catch-up after a 269 s freeze is 105 s lane-bound, 40 s balanced, 90-150 s CPU-bound; the freeze itself...","§2.4; PA-03-02, PA-03-12",PA-03-02 PA-03-12,,
+PA-14-03,14,P1,Open [Modelled],A 3x burst of the peak hour overloads lane 0 (133%) and the CPU (8.3-11.9 cores); a 3x burst of the mean does not...,"§2.3, §7",,,
+PA-14-04,14,P2,Open,The hot-token path is the publication stage and lane-0 router traffic more than a lane...,§3; PA-04-08; PA-03-03,PA-03-03 PA-04-08,,
+PA-14-05,14,P1,Open,"Multi-mint ordering: only decomposition keeps per-mint order, and it requires a parse stage independent of registry...",§5.1; PA-03-15; 03 §5.2,PA-03-15 FM-IN-06,D29,
+PA-14-06,14,P2,Open [Modelled],Parking inactive cards (88% have no 24 h ring) bounds a 2.5-7.3 GB live-heap (4.4-12.9 GB RSS) saving...,§2.5; PA-03-04; E5,PA-03-04,,
+PA-14-07,14,P2,Open,Shedding at the lane queue without a repayment source is data loss for the registry...,§5.2; 02 §6; PA-02-01,PA-02-01 PA-04-09 FM-IN-01 FM-IN-11,D40,
+PA-14-08,14,P2,Open [Modelled],54% of indexer-produced events are room frames (3.96 per registry fill) for 29 viewed rooms...,"§2.6; F27, F28; PA-04-06",PA-03-19 PA-04-06 PA-08-07,D37,
+PA-14-09,14,P2,Open,Boot (227 s) has no decomposition; the processing model cannot be credited with a boot reduction until E10,§5.3; PA-03-13,PA-03-13,,
+PA-14-10,14,P2,Open,"Candidate 4 bundles two separable ideas (isolation, parking); the memory benefit does not need actors...","§5.4; F15, F18",,,
+PA-14-11,14,P2,Open,"ADR-011 context is partly stale (resume, standby exist); ingestion-architecture Q3...",§8,PA-01-12 PA-04-12 PA-06-16 PA-08-17 PA-10-19 PA-10-20 PA-11-17,D45,
+PA-14-12,14,P3,Open,"The measurements needed to choose between candidates are missing: marginal CPU/frame, per-mint rate, bytes/card...",§10; PA-03-20,PA-02-07 PA-03-20 PA-04-10 PA-13-01 PA-13-08 PA-13-17,D44,

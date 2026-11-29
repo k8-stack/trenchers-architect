@@ -1,0 +1,18 @@
+-- 2026-10-29T18:03:41Z UTC  query: log-comment-and-settings
+-- SELECT log_comment, user, count() n FROM system.query_log WHERE event_time>now()-INTERVAL 1 DAY AND type='QueryFinish' GROUP BY ALL ORDER BY n DESC LIMIT 15
+log_comment                                user       n
+shape=persist_insert lane=writer           trenchers  199317
+wt:write_watermark                         wt_live    178680
+shape=mint_daily_counters lane=background  trenchers  159931
+shape=cohort_backfill lane=background      trenchers  157546
+shape=token_card_lookup lane=background    trenchers  145028
+shape=holder_meta lane=background          trenchers  112066
+shape=coverage_lookup lane=background      trenchers  98861
+wt:insert_wallet_tx                        wt_live    77202
+shape=graduations_lookup lane=background   trenchers  77171
+wt:insert_legs                             wt_live    69908
+shape=ath_candle_floor lane=background     trenchers  66924
+shape=cohort_rederive lane=background      trenchers  63877
+shape=chart_1s lane=interactive            trenchers  37281
+shape=ath_seed lane=background             trenchers  36840
+wt:governor_probe                          wt_walker  33393

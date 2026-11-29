@@ -1,0 +1,19 @@
+# Loki excerpts, st-botd, 2026-10-29. Identifiers redacted (bot ids truncated to 4 chars, usernames and user ids removed).
+## PersistTradeFailed lines (all `paper=true`, synthetic signatures `paper-buy:`/`paper-sell:`), all error = "database error: pool timed out while waiting for an open connection"
+17:48:03.531Z .. 17:48:03.565Z  buy  x8+ (bot ids f711.., b5e9.., dcb8.., 9d39.., 53e3.., c2a9.., 3030.., 74a0.., 3484..), mint GsoK.., same slot 462970568 (one signal, many bots)
+17:48:03.565Z                   sell (bot 1986..)
+17:52:29.260Z, 17:52:29.307Z    sell x2 (f97c.., 7ac4..), mint DmMK..
+Query: {namespace="trenchers",app="st-botd"} |~ "executed on-chain but persistence failed" !~ "paper-(buy|sell):"   window 2026-10-28T18:01Z..2026-10-29T18:01Z  => 0 lines (no LIVE persist failure in 24h)
+Same-time WARNs: "hold-override resync read failed; keeping in-memory values" (17:48:06-08Z, pool timed out), "dormancy clock sweep: list_dormant_in_region failed; skipping tick" (17:52:29Z)
+## Boot lines, pod st-botd-75757f64fd-qt6hj, 12:10:19-20Z
+"wallet-ledger backend selected (BootGuard passed)" backend=in_memory replica_count=1 signing_enabled=false
+"REPLICA_COUNT is unset; DEFAULTING to 1 ..."
+"contention tracker: redis (multi-region safe)"
+"resync grounding-mode boot guard PASSED" grounding_mode=SharedWalletNative replica_count=1 one_bot_per_user=false
+Previous pod st-botd-65f68fb58d-t64zc restarted 3x between 11:56Z and 12:07Z (startup probe kills; see botd-startup-probe-crashloop memory)
+## Sell loop on empty wallet (live, paper=false), 18:01:59-18:02:04Z
+"sell executor error" error="insufficient balance: need 1, have 0" consecutive_fails 327..330 (one bot, cadence ~0.5-2 s)
+## kubectl (read verbs)
+deploy st-botd: image st-botd:5a5c9f8a62efcdd2618e310882a407541c4f8449 ; strategy Recreate ; requests 6 cpu/4Gi, limits 8 cpu/8Gi ; terminationGracePeriodSeconds 40 ;
+ startupProbe httpGet /healthz failureThreshold 120 periodSeconds 10 (kubectl-patched 10-29; manifest on main says /startupz)
+## Not collected (permission classifier denied after ~25 prod reads): redis XLEN/XINFO for botcmd, bots:facts, signals:frames; bot_events_publish_total; botd_events_dropped_total; 7-day Loki counts

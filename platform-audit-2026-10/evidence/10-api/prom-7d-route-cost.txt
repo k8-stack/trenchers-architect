@@ -1,0 +1,30 @@
+# st-api per-route 7-day Prometheus (job st-api-metrics, namespace trenchers+staging merged by metric; http_requests_total has no namespace filter in these queries)
+# Window: 2026-10-22 18:00Z .. 2026-10-29 18:03Z (increase()[7d]); queried 2026-10-29 ~18:02Z via MCP prom_query. Total requests 10,878,086 (=17.98 req/s).
+# Status totals 7d: 500=647 502=333 503=2981 401=7162 429=364 403=5
+# path | requests_7d | busy_seconds_7d (sum of duration) | mean_s | p50_s | p99_s | 5xx_7d
+/portfolio/holdings | 1833693 | 231608 | 0.126 | 0.050 | 1.098 | 241(500)
+/tokens/{mint}/exec-context | 5099161 | 144419 | 0.028 | n/a | 0.246 | n/a
+/bots | 425908 | 54336 | 0.128 | 0.081 | 0.800 | 16
+/bots/notifications | 617202 | 31591 | 0.051 | 0.026 | 0.401 | n/a
+/portfolio | 82627 | 22316 | 0.270 | 0.139 | 1.976 | n/a
+/bots/{id}/trades | 283511 | 16668 | 0.059 | 0.032 | 0.421 | 56
+/bots/{id} | 109841 | 13393 | 0.122 | 0.077 | 0.776 | n/a
+/bots/{id}/stats | 110513 | 13174 | 0.119 | 0.074 | 0.668 | 45
+/bots/{id}/pnl/window | 110100 | 12041 | 0.109 | 0.077 | 0.561 | n/a
+/portfolio/realized | 82106 | 11822 | 0.144 | 0.087 | 0.886 | 8(502)
+/bots/stats | 31622 | 9597 | 0.303 | n/a | 2.992 | n/a
+/bots/{id}/positions | 220231 | 9111 | 0.041 | 0.022 | 0.326 | 30
+/bots/notifications/unread-count | 150760 | 7566 | 0.050 | 0.025 | 0.390 | n/a
+/portfolio/positions | 89270 | 7327 | 0.082 | 0.038 | 0.818 | n/a
+/trades | 82609 | 3801 | 0.046 | 0.024 | 0.344 | n/a
+/trackers/tokens-meta | 44954 | 3759 | 0.084 | n/a | 1.323 | 9
+/trackers | 73154 | 3583 | 0.049 | n/a | 0.375 | n/a
+/orders | 82565 | 3372 | 0.041 | 0.022 | 0.293 | n/a
+/bots/wallets | 47940 | 2956 | 0.062 | n/a | 0.490 | 11
+/wallets/{addr}/scan | 574 | 2361 | 4.11 | n/a | n/a | n/a
+/wallets | 131758 | 2060 | 0.016 | 0.008 | n/a | 21
+/health | 356301 | 1805 | 0.005 | n/a | n/a | 402(503)
+/internal/ai/market/token-analysis | 3556 | 1504 | 0.423 | n/a | 2.299 | n/a
+/internal/ai/market/guardrails | 2554 | n/a | n/a | n/a | n/a | 2553(503) = 100%
+/price/sol | 71054 | n/a | n/a | n/a | n/a | 316(502)
+# other: /telemetry/realtime 69807; /trade/swap/prepare 920; /trade/swap 0; /trade/swap/complete 68; /solana/rpc 5; /solana/submit 73; /solana/blockhash 1175

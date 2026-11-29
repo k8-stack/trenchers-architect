@@ -1,0 +1,21 @@
+-- 2026-10-29T18:07Z pg_class + pg_stat_user_tables (live/dead counters since restart only)
+table                         total      heap      idx      reltuples   n_tup_ins n_tup_upd n_dead
+tracked_wallet_trades         14.5 GB    7.5 GB    7.0 GB   19,806,006  169,302   3,906     3,884
+bot_notifications             4.07 GB    1.49 GB   2.59 GB  5,231,774   17,918    1         1
+bot_trades                    3.81 GB    1.96 GB   1.85 GB  3,001,321   11,091    0         586
+bot_trades_accounting_audit   1.23 GB    557 MB    673 MB   2,558,290   0         0         0
+bot_gate_stats                1.11 GB    458 MB    675 MB   4,249,559   42,797    2,008,924 291,017   (exact count 4,256,504)
+portfolio_snapshots           675 MB     295 MB    380 MB   2,483,711   6,751     0         0
+bot_sell_claims               420 MB     222 MB    199 MB   1,615,450   11,918    8         6,346     (exact count 1,650,072)
+ai_interactions               298 MB     35 MB     8.7 MB   35,519
+bot_trade_failures            211 MB     115 MB    95 MB    635,692
+sol_usd_minute                90 MB                          1,124,944
+tracked_wallets               78 MB      58 MB     20 MB    2,688       623       473,893   4,944     (exact 2,688 rows: 22 KB/row)
+exec_attempt                  74 MB                          205,844
+bot_config_history            59 MB                          27,561
+bot_tx_attempts               57 MB                          99,026      567       566       566
+fee_ledger                    43 MB                          113,076
+wallet_balances               19 MB      18 MB              1,959       262       200,526   942       (exact 1,959 rows: 9.5 KB/row)
+wallet_token_accounts         16 MB      15 MB              1,292       6         17,924    151       (exact 689 rows)
+bots 8.8 MB (3,312 rows); bot_positions 2.3 MB (2,192); users 2.2 MB (2,846); bot_points 1.9 MB (1,783; 15,080 upd); user_points 1.4 MB (1,221; 10,129 upd); bot_archive_requests 1.2 MB (36 rows; 7,883 upd)
+remaining 100+ tables < 5 MB each. 147 tables / 416 indexes in public.

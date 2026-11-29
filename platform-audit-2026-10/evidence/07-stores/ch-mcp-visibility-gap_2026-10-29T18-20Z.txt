@@ -1,0 +1,5 @@
+-- 2026-10-29T18:20Z MCP ch_query (ops_mcp_ro, transport apiserver-proxy):
+SELECT database, count() parts, formatReadableSize(sum(bytes_on_disk)) b FROM system.parts WHERE active GROUP BY database
+system 92 parts 19.77 GiB ; ops 43 parts 64.36 MiB ; pulse 8538 parts 671.89 GiB
+-- Same query via in-pod client (user trenchers) at 17:59Z (ch-disk-totals.txt): pulse 671.71 GiB, wallet_tracker 207.32 GiB, system 19.73 GiB, wt 1.09 GiB, ops 64.29 MiB, athprobe 49 MiB, scratch_cg 48 MiB, scratch_ladder 29 MiB.
+-- MCP result: wallet_tracker (207 GiB, 23% of local-disk bytes), wt, athprobe, scratch_* are invisible; system.* is shown but row-filtered. (Note: the MCP result above lists system and ops, so the filter is per-table, not pulse-only.)

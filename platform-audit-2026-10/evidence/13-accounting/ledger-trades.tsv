@@ -1,0 +1,26 @@
+leg	quantity	metric_or_table	value_72h	delta_vs_previous_leg	compatible_with_previous	note
+L0	provider tx frames	sum(increase(st_indexer_stream_tx_frames_total[72h]))	113387799	-	-	counted at laser.rs:3081, text exposition (daemon_metrics.rs:2104)
+L1a	txs routed to lanes	sum(increase(st_indexer_ingest_tx_route_total[72h]))	113571874	+0.16%	yes (same unit: tx)	single 87540396 + multi 21439538 + no_mint 4591940
+L1b	slot-ledger expected_txs (sealed slots)	pulse.slot_expected sum(expected_txs) flushed_at in W1	113291325	-0.09% vs L0	yes (tx, sealed slots only)	1203516 slots; half-joined slots after rejoin are never written
+L1c	late frames (arrived behind highest BlockMeta)	st_indexer_stream_late_frames_total	1943	0.0017% of L0	-	flag, not loss
+L2	parsed fills	st_indexer_decode_funnel_total{stage=parsed}	82084810	unit change tx->fill (0.724 per frame)	NO subtraction from L0	events not txs
+L2d	dust dropped (intentional filter)	st_indexer_ingest_dust_dropped_total	4983302	6.1% of L2	yes (fill, per venue)	store_rule::is_dust
+L3	registry	decode_funnel{stage=registry}	64484015	L2-L2d-L3 = 12617493 (15.4% of L2)	partly (side-pool fills never reach registry stage)	see funnel-by-venue
+L4	writer accepted (live choke point)	decode_funnel{stage=writer_sent}	51490306	-	no (side-pool early return and PoolPoll bypass this counter)	st-indexerd.rs:463 vs :582
+L4s	side-pool rows bypassing writer_sent	sum(stored - writer_sent) over venues except 'other' ~ ohlc_side_pool=1 rows	6065060 (CH) / ~6030000 (funnel)	-	-	CH: count(ohlc_side_pool=1) block_time in W1
+L4p	PoolPoll rows (event_index >= 14000, unmapped ix_name -> venue 'other')	CH event_index>=14000 minus side-pool; funnel stored{venue=other}	3.62M (CH) / 3.91M (funnel)	-	-	st-indexerd.rs:33909 direct ch_tx send
+L5a	funnel stored	decode_funnel{stage=stored}	61415907	vs L4: +9925601 = L4s + L4p within 0.1%	yes after decomposition	Live+PoolPoll lanes only (clickhouse.rs:22572)
+L5b	app ch_rows inserted (buffer accept)	st_indexer_ch_rows_total{table=trades,outcome=inserted}	61495603	+0.13% vs L5a	yes	counted at Inserter.write, not commit
+L5c	slot-ledger committed_rows	pulse.slot_expected sum(committed_rows)	61326753	-0.27% vs L5b	yes	
+L5d	ingest_freshness count (committed rows by producer)	st_indexer_ch_ingest_freshness_seconds_count	61352866	live 61344446; gap_heal 8393; catch_up 27	yes	committed-row counter by lane
+L5e	part_log NewPart rows	system.part_log pulse.trades	61510345	+0.02% vs L5b	yes (independent: ClickHouse)	
+L5f	table rows by block_time	count() pulse.trades block_time in W1	61509286	0.00% vs L5e	yes	0 duplicate keys in 1 h sample (753487 rows = 753487 keys)
+L5-spread	max/min of the five commit-side counts	-	61326753..61510345	+0.30%	-	five independent counts agree within 0.3%
+R-drop	writer dropped rows	ch_rows_total{outcome=dropped}	5113.6	0.008% of L5b	-	all inside 10-27 OOM flood window (doc 05 PA-05-02)
+R-dedup	writer dedup	dedup_boot_band 6354 + committed 583 + preexisting 108 + in_batch 2	7047	0.011%	-	intentional
+R-refused	trade-leg bound refused	decode_funnel{writer_refused}	2	-	-	intentional
+R-unpriced	quarantined, not priced	ch_rows_total{table=trades_unpriced}	4115204	-	-	separate table
+R-ledger-short	slots where committed < expected	slot_expected	68904 rows in 1832 slots	0.12% of expected	-	heal candidates
+R-ledger-over	slots where committed > expected	slot_expected	3908761 rows	6.8% of expected	-	PoolPoll/side-pool rows have no expected entry [Hypothesis]
+R-breaks-open	ingest_breaks created in W1: expected_lost (2 open) 932 rows expected, 0 landed; slot_missing_rows (7 written_off) 313 vs 276; recount_delta (5 open) 197 vs 192	pulse.ingest_breaks	known lost ~974 rows	1.6e-5 of L5b	-	phantom_finalized: 803 open breaks, expected 31103, landed 37744 (+6641 extra rows)
+R-healed	gap_queue resolved 558 breaks / 13011 slots / 998 rows landed; restart_gap resolved 26 / 5418 slots / 68 rows	pulse.ingest_breaks	-	-	-	healed rows 8393 by lane counter vs 1066 by break table: different populations

@@ -1,0 +1,8 @@
+-- 2026-10-29T18:08Z UTC  MCP db_query platform_production (ops_mcp_readonly, read-only txn)
+version: PostgreSQL 17.11 on aarch64 (Supabase)
+extensions: plpgsql 1.0, pg_stat_statements 1.11 (schema "extensions"), uuid-ossp 1.1, pgcrypto 1.3, supabase_vault 0.3.1
+settings: autovacuum_vacuum_scale_factor=0.2; effective_cache_size=7864328kB; idle_in_transaction_session_timeout=0ms; lock_timeout=0ms; max_connections=160; max_wal_size=4096MB; max_worker_processes=6; random_page_cost=1.1; shared_buffers=2621448kB; statement_timeout=120000ms; superuser_reserved_connections=3; synchronous_commit=on; track_io_timing=off; wal_level=logical; work_mem=12288kB
+pg_stat_database.stats_reset: NULL;  pg_postmaster_start_time(): 2026-10-29 14:54:14.32+00;  pg_stat_statements_info.stats_reset: 2026-10-29 14:54:14.27+00
+db size: 27 GB; tables in public: 147; indexes in public: 416
+login roles and CONNECTION LIMIT: wt_shared_ro:6, wt_app:25, ops_mcp_readonly:10, others -1 (postgres, authenticator, supabase_*, st_support_ro)
+ops_mcp_readonly is NOT a member of pg_read_all_stats -> pg_stat_activity shows state/wait_event/xact_start only for its own sessions; pg_stat_statements query text is "<insufficient privilege>" for other roles' statements.

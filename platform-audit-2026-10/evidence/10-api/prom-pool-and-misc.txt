@@ -1,0 +1,15 @@
+# st_db_pool_connections (state=size|idle), namespace trenchers, st-api-5f8ff95cff-*, 2026-10-29 17:02-18:02Z, 60 s step, min across scrape
+# idle==0 observed at: 5gcrt 17:13,17:19,17:23; 6sjdr 17:13; pnkmm 17:19,17:48 (and 17:51 idle=2)
+# minutes with idle==0 in last 6 h (15 s sampling): 5gcrt 15.5, pnkmm 8.5, 6sjdr 0.5
+# 5xx per minute (all st-api): 17:13=26, 17:19=52, 17:23=8, 17:24=4, 17:48=72, 17:51=4 ; ~1000 req/min total
+# HPA: st-api cpu 30%/65%, 2 replicas (min2 max3); pods 6h old, 0 restarts; st-api memory 1201Mi/1074Mi of 1792Mi limit (max over 6h 1348Mi)
+# 7d last_terminated_reason=OOMKilled: st-api pods 57d68bb666-224fs, 78b846f9b9-5l5fk, 798c89b66c-j5rhh, 798c89b66c-v9jgw (timestamps not collected); st-wallet-tracker-599cd48bdf-n9p7m
+# Postgres (db_query platform_production, 18:05Z): max_connections=160, superuser_reserved=3, statement_timeout=120000 ms, idle_in_transaction_session_timeout=0, lock_timeout=0
+#   role wt_app: statement_timeout=5s idle_in_tx=10s ; wt_shared_ro: 2s/10s ; postgres (st-api, botd, ai?) no role-level override
+#   visible backends 41 (20 owned by role postgres appear with NULL state - ops role cannot see them)
+#   tracked_wallet_trades ~19.8M rows est, 14 GB; bot_trades ~3.0M rows 3.9 GB; bot_notifications ~5.2M rows 4.2 GB (pg_class.reltuples)
+# Redis (prom): redis_memory_used_bytes 3,399,712,384 ; redis_connected_clients 125 (2026-10-29 18:11Z)
+# MCP 7d: mcp_requests_total 7576; auth failures missing=4567 unavailable=12 invalid=0; oauth client_registered=1 code_issued=3 token_issued=2 token_refreshed=391 refresh_reuse=2182
+# AI 7d: ai_requests_total ok=13585 auth_failed=16 server_error=0; ai_ungrounded_claim_total corrected=11 failed_closed=52; ai_request_duration p50=4.26s p95=18.1s
+# Helius lane st-api (helius_credits_estimated_total, 7d): total 5,887,657 ; getProgramAccounts 2,059,893 (206,001 calls) ; getTokenAccountsByOwner 974,334 ; getTransactionsForAddress 778,806 (40,724 calls) ; getBalance 736,220 ; getPriorityFeeEstimate 732,712 ; getMultipleAccounts 293,024 calls
+# Helius lanes 7d top: cohort_backfill 6.54M ; st-api 5.89M ; wt_walk 4.98M ; holder_book 3.04M ; transfers_backfill 2.80M ; insider_graph 1.68M ; alt_fleetd 1.35M ; st-botd 0.91M

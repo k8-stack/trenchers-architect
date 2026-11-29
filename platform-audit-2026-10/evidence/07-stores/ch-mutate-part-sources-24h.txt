@@ -1,0 +1,14 @@
+-- 2026-10-29T18:05:33Z UTC  query: mutate-part-sources-24h
+-- SELECT table, count() n, round(sum(size_in_bytes)/1e9,1) gb FROM system.part_log WHERE event_type='MutatePart' AND event_time>now()-INTERVAL 1 DAY GROUP BY table ORDER BY n DESC LIMIT 12
+table                        n     gb
+txs_undecodable              3921  0
+candles_1s                   2191  184.4
+candles_usd_1s               2045  161.9
+candles_usd_1m               1379  27.4
+candles_q_1s                 1370  22.5
+candles_q_1m                 1025  6
+candles_1s_repair_stage      400   11.5
+candles_q_1s_repair_stage    356   2.6
+candles_usd_1s_repair_stage  320   9.7
+candles_1m                   253   67.7
+candles_1m_last_close        69    4

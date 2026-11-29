@@ -1,0 +1,4 @@
+-- 2026-10-29T18:05:04Z UTC  query: merges-now
+-- SELECT database, table, round(elapsed) s, round(progress,2) prog, num_parts, formatReadableSize(total_size_bytes_compressed) sz, is_mutation, merge_type, merge_algorithm, formatReadableSize(memory_usage) mem FROM system.merges ORDER BY elapsed DESC LIMIT 30
+database        table   s   prog  num_parts  sz         is_mutation  merge_type  merge_algorithm  mem
+wallet_tracker  raw_tx  34  0.04  8          12.36 GiB  0            Regular     Horizontal       178.91 MiB

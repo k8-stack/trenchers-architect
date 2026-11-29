@@ -1,0 +1,8 @@
+-- 2026-10-29T18:05:09Z UTC  query: partlog-24h
+-- SELECT event_type, count() n, countIf(error!=0) errors, round(sum(size_in_bytes)/1e9,1) gb, round(sum(read_bytes)/1e9,1) read_gb, round(quantile(0.95)(duration_ms)) p95ms FROM system.part_log WHERE event_time>now()-INTERVAL 1 DAY GROUP BY event_type ORDER BY n DESC
+event_type  n        errors  gb      read_gb  p95ms
+RemovePart  1375148  0       1563    0        0
+NewPart     983365   0       183.7   0        5
+MergeParts  378819   0       1030.1  4571.7   73
+MutatePart  13329    0       497.7   27.1     37
+MovePart    15       0       0       0        572

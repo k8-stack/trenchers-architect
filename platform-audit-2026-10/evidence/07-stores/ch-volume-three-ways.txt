@@ -1,0 +1,12 @@
+-- 2026-10-29T18:08:10Z UTC  query: volume-three-ways
+-- SELECT database, formatReadableSize(sum(data_uncompressed_bytes)) logical_uncompressed, formatReadableSize(sum(data_compressed_bytes)) compressed, formatReadableSize(sum(bytes_on_disk)) on_disk, round(sum(data_uncompressed_bytes)/sum(bytes_on_disk),2) ratio FROM system.parts WHERE active GROUP BY database WITH TOTALS ORDER BY sum(bytes_on_disk) DESC
+database        logical_uncompressed  compressed  on_disk     ratio
+pulse           1.40 TiB              670.39 GiB  671.79 GiB  2.13
+wallet_tracker  1.10 TiB              209.49 GiB  209.56 GiB  5.39
+system          112.35 GiB            19.74 GiB   19.75 GiB   5.69
+wt              2.84 GiB              1.08 GiB    1.09 GiB    2.61
+ops             447.05 MiB            64.29 MiB   64.37 MiB   6.95
+athprobe        52.67 MiB             49.06 MiB   49.06 MiB   1.07
+scratch_cg      105.31 MiB            47.88 MiB   47.92 MiB   2.2
+scratch_ladder  49.76 MiB             28.99 MiB   29.00 MiB   1.72
+                2.61 TiB              900.89 GiB  902.38 GiB  2.96

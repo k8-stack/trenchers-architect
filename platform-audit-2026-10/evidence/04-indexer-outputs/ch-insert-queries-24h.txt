@@ -1,0 +1,53 @@
+# ch_query on system.query_log, window 2026-10-28 12:00Z .. 2026-10-29 12:00Z (pre-incident), type=QueryFinish, query_kind=Insert, current_database=pulse
+# NOTE: written_rows in query_log INCLUDES materialized-view output rows; per-table view is in query_views_log below.
+tables | inserts | written_rows | written_bytes | rows_per_insert | avg_ms | p99_ms
+trades + 14 MV targets (candles_1s/1m,usd,q,pool,day_high,last_close,mint_daily,price_summary,pnl,trades_marks) | 18796 | 105858425 | 24.49 GiB | 5632 | 668 | 1118
+holder_state | 18151 | 25528206 | 3.20 GiB | 1406 | 3 | 24
+candles_1m backfill (1 insert) | 1 | 23634444 | 5.27 GiB | - | 68712 | -
+pools | 17507 | 5006655 | 1.07 GiB | 286 | 3 | 11
+transfers | 17019 | 4261627 | 1.03 GiB | 250 | 3 | 14
+trader_pnl_fp+trades (pnl rebuild) | 219 | 2466621 | 569 MiB | 11263 | 931 | 1696
+candle_repair (1s/1m/usd/q) 8 statement families | 10 each | 0.5-2.3 M each | 118-900 MiB | 52k-230k | 134-30680 | 302-38586
+cohorts | 10982 | 1349231 | 6.18 GiB | 123 | 4 | 35
+trades_unpriced | 16831 | 1297013 | 474 MiB | 77 | 4 | 11
+quote_price_log | 16830 | 651020 | 66.8 MiB | 39 | 2 | 12
+holder_book | 104 | 532728 | 62 MiB | 5122
+slot_expected | 16715 | 403179 | 10.8 MiB | 24
+programs_undecoded | 1439 | 364475 | 102 MiB | 253
+holder_book_meta | 19198 | 333612 | 35 MiB | 17
+token_card | 16659 | 203675 | 91 MiB | 12
+token_completeness | 26878 | 104502 | 7 MiB | 4
+shed_ranges | 4317 | 76339 | 2.8 MiB | 18
+wallet_links | 5285 | 61448 | 7.5 MiB | 12
+creates | 15225 | 49411 | 15.6 MiB | 3
+fee_claims | 9134 | 36467 | 8.8 MiB | 4
+dex_checked | 12731 | 28172 | 1.7 MiB | 2
+coverage | 10981 | 26587 | 2.2 MiB | 2
+
+# system.query_views_log, same window, view_target LIKE pulse.% : rows written by each MV on trades insert path
+view | invocations | rows | bytes | avg_ms
+trades_marks_mv | 18796 | 19816179 | 5.13 GiB | 4
+trader_pnl_daily_mv | 18796 | 14691360 | 2.90 GiB | 5
+candles_1s_mv | 18796 | 6759386 | 1.11 GiB | 56
+candles_usd_1s_mv | 18796 | 6759352 | 882 MiB | 59
+pool_candles_1s_mv | 18796 | 6376397 | 1.08 GiB | 34
+candles_1m_mv (cascade from candles_1s) | 18806 | 3689835 | 658 MiB | 4
+candles_usd_1m_mv | 18806 | 3689822 | 517 MiB | 3
+pool_candles_1m_mv | 18796 | 3529188 | 611 MiB | 3
+candles_1m_day_high_mv | 18807 | 3449220 | 259 MiB | 2
+candles_1m_last_close_mv | 18807 | 3437784 | 212 MiB | 1
+mint_daily_gfee_mv | 18796 | 3325418 | 301 MiB | 4
+mint_daily_mv | 18796 | 3325418 | 453 MiB | 5
+mint_price_summary_mv | 18806 | 3266795 | 214 MiB | 0
+mint_daily_high_mv | 18796 | 3266045 | 245 MiB | 20
+candles_q_1s_mv | 18796 | 1056287 | 239 MiB | 139
+candles_q_1m_mv | 18806 | 767736 | 174 MiB | 3
+# sum of MV rows ~ 87.5 M; query_log total 105.86 M => ~18.3 M trades rows (~212 rows/s) [derived]
+
+# system.tables dependencies_table for pulse.trades (9 direct MVs): trades_marks_mv, mint_daily_gfee_mv, mint_daily_mv, candles_usd_1s_mv, candles_1s_mv, trader_pnl_daily_mv, mint_daily_high_mv, candles_q_1s_mv, pool_candles_1s_mv
+# candles_1s dependencies: candles_1m_mv, mint_price_summary_mv ; candles_q_1s: candles_q_1m_mv ; candles_usd_1s: candles_usd_1m_mv ; pool_candles_1s: pool_candles_1m_mv
+# (candles_1m_day_high_mv / candles_1m_last_close_mv are in the same insert's views log; their source table not resolved here)
+
+# system.part_log NewPart, 2026-10-29 10:00Z..11:00Z (1 h, pre-incident): parts / rows per part
+mint_daily 2352 / 153 ; token_completeness 1163 / 4 ; trades 784 / 873 ; candles_1s 784 / 319 ; candles_usd_1s 784 / 319 ; trader_pnl_daily 784 / 649 ; trades_marks 784 / 873 ; pool_candles_1s 784 / 303 ; candles_1m 784 / 155 ; candles_usd_1m 784 / 155 ; pool_candles_1m 784 / 165 ; mint_price_summary 784 / 152 ; candles_1m_day_high 784 / 152 ; candles_1m_last_close 784 / 151 ; candles_q_1s 783 / 30 ; candles_q_1m 783 / 22 ; pools 721 / 246 ; trades_unpriced 719 / 64 ; transfers 707 / 278 ; quote_price_log 704 / 35 ; holder_book_meta 696 / 12 ; slot_expected 695 / 24 ; token_card 694 / 7 ; holder_state 690 / 1699 ; creates 606 / 3 ; dex_checked 527 / 2 ; coverage 445 / 3 ; watermark 402 / 1 ; cohorts 357 / 28 ; fee_claims 327 / 3
+# => ~784 trades inserts/h = 0.22/s, 873 rows per trades part. One trades insert creates ~17 parts (trades + 16 MV targets; mint_daily x3).

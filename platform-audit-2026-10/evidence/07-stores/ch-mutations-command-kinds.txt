@@ -1,0 +1,21 @@
+-- 2026-10-29T18:05:31Z UTC  query: mutations-command-kinds
+-- SELECT database, table, extract(command,'^(UPDATE|DELETE|MATERIALIZE|APPLY|[A-Z ]+)') kind, count() n, countIf(NOT is_done) pending FROM system.mutations WHERE create_time>now()-INTERVAL 7 DAY GROUP BY ALL ORDER BY n DESC LIMIT 20
+database  table                        kind    n    pending
+pulse     candles_q_1m_repair_stage    UPDATE  100  0
+pulse     candles_usd_1s_repair_stage  UPDATE  100  0
+pulse     candles_1s_repair_stage      UPDATE  100  0
+pulse     candles_q_1s_repair_stage    UPDATE  100  0
+pulse     candles_usd_1m_repair_stage  UPDATE  100  0
+pulse     txs_undecodable              UPDATE  100  0
+pulse     candles_1m_repair_stage      UPDATE  100  0
+pulse     mint_daily                   UPDATE  100  0
+pulse     candles_1m_last_close        UPDATE  89   0
+pulse     candles_q_1s                 UPDATE  82   0
+pulse     candles_usd_1s               UPDATE  82   0
+pulse     candles_1s                   UPDATE  82   0
+pulse     candles_usd_1m               UPDATE  82   0
+pulse     candles_q_1m                 UPDATE  82   0
+pulse     candles_1m_prev_day8192      UPDATE  72   0
+pulse     trader_pnl_daily             UPDATE  14   0
+pulse     candles_1m                   UPDATE  11   0
+pulse     transfers                    DELETE  2    0

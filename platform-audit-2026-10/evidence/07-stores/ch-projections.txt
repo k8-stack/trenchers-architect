@@ -1,0 +1,5 @@
+-- 2026-10-29T18:00:20Z UTC  query: projections
+-- SELECT database, table, name, sum(rows) rows, sum(bytes_on_disk) bytes FROM system.projection_parts WHERE active GROUP BY ALL ORDER BY bytes DESC
+   ┌─database─┬─table───┬─name─────────┬────rows─┬─────bytes─┐
+1. │ pulse    │ creates │ p_by_creator │ 7557025 │ 356759555 │
+   └──────────┴─────────┴──────────────┴─────────┴───────────┘

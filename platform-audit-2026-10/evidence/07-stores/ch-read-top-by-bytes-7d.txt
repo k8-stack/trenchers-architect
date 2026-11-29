@@ -1,0 +1,15 @@
+-- 2026-10-29T18:12:54Z UTC  query: read-top-by-bytes-7d
+-- SELECT normalized_query_hash h, count() n, round(sum(read_bytes)/1e12,2) read_TB, round(quantile(0.99)(query_duration_ms)) p99ms, any(extract(log_comment,'shape=([a-z0-9_]+)')) shape FROM system.query_log WHERE type IN ('QueryFinish','ExceptionWhileProcessing') AND query_kind='Select' AND event_time>now()-INTERVAL 7 DAY AND user='trenchers' GROUP BY h ORDER BY sum(read_bytes) DESC LIMIT 12
+h                     n       read_TB  p99ms  shape
+18298249305530730188  3362    24.7     5165   tape_page
+267998656869026731    292868  23.24    2713   cohort_backfill
+8437223963684719466   434993  19.8     506    cohort_rederive
+9751746825117046976   292929  14.89    2571   cohort_birth
+9948451215691862526   13019   8.31     10050  ath_candle_floor
+6248679897541868884   4940    8.19     6235   tape_page
+16474876222149999325  775930  7.95     659    cohort_backfill
+6151143224675645800   1975    6.77     60028  counters_rebuild
+10069850113691833875  22951   4.7      5749   ath_candle_floor
+13633684539976725562  1355    4.42     5176   ath_candle_floor
+3168336454815457221   981     4.36     38388  cohort_backfill
+4968618249613916394   1353    3.89     60093  counters_rebuild

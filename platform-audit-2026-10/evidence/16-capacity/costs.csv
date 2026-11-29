@@ -1,0 +1,16 @@
+scenario,design,baseline_azure_infra_month_billed,idx_nodes_delta,ch_nodes_delta,redis_nodes_delta,botd_nodes_delta,storage_year1_end_month_delta,ws_egress_delta,helius_overage_placeholder,total_month,perm_ch_growth_tb_year,idx_note
+S0 Solana mean,single,2910,0,0,0,0,0,0,299,3209,2.63,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S1 Solana peak hour,single,2910,0,0,0,0,10,46,604,3569,3.19,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S2 Solana+Robinhood,shared,2910,0,0,0,0,3,11,320,3244,2.79,"procs=1 (current code: singleton leader, >1 needs keyed partitions)"
+S2 Solana+Robinhood,isolated,2910,135,0,135,0,3,11,320,3514,2.79,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+"S3 Four chains (SOL,RH,#3 Sol-like,#4 RH-like)",shared,2910,270,325,135,0,54,196,869,4759,5.59,"procs=2 (current code: singleton leader, >1 needs keyed partitions)"
+"S3 Four chains (SOL,RH,#3 Sol-like,#4 RH-like)",isolated,2910,540,325,405,0,54,196,869,5299,5.59,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+"S3b Four chains, #3 = class-B EVM at 0.25x Solana",shared,2910,0,0,135,0,18,65,473,3600,3.62,"procs=1 (current code: singleton leader, >1 needs keyed partitions)"
+"S3b Four chains, #3 = class-B EVM at 0.25x Solana",isolated,2910,405,0,405,0,18,65,473,4275,3.62,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S4a Solana x3 mean,single,2910,270,325,0,0,97,124,1356,5081,7.88,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S4b Solana x10 mean,single,2910,1350,1625,0,520,435,327,5054,12221,26.28,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S4c Solana x3 peak hour,single,2910,540,650,0,260,128,191,2269,6948,9.56,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S5a Solana spike x3 peak (30 min) with RH,shared,2910,540,650,0,260,131,202,2290,6982,9.73,"procs=3 (current code: singleton leader, >1 needs keyed partitions)"
+S5a Solana spike x3 peak (30 min) with RH,isolated,2910,675,650,135,260,131,202,2290,7252,9.73,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)
+S5b Robinhood spike x10 with Solana,shared,2910,0,325,0,0,31,109,508,3882,4.29,"procs=1 (current code: singleton leader, >1 needs keyed partitions)"
+S5b Robinhood spike x10 with Solana,isolated,2910,135,325,135,0,31,109,508,4152,4.29,one node per Solana-like stream beyond the first; RH-like = D4ps_v6 (ft-1 precedent)

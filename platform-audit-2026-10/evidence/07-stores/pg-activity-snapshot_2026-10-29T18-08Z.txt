@@ -1,0 +1,14 @@
+-- 2026-10-29T18:08:58Z UTC  pg_stat_activity grouped (datname not null). Only own sessions have state.
+usename            application_name     n   notes
+postgres           ''                   20  all app services via the Dedicated Pooler (PgBouncer, txn mode); state not visible
+wt_app             st-wallet-tracker    8
+ops_mcp_readonly   ''                   5   (3 idle ClientRead max 1112 s, 2 active) = this audit
+wt_shared_ro       st-wallet-tracker    3
+pgbouncer          ''                   2
+postgres           pg_net 0.20.4        1
+authenticator      PostgREST 14.18      1
+supabase_admin     pg_cron scheduler    1
+supabase_admin     postgres_exporter    1
+total pg_stat_activity rows: 48 (36 backends per pg_stat_database.numbackends at 18:09:59Z)
+-- 2026-10-29T18:09:59Z pg_locks: total 117, ungranted 0 (AccessShareLock=109, ExclusiveLock=8). Ungranted-lock join: 0 rows.
+-- pg_stat_database since 14:54:14Z: xact_commit 2,169,259; xact_rollback 9,799; deadlocks 0; temp_files 0; blks_read 85,500,137 (=653 GiB at 8 KiB); blks_hit 1,589,514,076; hit 94.9%; sessions 1,506; sessions_abandoned 4; sessions_fatal 5; session_time 316,547 s; active_time 106,453 s; idle_in_transaction_time 10,071 s

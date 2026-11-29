@@ -1,0 +1,4 @@
+Loki {namespace=trenchers,app=st-indexerd} 2026-10-29T17:46:32Z, 17:51:33Z, 17:56:34Z, 18:01:35Z (5 min cadence):
+WARN holder-backfill: candidate read failed error=bad response: Code: 62. DB::Exception: Syntax error: failed at position 348 ('max_threads'): max_threads = 1, max_bytes_before_external_group_by = 1333333333, ... (SYNTAX_ERROR)
+Code: crates/st-indexer/src/holder_walk/lanes.rs:482-494 @ d0dc05d9a  format string ends "OFFSET {offset}{}" and the argument is crate::trade_backfill::ch_mem_guard() whose text begins "SETTINGS ..." with no leading space (trade_backfill.rs:1742-1749 render_settings_clause).
+Introduced by 0219aa00a (2026-10-12), an ancestor of deployed 5a5c9f8a6. Unit test lanes.rs:1153-1161 only checks contains("LIMIT 50 OFFSET 0"), so it passes.
